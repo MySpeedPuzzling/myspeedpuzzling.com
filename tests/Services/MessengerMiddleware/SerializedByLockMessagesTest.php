@@ -10,10 +10,13 @@ use SpeedPuzzling\Web\Events\PuzzleListedForSale;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
+use SpeedPuzzling\Web\Message\AllowLoungeCamera;
 use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Message\LowerRaisedHand;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\SendLoungeMessage;
+use SpeedPuzzling\Web\Message\ShowLoungeCamera;
+use SpeedPuzzling\Web\Message\StopLoungeCamera;
 use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
 use SpeedPuzzling\Web\Message\DeleteOnlineMessage;
 use SpeedPuzzling\Web\Message\ReportOnlineMessage;
@@ -712,6 +715,9 @@ final class SerializedByLockMessagesTest extends TestCase
         LowerRaisedHand::class => 'a host lowers a hand in the lounge: reads the participant only to log it, deletes one online_raised_hand under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         ChangeOnlineLounge::class => 'a host\'s switch of the lounge (chat pace, Hands only, mute everyone, close): reads the event\'s rounds only to find the day, writes online_lounge / live_video_voice / the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         SendLoungeMessage::class => 'a line in the lounge chat: reads the participant and the round only to check they may write, writes one online_message under the lounge\'s LoungeLock (its scope_seq) - never a participant, entry, team or official result',
+        ShowLoungeCamera::class => 'the lounge\'s "Camera" (venue-parts.md §4 "As built: F2"): reads the participant and the round only to check they may be in, writes one online_lounge_camera under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        StopLoungeCamera::class => 'a host stops a camera in the lounge (F2): reads the participant only to find their camera, writes online_lounge_camera and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        AllowLoungeCamera::class => 'a host allows a stopped camera again (F2): reads the participant only to log it, deletes one online_lounge_camera under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         TakePersonOutOfVenue::class => 'a host takes a person out of the lounge: reads the person\'s participant rows to find them in every room, deletes their voices and hands and may write a live_video_ban, under the lounge\'s LoungeLock - never a participant, entry, team or official result (their round is never touched)',
         DeleteOnlineMessage::class => 'deletes one lounge chat line (soft, online_message.deleted_at): reads the writer\'s participant only to check it is their own - never a participant, entry, team or official result; deleting twice changes nothing',
         ReportOnlineMessage::class => 'a report of a lounge chat line: reads the reporter\'s participant only to check it is somebody else\'s line, writes one online_message_report (unique per message and reporter) - never a participant, entry, team or official result',

@@ -1015,7 +1015,8 @@ by nobody, because no other page's session reports that camera.
   running, video and "Participants see each other" on, entrants without a standing finish, never oneself, the own
   line-up or whom one blocked). `me.camera` = `on` / `stopped` / `off`. `people` (`OnlinePeople::metBy()`) now names
   whoever shows a camera in the lounge, with their video id, so a tile has a name (the event's name for a private player,
-  as everywhere).
+  as everywhere) - only for a viewer who may be in the lounge now, so a solver's strip meets nobody new by it; a camera
+  whose person the page does not know yet is asked for (`people.missedId()`), as the chat does.
 - **The puzzle camera is the lounge camera's device, not its permission.** The round's evidence publication follows the
   round as before (to the hosts; Off, Stop, take out never touch it). The lounge's publication is the same device camera
   going out to the hall for everybody, and only while a venue read **started after the hall's join** lists it
@@ -1028,13 +1029,15 @@ by nobody, because no other page's session reports that camera.
 - **Camera as it was**: somebody whose puzzle camera still goes out when they come in (`loungeStatus().publishing`) asks
   `on` once by itself (never after this device's own Off - `msp:compete:lounge-camera-off` -, never over a host's stop),
   and the page says once per device that it shows the finished puzzle (`msp:compete:lounge-camera-told`).
-- **The panel** (`lounge_panel.js`): Camera beside Microphone (hidden without video and after a host's stop - one calm
-  line then), views Speaker (hosts' cameras, then whoever may be heard; the first one is the spotlight) / Everyone /
+- **The panel** (`lounge_panel.js`): Camera beside Microphone (hidden without video, after a host's stop - one calm
+  line then - and on a device that does not hold the camera in the hall: the clock-only phone of a pair, somebody not
+  entered; `loungeStatus().canShowCamera`; a camera shown elsewhere may still be turned off here), views Speaker (hosts' cameras, then whoever may be heard; the first one is the spotlight) / Everyone /
   Puzzle wall (only while the wall has somebody), pages of **16 tiles on a computer (≥ 768 px), 4 on a phone**, Previous
   / Next, a tapped tile is the spotlight (a whole row). A tile: the video, the name with a flag (`flagOf()`), "Speaking",
   and the small puzzle picture only when the camera's round is the viewer's own and the viewer's page shows that picture
-  (`puzzleCard()` - never a held-back picture). Tiles are drawn by `textContent` only; the room is looked at again every
-  1 s for cameras that come without a venue read (tiles only, never the chat). While the lounge shows cameras the round's
+  (`puzzleCard()` - never a held-back picture). "Hide this person" hides their tile too. Tiles are drawn by
+  `textContent` only; the room is looked at again every 1 s for cameras that come without a venue read (tiles only, never
+  the chat; the video hears of it only when the tiles changed). While the lounge shows cameras the round's
   strip steps aside (`CompeteVideoPage.lounge({owns})`), and the lounge's camera keeps the camera running.
 - **Layers and bandwidth at 150 people** (venue.md §2.1 "not settled" - the cheapest safe default, to measure in §2.5):
   nothing is received but the tiles of the shown page. Every tile asks the small layer (`STRIP_LAYER` 320 × 180):
@@ -1042,10 +1045,16 @@ by nobody, because no other page's session reports that camera.
   (`SPOTLIGHT_LAYER` 1280 × 720: ≤ 1.5 Mbit/s RealtimeKit, ≤ 1.7 Mbit/s LiveKit). So a phone receives 4 × 150 =
   **0.6 Mbit/s** (3 tiles + a spotlight ≈ 1.95), a computer 16 × 150 = **2.4 Mbit/s** (15 + a spotlight ≈ 3.75), however
   many cameras are on. A sender's upload does not change (its two layers, ≈ 1.65 Mbit/s). Every new subscription starts
-  on the top layer, so a page turn subscribes at most `LOUNGE_NEW_TILES_PER_STEP` (4) new cameras, the next ones
-  `LOUNGE_TILE_STEP_MS` (400 ms) later - a burst of at most 4 × 1.5 Mbit/s instead of 16.
+  on the top layer, so new subscriptions go in steps: at most `LOUNGE_NEW_TILES_PER_STEP` (4) per
+  `LOUNGE_TILE_STEP_MS` (400 ms) window - a window, not a count per call, because every subscription that lands
+  re-reports the room and re-runs the sync. A burst of at most 4 × 1.5 Mbit/s instead of 16, as long as the server
+  drops a tile to the small layer within the window (not measured yet - §2.5).
 - **LiveKit (production until the switch)**: its hall is a room per round (venue.md §2), so lounge cameras reach only
-  people of the same round's room; across rounds they need RealtimeKit's day hall. Nothing breaks - fewer tiles.
+  people of the same round's room; across rounds they need RealtimeKit's day hall. Nothing breaks - fewer tiles. While a
+  lounge camera goes out its permission is `'all'`, so anybody in that room may subscribe - the hosts' console and, in a
+  round with "Participants see each other", the strip of those still solving (who saw that camera on the table already);
+  the watch page is in the studio's room, not the hall. The other pages still see what they saw before (no list) plus
+  these new publications.
 - **Moderation page**: a "Cameras" list under the voices (Stop camera; stopped ones with Allow again); Take out / Ban
   cover cameras.
 - **Apps**: nothing to change. iOS `NSCameraUsageDescription` already names live video, Android's manifest has CAMERA

@@ -490,6 +490,10 @@ export class ParticipantVideo {
             loungeTiles: new Map(),
             loungeCams: new Map(),
             tileStepTimer: null,
+            // The current step of new lounge subscriptions: when it began, how many it took (a time window - every
+            // subscription that lands re-runs the sync, so a count per call would let the next 4 in at once)
+            tileStepAtMs: null,
+            tileStepAdded: 0,
         };
     }
 
@@ -585,7 +589,8 @@ export class ParticipantVideo {
             join: this.join,
             joinOptions: () => ({
                 people: this.people,
-                showsCameras: () => (this.plan.strip && hall.people.cameras.length < STRIP_MAX) || this.plan.loungeTiles.length > 0,
+                // The lounge (F2) shows cameras whenever it filters them: who it may show is looked up at once
+                showsCameras: () => (this.plan.strip && hall.people.cameras.length < STRIP_MAX) || Array.isArray(this.plan.cameras),
                 allowSubscribers: this.plan.subscribers,
                 connectOptions: { autoSubscribe: false },
                 roomOptions: this.roomOptions(),
@@ -726,6 +731,8 @@ export class ParticipantVideo {
             room.tileStepTimer = null;
         }
 
+        room.tileStepAtMs = null;
+        room.tileStepAdded = 0;
         room.cameras = null;
         room.session = null;
         room.published = null;
@@ -962,7 +969,13 @@ export class ParticipantVideo {
             }
         }
 
-        let added = 0;
+        const nowMs = this.now();
+
+        if (hall.tileStepAtMs === null || nowMs - hall.tileStepAtMs >= LOUNGE_TILE_STEP_MS) {
+            hall.tileStepAtMs = nowMs;
+            hall.tileStepAdded = 0;
+        }
+
         let waiting = false;
         const keep = new Set();
 
@@ -974,13 +987,13 @@ export class ParticipantVideo {
             }
 
             if (!hall.loungeCams.has(identity)) {
-                if (added >= LOUNGE_NEW_TILES_PER_STEP) {
+                if (hall.tileStepAdded >= LOUNGE_NEW_TILES_PER_STEP) {
                     waiting = true;
 
                     continue;
                 }
 
-                added++;
+                hall.tileStepAdded++;
             }
 
             subscribe(publication);
@@ -1015,6 +1028,8 @@ export class ParticipantVideo {
         }
 
         if (waiting && hall.tileStepTimer === null) {
+            // The rest when this step's window is over
+            const waitMs = Math.max(0, hall.tileStepAtMs + LOUNGE_TILE_STEP_MS - nowMs);
             hall.tileStepTimer = this.timers.set(() => {
                 hall.tileStepTimer = null;
 
@@ -1022,7 +1037,7 @@ export class ParticipantVideo {
                     this.syncHallSubscriptions(hall);
                     this.changed();
                 }
-            }, LOUNGE_TILE_STEP_MS);
+            }, waitMs);
         }
     }
 
@@ -1222,8 +1237,10 @@ export class ParticipantVideo {
             unreachable: this.hall.status === 'unreachable',
             micOn: this.hall.micPublished,
             micError: this.hall.micError,
-            // F2: the camera goes out now (the round's or the lounge's), and the lounge's is on
+            // F2: the camera goes out now (the round's or the lounge's), this device may show it to the lounge (it holds the
+            // camera in the hall), and the lounge's is on
             publishing: this.hall.published !== null,
+            canShowCamera: this.hall.role === 'camera' && this.hall.session !== null,
             cameraShown: this.showsCameraNow(this.hall) && this.hall.published !== null,
             hearing: this.hall.loungeMics.size,
             audioBlocked: this.audioBlocked(),

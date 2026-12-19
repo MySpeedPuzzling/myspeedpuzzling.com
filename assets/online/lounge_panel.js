@@ -699,7 +699,17 @@ export function createLoungePanel({
             tab = 'everyone';
         }
 
-        const sources = tab === 'wall' ? wall : tileSources(answer, tab, available, context.participantId ?? null);
+        // "Hide this person" (this device) hides their tile too
+        const sources = (tab === 'wall' ? wall : tileSources(answer, tab, available, context.participantId ?? null))
+            .filter((source) => source.kind !== 'participant' || !hidden.has(source.id));
+
+        // A camera the server lists whose person `people` does not name yet: asked for (the chat's way) - no tile before
+        if (inside && people !== null && typeof people.missedId === 'function' && typeof people.state === 'function' && people.state() !== 'loading') {
+            [...(answer?.lounge?.cameras ?? []), ...(Array.isArray(answer?.wall) ? answer.wall : [])]
+                .map((ref) => (typeof ref?.id === 'string' ? ref.id.toLowerCase() : null))
+                .filter((id) => id !== null && id !== String(context.participantId ?? '').toLowerCase() && people.personById?.(id) === null)
+                .forEach((id) => people.missedId(id));
+        }
         const size = wide() ? PAGE_TILES_WIDE : PAGE_TILES_NARROW;
         const shown = pageOf(sources, page, size);
         page = shown.page;
@@ -1012,7 +1022,10 @@ export function createLoungePanel({
 
         // F2: the camera - a calm line instead of the button after a host's stop; nothing of it without video (chat only)
         const camera = cameraView(answer);
-        parts.camera.hidden = camera === 'none' || camera === 'stopped';
+        // Only the device that holds the camera in the hall shows it (a phone that only has the clock, not entered: no
+        // button) - one that shows it may always turn it off
+        const holdsCamera = context.video?.()?.loungeStatus?.()?.canShowCamera === true;
+        parts.camera.hidden = camera === 'none' || camera === 'stopped' || (camera === 'off' && !holdsCamera);
         parts.camera.textContent = camera === 'on' ? context.t('lounge_camera_off') : context.t('lounge_camera_on');
         parts.camera.setAttribute('aria-pressed', camera === 'on' ? 'true' : 'false');
         parts.camera.disabled = busy || down;
@@ -1029,8 +1042,13 @@ export function createLoungePanel({
 
         const view = voiceView(answer);
         const lounge = answer?.lounge ?? null;
+        const before = shownTiles;
         drawTiles(lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only' && videoState() === 'ok');
-        syncVideo();
+
+        // The video hears of it only when the tiles changed
+        if (shownTiles !== before) {
+            syncVideo();
+        }
     };
 
     const takeChat = (read) => {

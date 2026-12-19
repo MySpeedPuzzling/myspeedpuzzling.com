@@ -178,12 +178,6 @@ final readonly class LoungeVenue
             $blocked,
         );
 
-        foreach ($this->onlineLoungeCameraRepository->allOf($day->scope) as $camera) {
-            if ($isBlocked($camera->participant)) {
-                $hidden[strtolower($camera->participant->id->toString())] = true;
-            }
-        }
-
         return $this->withoutCameras($day, $venue, array_keys($hidden));
     }
 

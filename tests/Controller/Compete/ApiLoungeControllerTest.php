@@ -236,6 +236,52 @@ final class ApiLoungeControllerTest extends WebTestCase
         self::assertSame([], $this->wall(), 'the round is over: nobody solves');
     }
 
+    /**
+     * `people` names whoever shows a camera in the lounge, with the video id a tile needs - only for somebody who may be
+     * in the lounge: a solver's page meets nobody new by it (their strip would show them)
+     */
+    public function testPeopleNameALoungeCameraOnlyForWhomMayBeInTheLounge(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true, participants_see_each_other = false WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'not met before - no test');
+        $this->connection->executeStatement(
+            "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at)
+             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, " . TestClock::SQL_NOW . ')',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $this->scope(), 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'identity' => 'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS],
+        );
+        self::assertSame('p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS));
+
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'still solving: not met by the lounge');
+    }
+
+    private function videoOf(string $participantId): mixed
+    {
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($this->scope());
+        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people');
+        self::assertResponseIsSuccessful();
+        $json = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        self::assertIsArray($json);
+        self::assertIsArray($json['people'] ?? null);
+
+        foreach ($json['people'] as $row) {
+            if (is_array($row) && ($row['id'] ?? null) === $participantId) {
+                return $row['video'] ?? null;
+            }
+        }
+
+        return null;
+    }
+
     private function act(string $act): string
     {
         $this->browser->request('POST', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation/act', [

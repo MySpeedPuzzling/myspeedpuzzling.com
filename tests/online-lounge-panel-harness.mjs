@@ -227,7 +227,7 @@ function venue({
 const roomCamera = (n, extra = {}) => ({ identity: `v-${ID(n)}`, kind: 'participant', id: ID(n), name: `P${n}`, country: 'cz', avatar: null, ...extra });
 const cameraRef = (n, round = 'r1') => ({ kind: 'participant', id: ID(n), round });
 
-function fakeVideo({ status = { inHall: true, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: false }, cameras = [] } = {}) {
+function fakeVideo({ status = { inHall: true, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: false, canShowCamera: true }, cameras = [] } = {}) {
     const calls = [];
     // The whole plan - with the microphone's freshness (`speakAsOfMs`) and `onHallJoined`
     const plans = [];
@@ -991,6 +991,13 @@ const scenarios = {
         assert.match(refused.element.find(byClass('compete-lounge__line')).textContent, /lounge_refused_hands_only/);
         assert.equal(refused.video.lastPlan().showCamera, false);
 
+        // A device that does not hold the camera in the hall (the clock-only phone, not entered): no button to turn it on
+        const holder = { inHall: true, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: false, canShowCamera: false };
+        const clockOnly = await mounted({ video: fakeVideo({ status: holder }) });
+        assert.equal(clockOnly.element.find(byClass('compete-lounge__camera')).hidden, true);
+        const clockOnlyOn = await mounted({ video: fakeVideo({ status: holder }), venues: [venue({ camera: 'on' })] });
+        assert.equal(clockOnlyOn.element.find(byClass('compete-lounge__camera')).hidden, false, 'shown elsewhere: may still turn it off');
+
         const none = await mounted({ venues: [venue({ video: false })] });
         assert.equal(none.element.find(byClass('compete-lounge__camera')).hidden, true, 'chat only: no camera control');
         assert.equal(none.element.find(byClass('compete-lounge__cameras')).hidden, true, 'and no tiles');
@@ -1050,6 +1057,14 @@ const scenarios = {
         computer.element.find(byClass('compete-lounge__next')).click();
         const last = computer.video.lastPlan().tiles.map((tile) => tile.identity);
         assert.deepEqual(last, [17, 18, 19, 20].map((n) => `v-${ID(n)}`), 'no own camera, none the server did not list (50), none the room lacks (99)');
+
+        // "Hide this person" on this device hides their tile too
+        const hiddenOne = await mounted({ venues: [answer], video: fakeVideo({ cameras: room }), storage: memoryStorage({ [HIDDEN_KEY]: JSON.stringify([ID(1)]) }) });
+        assert.equal(hiddenOne.video.lastPlan().tiles[0].identity, `v-${ID(2)}`);
+
+        // A camera of somebody `people` does not name yet: their name is asked for, no tile before
+        const unknown = await mounted({ venues: [venue({ cameras: [cameraRef(42)], seen: ['h:*', `v-${ID(42)}`] })], video: fakeVideo({ cameras: [roomCamera(42)] }) });
+        assert.ok(unknown.people.missed.includes(ID(42)));
 
         // A camera the room starts to carry shows within the refresh, without a venue read
         const late = await mounted({ venues: [venue({ cameras: [cameraRef(1)], seen: ['h:*', `v-${ID(1)}`] })] });

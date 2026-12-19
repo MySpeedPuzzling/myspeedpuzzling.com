@@ -1548,6 +1548,11 @@ const scenarios = {
         await settle();
         const received = () => people.map((person) => person.camera.isDesired);
         assert.equal(received().filter(Boolean).length, LOUNGE_NEW_TILES_PER_STEP, 'at most 4 new at once - each starts on the top layer');
+        // A subscription that lands re-reports the room (TrackSubscribed / videoUpdate): still the same step
+        session.setList([moderator(), ...people]);
+        await settle();
+        assert.equal(received().filter(Boolean).length, LOUNGE_NEW_TILES_PER_STEP, 'the room reported again within the step: no more');
+        assert.equal(video.loungeStatus().canShowCamera, true, 'this device holds the camera in the hall');
         await timers.advance(LOUNGE_TILE_STEP_MS);
         await settle();
         assert.deepEqual(received(), [true, true, true, true, true, true, false, false, false, false]);
@@ -1562,6 +1567,10 @@ const scenarios = {
 
         // The next page: the old ones are let go at once
         video.lounge({ cameras: ['h:*', ...ids.map((id) => `p:${id}`)], tiles: [6, 7, 8, 9].map((i) => tile(i)) });
+        await settle();
+        assert.ok(received().slice(0, 6).every((value) => value === false), 'the old page is let go at once');
+        assert.ok(received().slice(6).filter(Boolean).length <= LOUNGE_NEW_TILES_PER_STEP);
+        await timers.advance(LOUNGE_TILE_STEP_MS);
         await settle();
         assert.deepEqual(received(), [false, false, false, false, false, false, true, true, true, true]);
         assert.ok(session.calls.some(([name, sid]) => name === 'detach' && sid === `cam-${ids[0]}`));

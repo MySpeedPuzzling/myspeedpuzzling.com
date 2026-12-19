@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Query\GetPublicParticipantNames;
 use SpeedPuzzling\Web\Query\OfficialEntrantsView;
 use SpeedPuzzling\Web\Query\GetLoungeMessages;
 use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
+use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
@@ -28,7 +29,7 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  * - forParticipant(): the holder of a personal link. The viewer is the player linked to the LINK's participant, never the
  *   session's; a guest sees what a signed-out visitor sees. Only whom the page may meet (venue.md §2.7): themselves, their
  *   own pair or team, the guests on air in the round's studio, whoever a host let speak in the hall, whose camera the
- *   lounge of the day shows to this viewer (LoungeVenue::forViewer() `cameras`, F2), and - when the round's "Participants see each other" is on
+ *   lounge of the day shows to this viewer while they may be in it (LoungeVenue::forViewer() `cameras`, F2), and - when the round's "Participants see each other" is on
  *   - the participants of the rounds the link's participant is entered in. `self` names the link's participant, so a
  *   second screen does not count its own camera among the others. Besides them, with `video` null, everybody entered in
  *   the link's round, marked `boardOnly`: the live board names them (venue-parts.md §2) - a page shows or plays nobody by that.
@@ -73,6 +74,7 @@ final readonly class OnlinePeople
         private LoungeDays $loungeDays,
         private GetLoungeMessages $getLoungeMessages,
         private LoungeVenue $loungeVenue,
+        private LoungeAccess $loungeAccess,
     ) {
     }
 
@@ -216,10 +218,11 @@ final readonly class OnlinePeople
 
         // A camera the lounge of the link's day shows (F2, LoungeVenue - the cameras this viewer may see: nothing that might
         // show a puzzle they still solve today; their blocks are left out by forViewer() of this class): its picture needs
-        // the video id
+        // the video id - only for whom may be in the lounge now (somebody still solving meets nobody new by it: their
+        // round's strip would show them)
         $loungeDay = $this->loungeDays->ofRound($round);
 
-        if ($loungeDay !== null) {
+        if ($loungeDay !== null && $this->loungeAccess->refusal($access, $loungeDay) === null) {
             foreach ($this->loungeVenue->forViewer($loungeDay, [], $self)['cameras'] as $camera) {
                 $met[$camera['id']] = true;
             }

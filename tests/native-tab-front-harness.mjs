@@ -76,17 +76,21 @@ const camera = [];
 const scanner = Object.create(BarcodeScanner.prototype);
 scanner.wrapperTarget = add.document.createElement('div');
 scanner.wrapperTarget.className = 'd-none';
+scanner.toggleButtonTarget = add.document.createElement('button');
 scanner.tabFront = fronts.add;
 scanner.scanning = false;
 scanner.resumeWhenVisible = false;
 scanner.retryWhenVisible = false;
 scanner.initCamera = () => {
     camera.push('start');
+    scanner.resumeWhenVisible = false;
+    scanner.toggleButtonTarget.classList.add('active');
     scanner.scanning = true;
     scanner.wrapperTarget.classList.remove('d-none');
 };
 scanner.stopScanning = () => {
     camera.push('stop');
+    scanner.toggleButtonTarget.classList.remove('active');
     scanner.scanning = false;
     scanner.wrapperTarget.classList.add('d-none');
 };
@@ -119,10 +123,10 @@ result.appBackOnHome = { camera: [...camera], left: { ...left } };
 await show(add);
 result.addShownAgain = { behind: behind(), camera: [...camera] };
 
-// 5. A camera still opening when the tab is left is closed too (wrapper shown, not scanning yet)
+// 5. A camera still opening when the tab is left is closed too (Scan tapped, not scanning yet)
 scanner.stopScanning();
 camera.length = 0;
-scanner.wrapperTarget.classList.remove('d-none');
+scanner.toggleButtonTarget.classList.add('active');
 await show(me);
 result.openingLeft = { camera: [...camera], resumes: scanner.resumeWhenVisible };
 
@@ -145,6 +149,12 @@ camera.length = 0;
 scanner.resumeWhenVisible = false;
 await show(me);
 result.idleLeft = { camera: [...camera], resumes: scanner.resumeWhenVisible };
+// 9. The add form shows the wrapper before the scanner was ever opened: a tab round trip must not start a camera
+scanner.wrapperTarget.classList.remove('d-none');
+await show(add);
+await show(home);
+await show(add);
+result.neverOpened = { camera: [...camera], resumes: scanner.resumeWhenVisible };
 const web = tab('web');
 result.webWithoutChannel = installNativeTabFront(web.document, undefined).behind();
 

@@ -106,7 +106,11 @@ export default class extends Controller {
         this.soundEnabled = this._readSoundPreference();
         this._updateSoundButton();
 
-        this._boundStopScanning = () => this.stopScanning();
+        // Closed on purpose (the sheet, the search): no camera comes back when the page or its tab is shown again
+        this._boundStopScanning = () => {
+            this.resumeWhenVisible = false;
+            this.stopScanning();
+        };
         window.addEventListener('barcode-scan:close', this._boundStopScanning);
 
         // A tab closed (or a page left) with the camera on still reports its session
@@ -190,6 +194,9 @@ export default class extends Controller {
     }
 
     initCamera() {
+        // Started now: a resume still pending (a hidden page, a tab left) would start it a second time
+        this.resumeWhenVisible = false;
+
         // A native reader only when the app's shell advertises one (native_bridge.js) - the web scanner runs
         // in the apps' WebView otherwise
         if (hasNativeBridgeComponent(NATIVE_SCANNER_COMPONENT)) {
@@ -263,8 +270,9 @@ export default class extends Controller {
 
     /** The Android app showed another tab: give the camera back, take it again when this tab is shown */
     _tabLeft() {
-        // Also a camera still opening (the wrapper is shown from the start): stopScanning closes it when it arrives
-        if (this.scanning || !this.wrapperTarget.classList.contains('d-none')) {
+        // Also a camera still opening (Scan marks its button active at once): stopScanning closes it when it arrives. Not
+        // the wrapper - the add form shows it before the scanner was ever opened
+        if (this.scanning || this.toggleButtonTarget.classList.contains('active')) {
             this.resumeWhenVisible = true;
             this.stopScanning();
         }

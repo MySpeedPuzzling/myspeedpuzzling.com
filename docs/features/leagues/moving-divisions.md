@@ -346,6 +346,54 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
   switch also refuses a person who is a team of two divisions through the ticket or the same MSP player
   (`LeagueIdentity::participantsInSeveralDivisions()`).
 
+## As built: P3 (2026-12-19)
+
+- **Rule family `overall`** (`LeagueOverallRule`, registry `LeagueOverallRules`, `Overall/NoOverall` +
+  `Overall/AllResultsOverall`), a single family in `LeagueRuleFamilies::SINGLE`; `LeagueRules::$overall` stored only
+  when not `none` (a league without it stores, renders and answers exactly as before - checked by dumping the page, the
+  fragment, the embed, the JSON, API v1 and the internal API before and after). `FROM_TWO_DIVISIONS` = families the
+  settings form offers only from 2 divisions (absent = the stored choice kept).
+- **`LeagueRuleParam::text($name, $default, $maxLength)`**: a string, whitespace collapsed + trimmed, at most N
+  characters (`mb_strlen`); generic form = a text field with `params_help.<name>`, refusal `league_manage.rules.errors.text`,
+  internal API strategy listing `maxLength`.
+- **Count**: `AllResultsOverall::count()` swaps its `n` into the league's count rule (drop timing, minimum weeks and
+  substitute nights kept); `n` empty or a count rule without `n` = the league's. `LeagueResolvedRules::countOfOverall()`
+  / `forOverall()` (a copy whose `count` is the overall's - for the public state, chips and "Not ranked yet").
+- **Calculator** (`LeagueCalculator::overall()`): after the division tables, from the scored weeks already computed
+  (score once). Season / counted weeks as designed above. Per team and week: the value of the team's division now first,
+  else the first other division holding a value (its `divisionId` = the mark; a second value = `playedTwice`); else
+  waiting when any division waits for that week; a week never played = missed without value; otherwise the missed-week
+  rule over the field and limits of the **reference division** (division now, else the latest earlier result's, else
+  the earliest later one's), no mark. Format, totals and tie-breaks of the league's scoring mode; ranked by the shared
+  `ranked()`; the table's `divisionId` null. Fewer than 2 divisions = warning `overall_needs_divisions` (family
+  `overall`), no table. Steps 4-5 of `table()` moved into `built()`, shared by both (the 333 older tests unchanged).
+- **Result**: `LeagueResult::$overall` (`LeagueOverall`: table, name, first, marks) - next to `$tables`, never inside,
+  so every existing loop over the division tables is untouched. `LeagueReader::publicResult()` drops hidden teams' rows
+  and puzzles from it as from a division table.
+- **Page / fragment / embed** (`league/_tables.html.twig`): one list of panels (divisions by position, the overall first
+  or last); the overall's radio / panel ids `…tab-overall` / `…overall` (the divisions keep `…tab-N` / `…N`, so anchors
+  and the live swap's chosen tab survive - `live_swap_choices.js` matches radios by id, no change). Its tab label =
+  the organiser's name, else `league_public.overall.name`; escaped text. `lg-board--overall`: the tab row scrolls
+  sideways on phones (Material 3 scrollable tabs); marks under the value (`.lg-panel--overall .lg-division-mark`
+  `display: block`), key line `overall_mark`; no puzzles, sides or awards there. "How scoring works" + chips:
+  `LeagueRulesInWords::overall()` first, then the scoring (each division's when they have their own points,
+  chip `league_public.overall.chip_own_points`). Up to 12 divisions + the overall (`$lg-tabs-max: 13`).
+- **JSON / APIs**: public JSON `overall` = `{name, position, marks}` + the table's shape without `division` (cells with
+  `division`); API v1 `rules.overall` + top-level `overall` (`LeagueOverallResponse`, rows as a division table's), both
+  left out when none; internal API rules `overall` (absent when none; `PATCH` validates, 422 `overall.<param>`), the
+  strategies listing (`default` `none`), standings `overall` (organiser JSON, `LeagueOrganiserJson`).
+- **Words**: `LeagueRulesInWords::choices()['overall']`, `together()` adds the overall sentence only with 2 divisions.
+- **P2 review fix**: choosing another scoring mode on the settings page clears `divisionScoring`, as the internal API
+  does - a division field of the new mode that the organiser changed in that same save stays (its fields only showed the
+  league's values before). `LeaguePointsPerDivisionPagesTest`'s mode switch now expects `divisionScoring` gone.
+- **Tests**: `LeagueCalculatorOverallTest` (3 divisions, moving players, own points, best 10 of 12, ties, team mode,
+  one division), `LeagueOverallRulesTest` (text param, validator, resolver, words), `LeagueOverallPagesTest` (tabs
+  first/last, ids, marks, phone rows, Czech default name, JSON / API v1 / internal API, settings from 2 divisions),
+  canaries `testATeamWithABlockedMemberIsNotInTheOverallTable`, `testTheOverallTableNeverNamesHer`, Draft "overall table"
+  cases; `LeaguePagesQueryBudgetTest` unchanged (nothing is read for it).
+- **Not built**: the organiser overview (`league_manage/manage.html.twig`) shows no overall table yet (only its warning);
+  awards on the overall stay "Later".
+
 ## Later (docs/TODO.md "Leagues")
 
 - Wizard: a season on dates the organiser picks (the series wizard's "picked days") - today's places step is weekly.

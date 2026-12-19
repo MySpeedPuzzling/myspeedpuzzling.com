@@ -29,11 +29,17 @@ paths:
   - "assets/controllers/league_points_controller.js"
   - "templates/league/_points_table.html.twig"
   - "templates/league_manage/_rules_form.html.twig"
+  - "src/Services/Leagues/Rules/LeagueOverallRule.php"
+  - "src/Services/Leagues/Rules/Overall/*.php"
+  - "src/Results/League/LeagueOverall.php"
+  - "templates/league/_tables.html.twig"
+  - "tests/Services/Leagues/LeagueCalculatorOverallTest.php"
+  - "tests/Controller/Leagues/LeagueOverallPagesTest.php"
 ---
 
-# League divisions: players moving between divisions, points per division (P1 + P2, 2026-12-19)
+# League divisions: players moving between divisions, points per division, the overall table (P1-P3, 2026-12-19)
 
-Design of record + "As built: P1" / "As built: P2": `docs/features/leagues/moving-divisions.md`. Leagues in general: `leagues.md`.
+Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-divisions.md`. Leagues in general: `leagues.md`.
 
 - **Two plain settings in `league.rules`** (not rule families): `divisionsFrom` = `team` (default, today's behaviour) /
   `event` (a night counts in the division of the result's event division), `divisionTables` = `played_here` (default) /
@@ -75,4 +81,11 @@ Design of record + "As built: P1" / "As built: P2": `docs/features/leagues/movin
   JS, paste of a sheet row). Public "How scoring works" + embed: `LeaguePointsTable` only when divisions have their own.
   Internal API `divisionScoring`, API v1 `division_scoring` (left out when not set - `ApiDtoNormalizer` honours
   `#[Context(skip_null_values)]` on nested DTOs).
-- Not built yet (P3-P5): the overall table, Week/Round wording, event page order.
+- **Overall table (P3)**: rule family `overall` (`none` | `all_results`: `name` text ≤ 40 via `LeagueRuleParam::text()`,
+  `n`, `position`, `marks`), stored only when not `none`, offered from 2 divisions (`LeagueRuleFamilies::FROM_TWO_DIVISIONS`;
+  one division = warning `overall_needs_divisions`). `LeagueCalculator::overall()` picks the already scored week values
+  (division now first; missed = the reference division's field), `LeagueResult::$overall` beside `$tables` (never in
+  it); public view drops hidden rows. Page/fragment/embed: a tab first/last with ids `…tab-overall` / `…overall` (the
+  divisions keep theirs), marks under values, phones scroll the tab row. JSON / API v1 / internal API add `overall` only
+  when set. Another scoring mode on the settings page clears `divisionScoring` (as the internal API).
+- Not built yet (P4-P5): Week/Round wording, event page order; the overall on the organiser overview.

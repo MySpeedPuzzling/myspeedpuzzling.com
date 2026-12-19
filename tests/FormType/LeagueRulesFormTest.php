@@ -154,8 +154,8 @@ final class LeagueRulesFormTest extends KernelTestCase
         $scoring = $submitted['scoring'] ?? null;
         self::assertIsArray($scoring);
         $scoring['perDivision'] = LeagueRulesFormType::OWN_PER_DIVISION;
-        $scoring['divisions']['gold-id']['points_table'] = ['table' => "50\t47\t45", 'participationPoints' => '0', 'afterTable' => 'last'];
-        $scoring['divisions']['silver-id']['points_table'] = ['table' => '29, 27 25', 'participationPoints' => '0', 'afterTable' => 'zero'];
+        $gold = ['points_table' => ['table' => "50\t47\t45", 'participationPoints' => '0', 'afterTable' => 'last']];
+        $scoring['divisions'] = ['gold-id' => $gold, 'silver-id' => ['points_table' => ['table' => '29, 27 25', 'participationPoints' => '0', 'afterTable' => 'zero']]];
         $form->submit(['scoring' => $scoring] + $submitted);
         self::assertTrue($form->isSynchronized());
         $rules = LeagueRulesFormData::toRules($form->getData(), $current, $families);
@@ -167,7 +167,8 @@ final class LeagueRulesFormTest extends KernelTestCase
         // "Same points for every division": none stored, whatever the division fields hold
         $same = $factory->create(LeagueRulesFormType::class, LeagueRulesFormData::fromRules($current, $families, array_keys($divisions)), ['divisions' => $divisions]);
         $scoring['perDivision'] = LeagueRulesFormType::SAME_FOR_EVERY_DIVISION;
-        $scoring['divisions']['gold-id']['points_table']['table'] = 'not a number';
+        $gold['points_table']['table'] = 'not a number';
+        $scoring['divisions']['gold-id'] = $gold;
         $same->submit(['scoring' => $scoring] + $submitted);
         self::assertTrue($same->isSynchronized(), 'the fields of "own" are not read');
         self::assertSame([], LeagueRulesFormData::toRules($same->getData(), $current, $families)->divisionScoring);

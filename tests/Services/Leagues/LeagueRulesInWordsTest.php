@@ -243,7 +243,9 @@ final class LeagueRulesInWordsTest extends KernelTestCase
                     self::assertSame('league.rules.together.division_scoring', $line->getMessage(), $at);
                     $rule = $line->getParameters()['%rule%'];
                     self::assertInstanceOf(TranslatableMessage::class, $rule);
-                    $said[$line->getParameters()['%division%']] = $rule->getParameters();
+                    $division = $line->getParameters()['%division%'];
+                    self::assertIsString($division);
+                    $said[$division] = $rule->getParameters();
                 }
 
                 self::assertSame(['Gold', 'Silver'], array_keys($said), $at);

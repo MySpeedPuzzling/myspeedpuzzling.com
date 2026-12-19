@@ -35,6 +35,11 @@ readonly class PlayerRepository
         return $this->entityManager->getRepository(Player::class)->findOneBy(['storeAccountToken' => strtolower($token)]);
     }
 
+    public function findByStripeCustomerId(string $stripeCustomerId): null|Player
+    {
+        return $this->entityManager->getRepository(Player::class)->findOneBy(['stripeCustomerId' => $stripeCustomerId]);
+    }
+
     /**
      * @throws PlayerNotFound
      */

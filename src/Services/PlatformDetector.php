@@ -172,6 +172,18 @@ final readonly class PlatformDetector
             && $this->storeBillingSettings->sellsIn($this->detect());
     }
 
+    /**
+     * The `accept` of a file input that names file extensions ("xlsx", "csv"), false = no attribute. The Android app
+     * gets none: Hotwire Native hands the first entry to Android as a MIME type, no app opens a type called ".xlsx" and
+     * the picker says "No apps can perform this action". The server checks the file's extension anyway.
+     *
+     * @param list<string> $extensions
+     */
+    public function acceptExtensions(array $extensions): string|false
+    {
+        return $this->isAndroid() ? false : '.' . implode(',.', $extensions);
+    }
+
     public function isNativeApp(): bool
     {
         return $this->detect()->isNativeApp();

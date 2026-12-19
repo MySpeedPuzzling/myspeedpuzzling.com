@@ -86,6 +86,11 @@ final class StoreSubscriptionsControllerTest extends WebTestCase
         self::assertSame('Paying', $rows->filter('[data-status="paying"]')->text());
         self::assertStringContainsString('Renews on', $rows->text());
         self::assertCount(1, $rows->filter('.bi-apple'), 'the store shows as an icon');
+        self::assertCount(1, $rows->filter('[data-plan="monthly"]'), 'monthly and yearly look different at first sight');
+        self::assertStringContainsString('registered', $rows->filter('[data-registered]')->text(), 'when the player registered');
+        $chart = $crawler->filter('[data-testid="store-subscription-chart"]');
+        self::assertCount(1, $chart->filter('canvas'));
+        self::assertSame('0 yearly · 2 monthly', preg_replace('~\s+~', ' ', trim($chart->filter('[data-new-in-period]')->text())), 'the test purchase is not in the chart');
         self::assertCount(0, $crawler->filter('[data-testid="store-subscription-rows"] [data-testid="store-subscription-test-badge"]'));
         self::assertCount(0, $crawler->filter('[data-testid="store-subscription-rows"] [data-conflict]'), 'the test purchase is not listed');
         self::assertGreaterThan(5, $crawler->filter('[data-testid="store-subscription-legend"] dd')->count(), 'every status is explained');

@@ -1,0 +1,8 @@
+{# Monthly = light pill, yearly = solid one: the same colours as the chart's bars (StoreSubscriptionsChartFactory) #}
+{%- if plan_key == 'yearly' -%}
+    <span class="badge rounded-pill text-white" style="background-color: {{ plan_colors.yearly }}" data-plan="yearly"><i class="bi bi-calendar-check-fill me-1"></i>{{ plan_name }}</span>
+{%- elseif plan_key == 'monthly' -%}
+    <span class="badge rounded-pill" style="background-color: {{ plan_colors.monthly }}33; color: #1d4f91; box-shadow: inset 0 0 0 1px {{ plan_colors.monthly }}" data-plan="monthly"><i class="bi bi-calendar me-1"></i>{{ plan_name }}</span>
+{%- else -%}
+    <span class="badge rounded-pill bg-light text-body border" data-plan="other">{{ plan_name }}</span>
+{%- endif -%}

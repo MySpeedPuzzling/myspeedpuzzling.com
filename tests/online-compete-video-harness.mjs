@@ -1313,6 +1313,25 @@ const scenarios = {
         await settle();
         assert.equal(refused.server.requests.length, 1, 'a ban is not asked again');
 
+        // Failed first, banned at its own next try: that wait is over too
+        const answers = [{ kind: 'offline' }, { kind: 'forbidden', status: 403, data: { error: 'video_banned' } }];
+        const clock = fakeTimers();
+        let asks = 0;
+        const link = new RoomLink({
+            requestToken: async () => answers[Math.min(asks++, answers.length - 1)],
+            join: async () => assert.fail('no key'),
+            onSession: () => {},
+            timers: clock,
+            random: () => 0.5,
+        }).start();
+        await settle();
+        await clock.advance(RETRY_MS[0]);
+        await settle();
+        assert.deepEqual([asks, link.status], [2, 'refused']);
+        link.networkIsBack();
+        await settle();
+        assert.equal(asks, 2);
+
         // The page tells the runtime with everything else that wakes up
         const source = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
         const from = source.indexOf('    cameOnline() {');

@@ -884,7 +884,7 @@ and pages show the slide or the logo with the video-down line.
     (`ERR1100 … Unsupported concurrent calls`) while we still do - nothing was sent, the old connection stayed counted.
     Now: our changes first (≤ 1.5 s), then the goodbye, refused = once more after 2 s, refused again = `console.info`. A
     page that goes stops our clones first, so the goodbye goes out within `pagehide`. Cloudflare's live count, measured:
-    a Leave or a closed tab ≤ 2 s, a drop with its rejoin ~7 s, a killed browser (nothing can be sent) ~15 s.
+    a Leave or a closed tab ≤ 2 s, a drop with its rejoin 7-11 s, a killed browser (nothing can be sent) ~15 s (three runs).
   - **`online` = the waiting try at once** (`networkIsBack()` of both `RoomLink`s, the watch page): never a refused link.
   - **A result entered at the desk reaches somebody still solving**: the board shows their own row on the running screen
     -> their page alone reads the state at once, once more 1.5 s later if it still solves (`tellOwnResult()`).

@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueSideRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueTieBreaks;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsTableScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\TotalTimeScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Sides\SumTopEqualSides;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
@@ -134,6 +135,54 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
         self::assertSame(['n' => 4, 'dropTiming' => 'at_end', 'minWeeks' => 0, 'substituteNights' => 'counts'], $resolved->count->params);
         self::assertSame(['count.minWeeks', 'count.renamedSince'], $resolved->droppedParams);
         self::assertSame([], $resolved->unknownFamilies);
+    }
+
+    public function testPointsPerDivisionAreValidatedPerDivisionAndResolvedForEach(): void
+    {
+        self::bootKernel();
+        $validator = self::getContainer()->get(LeagueRulesValidator::class);
+        $resolver = self::getContainer()->get(LeagueRulesResolver::class);
+        $points = new LeagueRules(scoring: new LeagueRuleChoice('points_table', ['table' => [5, 3]]));
+
+        $rules = $validator->validate($points->withDivisionScoring(['gold' => ['table' => [9, 7], 'afterTable' => 'last'], 'silver' => []]), ['gold', 'silver']);
+        self::assertSame(['table' => [9, 7], 'participationPoints' => 0, 'afterTable' => 'last'], $rules->divisionScoring['gold']);
+        self::assertSame(['table' => PointsTableScoring::DEFAULT_TABLE, 'participationPoints' => 0, 'afterTable' => 'zero'], $rules->divisionScoring['silver']);
+
+        // A refusal names the division's field; a division of another league is refused
+        foreach (
+            [
+            'divisionScoring.gold.table' => [['gold' => ['table' => [3, 5]]], ['gold']],
+            'divisionScoring.gold' => [['gold' => ['nope' => 1]], ['gold']],
+            'divisionScoring.bronze' => [['bronze' => []], ['gold']],
+            ] as $field => [$divisionScoring, $divisionIds]
+        ) {
+            try {
+                $validator->validate($points->withDivisionScoring($divisionScoring), $divisionIds);
+                self::fail('Refused expected: ' . $field);
+            } catch (InvalidLeagueRules $exception) {
+                self::assertSame($field, $exception->field);
+            }
+        }
+
+        // A mode without params stores none; another mode clears them
+        self::assertSame([], $validator->validate((new LeagueRules())->withDivisionScoring(['gold' => []]))->divisionScoring);
+        self::assertSame([], $rules->withChoice(LeagueRules::SCORING, new LeagueRuleChoice('points_field_size'))->divisionScoring);
+        self::assertSame($rules->divisionScoring, $rules->withChoice(LeagueRules::SCORING, new LeagueRuleChoice('points_table', ['table' => [1]]))->divisionScoring);
+
+        // Read: each division its own params, a division not named the league's, a division gone dropped (never a 500)
+        $stored = $points->withDivisionScoring(['gold' => ['table' => [9, 7], 'afterTable' => 'nope'], 'gone' => ['table' => [1]]]);
+        $resolved = $resolver->resolve($stored, ['GOLD', 'silver']);
+        self::assertSame([9, 7], $resolved->scoringFor('gold')->params['table']);
+        self::assertSame('zero', $resolved->scoringFor('gold')->params['afterTable']);
+        self::assertSame([5, 3], $resolved->scoringFor('silver')->params['table']);
+        self::assertSame([5, 3], $resolved->scoringFor(null)->params['table']);
+        self::assertSame([5, 3], $resolved->scoringFor('gone')->params['table']);
+        self::assertSame(['scoring.afterTable', 'scoring.divisionScoring'], $resolved->droppedParams);
+        self::assertTrue($resolved->scoresPerDivision());
+        // Without the league's divisions every stored one is read
+        self::assertSame([1], $resolver->resolve($stored)->scoringFor('gone')->params['table']);
+        // A scoring key no strategy takes: the default mode, no division params
+        self::assertFalse($resolver->resolve(new LeagueRules(scoring: new LeagueRuleChoice('gone_mode'), divisionScoring: ['gold' => []]))->scoresPerDivision());
     }
 
     public function testRulesOfANewerVersionAreReadWithAWarningAndNeverStored(): void

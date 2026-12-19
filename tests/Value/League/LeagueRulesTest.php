@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests\Value\League;
 
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionTables;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
@@ -53,6 +55,26 @@ final class LeagueRulesTest extends TestCase
         $stored = json_decode((string) json_encode($rules->toArray()), true);
         self::assertIsArray($stored);
         self::assertEquals($rules, LeagueRules::fromArray($stored));
+    }
+
+    public function testPointsPerDivisionAreStoredOnlyWhenSetAndReadLeniently(): void
+    {
+        self::assertArrayNotHasKey(LeagueRules::DIVISION_SCORING, (new LeagueRules())->toArray());
+
+        $rules = LeagueRules::fromArray(['scoring' => ['key' => 'points_table', 'params' => []], 'divisionScoring' => ['GOLD' => ['table' => [3, 1]]]]);
+        self::assertSame(['gold' => ['table' => [3, 1]]], $rules->divisionScoring);
+        self::assertSame(['gold' => ['table' => [3, 1]]], $rules->toArray()[LeagueRules::DIVISION_SCORING] ?? null);
+        self::assertSame([], $rules->unreadSettings);
+        // Kept by every other change of the rules
+        self::assertSame($rules->divisionScoring, $rules->withDivisionSettings(LeagueDivisionsFrom::Event, LeagueDivisionTables::NowAll)->divisionScoring);
+        self::assertSame($rules->divisionScoring, $rules->withList(LeagueRules::AWARDS, [])->divisionScoring);
+        self::assertSame($rules->divisionScoring, $rules->withChoice(LeagueRules::COUNT, new LeagueRuleChoice('best_n'))->divisionScoring);
+
+        foreach ([['gold'], 'gold', ['gold' => [1, 2]], ['gold' => 'x']] as $wrong) {
+            $read = LeagueRules::fromArray(['divisionScoring' => $wrong]);
+            self::assertSame([], $read->divisionScoring);
+            self::assertSame([LeagueRules::DIVISION_SCORING], $read->unreadSettings);
+        }
     }
 
     public function testAMissingFamilyTakesItsDefault(): void

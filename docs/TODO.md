@@ -749,9 +749,11 @@ every modal and sheet on the site and in the apps and unify:
   gender-neutral wording instead
 - [ ] The community tier is used again since 2026-12-19 (a year without a solve yet, a guest), but without a share card:
   the community share card and its renderer branches (`puzzled.card.community*`) are still reached by nobody - offer it
-  on the share step, or remove it with a `PuzzledCardRenderer::VERSION` bump
+  on the share step, or remove it with a `PuzzledCardRenderer::VERSION` bump. **Jan 2026-12-19: offer it** (fix the
+  reviewer's note first: the card's top line names the player; a guest's card has no player, so no per-player signature;
+  through the image quality gate before it ships)
 - [ ] After 15 January 2027 (the freeze): decide when the Puzzled cards (Hub, own profile, the guest's card on the
-  homepage and the apps' welcome page) and the menu row go away
+  homepage and the apps' welcome page) and the menu row go away. **Jan 2026-12-19: they go away after 15 January**
 - [ ] Facts computed and stored but shown by no slide: `themes` (the theme stickers), `brands`, `distinctPuzzles`,
   `firstTries` - add slides or drop them from the payload (with a `RecapFacts::VERSION` bump)
 - [ ] Code comments cite the build plan and prototype, which are not in the repo ("PLAN §6.1 / §6.4 / §7.1",

@@ -24,6 +24,11 @@ readonly final class PuzzledCardFacts
     public const int MAX_COVERS = 9;
 
     /**
+     * The community's card is nobody's: kept under this id (CardCache wants one), its jigsaw cut from it
+     */
+    public const string COMMUNITY_SUBJECT = '00000000-0000-0000-0000-000000000000';
+
+    /**
      * @param list<null|string> $covers storage paths of the puzzles' pictures in card order; null = a puzzle without a
      *        picture to show (none, or still secret) - drawn as a colour tile
      * @param list<string> $colours `#rrggbb` of the year's colour chips, for the tiles (empty: the brand palette)
@@ -52,13 +57,16 @@ readonly final class PuzzledCardFacts
 
     public static function of(YearRecap $recap, PlayerProfile $owner): self
     {
+        // A year without a solve has nothing of its owner to draw: the community's card, the same for everybody
+        if ($recap->tier === PuzzledTier::Community) {
+            return self::community($recap->year, $recap->community);
+        }
+
         $name = $owner->isPrivateProfile && $recap->publicPageOpen === false
             ? PlayerDisplayName::code($owner->code)
             : PlayerDisplayName::of($owner->playerName, $owner->code);
 
-        $puzzles = $recap->tier === PuzzledTier::Community
-            ? array_map(static fn (RecapPodiumPuzzle $podium): RecapPuzzle => $podium->puzzle, $recap->community->podium ?? [])
-            : $recap->covers;
+        $puzzles = $recap->covers;
 
         return new self(
             playerId: $recap->playerId,
@@ -78,6 +86,37 @@ readonly final class PuzzledCardFacts
             communityPieces: $recap->community?->pieces,
             personalityReason: $recap->tier === PuzzledTier::Full && $recap->personality !== null ? $recap->personalityReason : null,
         );
+    }
+
+    /**
+     * The community's card (Jan 2026-12-19): the snapshot's totals and its podium, no name, no code, no player - the
+     * same bytes for a guest and for a player without a solve yet (PuzzledCommunityCardController). The renderer draws
+     * `puzzled.card.community_head` where a player's name would stand.
+     */
+    public static function community(int $year, null|RecapCommunity $community): self
+    {
+        return new self(
+            playerId: self::COMMUNITY_SUBJECT,
+            year: $year,
+            tier: PuzzledTier::Community,
+            name: '',
+            code: '',
+            personality: null,
+            solves: 0,
+            pieces: 0,
+            seconds: 0,
+            activeDays: 0,
+            covers: array_slice(array_map(static fn (RecapPodiumPuzzle $podium): null|string => $podium->puzzle->image, $community->podium ?? []), 0, self::MAX_COVERS),
+            colours: [],
+            communityPuzzlers: $community?->puzzlers,
+            communitySolves: $community?->solves,
+            communityPieces: $community?->pieces,
+        );
+    }
+
+    public function isCommunity(): bool
+    {
+        return $this->playerId === self::COMMUNITY_SUBJECT;
     }
 
     /**

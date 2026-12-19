@@ -21280,6 +21280,7 @@ puzzled:
         single: "1つでも、大切な記録"
         community: "みんなとパズルの1年"
         community_numbers: "%year%年のコミュニティ"
+        community_head: "世界中のパズラー"
         about: "約%figure%"
         puzzles: "パズル"
         pieces: "ピース"
@@ -21317,6 +21318,8 @@ puzzled:
         preparing: "画像を準備しています…"
         text: "わたしのパズルの1年：MySpeedPuzzlingのPuzzled 2026"
         preview: "あなたのPuzzled %year%の画像（%style%）：%line%。%numbers%"
+        text_community: "パズルコミュニティの1年：MySpeedPuzzlingのPuzzled 2026"
+        preview_community: "コミュニティのPuzzled %year%の画像（%style%）：%line%。%numbers%"
         style:
             label: "画像のスタイル"
             light: "ライト"

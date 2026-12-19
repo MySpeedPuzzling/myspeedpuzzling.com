@@ -16,7 +16,8 @@ use Symfony\Bundle\SecurityBundle\Security;
  * your own", an admin also any player's year read-only (`?as=`), anybody - a guest too - the opt-in public pages their
  * owners opened. The single decision point:
  * every controller, menu row, banner and share link asks here (Twig: puzzled_visible()), nothing else decides.
- * A card image needs no session: its signed URL (PuzzledCardSignature) is the card's gate.
+ * A card image needs no session: its signed URL (PuzzledCardSignature) is the card's gate; the community's card is
+ * nobody's and served to anybody (isCommunityCardServed()).
  */
 readonly final class PuzzledFeature
 {
@@ -64,6 +65,16 @@ readonly final class PuzzledFeature
     public function isPublicPageOpenTo(PuzzledPublicPage $page): bool
     {
         return $page->isOpen && $page->blockedWithViewer === false;
+    }
+
+    /**
+     * The community's share card (puzzled_community_card): served to anybody, no session asked - it draws only the
+     * community snapshot's totals and its podium of puzzles, the same bytes for everyone, and the apps download it
+     * without cookies. Its URL carries the card's version: only the current card is drawn.
+     */
+    public function isCommunityCardServed(): bool
+    {
+        return true;
     }
 
     public function isAdmin(): bool

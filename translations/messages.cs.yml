@@ -21315,6 +21315,7 @@ puzzled:
         single: "Jedno puzzle, a to se počítá"
         community: "Součást roku plného puzzlí"
         community_numbers: "Naše komunita v roce %year%"
+        community_head: "Puzzleři z celého světa"
         about: "≈%figure%"
         puzzles: "puzzle|puzzle|puzzlí"
         pieces: "dílek|dílky|dílků"
@@ -21352,6 +21353,8 @@ puzzled:
         preparing: "Připravuju tvůj obrázek…"
         text: "Můj puzzle rok: Puzzled 2026 na MySpeedPuzzling"
         preview: "Tvůj obrázek Puzzled %year%, %style%: %line%. %numbers%"
+        text_community: "Rok naší puzzle komunity: Puzzled 2026 na MySpeedPuzzling"
+        preview_community: "Obrázek Puzzled %year% naší komunity, %style%: %line%. %numbers%"
         style:
             label: "Vzhled obrázku"
             light: "Světlý"

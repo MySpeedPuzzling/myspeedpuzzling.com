@@ -3026,6 +3026,33 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Puzzled 2026, the community's share card (docs/features/puzzled-2026.md "The community's card"): a private
+     * player without a solve of the year shares nobody's card - the very URL a guest gets, and neither the share step's
+     * markup nor the card's own words (its alt) carry her name, code or id. The guest's page is the control.
+     */
+    public function testThePuzzledCommunityCardIsNobodysForAPrivatePlayerWithoutASolve(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $playerId = YearRecapSeeding::player($connection, 'pzcommpriv', private: true, name: 'Zdenka Soukroma');
+        $connection->executeStatement("UPDATE player SET user_id = 'test|pzcommpriv' WHERE id = :id", ['id' => $playerId]);
+
+        $guestCard = (string) $browser->request('GET', '/en/puzzled/2026')->filter('[data-testid="puzzled-share"]')->attr('data-puzzled-share-image-url-value');
+        self::assertStringContainsString('/puzzled/2026/community-card/', $guestCard, 'The guest\'s story has no community card - no canary.');
+
+        TestingLogin::asPlayer($browser, $playerId);
+        $crawler = $browser->request('GET', '/en/puzzled/2026');
+        self::assertResponseIsSuccessful();
+        $share = $crawler->filter('[data-testid="puzzled-share"]');
+        self::assertSame($guestCard, $share->attr('data-puzzled-share-image-url-value'), 'Her community card is not the one everybody gets.');
+
+        $section = (string) $share->outerHtml();
+        self::assertStringNotContainsString('Zdenka', $section, 'The community card\'s share step names her.');
+        self::assertStringNotContainsStringIgnoringCase('pzcommpriv', $section, 'The community card\'s share step carries her code.');
+        self::assertStringNotContainsString($playerId, $section, 'The community card\'s share step carries her id.');
+    }
+
+    /**
      * Reactions (docs/features/home-feed/phase-3-reactions-share.md "Read-side rules"): her applause names her to
      * nobody she did not choose - not the bell row (nor its push, the worker reveals nobody), not "who applauded";
      * the counts endpoint leaves out her own result for a stranger, and she gets no Share and no story card. Her

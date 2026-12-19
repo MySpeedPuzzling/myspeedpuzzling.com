@@ -110,16 +110,19 @@ abstract class PuzzledCardTestCase extends KernelTestCase
             PuzzledTier::Community => 0,
         };
 
+        // The community's card is nobody's (PuzzledCardFacts::community()): no name, no code, no own numbers
+        $community = $tier === PuzzledTier::Community;
+
         return new PuzzledCardFacts(
-            playerId: '018d0000-0000-0000-0000-000000000001',
+            playerId: $community ? PuzzledCardFacts::COMMUNITY_SUBJECT : '018d0000-0000-0000-0000-000000000001',
             year: 2026,
             tier: $tier,
-            name: $name,
-            code: '#PZCARD',
+            name: $community ? '' : $name,
+            code: $community ? '' : '#PZCARD',
             personality: $tier === PuzzledTier::Full ? $personality : null,
             solves: $solves,
-            pieces: $solves * 1000 + 12345,
-            seconds: $tier === PuzzledTier::Single ? 2400 : 3600 * 1234,
+            pieces: $community ? 0 : $solves * 1000 + 12345,
+            seconds: $community ? 0 : ($tier === PuzzledTier::Single ? 2400 : 3600 * 1234),
             activeDays: min(365, $solves),
             covers: array_map(static fn (int $index): string => "puzzles/test-{$index}.jpg", $covers > 0 ? range(1, $covers) : []),
             colours: [],

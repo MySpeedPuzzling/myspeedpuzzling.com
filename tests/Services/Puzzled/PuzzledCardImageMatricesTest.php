@@ -38,7 +38,8 @@ final class PuzzledCardImageMatricesTest extends PuzzledCardTestCase
             PuzzledTier::Full->value => PuzzledCardStyle::Light,
             PuzzledTier::Short->value => PuzzledCardStyle::Dark,
             PuzzledTier::Single->value => PuzzledCardStyle::Covers,
-            PuzzledTier::Community->value => PuzzledCardStyle::Covers,
+            // Never "From my puzzles" on the community's card: Dark, its default
+            PuzzledTier::Community->value => PuzzledCardStyle::Dark,
         ];
 
         foreach (PuzzledTier::cases() as $tier) {
@@ -64,15 +65,20 @@ final class PuzzledCardImageMatricesTest extends PuzzledCardTestCase
         // Whose year and where: the name, the tier's line under the emblem (the personality and why, else the kind
         // line; the community card says whose figures they are), the brand and the site - nothing else
         $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts);
-        self::assertSame($facts->name, $drawn[0]);
+        // The community's card names nobody: "Puzzlers around the world" and the bare site
+        $head = $facts->isCommunity() ? 'Puzzlers around the world' : $facts->name;
+        $site = $facts->isCommunity() ? PuzzledCardRenderer::SITE : PuzzledCardRenderer::SITE . '/@pzcard';
+        // The community's podium plate is drawn first, its head line next
+        self::assertSame($head, $drawn[$facts->isCommunity() ? 1 : 0]);
         self::assertContains(PuzzledCardRenderer::BRAND, $drawn);
-        self::assertSame(PuzzledCardRenderer::SITE . '/@pzcard', $drawn[count($drawn) - 1]);
-        $allowed = [$facts->name, PuzzledCardRenderer::BRAND, PuzzledCardRenderer::SITE . '/@pzcard'];
+        self::assertSame($site, $drawn[count($drawn) - 1]);
+        $allowed = [$head, PuzzledCardRenderer::BRAND, $site];
         $expected = match ($tier) {
             PuzzledTier::Full => ['The Metronome', 'My puzzle personality', 'Puzzles in 11 of the 12 months'],
             PuzzledTier::Short => ['Piece by piece, my puzzle year'],
             PuzzledTier::Single => ['One puzzle, and it counts'],
-            PuzzledTier::Community => ['Part of a year of puzzling', 'Our community in 2026'],
+            // The community's podium under its plate (drawOgPodium()), not the players' jigsaw strip
+            PuzzledTier::Community => ['Puzzles of the year', 'Part of a year of puzzling', 'Our community in 2026'],
         };
 
         foreach ($expected as $line) {

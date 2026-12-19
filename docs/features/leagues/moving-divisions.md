@@ -1,0 +1,272 @@
+# Players moving between divisions, points per division, the overall table, rounds (design, 2026-12-19)
+
+Status: **design, decided by Jan 2026-12-19, not built.** Asked by a club that runs a monthly championship: 12 dates a
+year on irregular days, three divisions ("Liga 1-3"), each date one puzzle for everybody in one room, every result
+ranked inside the division the player had that day, points by place from a table **per division**, the best 10 of 12
+added up over **every division a player played in**. Players move up and down between dates (in their real 2026 season
+about half the players played in two or more divisions, a fifth in all three); the organisers decide who moves, on the
+event itself.
+
+Principle (Jan): **everything is a setting of the league; a league that sets nothing behaves and renders exactly as
+today.** No default changes for existing leagues except the event page's order of dates (part 6), which Jan asked for
+as a general fix.
+
+What the club wants to see at the end: **four tables with points - one per division and one overall across all of them.**
+
+## What exists and what is missing
+
+- The event already holds the truth: each entry has the division it played in that day
+  (`competition_participant_round.division_id` for solo, `competition_team.division_id` for pairs and teams), a round
+  uses a subset of the event's divisions (`competition_round_division`), the participants sheet has a Division column
+  per round and "Fill empty with …" (shared-puzzles-and-divisions.md §3).
+- The league never reads it. A league team has **one** division (`league_entrant.division_id`); a night shared by
+  several divisions resolves an entry to the person's team in one of them - with a team per division the entry is a
+  conflict and counts nowhere (`LeagueIdentity::resolve()`).
+- Rules are one set per league: `points_table` has one table, and places past its end get 0 (the club repeats the last
+  number). There is no table across divisions.
+- Everything says "week" ("Week 3", "The best 10 of 12 weeks count", the Weeks tab). The wizard card ("come back every
+  week") kept the organiser from choosing a league at all - her dates are irregular.
+- Adding the 12 dates with "automatic" weeks puts the second date into the first week as a **make-up** when both used
+  the same puzzle (`AddRoundsToLeagueHandler`, puzzle first) - in the club's 2026 data January and February did.
+
+## Part 1 - "Can players move between divisions?" (division from the event)
+
+**Setting** `divisionsFrom` in `league.rules` (plain setting next to `order`): `team` (default = today) | `event`.
+Divisions & sides page, under the list (from 2 divisions), in the organiser's words with the category's noun:
+
+> Can players move between divisions during the season?
+> ○ No - each player stays in the division you put them in
+> ● Yes - each result counts in the division it has at the event
+
+**Which event division is which league division** - stored on the league side, never matched by name on read (a
+renamed event division must not empty a table): new table `league_division_event_division` (id, `league_id` CASCADE,
+`league_division_id` CASCADE, `competition_division_id` → competition_division CASCADE, `created_at`; unique
+(league_division_id, competition_division_id) and (league_id, competition_division_id)). Filled by name or short label
+(the `LeaguePlaceName` normaliser) when the setting is switched on and whenever nights of an event with divisions are
+added; changed on the divisions page: per event that has divisions a line "Harbour Puzzle Club 2026: Liga 1 → [Liga 1 ▾]".
+`league_division` gets `short_name` (≤ 12, null) = the mark in tight spaces ("L1"), prefilled from the mapped event
+division's short label. One generated migration.
+
+**Reader** (`LeagueReader`, raw SQL, the budget pinned in `LeagueReaderTest` stays - the entry's event division joins
+the existing round read, the mapping joins `GetLeagueStructure`): in `event` mode a cell's division = the league
+division mapped from the entry's event division, if the night is mapped to it. An entry without a division (or with
+one mapped to no league division) on a night mapped to **one** league division counts there (single-division nights
+keep working); on a night mapped to several it counts nowhere and the overview says so, counted per night with a link to
+that round's tab of the participants sheet (warnings `result_without_division`, `event_division_not_mapped`; events the
+viewer may edit are named, others counted).
+
+**Who is who** in `event` mode: a person is **one** team for the whole league. `LeagueDivisionLinks` keys by league
+instead of by division (one `linked` link per participant per league), and `LeagueIdentity::team()` skips its
+`WRONG_DIVISION` check (the result's division is the event's, not the team's); switching to `event` is refused while somebody is
+linked to teams of two divisions - the refusal names them with "Merge" (`MergeLeagueEntrants`). Switching back is always
+allowed. The team's own division keeps its meaning for everything else (roster import by ticket type, puzzle plan sets)
+and becomes **"Plays in now"** - set by the organiser on the Teams page (Jan: the club's "Liga" column is where a player
+plays next, not their last date), prefilled from the division of the latest night when a team is made from entries.
+Checked against the club's sheet: the latest night is right for about half the players at the end of a season - the
+"now" choices below mean hand edits for the others; `played_here` needs none.
+
+**"Add all N as new players"** (Teams page, "Not in the league yet"): today it skips every entry of a night mapped to
+several divisions (`LeagueTeamsOverview`: no division to preselect) - with all nights shared by three divisions it would
+offer nothing. In `event` mode it groups a person's entries across divisions (one team per person, same people or
+same name as today) and gives the team the division of their latest entry.
+
+**Division tables** (setting `divisionTables`, offered only in `event` mode, Jan: a choice):
+
+| Choice | Rows | Cells |
+|---|---|---|
+| `played_here` (default) "Everyone who played in it, with the points earned in it" | every team with a result in the division (+ teams now in it, from day one) | results in this division; a date played in another division = that division's mark, muted, no value (0 for points) |
+| `now_all` "The players in it now, with all their points" | teams whose division now is this one | every result, from any division, each with its division's mark |
+| `now_here` "The players in it now, with the points earned in it" | teams whose division now is this one | results in this division; other dates as in `played_here` |
+
+A team with no division now is in no "now" table (warning, as today for a team without a division).
+
+## Part 2 - points per division
+
+- **Setting** `divisionScoring` in `league.rules`: `{"<divisionId>": {<the scoring mode's params>}}` - one scoring mode
+  for the league (values stay comparable for the overall and sides), its params per division. Works in both modes and
+  for every mode with params (also `participationPoints`). Validated per division against the mode's schema; a
+  division id that no longer exists is dropped on read with `rule_param_dropped` (never a 500); choosing another mode
+  clears it. `LeagueRulesResolver` gives `LeagueResolvedRules::scoringFor(?divisionId)`.
+- **`points_table` param `afterTable`**: `zero` (default) | `last` - "Places after the table get: 0 points / the last
+  number again". Explain: "Points by place: 50, 47, … 31; every later place 31".
+- **Settings UI**: "Same points for every division / Each division has its own" (from 2 divisions). The points editor
+  replaces the comma text for a points list: desktop = rows per division, columns per place, as the club's own sheet,
+  "+ place", a last column "Later places: 0 / the same"; phones = places down, divisions across (3 narrow inputs fit
+  375 px). Pasting a row copied from a spreadsheet (tabs, spaces or commas) fills it. Live "in words" line under it
+  (`league_rules_controller.js`, as today).
+- **Public**: "How scoring works" shows the points table (the same orientation rules, read only).
+
+The club's table, as they would enter it:
+
+| Place | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | later |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Liga 1 | 50 | 47 | 45 | 43 | 41 | 39 | 37 | 35 | 33 | 31 | | | the same (31) |
+| Liga 2 | 29 | 27 | 25 | 23 | 21 | 19 | 18 | 17 | 16 | 15 | | | the same (15) |
+| Liga 3 | 14 | 13 | 12 | 11 | 10 | 9 | 8 | 7 | 6 | 5 | 4 | 3 | 2 (13th on) |
+
+## Part 3 - the overall table (new rule family `overall`, J20)
+
+- Keys: `none` (default) | `all_results` ("One table of every result from every division"). Params (Jan: all four):
+  `name` (text ≤ 40, empty = "Overall" - needs the new `LeagueRuleParam::text()` type, generic form + internal API),
+  `n` (best N that count here, empty = the league's count rule; drop timing and minimum as the count rule),
+  `position` (`first` | `last` tab), `marks` (bool, default on: the division's short mark under each result).
+- No division column (Jan).
+- Offered from 2 divisions, in both modes (a combined ranking of fixed divisions is also a use); one division =
+  warning `overall_needs_divisions`, nothing public.
+- Rows: every team. A date played nowhere is a missed date for the overall (points modes: 0; a time rule uses the field
+  of the team's division now, else of its latest earlier result's division).
+- **Which weeks it has**: the overall's season = every week that counts for at least one division; a week is counted in
+  the overall once it is counted for every division that has a regular night in it (each by today's rule: published and
+  recorded, public events only in the public view). The count policy (`at_end` / `every_week`, `required()`), the
+  progress line and "Not ranked yet" read these two numbers, as a division table reads its own.
+- **Sides** stay per division table: a side table is built from the rows its division table shows, so it follows the
+  `divisionTables` choice in `event` mode.
+- Tie-breaks: the league's list. Awards stay per division.
+- Surfaces: a tab on the page and fragment, the embed, the public JSON, API v1 and the internal API (all additive:
+  `overall` next to the division tables). A new public surface = `BlocklistCanaryTest`, `PrivateProfileCanaryTest`,
+  `DraftCanaryTest`.
+
+## Calculator: score once, show many times
+
+`LeagueCalculator` first computes every cell's **week value once**, in its own field = the (week, division) of the
+result, with that division's scoring params (`scoringFor()`). Every table - the division tables of either mode, the
+three `divisionTables` choices and the overall - then only picks its rows and which of those values it shows and keeps
+(count policy, total, rank, tie-breaks). So the four tables can never disagree about a date. In `team` mode a division
+table picks exactly what it picks today (the team's division, the division's cells): byte-identical results, the
+existing calculator tests stay untouched.
+
+Places are counted among the league's results (as today): a result not in the league yet moves everybody below it up.
+The overview already counts results "not in the league yet"; in `event` mode it says that points depend on it.
+
+## Part 4 - "Week" or "Round"
+
+- **Setting** `seasonWord`: `week` (default) | `round` (Jan). Settings page: "Each date of the season is called: Week /
+  Round"; internal API. The wizard keeps creating week leagues.
+- A closed choice with its own keys, never a typed word (Czech, Japanese… decline it): every league text that says
+  week gets a `round` twin in all 6 locales, reached only through one helper (`LeagueWords`, PHP + Twig). Guard
+  `LeagueSeasonWordTest`: every such key has its twin with the same placeholders; templates of `league/` and
+  `league_manage/` never translate a week key directly. Scope: public page, rules sentences (`explain`, `summary`,
+  `describe`, `LeagueRulesInWords`), organiser tabs and pages, embed, JSON/API `*_text` - roughly 200 texts × 6.
+  "Round" here is the league's word for one date; the event's rounds stay "nights" in league texts, as today.
+- **Wizard card + intro** (all 6 locales), neutral about the rhythm: "The same players or teams take part on several
+  dates, and their results add up to a final standing." (`event_wizard…league_help`), and the leagues intro without
+  "every week".
+
+## Part 5 - adding the dates of an existing event
+
+- "Add these nights" preselects **All divisions** for a night whose event divisions are all mapped to the league's.
+- **"Where it goes" before saving**: each night shows the automatic placement - "Round 2 (new)" or "Make-up for Round 1
+  (same puzzle as 17 Jan)" - with the week select to change it. The placement is the handler's own rule extracted into a
+  pure planner used by both (no rule change; the page shows what today happens silently).
+- The select gets the choice **"A new week of its own"**: `LeagueRoundToAdd` gains `newWeek` (a new week from the
+  night's day, never a make-up) - today the message knows only a named week or automatic, so a puzzle played twice could
+  not be put into a week of its own while the weeks are still being made.
+
+```
+Add these nights                                         (desktop; phones: one card per night, same fields stacked)
+☑ 17 Jan  #1 January    [All divisions ▾]  [Automatic: Round 1 (new)          ▾]
+☑ 28 Feb  #2 February   [All divisions ▾]  [Automatic: make-up for Round 1 ⚠ ▾]   Same puzzle as 17 Jan.
+                                            options: Automatic · A new week of its own · Round 1 · …
+☑ 21 Mar  #3 March      [All divisions ▾]  [Automatic: Round 3 (new)          ▾]
+```
+
+## Part 6 - event page: dates in order (all multi-date events)
+
+For an event whose rounds form more than one session (`OccurrenceDates::sessions()`): **"Coming up"** (live, next -
+highlighted - and later, soonest first), then **"Past"** newest first; the fold keeps its rule (with a next round, the
+past beyond the latest folds behind "Show N earlier rounds"). A finished season starts with its last date. One-session
+events (a competition day) keep the day's order. Event and edition pages alike (`RoundsTimelineBuilder`, one partial);
+the apps get the same markup (native `<details>`), no extra controls. Test: `RoundsTimelineBuilderTest` both shapes.
+
+## Per platform
+
+- **Web**: tabs Overall + Liga 1-3 as today's CSS tabs (overall first or last); 12 dates = the pinned grid (place and
+  player left, total right, dates scroll); marks small and muted under the value.
+- **Phones (web and both apps)**: the tab row scrolls sideways when 4 tabs do not fit (a segmented row would squeeze
+  "Clasament general" + three names into 375 px; a scrolling chip row is what both platforms' own apps use for 4+ peer
+  views - Material 3 scrollable tabs, iOS scrolling segmented/chip rows in Apple's own apps); a season over 8 dates
+  keeps the pinned grid (today's rule); the points editor turns places down. iOS and Android show the web page -
+  nothing native changes, no release.
+- No blips: the overall is part of the same table fragment, swapped live like the division tables.
+
+```
+Desktop - Overall tab (marks on)
+ Divisions: [ Clasament general ] [ Liga 1 ] [ Liga 2 ] [ Liga 3 ]
+ #   Player              R1   R2   R3   R4   …   R12  | Total
+ 1   Mara Vlad           47   47   50   –    …   50   | 480
+                         L1   L1   L1        …   L1
+ 8   Ilinca Dobre        37   37   25   –    …   31   | 272     ← 25 earned in Liga 2, marked L2
+                         L1   L1   L2        …   L1
+     dropped results struck through, as today; ties share a place (8, 8, 10)
+
+Desktop - Liga 2 tab, "Everyone who played in it"
+ #   Player              R1   R2   R3   R4   …   R12  | Total
+ 3   Ilinca Dobre        ·L1  ·L1  25   –    …   ·L1  | 54      ← ·L1 = played in Liga 1 that date, muted, no value
+
+375 px phone
+ [Clasament general][Liga 1][Liga 2][Li→        (chip row scrolls)
+ ┌──┬───────────────┬─ R1 ─ R2 ─ R3 … ─┬──────┐
+ │ 1│ Mara Vlad     │ 47   47   50  …  │  480 │   place + name pinned left, total pinned right,
+ │  │               │ L1   L1   L1     │      │   dates scroll sideways (season > 8 dates)
+ └──┴───────────────┴──────────────────┴──────┘
+
+Points editor - desktop (as the club's sheet)
+            1    2    3   …   10   11   12   +  | Later places
+ Liga 1   [50] [47] [45]  … [31]            [+] | [the same ▾]
+ Liga 2   [29] [27] [25]  … [15]            [+] | [the same ▾]
+ Liga 3   [14] [13] [12]  … [5]  [4]  [3]  [2] [+] | [the same ▾]   (13th place and later: 2)
+ Paste a row from your spreadsheet into its first box.
+
+Points editor - 375 px phone (places down, divisions across)
+ Place  Liga 1  Liga 2  Liga 3
+ 1      [50]    [29]    [14]
+ 2      [47]    [27]    [13]
+ …
+ Later  same ▾  same ▾  same ▾
+```
+
+## A finished season moved into a league - the organiser's way (each step: works today / needs)
+
+The organiser does this herself; we write nothing on production. Her event: one event, 12 solo rounds, each round's
+entries carry their division, the first round (a classification) none.
+
+| # | Step | State |
+|---|---|---|
+| 1 | Event's divisions page: switch the divisions on for the first round; participants sheet, its tab: "Sort by rank", a division per entry | works today (no refusal for a round with published results; its public page then shows division ranks) |
+| 2 | Event ⋯ → "Add these nights to a league": name, players on their own, her organization as home | works today (`league_new?competition=`) |
+| 3 | Divisions page: Liga 1-3, "Can players move between divisions?" Yes, the event's divisions mapped by name, which division tables | needs P1 |
+| 4 | Add nights: all 12, All divisions, each its own week (the second date is shown as a make-up - she picks "A new week of its own") | needs P1 (Part 5) |
+| 5 | Settings: Round; points per division (paste three rows), later places the same; best 10; overall on (name, best 10, first, marks) | needs P2, P3, P4 |
+| 6 | Teams: "Add all N as new players"; "Plays in now" for the players who moved at the end of the season | needs P1 |
+| 7 | Overview: no result without a division, none outside the league; preview; publish | needs P1 (warnings) |
+
+**Parity check before she publishes** (outside the repo - real names): her sheet as a file → a script compares every
+player's points per date and best-10 total with the league's organiser view (internal API, read only). Checked by hand
+on 2026-12-19 for 8 players on every date: identical once the first round has its divisions. Ties share a place (her
+sheet numbers two equal totals 8 and 9; the league shows 8, 8, 10 unless she adds a tie-break).
+
+## Proof that nothing changes for others
+
+- Existing calculator, reader, page and API tests stay untouched and pass.
+- Before and after the deploy, every live season league is compared: the public JSON for published ones and the internal
+  API's standings for the others, ignoring `generatedAtMs`.
+- `LeagueRulesInWordsTest` gets every new combination; `LeagueRulesStrategiesTest` the new family and param.
+
+## Build order
+
+1. **P1 Division from the event** - settings, mapping table + migration, short mark, reader, identity, calculator
+   refactor (score once), division table choices, warnings, divisions + Teams + Add nights pages (incl. Part 5).
+2. **P2 Points per division** - `divisionScoring`, `afterTable`, the points editor, the public points table.
+3. **P3 Overall** - family, `text` param, tab, marks, JSON / embed / API v1 / internal API, canaries.
+4. **P4 Week or Round** - last, it touches every league text; wizard card + intro copy.
+5. **P5 Event page order (Part 6)** - independent, any time.
+
+Each: all 6 locales, `bin/worktree checks`, a browser walk (web desktop + phone width, iOS and Android simulators for
+the public page) before merge. The as-built summary goes into a new rule file `.claude/rules/features/league-divisions.md`
+(leagues.md is at 31.9 of 35 KB), and "round" joins the league's words in `.claude/rules/translations.md`.
+
+## Later (docs/TODO.md "Leagues")
+
+- Wizard: a season on dates the organiser picks (the series wizard's "picked days") - today's places step is weekly.
+- Awards on the overall table.
+- A "Fill by rank" helper on the sheet for classification nights (Jan: not now - the organiser sets 36 entries once).

@@ -36,6 +36,9 @@ and moderators see every new puzzle.
 **Moderators:** the same barcode under a name that shares next to nothing (trigram similarity < 0.3) reads "Same barcode,
 different name - compare the pictures", not "very likely the same puzzle" (`PuzzleDuplicateCandidate::sameEanOtherName()`).
 
+Known limit: the proposal goes out with the submit, as the missed-scan link does - a save refused after that ("check the
+time") leaves it with the moderators all the same; sending again adds no second one.
+
 Known limit: after a refused save (422) the notice is gone; a typed name and its code stay, a found existing puzzle has to
 be scanned again to be turned down. The edit form, add to round and the event wizards do not have this (no texts = as before).
 

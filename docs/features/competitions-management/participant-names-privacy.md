@@ -95,15 +95,18 @@ public. Such a row shows:
 - the participant's country from the event's list, never the profile's;
 - nothing of the profile: `ConnectedCompetitionParticipant::$playerId` and `$playerName` are null, so no profile URL,
   code or player id reaches the HTML (also not through the Live re-render);
-- the statistics masked as before ("-").
+- the statistics masked as before ("-"), and its place in the list tells nothing about them: a private player's numbers
+  never leave the query (null average, fastest, count) and the list is sorted by the average first, then everybody
+  without one shown - no times, or private - by the name on the list.
 
 The friend on her allow list sees the row as before (the page is then `no-store`, `PrivateProfileAccess`). Blocked
 players stay off the list (`HiddenPlayers`). The organiser's own pages (participants sheet, management, export -
 `GetCompetitionParticipantsForManagement`, `COMPETITION_EDIT`) keep the recorded names and profiles: organiser tooling.
-The masked row is still ordered by the player's average time among the others, as before (statistics not shown).
 Guard: `PrivateProfileCanaryTest::testWhosGoingOnTheEventPageNamesHerForTheFriendAndHerselfOnly` (guest, member and
 admin: no profile name, id, code or profile URL on the page and in the component; the friend and she herself see them)
-and `ParticipantNamesCanaryTest` (no exemption for the event page any more).
+`GetCompetitionParticipantsPrivacyTest::testMaskedRowsAreOrderedByTheListNameNeverByTheirTimes` (two private players
+with very different averages in name order, a public player's place unchanged) and `ParticipantNamesCanaryTest` (no
+exemption for the event page any more).
 
 ## Guards
 

@@ -201,4 +201,5 @@ The as-built summary of the toolkit's v2 packages (record: `docs/features/compet
   name when shortened + visible. Organiser surfaces never shorten. A new public surface listing participants goes into
   `ParticipantNamesCanaryTest`. Who's going (`GetCompetitionParticipants::getConnectedParticipants(viewerPlayerId:)`):
   a private player hidden from the viewer (not herself, not on her allow list) = the shown event name only - `playerId`
-  / `playerName` null, the participant's country; numbers masked as before (`PrivateProfileCanaryTest`).
+  / `playerName` null, the participant's country; numbers never leave the query and such a row sorts with those without
+  numbers by list name, never by its times (`PrivateProfileCanaryTest`, `GetCompetitionParticipantsPrivacyTest`).

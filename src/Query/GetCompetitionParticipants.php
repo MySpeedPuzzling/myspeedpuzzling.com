@@ -191,9 +191,15 @@ SQL;
             $visible = $isPrivate === false || strtolower($playerId) === $viewerPlayerId;
 
             /**
+             * A private player's numbers never leave here - not even as the row's place in the list (see the sort below)
+             *
              * @var array{average_time: null|int|float, fastest_time: null|int|float, solved_puzzle_count: int} $timeData
              */
-            $timeData = $timesByPlayerId[$playerId] ?? [
+            $timeData = $isPrivate ? [
+                'average_time' => null,
+                'fastest_time' => null,
+                'solved_puzzle_count' => 0,
+            ] : $timesByPlayerId[$playerId] ?? [
                 'average_time' => null,
                 'fastest_time' => null,
                 'solved_puzzle_count' => 0,
@@ -215,15 +221,16 @@ SQL;
             );
         }, $participants);
 
-        usort($results, function (ConnectedCompetitionParticipant $a, ConnectedCompetitionParticipant $b): int {
-            if ($a->averageTime === null) {
-                return 1;
-            }
-            if ($b->averageTime === null) {
-                return -1;
+        // By the average first; everybody without one shown - no times, or a private player whose numbers are masked -
+        // after them by the name on the list, so a masked row's place says nothing about its times
+        usort($results, static function (ConnectedCompetitionParticipant $a, ConnectedCompetitionParticipant $b): int {
+            if (($a->averageTime === null) !== ($b->averageTime === null)) {
+                return $a->averageTime === null ? 1 : -1;
             }
 
-            return $a->averageTime <=> $b->averageTime;
+            return $a->averageTime <=> $b->averageTime
+                ?: strnatcasecmp($a->participantName, $b->participantName)
+                ?: strcmp($a->participantId, $b->participantId);
         });
 
         return $results;

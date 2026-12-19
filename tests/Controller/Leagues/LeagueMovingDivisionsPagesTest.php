@@ -253,7 +253,7 @@ final class LeagueMovingDivisionsPagesTest extends WebTestCase
         foreach ($names as $position => $name) {
             $id = Uuid::uuid7()->toString();
             $this->database->executeStatement(
-                'INSERT INTO competition_division (id, name, created_at, short_name, position, competition_id) VALUES (:id, :name, NOW(), NULL, :position, :competition)',
+                'INSERT INTO competition_division (id, name, created_at, short_name, position, competition_id) VALUES (:id, :name, ' . TestClock::SQL_NOW . ', NULL, :position, :competition)',
                 ['id' => $id, 'name' => $name, 'position' => $position, 'competition' => LeagueFixture::VENUE_A],
             );
             $this->database->executeStatement(

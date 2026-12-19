@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use SpeedPuzzling\Web\Tests\TestClock;
 
 /**
  * Divisions from the event over the internal API (docs/features/leagues/moving-divisions.md Part 1): the settings as plain
@@ -83,7 +84,7 @@ final class LeagueEventDivisionsInternalApiTest extends WebTestCase
         $base = '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS;
         $easy = Uuid::uuid7()->toString();
         $connection->executeStatement(
-            "INSERT INTO competition_division (id, name, created_at, short_name, position, competition_id) VALUES (:id, 'Easy', NOW(), 'E', 1, :competition)",
+            "INSERT INTO competition_division (id, name, created_at, short_name, position, competition_id) VALUES (:id, 'Easy', " . TestClock::SQL_NOW . ", 'E', 1, :competition)",
             ['id' => $easy, 'competition' => LeagueFixture::VENUE_A],
         );
 

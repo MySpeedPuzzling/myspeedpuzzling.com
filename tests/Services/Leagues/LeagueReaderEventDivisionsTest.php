@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 use Symfony\Bridge\Doctrine\Middleware\Debug\DebugDataHolder;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use SpeedPuzzling\Web\Tests\TestClock;
 
 /**
  * LeagueReader with divisions from the event (docs/features/leagues/moving-divisions.md Part 1) on LeagueFixture's pairs
@@ -111,7 +112,7 @@ SQL, ['league' => LeagueFixture::LEAGUE_PAIRS]);
 
         foreach ([[$comp, 'Comp', 1, self::COMPETITIVE], [$easy, 'Easy', 2, $mapEasy ? self::RELAXED : null]] as [$id, $name, $position, $leagueDivision]) {
             $connection->executeStatement(
-                'INSERT INTO competition_division (id, name, created_at, short_name, position, competition_id) VALUES (:id, :name, NOW(), NULL, :position, :competition)',
+                'INSERT INTO competition_division (id, name, created_at, short_name, position, competition_id) VALUES (:id, :name, ' . TestClock::SQL_NOW . ', NULL, :position, :competition)',
                 ['id' => $id, 'name' => $name, 'position' => $position, 'competition' => LeagueFixture::VENUE_A],
             );
             $connection->executeStatement(
@@ -121,7 +122,7 @@ SQL, ['league' => LeagueFixture::LEAGUE_PAIRS]);
 
             if ($leagueDivision !== null) {
                 $connection->executeStatement(
-                    'INSERT INTO league_division_event_division (id, created_at, league_id, league_division_id, competition_division_id) VALUES (:id, NOW(), :league, :leagueDivision, :division)',
+                    'INSERT INTO league_division_event_division (id, created_at, league_id, league_division_id, competition_division_id) VALUES (:id, ' . TestClock::SQL_NOW . ', :league, :leagueDivision, :division)',
                     ['id' => Uuid::uuid7()->toString(), 'league' => LeagueFixture::LEAGUE_PAIRS, 'leagueDivision' => $leagueDivision, 'division' => $id],
                 );
             }

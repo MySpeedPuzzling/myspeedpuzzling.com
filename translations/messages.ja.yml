@@ -1631,6 +1631,8 @@ competition_referees:
     "default_label": "新しい写真を他の人に表示"
     "older_confirm": "以前の写真%count%枚を他の人に表示しますか？各結果でいつでもオフに戻せます。"
     "older_shown": "%count%件の結果の写真が他の人にも表示されるようになりました。"
+  notify_followed_times: "フォロー中のパズラーの新しいタイム"
+  notify_followed_times_help: "オフにすると、ベルにもスマートフォンにも届きません。ホームの「フォロー中」では引き続き見られます。"
   notify_reactions: "自分の結果へのリアクション"
   notify_reactions_help: "あなたの結果への拍手"
   notify_faster: "自分より速いパズラー"
@@ -22612,7 +22614,7 @@ notification_settings:
         bell: "ベルと件数"
         bell_help: "すべての通知がここに届き、ベルに新着の件数が表示されます。"
         always_on: "常にオン"
-        footer: "メッセージ、リクエスト、イベント、フォロー中のパズラーの通知は必ずベルに届きます。ほかに何を届けるかは、これらのスイッチで選べます。"
+        footer: "メッセージ、リクエスト、イベントの通知は必ずベルに届きます。ほかに何を届けるかは、これらのスイッチで選べます。"
     phone:
         title: "このスマートフォン"
         title_web: "スマートフォン"

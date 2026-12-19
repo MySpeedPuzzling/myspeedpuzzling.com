@@ -1735,6 +1735,8 @@ edit_profile:
         default_label: "Show new photos to others"
         older_confirm: "Show 1 older photo to others? You can switch it off again on its result.|Show all %count% older photos to others? You can switch them off again on each result."
         older_shown: "The photos of 1 result are now shown to others.|The photos of %count% results are now shown to others."
+    notify_followed_times: "New times from puzzlers I follow"
+    notify_followed_times_help: "Off = none in the bell or on your phone. You'll still find them on Home under Following."
     notify_reactions: "Reactions to my results"
     notify_reactions_help: "Applause on your results"
     notify_faster: "Someone was faster than me"
@@ -22906,7 +22908,7 @@ notification_settings:
         bell: "The bell and its count"
         bell_help: "Every notification lands here, and the bell shows how many are new."
         always_on: "Always on"
-        footer: "Messages, requests, events and the puzzlers you follow always reach the bell. These switches choose what else does."
+        footer: "Messages, requests and events always reach the bell. These switches choose what else does."
     phone:
         title: "On this phone"
         title_web: "On your phone"

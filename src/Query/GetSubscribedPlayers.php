@@ -62,4 +62,30 @@ SQL;
 
         return $rows;
     }
+
+    /**
+     * Of the given players: those who switched "New times from puzzlers I follow" off (docs/features/notifications.md
+     * "Settings"). No feed_settings row = on.
+     *
+     * @param list<string> $playerIds
+     *
+     * @return list<string>
+     */
+    public function withFollowedTimesOff(array $playerIds): array
+    {
+        if ($playerIds === []) {
+            return [];
+        }
+
+        /** @var list<string> $rows */
+        $rows = $this->database
+            ->executeQuery(
+                'SELECT player_id FROM feed_settings WHERE player_id IN (:playerIds) AND notify_followed_times = false',
+                ['playerIds' => $playerIds],
+                ['playerIds' => ArrayParameterType::STRING],
+            )
+            ->fetchFirstColumn();
+
+        return $rows;
+    }
 }

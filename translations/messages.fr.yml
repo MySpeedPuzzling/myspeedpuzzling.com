@@ -1282,6 +1282,8 @@ competition_referees:
     "default_label": "Montrer mes nouvelles photos"
     "older_confirm": "Montrer 1 photo plus ancienne aux autres ? Vous pourrez la masquer à nouveau sur son résultat.|Montrer les %count% photos plus anciennes aux autres ? Vous pourrez les masquer à nouveau sur chaque résultat."
     "older_shown": "Les photos d'1 résultat sont maintenant visibles par les autres.|Les photos de %count% résultats sont maintenant visibles par les autres."
+  notify_followed_times: "Nouveaux temps des puzzleurs que je suis"
+  notify_followed_times_help: "Désactivé = rien sous la cloche ni sur le téléphone. Ils restent visibles sur Accueil, sous « Abonnements »."
   notify_reactions: "Réactions à mes résultats"
   notify_reactions_help: "Applaudissements sur tes résultats"
   notify_faster: "Quelqu'un a été plus rapide que moi"
@@ -22644,7 +22646,7 @@ notification_settings:
         bell: "La cloche et son nombre"
         bell_help: "Chaque notification arrive ici, et la cloche indique combien sont nouvelles."
         always_on: "Toujours activé"
-        footer: "Les messages, les demandes, les événements et les puzzleurs que vous suivez arrivent toujours sous la cloche. Ces interrupteurs choisissent ce qui s'y ajoute."
+        footer: "Les messages, les demandes et les événements arrivent toujours sous la cloche. Ces interrupteurs choisissent ce qui s'y ajoute."
     phone:
         title: "Sur ce téléphone"
         title_web: "Sur votre téléphone"

@@ -1293,6 +1293,8 @@ competition_referees:
     "default_label": "Ukazovat nové fotky ostatním"
     "older_confirm": "Ukázat ostatním 1 starší fotku? U jejího výsledku ji můžeš zase skrýt.|Ukázat ostatním všechny %count% starší fotky? U každého výsledku je můžeš zase skrýt.|Ukázat ostatním všech %count% starších fotek? U každého výsledku je můžeš zase skrýt."
     "older_shown": "Fotky 1 výsledku teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní.|Fotky %count% výsledků teď vidí i ostatní."
+  notify_followed_times: "Nové časy skládačů, které sleduji"
+  notify_followed_times_help: "Vypnuto = nepřijdou do zvonečku ani do telefonu. Dál je najdeš na Domů pod „Sledovaní“."
   notify_reactions: "Reakce na moje výsledky"
   notify_reactions_help: "Potlesk u tvých výsledků"
   notify_faster: "Někdo byl rychlejší než já"
@@ -22648,7 +22650,7 @@ notification_settings:
         bell: "Zvoneček a jeho počet"
         bell_help: "Sem dorazí každá notifikace a zvoneček ukáže, kolik je nových."
         always_on: "Vždy zapnuto"
-        footer: "Zprávy, žádosti, události a skládači, které sleduješ, se ve zvonečku objeví vždy. Těmito přepínači vybíráš, co dalšího."
+        footer: "Zprávy, žádosti a události se ve zvonečku objeví vždy. Těmito přepínači vybíráš, co dalšího."
     phone:
         title: "V tomto telefonu"
         title_web: "V telefonu"

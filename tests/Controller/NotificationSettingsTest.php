@@ -221,6 +221,7 @@ final class NotificationSettingsTest extends WebTestCase
             newsletterEnabled: false,
             resultEmailsEnabled: false,
             notifyComments: false,
+            notifyFollowedTimes: false,
         ));
         $categories = array_fill_keys(array_map(static fn (PushCategory $category): string => $category->value, PushCategory::cases()), true);
         $categories[PushCategory::Marketplace->value] = false;
@@ -251,6 +252,7 @@ final class NotificationSettingsTest extends WebTestCase
         $settings = self::getContainer()->get(FeedSettingsRepository::class)->find(PlayerFixture::PLAYER_REGULAR);
         self::assertNotNull($settings);
         self::assertFalse($settings->notifyComments, 'the bell\'s stored "off" stays through its own section\'s save');
+        self::assertFalse($settings->notifyFollowedTimes, 'shown as off, so its own section saves it as off');
 
         // The push categories are another message (EditPushSettings): the stored "off" stays through both saves
         $stored = self::getContainer()->get(Connection::class)->fetchOne('SELECT categories FROM push_settings WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);

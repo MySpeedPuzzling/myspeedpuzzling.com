@@ -964,6 +964,8 @@
     "default_label": "Mostrar fotos nuevas"
     "older_confirm": "¿Mostrar 1 foto anterior a los demás? Puedes volver a desactivarlo en su resultado.|¿Mostrar las %count% fotos anteriores a los demás? Puedes volver a desactivarlo en cada resultado."
     "older_shown": "Las fotos de 1 resultado ahora las ven también los demás.|Las fotos de %count% resultados ahora las ven también los demás."
+  notify_followed_times: "Nuevos tiempos de los puzzleros que sigo"
+  notify_followed_times_help: "Desactivado = no llegan ni a la campana ni al teléfono. Los seguirás viendo en Inicio, en «Siguiendo»."
   notify_reactions: "Reacciones a mis resultados"
   notify_reactions_help: "Aplausos en tus resultados"
   notify_faster: "Alguien fue más rápido que yo"
@@ -22651,7 +22653,7 @@ notification_settings:
         bell: "La campana y su número"
         bell_help: "Aquí llega cada notificación, y la campana muestra cuántas son nuevas."
         always_on: "Siempre activo"
-        footer: "Los mensajes, las solicitudes, los eventos y los puzzleros que sigues siempre llegan a la campana. Con estos interruptores eliges qué más llega."
+        footer: "Los mensajes, las solicitudes y los eventos siempre llegan a la campana. Con estos interruptores eliges qué más llega."
     phone:
         title: "En este teléfono"
         title_web: "En tu teléfono"

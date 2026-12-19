@@ -174,12 +174,11 @@ final class LeagueSettingsFormType extends AbstractType
             'divisions' => [],
             // What the league calls a date of its season - the rules' labels say it (moving-divisions.md Part 4)
             'season_word' => LeagueSeasonWord::Week,
-        ]);
-        $resolver->setAllowedTypes('season_word', LeagueSeasonWord::class);
-        $resolver->setAllowedTypes('divisions', 'array');
             'logo_field' => false,
             'remove_logo_field' => false,
         ]);
+        $resolver->setAllowedTypes('season_word', LeagueSeasonWord::class);
+        $resolver->setAllowedTypes('divisions', 'array');
         $resolver->setAllowedTypes('logo_field', 'bool');
         $resolver->setAllowedTypes('remove_logo_field', 'bool');
         $resolver->setAllowedTypes('homes', 'array');

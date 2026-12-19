@@ -1,0 +1,284 @@
+/* stimulusFetch: 'lazy' */
+import { Controller } from '@hotwired/stimulus';
+
+/**
+ * The points editor of a league's settings (docs/features/leagues/moving-divisions.md Part 2): a points list (the points
+ * for 1st, 2nd, 3rd … place) drawn as one box per place, a row per division - or one row while every division has the
+ * same points - with "+ place" and a "Later places" select. The plain fields stay what the form sends: every box writes
+ * the list back into its text field ("50, 47, 45") and the select ticks the later-places radio, then the field's own
+ * `input` / `change` event bubbles, so the live "in words" line (league_rules_controller.js) and the unsaved-changes
+ * guard see the change as if it was typed there. Without JavaScript the text fields and radios are the form.
+ *
+ * Desktop: rows = divisions, columns = places, as an organiser's spreadsheet. Phones (< 576 px, CSS only): places down,
+ * divisions across - one grid in the DOM, its flow turned (`_organizer.scss`, `.mng-points`). Pasting a row copied from
+ * a spreadsheet (tabs, spaces or commas) into a box fills the row from that box on; several lines fill the rows below.
+ *
+ * Markup (templates/league_manage/_rules_form.html.twig): the controller on the scoring family's fieldset; each strategy
+ * with a points list a `block` target with `data-points-list` / `data-points-later` (its param names); the param rows
+ * carry `data-rule-param` and `data-points-scope` (`same`, or a division id inside `[data-points-division]` with its
+ * `data-points-label`); the switch "Same points for every division / Each division has its own" is
+ * `[data-division-scoring-switch]`.
+ */
+export default class extends Controller {
+    static targets = ['block'];
+
+    static values = {
+        place: String,
+        later: String,
+        add: String,
+        paste: String,
+        box: String,
+        points: String,
+    };
+
+    connect() {
+        this.form = this.element.closest('form');
+        this.redraw = () => this.draw();
+        this.form?.addEventListener('organizer-edit-form:restored', this.redraw);
+        this.form?.addEventListener('reset', () => setTimeout(this.redraw));
+        this.element.addEventListener('change', this.switched = (event) => {
+            if (event.target.closest('[data-division-scoring-switch]')) {
+                this.draw();
+            }
+        });
+        this.draw();
+    }
+
+    disconnect() {
+        this.form?.removeEventListener('organizer-edit-form:restored', this.redraw);
+        this.element.removeEventListener('change', this.switched);
+        this.blockTargets.forEach((block) => block.querySelector('[data-points-editor]')?.remove());
+    }
+
+    perDivision() {
+        return this.element.querySelector('[data-division-scoring-switch] input[value="own"]')?.checked === true;
+    }
+
+    draw() {
+        this.blockTargets.forEach((block) => this.drawBlock(block));
+    }
+
+    // The rows shown now: the league's, or one per division
+    rowsOf(block) {
+        const listName = block.dataset.pointsList;
+        const laterName = block.dataset.pointsLater;
+        const scopes = this.perDivision()
+            ? [...block.querySelectorAll('[data-points-division]')].map((division) => ({ scope: division.dataset.pointsDivision, label: division.dataset.pointsLabel }))
+            : [{ scope: 'same', label: this.pointsValue }];
+
+        return scopes.map(({ scope, label }) => ({
+            label,
+            list: block.querySelector(`[data-rule-param="${listName}"][data-points-scope="${scope}"] input`),
+            later: [...block.querySelectorAll(`[data-rule-param="${laterName}"][data-points-scope="${scope}"] input[type="radio"]`)],
+        })).filter((row) => row.list !== null);
+    }
+
+    drawBlock(block) {
+        block.querySelector('[data-points-editor]')?.remove();
+
+        // The plain fields make way - their errors stay readable under the boxes
+        block.querySelectorAll(`[data-rule-param="${block.dataset.pointsList}"], [data-rule-param="${block.dataset.pointsLater}"]`).forEach((row) => {
+            row.hidden = true;
+        });
+
+        const rows = this.rowsOf(block);
+
+        if (rows.length === 0) {
+            return;
+        }
+
+        const lists = rows.map((row) => parsePoints(row.list.value));
+        // "+ place" asked for more columns than the lists fill yet (kept while the page lives)
+        const places = Math.max(1, Number(block.dataset.pointsPlaces ?? 0), ...lists.map((list) => list.length));
+        block.dataset.pointsPlaces = String(places);
+        const editor = document.createElement('div');
+        editor.dataset.pointsEditor = '';
+        editor.className = 'mng-points-editor';
+
+        const grid = document.createElement('div');
+        grid.className = 'mng-points';
+        grid.setAttribute('role', 'group');
+        grid.style.setProperty('--places', String(places));
+        grid.style.setProperty('--rows', String(rows.length));
+
+        // The header line (desktop) / column (phones): Place, 1 … N, Later places
+        grid.append(cell('mng-points-head', this.placeValue));
+
+        for (let place = 1; place <= places; place++) {
+            grid.append(cell('mng-points-head mng-points-place', String(place)));
+        }
+
+        grid.append(cell('mng-points-head', this.laterValue));
+
+        rows.forEach((row, index) => {
+            grid.append(cell('mng-points-label', row.label));
+
+            for (let place = 1; place <= places; place++) {
+                const box = document.createElement('input');
+                box.type = 'text';
+                box.inputMode = 'numeric';
+                box.autocomplete = 'off';
+                box.className = 'form-control form-control-sm mng-points-box';
+                box.value = lists[index][place - 1] ?? '';
+                box.dataset.row = String(index);
+                box.dataset.place = String(place);
+                box.setAttribute('aria-label', this.boxValue.replace('%division%', row.label).replace('%place%', String(place)));
+                grid.append(box);
+            }
+
+            grid.append(this.laterSelect(row));
+        });
+
+        const add = document.createElement('button');
+        add.type = 'button';
+        add.className = 'btn btn-sm btn-outline-secondary mng-points-add';
+        add.textContent = this.addValue;
+        add.addEventListener('click', () => {
+            // An empty column more for every row - its box is where the next place goes
+            block.dataset.pointsPlaces = String(places + 1);
+            this.drawBlock(block);
+            block.querySelector(`[data-points-editor] input[data-place="${places + 1}"]`)?.focus();
+        });
+
+        const help = document.createElement('p');
+        help.className = 'mng-points-help form-text mb-0';
+        help.textContent = this.pasteValue;
+
+        editor.append(grid, add, help);
+
+        // A refusal of a list said under the boxes (its own field is hidden)
+        rows.forEach((row) => {
+            row.list.closest('[data-rule-param]')?.querySelectorAll('.invalid-feedback').forEach((feedback) => {
+                const error = document.createElement('div');
+                error.className = 'invalid-feedback d-block';
+                error.textContent = rows.length > 1 ? `${row.label}: ${feedback.textContent.trim()}` : feedback.textContent.trim();
+                editor.append(error);
+            });
+        });
+
+        grid.addEventListener('input', (event) => {
+            if (event.target.matches('.mng-points-box')) {
+                event.stopPropagation();
+                this.write(block, Number(event.target.dataset.row));
+            }
+        });
+        grid.addEventListener('change', (event) => {
+            if (event.target.matches('.mng-points-box')) {
+                event.stopPropagation();
+            }
+        });
+        grid.addEventListener('paste', (event) => this.pasted(event, block));
+
+        block.prepend(editor);
+    }
+
+    laterSelect(row) {
+        const select = document.createElement('select');
+        select.className = 'form-select form-select-sm mng-points-later';
+        select.setAttribute('aria-label', `${row.label}: ${this.laterValue}`);
+
+        row.later.forEach((radio) => {
+            const option = document.createElement('option');
+            option.value = radio.value;
+            option.textContent = radio.closest('.form-check')?.querySelector('label')?.textContent.trim() ?? radio.value;
+            option.selected = radio.checked;
+            select.append(option);
+        });
+
+        select.addEventListener('change', (event) => {
+            event.stopPropagation();
+            const radio = row.later.find((candidate) => candidate.value === select.value);
+
+            if (radio) {
+                radio.checked = true;
+                radio.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
+
+        return select;
+    }
+
+    // Every box of a row back into its text field, as a list "50, 47, 45" - the field's own input event follows
+    write(block, index) {
+        const row = this.rowsOf(block)[index];
+
+        if (!row) {
+            return;
+        }
+
+        const boxes = [...block.querySelectorAll(`[data-points-editor] input[data-row="${index}"]`)];
+        row.list.value = boxes.map((box) => box.value.trim()).filter((value) => value !== '').join(', ');
+        row.list.dispatchEvent(new Event('input', { bubbles: true }));
+        row.list.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    pasted(event, block) {
+        const box = event.target;
+
+        if (!box.matches?.('.mng-points-box')) {
+            return;
+        }
+
+        const lines = pastedRows(event.clipboardData?.getData('text') ?? '');
+
+        // One number is typed as usual
+        if (lines.length === 0 || (lines.length === 1 && lines[0].length < 2)) {
+            return;
+        }
+
+        event.preventDefault();
+        const firstRow = Number(box.dataset.row);
+        const firstPlace = Number(box.dataset.place);
+        const rows = this.rowsOf(block);
+
+        lines.forEach((values, offset) => {
+            const row = rows[firstRow + offset];
+
+            if (!row) {
+                return;
+            }
+
+            const list = parsePoints(row.list.value);
+            values.forEach((value, at) => {
+                list[firstPlace - 1 + at] = value;
+            });
+            row.list.value = list.map((value) => (value === undefined ? '' : String(value))).filter((value) => value !== '').join(', ');
+        });
+
+        const places = Math.max(...rows.map((row) => parsePoints(row.list.value).length));
+        this.drawBlock(block);
+
+        rows.forEach((row) => {
+            row.list.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+        rows[0]?.list.dispatchEvent(new Event('change', { bubbles: true }));
+        block.querySelector(`[data-points-editor] input[data-row="${firstRow}"][data-place="${Math.min(places, firstPlace + lines[0].length - 1)}"]`)?.focus();
+    }
+}
+
+function cell(className, text) {
+    const element = document.createElement('span');
+    element.className = className;
+    element.textContent = text;
+
+    return element;
+}
+
+/**
+ * The numbers of a list as the form reads it (tabs, spaces, commas or semicolons between them) - anything else stays as
+ * typed, so the server says what is wrong with it.
+ */
+export function parsePoints(text) {
+    return String(text ?? '').split(/[\s,;]+/).filter((item) => item !== '');
+}
+
+/**
+ * The rows of a paste from a spreadsheet: a line per row, its cells split by tabs, spaces, commas or semicolons; empty
+ * lines left out.
+ */
+export function pastedRows(text) {
+    return String(text ?? '')
+        .split(/\r?\n/)
+        .map((line) => parsePoints(line))
+        .filter((values) => values.length > 0);
+}

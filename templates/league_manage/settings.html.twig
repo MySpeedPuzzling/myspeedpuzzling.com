@@ -80,7 +80,7 @@
             {{ include('organizer/_section_head.html.twig', {title: 'league_manage.settings.rules'|trans, help: 'league_manage.settings.rules_intro'|trans}, with_context: false) }}
             <div class="mng-card mng-card--list">
                 {% set counting_note = counting_week_days.days is empty ? null : include('league_wizard/_counting_nights.html.twig', {counting: counting_week_days}, with_context: false) %}
-                {{ include('league_manage/_rules_form.html.twig', {rules: form.rules, now: choices, together: together, unfinished: unfinished, with_sides: with_sides, notes: {(constant('SpeedPuzzling\\Web\\Value\\League\\LeagueRules::COUNT')): counting_note}}) }}
+                {{ include('league_manage/_rules_form.html.twig', {rules: form.rules, now: choices, together: together, unfinished: unfinished, with_sides: with_sides, points_lists: points_lists, notes: {(constant('SpeedPuzzling\\Web\\Value\\League\\LeagueRules::COUNT')): counting_note}}) }}
             </div>
         </section>
 

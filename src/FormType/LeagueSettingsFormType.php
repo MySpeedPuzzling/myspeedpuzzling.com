@@ -27,7 +27,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * A league's settings - option `homes` (list<LeagueHomeChoice>: the series and organizations the organiser may put it
  * in), `slug` (show the address field - the settings page; a new league gets one from its name), `rules` (the generic
  * rules form, LeagueRulesFormType - the settings page) and `category_locked` (the league has rounds, so it keeps its
- * category - LeagueCategoryLocked).
+ * category - LeagueCategoryLocked) and `divisions` (id => name - the rules' points per division).
  *
  * @extends AbstractType<LeagueSettingsFormData>
  */
@@ -118,7 +118,7 @@ final class LeagueSettingsFormType extends AbstractType
         ]);
 
         if ($options['rules'] === true) {
-            $builder->add('rules', LeagueRulesFormType::class);
+            $builder->add('rules', LeagueRulesFormType::class, ['divisions' => $options['divisions']]);
         }
     }
 
@@ -149,7 +149,10 @@ final class LeagueSettingsFormType extends AbstractType
             'rules' => false,
             'category_locked' => false,
             'kind' => false,
+            // The league's divisions, id => name (the rules' points per division)
+            'divisions' => [],
         ]);
+        $resolver->setAllowedTypes('divisions', 'array');
         $resolver->setAllowedTypes('homes', 'array');
         $resolver->setAllowedTypes('slug', 'bool');
         $resolver->setAllowedTypes('rules', 'bool');

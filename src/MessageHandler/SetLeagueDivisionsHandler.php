@@ -131,6 +131,19 @@ readonly final class SetLeagueDivisionsHandler
             removedDivisionIds: array_fill_keys(array_map(static fn (LeagueDivision $division): string => $division->id->toString(), $plan->removed), true),
         );
 
+        // Points of a removed division go with it; with one division left there is nothing to score per division
+        // (moving-divisions.md Part 2)
+        $rules = $league->rules();
+
+        if ($rules->divisionScoring !== []) {
+            $left = count($divisions) >= 2 ? array_flip(array_map(static fn (LeagueDivision $division): string => strtolower($division->id->toString()), $divisions)) : [];
+            $kept = array_intersect_key($rules->divisionScoring, $left);
+
+            if ($kept !== $rules->divisionScoring) {
+                $league->changeRules($rules->withDivisionScoring($kept));
+            }
+        }
+
         $participantIds = array_map(strval(...), array_keys($unlinked));
         sort($participantIds);
 

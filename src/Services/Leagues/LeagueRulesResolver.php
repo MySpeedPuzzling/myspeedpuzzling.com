@@ -25,6 +25,10 @@ use SpeedPuzzling\Web\Value\League\LeagueRules;
  * `unknownFamilies`. Params are read leniently: an unknown param is dropped and an invalid value takes its default,
  * the strategy stays - `droppedParams`. A `v` newer than LeagueRules::VERSION is read as far as understood -
  * `newerVersion`. The calculator turns each into an organiser warning.
+ *
+ * Points per division (moving-divisions.md Part 2): each division's params are read like the league's against the chosen
+ * mode (an invalid one = `scoring.<param>` dropped); with the league's division ids known, a division that no longer
+ * exists is dropped (`scoring.divisionScoring`); a scoring key no strategy takes drops them all.
  */
 readonly final class LeagueRulesResolver
 {
@@ -38,7 +42,10 @@ readonly final class LeagueRulesResolver
     ) {
     }
 
-    public function resolve(LeagueRules $rules): LeagueResolvedRules
+    /**
+     * @param null|list<string> $divisionIds the league's divisions (null = not known here: every stored one is kept)
+     */
+    public function resolve(LeagueRules $rules, null|array $divisionIds = null): LeagueResolvedRules
     {
         $unknown = [];
         $dropped = [];
@@ -70,8 +77,26 @@ readonly final class LeagueRulesResolver
             $unknown[$setting] = true;
         }
 
+        $scoring = self::resolveOrDefault($this->scoringModes, $rules->scoring, LeagueRules::DEFAULT_SCORING, $unknown, $dropped, LeagueRules::SCORING);
+        $divisionScoring = [];
+        $known = $divisionIds !== null ? array_flip(array_map(strtolower(...), $divisionIds)) : null;
+
+        foreach ($rules->divisionScoring as $divisionId => $params) {
+            if (isset($unknown[LeagueRules::SCORING]) || ($known !== null && !isset($known[$divisionId])) || $scoring->rule->paramsSchema() === []) {
+                $dropped[] = LeagueRules::SCORING . '.' . LeagueRules::DIVISION_SCORING;
+
+                continue;
+            }
+
+            $resolved = self::resolveOrNull($this->scoringModes, $rules->scoring->withParams($params), LeagueRules::SCORING, $dropped);
+
+            if ($resolved !== null) {
+                $divisionScoring[$divisionId] = $resolved;
+            }
+        }
+
         return new LeagueResolvedRules(
-            scoring: self::resolveOrDefault($this->scoringModes, $rules->scoring, LeagueRules::DEFAULT_SCORING, $unknown, $dropped, LeagueRules::SCORING),
+            scoring: $scoring,
             count: self::resolveOrDefault($this->countPolicies, $rules->count, LeagueRules::DEFAULT_COUNT, $unknown, $dropped, LeagueRules::COUNT),
             missedWeek: self::resolveOrDefault($this->missedWeekRules, $rules->missedWeek, LeagueRules::DEFAULT_MISSED_WEEK, $unknown, $dropped, LeagueRules::MISSED_WEEK),
             tieBreaks: $tieBreaks,
@@ -79,10 +104,11 @@ readonly final class LeagueRulesResolver
             awards: $awards,
             roundRules: $rules->standingRules(),
             unknownFamilies: array_map(strval(...), array_keys($unknown)),
-            droppedParams: $dropped,
+            droppedParams: array_values(array_unique($dropped)),
             newerVersion: $rules->version > LeagueRules::VERSION,
             divisionsFrom: $rules->divisionsFrom,
             divisionTables: $rules->divisionTables,
+            divisionScoring: $divisionScoring,
         );
     }
 

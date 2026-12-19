@@ -19,6 +19,10 @@ use SpeedPuzzling\Web\Value\League\LeagueRules;
  * Checks league rules against the registered strategies before a handler stores them (CreateLeague, EditLeague - J20):
  * every key must name a strategy of its family, every params object must pass the strategy's validate(). Returns the
  * rules with the params normalised (defaults filled), as they are stored.
+ *
+ * Points per division (moving-divisions.md Part 2): each division's params pass the chosen mode's validate() - a refusal
+ * names `divisionScoring.<division id>.<param>`; with the league's divisions known, a division of another league is
+ * refused (`divisionScoring.<id>`); a mode without params stores none.
  */
 readonly final class LeagueRulesValidator
 {
@@ -33,9 +37,11 @@ readonly final class LeagueRulesValidator
     }
 
     /**
+     * @param null|list<string> $divisionIds the league's divisions (null = not checked - a league being made has none)
+     *
      * @throws InvalidLeagueRules `field` = the family (and param)
      */
-    public function validate(LeagueRules $rules): LeagueRules
+    public function validate(LeagueRules $rules, null|array $divisionIds = null): LeagueRules
     {
         if ($rules->version > LeagueRules::VERSION) {
             throw new InvalidLeagueRules('v', sprintf('These rules were written by a newer version (v%d).', $rules->version));
@@ -45,8 +51,31 @@ readonly final class LeagueRulesValidator
             throw new InvalidLeagueRules($setting, sprintf('Unknown value of %s.', $setting));
         }
 
+        $scoring = self::checked($this->scoringModes, $rules->scoring, LeagueRules::SCORING);
+        $mode = $this->scoringModes->get($scoring->key);
+        $known = $divisionIds !== null ? array_flip(array_map(strtolower(...), $divisionIds)) : null;
+        $divisionScoring = [];
+
+        foreach ($rules->divisionScoring as $divisionId => $params) {
+            $field = LeagueRules::DIVISION_SCORING . '.' . $divisionId;
+
+            if ($known !== null && !isset($known[$divisionId])) {
+                throw new InvalidLeagueRules($field, sprintf('The league has no division %s.', $divisionId));
+            }
+
+            try {
+                $divisionScoring[$divisionId] = $mode->validate($params);
+            } catch (InvalidLeagueRules $refused) {
+                // `scoring.<param>` of the mode → the division's own field
+                $param = str_starts_with($refused->field, LeagueRules::SCORING . '.') ? substr($refused->field, strlen(LeagueRules::SCORING)) : '';
+
+                throw new InvalidLeagueRules($field . $param, $refused->getMessage());
+            }
+        }
+
         return $rules
-            ->withChoice(LeagueRules::SCORING, self::checked($this->scoringModes, $rules->scoring, LeagueRules::SCORING))
+            ->withChoice(LeagueRules::SCORING, $scoring)
+            ->withDivisionScoring($mode->paramsSchema() === [] ? [] : $divisionScoring)
             ->withChoice(LeagueRules::COUNT, self::checked($this->countPolicies, $rules->count, LeagueRules::COUNT))
             ->withChoice(LeagueRules::MISSED_WEEK, self::checked($this->missedWeekRules, $rules->missedWeek, LeagueRules::MISSED_WEEK))
             ->withList(LeagueRules::TIE_BREAKS, array_map(fn (LeagueRuleChoice $choice): LeagueRuleChoice => self::checked($this->tieBreaks, $choice, LeagueRules::TIE_BREAKS), $rules->tieBreaks))

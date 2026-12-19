@@ -51,7 +51,7 @@ readonly final class LeagueRulesInWords
         $name = static fn (LeagueResolvedRule $rule): TranslatableMessage => new TranslatableMessage($rule->rule->nameKey());
 
         return [
-            LeagueRules::SCORING => [$name($resolved->scoring)],
+            LeagueRules::SCORING => [$name($resolved->scoring), ...$resolved->scoresPerDivision() ? [new TranslatableMessage('league_manage.rules.division_scoring.now')] : []],
             LeagueRules::COUNT => [$weeks > 0 ? $resolved->count->rule->summary($resolved->count->params, $weeks) : $resolved->count->rule->explain($resolved->count->params), ...self::substitute($resolved)],
             LeagueRules::MISSED_WEEK => [$name($resolved->missedWeek)],
             LeagueRules::SIDES => [$name($resolved->sides)],
@@ -63,16 +63,18 @@ readonly final class LeagueRulesInWords
     /**
      * @param int $weeks the weeks of the league that count (0 = none yet)
      * @param RoundCategory $category who plays - "a pair that missed a week", never "anyone" for a pair
+     * @param array<string, string> $divisionNames the league's divisions, id => name, in their order - with points per
+     *     division a line for each ("Gold: Points by place: …")
      *
      * @return list<TranslatableMessage> what decides the places
      */
-    public function together(LeagueRules $rules, int $weeks, RoundCategory $category, bool $withSides = false): array
+    public function together(LeagueRules $rules, int $weeks, RoundCategory $category, bool $withSides = false, array $divisionNames = []): array
     {
-        $resolved = $this->leagueRulesResolver->resolve($rules);
+        $resolved = $this->leagueRulesResolver->resolve($rules, $divisionNames !== [] ? array_map(strval(...), array_keys($divisionNames)) : null);
         $explain = static fn (LeagueResolvedRule $rule): TranslatableMessage => $rule->rule->explain($rule->params);
 
         return [
-            $explain($resolved->scoring),
+            ...self::scoring($resolved, $divisionNames),
             self::count($resolved, $weeks),
             ...self::missedWeek($resolved, $weeks, $category),
             ...self::substitute($resolved),
@@ -81,6 +83,29 @@ readonly final class LeagueRulesInWords
             ...$withSides ? [$explain($resolved->sides)] : [],
             ...self::unfinished($resolved),
         ];
+    }
+
+    /**
+     * How a week is scored - with points per division (moving-divisions.md Part 2) one line for each division, named.
+     *
+     * @param array<string, string> $divisionNames id => name
+     *
+     * @return non-empty-list<TranslatableMessage>
+     */
+    public static function scoring(LeagueResolvedRules $rules, array $divisionNames): array
+    {
+        if ($rules->scoresPerDivision() === false || $divisionNames === []) {
+            return [$rules->scoring->rule->explain($rules->scoring->params)];
+        }
+
+        $lines = [];
+
+        foreach ($divisionNames as $divisionId => $name) {
+            $scoring = $rules->scoringFor((string) $divisionId);
+            $lines[] = new TranslatableMessage('league.rules.together.division_scoring', ['%division%' => $name, '%rule%' => $scoring->rule->explain($scoring->params)]);
+        }
+
+        return $lines;
     }
 
     /**

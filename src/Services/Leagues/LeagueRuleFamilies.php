@@ -115,6 +115,9 @@ readonly final class LeagueRuleFamilies
             }
         }
 
+        // A division's own points that could not be used (moving-divisions.md Part 2, LeagueRulesResolver)
+        $labels[LeagueRules::SCORING . '.' . LeagueRules::DIVISION_SCORING] = 'league_manage.rules.division_scoring.label';
+
         return $labels;
     }
 }

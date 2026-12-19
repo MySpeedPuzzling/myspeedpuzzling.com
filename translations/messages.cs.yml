@@ -19024,6 +19024,7 @@ league:
                     solo: "Tabulka divize ukazuje hráče, kteří v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
                     duo: "Tabulka divize ukazuje dvojice, které v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
                     team: "Tabulka divize ukazuje týmy, které v ní jsou teď, se všemi týdny, ať se hrály kdekoli."
+            division_scoring: "%division%: %rule%"
         sides:
             sum_top_equal:
                 name: "Nejlepší týmy každé strany"
@@ -19278,6 +19279,18 @@ league_manage:
             tieBreaks: "Týmy se stejným součtem sdílejí místo"
             awards: "Žádné"
         round_score_now: "Bez přirážky za chybějící dílky"
+        division_scoring:
+            label: "Body pro každou divizi"
+            same: "Stejné body pro všechny divize"
+            own: "Každá divize má vlastní"
+            now: "každá divize má vlastní body"
+        points_editor:
+            place: "Místo"
+            later: "Další místa"
+            add: "+ místo"
+            paste: "Zkopíroval/a jsi řádek z tabulky? Vlož ho do prvního políčka - vyplní se celý řádek."
+            box: "%division%, %place%. místo"
+            points: "Body"
     warnings:
         unlinked: "Výsledek v týdnu %week% ještě není v lize."
         conflict: "V týdnu %week% hrají lidé jednoho výsledku za různé týmy - výsledek je vynechán."
@@ -19748,6 +19761,11 @@ league_public:
     how:
         title: "Jak se počítají výsledky"
         published: "Týden se počítá, jakmile jsou zveřejněné výsledky všech jeho večerů."
+        points_table:
+            title: "Body za umístění"
+            place: "Místo"
+            later: "Další"
+            division: "Divize"
     facts:
         weeks: "{1}%count% týden|[2,4]%count% týdny|[0,Inf[%count% týdnů"
         every: "Hraje se: %weekday% od %time%"
@@ -20167,6 +20185,13 @@ league_ranking:
                 params:
                     table: "Body za 1., 2., 3. … místo"
                     participationPoints: "Body za účast"
+                    afterTable: "Místa za koncem tabulky dostanou"
+                explain_last: "Každé místo na akci má své body: %table%; každé další místo %last%."
+                explain_participation_last: "Každé místo na akci má své body: %table%; každé další místo %last%. Za účast je %points% navíc."
+                choices:
+                    afterTable:
+                        zero: "0 bodů"
+                        last: "znovu poslední číslo"
             percent_of_best:
                 name: "% nejlepšího času"
                 help: "Nejrychlejší má 100 bodů, kdo je dvakrát pomalejší, má 50. Nedokončené puzzle je 0."

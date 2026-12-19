@@ -19025,6 +19025,7 @@ league:
                     solo: "Die Tabelle einer Division zeigt die Spieler, die jetzt darin sind, mit allen Wochen, wo auch immer gespielt."
                     duo: "Die Tabelle einer Division zeigt die Paare, die jetzt darin sind, mit allen Wochen, wo auch immer gespielt."
                     team: "Die Tabelle einer Division zeigt die Teams, die jetzt darin sind, mit allen Wochen, wo auch immer gespielt."
+            division_scoring: "%division%: %rule%"
         sides:
             sum_top_equal:
                 name: "Beste Teams jeder Seite"
@@ -19279,6 +19280,18 @@ league_manage:
             tieBreaks: "Teams mit gleicher Summe teilen sich den Platz"
             awards: "Keine"
         round_score_now: "Kein Zeitaufschlag für fehlende Teile"
+        division_scoring:
+            label: "Punkte für jede Division"
+            same: "Gleiche Punkte für alle Divisionen"
+            own: "Jede Division hat ihre eigenen"
+            now: "jede Division hat ihre eigenen Punkte"
+        points_editor:
+            place: "Platz"
+            later: "Weitere Plätze"
+            add: "+ Platz"
+            paste: "Eine Zeile aus deiner Tabelle kopiert? Füge sie ins erste Feld ein - die ganze Zeile wird ausgefüllt."
+            box: "%division%, Platz %place%"
+            points: "Punkte"
     warnings:
         unlinked: "Ein Ergebnis in %week% ist noch nicht in der Liga."
         conflict: "In %week% spielen die Personen eines Ergebnisses für verschiedene Teams - das Ergebnis wird ausgelassen."
@@ -19749,6 +19762,11 @@ league_public:
     how:
         title: "So wird gewertet"
         published: "Eine Woche zählt, sobald die Ergebnisse aller ihrer Abende veröffentlicht sind."
+        points_table:
+            title: "Punkte nach Platz"
+            place: "Platz"
+            later: "Weitere"
+            division: "Division"
     facts:
         weeks: "{1}%count% Woche|[0,Inf[%count% Wochen"
         every: "Jeden %weekday% ab %time%"
@@ -20168,6 +20186,13 @@ league_ranking:
                 params:
                     table: "Punkte für Platz 1, 2, 3 …"
                     participationPoints: "Punkte fürs Mitmachen"
+                    afterTable: "Plätze nach dem Ende der Tabelle bekommen"
+                explain_last: "Jeder Platz bei einem Event hat seine Punkte: %table%; jeder weitere Platz %last%."
+                explain_participation_last: "Jeder Platz bei einem Event hat seine Punkte: %table%; jeder weitere Platz %last%. Fürs Mitmachen gibt es %points% dazu."
+                choices:
+                    afterTable:
+                        zero: "0 Punkte"
+                        last: "noch einmal die letzte Zahl"
             percent_of_best:
                 name: "% der besten Zeit"
                 help: "Die schnellste Person bekommt 100 Punkte, wer doppelt so lange braucht, 50. Ein nicht fertiges Puzzle zählt 0."

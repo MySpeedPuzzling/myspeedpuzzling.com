@@ -124,13 +124,13 @@ readonly class LeagueReader
 
         $leagueId = strtolower($structure['id']);
         $rules = LeagueRules::fromArray($structure['rules']);
-        $resolved = $this->leagueRulesResolver->resolve($rules);
         $category = RoundCategory::from($structure['category']);
         $read = $this->getLeagueParticipantEntrants->read($leagueId, withPeople: $organiser === false, asGuest: $asGuest);
         $identity = $read['identity'];
         $warnings = [];
 
         $divisionIds = array_map(static fn (array $division): string => strtolower($division['id']), $structure['divisions']);
+        $resolved = $this->leagueRulesResolver->resolve($rules, $divisionIds);
         $weekPositions = [];
 
         foreach ($structure['weeks'] as $week) {

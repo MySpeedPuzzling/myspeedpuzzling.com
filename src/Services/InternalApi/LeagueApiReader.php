@@ -98,6 +98,11 @@ readonly final class LeagueApiReader
             $data[$family] = array_map($object, $data[$family]);
         }
 
+        // Points per division (moving-divisions.md Part 2) - only when set, each division's params an object
+        if (isset($data[LeagueRules::DIVISION_SCORING])) {
+            $data[LeagueRules::DIVISION_SCORING] = (object) array_map(static fn (array $params): object => (object) $params, $data[LeagueRules::DIVISION_SCORING]);
+        }
+
         return $data;
     }
 

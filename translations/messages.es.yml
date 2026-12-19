@@ -19028,6 +19028,7 @@ league:
                     solo: "La tabla de una división muestra a los jugadores que están en ella ahora, con todas las semanas, se jugaran donde se jugaran."
                     duo: "La tabla de una división muestra a las parejas que están en ella ahora, con todas las semanas, se jugaran donde se jugaran."
                     team: "La tabla de una división muestra a los equipos que están en ella ahora, con todas las semanas, se jugaran donde se jugaran."
+            division_scoring: "%division%: %rule%"
         sides:
             sum_top_equal:
                 name: "Mejores equipos de cada lado"
@@ -19282,6 +19283,18 @@ league_manage:
             tieBreaks: "Los equipos con el mismo total comparten el puesto"
             awards: "Ninguna"
         round_score_now: "Sin tiempo extra por piezas que faltan"
+        division_scoring:
+            label: "Puntos de cada división"
+            same: "Los mismos puntos para todas las divisiones"
+            own: "Cada división tiene los suyos"
+            now: "cada división tiene sus propios puntos"
+        points_editor:
+            place: "Puesto"
+            later: "Puestos siguientes"
+            add: "+ puesto"
+            paste: "¿Copiaste una fila de tu hoja de cálculo? Pégala en la primera casilla y se rellena toda la fila."
+            box: "%division%, puesto %place%"
+            points: "Puntos"
     warnings:
         unlinked: "Un resultado de %week% aún no está en la liga."
         conflict: "En %week% las personas de un resultado juegan en equipos distintos: el resultado se deja fuera."
@@ -19752,6 +19765,11 @@ league_public:
     how:
         title: "Cómo se puntúa"
         published: "Una semana cuenta cuando se publican los resultados de todas sus noches."
+        points_table:
+            title: "Puntos por puesto"
+            place: "Puesto"
+            later: "Siguientes"
+            division: "División"
     facts:
         weeks: "{1}%count% semana|[0,Inf[%count% semanas"
         every: "Cada %weekday% desde las %time%"
@@ -20171,6 +20189,13 @@ league_ranking:
                 params:
                     table: "Puntos para el 1.º, 2.º, 3.º… puesto"
                     participationPoints: "Puntos por participar"
+                    afterTable: "Los puestos después de la tabla reciben"
+                explain_last: "Cada puesto en un evento tiene sus puntos: %table%; cada puesto siguiente %last%."
+                explain_participation_last: "Cada puesto en un evento tiene sus puntos: %table%; cada puesto siguiente %last%. Participar suma %points%."
+                choices:
+                    afterTable:
+                        zero: "0 puntos"
+                        last: "otra vez el último número"
             percent_of_best:
                 name: "% del mejor tiempo"
                 help: "La persona más rápida recibe 100 puntos; quien tarda el doble, 50. Un puzle sin terminar vale 0."

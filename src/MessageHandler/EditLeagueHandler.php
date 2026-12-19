@@ -10,6 +10,8 @@ use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Exceptions\LeagueSlugTaken;
 use SpeedPuzzling\Web\Message\EditLeague;
+use SpeedPuzzling\Web\Entity\LeagueDivision;
+use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
@@ -28,6 +30,7 @@ readonly final class EditLeagueHandler
         private LeagueSlugs $leagueSlugs,
         private LeagueRulesValidator $leagueRulesValidator,
         private LeagueDivisionsFromSwitch $leagueDivisionsFromSwitch,
+        private LeagueDivisionRepository $leagueDivisionRepository,
     ) {
     }
 
@@ -44,7 +47,10 @@ readonly final class EditLeagueHandler
         $league = $this->leagueRepository->get($message->leagueId);
         $name = League::cleanName($message->name);
         $description = League::cleanDescription($message->description);
-        $rules = $this->leagueRulesValidator->validate($message->rules);
+        $rules = $this->leagueRulesValidator->validate(
+            $message->rules,
+            array_map(static fn (LeagueDivision $division): string => $division->id->toString(), $this->leagueDivisionRepository->ofLeague($league)),
+        );
 
         // Its rounds are of the league's category - a league with rounds keeps it
         if ($message->category !== $league->category && $this->leagueWeekRoundRepository->ofLeague($league) !== []) {

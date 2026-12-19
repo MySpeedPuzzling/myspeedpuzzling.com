@@ -20,7 +20,8 @@ use SpeedPuzzling\Web\Value\StandingRules;
  * (LeagueWarningKind::UnknownRule). `droppedParams` = `family.param` of stored params the strategy does not take or
  * with invalid values: dropped, the default used, the strategy kept (RuleParamDropped). `newerVersion` = the rules'
  * `v` is newer than this code (RulesNewerVersion). `divisionsFrom` / `divisionTables` = the plain settings of divisions
- * (moving-divisions.md Part 1).
+ * (moving-divisions.md Part 1). `divisionScoring` = the scoring mode with each division's own params (Part 2), by league
+ * division id - a division not in it scores with the league's.
  */
 readonly final class LeagueResolvedRules
 {
@@ -33,6 +34,7 @@ readonly final class LeagueResolvedRules
      * @param list<LeagueResolvedRule<LeagueAward>> $awards
      * @param list<string> $unknownFamilies
      * @param list<string> $droppedParams
+     * @param array<string, LeagueResolvedRule<LeagueScoringMode>> $divisionScoring league division id => its scoring
      */
     public function __construct(
         public LeagueResolvedRule $scoring,
@@ -47,19 +49,27 @@ readonly final class LeagueResolvedRules
         public bool $newerVersion = false,
         public LeagueDivisionsFrom $divisionsFrom = LeagueDivisionsFrom::Team,
         public LeagueDivisionTables $divisionTables = LeagueDivisionTables::PlayedHere,
+        public array $divisionScoring = [],
     ) {
     }
 
     /**
      * The scoring mode and its params for one division's results (null = a league without divisions). One mode for the
-     * whole league; the params per division arrive with points per division (moving-divisions.md Part 2) - today every
-     * division scores with the league's.
+     * whole league, its params per division when the league sets them (moving-divisions.md Part 2), else the league's.
      *
      * @return LeagueResolvedRule<LeagueScoringMode>
      */
     public function scoringFor(null|string $divisionId): LeagueResolvedRule
     {
-        return $this->scoring;
+        return $divisionId !== null ? $this->divisionScoring[strtolower($divisionId)] ?? $this->scoring : $this->scoring;
+    }
+
+    /**
+     * Whether some division scores with params of its own.
+     */
+    public function scoresPerDivision(): bool
+    {
+        return $this->divisionScoring !== [];
     }
 
     public function divisionsFromEvent(): bool

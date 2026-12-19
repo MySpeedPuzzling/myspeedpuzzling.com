@@ -35,6 +35,10 @@ use Symfony\Component\Validator\Constraints\Range;
  * strategy are fields of their own (two strategies may share a param name), only the chosen one's are read; a list
  * family (tie-breaks, awards) = `{<strategy key>: {on, position, params}}`; then the round score's plain settings.
  *
+ * Points per division (moving-divisions.md Part 2, option `divisions` = id => name, from 2 divisions): the scoring family
+ * gets `perDivision` (`same` | `own`) and `divisions` = `{<division id>: {<strategy key>: {<param>: value}}}` - every
+ * strategy with params again per division, only the chosen one's read and only when `own`.
+ *
  * Bounds are checked by the strategies themselves when the handler validates the rules (LeagueRulesValidator) - the
  * controller puts a refusal on the field it names (LeagueRulesFormData::fieldPath()).
  *
@@ -42,6 +46,9 @@ use Symfony\Component\Validator\Constraints\Range;
  */
 final class LeagueRulesFormType extends AbstractType
 {
+    public const string SAME_FOR_EVERY_DIVISION = 'same';
+    public const string OWN_PER_DIVISION = 'own';
+
     public function __construct(
         private readonly LeagueRuleFamilies $families,
     ) {
@@ -49,6 +56,10 @@ final class LeagueRulesFormType extends AbstractType
 
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        /** @var array<string, string> $divisions */
+        $divisions = $options['divisions'];
+        $perDivision = count($divisions) >= 2;
+
         foreach (LeagueRuleFamilies::SINGLE as $family) {
             $strategies = $this->families->strategies($family);
             $familyBuilder = $builder->create($family, FormType::class, ['label' => false]);
@@ -72,8 +83,33 @@ final class LeagueRulesFormType extends AbstractType
             }
 
             $familyBuilder->add($paramsBuilder);
+
+            if ($family === LeagueRules::SCORING && $perDivision) {
+                $familyBuilder->add('perDivision', ChoiceType::class, [
+                    'choices' => [self::SAME_FOR_EVERY_DIVISION => self::SAME_FOR_EVERY_DIVISION, self::OWN_PER_DIVISION => self::OWN_PER_DIVISION],
+                    'choice_label' => static fn (string $value): string => 'league_manage.rules.division_scoring.' . $value,
+                    'expanded' => true,
+                    'label' => 'league_manage.rules.division_scoring.label',
+                ]);
+                $divisionsBuilder = $familyBuilder->create('divisions', FormType::class, ['label' => false]);
+
+                foreach ($divisions as $divisionId => $name) {
+                    $divisionBuilder = $divisionsBuilder->create((string) $divisionId, FormType::class, ['label' => $name, 'translation_domain' => false]);
+
+                    foreach ($strategies as $strategy) {
+                        if ($strategy->paramsSchema() !== []) {
+                            $divisionBuilder->add(self::strategyParams($builder, $strategy));
+                        }
+                    }
+
+                    $divisionsBuilder->add($divisionBuilder);
+                }
+
+                $familyBuilder->add($divisionsBuilder);
+            }
+
             // Only the chosen strategy's fields are read: the others' (hidden on the page) are dropped before they are
-            // transformed, so a leftover value there never refuses the save
+            // transformed, so a leftover value there never refuses the save - per division only while "own" is chosen
             $familyBuilder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
                 $submitted = $event->getData();
 
@@ -84,6 +120,18 @@ final class LeagueRulesFormType extends AbstractType
                 $key = is_string($submitted['key'] ?? null) ? $submitted['key'] : null;
                 $params = is_array($submitted['params'] ?? null) ? $submitted['params'] : [];
                 $submitted['params'] = $key !== null && array_key_exists($key, $params) ? [$key => $params[$key]] : [];
+
+                if (array_key_exists('divisions', $submitted)) {
+                    $own = ($submitted['perDivision'] ?? null) === self::OWN_PER_DIVISION;
+                    $divisions = is_array($submitted['divisions']) ? $submitted['divisions'] : [];
+
+                    foreach ($divisions as $divisionId => $divisionParams) {
+                        $divisions[$divisionId] = $own && $key !== null && is_array($divisionParams) && array_key_exists($key, $divisionParams) ? [$key => $divisionParams[$key]] : [];
+                    }
+
+                    $submitted['divisions'] = $divisions;
+                }
+
                 $event->setData($submitted);
             });
             $builder->add($familyBuilder);
@@ -147,7 +195,10 @@ final class LeagueRulesFormType extends AbstractType
     {
         $resolver->setDefaults([
             'label' => false,
+            // id => name, in their order - from 2 the scoring may differ per division
+            'divisions' => [],
         ]);
+        $resolver->setAllowedTypes('divisions', 'array');
     }
 
     /**

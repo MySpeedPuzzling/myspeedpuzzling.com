@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Api\V1;
 
+use Symfony\Component\Serializer\Attribute\Context;
+
 /**
- * How a league adds up: one strategy per rule family (open keys - new ones may appear), the round score rules.
+ * How a league adds up: one strategy per rule family (open keys - new ones may appear), the round score rules, and -
+ * only when the league sets them - each division's own scoring params (`division_scoring`; a division not listed scores
+ * with `scoring.params`).
  */
 final class LeagueRulesResponse
 {
@@ -15,9 +19,14 @@ final class LeagueRulesResponse
     /** @var array<LeagueRuleChoiceResponse> */
     public array $awards;
 
+    /** @var null|array<LeagueDivisionScoringResponse> */
+    #[Context(normalizationContext: ['skip_null_values' => true])]
+    public null|array $divisionScoring;
+
     /**
      * @param array<LeagueRuleChoiceResponse> $tieBreaks
      * @param array<LeagueRuleChoiceResponse> $awards
+     * @param null|array<LeagueDivisionScoringResponse> $divisionScoring null = every division scores with the league's
      */
     public function __construct(
         public LeagueRuleChoiceResponse $scoring,
@@ -29,8 +38,10 @@ final class LeagueRulesResponse
         public int $penaltySecondsPerPiece,
         public bool $penaliseFinishedMissing,
         public string $order,
+        null|array $divisionScoring = null,
     ) {
         $this->tieBreaks = $tieBreaks;
         $this->awards = $awards;
+        $this->divisionScoring = $divisionScoring;
     }
 }

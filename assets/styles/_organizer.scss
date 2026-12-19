@@ -4827,3 +4827,74 @@ html:has(.has-bar) {
         box-shadow: 0 0 0 1px $primary;
     }
 }
+
+// The points editor of a league's settings (docs/features/leagues/moving-divisions.md Part 2,
+// league_points_controller.js): one grid - rows = divisions, columns = places as an organiser's spreadsheet; under
+// 576 px the flow turns (places down, divisions across) with the same boxes in the same order
+.mng-points-editor {
+    margin-bottom: .75rem;
+}
+
+.mng-points {
+    display: grid;
+    grid-template-columns: minmax(4.5rem, max-content) repeat(var(--places, 10), minmax(2.75rem, 3.5rem)) minmax(7.5rem, max-content);
+    gap: .25rem;
+    align-items: center;
+    overflow-x: auto;
+    padding-bottom: .25rem;
+
+    @media (max-width: 575.98px) {
+        grid-auto-flow: column;
+        grid-template-columns: minmax(3rem, max-content) repeat(var(--rows, 1), minmax(0, 1fr));
+        grid-template-rows: auto repeat(var(--places, 10), auto) auto;
+        overflow-x: visible;
+    }
+}
+
+.mng-points-head {
+    font-size: .75rem;
+    color: $text-muted;
+    text-align: center;
+
+    &:first-child {
+        text-align: start;
+    }
+
+    @media (max-width: 575.98px) {
+        text-align: start;
+    }
+}
+
+.mng-points-label {
+    font-size: .875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.mng-points-box {
+    min-width: 0;
+    padding-inline: .25rem;
+    text-align: center;
+}
+
+.mng-points-later {
+    min-width: 0;
+}
+
+.mng-points-add {
+    margin-top: .5rem;
+}
+
+.mng-points-help {
+    margin-top: .25rem;
+}
+
+.mng-division-params {
+    margin-top: .5rem;
+}
+
+.mng-division-params-title {
+    margin-bottom: .25rem;
+    font-size: .875rem;
+    font-weight: 600;
+}

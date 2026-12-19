@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\Api\LeagueValueText;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
 use SpeedPuzzling\Web\Security\ApiUser;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Serializer\NameConverter\CamelCaseToSnakeCaseNameConverter;
 
@@ -87,6 +88,7 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                 penaltySecondsPerPiece: $rules->penaltySecondsPerPiece,
                 penaliseFinishedMissing: $rules->penaliseFinishedMissing,
                 order: $rules->order->value,
+                divisionScoring: self::divisionScoring($rules, $divisionNames),
             ),
             weeks: array_map(static fn (LeagueViewWeek $week): LeagueWeekResponse => new LeagueWeekResponse(
                 position: $week->position,
@@ -181,6 +183,28 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
     /**
      * The strategy's params with snake_case keys like every other v1 key, always a JSON object (`{}` when it has none).
      */
+    /**
+     * Each division's own scoring params, named by the division (null = none set; a division gone is left out).
+     *
+     * @param array<string, string> $divisionNames
+     *
+     * @return null|list<LeagueDivisionScoringResponse>
+     */
+    private static function divisionScoring(LeagueRules $rules, array $divisionNames): null|array
+    {
+        $list = [];
+
+        foreach ($divisionNames as $divisionId => $name) {
+            $params = $rules->divisionScoring[strtolower((string) $divisionId)] ?? null;
+
+            if ($params !== null) {
+                $list[] = new LeagueDivisionScoringResponse($name, self::choice(new LeagueRuleChoice($rules->scoring->key, $params))->params);
+            }
+        }
+
+        return $list !== [] ? $list : null;
+    }
+
     private static function choice(LeagueRuleChoice $choice): LeagueRuleChoiceResponse
     {
         $converter = new CamelCaseToSnakeCaseNameConverter();

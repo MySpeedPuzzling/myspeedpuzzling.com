@@ -19279,6 +19279,7 @@ league:
                     solo: "A division's table lists the players in it now, with every week wherever it was played."
                     duo: "A division's table lists the pairs in it now, with every week wherever it was played."
                     team: "A division's table lists the teams in it now, with every week wherever it was played."
+            division_scoring: "%division%: %rule%"
         sides:
             sum_top_equal:
                 name: "Best teams of each side"
@@ -19533,6 +19534,18 @@ league_manage:
             tieBreaks: "Teams with equal totals share the place"
             awards: "None"
         round_score_now: "No extra time for missing pieces"
+        division_scoring:
+            label: "Points for each division"
+            same: "Same points for every division"
+            own: "Each division has its own"
+            now: "each division has its own points"
+        points_editor:
+            place: "Place"
+            later: "Later places"
+            add: "+ place"
+            paste: "Copied a row from your spreadsheet? Paste it into the first box - the whole row fills in."
+            box: "%division%, place %place%"
+            points: "Points"
     warnings:
         unlinked: "A result in %week% is not in the league yet."
         conflict: "In %week% the people of one result play for different teams - the result is left out."
@@ -20003,6 +20016,11 @@ league_public:
     how:
         title: "How scoring works"
         published: "A week counts once the results of all its nights are published."
+        points_table:
+            title: "Points by place"
+            place: "Place"
+            later: "Later"
+            division: "Division"
     facts:
         weeks: "{1}%count% week|[0,Inf[%count% weeks"
         every: "Every %weekday% from %time%"
@@ -20422,6 +20440,13 @@ league_ranking:
                 params:
                     table: "Points for 1st, 2nd, 3rd … place"
                     participationPoints: "Points for taking part"
+                    afterTable: "Places after the table get"
+                explain_last: "Every place at an event has its points: %table%; every later place %last%."
+                explain_participation_last: "Every place at an event has its points: %table%; every later place %last%. Taking part adds %points%."
+                choices:
+                    afterTable:
+                        zero: "0 points"
+                        last: "the last number again"
             percent_of_best:
                 name: "% of the best time"
                 help: "The fastest gets 100 points, somebody twice as slow 50. An unfinished puzzle is 0."

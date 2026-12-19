@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Services\Leagues;
 use DateTimeImmutable;
 use DateTimeZone;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Results\League\LeagueDivisionInput;
+use SpeedPuzzling\Web\Results\League\LeaguePointsTable;
 use SpeedPuzzling\Web\Results\League\LeaguePublicTables;
 use SpeedPuzzling\Web\Results\League\LeaguePublicTableState;
 use SpeedPuzzling\Web\Results\League\LeaguePublicWeek;
@@ -36,7 +38,7 @@ readonly final class LeaguePublicTablesBuilder
 
     public function build(LeagueView $view): LeaguePublicTables
     {
-        $resolved = $this->leagueRulesResolver->resolve($view->rules);
+        $resolved = $this->leagueRulesResolver->resolve($view->rules, array_map(static fn (LeagueDivisionInput $division): string => $division->id, $view->divisions));
         $explain = static fn (LeagueResolvedRule $rule): TranslatableMessage => $rule->rule->explain($rule->params);
 
         $awardRules = [];
@@ -57,6 +59,7 @@ readonly final class LeaguePublicTablesBuilder
             sidesRule: $view->result->groupTables !== [] ? $explain($resolved->sides) : null,
             awardRules: $awardRules,
             states: $states,
+            pointsTable: LeaguePointsTable::of($resolved, $view->divisions),
         );
     }
 
@@ -103,7 +106,9 @@ readonly final class LeaguePublicTablesBuilder
             }
         }
 
-        $lowerIsBetter = $resolved->scoring->rule->lowerIsBetter($resolved->scoring->params);
+        // The division's own scoring params (moving-divisions.md Part 2) - one mode for the league
+        $scoring = $resolved->scoringFor($divisionId);
+        $lowerIsBetter = $scoring->rule->lowerIsBetter($scoring->params);
         $leader = null;
         $behind = [];
         $ranks = [];
@@ -126,10 +131,10 @@ readonly final class LeaguePublicTablesBuilder
         $required = $count->rule->required($table->weeksCounted, $table->weeksCounting, $count->params);
         $needed = max(
             $count->rule->minWeeksToRank($count->params),
-            $resolved->scoring->rule->ranksOnlyComplete($resolved->scoring->params) ? $required : 1,
+            $scoring->rule->ranksOnlyComplete($scoring->params) ? $required : 1,
         );
 
-        $scoringRule = $resolved->scoring->rule->explain($resolved->scoring->params);
+        $scoringRule = $scoring->rule->explain($scoring->params);
         $missedWeek = LeagueRulesInWords::missedWeek($resolved, $table->weeksCounting, $view->category);
 
         return new LeaguePublicTableState(

@@ -740,3 +740,45 @@ $lg-tabs-max: 12;
     margin-right: 0;
     margin-left: 0;
 }
+
+// "How scoring works" with points per division (moving-divisions.md Part 2, league/_points_table.html.twig): a row
+// per division on wide screens, places down on phones - two small read-only tables, one shown at a time
+.lg-points {
+    margin: 0 0 .75rem;
+    overflow-x: auto;
+
+    table {
+        margin: 0;
+        font-size: .8125rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    th,
+    td {
+        padding: .125rem .375rem;
+        text-align: center;
+        white-space: nowrap;
+    }
+
+    th[scope="row"] {
+        text-align: start;
+    }
+
+    .is-current {
+        font-weight: 700;
+    }
+}
+
+.lg-points-down {
+    display: none;
+}
+
+@media (max-width: 575.98px) {
+    .lg-points-across {
+        display: none;
+    }
+
+    .lg-points-down {
+        display: table;
+    }
+}

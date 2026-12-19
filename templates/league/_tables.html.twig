@@ -258,6 +258,7 @@
                 <summary><i class="bi bi-info-circle me-1" aria-hidden="true"></i>{{ 'league_public.how.title'|trans }}</summary>
                 <div class="lg-how-body">
                     {% if state %}<p class="mb-2" data-league-how-count>{{ state.describe|trans }}</p>{% endif %}
+                    {% if tables.pointsTable is not null %}{{ include('league/_points_table.html.twig', {points_table: tables.pointsTable, current: table.divisionId}, with_context = false) }}{% endif %}
                     <ul class="mb-2 ps-3">
                         {% for rule in state ? state.rules : [] %}<li>{{ rule|trans }}</li>{% endfor %}
                         {% if tables.sidesRule is not null and league.result.groupTables|filter(t => t.divisionId == table.divisionId) is not empty %}<li>{{ tables.sidesRule|trans }}</li>{% endif %}

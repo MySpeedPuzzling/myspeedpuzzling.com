@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\FormData;
 
+use SpeedPuzzling\Web\FormType\LeagueRulesFormType;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
@@ -20,13 +21,18 @@ use SpeedPuzzling\Web\Value\StandingOrder;
  * - toRules(): the submitted data on top of the stored rules (withChoice()/withList()), so `v` and anything the form
  *   does not show survive. Only the chosen strategy's params are read; the handler validates them
  *   (LeagueRulesValidator) - a refusal names `family.param`, which fieldPath() turns into the field to mark.
+ * - Points per division (moving-divisions.md Part 2): `scoring.perDivision` + `scoring.divisions.<id>.<key>.<param>` -
+ *   a division's fields start at its stored params, else the league's (so "Each division has its own" starts from the
+ *   table the league has now); `same` stores none.
  */
 final readonly class LeagueRulesFormData
 {
     /**
+     * @param list<string> $divisionIds the league's divisions - from 2 the form has points per division
+     *
      * @return array<string, mixed>
      */
-    public static function fromRules(LeagueRules $rules, LeagueRuleFamilies $families): array
+    public static function fromRules(LeagueRules $rules, LeagueRuleFamilies $families, array $divisionIds = []): array
     {
         $data = [];
 
@@ -42,6 +48,25 @@ final readonly class LeagueRulesFormData
             }
 
             $data[$family] = ['key' => $chosen, 'params' => $params];
+
+            if ($family === LeagueRules::SCORING && count($divisionIds) >= 2) {
+                $data[$family]['perDivision'] = $rules->divisionScoring !== [] && $stored->key === $chosen ? LeagueRulesFormType::OWN_PER_DIVISION : LeagueRulesFormType::SAME_FOR_EVERY_DIVISION;
+                $data[$family]['divisions'] = [];
+
+                foreach ($divisionIds as $divisionId) {
+                    $divisionStored = $stored->key === $chosen ? $rules->divisionScoring[strtolower($divisionId)] ?? null : null;
+
+                    foreach ($families->strategies($family) as $strategy) {
+                        if ($strategy->paramsSchema() === []) {
+                            continue;
+                        }
+
+                        $data[$family]['divisions'][$divisionId][$strategy->key()] = $strategy->key() === $chosen && $divisionStored !== null
+                            ? LeagueRuleParam::readAll($strategy->paramsSchema(), $divisionStored)['params']
+                            : $params[$strategy->key()];
+                    }
+                }
+            }
         }
 
         foreach (LeagueRuleFamilies::LISTS as $family) {
@@ -86,6 +111,21 @@ final readonly class LeagueRulesFormData
             $params = is_array($allParams[$key] ?? null) ? $allParams[$key] : [];
 
             $rules = $rules->withChoice($family, new LeagueRuleChoice($key, self::schemaParams($families, $family, $key, $params)));
+
+            // Points per division - only when the form has them (from 2 divisions); another mode cleared the stored ones
+            if ($family === LeagueRules::SCORING && array_key_exists('perDivision', $familyData)) {
+                $divisionScoring = [];
+                $divisions = is_array($familyData['divisions'] ?? null) ? $familyData['divisions'] : [];
+
+                if ($familyData['perDivision'] === LeagueRulesFormType::OWN_PER_DIVISION) {
+                    foreach ($divisions as $divisionId => $divisionData) {
+                        $divisionParams = is_array($divisionData) && is_array($divisionData[$key] ?? null) ? $divisionData[$key] : [];
+                        $divisionScoring[strtolower((string) $divisionId)] = self::schemaParams($families, $family, $key, $divisionParams);
+                    }
+                }
+
+                $rules = $rules->withDivisionScoring($divisionScoring);
+            }
         }
 
         foreach (LeagueRuleFamilies::LISTS as $family) {
@@ -128,6 +168,7 @@ final readonly class LeagueRulesFormData
             // Set on the divisions page, never by this form
             divisionsFrom: $current->divisionsFrom,
             divisionTables: $current->divisionTables,
+            divisionScoring: $rules->divisionScoring,
         );
     }
 
@@ -147,6 +188,21 @@ final readonly class LeagueRulesFormData
 
         if (in_array($family, ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'order'], true)) {
             return [$family];
+        }
+
+        // `divisionScoring.<division id>.<param>` - the division's field of the chosen mode
+        if ($family === LeagueRules::DIVISION_SCORING) {
+            $familyData = is_array($data[LeagueRules::SCORING] ?? null) ? $data[LeagueRules::SCORING] : [];
+            $key = is_string($familyData['key'] ?? null) ? $familyData['key'] : null;
+            $parts = explode('.', (string) $param, 2);
+            $divisionId = $parts[0];
+            $divisionParam = $parts[1] ?? null;
+
+            if ($key === null || $divisionParam === null || $families->registry(LeagueRules::SCORING)->has($key) === false || !self::hasParam($families, LeagueRules::SCORING, $key, $divisionParam)) {
+                return [LeagueRules::SCORING, 'perDivision'];
+            }
+
+            return [LeagueRules::SCORING, 'divisions', $divisionId, $key, $divisionParam];
         }
 
         if (in_array($family, LeagueRuleFamilies::SINGLE, true)) {
@@ -191,7 +247,11 @@ final readonly class LeagueRulesFormData
             return null;
         }
 
-        $key = in_array($path[0], LeagueRuleFamilies::SINGLE, true) ? $path[2] : $path[1];
+        $key = match (true) {
+            $path[1] === 'divisions' => $path[3],
+            in_array($path[0], LeagueRuleFamilies::SINGLE, true) => $path[2],
+            default => $path[1],
+        };
 
         foreach ($families->registry($path[0])->get($key)->paramsSchema() as $param) {
             if ($param->name === $path[count($path) - 1]) {

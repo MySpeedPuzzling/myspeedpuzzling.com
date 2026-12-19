@@ -18989,6 +18989,7 @@ league:
                     solo: "ディビジョンの表には、今そこにいるプレイヤーが、どこでプレイしたかに関わらずすべての週と一緒に載ります。"
                     duo: "ディビジョンの表には、今そこにいるペアが、どこでプレイしたかに関わらずすべての週と一緒に載ります。"
                     team: "ディビジョンの表には、今そこにいるチームが、どこでプレイしたかに関わらずすべての週と一緒に載ります。"
+            division_scoring: "%division%: %rule%"
         sides:
             sum_top_equal:
                 name: "各サイドのベストチーム"
@@ -19243,6 +19244,18 @@ league_manage:
             tieBreaks: "合計が同じチームは同順位"
             awards: "なし"
         round_score_now: "足りないピースの加算なし"
+        division_scoring:
+            label: "ディビジョンごとのポイント"
+            same: "すべてのディビジョンで同じポイント"
+            own: "ディビジョンごとに別のポイント"
+            now: "ディビジョンごとに別のポイント"
+        points_editor:
+            place: "順位"
+            later: "それ以降の順位"
+            add: "+ 順位"
+            paste: "スプレッドシートの行をコピーしましたか？最初の欄に貼り付けると、行全体が入ります。"
+            box: "%division%、%place%位"
+            points: "ポイント"
     warnings:
         unlinked: "%week%の結果がまだリーグに入っていません。"
         conflict: "%week%で、1つの結果のメンバーが別々のチームに属しています。この結果は除外されます。"
@@ -19713,6 +19726,11 @@ league_public:
     how:
         title: "採点の仕組み"
         published: "週は、そのすべての夜の結果が公開されると集計されます。"
+        points_table:
+            title: "順位ごとのポイント"
+            place: "順位"
+            later: "以降"
+            division: "ディビジョン"
     facts:
         weeks: "{1}%count%週|[0,Inf[%count%週"
         every: "毎週%weekday% %time%から"
@@ -20132,6 +20150,13 @@ league_ranking:
                 params:
                     table: "1位、2位、3位…のポイント"
                     participationPoints: "参加ポイント"
+                    afterTable: "表の範囲外の順位"
+                explain_last: "イベントの順位ごとにポイントが決まっています: %table%。それ以降の順位はすべて%last%"
+                explain_participation_last: "イベントの順位ごとにポイントが決まっています: %table%。それ以降の順位はすべて%last%。参加すると%points%ポイント加算されます。"
+                choices:
+                    afterTable:
+                        zero: "0ポイント"
+                        last: "最後の数をもう一度"
             percent_of_best:
                 name: "最速タイムとの比率（%）"
                 help: "最速の人が100ポイント、2倍の時間がかかった人は50ポイント。未完成は0です。"

@@ -30,6 +30,12 @@ use SpeedPuzzling\Web\Value\StandingRules;
  * renders exactly as before. Read leniently: an unknown stored value is the default, named in `unreadSettings`
  * (LeagueRulesResolver warns `unknown_rule`, LeagueRulesValidator refuses to store it).
  *
+ * Points per division (moving-divisions.md Part 2): `divisionScoring` = `{"<league division id>": {<params of the
+ * league's scoring mode>}}` - one mode for the whole league, its params per division (a division not named scores with
+ * the league's). Stored only when set; choosing another scoring mode clears it (withChoice()). Read leniently: a wrong
+ * shape is no division params, named in `unreadSettings`; LeagueRulesValidator checks each division's params against the
+ * mode, LeagueRulesResolver drops a division that no longer exists.
+ *
  * Pure: fromArray() checks the shape only and keeps keys and params as stored (a strategy removed since is read as the
  * family default by LeagueRulesResolver, with an organiser warning); LeagueRulesValidator checks them against the
  * registered strategies in the handlers that write them.
@@ -48,6 +54,7 @@ final readonly class LeagueRules
     public const string AWARDS = 'awards';
     public const string DIVISIONS_FROM = 'divisionsFrom';
     public const string DIVISION_TABLES = 'divisionTables';
+    public const string DIVISION_SCORING = 'divisionScoring';
 
     public const string DEFAULT_SCORING = 'total_time';
     public const string DEFAULT_COUNT = 'best_n';
@@ -58,6 +65,7 @@ final readonly class LeagueRules
      * @param list<LeagueRuleChoice> $tieBreaks in order
      * @param list<LeagueRuleChoice> $awards
      * @param list<string> $unreadSettings plain settings whose stored value this code does not know (read as the default)
+     * @param array<string, array<string, mixed>> $divisionScoring league division id => the scoring mode's params for it
      *
      * @throws InvalidLeagueRules
      */
@@ -77,6 +85,7 @@ final readonly class LeagueRules
         public LeagueDivisionsFrom $divisionsFrom = LeagueDivisionsFrom::Team,
         public LeagueDivisionTables $divisionTables = LeagueDivisionTables::PlayedHere,
         public array $unreadSettings = [],
+        public array $divisionScoring = [],
     ) {
         if ($version < 1) {
             throw new InvalidLeagueRules('v', 'v is a whole number from 1.');
@@ -133,6 +142,12 @@ final readonly class LeagueRules
             $unread[] = self::DIVISION_TABLES;
         }
 
+        $divisionScoring = self::readDivisionScoring($data[self::DIVISION_SCORING] ?? []);
+
+        if ($divisionScoring === null) {
+            $unread[] = self::DIVISION_SCORING;
+        }
+
         return new self(
             scoring: array_key_exists(self::SCORING, $data) ? LeagueRuleChoice::fromArray($data[self::SCORING], self::SCORING) : $defaults->scoring,
             count: array_key_exists(self::COUNT, $data) ? LeagueRuleChoice::fromArray($data[self::COUNT], self::COUNT) : $defaults->count,
@@ -147,11 +162,12 @@ final readonly class LeagueRules
             divisionsFrom: $divisionsFromValue ?? $defaults->divisionsFrom,
             divisionTables: $divisionTablesValue ?? $defaults->divisionTables,
             unreadSettings: $unread,
+            divisionScoring: $divisionScoring ?? [],
         );
     }
 
     /**
-     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, divisionsFrom?: string, divisionTables?: string}
+     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, divisionsFrom?: string, divisionTables?: string, divisionScoring?: array<string, array<string, mixed>>}
      */
     public function toArray(): array
     {
@@ -177,6 +193,10 @@ final readonly class LeagueRules
             $stored[self::DIVISION_TABLES] = $this->divisionTables->value;
         }
 
+        if ($this->divisionScoring !== []) {
+            $stored[self::DIVISION_SCORING] = $this->divisionScoring;
+        }
+
         return $stored;
     }
 
@@ -198,6 +218,33 @@ final readonly class LeagueRules
             version: $this->version,
             divisionsFrom: $divisionsFrom,
             divisionTables: $divisionTables,
+            divisionScoring: $this->divisionScoring,
+        );
+    }
+
+    /**
+     * The same rules with the scoring params per division swapped (moving-divisions.md Part 2) - empty = every division
+     * scores with the league's params.
+     *
+     * @param array<string, array<string, mixed>> $divisionScoring league division id => params
+     */
+    public function withDivisionScoring(array $divisionScoring): self
+    {
+        return new self(
+            scoring: $this->scoring,
+            count: $this->count,
+            missedWeek: $this->missedWeek,
+            tieBreaks: $this->tieBreaks,
+            sides: $this->sides,
+            awards: $this->awards,
+            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
+            penaliseFinishedMissing: $this->penaliseFinishedMissing,
+            order: $this->order,
+            version: $this->version,
+            divisionsFrom: $this->divisionsFrom,
+            divisionTables: $this->divisionTables,
+            unreadSettings: $this->unreadSettings,
+            divisionScoring: $divisionScoring,
         );
     }
 
@@ -211,7 +258,8 @@ final readonly class LeagueRules
 
     /**
      * The same rules with one single-choice family (scoring, count, missedWeek, sides) swapped - LeagueRulesValidator
-     * stores the normalised params, LeagueRulesResolver falls back to a default.
+     * stores the normalised params, LeagueRulesResolver falls back to a default. Another scoring mode clears the params
+     * per division (they are the old mode's).
      */
     public function withChoice(string $family, LeagueRuleChoice $choice): self
     {
@@ -229,6 +277,7 @@ final readonly class LeagueRules
             divisionsFrom: $this->divisionsFrom,
             divisionTables: $this->divisionTables,
             unreadSettings: $this->unreadSettings,
+            divisionScoring: $family === self::SCORING && $choice->key !== $this->scoring->key ? [] : $this->divisionScoring,
         );
     }
 
@@ -253,6 +302,7 @@ final readonly class LeagueRules
             divisionsFrom: $this->divisionsFrom,
             divisionTables: $this->divisionTables,
             unreadSettings: $this->unreadSettings,
+            divisionScoring: $this->divisionScoring,
         );
     }
 
@@ -263,6 +313,31 @@ final readonly class LeagueRules
     public function standingRules(): StandingRules
     {
         return new StandingRules($this->penaltySecondsPerPiece, $this->order, StandingMissing::Incomplete, $this->penaliseFinishedMissing);
+    }
+
+    /**
+     * The stored params per division - null for a shape this code cannot read (an object of objects keyed by id).
+     *
+     * @return null|array<string, array<string, mixed>>
+     */
+    private static function readDivisionScoring(mixed $value): null|array
+    {
+        if (!is_array($value) || ($value !== [] && array_is_list($value))) {
+            return null;
+        }
+
+        $read = [];
+
+        foreach ($value as $divisionId => $params) {
+            if (!is_string($divisionId) || !is_array($params) || ($params !== [] && array_is_list($params))) {
+                return null;
+            }
+
+            /** @var array<string, mixed> $params */
+            $read[strtolower($divisionId)] = $params;
+        }
+
+        return $read;
     }
 
     /**

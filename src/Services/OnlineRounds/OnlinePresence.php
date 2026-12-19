@@ -39,4 +39,12 @@ interface OnlinePresence
      * @return array<string, int> device id => the moment of its last heartbeat
      */
     public function lastSeenOfDevices(string $roundId, string $participantId): array;
+
+    /**
+     * lastSeenOfDevices() of several entries of one round at once (one round trip - the lounge's cameras, F2)
+     *
+     * @param list<string> $participantIds
+     * @return array<string, array<string, int>> lower-case participant id => device id => the moment of its last heartbeat
+     */
+    public function lastSeenOfDevicesOfMany(string $roundId, array $participantIds): array;
 }

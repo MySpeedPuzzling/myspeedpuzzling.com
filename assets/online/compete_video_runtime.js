@@ -446,6 +446,10 @@ export class ParticipantVideo {
             cameras: null,
             showCamera: false,
             cameraAsOfMs: null,
+            // Who may receive this camera while the lounge shows it (LiveKit only - the venue answer's
+            // `me.cameraViewers`: the room ids of whom the server lets into the lounge and lets see it); null = nobody more
+            // than the round lets (subscribersFor())
+            cameraViewers: null,
             loungeTiles: [],
         };
         // The lounge panel's "the hall was joined" (lounge() onHallJoined): it reads the venue again
@@ -543,6 +547,7 @@ export class ParticipantVideo {
             && sameList(previous.cameras, next.cameras)
             && previous.showCamera === next.showCamera
             && previous.cameraAsOfMs === next.cameraAsOfMs
+            && sameList(previous.cameraViewers, next.cameraViewers)
             && previous.loungeTiles === next.loungeTiles
             && !this.publishRetryDue()
         ) {
@@ -760,13 +765,19 @@ export class ParticipantVideo {
             return;
         }
 
-        // Speaking in the lounge: the whole hall may receive this device's microphone - its camera stays with whom the plan
-        // lets watch it (livekit_session.js trackPermissions() `{voice}`; RealtimeKit has no such permission). Shown to the
-        // lounge (F2, a fresh venue read): everybody may receive its camera too - LiveKit lets nobody else subscribe
-        let subscribers = this.speaksNow(hall) ? { voice: this.plan.subscribers } : this.plan.subscribers;
+        // Shown to the lounge (F2, a fresh venue read): besides whom the round lets watch it, exactly the people the server
+        // lists (`me.cameraViewers` - in the lounge now, not still solving, no block either way, no secret of theirs on
+        // this table) - never 'all', which would let those still solving and the blocked subscribe; no list = no more
+        // than the round lets (livekit_session.js trackPermissions() `{also}`; RealtimeKit has no such permission).
+        // Speaking in the lounge: the whole hall may receive this device's microphone (`{voice}`)
+        let subscribers = this.plan.subscribers;
 
-        if (this.showsCameraNow(hall)) {
-            subscribers = 'all';
+        if (this.showsCameraNow(hall) && Array.isArray(this.plan.cameraViewers) && this.plan.cameraViewers.length > 0) {
+            subscribers = { also: [...this.plan.cameraViewers], to: subscribers };
+        }
+
+        if (this.speaksNow(hall)) {
+            subscribers = { voice: subscribers };
         }
 
         if (JSON.stringify(hall.subscribers) !== JSON.stringify(subscribers)) {
@@ -1193,6 +1204,7 @@ export class ParticipantVideo {
         cameras = null,
         showCamera = false,
         cameraAsOfMs = null,
+        cameraViewers = null,
         tiles = [],
     } = {}) {
         this.loungeJoined = typeof onHallJoined === 'function' ? onHallJoined : null;
@@ -1205,6 +1217,7 @@ export class ParticipantVideo {
             cameras: Array.isArray(cameras) ? [...cameras] : null,
             showCamera: showCamera === true,
             cameraAsOfMs: showCamera === true && Number.isFinite(cameraAsOfMs) ? cameraAsOfMs : null,
+            cameraViewers: showCamera === true && Array.isArray(cameraViewers) ? cameraViewers.filter((id) => typeof id === 'string' && id !== '') : null,
             // The same tiles again keep the same plan (apply() compares by reference)
             loungeTiles: sameTiles(this.plan.loungeTiles, loungeTiles) ? this.plan.loungeTiles : loungeTiles,
         });

@@ -103,12 +103,35 @@ export function isModerator(identity) {
  * - 'moderators' → the moderators among `identities` (the room's participants now);
  * - a list of identities → exactly those; anything else → nobody;
  * - `{voice: <one of the above>}` → those every track, everybody else in the room only the microphone `voiceSid` (a
- *   lounge speaker: the hall hears them and sees no more than before); without a published microphone the inner one.
+ *   lounge speaker: the hall hears them and sees no more than before); without a published microphone the inner one;
+ * - `{also: [identities], to: <one of the above>}` → the inner one, and those identities every track too (a camera shown
+ *   to the lounge, F2: the server's `me.cameraViewers` - never 'all').
+ * LiveKit's server API has no per-track permission of a publisher (UpdateParticipant sets only canSubscribe for all of a
+ * participant's subscriptions), so the publishing page sets it and the SFU enforces it.
  * Sorted and unique, so two settings compare as equal (samePermissions()).
  *
  * @returns {{allParticipantsAllowed: boolean, participantTrackPermissions: Array<{participantIdentity: string, allowAll: boolean, allowedTrackSids?: string[]}>}}
  */
 export function trackPermissions(allow, identities = [], voiceSid = null) {
+    // `{also: [identities], to: <setting>}` (a camera shown to the lounge, F2): the setting's, and those every track too
+    if (allow !== null && typeof allow === 'object' && !Array.isArray(allow) && Array.isArray(allow.also)) {
+        const inner = trackPermissions(allow.to, identities);
+
+        if (inner.allParticipantsAllowed) {
+            return inner;
+        }
+
+        const listed = new Set([
+            ...inner.participantTrackPermissions.map((entry) => entry.participantIdentity),
+            ...allow.also.filter((identity) => typeof identity === 'string' && identity !== ''),
+        ]);
+
+        return {
+            allParticipantsAllowed: false,
+            participantTrackPermissions: [...listed].sort().map((identity) => ({ participantIdentity: identity, allowAll: true })),
+        };
+    }
+
     if (allow !== null && typeof allow === 'object' && !Array.isArray(allow)) {
         const inner = trackPermissions(allow.voice, identities);
 

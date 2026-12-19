@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Who is who in an online event - the one place that decides what a viewer may know of the people in it
@@ -67,24 +68,32 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * @phpstan-type OnlineHost array{video: string, name: null|string}
  * @phpstan-type OnlinePeopleAnswer array{people: list<OnlinePerson>, hosts: list<OnlineHost>}
  */
-final readonly class OnlinePeople
+final class OnlinePeople implements ResetInterface
 {
     public const string AVATAR_PRESET = 'puzzle_small';
 
+    /**
+     * Whose lounge camera a viewer meets, per lounge and viewer - for the rest of the request only (reset() between
+     * requests in worker mode): the venue filter and the refusal are asked once however often the request builds `people`
+     *
+     * @var array<string, array<string, true>>
+     */
+    private array $loungeCamerasMet = [];
+
     public function __construct(
-        private OnlinePeopleDirectory $directory,
-        private GetOnlinePeople $getOnlinePeople,
-        private GetPublicParticipantNames $getPublicParticipantNames,
-        private LiveVideoSettings $liveVideoSettings,
-        private ImageThumbnailTwigExtension $imageThumbnail,
-        private LiveVideoVoiceRepository $liveVideoVoiceRepository,
-        private LoungeDays $loungeDays,
-        private GetLoungeMessages $getLoungeMessages,
-        private LoungeVenue $loungeVenue,
-        private LoungeAccess $loungeAccess,
-        private GetPlayerRatingRanking $getPlayerRatingRanking,
-        private GetXpProfile $getXpProfile,
-        private UrlGeneratorInterface $urlGenerator,
+        private readonly OnlinePeopleDirectory $directory,
+        private readonly GetOnlinePeople $getOnlinePeople,
+        private readonly GetPublicParticipantNames $getPublicParticipantNames,
+        private readonly LiveVideoSettings $liveVideoSettings,
+        private readonly ImageThumbnailTwigExtension $imageThumbnail,
+        private readonly LiveVideoVoiceRepository $liveVideoVoiceRepository,
+        private readonly LoungeDays $loungeDays,
+        private readonly GetLoungeMessages $getLoungeMessages,
+        private readonly LoungeVenue $loungeVenue,
+        private readonly LoungeAccess $loungeAccess,
+        private readonly GetPlayerRatingRanking $getPlayerRatingRanking,
+        private readonly GetXpProfile $getXpProfile,
+        private readonly UrlGeneratorInterface $urlGenerator,
     ) {
     }
 
@@ -312,15 +321,45 @@ final readonly class OnlinePeople
         // show a puzzle they still solve today; their blocks are left out by forViewer() of this class): its picture needs
         // the video id - only for whom may be in the lounge now (somebody still solving meets nobody new by it: their
         // round's strip would show them)
-        $loungeDay = $this->loungeDays->ofRound($round);
-
-        if ($loungeDay !== null && $this->loungeAccess->refusal($access, $loungeDay) === null) {
-            foreach ($this->loungeVenue->forViewer($loungeDay, [], $self)['cameras'] as $camera) {
-                $met[$camera['id']] = true;
-            }
+        foreach ($this->loungeCamerasMetBy($self, $access, $round) as $id => $true) {
+            $met[$id] = $true;
         }
 
         return $met;
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function loungeCamerasMetBy(string $self, OnlineAccessContext $access, CompetitionRound $round): array
+    {
+        $loungeDay = $this->loungeDays->ofRound($round);
+
+        if ($loungeDay === null) {
+            return [];
+        }
+
+        $key = $loungeDay->scope . '|' . $self;
+
+        if (!isset($this->loungeCamerasMet[$key])) {
+            $met = [];
+
+            if ($this->loungeAccess->refusal($access, $loungeDay) === null) {
+                // Blocks of the viewer are left out by this class; a camera of somebody who blocked them by forViewer()
+                foreach ($this->loungeVenue->forViewer($loungeDay, [], $self, $round, $access->participant->player?->id->toString())['cameras'] as $camera) {
+                    $met[$camera['id']] = true;
+                }
+            }
+
+            $this->loungeCamerasMet[$key] = $met;
+        }
+
+        return $this->loungeCamerasMet[$key];
+    }
+
+    public function reset(): void
+    {
+        $this->loungeCamerasMet = [];
     }
 
     /**

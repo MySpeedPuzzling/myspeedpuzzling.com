@@ -1475,7 +1475,7 @@ const scenarios = {
         assert.equal(camera.readyState, 'live');
     },
 
-    async 'the lounge\'s camera (F2): published only for a venue read after the join; then everybody may receive it; the session filters by the lounge\'s list'() {
+    async 'the lounge\'s camera (F2): published only for a venue read after the join; then the server\'s viewers may receive it, never everybody; the session filters by the lounge\'s list'() {
         const { video, livekit, timers } = runtime();
         const camera = new FakeTrack();
         // After the round: the puzzle camera does not go out for the round any more (publish false)
@@ -1503,8 +1503,19 @@ const scenarios = {
         video.lounge({ cameras: seen, showCamera: true, cameraAsOfMs: timers.now() });
         await settle();
         assert.equal(cameraOut(), true, 'a read after the join');
-        assert.equal(subscribers(), 'all', 'the lounge may receive it (LiveKit enforces who may)');
+        assert.equal(subscribers(), 'moderators', 'no list from the server: nobody more than the round lets - never everybody');
         assert.equal(video.loungeStatus().cameraShown, true);
+
+        // The server's list (`me.cameraViewers`): exactly those besides whom the round lets; refreshed with every read
+        const viewers = [`p:${OTHER}`, `p:${OTHER}:screen`];
+        video.lounge({ cameras: seen, showCamera: true, cameraAsOfMs: timers.now(), cameraViewers: viewers });
+        await settle();
+        assert.deepEqual(subscribers(), { also: viewers, to: 'moderators' });
+        video.lounge({ cameras: seen, showCamera: true, cameraAsOfMs: timers.now(), cameraViewers: [`p:${OTHER}:screen`] });
+        await settle();
+        assert.deepEqual(subscribers(), { also: [`p:${OTHER}:screen`], to: 'moderators' }, 'somebody left the list: no longer allowed');
+        // Speaking too: the hall hears the microphone, the camera stays with those
+        assert.notEqual(JSON.stringify(subscribers()), JSON.stringify('all'));
 
         // Stopped by a host / turned off: the next read says so - unpublished, back to the hosts only
         video.lounge({ cameras: seen, showCamera: false, cameraAsOfMs: timers.now() });

@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineLoungeCamera;
+use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Repository\CompetitionRoundPuzzleRepository;
 use SpeedPuzzling\Web\Repository\OnlineLoungeCameraRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
@@ -47,11 +48,17 @@ use Symfony\Contracts\Cache\ItemInterface;
  * @phpstan-type LoungeCameraRef array{kind: string, id: string, round: null|string}
  * @phpstan-type LoungeVenueAnswer array{open: bool, opensAtMs: int, closesAtMs: int, chat: string, handsForced: bool, maxVoices: int, voices: list<string>, hands: list<string>, heard: list<string>, cameras: list<LoungeCameraRef>, seen: list<string>}
  * @phpstan-type LoungeRoundFacts array<string, array{started: bool, puzzles: list<string>}>
+ * @phpstan-type LoungeCached array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, identities: array<string, string>}
+ *
+ * **One read of a viewer costs the same whatever the number of cameras** (LoungeVenueQueryCountTest): the shared part
+ * reads the day's camera rows once (and the presence of their pages once per round, LiveVideoVoices::pagesAreGone()), and
+ * keeps what the viewers' filters need beside it - the cameras a host stopped (`me.camera`), every camera's video id
+ * (withoutCameras()), the day's rounds (cameraHidesASecret()).
  */
 final readonly class LoungeVenue
 {
-    // v2: cameras (F2) - never read an answer of the release before
-    public const string KEY_PREFIX = 'online_lounge.v2.';
+    // v3: cameras (F2) with what the viewers' filters need - never read an answer of a release before
+    public const string KEY_PREFIX = 'online_lounge.v3.';
     public const string GENERATION_KEY_PREFIX = 'online_lounge_generation.';
     public const int TTL_SECONDS = 1;
     public const int GENERATION_TTL_SECONDS = 60;
@@ -63,6 +70,7 @@ final readonly class LoungeVenue
         private OnlineLoungeCameraRepository $onlineLoungeCameraRepository,
         private CompetitionRoundPuzzleRepository $competitionRoundPuzzleRepository,
         private OnlinePeopleDirectory $onlinePeopleDirectory,
+        private GetOnlinePeople $getOnlinePeople,
         private ClockInterface $clock,
     ) {
     }
@@ -76,9 +84,30 @@ final readonly class LoungeVenue
     }
 
     /**
-     * The shared answer and what the viewers' filter needs of the day's rounds (never sent): started or not, their puzzles
+     * The participant ids whose camera a host stopped in this lounge - from the shared answer (a viewer's `me.camera`)
      *
-     * @return array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts}
+     * @return list<string>
+     */
+    public function stoppedOf(LoungeDay $day): array
+    {
+        return $this->cached($day)['stopped'];
+    }
+
+    /**
+     * The day's rounds as the camera filters see them: started or not, their puzzles
+     *
+     * @return LoungeRoundFacts
+     */
+    public function roundFactsOf(LoungeDay $day): array
+    {
+        return $this->cached($day)['rounds'];
+    }
+
+    /**
+     * The shared answer and what the viewers' filters need (never sent): the day's rounds (started or not, their puzzles),
+     * the cameras a host stopped, every camera row's video id by participant
+     *
+     * @return LoungeCached
      */
     private function cached(LoungeDay $day): array
     {
@@ -87,15 +116,15 @@ final readonly class LoungeVenue
         $compute = function (ItemInterface $item) use ($day, $generation): array {
             $item->expiresAfter(self::TTL_SECONDS);
 
-            return ['generation' => $generation, 'venue' => $this->compute($day), 'rounds' => $this->roundFacts($day)];
+            return ['generation' => $generation, ...$this->build($day), 'rounds' => $this->roundFacts($day)];
         };
 
-        /** @var array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts} $cached */
+        /** @var LoungeCached $cached */
         $cached = $this->cache->get($key, $compute);
 
         if ($cached['generation'] !== $generation) {
             $this->cache->delete($key);
-            /** @var array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts} $cached */
+            /** @var LoungeCached $cached */
             $cached = $this->cache->get($key, $compute);
         }
 
@@ -108,6 +137,8 @@ final readonly class LoungeVenue
      *   / `seen`, so the blocker's page never subscribes to their microphone or camera (venue-parts.md §4 "Chat": "a
      *   blocked person is neither seen nor heard"); a camera of the rest of their pair or team in the viewer's round too
      *   (one camera shows both - OnlinePeople::hiddenParticipants()). They are never told;
+     * - **a camera of somebody who blocked the viewer is left out too** (a live camera is a person's own room - the block
+     *   counts both ways for it, as for LiveKit's permission, LoungeCameraViewers) - one statement, only with cameras;
      * - **no camera that might show a puzzle the viewer has still to solve** (cameraHidesASecret()).
      *
      * @param list<string> $blocked player ids the viewer blocked
@@ -126,11 +157,25 @@ final readonly class LoungeVenue
         $blocked = array_map(strtolower(...), $blocked);
 
         if ($blocked !== []) {
-            $venue = $this->withoutBlocked($day, $venue, $blocked, $viewerRound, $viewerPlayerId === null ? null : strtolower($viewerPlayerId));
+            $venue = $this->withoutBlocked($day, $venue, $cached['identities'], $blocked, $viewerRound, $viewerPlayerId === null ? null : strtolower($viewerPlayerId));
+        }
+
+        if ($viewerPlayerId !== null && $venue['cameras'] !== []) {
+            $blockers = $this->getOnlinePeople->blockersOf(strtolower($viewerPlayerId));
+
+            if ($blockers !== []) {
+                $hidden = OnlinePeople::hiddenParticipants(
+                    $this->onlinePeopleDirectory->of($day->firstRound()->competition->id->toString())['people'],
+                    $viewerRound,
+                    strtolower($viewerPlayerId),
+                    $blockers,
+                );
+                $venue = self::withoutCameras($venue, $cached['identities'], array_keys($hidden));
+            }
         }
 
         if ($viewerParticipantId !== null && $venue['cameras'] !== []) {
-            $venue = $this->withoutSecrets($day, $venue, $cached['rounds'], strtolower($viewerParticipantId));
+            $venue = $this->withoutSecrets($day, $venue, $cached['rounds'], $cached['identities'], strtolower($viewerParticipantId));
         }
 
         return $venue;
@@ -138,19 +183,20 @@ final readonly class LoungeVenue
 
     /**
      * @param LoungeVenueAnswer $venue
+     * @param array<string, string> $identities
      * @param list<string> $blocked
      * @return LoungeVenueAnswer
      */
-    private function withoutBlocked(LoungeDay $day, array $venue, array $blocked, null|CompetitionRound $viewerRound, null|string $viewerPlayerId): array
+    private function withoutBlocked(LoungeDay $day, array $venue, array $identities, array $blocked, null|CompetitionRound $viewerRound, null|string $viewerPlayerId): array
     {
         $isBlocked = static fn (null|CompetitionParticipant $participant): bool => $participant?->player !== null
             && in_array(strtolower($participant->player->id->toString()), $blocked, true);
         $participants = [];
-        $identities = [];
+        $voiceIdentities = [];
 
         foreach ($this->liveVideoVoices->open($day->scope) as $voice) {
             if ($isBlocked($voice->participant)) {
-                $identities[] = $voice->customParticipantId;
+                $voiceIdentities[] = $voice->customParticipantId;
                 $participants[] = strtolower((string) $voice->participant?->id->toString());
             }
         }
@@ -164,7 +210,7 @@ final readonly class LoungeVenue
         if ($participants !== []) {
             $venue['voices'] = array_values(array_diff($venue['voices'], $participants));
             $venue['hands'] = array_values(array_diff($venue['hands'], $participants));
-            $venue['heard'] = array_values(array_diff($venue['heard'], $identities));
+            $venue['heard'] = array_values(array_diff($venue['heard'], $voiceIdentities));
         }
 
         if ($venue['cameras'] === []) {
@@ -178,15 +224,19 @@ final readonly class LoungeVenue
             $blocked,
         );
 
-        return $this->withoutCameras($day, $venue, array_keys($hidden));
+        return self::withoutCameras($venue, $identities, array_keys($hidden));
     }
 
     /**
+     * **Fails closed**: a camera whose person the event's directory does not know (yet) is left out - their rounds are
+     * unknown, so their table might show anything.
+     *
      * @param LoungeVenueAnswer $venue
      * @param LoungeRoundFacts $rounds
+     * @param array<string, string> $identities
      * @return LoungeVenueAnswer
      */
-    private function withoutSecrets(LoungeDay $day, array $venue, array $rounds, string $viewerParticipantId): array
+    private function withoutSecrets(LoungeDay $day, array $venue, array $rounds, array $identities, string $viewerParticipantId): array
     {
         $roundsOf = [];
 
@@ -198,12 +248,16 @@ final readonly class LoungeVenue
         $hidden = [];
 
         foreach ($venue['cameras'] as $camera) {
-            if ($camera['id'] !== $viewerParticipantId && self::cameraHidesASecret($roundsOf[$camera['id']] ?? [], $viewerRounds, $rounds)) {
+            if ($camera['id'] === $viewerParticipantId) {
+                continue;
+            }
+
+            if (!isset($roundsOf[$camera['id']]) || self::cameraHidesASecret($roundsOf[$camera['id']], $viewerRounds, $rounds)) {
                 $hidden[] = $camera['id'];
             }
         }
 
-        return $hidden === [] ? $venue : $this->withoutCameras($day, $venue, $hidden);
+        return $hidden === [] ? $venue : self::withoutCameras($venue, $identities, $hidden);
     }
 
     /**
@@ -251,10 +305,11 @@ final readonly class LoungeVenue
 
     /**
      * @param LoungeVenueAnswer $venue
+     * @param array<string, string> $identitiesOf participant id => their camera's video id (the shared answer's)
      * @param list<string> $participantIds
      * @return LoungeVenueAnswer
      */
-    private function withoutCameras(LoungeDay $day, array $venue, array $participantIds): array
+    private static function withoutCameras(array $venue, array $identitiesOf, array $participantIds): array
     {
         if ($participantIds === []) {
             return $venue;
@@ -262,9 +317,9 @@ final readonly class LoungeVenue
 
         $identities = [];
 
-        foreach ($this->onlineLoungeCameraRepository->allOf($day->scope) as $camera) {
-            if (in_array(strtolower($camera->participant->id->toString()), $participantIds, true) && $camera->customParticipantId !== null) {
-                $identities[] = $camera->customParticipantId;
+        foreach ($participantIds as $participantId) {
+            if (isset($identitiesOf[$participantId])) {
+                $identities[] = $identitiesOf[$participantId];
             }
         }
 
@@ -284,13 +339,24 @@ final readonly class LoungeVenue
      */
     public function shownCameras(string $scope): array
     {
-        $nowMs = RoundClock::milliseconds($this->clock->now());
+        return $this->shownOf($this->onlineLoungeCameraRepository->allOf($scope));
+    }
 
-        return array_values(array_filter(
-            $this->onlineLoungeCameraRepository->allOf($scope),
-            fn (OnlineLoungeCamera $camera): bool => $camera->isShown()
-                && $this->liveVideoVoices->pageIsGone($camera->presenceRoundId, $camera->presenceKey, $camera->shownAt, $nowMs) === false,
-        ));
+    /**
+     * @param list<OnlineLoungeCamera> $rows
+     * @return list<OnlineLoungeCamera>
+     */
+    private function shownOf(array $rows): array
+    {
+        $rows = array_values(array_filter($rows, static fn (OnlineLoungeCamera $camera): bool => $camera->isShown()));
+        // One presence read per round, never one per camera
+        $gone = $this->liveVideoVoices->pagesAreGone(array_map(static fn (OnlineLoungeCamera $camera): array => [
+            'round' => $camera->presenceRoundId,
+            'key' => $camera->presenceKey,
+            'since' => $camera->shownAt,
+        ], $rows), RoundClock::milliseconds($this->clock->now()));
+
+        return array_values(array_filter($rows, static fn (OnlineLoungeCamera $camera, int $index): bool => ($gone[$index] ?? false) === false, ARRAY_FILTER_USE_BOTH));
     }
 
     /**
@@ -300,9 +366,18 @@ final readonly class LoungeVenue
      */
     public function stoppedCameras(string $scope): array
     {
+        return self::stoppedIn($this->onlineLoungeCameraRepository->allOf($scope));
+    }
+
+    /**
+     * @param list<OnlineLoungeCamera> $rows
+     * @return list<string>
+     */
+    private static function stoppedIn(array $rows): array
+    {
         $stopped = [];
 
-        foreach ($this->onlineLoungeCameraRepository->allOf($scope) as $camera) {
+        foreach ($rows as $camera) {
             if ($camera->isShown() === false) {
                 $stopped[] = strtolower($camera->participant->id->toString());
             }
@@ -335,11 +410,29 @@ final readonly class LoungeVenue
      */
     public function compute(LoungeDay $day): array
     {
+        return $this->build($day)['venue'];
+    }
+
+    /**
+     * The shared answer, with the cameras a host stopped and every camera row's video id - from one read of the rows
+     *
+     * @return array{venue: LoungeVenueAnswer, stopped: list<string>, identities: array<string, string>}
+     */
+    private function build(LoungeDay $day): array
+    {
         $voices = [];
         $cameras = [];
         $seen = [];
+        $rows = $this->onlineLoungeCameraRepository->allOf($day->scope);
+        $identities = [];
 
-        foreach ($this->shownCameras($day->scope) as $camera) {
+        foreach ($rows as $row) {
+            if ($row->customParticipantId !== null) {
+                $identities[strtolower($row->participant->id->toString())] = $row->customParticipantId;
+            }
+        }
+
+        foreach ($this->shownOf($rows) as $camera) {
             $cameras[] = ['kind' => 'participant', 'id' => strtolower($camera->participant->id->toString()), 'round' => $camera->presenceRoundId];
 
             if ($camera->customParticipantId !== null) {
@@ -356,7 +449,7 @@ final readonly class LoungeVenue
             }
         }
 
-        return [
+        $venue = [
             'open' => $day->isOpenAt($this->clock->now()),
             'opensAtMs' => RoundClock::milliseconds($day->opensAt),
             'closesAtMs' => RoundClock::milliseconds($day->closesAt()),
@@ -372,6 +465,8 @@ final readonly class LoungeVenue
             'cameras' => $cameras,
             'seen' => [LiveVideoVoices::EVERY_HOST, ...$seen],
         ];
+
+        return ['venue' => $venue, 'stopped' => self::stoppedIn($rows), 'identities' => $identities];
     }
 
     public function forget(string $scope): void

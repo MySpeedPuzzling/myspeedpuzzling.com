@@ -129,6 +129,33 @@ LUA;
         return $lastSeen;
     }
 
+    public function lastSeenOfDevicesOfMany(string $roundId, array $participantIds): array
+    {
+        $ids = array_values(array_unique(array_map(strtolower(...), $participantIds)));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        // One HMGET for all of them
+        $values = $this->redis->hMGet($this->key($roundId), array_map(static fn (string $id): string => $id . self::DEVICES_SUFFIX, $ids));
+        $lastSeen = [];
+
+        foreach ($ids as $id) {
+            $value = is_array($values) ? ($values[$id . self::DEVICES_SUFFIX] ?? null) : null;
+            $devices = is_string($value) ? json_decode($value, true) : null;
+            $lastSeen[$id] = [];
+
+            foreach (is_array($devices) ? $devices : [] as $deviceId => $ms) {
+                if (is_numeric($ms)) {
+                    $lastSeen[$id][(string) $deviceId] = (int) $ms;
+                }
+            }
+        }
+
+        return $lastSeen;
+    }
+
     private function key(string $roundId): string
     {
         return $this->keyPrefix . strtolower($roundId);

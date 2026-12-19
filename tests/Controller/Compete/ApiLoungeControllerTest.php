@@ -282,6 +282,64 @@ final class ApiLoungeControllerTest extends WebTestCase
         return null;
     }
 
+    /**
+     * LiveKit: a lounge camera goes to exactly the people the server lists in `me.cameraViewers` (the page sets the track
+     * permission to them besides the round's own rule) - never to somebody still solving, nor across a block either way
+     */
+    public function testOnLiveKitTheServerListsWhoMayReceiveALoungeCamera(): void
+    {
+        $arthur = ['p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . ':screen'];
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertNull($this->venueMe()['cameraViewers'] ?? null, 'no camera: no list');
+        self::assertTrue($this->camera('on')['done'] ?? null);
+        // Arthur is in her round; Nora is not entered there (another LiveKit room); never herself
+        self::assertSame($arthur, $this->venueMe()['cameraViewers'] ?? null);
+
+        // The round runs: she is done (her result), Arthur still solves - he may not receive it
+        $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1800 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->forgetBoard();
+        self::assertSame('on', $this->venueMe()['camera'] ?? null, 'her camera stays shown');
+        self::assertSame([], $this->venueMe()['cameraViewers'] ?? null, 'still solving: not on the list');
+
+        // He is done too: on the list again
+        $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
+        $this->forgetBoard();
+        self::assertSame($arthur, $this->venueMe()['cameraViewers'] ?? null);
+
+        // He blocked her: never on her list
+        $this->connection->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        $this->connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['blocker' => PlayerFixture::PLAYER_WITH_STRIPE, 'blocked' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $this->forgetBoard();
+        self::assertSame([], $this->venueMe()['cameraViewers'] ?? null, 'who blocked her');
+
+        // She blocked him: neither
+        $this->connection->executeStatement('DELETE FROM user_block WHERE blocker_id = :blocker', ['blocker' => PlayerFixture::PLAYER_WITH_STRIPE]);
+        $this->forgetBoard();
+        self::assertSame($arthur, $this->venueMe()['cameraViewers'] ?? null, 'the block lifted');
+        $this->connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+        self::assertSame([], $this->venueMe()['cameraViewers'] ?? null, 'whom she blocked');
+    }
+
+    private function forgetBoard(): void
+    {
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($this->scope());
+    }
+
     private function act(string $act): string
     {
         $this->browser->request('POST', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation/act', [

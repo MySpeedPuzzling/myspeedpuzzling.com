@@ -37,6 +37,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] F2 left: the tile's time, "Paused" while iOS holds the camera in the background, the stage tile once Part E exists
 - [ ] F2: measure in §2.5 which layer 16 small tiles really get from RealtimeKit and the burst of a page turn (4 new per 400 ms today)
 - [ ] F2: walk it on two phones + a computer, both providers: Camera on/off, host Stop/Allow, block, a later round's secret
+- [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day
 - [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last
 - [ ] LiveKit: a hall per round means voices and lounge cameras do not cross rounds of one day - one hall room per day like RealtimeKit's
 - [ ] Apps: the shells already grant the microphone (iOS `UIController`, Android manifest `RECORD_AUDIO`); iOS's

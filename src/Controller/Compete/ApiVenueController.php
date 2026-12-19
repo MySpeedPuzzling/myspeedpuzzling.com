@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
+use SpeedPuzzling\Web\Services\Lounge\LoungeCameraViewers;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\Lounge\LoungeWall;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
@@ -18,7 +20,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The lounge of the link's day as everybody sees it (docs/features/online-competitions/venue-parts.md §0 "New reads",
  * §4) - `GET /api/compete/{token}/venue` → `{lounge: null}` without an online round, else `{lounge: LoungeVenue's shared
- * answer, wall: LoungeWall's, me: {refused, voice, hand, video, camera}}`: `lounge` is the same for everybody of the day (ids only - names come from
+ * answer, wall: LoungeWall's, me: {refused, voice, hand, video, camera, cameraViewers}}`: `lounge` is the same for everybody of the day (ids only - names come from
  * `people`) less the voices and hands of whom the link's player blocked (not heard either); `me` is the link's own: why they may not be in now (`still_solving`, `closed`, `taken_out`, null), whether
  * their microphone is open and their place in line (1 = first, null = no hand).
  *
@@ -34,6 +36,8 @@ final class ApiVenueController extends AbstractController
         private readonly GetOnlinePeople $getOnlinePeople,
         private readonly LiveVideoKeys $liveVideoKeys,
         private readonly LoungeWall $loungeWall,
+        private readonly LoungeCameraViewers $loungeCameraViewers,
+        private readonly LiveVideoSettings $liveVideoSettings,
     ) {
     }
 
@@ -83,7 +87,10 @@ final class ApiVenueController extends AbstractController
                 // Without video on their day (a simple-timer round): chat only - no microphone, no hand
                 'video' => $this->liveVideoKeys->mayBeInTheHall($access),
                 // Their camera for the lounge (F2): `on` (the lounge may see it), `stopped` (a host stopped it), `off`
-                'camera' => $cameraOn ? 'on' : (in_array($self, $this->loungeVenue->stoppedCameras($day->scope), true) ? 'stopped' : 'off'),
+                'camera' => $cameraOn ? 'on' : (in_array($self, $this->loungeVenue->stoppedOf($day), true) ? 'stopped' : 'off'),
+                // LiveKit: who may receive it (LoungeCameraViewers - their page sets the track permission to exactly
+                // these besides the round's own rule); RealtimeKit has no such permission (each page filters by `seen`)
+                'cameraViewers' => $cameraOn && !$this->liveVideoSettings->isRealtimeKit() ? $this->loungeCameraViewers->of($day, $access, $blocked) : null,
             ],
         ]);
     }

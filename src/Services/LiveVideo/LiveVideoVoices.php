@@ -98,4 +98,40 @@ final readonly class LiveVideoVoices
 
         return $seen === [] || $nowMs - max($seen) > self::GONE_AFTER_MS;
     }
+
+    /**
+     * pageIsGone() of many holders at once - one presence read per round (the lounge's cameras, F2: never one per camera)
+     *
+     * @param array<array-key, array{round: null|string, key: null|string, since: \DateTimeImmutable}> $holders
+     * @return array<array-key, bool> the same keys - gone or not
+     */
+    public function pagesAreGone(array $holders, int $nowMs): array
+    {
+        $gone = [];
+        $toAsk = [];
+
+        foreach ($holders as $index => $holder) {
+            $gone[$index] = false;
+
+            if ($holder['round'] !== null && $holder['key'] !== null && $nowMs - RoundClock::milliseconds($holder['since']) >= self::GONE_AFTER_MS) {
+                $toAsk[strtolower($holder['round'])][$index] = strtolower($holder['key']);
+            }
+        }
+
+        foreach ($toAsk as $roundId => $keys) {
+            try {
+                $seenOf = $this->onlinePresence->lastSeenOfDevicesOfMany((string) $roundId, array_values($keys));
+            } catch (\Throwable) {
+                // Presence is telemetry: unknown is not gone
+                continue;
+            }
+
+            foreach ($keys as $index => $key) {
+                $seen = $seenOf[$key] ?? [];
+                $gone[$index] = $seen === [] || $nowMs - max($seen) > self::GONE_AFTER_MS;
+            }
+        }
+
+        return $gone;
+    }
 }

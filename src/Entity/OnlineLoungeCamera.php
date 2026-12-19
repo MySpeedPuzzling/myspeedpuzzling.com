@@ -51,16 +51,16 @@ class OnlineLoungeCamera
         #[ManyToOne]
         #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
         public CompetitionParticipant $participant,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 80, nullable: true)]
         public null|string $customParticipantId,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $shownAt,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 36, nullable: true)]
         public null|string $presenceRoundId = null,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 80, nullable: true)]
         public null|string $presenceKey = null,
         #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -78,6 +78,30 @@ class OnlineLoungeCamera
     {
         $this->stoppedAt = $at;
         $this->stoppedBy = $host;
+    }
+
+    /**
+     * Shown again from another page than the one it was shown from - the person's link of a later round of the day, a new
+     * page (a new presence key), a new video id: the row is one per person and lounge, so it follows the page that asks
+     * now. Without this a row of a page that is gone (LoungeVenue::shownOf() leaves it out) would keep the camera off
+     * for good. Not for a host's stop: that one is refused before (ShowLoungeCameraHandler).
+     */
+    public function shownAgainFrom(string $customParticipantId, string $presenceRoundId, string $presenceKey, DateTimeImmutable $at): void
+    {
+        $this->customParticipantId = $customParticipantId;
+        $this->presenceRoundId = $presenceRoundId;
+        $this->presenceKey = $presenceKey;
+        $this->shownAt = $at;
+    }
+
+    /**
+     * Is it the page that asks now (the same video id, round and presence key)?
+     */
+    public function isFrom(string $customParticipantId, string $presenceRoundId, string $presenceKey): bool
+    {
+        return $this->customParticipantId === $customParticipantId
+            && $this->presenceRoundId === $presenceRoundId
+            && $this->presenceKey === $presenceKey;
     }
 
     public function isShown(): bool

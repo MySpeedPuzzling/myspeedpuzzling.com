@@ -68,17 +68,26 @@ readonly final class ShowLoungeCameraHandler
             throw new LoungeRefused('not_in_room');
         }
 
-        $camera = $this->onlineLoungeCameraRepository->of($day->scope, $participantId);
+        $scope = strtolower($day->scope);
+        $camera = $this->onlineLoungeCameraRepository->of($scope, $participantId);
 
         if ($camera !== null && $camera->isShown() === false) {
             throw new LoungeRefused('camera_stopped');
         }
 
+        $now = $this->clock->now();
+        $presenceRoundId = strtolower($round->id->toString());
+        $presenceKey = strtolower($message->presenceKey);
+
+        // Shown from this very page: stays. From another one (a later round's link, a new page): it follows that page - a
+        // row of a page that is gone is never shown, and would keep the camera off for good
         if ($camera !== null) {
+            if (!$camera->isFrom($message->identity, $presenceRoundId, $presenceKey)) {
+                $camera->shownAgainFrom($message->identity, $presenceRoundId, $presenceKey, $now);
+            }
+
             return true;
         }
-
-        $now = $this->clock->now();
 
         if ($day->handsForced()) {
             $voice = $this->liveVideoVoiceRepository->ofParticipant($day->scope, $participantId);
@@ -91,12 +100,12 @@ readonly final class ShowLoungeCameraHandler
         $this->onlineLoungeCameraRepository->save(new OnlineLoungeCamera(
             id: Uuid::uuid7(),
             competition: $participant->competition,
-            scope: $day->scope,
+            scope: $scope,
             participant: $participant,
             customParticipantId: $message->identity,
             shownAt: $now,
-            presenceRoundId: strtolower($round->id->toString()),
-            presenceKey: strtolower($message->presenceKey),
+            presenceRoundId: $presenceRoundId,
+            presenceKey: $presenceKey,
         ));
 
         return true;

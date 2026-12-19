@@ -556,6 +556,8 @@ export function createLoungePanel({
             cameras: inside ? sessionCameras(answer, (id) => people?.personById?.(id)?.video ?? null) : null,
             showCamera,
             cameraAsOfMs: answerAsOfMs,
+            // LiveKit: who may receive it (the server's list, refreshed with every venue read)
+            cameraViewers: showCamera && Array.isArray(answer?.me?.cameraViewers) ? answer.me.cameraViewers : null,
             tiles: inside ? shownTiles : [],
             owns: inside,
         });

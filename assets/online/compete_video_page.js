@@ -271,12 +271,13 @@ export class CompeteVideoPage {
         cameras = null,
         showCamera = false,
         cameraAsOfMs = null,
+        cameraViewers = null,
         tiles = [],
         owns = false,
     } = {}) {
         this.loungeOwnsCameras = owns === true;
         this.loungeHoldsCamera = showCamera === true;
-        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, showCamera, cameraAsOfMs, tiles });
+        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, showCamera, cameraAsOfMs, cameraViewers, tiles });
         this.requestRender();
     }
 

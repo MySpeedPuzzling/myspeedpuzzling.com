@@ -21,6 +21,8 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSolvingAgain;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -255,6 +257,57 @@ final class LoungeCamerasTest extends KernelTestCase
         self::assertSame([self::ARTHUR], array_column($this->venue->forViewer($this->day, [], self::OLIVIA)['cameras'], 'id'), 'Olivia solved it too');
     }
 
+    /**
+     * The row is one per person and lounge: turned on from another page (a later round's link, a new page - another
+     * presence key or video id) it follows that page. A row of a page that is gone is never shown - kept as it was, it
+     * would keep the camera off for good
+     */
+    public function testACameraTurnedOnFromAnotherPageFollowsThatPage(): void
+    {
+        self::assertTrue($this->show(self::OLIVIA, presenceKey: 'first-page'));
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'));
+
+        // That page went (no heartbeat for longer than LiveVideoVoices::GONE_AFTER_MS): not shown any more
+        self::assertInstanceOf(MockClock::class, $this->clock);
+        $this->clock->modify('+2 minutes');
+        self::assertSame([], $this->shared()['cameras']);
+
+        // Turned on again from a new page: shown, with the new page's ids
+        self::assertTrue($this->show(self::OLIVIA, identity: 'p:' . self::OLIVIA . ':screen', presenceKey: 'second-page'));
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'on again from the new page');
+        self::assertSame(['h:*', 'p:' . self::OLIVIA . ':screen'], $this->shared()['seen']);
+        self::assertSame(1, $this->rows());
+    }
+
+    /**
+     * Fails closed: a camera whose person the event's directory does not know yet (joined a moment ago, the directory's
+     * answer older) is left out of a viewer's answer - their rounds are unknown, their table might show anything
+     */
+    public function testACameraOfSomebodyTheDirectoryDoesNotKnowIsLeftOut(): void
+    {
+        $directory = self::getContainer()->get(OnlinePeopleDirectory::class);
+        $directory->of(self::COMPETITION);
+        $newcomer = '018d0050-0000-0000-0000-0000000009f1';
+        $this->connection->executeStatement(
+            "INSERT INTO competition_participant (id, name, country, competition_id, source) VALUES (:id, 'Nina Newcomer', 'cz', :competition, 'imported')",
+            ['id' => $newcomer, 'competition' => self::COMPETITION],
+        );
+        $this->connection->executeStatement(
+            "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at)
+             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, " . TestClock::SQL_NOW . ')',
+            ['competition' => self::COMPETITION, 'scope' => $this->day->scope, 'participant' => $newcomer, 'identity' => 'p:' . $newcomer],
+        );
+
+        self::assertSame([$newcomer], array_column($this->shared()['cameras'], 'id'), 'the shared answer lists it');
+        $forOlivia = $this->venue->forViewer($this->day, [], self::OLIVIA);
+        self::assertSame([], $forOlivia['cameras'], 'unknown to the directory: never shown');
+        self::assertSame(['h:*'], $forOlivia['seen']);
+
+        // Known to the directory: shown (nothing of theirs is secret for her)
+        $directory->forget(self::COMPETITION);
+        self::assertSame([$newcomer], array_column($this->venue->forViewer($this->day, [], self::OLIVIA)['cameras'], 'id'));
+    }
+
     public function testCamerasOfPastDaysArePrunedAfterThirtyDays(): void
     {
         self::assertTrue($this->show(self::NORA));
@@ -267,7 +320,7 @@ final class LoungeCamerasTest extends KernelTestCase
         self::assertSame(0, $this->rows(), 'a past day\'s cameras and stops go, as its log and chat do');
     }
 
-    private function show(string $participantId, null|string $identity = 'default'): bool
+    private function show(string $participantId, null|string $identity = 'default', null|string $presenceKey = null): bool
     {
         $result = $this->dispatch(new ShowLoungeCamera(
             competitionId: self::COMPETITION,
@@ -275,7 +328,7 @@ final class LoungeCamerasTest extends KernelTestCase
             roundId: self::ROUND,
             participantId: $participantId,
             identity: $identity === 'default' ? 'p:' . $participantId : $identity,
-            presenceKey: $participantId,
+            presenceKey: $presenceKey ?? $participantId,
         ));
         self::assertIsBool($result);
 

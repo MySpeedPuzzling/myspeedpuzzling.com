@@ -1,0 +1,214 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Leagues;
+
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueAddNightsController;
+use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
+use SpeedPuzzling\Web\Message\AddCompetitionRound;
+use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderEventDivisionsTest;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\RoundCategory;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * The organiser pages of players moving between divisions (docs/features/leagues/moving-divisions.md Parts 1 and 5):
+ * the divisions page's "Moving between divisions" (refused naming who plays for teams of two divisions, then saved) and
+ * the event divisions' mapping; the add nights page's "All divisions" for a night of mapped event divisions, the
+ * placement said before saving and "A new week of its own".
+ */
+final class LeagueMovingDivisionsPagesTest extends WebTestCase
+{
+    private const string PAIRS = '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS;
+
+    private KernelBrowser $browser;
+    private Connection $database;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        $this->database = self::getContainer()->get(Connection::class);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+    }
+
+    public function testSwitchingOnIsRefusedNamingThePersonThenSavedAndTheEventsDivisionsMapped(): void
+    {
+        $roundId = $this->newNight();
+        [$comp, $easy] = $this->eventDivisions($roundId, ['Competitive', 'Easy']);
+
+        $page = $this->browser->request('GET', self::PAIRS . '/divisions');
+        self::assertResponseIsSuccessful();
+        $form = $page->filter('[data-league-moving-save]')->form();
+        $form['divisionsFrom'] = 'event';
+        $page = $this->browser->submit($form);
+
+        // Sam plays for Sky Pieces and Tea & Tiles: nothing switched, the person named, the way to merge offered
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('Sam Stand-in', $page->filter('[data-league-moving-error]')->text());
+        self::assertCount(1, $page->filter('[data-league-moving-merge]'));
+        self::assertSame('{}', $this->settings());
+
+        $this->database->executeStatement('DELETE FROM league_entrant_link WHERE id = :id', ['id' => LeagueFixture::LINK_SAM_TEA]);
+        $form = $this->browser->request('GET', self::PAIRS . '/divisions')->filter('[data-league-moving-save]')->form();
+        $form['divisionsFrom'] = 'event';
+        $form['divisionTables'] = 'now_all';
+        $this->browser->submit($form);
+
+        self::assertResponseRedirects(self::PAIRS . '/divisions#list-moving', 303);
+        self::assertSame('{"divisionsFrom": "event", "divisionTables": "now_all"}', $this->settings());
+
+        // "Competitive" matched by its name; "Easy" waits for the organiser
+        $page = $this->browser->request('GET', self::PAIRS . '/divisions');
+        $form = $page->filter('[data-league-event-divisions-save]')->form();
+        self::assertSame(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, $form->getValues()['eventDivisions[' . $comp . ']']);
+        self::assertSame('', $form->getValues()['eventDivisions[' . $easy . ']']);
+
+        $form['eventDivisions[' . $easy . ']'] = LeagueFixture::LEAGUE_DIVISION_RELAXED;
+        $this->browser->submit($form);
+        self::assertResponseRedirects(self::PAIRS . '/divisions#list-moving', 303);
+        self::assertSame(LeagueFixture::LEAGUE_DIVISION_RELAXED, $this->database->fetchOne(
+            'SELECT league_division_id::text FROM league_division_event_division WHERE competition_division_id = :division',
+            ['division' => $easy],
+        ));
+    }
+
+    public function testANightOfMappedEventDivisionsIsForAllDivisionsAndCanStartAWeekOfItsOwn(): void
+    {
+        $roundId = $this->newNight();
+        $this->eventDivisions($roundId, ['Competitive', 'Relaxed']);
+        $weeksBefore = (int) $this->database->fetchOne('SELECT COUNT(*) FROM league_week WHERE league_id = :league', ['league' => LeagueFixture::LEAGUE_PAIRS]);
+
+        $page = $this->browser->request('GET', self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A);
+        self::assertResponseIsSuccessful();
+        $name = 'nights[' . $roundId . ']';
+        $form = $page->filter('[data-league-add-nights-save]')->form();
+        // Both event divisions are the league's: the night is for all of them
+        self::assertSame(ManageLeagueWeeksController::ALL_DIVISIONS, $form->getValues()[$name . '[divisionId]']);
+        // "Choose for me" says where it goes before saving
+        self::assertCount(1, $page->filter(sprintf('[data-league-add-night="%s"] [data-league-add-night-placement]', $roundId)));
+        self::assertCount(1, $page->filter(sprintf('[data-league-add-night="%s"] option[value="%s"]', $roundId, ManageLeagueAddNightsController::NEW_WEEK)));
+
+        $form[$name . '[weekId]'] = ManageLeagueAddNightsController::NEW_WEEK;
+        $this->browser->submit($form);
+
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+        self::assertSame($weeksBefore + 1, (int) $this->database->fetchOne('SELECT COUNT(*) FROM league_week WHERE league_id = :league', ['league' => LeagueFixture::LEAGUE_PAIRS]));
+        // One new week, the night in it for both divisions
+        self::assertSame(['1', '2'], array_map(strval(...), $this->database->fetchFirstColumn(
+            'SELECT COUNT(DISTINCT week_id) FROM league_week_round WHERE round_id = :round UNION ALL SELECT COUNT(*) FROM league_week_round WHERE round_id = :round',
+            ['round' => $roundId],
+        )));
+    }
+
+    public function testAWeekPlayedInAnotherDivisionShowsItsMarkOnThePublicPageAndTheOverview(): void
+    {
+        LeagueReaderEventDivisionsTest::divisionsFromTheEventScene($this->database);
+        $this->database->executeStatement("UPDATE league_division SET short_name = 'R' WHERE id = :id", ['id' => LeagueFixture::LEAGUE_DIVISION_RELAXED]);
+
+        // Week 2 is public: Corner Crew's Competitive row shows Relaxed's mark instead of a value, and the key says so
+        foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, self::PAIRS] as $url) {
+            $page = $this->browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+            $marks = $page->filter(sprintf('[data-league-division-mark="%s"]', LeagueFixture::LEAGUE_DIVISION_RELAXED));
+            self::assertGreaterThan(0, $marks->count(), $url);
+            self::assertSame('R', trim($marks->first()->text()), $url);
+            self::assertStringContainsString('instead of a value = played in that division that week', $page->filter('main')->text(), $url);
+        }
+    }
+
+    public function testAddAllMakesOneTeamOfAPersonsEntriesInTheDivisionOfTheLatest(): void
+    {
+        LeagueReaderEventDivisionsTest::divisionsFromTheEventScene($this->database);
+        // The walk-in pair (week 1, Relaxed) plays week 2's shared night in "Comp" - Competitive
+        $comp = $this->database->fetchOne("SELECT id::text FROM competition_division WHERE competition_id = :venue AND name = 'Comp'", ['venue' => LeagueFixture::VENUE_A]);
+        $round = LeagueFixture::round('a', 'competitive', 2);
+        $team = Uuid::uuid7()->toString();
+        $this->database->executeStatement('INSERT INTO competition_team (id, round_id, result_seconds, result_entered_at, division_id) VALUES (:id, :round, 3800, ' . TestClock::SQL_NOW . ', :division)', ['id' => $team, 'round' => $round, 'division' => $comp]);
+
+        foreach ([LeagueFixture::PARTICIPANT_A_WALK_IN_1, LeagueFixture::PARTICIPANT_A_WALK_IN_2] as $participant) {
+            $this->database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id, team_id) VALUES (gen_uuid_v7(), :participant, :round, :team)', ['participant' => $participant, 'round' => $round, 'team' => $team]);
+        }
+
+        $teams = self::PAIRS . '/teams';
+        $page = $this->browser->request('GET', $teams);
+        self::assertResponseIsSuccessful();
+        self::assertCount(2, $page->filter('[data-league-unlinked-entry]'));
+        // One "Add all" for the whole league, not one per division
+        self::assertCount(1, $page->filter('[data-league-add-all]'));
+        self::assertCount(1, $page->filter('[data-league-add-all="all"]'));
+        $this->browser->submit($page->filter('[data-league-add-all="all"] button')->form());
+        self::assertResponseRedirects($teams, 303);
+
+        $added = $this->database->fetchAllAssociative(
+            "SELECT e.id::text AS id, e.division_id::text AS division FROM league_entrant e WHERE e.league_id = :league AND e.id IN (SELECT entrant_id FROM league_entrant_link WHERE participant_id = :walker AND kind = 'linked')",
+            ['league' => LeagueFixture::LEAGUE_PAIRS, 'walker' => LeagueFixture::PARTICIPANT_A_WALK_IN_1],
+        );
+        self::assertCount(1, $added, 'one team for both entries');
+        self::assertSame(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, $added[0]['division'], 'the division of the latest entry');
+
+        // The team's page says "Plays in now"
+        $this->browser->request('GET', $teams);
+        self::assertStringContainsString('Plays in now', (string) $this->browser->getResponse()->getContent());
+    }
+
+    private function newNight(): string
+    {
+        $roundId = Uuid::uuid7();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AddCompetitionRound(
+            roundId: $roundId,
+            competitionId: LeagueFixture::VENUE_A,
+            name: 'Season finale',
+            minutesLimit: 90,
+            startsAt: TestClock::now()->modify('+2 days 19:00'),
+            timezone: 'UTC',
+            badgeBackgroundColor: null,
+            badgeTextColor: null,
+            category: RoundCategory::Duo,
+        ));
+
+        return $roundId->toString();
+    }
+
+    /**
+     * @param list<string> $names
+     *
+     * @return list<string> the event divisions' ids
+     */
+    private function eventDivisions(string $roundId, array $names): array
+    {
+        $ids = [];
+
+        foreach ($names as $position => $name) {
+            $id = Uuid::uuid7()->toString();
+            $this->database->executeStatement(
+                'INSERT INTO competition_division (id, name, created_at, short_name, position, competition_id) VALUES (:id, :name, NOW(), NULL, :position, :competition)',
+                ['id' => $id, 'name' => $name, 'position' => $position, 'competition' => LeagueFixture::VENUE_A],
+            );
+            $this->database->executeStatement(
+                'INSERT INTO competition_round_division (id, round_id, division_id) VALUES (:id, :round, :division)',
+                ['id' => Uuid::uuid7()->toString(), 'round' => $roundId, 'division' => $id],
+            );
+            $ids[] = $id;
+        }
+
+        return $ids;
+    }
+
+    private function settings(): string
+    {
+        $value = $this->database->fetchOne(
+            "SELECT jsonb_strip_nulls(jsonb_build_object('divisionsFrom', rules->'divisionsFrom', 'divisionTables', rules->'divisionTables'))::text FROM league WHERE id = :league",
+            ['league' => LeagueFixture::LEAGUE_PAIRS],
+        );
+
+        return is_string($value) ? $value : '';
+    }
+}

@@ -1,1 +1,1 @@
-Nový widget: Puzzleři, které sleduješ. Jejich nejnovější časy uvidíš na ploše i na zamčené obrazovce a klepnutím otevřeš všechny. U zvonečku se teď navíc objeví malá tečka, když někdo, koho sleduješ, přidá nový čas. Děkujeme, že skládáš s námi!
+Puzzleři, které sleduješ, teď i jako widget: jejich poslední časy uvidíš na ploše i na zamčené obrazovce a klepnutím otevřeš všechny. U zvonečku se navíc objeví malá tečka, když někdo, koho sleduješ, přidá svůj čas. Děkujeme, že skládáš s námi!

@@ -1,1 +1,1 @@
-Neues Widget: Puzzler, denen du folgst. Ihre neuesten Zeiten siehst du auf dem Home-Bildschirm oder Sperrbildschirm, und ein Tippen öffnet alle. Die Glocke zeigt jetzt außerdem einen kleinen Punkt, wenn jemand, dem du folgst, eine neue Zeit einträgt. Danke, dass du mit uns puzzelst!
+Puzzler, denen du folgst, jetzt als Widget: ihre letzten Zeiten auf dem Home-Bildschirm oder Sperrbildschirm, und ein Tippen öffnet alle. Die Glocke zeigt außerdem einen kleinen Punkt, wenn jemand, dem du folgst, eine Zeit einträgt. Danke, dass du mit uns puzzelst!

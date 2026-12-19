@@ -1,1 +1,1 @@
-Nouveau widget : Puzzlers que tu suis. Vois leurs derniers temps sur ton écran d'accueil ou de verrouillage, et touche-le pour tous les ouvrir. La cloche affiche aussi un petit point quand une personne que tu suis ajoute un nouveau temps. Merci de puzzler avec nous !
+Puzzlers que tu suis, maintenant en widget : leurs derniers temps sur ton écran d'accueil ou de verrouillage, et un toucher les ouvre tous. La cloche affiche aussi un petit point quand une personne que tu suis ajoute un temps. Merci de puzzler avec nous !

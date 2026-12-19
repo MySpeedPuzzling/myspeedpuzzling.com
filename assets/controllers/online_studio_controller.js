@@ -1,6 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from '../online/live_session.js';
+import { HostPublisher } from '../online/host_publisher.js';
 import { endInvite, RoomLink, StudioInvites, studioRefusal } from '../online/console_room.js';
 import { PeopleDirectory, readPeople } from '../online/people.js';
 import { formatRemaining } from '../online/console_invites.js';
@@ -51,11 +51,15 @@ export default class extends Controller {
         this.errors = new Map();
         this.offset = 0;
         this.connection = 'connecting';
-        // The host's own tracks: {track, publication} - the page's, never LiveKit's
-        this.local = { camera: null, microphone: null, screen: null };
+        // The host's own tracks - the page's, never the SDK's (host_publisher.js, shared with the stage page)
+        this.publisher = new HostPublisher({
+            media: navigator.mediaDevices ?? null,
+            session: () => this.session,
+            onChange: () => this.render(),
+            onError: (key) => this.showError(key),
+        });
         this.onAir = false;
         this.starting = false;
-        this.micMuted = false;
 
         this.link = new RoomLink({
             tokenUrl: this.urlsValue.token,
@@ -108,10 +112,7 @@ export default class extends Controller {
         this.link.close();
 
         // The host's camera, microphone and screen are the page's - they go with it
-        for (const kind of ['camera', 'microphone', 'screen']) {
-            this.local[kind]?.track?.stop();
-            this.local[kind] = null;
-        }
+        this.publisher.close();
     }
 
     // ---------------------------------------------------------------- texts
@@ -157,7 +158,7 @@ export default class extends Controller {
 
         // Back after a drop: the host was on air - on air again with the same tracks
         if (this.onAir) {
-            await this.publishLocal();
+            await this.publisher.publish();
         }
 
         this.render();
@@ -171,11 +172,7 @@ export default class extends Controller {
         }
 
         // The publications went with the session; the tracks stay the page's
-        for (const kind of ['camera', 'microphone', 'screen']) {
-            if (this.local[kind]) {
-                this.local[kind].publication = null;
-            }
-        }
+        this.publisher.lost();
 
         this.session = null;
         this.list = [];
@@ -223,154 +220,47 @@ export default class extends Controller {
         this.showError(null);
         this.renderControls();
 
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({
-                video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
-                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-            });
+        const started = await this.publisher.start();
 
-            this.local.camera = { track: stream.getVideoTracks()[0] ?? null, publication: null };
-            this.local.microphone = { track: stream.getAudioTracks()[0] ?? null, publication: null };
+        if (started.ok) {
             this.onAir = true;
-            this.micMuted = false;
             this.showSelf();
-            await this.publishLocal();
             // A click: the guests' sound may play now
             this.session?.room?.startAudio?.()?.catch?.(() => {});
-        } catch (e) {
-            this.stopLocal();
+        } else {
             this.onAir = false;
-            this.showError(e?.name === 'NotAllowedError' || e?.name === 'SecurityError'
-                ? 'camera_denied'
-                : (e?.name === 'NotFoundError' || e?.name === 'OverconstrainedError' ? 'camera_missing' : 'camera_failed'));
+            this.showSelf();
+            this.showError(started.error);
         }
 
         this.starting = false;
         this.render();
     }
 
-    async publishLocal() {
-        const sources = { camera: SOURCE_CAMERA, microphone: SOURCE_MICROPHONE, screen: SOURCE_SCREEN_SHARE };
-
-        for (const [kind, source] of Object.entries(sources)) {
-            const local = this.local[kind];
-
-            if (!local?.track || local.track.readyState !== 'live' || local.publication || this.session === null) {
-                continue;
-            }
-
-            try {
-                local.publication = await this.session.publish(local.track, { source, simulcastLayers: kind === 'screen' ? false : undefined });
-
-                if (kind === 'microphone' && this.micMuted) {
-                    await local.publication.mute();
-                }
-            } catch (e) {
-                this.showError(kind === 'screen' ? 'share_failed' : 'camera_failed');
-            }
-        }
-    }
-
-    async unpublishLocal(kind) {
-        const local = this.local[kind];
-
-        if (!local) {
-            return;
-        }
-
-        this.local[kind] = null;
-
-        if (local.publication && this.session !== null) {
-            await this.session.unpublish(local.track).catch(() => {});
-        }
-
-        local.track?.stop();
-    }
-
-    stopLocal() {
-        for (const kind of ['camera', 'microphone', 'screen']) {
-            this.local[kind]?.track?.stop();
-            this.local[kind] = null;
-        }
-
-        this.showSelf();
-    }
-
     async goOffAir() {
         this.onAir = false;
 
-        for (const kind of ['camera', 'microphone', 'screen']) {
-            await this.unpublishLocal(kind);
-        }
-
+        await this.publisher.stopAll();
         this.showSelf();
         this.render();
     }
 
     async toggleMicrophone() {
-        const publication = this.local.microphone?.publication;
-
-        this.micMuted = !this.micMuted;
-
-        if (publication) {
-            await (this.micMuted ? publication.mute() : publication.unmute()).catch(() => {});
-        } else if (this.local.microphone?.track) {
-            this.local.microphone.track.enabled = !this.micMuted;
-        }
-
+        await this.publisher.setMuted(!this.publisher.micMuted);
         this.renderControls();
     }
 
     async toggleCamera() {
-        if (this.local.camera) {
-            await this.unpublishLocal('camera');
-            this.showSelf();
-            this.render();
-
-            return;
-        }
-
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
-            this.local.camera = { track: stream.getVideoTracks()[0] ?? null, publication: null };
-            this.showSelf();
-            await this.publishLocal();
-        } catch (e) {
-            this.showError(e?.name === 'NotAllowedError' ? 'camera_denied' : 'camera_failed');
-        }
-
+        await this.publisher.camera(!this.publisher.has('camera'));
+        this.showSelf();
         this.render();
     }
 
     async toggleScreen() {
-        if (this.local.screen) {
-            await this.unpublishLocal('screen');
-            this.render();
-
-            return;
-        }
-
-        try {
-            const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-            const track = stream.getVideoTracks()[0] ?? null;
-
-            if (track === null) {
-                return;
-            }
-
-            this.local.screen = { track, publication: null };
-            // The browser's own "Stop sharing"
-            track.addEventListener('ended', () => {
-                if (this.local.screen?.track === track) {
-                    this.unpublishLocal('screen').then(() => this.render());
-                }
-            });
-            await this.publishLocal();
-        } catch (e) {
-            // Cancelled in the browser's picker: nothing to say
-            if (e?.name !== 'NotAllowedError' && e?.name !== 'AbortError') {
-                this.showError('share_failed');
-            }
+        if (this.publisher.has('screen')) {
+            await this.publisher.stop('screen');
+        } else {
+            await this.publisher.share();
         }
 
         this.render();
@@ -383,7 +273,7 @@ export default class extends Controller {
     }
 
     showSelf() {
-        const track = this.local.camera?.track ?? null;
+        const track = this.publisher.track('camera');
         const video = this.selfVideoTarget;
 
         if (track === null) {
@@ -490,18 +380,18 @@ export default class extends Controller {
 
     renderControls() {
         const connected = this.connection === 'connected' && this.session !== null;
-        const sharing = this.local.screen !== null;
+        const sharing = this.publisher.has('screen');
 
         this.goLiveTarget.hidden = this.onAir;
         this.goLiveTarget.disabled = this.starting || !connected;
         this.setLabel(this.goLiveTarget, this.t(this.starting ? 'controls_starting' : 'controls_go_on_air'));
 
         this.micToggleTarget.hidden = !this.onAir;
-        this.micToggleTarget.setAttribute('aria-pressed', this.micMuted ? 'true' : 'false');
-        this.setLabel(this.micToggleTarget, this.t(this.micMuted ? 'controls_unmute' : 'controls_mute'));
+        this.micToggleTarget.setAttribute('aria-pressed', this.publisher.micMuted ? 'true' : 'false');
+        this.setLabel(this.micToggleTarget, this.t(this.publisher.micMuted ? 'controls_unmute' : 'controls_mute'));
 
         this.cameraToggleTarget.hidden = !this.onAir;
-        this.setLabel(this.cameraToggleTarget, this.t(this.local.camera ? 'controls_camera_off' : 'controls_camera_on'));
+        this.setLabel(this.cameraToggleTarget, this.t(this.publisher.has('camera') ? 'controls_camera_off' : 'controls_camera_on'));
 
         this.shareToggleTarget.hidden = !this.onAir || typeof navigator.mediaDevices?.getDisplayMedia !== 'function';
         this.setLabel(this.shareToggleTarget, this.t(sharing ? 'controls_stop_share' : 'controls_share'));

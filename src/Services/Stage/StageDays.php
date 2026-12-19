@@ -37,6 +37,29 @@ final readonly class StageDays
         return $this->loungeDays->allOf($competitionId);
     }
 
+    /**
+     * The day a host's stage page opens on: the one asked for, else the first that is not over yet (today's, then the
+     * next), else the last - null: the event has no online round
+     */
+    public function pick(string $competitionId, null|string $scope): null|LoungeDay
+    {
+        $days = $this->allOf($competitionId);
+
+        if ($scope !== null && isset($days[strtolower($scope)])) {
+            return $days[strtolower($scope)];
+        }
+
+        $now = $this->clock->now();
+
+        foreach ($days as $day) {
+            if ($day->closesAt() > $now) {
+                return $day;
+            }
+        }
+
+        return $days === [] ? null : $days[array_key_last($days)];
+    }
+
     public static function dateOf(LoungeDay $day): DateTimeImmutable
     {
         return new DateTimeImmutable(LiveVideoScope::day($day->firstRound()));

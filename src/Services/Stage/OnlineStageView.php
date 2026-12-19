@@ -36,6 +36,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  * - `slide`: **only the slide on air** (Presentation, no screen shared over it) - `{id, url, width, height}` with a link of
  *   OnlineSlideFiles::URL_SECONDS. Never the next one, never a held-back one before the day's start (§3 "Secrets":
  *   SetOnlineStage refuses to put it on air, and this checks it again);
+ * - `quiet`: Off air - the hall ids of the stage's hosts, not heard on any page at once (stage_panel.js);
  * - `speaker`, `cameras`, `screen`, `spotlight`: typed references `{kind, video}` (`participant` also `id`) - `video` is
  *   the source's id in the day's hall (RealtimeKit: a host's `h:{random}`), **never a host's player id**.
  *
@@ -46,7 +47,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  * only. LiveKit: removed with the provider (Jan 2026-12-19).
  *
  * @phpstan-type StageRef array{kind: string, id?: string, video: null|string, hidden?: bool, _player?: string}
- * @phpstan-type StageAnswer array{id: string, version: int, label: null|string, scene: null|string, chosen: string, live: bool, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, spotlight: list<StageRef>, logo: null|string, changedAtMs: int}
+ * @phpstan-type StageAnswer array{id: string, version: int, label: null|string, scene: null|string, chosen: string, live: bool, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, logo: null|string, changedAtMs: int}
  */
 final readonly class OnlineStageView
 {
@@ -182,6 +183,11 @@ final readonly class OnlineStageView
             'speaker' => $onAir->speaker === null ? null : $this->ref($stage, $day, $onAir->speaker),
             'cameras' => array_map(fn (StageSource $source): array => $this->ref($stage, $day, $source), $onAir->cameras),
             'screen' => $onAir->screen === null ? null : $this->ref($stage, $day, $onAir->screen),
+            // Off air: the stage's hosts are not heard on any page (their hall ids - a random `h:*`, never a name)
+            'quiet' => $stage->live ? [] : array_values(array_filter(array_map(
+                fn (StageSource $source): null|string => $source->kind === StageSourceKind::Host ? $this->hostVideo($stage, $source->id) : null,
+                $stage->onAir(),
+            ))),
             'spotlight' => $stage->live ? array_map(fn (StageSource $source): array => $this->ref($stage, $day, $source), $stage->spotlight()) : [],
             'logo' => $logo === null ? null : $this->thumbnails->thumbnailUrl($logo, 'puzzle_small'),
             'changedAtMs' => RoundClock::milliseconds($stage->changedAt),
@@ -239,29 +245,35 @@ final readonly class OnlineStageView
      */
     private static function withoutPlayers(array $stage, array $blocked): array
     {
-        $strip = static function (array $ref) use ($blocked): array {
-            $player = $ref['_player'] ?? null;
-            unset($ref['_player']);
-
-            if (is_string($player) && in_array($player, $blocked, true)) {
-                return ['kind' => StageSourceKind::Host->value, 'video' => null, 'hidden' => true];
-            }
-
-            return $ref;
-        };
-
-        foreach (['speaker', 'screen'] as $one) {
-            if (is_array($stage[$one])) {
-                $stage[$one] = $strip($stage[$one]);
-            }
+        if ($stage['speaker'] !== null) {
+            $stage['speaker'] = self::strip($stage['speaker'], $blocked);
         }
 
-        foreach (['cameras', 'spotlight'] as $many) {
-            $stage[$many] = array_values(array_map($strip, $stage[$many]));
+        if ($stage['screen'] !== null) {
+            $stage['screen'] = self::strip($stage['screen'], $blocked);
         }
 
-        /** @var StageAnswer $stage */
+        $stage['cameras'] = array_map(static fn (array $ref): array => self::strip($ref, $blocked), $stage['cameras']);
+        $stage['spotlight'] = array_map(static fn (array $ref): array => self::strip($ref, $blocked), $stage['spotlight']);
+
         return $stage;
+    }
+
+    /**
+     * @param StageRef $ref
+     * @param list<string> $blocked
+     * @return StageRef
+     */
+    private static function strip(array $ref, array $blocked): array
+    {
+        $player = $ref['_player'] ?? null;
+        unset($ref['_player']);
+
+        if ($player !== null && in_array($player, $blocked, true)) {
+            return ['kind' => StageSourceKind::Host->value, 'video' => null, 'hidden' => true];
+        }
+
+        return $ref;
     }
 
     private function generation(string $scope): null|string

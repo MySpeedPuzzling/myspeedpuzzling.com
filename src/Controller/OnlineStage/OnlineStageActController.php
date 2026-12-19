@@ -1,0 +1,181 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Controller\OnlineStage;
+
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Exceptions\OnlineStageRefused;
+use SpeedPuzzling\Web\Message\ArrangeOnlineSlides;
+use SpeedPuzzling\Web\Message\RemoveOnlineSlide;
+use SpeedPuzzling\Web\Message\SetOnlineStage;
+use SpeedPuzzling\Web\Services\OfficialResultsApi;
+use SpeedPuzzling\Web\Services\Stage\StageDays;
+use SpeedPuzzling\Web\Services\Stage\StageHostApi;
+use SpeedPuzzling\Web\Services\Stage\StageHostView;
+use SpeedPuzzling\Web\Services\Stage\StagePresence;
+use SpeedPuzzling\Web\Services\Stage\StageSignal;
+use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\StageAct;
+use SpeedPuzzling\Web\Value\StageRefusal;
+use SpeedPuzzling\Web\Value\StageScene;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * A host's click on the stage page (venue-parts.md §3) - one JSON post `{act, day, …}` (the field is `act`, never
+ * `action`):
+ * - a StageAct (`scene` + `scene`, `go_live`, `off_air`, `join`, `leave`, `slide` + `slideId`, `next`, `back`, `share`
+ *   (+ `replace`), `stop_share`) with `version`, the number of the state it was made on → SetOnlineStage;
+ * - `arrange` + `order`, `heldBack` → ArrangeOnlineSlides; `remove` + `slideId` → RemoveOnlineSlide;
+ * - `beat` + `camera`, `screen` (every StagePresence::BEAT_MS while the page is open) and `left` (the page goes) - the
+ *   host's presence in the cache only, never Postgres; a signal only when the stage shows something else now.
+ * After the commit `online.stage` reaches the pages (StageSignal). Answers the page's new state (StageHostView); a
+ * refusal 409 `{error, message, …state}` - the page shows the stage as it is now.
+ */
+final class OnlineStageActController extends AbstractController
+{
+    public function __construct(
+        private readonly StageHostApi $api,
+        private readonly StageDays $stageDays,
+        private readonly StageHostView $stageHostView,
+        private readonly StagePresence $stagePresence,
+        private readonly StageSignal $signal,
+        private readonly MessageBusInterface $messageBus,
+        private readonly TranslatorInterface $translator,
+        private readonly ClockInterface $clock,
+    ) {
+    }
+
+    #[Route(
+        path: [
+            'cs' => '/online-souteze/{competitionId}/scena/akce',
+            'en' => '/en/online-competitions/{competitionId}/stage/act',
+            'es' => '/es/online-competitions/{competitionId}/stage/act',
+            'ja' => '/ja/online-competitions/{competitionId}/stage/act',
+            'fr' => '/fr/online-competitions/{competitionId}/stage/act',
+            'de' => '/de/online-competitions/{competitionId}/stage/act',
+        ],
+        name: 'online_stage_act',
+        requirements: ['competitionId' => FirstTryConflictsController::ID_REQUIREMENT],
+        methods: ['POST'],
+    )]
+    public function __invoke(Request $request, string $competitionId): JsonResponse
+    {
+        $playerId = $this->api->authorise($request, $competitionId, write: true);
+
+        if ($playerId instanceof JsonResponse) {
+            return $playerId;
+        }
+
+        $body = OfficialResultsApi::body($request);
+
+        if ($body instanceof JsonResponse) {
+            return $body;
+        }
+
+        $competitionId = strtolower($competitionId);
+        $day = $this->stageDays->ofScope($competitionId, is_string($body['day'] ?? null) ? $body['day'] : '');
+
+        if ($day === null) {
+            return $this->refused(StageRefusal::UnknownDay, null);
+        }
+
+        $act = is_string($body['act'] ?? null) ? $body['act'] : '';
+        $date = StageDays::dateOf($day)->format('Y-m-d');
+
+        if ($act === 'beat' || $act === 'left') {
+            if ($act === 'beat') {
+                $this->stagePresence->beat($competitionId, $date, $playerId, ($body['camera'] ?? false) === true, ($body['screen'] ?? false) === true, RoundClock::milliseconds($this->clock->now()));
+            } else {
+                $this->stagePresence->left($competitionId, $date, $playerId);
+            }
+
+            $this->signal->beat($day);
+
+            return OfficialResultsApi::json(['ok' => true]);
+        }
+
+        try {
+            $message = match ($act) {
+                'arrange' => new ArrangeOnlineSlides($competitionId, $playerId, self::ids($body['order'] ?? null), self::ids($body['heldBack'] ?? null)),
+                'remove' => new RemoveOnlineSlide($competitionId, $playerId, is_string($body['slideId'] ?? null) ? $body['slideId'] : ''),
+                default => self::stageMessage($competitionId, $day->scope, $playerId, $act, $body),
+            };
+
+            if ($message === null) {
+                return OfficialResultsApi::error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+            }
+
+            $this->messageBus->dispatch($message);
+        } catch (HandlerFailedException $failed) {
+            $previous = $failed->getPrevious();
+
+            if ($previous instanceof OnlineStageRefused) {
+                return $this->refused($previous->refusal, $day, $playerId);
+            }
+
+            throw $failed;
+        }
+
+        $this->signal->changed($day);
+
+        return OfficialResultsApi::json($this->stageHostView->of($day, $this->stageDays->allOf($competitionId), $playerId));
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    private static function stageMessage(string $competitionId, string $scope, string $playerId, string $act, array $body): null|SetOnlineStage
+    {
+        $stageAct = StageAct::tryFrom($act);
+        $version = $body['version'] ?? null;
+
+        if ($stageAct === null || !is_int($version)) {
+            return null;
+        }
+
+        $scene = is_string($body['scene'] ?? null) ? StageScene::tryFrom($body['scene']) : null;
+
+        if ($stageAct === StageAct::Scene && $scene === null) {
+            return null;
+        }
+
+        return new SetOnlineStage(
+            competitionId: $competitionId,
+            scope: $scope,
+            playerId: $playerId,
+            act: $stageAct,
+            version: $version,
+            scene: $scene,
+            slideId: is_string($body['slideId'] ?? null) ? $body['slideId'] : null,
+            replace: ($body['replace'] ?? false) === true,
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function ids(mixed $value): array
+    {
+        return is_array($value) ? array_values(array_filter($value, is_string(...))) : [];
+    }
+
+    private function refused(StageRefusal $refusal, null|LoungeDay $day, null|string $playerId = null): JsonResponse
+    {
+        $state = $day === null || $playerId === null ? [] : $this->stageHostView->of($day, $this->stageDays->allOf($day->competitionId), $playerId);
+
+        return OfficialResultsApi::json([
+            ...$state,
+            'error' => $refusal->value,
+            'message' => $this->translator->trans($refusal->translationKey()),
+        ], JsonResponse::HTTP_CONFLICT);
+    }
+}

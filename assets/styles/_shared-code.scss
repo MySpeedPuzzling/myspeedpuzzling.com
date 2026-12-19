@@ -15,9 +15,37 @@
     white-space: normal;
   }
 
+  // The way out: plainly a button, but small, grey and apart from the puzzles - always there, never tapped by accident
+  // (Jan, 2026-12-19). ::after gives a finger 44 px without looking bigger
   &__button {
-    min-height: 48px;
+    position: relative;
+    align-self: flex-start;
+    margin-top: .5rem;
+    padding: .375rem .75rem;
+    border: 1px solid #c9d0db;
+    border-radius: .5rem;
+    background: #f3f5f9;
+    color: #4b566b;
+    font-size: .8125rem;
+    font-weight: 500;
     white-space: normal;
+
+    &::after {
+      position: absolute;
+      inset: -6px 0;
+      content: "";
+    }
+
+    &:hover,
+    &:focus-visible {
+      border-color: #9aa5b8;
+      background: #e8ecf2;
+      color: #373f50;
+    }
+
+    &:active {
+      background: #dde2ea;
+    }
   }
 
   &__row {

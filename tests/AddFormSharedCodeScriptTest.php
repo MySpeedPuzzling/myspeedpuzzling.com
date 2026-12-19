@@ -93,6 +93,25 @@ final class AddFormSharedCodeScriptTest extends TestCase
         self::assertSame('shared-code-rejected', $clearedAgain['panel'], 'no promise about a puzzle that is gone');
     }
 
+    /**
+     * The code is right, the puzzle is not: whatever was tapped before, another puzzle or a new one stays possible
+     */
+    public function testATypedNameCanStillBeSwappedForAnotherPuzzle(): void
+    {
+        $start = [['brand' => self::BRAND], ['puzzle' => self::TYPED], ['scan' => self::CODE]];
+
+        foreach ([[], [['tap' => 'keepMine']], [['row' => self::FOUND]], [['row' => self::FOUND], ['tap' => 'backTo']]] as $tapped) {
+            $steps = $this->steps([...$start, ...$tapped, ['clear' => 'puzzle'], ['puzzle' => 'Another name']]);
+            [$cleared, $renamed] = array_slice($steps, -2);
+
+            self::assertSame('shared-code-rejected', $cleared['panel']);
+            self::assertSame(self::CODE, $cleared['ean']);
+            self::assertSame('Another name', $renamed['puzzle']);
+            self::assertSame(self::CODE, $renamed['ean']);
+            self::assertSame('shared-code-kept', $renamed['panel']);
+        }
+    }
+
     public function testAPuzzleChosenBeforeIsNotSavedUnderAnOpenQuestion(): void
     {
         [, $scanned] = $this->steps([['brand' => self::BRAND], ['puzzle' => self::FOUND], ['scan' => self::CODE]], several: true, skip: 1);

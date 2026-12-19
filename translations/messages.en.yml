@@ -2983,7 +2983,7 @@ scan:
     shared_code:
         not_this: "Not this one?"
         several: "%count% puzzles share this barcode. Which one do you have?"
-        none: "None of these - find the right puzzle"
+        none: "None of these, search by name"
         show_all: "Show all %count%"
         also_on: "This barcode is already on another puzzle. Is this the one you have?"
         also_on_several: "This barcode is already on these puzzles. Is one of them yours?"

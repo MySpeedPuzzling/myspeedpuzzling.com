@@ -1867,6 +1867,11 @@ export default class extends Controller {
             more.textContent = this._sharedText('showAll', { count: puzzles.length });
             panel.append(more);
         }
+        // Its own look and an icon: a white box with a line read as one more puzzle
+        const icon = document.createElement('i');
+        icon.className = `bi ${this._sharedCode.naming ? 'bi-plus-lg' : 'bi-search'} me-1`;
+        icon.setAttribute('aria-hidden', 'true');
+        wayOut.prepend(icon);
         panel.append(wayOut);
         this._saySharedCode(title);
         panel.scrollIntoView?.({ behavior: scrollBehavior(), block: 'nearest' });
@@ -1944,7 +1949,7 @@ export default class extends Controller {
             this._sharedText('several', { count: puzzles.length }),
             puzzles,
             (puzzle) => this._takeFound(puzzle),
-            this._sharedButton('none', 'btn btn-outline-secondary w-100 shared-code__button', () => this._rejectFound()),
+            this._sharedButton('none', 'btn shared-code__button', () => this._rejectFound()),
         );
     }
 
@@ -1953,7 +1958,7 @@ export default class extends Controller {
         const typed = this.puzzleTarget.tomselect.getValue();
         // Its open list would lie over the question
         this.puzzleTarget.tomselect.blur();
-        this._sharedCode = { ean, puzzles, chosen: null, naming: true };
+        this._sharedCode = { ean, puzzles, chosen: typed, naming: true };
         this._fillCode(ean);
         const anchor = this.eanInputTarget.closest('.input-group') ?? this.eanInputTarget;
         const panel = this._sharedPanel(anchor, 'shared-code-new-puzzle');
@@ -1962,15 +1967,18 @@ export default class extends Controller {
             this._sharedText(puzzles.length === 1 ? 'alsoOn' : 'alsoOnSeveral'),
             puzzles,
             (puzzle) => this._takeFound(puzzle, { ean, puzzles, typed }),
-            this._sharedButton('keepMine', 'btn btn-outline-secondary w-100 shared-code__button', () => {
+            this._sharedButton('keepMine', 'btn shared-code__button', () => {
                 this._showCodeKept(anchor);
-                this.eanInputTarget.focus({ preventScroll: true });
+                // The tapped button is gone; the code's field would open a phone's keyboard for nothing
+                this.element.querySelector('[data-testid="shared-code-kept"]').focus({ preventScroll: true });
             }),
         );
     }
 
     _showCodeKept(anchor) {
-        this._sharedPanel(anchor, 'shared-code-kept').append(this._sharedLine(this._sharedText('kept'), 'small text-muted'));
+        const panel = this._sharedPanel(anchor, 'shared-code-kept');
+        panel.tabIndex = -1;
+        panel.append(this._sharedLine(this._sharedText('kept'), 'small text-muted'));
         this._saySharedCode(this._sharedText('kept'));
     }
 
@@ -1992,6 +2000,8 @@ export default class extends Controller {
                 puzzleTom.addOption({ value: back.typed, text: escapeHtml(back.typed) });
                 puzzleTom.setValue(back.typed);
                 this._fillCode(ean);
+                this._sharedCode = { ean, puzzles, chosen: back.typed, naming: true };
+                this._showCodeKept(puzzleTom.wrapper);
             }, { puzzle: back.typed }));
         }
     }
@@ -2064,7 +2074,7 @@ export default class extends Controller {
         const typedNew = value !== '' && !this.uuidRegex.test(value);
 
         if (shared.chosen && value === '' && shared.puzzles.some((puzzle) => puzzle.brandId === this.brandTarget.value)) {
-            // The cross on the found puzzle says the same as "Not this one?"
+            // The cross on the found (or the typed) puzzle says the same as "Not this one?": another one or a new one, same code
             this._rejectFound();
         } else if (shared.rejected && typedNew) {
             shared.chosen = value;

@@ -100,7 +100,7 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                 weeksCounted: $table->weeksCounted,
                 weeksCounting: $table->weeksCounting,
                 format: $table->format->value,
-                rows: array_map(static fn (LeagueRow $row): LeagueRowResponse => self::row($row, $table, $view, $sideNames, $weekPositions), $table->rows),
+                rows: array_map(static fn (LeagueRow $row): LeagueRowResponse => self::row($row, $table, $view, $sideNames, $weekPositions, $divisionNames), $table->rows),
             ), $view->result->tables),
             sideTables: array_map(static fn (LeagueGroupTable $table): LeagueSideTableResponse => new LeagueSideTableResponse(
                 division: $division($table->divisionId),
@@ -138,8 +138,9 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
     /**
      * @param array<string, string> $sideNames
      * @param array<string, int> $weekPositions
+     * @param array<string, string> $divisionNames
      */
-    private static function row(LeagueRow $row, LeagueTable $table, LeagueView $view, array $sideNames, array $weekPositions): LeagueRowResponse
+    private static function row(LeagueRow $row, LeagueTable $table, LeagueView $view, array $sideNames, array $weekPositions, array $divisionNames): LeagueRowResponse
     {
         $team = $view->teams[$row->entrantId] ?? null;
         $cells = [];
@@ -155,6 +156,7 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                 withSubstitute: $cell->withSubstitute,
                 oneMissing: $cell->oneMissing,
                 makeUp: $cell->makeUpForWeekId !== null,
+                division: $cell->divisionId !== null && $cell->divisionId !== $table->divisionId ? $divisionNames[$cell->divisionId] ?? null : null,
             );
         }
 

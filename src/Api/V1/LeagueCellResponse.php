@@ -11,7 +11,7 @@ final class LeagueCellResponse
 {
     public function __construct(
         public int $week,
-        // scored | dropped | missed | missed_scored | unfinished_without_limit | waiting | not_counted
+        // scored | dropped | missed | missed_scored | unfinished_without_limit | waiting | not_counted | played_elsewhere
         public string $status,
         public null|int $value,
         public null|string $valueText,
@@ -23,6 +23,9 @@ final class LeagueCellResponse
         // Played with somebody of the pair/team missing - it counts
         public bool $oneMissing,
         public bool $makeUp,
+        // Divisions from the event: the division the week was played in, when not this table's (played_elsewhere, or a
+        // value brought from another division); else null
+        public null|string $division = null,
     ) {
     }
 }

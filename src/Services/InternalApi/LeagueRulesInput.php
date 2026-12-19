@@ -39,6 +39,8 @@ readonly final class LeagueRulesInput
         'penaltySecondsPerPiece',
         'penaliseFinishedMissing',
         'order',
+        LeagueRules::DIVISIONS_FROM,
+        LeagueRules::DIVISION_TABLES,
     ];
 
     public function __construct(

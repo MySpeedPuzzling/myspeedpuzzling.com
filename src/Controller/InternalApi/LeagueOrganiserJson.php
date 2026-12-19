@@ -54,7 +54,7 @@ final class LeagueOrganiserJson
                 ],
                 'rules' => LeagueApiReader::rules($view->rules),
             ],
-            'divisions' => array_map(static fn (LeagueDivisionInput $division): array => ['id' => $division->id, 'name' => $division->name], $view->divisions),
+            'divisions' => array_map(static fn (LeagueDivisionInput $division): array => ['id' => $division->id, 'name' => $division->name, 'shortName' => $division->shortName], $view->divisions),
             'groups' => array_map(static fn (LeagueGroupInput $group): array => ['id' => $group->id, 'name' => $group->name], $view->groups),
             'weeks' => array_map(static fn (LeagueViewWeek $week): array => [
                 'id' => $week->id,
@@ -119,6 +119,7 @@ final class LeagueOrganiserJson
                         'roundId' => $cell->roundId,
                         'puzzleId' => $cell->puzzleId,
                         'makeUpForWeekId' => $cell->makeUpForWeekId,
+                        'divisionId' => $cell->divisionId,
                     ], array_map(strval(...), array_keys($row->cells)), array_values($row->cells)),
                 ], $table->rows),
             ], $view->result->tables),

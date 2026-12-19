@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Mercure\Update;
 
@@ -48,7 +49,7 @@ final class LeagueYourPuzzleTest extends WebTestCase
     {
         $this->browser = self::createClient();
         $this->browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lyp_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-your-puzzle-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lyp_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-your-puzzle-test')));
         $this->database = self::getContainer()->get(Connection::class);
         // The first night began an hour ago
         $this->season = PuzzlePlanSeason::create(self::getContainer()->get(EntityManagerInterface::class), self::ORGANISER, new DateTimeImmutable('2026-10-14 11:00:00'), 2, ['Monday' => ['teams' => ['Amber Owls', 'Birch Street']]], [PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02]);

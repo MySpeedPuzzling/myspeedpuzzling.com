@@ -41,6 +41,7 @@ use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
@@ -1874,7 +1875,7 @@ final class DraftCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lgd_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-draft-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lgd_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-draft-canary')));
 
         foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
             $this->setDraft(self::COMPETITION, LeagueFixture::VENUE_B, false);

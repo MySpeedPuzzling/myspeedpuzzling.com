@@ -33,6 +33,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
@@ -1919,7 +1920,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser = self::createClient();
         // The guests' render is cached per generation: one kernel and a pool a reset does not empty, as on production
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('s4_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/standing-table-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('s4_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/standing-table-canary')));
         $database = self::getContainer()->get(Connection::class);
         $cup = OfficialResultsFixture::COMPETITION_RESULTS_CUP;
         $standingId = PublishedStanding::insert($database, $cup, 'overall-solo', 'Overall solo', 'solo', [OfficialResultsFixture::ROUND_GROUP_A]);
@@ -2033,7 +2034,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser = self::createClient();
         // The guests' render is cached per generation: one kernel and a pool a reset does not empty, as on production
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
         $relaxed = static fn (Crawler $crawler): array => $crawler->filter('[data-league-table]')->eq(1)->filter('[data-league-row]')->each(static fn (Crawler $row): string => (string) $row->attr('data-league-rank'));
 
         foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
@@ -2126,7 +2127,7 @@ final class BlocklistCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
         self::getContainer()->get(Connection::class)->executeStatement(
             'INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts) SELECT DISTINCT ON (round_id) gen_uuid_v7(), round_id, :puzzle, false FROM league_week_round WHERE league_division_id = :division',
             ['puzzle' => PuzzleFixture::PUZZLE_500_01, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
@@ -2171,7 +2172,7 @@ final class BlocklistCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement(
             "INSERT INTO league_entrant (id, name, source, created_at, league_id, division_id) VALUES ('018d0060-0000-0000-0000-000000009901', 'Fresh Starters', 'manual', " . TestClock::SQL_NOW . ', :league, :division)',

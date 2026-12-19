@@ -24,8 +24,10 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mailer\Event\MessageEvent;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Mime\RawMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -38,6 +40,9 @@ final class ParticipantsSheetRegistrationTest extends WebTestCase
     private const string ENDPOINT = '/en/participants-sheet-api/' . self::NATIONALS . '/registration';
 
     private KernelBrowser $browser;
+
+    /** The e-mails queued before the last post() - since Symfony 8.2 the mail assertions see every request of a test */
+    private int $emailsBeforePost = 0;
 
     protected function setUp(): void
     {
@@ -65,15 +70,15 @@ final class ParticipantsSheetRegistrationTest extends WebTestCase
         self::assertIsString($answer['person']['registration']['paidAt']);
         self::assertSame('paid', $this->statusOf($participantId));
 
-        self::assertQueuedEmailCount(1);
-        $email = self::getMailerMessage();
+        self::assertCount(1, $this->emailsOfLastPost());
+        $email = $this->emailsOfLastPost()[0];
         self::assertInstanceOf(TemplatedEmail::class, $email);
         self::assertSame(PlayerFixture::PLAYER_REGULAR_EMAIL, $email->getTo()[0]->getAddress());
 
         // Paid twice = no change, no second e-mail
         $this->post(['participant' => $participantId, 'action' => 'markPaid']);
         self::assertResponseIsSuccessful();
-        self::assertQueuedEmailCount(0);
+        self::assertCount(0, $this->emailsOfLastPost());
     }
 
     public function testTakingBackPaidOnlyTakesBackAPayment(): void
@@ -88,7 +93,7 @@ final class ParticipantsSheetRegistrationTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('reserved', $this->statusOf($participantId));
-        self::assertQueuedEmailCount(0);
+        self::assertCount(0, $this->emailsOfLastPost());
     }
 
     public function testGivingTheFirstInLineASpotTellsThemByEmail(): void
@@ -104,8 +109,8 @@ final class ParticipantsSheetRegistrationTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame('reserved', $this->statusOf($waitlisted));
-        self::assertQueuedEmailCount(1);
-        $email = self::getMailerMessage();
+        self::assertCount(1, $this->emailsOfLastPost());
+        $email = $this->emailsOfLastPost()[0];
         self::assertInstanceOf(TemplatedEmail::class, $email);
         self::assertSame(PlayerFixture::PLAYER_ADMIN_EMAIL, $email->getTo()[0]->getAddress());
     }
@@ -174,7 +179,7 @@ final class ParticipantsSheetRegistrationTest extends WebTestCase
         self::assertSame('participant_not_found', $this->json()['error']);
         self::assertNull($this->statusOf(CompetitionParticipantFixture::PARTICIPANT_CONNECTED));
         self::assertNull($this->checkedInAt(CompetitionParticipantFixture::PARTICIPANT_CONNECTED));
-        self::assertQueuedEmailCount(0);
+        self::assertCount(0, $this->emailsOfLastPost());
     }
 
     public function testAnEventWithoutManagedRegistrationIsAConflict(): void
@@ -313,6 +318,7 @@ final class ParticipantsSheetRegistrationTest extends WebTestCase
      */
     private function post(array $body, string $origin = 'http://localhost'): void
     {
+        $this->emailsBeforePost = count(self::queuedEmails());
         $this->browser->request('POST', self::ENDPOINT, server: [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json',
@@ -321,6 +327,24 @@ final class ParticipantsSheetRegistrationTest extends WebTestCase
             'HTTP_REFERER' => $origin . '/',
             'HTTP_X_CSRF_TOKEN' => 'csrf-token',
         ], content: json_encode($body, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return list<RawMessage>
+     */
+    private function emailsOfLastPost(): array
+    {
+        return array_slice(self::queuedEmails(), $this->emailsBeforePost);
+    }
+
+    /**
+     * @return list<RawMessage>
+     */
+    private static function queuedEmails(): array
+    {
+        $queued = array_filter(self::getMailerEvents(), static fn (MessageEvent $event): bool => $event->isQueued());
+
+        return array_values(array_map(static fn (MessageEvent $event): RawMessage => $event->getMessage(), $queued));
     }
 
     /**

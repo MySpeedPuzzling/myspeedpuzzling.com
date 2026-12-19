@@ -28,6 +28,8 @@ use SpeedPuzzling\Web\Value\PushPlatform;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
+use Symfony\Component\HttpClient\DecoratorTrait;
 use Symfony\Component\Process\Process;
 
 /**
@@ -174,7 +176,29 @@ final class PushTokensNeverLoggedTest extends TestCase
 
     private function apns(HttpClientInterface $client, Logger $logger): ApnsClient
     {
-        return new ApnsClient($client, PushHttpMock::credentials(), new ArrayAdapter(), self::clock(), $logger, self::$baseUrl, self::$baseUrl);
+        return new ApnsClient(self::overPlainHttp($client), PushHttpMock::credentials(), new ArrayAdapter(), self::clock(), $logger, self::$baseUrl, self::$baseUrl);
+    }
+
+    /**
+     * The APNs client asks for HTTP/2 (APNs speaks nothing else). Over https that is negotiated, but since Symfony 8.2
+     * `http_version: 2.0` on an http:// URL means HTTP/2 with prior knowledge, which `php -S` cannot answer - the fake
+     * provider is reached over HTTP/1.1; everything else stays the production path (client, logger, scrubbing).
+     */
+    private static function overPlainHttp(HttpClientInterface $client): HttpClientInterface
+    {
+        return new class ($client) implements HttpClientInterface {
+            use DecoratorTrait;
+
+            /**
+             * @param array<string, mixed> $options
+             */
+            public function request(string $method, string $url, array $options = []): ResponseInterface
+            {
+                unset($options['http_version']);
+
+                return $this->client->request($method, $url, $options);
+            }
+        };
     }
 
     private static function message(): PushMessage

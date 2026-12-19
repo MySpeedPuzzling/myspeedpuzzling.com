@@ -192,7 +192,11 @@ return App::config([
                     // link (the apps re-request a tapped link, the scanner grace window
                     // keeps it usable for a minute) must not sign a just-signed-out
                     // player back in. Generation 0 = exactly the password, so links
-                    // already in mailboxes at deploy keep working.
+                    // already in mailboxes when the generation came kept working.
+                    // Since Symfony 8.2 the link's signature carries the purpose
+                    // "login_link" (its own key): links sent in the 30 minutes before
+                    // the 8.2 deploy were refused once (the remember-me cookies keep
+                    // their 8.1 signature - RememberMeSignatureWithoutPurposePass).
                     'signature_properties' => ['email', 'rememberMeSignatureSecret'],
                     'lifetime' => '%signInLinkLifetimeSeconds%',
                     'success_handler' => LoginLinkSuccessHandler::class,

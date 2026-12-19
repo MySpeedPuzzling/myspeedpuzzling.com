@@ -35,7 +35,7 @@
             facts: [
                 ('league_manage.form.category_choice.' ~ head.category.value)|trans,
                 {label: head.home.name, url: head.home.kind == 'series' ? path('manage_competition_series', {seriesId: head.home.id}) : path('edit_organization', {organizationId: head.home.id})},
-            ]|merge(head.season.weeks > 0 ? ['league_manage.list.weeks'|league_trans({'%count%': head.season.weeks})] : [])|merge(head.season.teams > 0 ? ['league_manage.list.teams'|trans({'%count%': head.season.teams})] : []),
+            ]|merge(head.season.weeks > 0 ? ['league_manage.list.weeks'|league_trans({'%count%': head.season.weeks})] : [])|merge(head.season.teams > 0 ? [('league_public.facts.' ~ head.category.value)|league_trans({'%count%': head.season.teams})] : []),
         } %}
             {% block actions %}
                 {% if not head.published %}

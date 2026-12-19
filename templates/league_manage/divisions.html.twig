@@ -76,7 +76,7 @@
                                         <div class="mng-row-title" data-organizer-edit-form-title>{{ name }}</div>
                                         <ul class="mng-facts mng-facts--small">
                                             {% if list == 'divisions' and short_names[row.id] ?? null %}<li data-league-division-short="{{ row.id }}">{{ short_names[row.id] }}</li>{% endif %}
-                                            <li>{{ 'league_manage.list.teams'|trans({'%count%': count.teams}) }}</li>
+                                            <li>{{ ('league_public.facts.' ~ head.category.value)|league_trans({'%count%': count.teams}) }}</li>
                                             {% if count.nights > 0 %}<li>{{ 'league_manage.weeks.nights_count'|trans({'%count%': count.nights}) }}</li>{% endif %}
                                         </ul>
                                     </div>

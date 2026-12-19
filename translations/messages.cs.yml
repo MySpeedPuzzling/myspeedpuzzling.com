@@ -19134,7 +19134,6 @@ league_manage:
         new: "Nová liga nebo žebříček"
         empty: "Zatím nemáš žádnou ligu ani žebříček."
         weeks: "%count% týden|%count% týdny|%count% týdnů"
-        teams: "%count% tým|%count% týmy|%count% týmů"
         admin_all: "Jako admin tu vidíš všechny ligy a žebříčky."
     new:
         title: "Nová liga nebo žebříček"
@@ -19385,7 +19384,7 @@ league_manage:
             help: "Jestli hráč zůstává celou sezónu v jedné divizi, nebo hraje v divizi, do které je ten večer přihlášený."
             question: "Můžou hráči během sezóny přecházet mezi divizemi?"
             stay: "Ne"
-            stay_help: "Každý tým hraje celou sezónu ve své divizi - vybíráš ji na stránce Týmy."
+            stay_help: "Každý zůstává celou sezónu v jedné divizi - vybíráš ji na stránce Týmy."
             move: "Ano"
             move_help: "Každý večer se počítá v divizi, do které je hráč ten večer na akci přihlášený."
             tables: "Co ukazuje tabulka každé divize?"

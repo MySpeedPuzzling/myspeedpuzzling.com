@@ -19389,7 +19389,6 @@ league_manage:
         new: "New league or ranking"
         empty: "You have no league or ranking yet."
         weeks: "1 week|%count% weeks"
-        teams: "1 team|%count% teams"
         admin_all: "As an admin you see every league and ranking here."
     new:
         title: "New league or ranking"
@@ -19640,7 +19639,7 @@ league_manage:
             help: "Whether a player keeps one division all season, or plays in the division they are entered in at each night."
             question: "Can players move between divisions during the season?"
             stay: "No"
-            stay_help: "Each team plays in its division all season - you choose it on the Teams page."
+            stay_help: "Everyone keeps one division all season - you choose it on the Teams page."
             move: "Yes"
             move_help: "Each night counts in the division a player is entered in at the event that night."
             tables: "What does each division's table show?"

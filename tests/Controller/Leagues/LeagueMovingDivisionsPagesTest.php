@@ -82,6 +82,28 @@ final class LeagueMovingDivisionsPagesTest extends WebTestCase
         ));
     }
 
+    /**
+     * The organiser pages count who plays as the public page does (pair / team / player by the league's category), and
+     * the texts of moving between divisions name nobody as a team.
+     */
+    public function testTheOrganiserPagesCountByTheLeaguesCategory(): void
+    {
+        // A pairs league: pairs, in the head and per division
+        $page = $this->browser->request('GET', self::PAIRS . '/divisions');
+        self::assertResponseIsSuccessful();
+        $head = $page->filter('main')->text();
+        self::assertMatchesRegularExpression('/\b\d+ pairs\b/', $head);
+        self::assertDoesNotMatchRegularExpression('/\b\d+ teams?\b/', $head);
+        self::assertStringContainsString('Everyone keeps one division all season', $head);
+
+        // The same league as a solo one: players
+        $this->database->executeStatement("UPDATE league SET category = 'solo' WHERE id = :id", ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $text = $this->browser->request('GET', self::PAIRS . '/divisions')->filter('main')->text();
+        self::assertMatchesRegularExpression('/\b\d+ players\b/', $text);
+        self::assertDoesNotMatchRegularExpression('/\b\d+ (teams?|pairs?)\b/', $text);
+        self::assertMatchesRegularExpression('/\b\d+ players\b/', $this->browser->request('GET', '/en/my-leagues')->filter('main')->text());
+    }
+
     public function testANightOfMappedEventDivisionsIsForAllDivisionsAndCanStartAWeekOfItsOwn(): void
     {
         $roundId = $this->newNight();

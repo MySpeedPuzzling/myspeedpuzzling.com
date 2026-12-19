@@ -279,7 +279,8 @@ final class ManageLeaguePagesTest extends WebTestCase
         $text = $this->browser->request('GET', self::PAIRS . '/settings')->filter('[data-league-delete] summary')->attr('data-mng-confirm-text');
         $weeks = $this->number('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
         $teams = $this->number('SELECT COUNT(*) FROM league_entrant WHERE league_id = :id AND removed_at IS NULL', ['id' => LeagueFixture::LEAGUE_PAIRS]);
-        self::assertStringStartsWith(sprintf('Deleted with it: %d weeks, %d teams', $weeks, $teams), (string) $text);
+        // A pairs league counts pairs (as its public page does)
+        self::assertStringStartsWith(sprintf('Deleted with it: %d weeks, %d pairs', $weeks, $teams), (string) $text);
     }
 
     public function testDeletingALeague(): void

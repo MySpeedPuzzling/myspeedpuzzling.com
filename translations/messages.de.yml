@@ -19135,7 +19135,6 @@ league_manage:
         new: "Neue Liga oder Rangliste"
         empty: "Du hast noch keine Liga oder Rangliste."
         weeks: "1 Woche|%count% Wochen"
-        teams: "1 Team|%count% Teams"
         admin_all: "Als Admin siehst du hier alle Ligen und Ranglisten."
     new:
         title: "Neue Liga oder Rangliste"
@@ -19386,7 +19385,7 @@ league_manage:
             help: "Ob ein Spieler die ganze Saison in einer Division bleibt oder an jedem Abend in der Division spielt, in der er angemeldet ist."
             question: "Dürfen Spieler während der Saison die Division wechseln?"
             stay: "Nein"
-            stay_help: "Jedes Team spielt die ganze Saison in seiner Division - du wählst sie auf der Seite Teams."
+            stay_help: "Alle bleiben die ganze Saison in einer Division - du wählst sie auf der Seite Teams."
             move: "Ja"
             move_help: "Jeder Abend zählt in der Division, in der ein Spieler an diesem Abend beim Event angemeldet ist."
             tables: "Was zeigt die Tabelle jeder Division?"

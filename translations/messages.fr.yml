@@ -19131,7 +19131,6 @@ league_manage:
         new: "Nouvelle ligue ou nouveau classement"
         empty: "Vous n'avez encore aucune ligue ni aucun classement."
         weeks: "1 semaine|%count% semaines"
-        teams: "1 équipe|%count% équipes"
         admin_all: "En tant qu'admin, vous voyez ici toutes les ligues et tous les classements."
     new:
         title: "Nouvelle ligue ou nouveau classement"
@@ -19382,7 +19381,7 @@ league_manage:
             help: "Si un joueur reste dans une division toute la saison, ou joue chaque soirée dans la division où il est inscrit."
             question: "Les joueurs peuvent-ils changer de division pendant la saison ?"
             stay: "Non"
-            stay_help: "Chaque équipe joue toute la saison dans sa division - tu la choisis sur la page Équipes."
+            stay_help: "Chacun reste dans une division toute la saison - tu la choisis sur la page Équipes."
             move: "Oui"
             move_help: "Chaque soirée compte dans la division où le joueur est inscrit à l'événement ce soir-là."
             tables: "Que montre le tableau de chaque division ?"

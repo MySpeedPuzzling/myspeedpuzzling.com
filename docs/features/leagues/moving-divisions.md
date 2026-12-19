@@ -461,6 +461,10 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
 - **Add nights: the selects fit their words** (`mng-row-choices--fit`): from md each select is as wide as its longest
   option, on phones the name sits above a full-width select; "All divisions (shared night)" shorter in cs/de/es/fr/ja
   ("Todas (noche compartida)" …) so it fits a 375 px phone too - measured in all 6 locales, nothing cut.
+- **Who plays by the league's category on the organiser pages**: the head, the leagues list, the divisions page and the
+  delete warning count with `league_public.facts.<solo|duo|team>` through `|league_trans` (the public page's switch, `category`) - "24 players"
+  in a solo league, "8 pairs" in a pairs one (`league_manage.list.teams` removed). "Can players move …? No" says
+  "Everyone keeps one division all season" (no noun). The rest of the organiser texts saying team: docs/TODO.md.
 
 ## Later (docs/TODO.md "Leagues")
 

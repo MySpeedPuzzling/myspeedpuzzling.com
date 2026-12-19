@@ -73,8 +73,9 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
 - **Add nights**: `LeagueNightPlacement::plan()` is the one placement rule (page preview and `AddRoundsToLeagueHandler`);
   "A new week of its own" = `LeagueRoundToAdd::$newWeek`; "All divisions" preselected when every event division of the
   round maps (≥ 2 distinct).
-- **Teams page** in event mode: "Plays in now" (the division of the latest entry), "Add all" groups a person's entries
-  across divisions.
+- **Teams page** in event mode: "Plays in now" (the division of the latest entry), "Add
+  all" groups a person's entries across divisions. Organiser counts of who plays say pair/team/player by category
+  (`league_public.facts.<category>`), as the public page.
 - **Points per division (P2)**: `rules.divisionScoring` = `{divisionId: params of the one scoring mode}`, validated per
   division (`divisionScoring.<id>.<param>`), resolved into `LeagueResolvedRules::scoringFor(?divisionId)` (unknown
   division / mode without params dropped as `scoring.divisionScoring`), cleared by another mode and by removing the

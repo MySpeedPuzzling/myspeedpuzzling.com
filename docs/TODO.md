@@ -2399,8 +2399,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       §5.11. Reply to Asma about it is a separate mail (Jan).
 - [ ] Asma's scanner: why did "only a restart" help? (§5.11 - none of her WebView requests reached us until the cold
       start; inferred a stuck request/network, not proven). Watch for another such report after the fix ships.
-- [ ] Android app: a scanner left open in another tab keeps the camera running (every tab's WebView reports `visible`) -
-      needs the shell's tab-switch signal (docs/features/barcode-scanner/README.md §5.11).
+- [x] Android app: a scanner left open in another tab kept the camera running - the tab shown tells the others
+      (docs/features/barcode-scanner/README.md §5.12).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

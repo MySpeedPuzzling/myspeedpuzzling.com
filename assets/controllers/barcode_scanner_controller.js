@@ -2,6 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 import { HelperBudget, ReadAcceptance, canonicalCode } from '../barcode_acceptance.js';
 import { NATIVE_SCANNER_COMPONENT, hasNativeBridgeComponent, sendToNative } from '../native_bridge.js';
 import { haptic } from '../haptics.js';
+import { SHOWN_AGAIN_EVENT, TAB_LEFT_EVENT, installNativeTabFront } from '../native_tab_front.js';
 
 // docs/features/barcode-scanner/README.md (§5.2 camera, §5.3 frames and acceptance)
 const DEFAULT_ZOOM = 1.5;
@@ -117,6 +118,12 @@ export default class extends Controller {
         // track - a black picture until reload (2026-10-19). Hidden, it would only cost battery anyway.
         this._boundVisibility = () => this._visibilityChanged();
         document.addEventListener('visibilitychange', this._boundVisibility);
+        // The Android app: another tab shown = this tab hidden, although its WebView stays `visible` (native_tab_front.js)
+        this.tabFront = installNativeTabFront(document);
+        this._boundTabLeft = () => this._tabLeft();
+        this._boundTabShown = () => this._tabShown();
+        document.addEventListener(TAB_LEFT_EVENT, this._boundTabLeft);
+        document.addEventListener(SHOWN_AGAIN_EVENT, this._boundTabShown);
 
         this._boundPause = () => this.pause();
         this._boundResume = () => this.resume();
@@ -150,6 +157,8 @@ export default class extends Controller {
         window.removeEventListener('barcode-scan:close', this._boundStopScanning);
         window.removeEventListener('pagehide', this._boundPageHide);
         document.removeEventListener('visibilitychange', this._boundVisibility);
+        document.removeEventListener(TAB_LEFT_EVENT, this._boundTabLeft);
+        document.removeEventListener(SHOWN_AGAIN_EVENT, this._boundTabShown);
         window.clearTimeout(this.cameraRestartTimer);
         window.removeEventListener('barcode-scan:pause', this._boundPause);
         window.removeEventListener('barcode-scan:resume', this._boundResume);
@@ -232,6 +241,10 @@ export default class extends Controller {
         }
 
         if (this.resumeWhenVisible) {
+            // All the app's tabs turn visible together when it comes back: only the tab in front takes the camera
+            if (this.tabFront.behind()) {
+                return;
+            }
             this.resumeWhenVisible = false;
             this.initCamera();
             return;
@@ -245,6 +258,23 @@ export default class extends Controller {
             if (this._cameraProblemShown()) {
                 this.initCamera();
             }
+        }
+    }
+
+    /** The Android app showed another tab: give the camera back, take it again when this tab is shown */
+    _tabLeft() {
+        // Also a camera still opening (the wrapper is shown from the start): stopScanning closes it when it arrives
+        if (this.scanning || !this.wrapperTarget.classList.contains('d-none')) {
+            this.resumeWhenVisible = true;
+            this.stopScanning();
+        }
+    }
+
+    /** The Android app shows this tab again (the app back in front too - maybe before its WebView is visible again) */
+    _tabShown() {
+        if (this.resumeWhenVisible && !document.hidden) {
+            this.resumeWhenVisible = false;
+            this.initCamera();
         }
     }
 
@@ -263,7 +293,7 @@ export default class extends Controller {
         this.stopScanning();
         window.clearTimeout(this.cameraRestartTimer);
         this.cameraRestartTimer = window.setTimeout(() => {
-            if (!document.hidden && !this.scanning) {
+            if (!document.hidden && !this.scanning && !this.tabFront.behind()) {
                 this.initCamera();
             }
         }, 500);

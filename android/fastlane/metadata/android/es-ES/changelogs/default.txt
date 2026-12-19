@@ -1,1 +1,1 @@
-¿Escribiste algo en Editar perfil y pulsaste Atrás? Ahora la app pregunta antes de que se pierda tu texto. Además, pequeñas correcciones para que todo funcione bien. ¡Gracias por hacer puzzles con nosotros!
+La campana muestra ahora un puntito cuando alguien a quien sigues añade un tiempo nuevo, para que no te lo pierdas. ¡Gracias por hacer puzzles con nosotros!

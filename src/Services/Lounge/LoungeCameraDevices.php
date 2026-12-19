@@ -80,4 +80,34 @@ final readonly class LoungeCameraDevices
 
         return $elsewhere;
     }
+
+    /**
+     * Which of a person's connections in the hall is the lounge's camera: the one reported last by the device it was turned
+     * on from (OnlinePresence::seen() - a report of another device of theirs never counts). Both devices carry one video id
+     * and may both send a camera, so the pages show this connection only. Null: not reported (yet), or presence does not
+     * answer - **nobody shows it then** (RealtimeKit; LiveKit lets one connection of an identity in).
+     *
+     * @param array<string, null|string> $deviceOf participant id => the device its camera was turned on from
+     * @return array<string, null|string> the same participants
+     */
+    public function connectionsOf(LoungeDay $day, array $deviceOf): array
+    {
+        if ($deviceOf === []) {
+            return [];
+        }
+
+        try {
+            $seen = $this->onlinePresence->devicesOfPeople($day->competitionId, array_map(strval(...), array_keys($deviceOf)));
+        } catch (\Throwable) {
+            $seen = [];
+        }
+
+        $connections = [];
+
+        foreach ($deviceOf as $participantId => $device) {
+            $connections[$participantId] = $device === null ? null : ($seen[$participantId][$device]['connection'] ?? null);
+        }
+
+        return $connections;
+    }
 }

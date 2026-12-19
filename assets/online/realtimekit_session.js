@@ -18,7 +18,8 @@
  *   subscription to it is dropped at once.
  * - **Peer ids change** on every reconnect and reload, and one person's devices share one `customParticipantId`: an
  *   entry is a person (identity), its camera / microphone / screen comes from whichever of their peers publishes it,
- *   and subscriptions follow the person (re-made whenever peers come and go).
+ *   and subscriptions follow the person (re-made whenever peers come and go). `connectionOf` names the one peer a
+ *   camera may come from (the lounge's, F2); this page's own id there is ownConnection().
  * - **Nobody can be kept from watching** (setSubscribers() does nothing): the server never gives a key to somebody
  *   who may not be in the room, and our pages show only what they should.
  * - **The page's tracks stay the page's**: RealtimeKit stops what it is given, so it gets a clone - stopped here when
@@ -278,6 +279,9 @@ export function startMeeting(module, token, { puzzleCamera = false } = {}) {
  *   `returned` = a camera of theirs was here before, `alone` = no other connection of theirs holds a camera (two of their
  *   devices carry one identity). Not vouched for = reported as none, with `unvouchedSinceMs`, and not received. Asked again
  *   on peopleChanged() / setCameras(). None = every camera is shown (hosts, the watch page)
+ * @param {function(string): string|null|undefined} [options.connectionOf]  which connection of this participant is the camera
+ *   the server means: only that one is shown and received, whatever else of theirs is in the room; null = the server does
+ *   not know (yet): none; undefined = nothing said about them: the latest to join. Asked again as `vouches` is
  * @param {function(): number} [options.now]       the clock of `sinceMs` (the page's)
  * @param {object} [options.roomOptions]           `webAudioMix.audioContext` = the page's context the voices play in
  * @param {MediaStreamTrack|null} [options.publishTrack]  the page's camera, published at once (a clone of it)
@@ -294,6 +298,7 @@ export async function joinRoom({
     voices: initialVoices = [EVERY_HOST],
     isKnown = () => true,
     vouches = null,
+    connectionOf = null,
     now = () => Date.now(),
     roomOptions = {},
     publishTrack = null,
@@ -353,7 +358,12 @@ export async function joinRoom({
     const hadCamera = new Set();
     // Since when this page itself is (again) in the room: whoever is there then did not come, the page did
     let joinedAtMs = null;
+    // The id the others see this page under, and since when: {id, joinedAtMs} - null while it is not in the room
+    let ownConnection = null;
+    const ownConnectionListeners = new Set();
     const noteCamera = (identity, group) => {
+        // First: it looks at whether a camera of theirs was here before
+        noteConnections(identity, group);
         const peer = pickPeer(group, 'video');
 
         if (peer === null || publishedBy(peer).video !== 'open') {
@@ -362,8 +372,7 @@ export async function joinRoom({
             return;
         }
 
-        const producer = (Array.isArray(peer.producers) ? peer.producers : [])
-            .find((entry) => entry?.kind === 'video' && !entry.screenShare && !entry.pause)?.producerId ?? null;
+        const producer = openProducer(peer);
         const alone = group.filter((other) => publishedBy(other).video !== null).length === 1;
         const before = cameraSince.get(identity);
 
@@ -373,20 +382,53 @@ export async function joinRoom({
             return;
         }
 
-        // Every remote camera of SDK 2.2.0 has its producer's id; one without could change unseen - nobody vouches for it
-        cameraSince.set(identity, { peerId: peer.id, producer, sinceMs: producer === null ? Infinity : now(), returned: producer === null || hadCamera.has(identity), alone, own: joinedAtMs === null || now() - joinedAtMs < OWN_RETURN_MS });
+        cameraSince.set(identity, { peerId: peer.id, producer, ...newCamera(identity, producer), alone });
         hadCamera.add(identity);
+    };
+    // Measured (venue.md §2.1): every remote camera has its producer's id, and keeps it when it goes off and on and over a
+    // reconnect - what tells a new camera is the connection, or having seen it off. One without could change unseen: nobody
+    // vouches for it
+    const newCamera = (identity, producer) => ({
+        sinceMs: producer === null ? Infinity : now(),
+        returned: producer === null || hadCamera.has(identity),
+        own: joinedAtMs === null || now() - joinedAtMs < OWN_RETURN_MS,
+    });
+    const openProducer = (peer) => (Array.isArray(peer.producers) ? peer.producers : [])
+        .find((entry) => entry?.kind === 'video' && !entry.screenShare && !entry.pause)?.producerId ?? null;
+    // ... and of every connection by itself, whichever is picked: peer id → {identity, producer, sinceMs, returned, own} -
+    // what `connectionOf` names may have been here long before it was named
+    const connectionSince = new Map();
+    const noteConnections = (identity, group) => {
+        const open = group.filter((peer) => publishedBy(peer).video === 'open');
+
+        for (const [peerId, camera] of [...connectionSince]) {
+            if (camera.identity === identity && !open.some(({ id }) => id === peerId)) {
+                connectionSince.delete(peerId);
+            }
+        }
+
+        const came = open.filter((peer) => connectionSince.get(peer.id)?.producer !== openProducer(peer) || !connectionSince.has(peer.id))
+            .map((peer) => [peer.id, { identity, producer: openProducer(peer), ...newCamera(identity, openProducer(peer)) }]);
+        came.forEach(([peerId, camera]) => connectionSince.set(peerId, camera));
     };
     const noteCameras = (groups = peersByIdentity(peersNow())) => {
         for (const identity of [...cameraSince.keys()]) {
             if (!groups.has(identity)) {
                 cameraSince.delete(identity);
+                noteConnections(identity, []);
             }
         }
 
         for (const [identity, group] of groups) {
             noteCamera(identity, group);
         }
+    };
+    const namedOf = (identity) => (connectionOf === null || parseIdentity(identity).kind !== 'participant' ? undefined : connectionOf(identity));
+    // The peer that carries what the page may show of a person: their camera by the connection the server names, when it does
+    const peerOf = (identity, group, kind) => {
+        const named = kind === 'video' ? namedOf(identity) : undefined;
+
+        return named === undefined ? pickPeer(group, kind) : pickPeer(group.filter(({ id }) => id === named), kind);
     };
     // A camera not looked at yet is nobody's, and one that is off is not kept subscribed either: it would be received the
     // moment it is on again, before anybody looked
@@ -395,14 +437,36 @@ export async function joinRoom({
             return true;
         }
 
-        const camera = cameraSince.get(identity);
+        const named = namedOf(identity);
+        const camera = named === undefined ? cameraSince.get(identity) : connectionSince.get(named);
 
         if (camera?.sinceMs === Infinity) {
             tellOfNoProducer();
         }
 
         return camera !== undefined
-            && vouches({ identity, sinceMs: camera.sinceMs, returned: camera.returned, alone: camera.alone }) === true;
+            && vouches({ identity, sinceMs: camera.sinceMs, returned: camera.returned, alone: camera.alone, named: named !== undefined }) === true;
+    };
+    // A camera of theirs the answers held do not speak for: the page reads again. With a named connection the latest one that
+    // joined since counts too (`unnamed`), also while the named one is still listed - its page came back as another one
+    const waitingCamera = (identity, group) => {
+        const named = namedOf(identity);
+
+        if (named === undefined) {
+            return cameraSince.has(identity) && !isVouched(identity) ? cameraSince.get(identity) : null;
+        }
+
+        if (connectionSince.has(named)) {
+            return isVouched(identity) ? newcomer(group, named) : connectionSince.get(named);
+        }
+
+        return newcomer(group, named);
+    };
+    const newcomer = (group, named) => {
+        const latest = pickPeer(group, 'video');
+        const camera = latest === null || latest.id === named ? undefined : connectionSince.get(latest.id);
+
+        return camera === undefined ? null : { ...camera, unnamed: true };
     };
     // The person's peers now - their camera looked at first, so that nothing is decided by the one before
     const lookAt = (identity) => {
@@ -534,7 +598,7 @@ export async function joinRoom({
                 return currentTrack(identity, kind) !== null;
             },
             get isMuted() {
-                const peer = pickPeer(peersByIdentity(peersNow()).get(identity) ?? [], kind);
+                const peer = peerOf(identity, peersByIdentity(peersNow()).get(identity) ?? [], kind);
 
                 return peer !== null && publishedBy(peer)[kind] === 'paused';
             },
@@ -565,7 +629,7 @@ export async function joinRoom({
             // for 10-15 s and gives the same one back
             async resubscribe() {
                 const group = lookAt(identity);
-                const peer = isWanted(identity, kind) ? pickPeer(group, kind) : null;
+                const peer = isWanted(identity, kind) ? peerOf(identity, group, kind) : null;
 
                 return peer !== null && kind === 'video' ? newSubscription(peer.id) : false;
             },
@@ -583,9 +647,7 @@ export async function joinRoom({
             return null;
         }
 
-        const peer = pickPeer(group, kind);
-
-        return sdkTrackOf(peer, kind);
+        return sdkTrackOf(peerOf(identity, group, kind), kind);
     };
 
     // A voice nobody may hear any more is silent at once - RealtimeKit keeps sending it for a while
@@ -675,7 +737,7 @@ export async function joinRoom({
     const followSizes = () => {
         for (const [identity, small] of sizes) {
             const group = lookAt(identity);
-            const peer = isWanted(identity, 'video') ? pickPeer(group, 'video') : null;
+            const peer = isWanted(identity, 'video') ? peerOf(identity, group, 'video') : null;
 
             if (peer !== null) {
                 sizedPeers.add(peer.id);
@@ -691,12 +753,14 @@ export async function joinRoom({
             const published = { video: null, audio: null, screen: null };
 
             for (const kind of KINDS) {
-                const peer = pickPeer(peers, kind);
+                const peer = peerOf(identity, peers, kind);
 
                 if (peer !== null && (kind === 'audio' ? mayHear(identity) : maySee(identity, kind))) {
                     published[kind] = publicationOf(identity, kind);
                 }
             }
+
+            const waiting = identity !== ownIdentity && mayShow(identity, 'video') ? waitingCamera(identity, peers) : null;
 
             list.push({
                 identity,
@@ -709,9 +773,7 @@ export async function joinRoom({
                 // Unknown to `people` but on the lounge's list: its camera is shown all the same (live_session.js)
                 ...(!isKnown(identity) && listedCamera(identity) ? { listed: true } : {}),
                 // A camera the page would show, but no answer read since it is here speaks for it: the page reads again
-                ...(published.video === null && identity !== ownIdentity && cameraSince.has(identity) && mayShow(identity, 'video') && !isVouched(identity)
-                    ? { unvouchedSinceMs: cameraSince.get(identity).sinceMs, unvouchedOwn: cameraSince.get(identity).own }
-                    : {}),
+                ...(waiting === null ? {} : { unvouchedSinceMs: waiting.sinceMs, unvouchedOwn: waiting.own, ...(waiting.unnamed === true ? { unvouchedUnnamed: true } : {}) }),
                 // What somebody the page does not know yet would show or say: it asks for them by this (live_session.js)
                 heldBack: isKnown(identity) ? null : {
                     camera: pickPeer(peers, 'video') !== null,
@@ -739,7 +801,7 @@ export async function joinRoom({
                     continue;
                 }
 
-                const peer = pickPeer(group, kind);
+                const peer = peerOf(identity, group, kind);
 
                 if (peer !== null) {
                     desired.set(`${peer.id}|${kind}`, { peerId: peer.id, kind });
@@ -799,7 +861,7 @@ export async function joinRoom({
             entry.screen !== null,
             entry.unvouchedSinceMs ?? null,
             ...KINDS.map((kind) => {
-                const peer = pickPeer(peersByIdentity(peersNow()).get(entry.identity) ?? [], kind);
+                const peer = peerOf(entry.identity, peersByIdentity(peersNow()).get(entry.identity) ?? [], kind);
 
                 return [peer?.id ?? null, peer ? publishedBy(peer)[kind] : null, sdkTrackOf(peer, kind)?.id ?? null];
             }),
@@ -861,6 +923,9 @@ export async function joinRoom({
     onSdk(meeting.self, 'roomJoined', () => {
         clearGiveUp();
         joinedAtMs = now();
+        // Never read before this: while it tries to come back `self.id` runs through ids that never join (measured)
+        ownConnection = typeof meeting.self.id === 'string' && meeting.self.id !== '' ? { id: meeting.self.id, joinedAtMs } : null;
+        ownConnectionListeners.forEach((listener) => listener(ownConnection));
         subscribed.clear();
         reportConnection('connected');
         emitRoom('connectionQualityChanged', 'good', roomFacade.localParticipant);
@@ -869,6 +934,9 @@ export async function joinRoom({
 
     onSdk(meeting.self, 'roomLeft', (event) => {
         const state = event?.state ?? null;
+
+        // Not in the room: no id to tell of
+        ownConnection = null;
 
         if (state === 'disconnected') {
             joinedAtMs = null;
@@ -1326,6 +1394,19 @@ export async function joinRoom({
             return () => connectionListeners.delete(fn);
         },
 
+        ownConnection: () => ownConnection,
+
+        // Told at every (re)join - at once when it is in the room already
+        onOwnConnection(fn) {
+            ownConnectionListeners.add(fn);
+
+            if (ownConnection !== null) {
+                fn(ownConnection);
+            }
+
+            return () => ownConnectionListeners.delete(fn);
+        },
+
         attach(publication, element) {
             if (!publication || typeof publication.trackSid !== 'string' || publication.trackSid.startsWith('local|')) {
                 return () => {};
@@ -1399,6 +1480,7 @@ export async function joinRoom({
             } finally {
                 // `roomLeft: left` was reported by the SDK before this - nothing listens any more
                 connectionListeners.clear();
+                ownConnectionListeners.clear();
                 sdkOffs.splice(0).forEach((off) => off());
             }
         },

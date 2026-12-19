@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
+use SpeedPuzzling\Web\Value\OnlineVideoConnection;
+
 /**
  * Who is there in an online round right now (docs/features/online-competitions/README.md §5.6 "Presence"): the last
  * heartbeat of every participant's phone - device, camera, detector, clock quality, visibility. Telemetry, never
@@ -47,16 +49,20 @@ interface OnlinePresence
      * A page of the person's link beat on this device - whichever round of the event it shows now, also one they are not
      * entered in (no beat() then). What the lounge holds for a person (a camera, a voice - LiveVideoVoices) goes by this:
      * the page moves from round to round by itself, the person and their device stay. The last MAX_DEVICES devices only.
+     *
+     * `$connection`: the device's own place in the video hall, kept beside it - a report of one device never touches what
+     * another one said. Null says nothing new (what is known stays). Of one device the connection joined last counts: a
+     * late report of the one before, or of a second tab, is ignored while the newer one is still reported (GONE_AFTER_MS).
      */
-    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs): void;
+    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null): void;
 
     /**
      * The devices each of these people was seen() on (one round trip) - nobody without one. `sinceMs`: since when that
      * device beats without a gap of more than GONE_AFTER_MS, so a device that was gone and came back is told from one that
-     * stayed.
+     * stayed. `connection`: the id its last connection to the video hall has there - null when it reported none.
      *
      * @param list<string> $participantIds
-     * @return array<string, array<string, array{sinceMs: int, lastMs: int}>> lower-case participant id => by device id
+     * @return array<string, array<string, array{sinceMs: int, lastMs: int, connection: null|string}>> lower-case participant id => by device id
      */
     public function devicesOfPeople(string $competitionId, array $participantIds): array;
 }

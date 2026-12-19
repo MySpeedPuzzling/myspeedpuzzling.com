@@ -8,12 +8,14 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -174,7 +176,7 @@ final class ApiLoungeControllerTest extends WebTestCase
         $venue = $this->venue();
         self::assertIsArray($venue['lounge'] ?? null);
         self::assertSame(
-            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'video' => 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED]],
+            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'video' => 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'connection' => null]],
             $venue['lounge']['cameras'] ?? null,
         );
         self::assertSame(['h:*', 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED], $venue['lounge']['seen'] ?? null);
@@ -269,6 +271,68 @@ final class ApiLoungeControllerTest extends WebTestCase
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
         self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'still solving: not met by the lounge');
+    }
+
+    /**
+     * Which connection is somebody's lounge camera is told only to whom the lounge shows it - the lounge's answer and
+     * `people` (the strip) alike: nowhere in the answers of a viewer who blocked them, whom they blocked, or who is solving
+     */
+    public function testTheConnectionOfALoungeCameraIsOnlyInTheAnswersOfWhomSeesIt(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true, participants_see_each_other = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection->executeStatement(
+            "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at, presence_key)
+             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, " . TestClock::SQL_NOW . ", 'phone-a')",
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $this->scope(), 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'identity' => 'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS],
+        );
+        self::getContainer()->get(OnlinePresence::class)->seen(
+            OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,
+            OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,
+            'phone-a',
+            RoundClock::milliseconds(TestClock::now()),
+            OnlineVideoConnection::read(['id' => 'hall-of-arthur', 'joinedAtMs' => 1]),
+        );
+        $answers = function (): array {
+            $person = $this->personOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS);
+            $people = (string) $this->browser->getResponse()->getContent();
+            $this->venue();
+
+            return [$person, $people, (string) $this->browser->getResponse()->getContent()];
+        };
+
+        [$person, $people, $venue] = $answers();
+        self::assertTrue($person['strip'] ?? null, 'on the strip too');
+        self::assertSame('hall-of-arthur', $person['cameraConnection'] ?? null);
+        self::assertSame(1, substr_count($people, 'cameraConnection'), 'nobody else has a lounge camera');
+        self::assertStringContainsString('"connection":"hall-of-arthur"', $venue);
+
+        // Solving: the strip keeps them, the lounge shows its viewer nobody
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        [$person, $people, $venue] = $answers();
+        self::assertTrue($person['strip'] ?? null, 'the same round');
+        self::assertStringNotContainsString('hall-of-arthur', $people . $venue);
+        self::assertStringNotContainsString('cameraConnection', $people);
+        $this->connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 10:00:00', stopwatch_stopped_at = '2026-10-14 11:00:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertStringContainsString('hall-of-arthur', implode('', array_slice($answers(), 1)), 'no test otherwise');
+
+        // A block, either way
+        $this->connection->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => PlayerFixture::PLAYER_WITH_FAVORITES, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+
+        foreach ([[PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES], [PlayerFixture::PLAYER_WITH_FAVORITES, PlayerFixture::PLAYER_REGULAR]] as [$blocker, $blocked]) {
+            $this->connection->executeStatement('DELETE FROM user_block');
+            self::assertStringContainsString('hall-of-arthur', implode('', array_slice($answers(), 1)), 'no test otherwise');
+            $this->connection->executeStatement(
+                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (gen_uuid_v7(), :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+                ['blocker' => $blocker, 'blocked' => $blocked],
+            );
+            self::assertStringNotContainsString('hall-of-arthur', implode('', array_slice($answers(), 1)));
+        }
     }
 
     private function videoOf(string $participantId): mixed

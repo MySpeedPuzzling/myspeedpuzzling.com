@@ -66,7 +66,7 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
  * @phpstan-import-type OnlineDirectory from GetOnlinePeople
- * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, following: bool, card: bool, boardOnly?: true, loungeOnly?: true, strip?: true, stripStays?: true}
+ * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, following: bool, card: bool, boardOnly?: true, loungeOnly?: true, strip?: true, stripStays?: true, cameraConnection?: null|string}
  * @phpstan-type OnlineCard array{id: string, name: string, country: null|string, avatar: null|string, profileUrl: string, level: null|int, rating: null|array{pieces: int, rating: int, rank: int, total: int}}
  * @phpstan-type OnlineHost array{video: string, name: null|string}
  * @phpstan-type OnlinePeopleAnswer array{people: list<OnlinePerson>, hosts: list<OnlineHost>}
@@ -79,7 +79,7 @@ final class OnlinePeople implements ResetInterface
      * Whose lounge camera a viewer meets, per lounge and viewer - for the rest of the request only (reset() between
      * requests in worker mode): the venue filter and the refusal are asked once however often the request builds `people`
      *
-     * @var array<string, array<string, true>>
+     * @var array<string, array<string, null|string>> "lounge|viewer" => participant id => the camera's connection
      */
     private array $loungeCamerasMet = [];
 
@@ -198,7 +198,7 @@ final class OnlinePeople implements ResetInterface
         $viewer = $access->participant->player?->id->toString();
         $self = strtolower($access->participant->id->toString());
         $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
-        $met = $this->metBy($self, $access);
+        ['met' => $met, 'loungeCameras' => $loungeCameras] = $this->metBy($self, $access);
         ['people' => $strip, 'changesAtMs' => $stripChangesAtMs, 'boardsAsOfMs' => $boardsAsOfMs] = $this->stripPeopleOf($self, $access);
         $onTheBoard = $this->onTheBoardOf($access);
         $inTheLounge = $this->inTheLoungeOf($access);
@@ -206,11 +206,13 @@ final class OnlinePeople implements ResetInterface
 
         foreach ($answer['people'] as $person) {
             if (isset($met[$person['id']])) {
-                $people[] = match ($strip[$person['id']] ?? null) {
+                $person = match ($strip[$person['id']] ?? null) {
                     null => $person,
                     false => [...$person, 'strip' => true],
                     true => [...$person, 'strip' => true, 'stripStays' => true],
                 };
+                // Only for whom the lounge shows this viewer: every other camera has no connection to go by
+                $people[] = array_key_exists($person['id'], $loungeCameras) ? [...$person, 'cameraConnection' => $loungeCameras[$person['id']]] : $person;
             } elseif (isset($onTheBoard[$person['id']])) {
                 // Named on the live board only - no video id: the page neither shows nor plays them (live_session.js)
                 $people[] = [...$person, 'video' => null, 'boardOnly' => true];
@@ -288,9 +290,10 @@ final class OnlinePeople implements ResetInterface
     }
 
     /**
-     * Whom the link's participant may meet in the video of the round: by participant id
+     * Whom the link's participant may meet in the video of the round: by participant id - and whose
+     * lounge camera is among them, as which connection (loungeCamerasMetBy())
      *
-     * @return array<string, true>
+     * @return array{met: array<string, true>, loungeCameras: array<string, null|string>}
      */
     private function metBy(string $self, OnlineAccessContext $access): array
     {
@@ -298,7 +301,7 @@ final class OnlinePeople implements ResetInterface
         $round = $access->round;
 
         if ($round === null) {
-            return $met;
+            return ['met' => $met, 'loungeCameras' => []];
         }
 
         $roundId = strtolower($round->id->toString());
@@ -339,11 +342,13 @@ final class OnlinePeople implements ResetInterface
         // show a puzzle they still solve today; their blocks are left out by forViewer() of this class): its picture needs
         // the video id - only for whom may be in the lounge now (somebody still solving meets nobody new by it: their
         // round's strip would show them)
-        foreach ($this->loungeCamerasMetBy($self, $access, $round) as $id => $true) {
-            $met[$id] = $true;
+        $loungeCameras = $this->loungeCamerasMetBy($self, $access, $round);
+
+        foreach (array_keys($loungeCameras) as $id) {
+            $met[$id] = true;
         }
 
-        return $met;
+        return ['met' => $met, 'loungeCameras' => $loungeCameras];
     }
 
     /**
@@ -409,7 +414,10 @@ final class OnlinePeople implements ResetInterface
     }
 
     /**
-     * @return array<string, true>
+     * Whose lounge camera the viewer may see, and as which connection (LoungeVenue) - on the strip too: it shows a person's
+     * lounge camera from the device the lounge means, nobody else's
+     *
+     * @return array<string, null|string>
      */
     private function loungeCamerasMetBy(string $self, OnlineAccessContext $access, CompetitionRound $round): array
     {
@@ -427,7 +435,7 @@ final class OnlinePeople implements ResetInterface
             if ($this->loungeAccess->refusal($access, $loungeDay) === null) {
                 // Blocks of the viewer are left out by this class; a camera of somebody who blocked them by forViewer()
                 foreach ($this->loungeVenue->forViewer($loungeDay, [], $self, $round, $access->participant->player?->id->toString())['cameras'] as $camera) {
-                    $met[$camera['id']] = true;
+                    $met[$camera['id']] = $camera['connection'];
                 }
             }
 

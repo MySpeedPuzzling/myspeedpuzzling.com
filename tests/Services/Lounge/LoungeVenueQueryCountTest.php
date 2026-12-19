@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -58,7 +59,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         // Exactly: a statement more is a decision, not an accident
         self::assertSame(19, $one, 'a venue read that builds the shared answer');
         self::assertSame(1, $cameraReadsOfOne, 'the camera rows: one statement for the shared answer - stopped ids and video ids come with it');
-        self::assertSame(1, $presenceOfOne, 'the cameras\' pages: one presence read (one round)');
+        self::assertSame(2, $presenceOfOne, 'presence: are the cameras\' pages there (one round), and which connection each of them is');
 
         for ($index = 0; $index < 19; $index++) {
             $id = sprintf('018d0050-0000-0000-0000-0000000a%04d', $index);
@@ -77,7 +78,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         self::assertIsArray($answer['lounge']['cameras'] ?? null);
         self::assertCount(21, $answer['lounge']['cameras'], 'every camera is there - no test otherwise');
         self::assertSame($one, $twenty, 'twenty cameras cost no statement more than one');
-        self::assertSame($presenceOfOne, $presenceOfTwenty, 'nor a presence read more - one per event, never one per camera');
+        self::assertSame($presenceOfOne, $presenceOfTwenty, 'nor a presence read more - never one per camera');
         self::assertSame(1, $cameraReadsOfTwenty);
 
         // The next viewer of the day reads the shared answer: not one statement on the cameras (`me.camera`'s stopped ids,
@@ -177,7 +178,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
                 return [];
             }
 
-            public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs): void
+            public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null): void
             {
             }
 
@@ -187,7 +188,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
 
                 $now = RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 12:00:00'));
 
-                return ['alive' => ['phone' => ['sinceMs' => $now - 7_200_000, 'lastMs' => $now]]];
+                return ['alive' => ['phone' => ['sinceMs' => $now - 7_200_000, 'lastMs' => $now, 'connection' => null]]];
             }
         };
         $clock = self::getContainer()->get(ClockInterface::class);

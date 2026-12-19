@@ -1893,6 +1893,21 @@ export default class extends Controller {
         }, Math.random() * START_BEAT_JITTER_MS);
     }
 
+    /**
+     * This device (re)joined the video hall under another id: told at once, not with the next beat - the others see its lounge
+     * camera only by the id the server has (LoungeCameraDevices::connectionsOf()). One beat a (re)join; one under way has
+     * the id before, so another one follows it
+     */
+    beatAgain() {
+        if (this.beating) {
+            this.beatsAgain = true;
+
+            return;
+        }
+
+        this.beat();
+    }
+
     async beat() {
         // Not entered in the round shown: beats too - the start of their own round comes with the answer
         if (this.closed || this.preview || this.linkDead || !this.state?.round || this.beating) {
@@ -1936,6 +1951,8 @@ export default class extends Controller {
                 startedAtMs: readClock(this.state)?.startedAtMs ?? null,
                 ready: this.progress.ready === true,
                 screen: this.screen,
+                // {id, joinedAtMs}, null while it is not in the video hall
+                connection: this.videoPage?.ownConnection?.() ?? null,
             });
 
             if (this.closed || answer.kind !== 'ok' || answer.data === null || typeof answer.data !== 'object') {
@@ -1968,6 +1985,11 @@ export default class extends Controller {
 
             if (this.beating === beat) {
                 this.beating = null;
+            }
+
+            if (this.beatsAgain && !this.beating) {
+                this.beatsAgain = false;
+                this.beat();
             }
         }
     }
@@ -3627,6 +3649,7 @@ export default class extends Controller {
                 },
                 serverNow: () => this.clock.serverNow(),
                 requestRender: () => this.requestRender(),
+                onOwnConnection: () => this.beatAgain(),
             });
 
             for (const [kind, ...args] of this.videoHints.splice(0)) {

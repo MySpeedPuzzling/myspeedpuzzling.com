@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
+use SpeedPuzzling\Web\Services\Lounge\LoungeCameraDevices;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeLapses;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
@@ -35,6 +36,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineModerationActionType;
+use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -93,7 +95,7 @@ final class LoungeCamerasTest extends KernelTestCase
     public function testACameraIsShownOnlyAsTheServerAllowsAndOffTakesItAway(): void
     {
         self::assertTrue($this->show(self::NORA));
-        self::assertSame([['kind' => 'participant', 'id' => self::NORA, 'round' => self::ROUND, 'video' => 'p:' . self::NORA]], $this->shared()['cameras'], 'the camera with its id in the video rooms');
+        self::assertSame([['kind' => 'participant', 'id' => self::NORA, 'round' => self::ROUND, 'video' => 'p:' . self::NORA, 'connection' => null]], $this->shared()['cameras'], 'the camera with its id in the video rooms');
         self::assertSame(['h:*', 'p:' . self::NORA], $this->shared()['seen'], 'the session may receive the hosts and Nora');
         self::assertTrue($this->show(self::NORA), 'asked again: stays, one row');
         self::assertSame(1, $this->rows());
@@ -483,6 +485,56 @@ final class LoungeCamerasTest extends KernelTestCase
     }
 
     /**
+     * Which connection in the hall is the lounge's camera: the one of the device it was turned on from, as that device
+     * reports it - a report of another one (the phone taken over, its beat late) changes nothing. Not reported: null, and no
+     * page shows it
+     */
+    public function testTheCameraIsTheConnectionItsOwnDeviceReports(): void
+    {
+        $connection = fn (): null|string => $this->shared()['cameras'][0]['connection'] ?? null;
+        self::assertTrue($this->show(self::OLIVIA, deviceId: 'phone'));
+        $this->reports(self::OLIVIA, 'laptop', 'laptop-1');
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'on for them, and their page says so');
+        self::assertNull($connection(), 'the laptop\'s is not it');
+
+        $this->reports(self::OLIVIA, 'phone', 'phone-1');
+        self::assertSame('phone-1', $connection());
+        $this->reports(self::OLIVIA, 'laptop', 'laptop-2');
+        self::assertSame('phone-1', $connection());
+
+        // Reconnected: another one, without a tap
+        $this->reports(self::OLIVIA, 'phone', 'phone-2');
+        self::assertSame('phone-2', $connection());
+
+        // Taken over, there and back; what the device before still says late is not it
+        self::assertTrue($this->show(self::OLIVIA, deviceId: 'laptop'));
+        self::assertSame('laptop-2', $connection());
+        $this->reports(self::OLIVIA, 'phone', 'phone-3');
+        self::assertSame('laptop-2', $connection());
+        self::assertTrue($this->show(self::OLIVIA, deviceId: 'phone'));
+        self::assertSame('phone-3', $connection());
+    }
+
+    /**
+     * Presence that does not answer knows no connection: the camera stays on for its person, nobody is told which it is
+     */
+    public function testWithoutPresenceNoConnectionIsTold(): void
+    {
+        $presence = self::createStub(OnlinePresence::class);
+        $presence->method('devicesOfPeople')->willThrowException(new \RuntimeException('redis is down'));
+        $devices = new LoungeCameraDevices(self::getContainer()->get(GetOnlineCameraDevices::class), $presence, $this->clock);
+
+        self::assertSame([self::OLIVIA => null, self::NORA => null], $devices->connectionsOf($this->day, [self::OLIVIA => 'phone', self::NORA => null]));
+    }
+
+    private function reports(string $participantId, string $deviceId, string $connection): void
+    {
+        $this->secondsLater(1);
+        $nowMs = RoundClock::milliseconds($this->clock->now());
+        self::getContainer()->get(OnlinePresence::class)->seen(self::COMPETITION, $participantId, $deviceId, $nowMs, OnlineVideoConnection::read(['id' => $connection, 'joinedAtMs' => $nowMs]));
+    }
+
+    /**
      * A round at 23:30 and one at 00:30 are two lounge days. Who solves the later one is missed by nobody's page of the
      * evening: not on the strip, not in its lounge - nor may they turn a camera on there
      */
@@ -619,7 +671,7 @@ final class LoungeCamerasTest extends KernelTestCase
     }
 
     /**
-     * @return array{cameras: list<array{kind: string, id: string, round: null|string, video: null|string}>, seen: list<string>}
+     * @return array{cameras: list<array{kind: string, id: string, round: null|string, video: null|string, connection: null|string}>, seen: list<string>}
      */
     private function shared(): array
     {

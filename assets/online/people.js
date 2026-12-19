@@ -183,15 +183,23 @@ export class PeopleDirectory {
     }
 
     /**
+     * Which connection is this person's camera, when it is their lounge camera and the viewer may see it (`cameraConnection`):
+     * null = the server does not know yet, undefined = no lounge camera - the latest of theirs to join
+     */
+    cameraConnectionOf(identity) {
+        return this.person(identity)?.cameraConnection;
+    }
+
+    /**
      * The cameras that came back and wait (vouchesForCamera()), all of them every time: one read for them, spread - not
      * without end for one that keeps going and coming (confirming_reads.js)
      *
-     * @param {Array<{identity: string, sinceMs: number, own?: boolean}>} waiting
+     * @param {Array<{identity: string, sinceMs: number, own?: boolean, unnamed?: boolean}>} waiting
      */
     camerasBack(waiting) {
         this.timers.clear(this.confirmTimer);
         this.confirmTimer = null;
-        this.camerasWaiting = waiting.filter(({ sinceMs }) => this.camerasAsOfMs === null || this.camerasAsOfMs < sinceMs);
+        this.camerasWaiting = waiting.filter(({ sinceMs, unnamed }) => unnamed === true || this.camerasAsOfMs === null || this.camerasAsOfMs < sinceMs);
         const { due, nextAtMs } = this.confirming.ask(this.camerasWaiting, Math.max(this.lastWantedAtMs ?? -Infinity, this.startedAt ?? -Infinity));
 
         if (nextAtMs !== null) {
@@ -526,7 +534,7 @@ export class PeopleDirectory {
 
             // Said again although nothing else changed: the strip is whole again
             const wasOld = this.toldOld || this.camerasWaiting.some(({ sinceMs }) => sinceMs <= this.camerasAsOfMs);
-            this.camerasWaiting = this.camerasWaiting.filter(({ sinceMs }) => sinceMs > this.camerasAsOfMs);
+            this.camerasWaiting = this.camerasWaiting.filter(({ sinceMs, unnamed }) => unnamed === true || sinceMs > this.camerasAsOfMs);
 
             this.forgetAge();
             this.take(answer, wasOld);

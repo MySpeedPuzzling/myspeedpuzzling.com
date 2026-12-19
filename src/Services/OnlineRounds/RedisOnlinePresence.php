@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use Redis;
 use RuntimeException;
+use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 
 /**
  * Presence in the `redis-state` instance (docs/features/online-competitions/README.md §5.6): one hash per round,
@@ -44,7 +45,8 @@ redis.call('EXPIRE', KEYS[1], ARGV[3])
 return 1
 LUA;
 
-    // One field per person: device id => [since when without a gap, the last beat] - strings, cjson rounds a millisecond clock
+    // One field per person: device id => [since when without a gap, the last beat, and once it reported one: its connection to
+    // the video hall, when that joined, when it was reported last] - strings, cjson rounds a millisecond clock
     private const string SEEN_SCRIPT = <<<'LUA'
 local known = redis.call('HGET', KEYS[1], ARGV[1])
 local ok, devices = pcall(cjson.decode, known or '{}')
@@ -52,7 +54,13 @@ if not ok or type(devices) ~= 'table' then devices = {} end
 local before = devices[ARGV[2]]
 local since = ARGV[3]
 if type(before) == 'table' and tonumber(ARGV[3]) - (tonumber(before[2]) or 0) <= tonumber(ARGV[6]) then since = before[1] end
-devices[ARGV[2]] = { since, ARGV[3] }
+local entry = { since, ARGV[3] }
+if type(before) == 'table' and before[3] then entry[3], entry[4], entry[5] = before[3], before[4], before[5] end
+if ARGV[7] ~= '' and (not entry[3] or entry[3] == ARGV[7] or tonumber(ARGV[8]) >= (tonumber(entry[4]) or 0)
+    or tonumber(ARGV[3]) - (tonumber(entry[5]) or 0) > tonumber(ARGV[6])) then
+    entry[3], entry[4], entry[5] = ARGV[7], ARGV[8], ARGV[3]
+end
+devices[ARGV[2]] = entry
 local function last(id) return type(devices[id]) == 'table' and tonumber(devices[id][2]) or 0 end
 local ids = {}
 for id in pairs(devices) do ids[#ids + 1] = id end
@@ -159,7 +167,7 @@ LUA;
         return $lastSeen;
     }
 
-    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs): void
+    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null): void
     {
         $this->run(self::SEEN_SCRIPT, [
             // KEYS
@@ -171,6 +179,8 @@ LUA;
             (string) self::TTL_SECONDS,
             (string) self::MAX_DEVICES,
             (string) self::GONE_AFTER_MS,
+            $connection === null ? '' : $connection->id,
+            $connection === null ? '' : (string) $connection->joinedAtMs,
         ]);
     }
 
@@ -195,7 +205,11 @@ LUA;
 
             foreach (is_array($devices) ? $devices : [] as $deviceId => $seen) {
                 if (is_array($seen) && is_numeric($seen[0] ?? null) && is_numeric($seen[1] ?? null)) {
-                    $people[(string) $participantId][(string) $deviceId] = ['sinceMs' => (int) $seen[0], 'lastMs' => (int) $seen[1]];
+                    $people[(string) $participantId][(string) $deviceId] = [
+                        'sinceMs' => (int) $seen[0],
+                        'lastMs' => (int) $seen[1],
+                        'connection' => is_string($seen[2] ?? null) ? $seen[2] : null,
+                    ];
                 }
             }
         }

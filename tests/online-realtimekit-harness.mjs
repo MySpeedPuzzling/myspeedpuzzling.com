@@ -1475,6 +1475,32 @@ const scenarios = {
         assert.equal(win.timers.filter((timer) => timer.kind === 'interval').every((timer) => timer.cleared), true);
     },
 
+    async 'this page\'s own connection: the id it joined with, never one it only tried - told at every join, none while it is away'() {
+        let at = 5000;
+        const { meeting, session } = await joined({ now: () => at }, (made) => { made.self.id = 'first'; });
+        const told = [];
+        const off = session.onOwnConnection((connection) => told.push(connection));
+        assert.deepEqual(told.splice(0), [{ id: 'first', joinedAtMs: 5000 }], 'joined before anybody listened');
+
+        meeting.self.emit('roomLeft', { state: 'disconnected' });
+        assert.equal(session.ownConnection(), null);
+
+        // Measured: a try of the SDK that fails had an id too
+        for (const id of ['tried-1', 'tried-2', 'second']) {
+            meeting.self.id = id;
+            assert.equal(session.ownConnection(), null);
+        }
+
+        at = 9000;
+        assert.deepEqual(told, []);
+        meeting.self.emit('roomJoined', { reconnected: true });
+        assert.deepEqual([told.splice(0), session.ownConnection()], [[{ id: 'second', joinedAtMs: 9000 }], { id: 'second', joinedAtMs: 9000 }]);
+
+        off();
+        meeting.self.emit('roomJoined', { reconnected: true });
+        assert.deepEqual(told, []);
+    },
+
     async 'blocked autoplay is reported and startAudio() plays again'() {
         const { meeting, session } = await joined({ voices: ['*'] });
         let list = [];

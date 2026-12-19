@@ -410,6 +410,7 @@ export class ParticipantVideo {
      * @param {function(): number} [options.random]
      * @param {function(): void} [options.onChange]         something the page shows changed
      * @param {function(string): void} [options.onInvite]   a studio invitation from the server (topic `studio`)
+     * @param {function(): void} [options.onOwnConnection]  this device (re)joined the hall: ownConnection() is another one
      * @param {function(object): void} [options.onStudio]   {type: connected | refused_studio {code} | left {reason}}
      */
     constructor({
@@ -427,6 +428,7 @@ export class ParticipantVideo {
         onChange = () => {},
         onInvite = () => {},
         onStudio = () => {},
+        onOwnConnection = () => {},
     }) {
         this.requestToken = requestToken;
         this.people = people;
@@ -442,6 +444,7 @@ export class ParticipantVideo {
         this.onChange = onChange;
         this.onInvite = onInvite;
         this.onStudio = onStudio;
+        this.onOwnConnection = onOwnConnection;
 
         this.closed = false;
         this.plan = {
@@ -467,6 +470,8 @@ export class ParticipantVideo {
             // shows now: [{key, identity, element, high}] - only these cameras are received, at the small layer, `high`
             // (the spotlight) at the top one
             cameras: null,
+            // Which connection of each person is their lounge camera: identity → its id, null = not known (connectionOf())
+            cameraConnections: null,
             // As of when `cameras` is true (the server built it then, at the latest) - the list speaks only for cameras that
             // were here by then (vouches())
             camerasAsOfMs: null,
@@ -578,6 +583,7 @@ export class ParticipantVideo {
             && previous.speak === next.speak
             && previous.speakAsOfMs === next.speakAsOfMs
             && sameList(previous.cameras, next.cameras)
+            && sameMap(previous.cameraConnections, next.cameraConnections)
             && previous.camerasAsOfMs === next.camerasAsOfMs
             && previous.showCamera === next.showCamera
             && previous.cameraAsOfMs === next.cameraAsOfMs
@@ -636,6 +642,7 @@ export class ParticipantVideo {
                 connectOptions: { autoSubscribe: false },
                 // A camera that came since the answers the page holds were read is not shown by them (RealtimeKit)
                 vouches: (camera) => this.vouches(camera),
+                connectionOf: (identity) => this.connectionOf(identity),
                 now: this.now,
                 // The studio below sends a guest's camera with a host's bitrate: it may be broadcast
                 puzzleCamera: true,
@@ -694,6 +701,7 @@ export class ParticipantVideo {
         hall.subscribers = this.plan.subscribers;
         hall.voices = null;
         hall.cameras = null;
+        hall.cameraConnections = null;
         hall.vouchedAsOfMs = null;
         hall.cameraLimit = null;
         hall.offs.push(session.onParticipants((list) => {
@@ -701,6 +709,9 @@ export class ParticipantVideo {
             this.syncHallSubscriptions(hall);
             this.changed();
         }));
+        // Its id in the hall: the server tells the others which connection this device's camera is
+        const offOwn = session.onOwnConnection?.(() => this.onOwnConnection());
+        hall.offs.push(() => offOwn?.());
         hall.offs.push(session.onData('studio', (data, { from }) => {
             // Only the server's own messages (LiveKitApi::sendData()) - nobody in the room may invite
             if (from === null && typeof data?.inviteId === 'string') {
@@ -847,6 +858,12 @@ export class ParticipantVideo {
         if (!sameList(hall.cameras, this.plan.cameras) && typeof session.setCameras === 'function') {
             hall.cameras = Array.isArray(this.plan.cameras) ? [...this.plan.cameras] : null;
             session.setCameras(hall.cameras);
+        }
+
+        // Another connection is somebody's camera now
+        if (!sameMap(hall.cameraConnections, this.plan.cameraConnections)) {
+            hall.cameraConnections = this.plan.cameraConnections;
+            session.peopleChanged?.();
         }
 
         // A newer answer: what it speaks for may be shown now
@@ -1275,18 +1292,39 @@ export class ParticipantVideo {
 
     /**
      * Does what the server said speak for this camera (realtimekit_session.js `vouches`)? In the lounge - its tiles, the
-     * spotlight, the Puzzle wall - only a venue answer built after the camera came, and only while no other connection of
-     * the person holds a camera: which of the two the list means nobody can tell (a device that was not told yet that
-     * another one took over keeps sending its puzzle camera). On the strip `people` read after a camera came **back**. So a
-     * camera that went while it was listed and returned as something else (the round's puzzle camera) is not shown by the
-     * old list.
+     * spotlight, the Puzzle wall - only a venue answer built after the camera came; on the strip `people` read after a
+     * camera came **back**. So a camera that went while it was listed and returned as something else (the round's puzzle
+     * camera - the same connection, the same producer) is not shown by the old list.
+     *
+     * `named`: the server says which of their connections it is (connectionOf()), so it does not matter who else of theirs is
+     * in the room. The Puzzle wall's cameras are nobody's lounge camera: no connection is named, and while two of one person
+     * hold a camera neither is shown (`alone`).
      */
-    vouches({ identity, sinceMs, returned, alone }) {
+    vouches({ identity, sinceMs, returned, alone, named }) {
         if (this.plan.cameras === null) {
             return !returned || this.people?.vouchesForCamera?.(identity, sinceMs) !== false;
         }
 
-        return alone && Number.isFinite(this.plan.camerasAsOfMs) && this.plan.camerasAsOfMs >= sinceMs;
+        return (named || alone) && Number.isFinite(this.plan.camerasAsOfMs) && this.plan.camerasAsOfMs >= sinceMs;
+    }
+
+    /**
+     * Which connection of this person their lounge camera is (realtimekit_session.js `connectionOf`): the one the device it
+     * was turned on from reports. Two devices of one person carry one identity, and the other one may still send a camera -
+     * also one our server can not reach any more. Outside the lounge `people` says it, for whoever's lounge camera this
+     * viewer may see; undefined: it is no lounge camera (the strip's others, the Puzzle wall).
+     */
+    connectionOf(identity) {
+        if (this.plan.cameras === null) {
+            return this.people?.cameraConnectionOf?.(identity);
+        }
+
+        return this.plan.cameraConnections?.get(identity);
+    }
+
+    /** This device's own place in the hall: {id, joinedAtMs}, null while it has none (or the provider gives none) */
+    ownConnection() {
+        return this.hall.session?.ownConnection?.() ?? null;
     }
 
     /** The cameras the lounge lists that wait for an answer of their own: [{identity, sinceMs}] */
@@ -1411,6 +1449,7 @@ export class ParticipantVideo {
         speakAsOfMs = null,
         onHallJoined = null,
         cameras = null,
+        cameraConnections = null,
         camerasAsOfMs = null,
         showCamera = false,
         cameraAsOfMs = null,
@@ -1425,6 +1464,7 @@ export class ParticipantVideo {
             speak: speak === true,
             speakAsOfMs: speak === true && Number.isFinite(speakAsOfMs) ? speakAsOfMs : null,
             cameras: Array.isArray(cameras) ? [...cameras] : null,
+            cameraConnections: cameraConnections instanceof Map ? cameraConnections : null,
             camerasAsOfMs: Array.isArray(cameras) && Number.isFinite(camerasAsOfMs) ? camerasAsOfMs : null,
             showCamera: showCamera === true,
             cameraAsOfMs: showCamera === true && Number.isFinite(cameraAsOfMs) ? cameraAsOfMs : null,
@@ -1885,6 +1925,11 @@ function sameTiles(a, b) {
         && tile.identity === b[index].identity
         && tile.element === b[index].element
         && tile.high === b[index].high);
+}
+
+// The same entries (Map or null)
+function sameMap(a, b) {
+    return a === b || (a instanceof Map && b instanceof Map && a.size === b.size && [...a].every(([key, value]) => b.has(key) && b.get(key) === value));
 }
 
 function sameList(a, b) {

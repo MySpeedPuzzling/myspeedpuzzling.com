@@ -41,10 +41,12 @@ use Symfony\Contracts\Cache\ItemInterface;
  * - `heard`: the hall's voices list for the video (LiveVideoVoices::of(): `h:*` and the numbers of the open voices) -
  *   the page hands it to its session's setVoices(), the server's decision of who may be heard;
  * - `cameras` (F2): whose camera the lounge may see, the first shown first - **typed source references**
- *   `{kind: "participant", id, round, video}` (venue-parts.md §3 "Keep the door open": never bare ids in a "who is shown"
+ *   `{kind: "participant", id, round, video, connection}` (venue-parts.md §3 "Keep the door open": never bare ids in a "who is shown"
  *   list; `round` = the round of their link when they turned it on - the page shows that round's puzzle picture only when
  *   it is its own round; `video` their id in the day's video rooms - the page knows the camera by it, the person by `id`
- *   (its `people` names them), so a camera shows as soon as this answer lists it and goes the moment it does not);
+ *   (its `people` names them), so a camera shows as soon as this answer lists it and goes the moment it does not;
+ *   `connection` = which of the person's connections in those rooms it is (LoungeCameraDevices::connectionsOf()) - on
+ *   RealtimeKit a page shows that one only, and none while it is null);
  *   `seen`: the same video ids (`h:*` first - hosts' cameras) for the session's setCameras(): a camera not on it is
  *   neither subscribed nor drawn.
  * Tables (F3) and the stage (E) come here too.
@@ -52,20 +54,20 @@ use Symfony\Contracts\Cache\ItemInterface;
  * **Per viewer** (forViewer()): whom they blocked is left out of everything, and a camera that might show a puzzle the
  * viewer has still to solve today is left out of `cameras` and `seen` (cameraHidesASecret()).
  *
- * @phpstan-type LoungeCameraRef array{kind: string, id: string, round: null|string, video: null|string}
+ * @phpstan-type LoungeCameraRef array{kind: string, id: string, round: null|string, video: null|string, connection: null|string}
  * @phpstan-type LoungeVenueAnswer array{open: bool, opensAtMs: int, closesAtMs: int, changesAtMs: null|int, chat: string, handsForced: bool, maxVoices: int, voices: list<string>, hands: list<string>, heard: list<string>, cameras: list<LoungeCameraRef>, seen: list<string>, builtAtMs: int}
  * @phpstan-type LoungeRoundFacts array<string, array{started: bool, puzzles: list<string>}>
  * @phpstan-type LoungeCached array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>, lapsed: list<string>}
  *
  * **One read of a viewer costs the same whatever the number of cameras** (LoungeVenueQueryCountTest): the shared part
- * reads the day's camera rows once (and the presence of their people once, LiveVideoVoices::pagesAreGone()), and
+ * reads the day's camera rows once (and the presence of their people: LiveVideoVoices::pagesAreGone(), LoungeCameraDevices::connectionsOf()), and
  * keeps what the viewers' filters need beside it - the cameras a host stopped (`me.camera`), every camera's video id
  * (withoutCameras()), the day's rounds (cameraHidesASecret()).
  */
 final readonly class LoungeVenue
 {
-    // v6: cameras (F2) with their video ids, the lapsed ones, when it was built - never read an answer of a release before
-    public const string KEY_PREFIX = 'online_lounge.v6.';
+    // v7: cameras (F2) with their video ids and connections, the lapsed ones, when it was built - never read an answer of a release before
+    public const string KEY_PREFIX = 'online_lounge.v7.';
     public const string GENERATION_KEY_PREFIX = 'online_lounge_generation.';
     public const int TTL_SECONDS = 1;
     public const int GENERATION_TTL_SECONDS = 60;
@@ -523,17 +525,25 @@ final readonly class LoungeVenue
             static fn (OnlineLoungeCamera $camera): string => strtolower($camera->participant->id->toString()),
             $shown,
         ));
+        $shownNow = array_values(array_filter(
+            $shown,
+            static fn (OnlineLoungeCamera $camera): bool => !isset($solving[strtolower($camera->participant->id->toString())]),
+        ));
+        $deviceOf = [];
 
-        foreach ($shown as $camera) {
-            if (isset($solving[strtolower($camera->participant->id->toString())])) {
-                continue;
-            }
+        foreach ($shownNow as $camera) {
+            $deviceOf[strtolower($camera->participant->id->toString())] = $camera->presenceKey;
+        }
 
+        $connections = $this->loungeCameraDevices->connectionsOf($day, $deviceOf);
+
+        foreach ($shownNow as $camera) {
             $cameras[] = [
                 'kind' => 'participant',
                 'id' => strtolower($camera->participant->id->toString()),
                 'round' => $camera->presenceRoundId,
                 'video' => $camera->customParticipantId,
+                'connection' => $connections[strtolower($camera->participant->id->toString())] ?? null,
             ];
 
             if ($camera->customParticipantId !== null) {

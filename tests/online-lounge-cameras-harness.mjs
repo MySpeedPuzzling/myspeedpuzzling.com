@@ -121,11 +121,17 @@ class Meeting {
 
     async leave() {}
 
-    come(id, video, { producer = `${id}-camera` } = {}) {
+    // Measured on the service: a person's camera keeps its producer's id off and on and over a reconnect; the device tells the
+    // server its new connection a moment after it joined (`reportMs`: never when null)
+    come(id, video, { producer = `${video}-camera`, device = 'phone', reportMs = 300 } = {}) {
         const peer = { id, customParticipantId: video, producers: [{ kind: 'video', screenShare: false, pause: false, producerId: producer }] };
         this.peers.push(peer);
         this.cameAt = now;
         this.participants.joined.emit('participantJoined', peer);
+
+        if (reportMs !== null) {
+            setTimeout(() => this.report?.(device, id), reportMs);
+        }
 
         return peer;
     }
@@ -140,12 +146,15 @@ async function world({ lounge = true, ownCamera = false, strip = true, wall = fa
     timers.clear();
     const meeting = new Meeting();
     // What the server says now: whose lounge camera it shows ({video: since when}), who is on the strip
-    const server = { shown: {}, wall: wall ? [EVE] : [], strip, reads: 0, peopleReads: 0, answers: true, ageMs, held: [] };
+    const server = { shown: {}, wall: wall ? [EVE] : [], strip, reads: 0, peopleReads: 0, answers: true, ageMs, held: [],
+        // Her devices' connections as they reported them, and the one her lounge camera was turned on from
+        connections: {}, holder: 'phone', inLounge: false };
+    meeting.report = (device, id) => { server.connections[device] = id; };
     const people = new PeopleDirectory({
         load: async () => {
             server.peopleReads++;
 
-            return { ageMs: server.ageMs, people: [{ id: ME.id, name: 'Me', video: ME.video }, { ...EVE, ...(server.strip ? { strip: true } : {}) }], hosts: [], self: ME.id };
+            return { ageMs: server.ageMs, people: [{ id: ME.id, name: 'Me', video: ME.video }, { ...EVE, ...(server.strip ? { strip: true } : {}), ...(server.inLounge ? { cameraConnection: server.connections[server.holder] ?? null } : {}) }], hosts: [], self: ME.id };
         },
     });
     const stripElement = w.document.createElement('div');
@@ -175,7 +184,7 @@ async function world({ lounge = true, ownCamera = false, strip = true, wall = fa
                         return new Promise(() => {});
                     }
 
-                    const cameras = Object.keys(server.shown).map((id) => ({ kind: 'participant', id: EVE.id, round: 'r1', video: id }));
+                    const cameras = Object.keys(server.shown).map((id) => ({ kind: 'participant', id: EVE.id, round: 'r1', video: id, connection: server.connections[server.holder] ?? null }));
                     const read = { kind: 'ok', data: {
                         ageMs: server.ageMs,
                         lounge: { open: true, opensAtMs: 0, closesAtMs: 1, changesAtMs: null, chat: 'open', handsForced: false, maxVoices: 12, voices: [], hands: [], heard: ['h:*'], cameras, seen: ['h:*', ...Object.keys(server.shown)] },
@@ -212,13 +221,14 @@ async function world({ lounge = true, ownCamera = false, strip = true, wall = fa
     return { meeting, server, people, video, panel, element, eve, receives, plays, panelNow: () => now - (meeting.cameAt ?? now), tile: () => element.querySelector('.compete-lounge__tile-button') };
 }
 
-// Not received and not drawn for one moment, and no tile with her name once the page looked at the room (every second)
-async function neverShown(setup, peer, ms, label = '') {
+// Not received and not drawn for one moment, and no tile with her name once the page looked at the room (every second) -
+// `goneMs`: her connection before is still listed, the tile of that one goes with the read her return asks for
+async function neverShown(setup, peer, ms, label = '', goneMs = 1100) {
     const dark = () => assert.deepEqual([setup.receives(peer), setup.plays(peer)], [false, false], label);
     await settle();
     dark();
-    await pass(1100, dark);
-    await pass(ms - 1100, () => {
+    await pass(goneMs, dark);
+    await pass(ms - goneMs, () => {
         dark();
         assert.equal(setup.eve(), 0, label);
     });
@@ -252,7 +262,7 @@ const scenarios = {
                 delete setup.server.shown[EVE.video];
                 const reads = setup.server.reads;
                 const back = setup.meeting.come('eve-2', EVE.video);
-                await neverShown(setup, back, 60_000, `own camera ${ownCamera}, old peer ${oldPeerStays}`);
+                await neverShown(setup, back, 60_000, `own camera ${ownCamera}, old peer ${oldPeerStays}`, oldPeerStays ? 4600 : undefined);
 
                 if (!ownCamera) {
                     assert.equal(setup.server.reads, reads + 1, 'asked once, at her return');
@@ -329,7 +339,7 @@ const scenarios = {
         assert.ok(setup.element.querySelector('.is-spotlight'), 'no test otherwise');
         delete setup.server.shown[EVE.video];
         const back = setup.meeting.come('eve-2', EVE.video);
-        await neverShown(setup, back, 40_000);
+        await neverShown(setup, back, 40_000, '', 4600);
         assert.equal(setup.element.querySelector('.is-spotlight'), null);
     },
 
@@ -457,18 +467,143 @@ const scenarios = {
         assert.deepEqual([setup.eve(), setup.receives(peer)], [0, false]);
     },
 
-    async 'two connections of one person with a camera: which one the list means nobody knows - shown once one is left'() {
-        const setup = await shownAndGone();
-        // Her laptop, taken over by the phone, was not told yet and comes back with its puzzle camera
-        const laptop = setup.meeting.come('eve-laptop', EVE.video);
+    async 'the Puzzle wall names no connection: two of one person with a camera, neither is shown - and the one left is'() {
+        const setup = await world({ wall: true });
+        const phone = setup.meeting.come('eve-1', EVE.video);
+        await pass(8000);
+        [...setup.element.querySelectorAll('button')].find((button) => button.textContent === 'lounge_tab_wall').click();
+        await pass(1000);
+        assert.deepEqual([setup.eve(), setup.receives(phone)], [1, true], 'no test otherwise');
+        const laptop = setup.meeting.come('eve-laptop', EVE.video, { producer: 'other', device: 'laptop' });
         await neverShown(setup, laptop, 40_000);
-        // The phone's camera off for a moment (another lens): still the laptop's only
-        setup.before.producers[0].pause = true;
-        await neverShown(setup, laptop, 40_000);
-        setup.before.producers[0].pause = false;
         setup.meeting.go(laptop);
         await pass(6000);
-        assert.deepEqual([setup.eve(), setup.receives(setup.before)], [1, true]);
+        assert.deepEqual([setup.eve(), setup.plays(phone)], [1, true]);
+    },
+
+    async 'the open case: her phone holds the lounge camera, its video is down and it still beats, her old laptop only still sends - never shown'() {
+        for (const [where, laptopFirst] of [['lounge', true], ['lounge', false], ['spotlight', true], ['strip', true], ['strip', false]]) {
+            const label = `${where}, laptop first ${laptopFirst}`;
+            const setup = await world({ lounge: where !== 'strip' });
+            setup.server.inLounge = true;
+            setup.server.shown[EVE.video] = now;
+            const open = () => setup.meeting.come('eve-laptop', EVE.video, { producer: 'other', device: 'laptop', reportMs: null });
+            let laptop = laptopFirst ? open() : null;
+            const phone = setup.meeting.come('eve-phone', EVE.video);
+            await pass(9000);
+            assert.deepEqual([setup.eve(), setup.plays(phone)], [1, true], `${label}: no test otherwise`);
+
+            if (where === 'spotlight') {
+                setup.tile().click();
+                await pass(1000);
+                assert.ok(setup.element.querySelector('.is-spotlight'), 'no test otherwise');
+            }
+
+            laptop ??= open();
+            // Both in the room: the phone's stays on screen, whichever joined last
+            await pass(20_000, () => assert.deepEqual([setup.plays(phone), setup.receives(laptop)], [true, false], label));
+            setup.meeting.go(phone);
+            const reads = setup.server.reads + setup.server.peopleReads;
+            await pass(0);
+            await neverShown(setup, laptop, 120_000, label);
+            assert.ok(setup.server.reads + setup.server.peopleReads - reads <= 8, `${label}: ${setup.server.reads + setup.server.peopleReads - reads}`);
+            // The phone is back: by itself, although the laptop is still there
+            const back = setup.meeting.come('eve-phone-2', EVE.video);
+            await pass(7000);
+            assert.deepEqual([setup.eve(), setup.plays(back), setup.receives(laptop)], [1, true, false], label);
+        }
+    },
+
+    async 'a takeover, there and back: the device the lounge camera was turned on from, although the other one still sends'() {
+        for (const lounge of [true, false]) {
+            const setup = await world({ lounge });
+            setup.server.inLounge = true;
+            setup.server.shown[EVE.video] = now;
+            const phone = setup.meeting.come('eve-phone', EVE.video);
+            await pass(9000);
+            const laptop = setup.meeting.come('eve-laptop', EVE.video, { producer: 'other', device: 'laptop' });
+            await pass(9000);
+            assert.deepEqual([setup.plays(phone), setup.receives(laptop)], [true, false], `${lounge}`);
+
+            for (const [holder, shown, other] of [['laptop', laptop, phone], ['phone', phone, laptop], ['laptop', laptop, phone]]) {
+                setup.server.holder = holder;
+                // "Camera on" on that device: the signal reaches the lounge; the strip hears of it with its next read
+                lounge ? setup.panel.received({ type: 'online.venue' }) : setup.people.changed();
+                await pass(6000);
+                assert.deepEqual([setup.eve(), setup.plays(shown), setup.plays(other)], [1, true, false], `${lounge} ${holder}`);
+            }
+        }
+    },
+
+    async 'a late report of the old device changes nothing: each device speaks for itself'() {
+        const setup = await world();
+        setup.server.shown[EVE.video] = now;
+        const phone = setup.meeting.come('eve-phone', EVE.video);
+        const laptop = setup.meeting.come('eve-laptop', EVE.video, { producer: 'other', device: 'laptop', reportMs: 20_000 });
+        await pass(9000);
+        assert.equal(setup.plays(phone), true, 'no test otherwise');
+        await pass(60_000, () => assert.deepEqual([setup.plays(phone), setup.receives(laptop)], [true, false]));
+        assert.equal(setup.server.connections.laptop, 'eve-laptop', 'no test otherwise');
+    },
+
+    async 'her own reconnect: another connection, shown again by itself within seconds - also while the old one is still listed'() {
+        for (const lounge of [true, false]) {
+            for (const oldPeerStays of [false, true]) {
+                const label = `${lounge} ${oldPeerStays}`;
+                const setup = await world({ lounge });
+                setup.server.inLounge = true;
+                setup.server.shown[EVE.video] = now;
+                const before = setup.meeting.come('eve-1', EVE.video);
+                await pass(9000);
+                const reads = setup.server.reads + setup.server.peopleReads;
+
+                if (!oldPeerStays) {
+                    setup.meeting.go(before);
+                    await pass(4000);
+                }
+
+                const back = setup.meeting.come('eve-2', EVE.video);
+                await pass(lounge ? 4600 : 6500);
+                assert.deepEqual([setup.eve(), setup.plays(back)], [1, true], label);
+                assert.equal(setup.server.reads + setup.server.peopleReads, reads + 1, `${label}: one read`);
+
+                if (oldPeerStays) {
+                    assert.equal(setup.plays(before), false, label);
+                    setup.meeting.go(before);
+                }
+
+                await pass(10_000, () => assert.deepEqual([setup.eve(), setup.plays(back)], [1, true], label));
+            }
+        }
+    },
+
+    async 'her page tells the server late: hidden until it did, then shown without a signal - read for three times at most'() {
+        for (const lounge of [true, false]) {
+            for (const reportMs of [4000, 15_000]) {
+                const label = `${lounge} ${reportMs}`;
+                const setup = await world({ lounge });
+                setup.server.inLounge = true;
+                setup.server.shown[EVE.video] = now;
+                const came = now;
+                const peer = setup.meeting.come('eve-1', EVE.video, { reportMs });
+                await pass(reportMs, () => assert.deepEqual([setup.eve(), setup.receives(peer)], [0, false], label));
+                await pass(6500);
+                assert.deepEqual([setup.eve(), setup.plays(peer)], [1, true], `${label}: ${now - came}`);
+            }
+
+            // Never told (another device of hers): no reads without end
+            const setup = await world({ lounge });
+            setup.server.inLounge = true;
+            setup.server.shown[EVE.video] = now;
+            await pass(8000);
+            const reads = setup.server.reads + setup.server.peopleReads;
+            const peer = setup.meeting.come('eve-1', EVE.video, { reportMs: null });
+            await neverShown(setup, peer, 25_000);
+            assert.ok(setup.server.reads + setup.server.peopleReads <= reads + 4, `${lounge}: ${setup.server.reads + setup.server.peopleReads - reads}`);
+            const later = setup.server.reads + setup.server.peopleReads;
+            await neverShown(setup, peer, 120_000);
+            assert.ok(setup.server.reads + setup.server.peopleReads <= later + (lounge ? 5 : 3), `${lounge}: ${setup.server.reads + setup.server.peopleReads - later}`);
+        }
     },
 
     async 'a camera without a producer\'s id could change unseen: never shown by the lounge, and no reads for it'() {

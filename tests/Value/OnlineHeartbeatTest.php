@@ -110,4 +110,20 @@ final class OnlineHeartbeatTest extends TestCase
         self::assertNull(OnlineHeartbeat::read(['deviceId' => "\xC3\x28"]));
         self::assertNotNull(OnlineHeartbeat::read(['deviceId' => str_repeat('d', OnlineHeartbeat::MAX_DEVICE_ID_LENGTH)]));
     }
+
+    /**
+     * The page's place in the video hall goes beside its device, never into the telemetry the control room reads
+     */
+    public function testTheConnectionToTheVideoHall(): void
+    {
+        $of = static fn (mixed $value): null|\SpeedPuzzling\Web\Value\OnlineVideoConnection => OnlineHeartbeat::read(['deviceId' => 'phone-1', 'connection' => $value])?->connection;
+        $connection = $of(['id' => 'aaf1-4C_x', 'joinedAtMs' => 1_792_000_000_000]);
+        self::assertSame('aaf1-4C_x', $connection?->id);
+        self::assertSame(1_792_000_000_000, $connection->joinedAtMs);
+        self::assertArrayNotHasKey('connection', OnlineHeartbeat::read(['deviceId' => 'phone-1', 'connection' => ['id' => 'a', 'joinedAtMs' => 1]])->telemetry ?? []);
+
+        foreach ([null, 'a', ['id' => 'a'], ['id' => '', 'joinedAtMs' => 1], ['id' => "a\n", 'joinedAtMs' => 1], ['id' => 'a b', 'joinedAtMs' => 1], ['id' => str_repeat('a', 65), 'joinedAtMs' => 1], ['id' => 'a', 'joinedAtMs' => '1'], ['id' => 'a', 'joinedAtMs' => 0]] as $index => $value) {
+            self::assertNull($of($value), (string) $index);
+        }
+    }
 }

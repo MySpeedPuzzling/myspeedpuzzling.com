@@ -53,7 +53,7 @@ export class CompeteVideoPage {
      * @param {function(): void} options.requestRender
      * @param {function(object): object} [options.createVideo]   new ParticipantVideo(options) - replaced in tests
      */
-    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, createVideo = (options) => new ParticipantVideo(options) }) {
+    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, onOwnConnection = () => {}, createVideo = (options) => new ParticipantVideo(options) }) {
         this.api = api;
         this.deviceId = deviceId;
         this.storage = storage;
@@ -91,6 +91,7 @@ export class CompeteVideoPage {
             onChange: () => this.requestRender(),
             onInvite: (inviteId) => this.dispatch({ type: 'learned', inviteId, source: 'data' }),
             onStudio: (event) => this.dispatch(event),
+            onOwnConnection,
         });
     }
 
@@ -269,6 +270,7 @@ export class CompeteVideoPage {
         speakAsOfMs = null,
         onHallJoined = null,
         cameras = null,
+        cameraConnections = null,
         camerasAsOfMs = null,
         showCamera = false,
         cameraAsOfMs = null,
@@ -278,13 +280,18 @@ export class CompeteVideoPage {
     } = {}) {
         this.loungeOwnsCameras = owns === true;
         this.loungeHoldsCamera = showCamera === true;
-        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, camerasAsOfMs, showCamera, cameraAsOfMs, cameraViewers, tiles });
+        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, cameraViewers, tiles });
         this.requestRender();
     }
 
     /** The cameras the lounge may draw (F2) - compete_video_runtime.js loungeCameras() */
     loungeCameras() {
         return this.video.loungeCameras?.() ?? [];
+    }
+
+    /** This device's place in the hall, for the heartbeat - compete_video_runtime.js ownConnection() */
+    ownConnection() {
+        return this.video.ownConnection?.() ?? null;
     }
 
     /** The listed cameras that wait for a venue read - compete_video_runtime.js camerasWaiting() */

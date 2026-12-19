@@ -304,6 +304,16 @@ export function sessionCameras(answer, videoOf) {
 }
 
 /**
+ * Which connection of each person is the camera the lounge lists: video id → its id, null = the server does not know (then
+ * nobody shows it). Not in it: nobody's lounge camera (the Puzzle wall's)
+ */
+export function cameraConnections(answer) {
+    return new Map((Array.isArray(answer?.lounge?.cameras) ? answer.lounge.cameras : [])
+        .filter((ref) => typeof ref?.video === 'string')
+        .map(({ video, connection }) => [video, typeof connection === 'string' ? connection : null]));
+}
+
+/**
  * When to read the venue again because its answer changes by the clock alone (`lounge.changesAtMs`, the server's
  * LoungeAccess::nextChangeAt(): the lounge opens, a scheduled start comes near, a round's time runs out - nothing signals
  * those): ms from now, or null - nothing ahead, or too far ahead to wait for in one go
@@ -666,6 +676,7 @@ export function createLoungePanel({
             // F2: whose camera the session reports, this person's camera for the lounge (as of the same read), the tiles
             // (an empty list = none; null would lift the filter)
             cameras: inside ? (toldStale ? [] : sessionCameras(answer, (id) => people?.personById?.(id)?.video ?? null)) : null,
+            cameraConnections: inside ? cameraConnections(answer) : null,
             // ... as of when: the list speaks for no camera that came since
             camerasAsOfMs,
             showCamera,

@@ -1181,8 +1181,9 @@ export async function joinRoom({
             (win ?? globalThis).clearInterval(pollTimer);
         }
 
-        await sayGoodbye();
         win?.removeEventListener?.('pagehide', onPageHide);
+        // Not waited for, not repeated: the link tries again only once it has this answer
+        meeting.leave?.()?.catch?.(() => {});
 
         throw e;
     }

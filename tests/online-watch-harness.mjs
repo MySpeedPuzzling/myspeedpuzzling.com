@@ -35,6 +35,7 @@ import {
     watchingCount,
 } from '../assets/online/watch_view.js';
 import { deriveView } from '../assets/online/round_state.js';
+import OnlineWatch from '../assets/controllers/online_watch_controller.js';
 
 const HOST = 'm:018d0000-0000-0000-0000-000000000003';
 const CO_HOST = 'm:018d0000-0000-0000-0000-000000000004';
@@ -91,11 +92,46 @@ const scenarios = {
     },
 
     'too many requests wait for the server\'s Retry-After'() {
-        assert.deepEqual(tokenRefusal({ status: 429, error: 'rate_limited', retryAfter: '12' }, 0, low), { state: RETRYING, retryInMs: 12000 });
+        assert.deepEqual(tokenRefusal({ status: 429, error: 'rate_limited', retryAfter: '12' }, 0, low), { state: RETRYING, retryInMs: 12000, limited: true });
         assert.equal(tokenRefusal({ status: 429, retryAfter: '12' }, 0, high).retryInMs, 12000 + Math.round(LIMITED_SPREAD_MS * 0.999999));
         // Without one (or a nonsense one): a minute
         assert.equal(tokenRefusal({ status: 429 }, 0, low).retryInMs, LIMITED_RETRY_MS);
         assert.equal(tokenRefusal({ status: 429, retryAfter: 'soon' }, 0, low).retryInMs, LIMITED_RETRY_MS);
+    },
+
+    'online again ends only the wait after a failure, not one the server asked for'() {
+        const before = globalThis.window;
+        globalThis.window = { setTimeout: () => 7, clearTimeout() {} };
+
+        try {
+            const triesAfter = (outcome) => {
+                let joins = 0;
+                const page = Object.assign(Object.create(OnlineWatch.prototype), {
+                    attempts: 0,
+                    retryTimer: null,
+                    waitEndsOnline: false,
+                    setState() {},
+                    render() {},
+                    join: () => { joins += 1; },
+                });
+                page.networkIsBack();
+                assert.equal(joins, 0, 'nothing waits');
+                page.refused(outcome);
+                page.networkIsBack();
+                page.networkIsBack();
+
+                return joins;
+            };
+
+            assert.equal(triesAfter(tokenRefusal({ status: 0 })), 1, 'at once, and once');
+            assert.equal(triesAfter({ state: RETRYING, retryInMs: 5000 }), 1, 'a lost connection');
+            assert.equal(triesAfter(tokenRefusal({ status: 409, error: 'studio_full' })), 0);
+            assert.equal(triesAfter(tokenRefusal({ status: 409, error: 'video_unavailable' })), 0);
+            assert.equal(triesAfter(tokenRefusal({ status: 429, retryAfter: '12' })), 0);
+            assert.equal(triesAfter(tokenRefusal({ status: 404 })), 0);
+        } finally {
+            globalThis.window = before;
+        }
     },
 
     'anything else - offline, a server error, an odd answer - backs off'() {

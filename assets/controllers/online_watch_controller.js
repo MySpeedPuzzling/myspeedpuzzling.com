@@ -15,6 +15,7 @@ import {
     gridColumns,
     gridHeight,
     isLive,
+    onlineEndsWait,
     RETRYING,
     retryDelayMs,
     secondsUntil,
@@ -75,6 +76,7 @@ export default class extends Controller {
         this.joinFailures = 0;
         this.retryAt = null;
         this.retryTimer = null;
+        this.waitEndsOnline = false;
         this.connectedAt = null;
         this.participants = [];
         this.studio = { tiles: [], sounds: [], seen: new Map() };
@@ -95,12 +97,7 @@ export default class extends Controller {
         this.onVisibility = () => this.visibilityChanged();
         document.addEventListener('visibilitychange', this.onVisibility);
 
-        // The network is back: a try waiting for its turn does not wait for it
-        this.onOnline = () => {
-            if (this.retryTimer !== null) {
-                this.retryNow();
-            }
-        };
+        this.onOnline = () => this.networkIsBack();
         window.addEventListener('online', this.onOnline);
 
         this.onResize = () => this.layout();
@@ -243,6 +240,7 @@ export default class extends Controller {
 
         if (outcome.retryInMs !== null) {
             this.retryAt = Date.now() + outcome.retryInMs;
+            this.waitEndsOnline = onlineEndsWait(outcome);
             this.retryTimer = window.setTimeout(() => {
                 this.retryTimer = null;
                 this.join();
@@ -276,6 +274,13 @@ export default class extends Controller {
         this.attempts = attemptsAfterLoss(this.attempts, heldMs);
         this.dropSession();
         this.refused({ state: RETRYING, retryInMs: retryDelayMs(this.attempts) });
+    }
+
+    /** The browser is online again: the wait after a failure ends - one the server asked for does not */
+    networkIsBack() {
+        if (this.retryTimer !== null && this.waitEndsOnline) {
+            this.retryNow();
+        }
     }
 
     retryNow() {

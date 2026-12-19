@@ -1476,6 +1476,36 @@ const scenarios = {
         }
     },
 
+    async 'a join that fails is told at once: its goodbye is neither waited for nor repeated'() {
+        for (const leave of [() => new Promise(() => {}), async () => { throw new Error('not in the room'); }]) {
+            const win = fakeWindow();
+            const said = [];
+            const info = console.info;
+            console.info = (...words) => said.push(words);
+            let sdk = null;
+            let told = null;
+
+            try {
+                joined({ window: win }, (meeting) => {
+                    sdk = meeting;
+                    meeting.join = async () => { throw new Error('no room'); };
+                    meeting.leave = () => {
+                        meeting.leaves += 1;
+
+                        return leave();
+                    };
+                }).catch((e) => { told = e; });
+                await settle();
+                assert.equal(told?.message, 'no room');
+                assert.equal(sdk.leaves, 1);
+                assert.deepEqual(said, []);
+                assert.equal([...(win.listeners.pagehide ?? [])].length, 0);
+            } finally {
+                console.info = info;
+            }
+        }
+    },
+
     async 'the hosts\' room link: the browser online again = the waiting try at once, nobody else\'s'() {
         const before = { window: globalThis.window, fetch: globalThis.fetch };
         const listeners = new Map();

@@ -887,7 +887,8 @@ and pages show the slide or the logo with the video-down line.
     Now: our changes first (≤ 1.5 s), then the goodbye, refused = once more after 2 s, refused again = `console.info`. A
     page that goes stops our clones first, so the goodbye goes out within `pagehide`. Cloudflare's live count, measured:
     a Leave or a closed tab ≤ 2 s, a drop with its rejoin 7-11 s, a killed browser (nothing can be sent) ~15 s (three runs).
-  - **`online` = the waiting try at once** (`networkIsBack()` of both `RoomLink`s, the watch page): never a refused link.
+  - **`online` = the waiting try at once** (`networkIsBack()` of both `RoomLink`s, the watch page): never a refused
+    link, nor the watch page's waits the server asked for (studio full, video off, Retry-After).
   - **A result entered at the desk reaches somebody still solving**: the board shows their own row on the running screen
     -> their page alone reads the state at once, once more 1.5 s later if it still solves (`tellOwnResult()`).
   - **A mute is told to the room before our clone of the track stops** (`letGo()`): the SDK's `audioEnabled` /

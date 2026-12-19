@@ -179,16 +179,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   venue's count refuses nobody). Everything typed is withheld from Sentry (`OnlineVenueSentryScrubber`); "Start over" = `WithdrawVenueCheckIn`. Cookies `msp_venue` (a guest's
   link; venue paths and `/play/{slug}` only) and `msp_venue_wait` (the waiting secret, never in a URL) - both redacted on
   `online_venue*` routes. `/play/{slug}/results` = latest public online round with official results. Venue pages are in
-  the Draft and HtmlEscaping canaries. **The same form twice** (a double tap): the form carries a random `form_key` (the
-  record's future `wait_token`, only in the page, redacted from logs); under the lock the same key, event and typed name
-  within `VenueCheckInRepeat::FRESH_MINUTES` (5) give the same outcome (the link and cookie again while the row is still
-  what it gave, or the same request); the passcode is checked first, a guest's repeat waits for the first request
-  (`lockOfForm()`) and only skips Turnstile (single use) when it finds that record. **Collisions:** a new person of a name
-  the event has (exact or swapped) needs a told-apart `shownName` (`VenueAnswerRefusal::NameTaken`). Host answers go by
-  fetch (JSON `{level, message, card}`, `AnswersTheHost`), the list is swapped only when its text changed (typed names, open
-  questions, focus, ticks and the place on the screen stay). **Nothing moves under a host's finger:** an answered row stays
-  in its place as "X is in" + Undo (`_answered.html.twig`), every swap waits for 3 s without a touch (`HeldList`), a button
-  that appeared or moved < 700 ms ago takes no tap (`FreshControls`), answers to different people run side by side.
+  the Draft and HtmlEscaping canaries. **The same form twice** (a double tap) gives the same outcome by the form's
+  `form_key` (`VenueCheckInRepeat`, `lockOfForm()`); a new person of a name the event has needs a told-apart `shownName`;
+  host answers by fetch, and **nothing moves under a host's finger** (`HeldList`, `FreshControls`) - venue.md §3 "As built".
   `OnlineAccess`: own live round, own next (`nextOfTheirs()`), own last (`mostRecentOfTheirs()`), only then the rounds of
   others. Who gave every round away (`GetVenueReplacement`) is a host's decision at the next check-in.
 - **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` in the state via `OnlineRoundPuzzle` over
@@ -285,19 +278,37 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   bounded; OK answers all up to the newest shown, kept per device; only news
   since the device's first read alerts; sound only where `devicePlan().sound`; not on the connection line). Hosts: the control-room partial `_messages.html.twig` (topic
   `/online-round/messages/{round}` + 20 s poll), "Use this time" = review `?moment=` or desk `?time=`, nothing saved.
+- **Lounge F1: voices, chat, moderation** (venue-parts.md §4 "As built: F1" - read it first): one lounge per event day
+  (`LoungeDays`, hall scope, `LoungeLock`); who gets in = `LoungeAccess` only (closed / taken_out / still_solving).
+  **The server decides voices** (`AskToSpeak`, ≤ 12 then hands; `LiveVideoVoices::of()` → `…/venue` `heard` →
+  `setVoices()` on both adapters; own Microphone and Let speak = one rule `LiveVideoKeys::hallIdentityOf()`). Chat =
+  `online_message` channel `lounge` (≤ 500, paced), blocked writers left out by `GetLoungeMessages::forViewer()`, names
+  only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
+  non-modal `<dialog>`, refused = no Send box), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
+  Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; buttons matched across a redraw by
+  `formControlKeyOf()`), take out / ban by person (`TakePersonOutOfVenue`).
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
-  `msp:compete:<name>`, Live results = the board's key; Hear the talk stored, not wired until part F; Beeps gate the
+  `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the
   countdown via `startBeepsHere()`), panels `settings` (Get ready + lobby, never on a camera-only device - context
   `device()` = `deviceLook()`), `lobby` (ready count from the board answer, 20 s; +1 for this phone only right after its "I'm ready" tap on this page), `practice` (browser only:
   `practiceStep/Board/Undone()`, closes by `practiceEndsNow()`), `result` (the window after Done: status only from
   context `result()` = `paintFinish()`; lends the `board` + `timelapse_video` elements, never copies; `<dialog>` + iOS
   `leave-guard` while open). Screens and panels stand in `.compete-main`. Harness `online-round-screens-harness.mjs`.
-- **The result to the profile + player cards** (venue-parts.md §1 "As built: B"): `OnlineResultConfirmation` queues
-  `AddOnlineResultToProfile` after the commit (and results publishing, `QueueOnlineResultsToProfileWhenPublished`); its
-  handler reconciles the entry with `online_profile_result` - adds through the unchanged add messages (`created_via =
-  online_round`, uuid5 id; our id found = adopted) for a proven link whose switch is not `false` (**null = on**, Jan
-  12-18), a secret puzzle through `SaveHiddenResult` + `onlineRoundId` (server-checked; "for now" refusals retried at the
-  reveal), first try only on the window's Yes, follows only while `fingerprint` (`OnlineProfileFingerprint`) still
-  matches - touched by anybody = never deleted or overwritten. "Show to others" set again only when the window's answer
-  changes. Teammates by code only: proven, not off, no block either way. Photo = `OnlineResultPhotoPick`. Page: `/api/compete/{token}/profile` + `profile_panel.js` (Get ready + lent into the window). `people` rows
-  carry `following` + `card`; the card = `/api/compete/{token}/people/{id}/card` / `online_live_card`, `player_card.js`.
+- **The result to the profile + player cards**: read venue-parts.md §1 "As built: B" first (`AddOnlineResultToProfileHandler`
+  decides alone; never answered = on; follows only while `OnlineProfileFingerprint` matches; card = `OnlinePeople::cardFor()`).
+- **Unofficial results** (venue-parts.md §5 "As built", 2026-12-18): who missed the live round sends a time afterwards.
+  `round_unofficial_result` (own table - no reader of official results sees it), window = `UnofficialResultWindow` (the
+  round's end + `online_round.unofficial_days`, default 0 = off, 14 for a round of an organisation with a venue, a settings
+  row). `SendUnofficialResult` (outside a transaction: the photo is checked + stored first, then `RecordUnofficialResult`
+  under the participants lock; venue page `online_venue_send_time` `/play/{slug}/send-your-time`: passcode, names, time or
+  pieces, optional photo `private/unofficial-results/…` (`isAcceptable()`: site types/size, ≤ 210 Mpx by header), note; one
+  per person - equal name keys / same account / same browser key `msp_unofficial` (hash stored), refused rows hold none;
+  nobody with a result or a Finished tap; changed until accepted),
+  `AddUnofficialResult` (host, accepted at once, typed names never link an account), `AnswerUnofficialResult` (Accept /
+  Refuse / Correct, notifies a signed-in sender; Accept re-checks names + official results; Refuse drops the photo),
+  `RemoveUnofficialResult`. Daily `myspeedpuzzling:prune-unofficial-results`: 90 days after the window closed + photos no
+  row holds. Public: `round_results/_unofficial.html.twig`,
+  accepted rows of a published round, no places, `HiddenPlayers` + `PrivateProfileAccess` (masked: a host's row keeps the
+  organiser's name like official results, a sent row shows "Hidden Puzzler"), zero statements without any (`has_unofficial_results` on `GetEditionRounds`). Desk section + export
+  (XLSX second sheet, CSV rows at the end + "Unofficial" column, only when there are some). Account deletion: sent rows
+  deleted, host rows unlinked. In the Blocklist / PrivateProfile / Draft / HtmlEscaping canaries (`UnofficialResultsScene`).

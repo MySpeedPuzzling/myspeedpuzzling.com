@@ -177,7 +177,8 @@ final class OnlineMessagesHandlersTest extends KernelTestCase
         self::assertStringNotContainsString('Secret of Arthur', $encoded);
         self::assertStringNotContainsString($theirs, $encoded);
         self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_STRIPE, $encoded, 'no host is named');
-        self::assertSame(['id', 'text', 'atMs'], array_keys($first['messages'][0]));
+        self::assertSame(['id', 'text', 'atMs', 'reply'], array_keys($first['messages'][0]));
+        self::assertFalse($first['messages'][0]['reply'], 'a message to everybody is no reply');
 
         $other = $read->forParticipant(self::ROUND, self::OTHER, null);
         self::assertSame([$theirs], array_column($other['mine'], 'id'));

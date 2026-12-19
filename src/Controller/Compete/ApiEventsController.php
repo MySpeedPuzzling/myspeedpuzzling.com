@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\Lounge\LoungeSolvingAgain;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoardSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryLiveSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
@@ -51,6 +52,7 @@ final class ApiEventsController extends AbstractController
         private readonly LoggerInterface $logger,
         private readonly OnlineEntryLiveSignal $onlineEntryLiveSignal,
         private readonly OnlineBoardSignal $onlineBoardSignal,
+        private readonly LoungeSolvingAgain $loungeSolvingAgain,
     ) {
     }
 
@@ -137,6 +139,11 @@ final class ApiEventsController extends AbstractController
         // Every page of the round: its live board moved (venue-parts.md §2) - a new "just now" finish at once
         foreach ($recorded->boardRounds as $roundId) {
             $this->onlineBoardSignal->changed($roundId);
+        }
+
+        // Solving again after an undo or "Keep puzzling": out of the lounge's microphones (venue-parts.md §4)
+        if ($recorded->boardRounds !== []) {
+            $this->loungeSolvingAgain->check($access);
         }
 
         return $this->api->json([

@@ -481,6 +481,20 @@ readonly final class PlayerNotification
         return $this->notificationType === NotificationType::OfficialResultPublished && $this->roundId !== null;
     }
 
+    /**
+     * A host accepted or refused the unofficial result the player sent (venue-parts.md §5)
+     */
+    public function isUnofficialResultAnsweredNotification(): bool
+    {
+        return ($this->notificationType === NotificationType::UnofficialResultAccepted || $this->notificationType === NotificationType::UnofficialResultRefused)
+            && $this->roundId !== null;
+    }
+
+    public function isUnofficialResultAccepted(): bool
+    {
+        return $this->notificationType === NotificationType::UnofficialResultAccepted;
+    }
+
     public function isOnlineTimelapseReadyNotification(): bool
     {
         return $this->notificationType === NotificationType::OnlineTimelapseReady && $this->roundId !== null;

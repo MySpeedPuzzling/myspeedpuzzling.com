@@ -38,6 +38,16 @@
                                 <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'online_rounds.messages.handled'|trans }}</button>
                             </form>
                         </div>
+                        {# To this person only (venue-parts.md §4 "Moderation") - their phone shows it as "From the host" #}
+                        <details class="mt-1 online-messages-reply">
+                            <summary class="small">{{ 'online_rounds.messages.reply'|trans }}</summary>
+                            <form method="post" action="{{ path('online_round_message_reply', {roundId: round_id, messageId: message.id}) }}" class="mt-1" data-online-messages-answer>
+                                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+                                <label class="visually-hidden" for="online-reply-{{ message.id }}">{{ 'online_rounds.messages.reply_label'|trans({'%name%': message.name}) }}</label>
+                                <textarea class="form-control form-control-sm" id="online-reply-{{ message.id }}" name="text" rows="2" maxlength="300" required></textarea>
+                                <button type="submit" class="btn btn-sm btn-primary mt-1">{{ 'online_rounds.messages.reply_send'|trans }}</button>
+                            </form>
+                        </details>
                     {% endif %}
                 </li>
             {% endfor %}

@@ -5,7 +5,9 @@
  *
  * - `liveResults` (on): the live board reads and shows the round's results (board_panel.js - its own Hide / Show
  *   writes the same key);
- * - `hearTalk` (off): the lounge's talk plays on this device - stored and shown only until the lounge (part F) is built;
+ * - `hearTalk` (off): the lounge's talk plays on this device (hearTheTalk(): while solving it follows the switch, off
+ *   by default - lounge_talk_panel.js; in the lounge after one's round it is on unless the device said off - the
+ *   lounge's speaker toggle writes the same key, lounge_panel.js);
  * - `startBeeps` (on): the three beeps and GO before the start (compete_controller.js gates the countdown's sounds by
  *   it, on the device that has the sound - compete_flow.js devicePlan()).
  *
@@ -74,6 +76,29 @@ export function saveSetting(storage, name, on) {
     } catch (e) {
         // A private window without storage: the switch holds for this page
     }
+}
+
+/**
+ * "Hear the talk" where the person is: while solving the switch as set (off by default), in the lounge after their round
+ * on unless this device said off - Get ready or the lounge's own toggle, the same key (venue-parts.md §4)
+ *
+ * @param {Storage|null} storage
+ * @param {{inLounge?: boolean}} [where]
+ */
+export function hearTheTalk(storage, { inLounge = false } = {}) {
+    let stored = null;
+
+    try {
+        stored = storage?.getItem?.(SETTINGS.hearTalk.key) ?? null;
+    } catch (e) {
+        stored = null;
+    }
+
+    if (stored === 'on' || stored === 'off') {
+        return stored === 'on';
+    }
+
+    return inLounge ? true : SETTINGS.hearTalk.on;
 }
 
 /**

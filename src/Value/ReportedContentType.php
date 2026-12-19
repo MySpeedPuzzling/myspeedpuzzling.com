@@ -30,4 +30,8 @@ enum ReportedContentType: string
     // A puzzle somebody added to an event's collection (docs/features/collections/event-collections.md) - by the entry id,
     // so a masked person's entry can be reported too
     case EventPuzzle = 'event_puzzle';
+    // A line in an online event's lounge chat (docs/features/online-competitions/venue-parts.md §4 "Reports and the app
+    // stores") - reported on the compete page through ReportOnlineMessage only, never through the report form: a signed-in
+    // reporter's report at once, a guest's when no host answered it within a day (EscalateOnlineMessageReports)
+    case OnlineMessage = 'online_message';
 }

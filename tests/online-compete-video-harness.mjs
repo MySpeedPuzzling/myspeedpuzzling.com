@@ -742,7 +742,7 @@ const scenarios = {
         assert.equal(people.moderators.length, 1);
         assert.deepEqual(people.speaking, ['Hannah Host']);
         assert.deepEqual(hallPeople([moderator()]).speaking, [], 'push-to-talk published muted: silent');
-        assert.deepEqual(hallPeople(null), { moderators: [], cameras: [], speaking: [] });
+        assert.deepEqual(hallPeople(null), { moderators: [], cameras: [], speaking: [], voices: [] });
         // A second screen: the player's own camera is not one of the others
         assert.deepEqual(hallPeople([{ ...participantCamera(PARTICIPANT, 'Me'), own: true }, participantCamera(OTHER, 'Zoe')]).cameras.map((entry) => entry.name), ['Zoe']);
     },
@@ -1172,6 +1172,97 @@ const scenarios = {
         assert.equal(late.left, true);
         assert.equal(link.status, 'closed');
         assert.ok(LEAVE_WAIT_MS > 0);
+    },
+
+    async 'the lounge\'s microphone: published for a venue read after the join, after a rejoin unpublished until a fresh read says so'() {
+        const { video, livekit, timers, microphones } = runtime();
+        let joined = 0;
+        const voices = ['h:*', 'p:me'];
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        const microphoneOf = (session) => session.published().filter(({ source }) => source === 'microphone');
+
+        // A speak decided before the hall was there never publishes; the hall tells the panel it joined
+        video.lounge({ voices, hear: true, speak: true, speakAsOfMs: timers.now() - 1, onHallJoined: () => { joined += 1; } });
+        await settle();
+        assert.deepEqual(microphoneOf(livekit.sessions[0]), [], 'an answer from before the join');
+        assert.equal(video.loungeStatus().micOn, false);
+
+        // A read after the join: the microphone goes out
+        await timers.advance(1_000);
+        video.lounge({ voices, hear: true, speak: true, speakAsOfMs: timers.now(), onHallJoined: () => { joined += 1; } });
+        await settle();
+        assert.equal(microphoneOf(livekit.sessions[0]).length, 1);
+        assert.equal(video.loungeStatus().micOn, true);
+
+        // Taken out: the server removes them - back in the hall at once, the microphone NOT published from the old answer
+        livekit.sessions[0].disconnect(PARTICIPANT_REMOVED);
+        await settle();
+        await timers.advance(10_000);
+        await settle();
+        assert.equal(livekit.sessions.length, 2, 'joined again');
+        assert.equal(joined, 1, 'the panel is told: it reads the venue again');
+        assert.deepEqual(microphoneOf(livekit.sessions[1]), [], 'the stale speak publishes nothing');
+        assert.equal(video.loungeStatus().micOn, false);
+        // The panel draws again with the same old answer: still nothing
+        video.lounge({ voices, hear: true, speak: true, speakAsOfMs: timers.now() - 10_000, onHallJoined: () => { joined += 1; } });
+        await settle();
+        assert.deepEqual(microphoneOf(livekit.sessions[1]), []);
+
+        // The fresh read: the take out closed the voice - nothing; had the voice stayed, it goes out again
+        await timers.advance(500);
+        video.lounge({ voices: ['h:*'], hear: true, speak: false, speakAsOfMs: timers.now(), onHallJoined: () => { joined += 1; } });
+        await settle();
+        assert.deepEqual(microphoneOf(livekit.sessions[1]), []);
+        video.lounge({ voices, hear: true, speak: true, speakAsOfMs: timers.now(), onHallJoined: () => { joined += 1; } });
+        await settle();
+        assert.equal(microphoneOf(livekit.sessions[1]).length, 1, 'let speak again');
+        assert.ok(microphones.length >= 1);
+    },
+
+    async 'the hall after "Only take out" joins again with a fresh key by itself, a ban is refused; the studio never'() {
+        const run = async (rejoinAfterRemoval, answers) => {
+            const timers = fakeTimers();
+            const sessions = [];
+            const refused = [];
+            let asked = 0;
+            const link = new RoomLink({
+                requestToken: async () => answers[Math.min(asked++, answers.length - 1)],
+                join: async () => {
+                    const session = { listener: null, leave: async () => {}, onConnectionState: (fn) => { session.listener = fn; return () => {}; } };
+                    sessions.push(session);
+
+                    return session;
+                },
+                onSession: () => {},
+                onRefused: (code) => refused.push(code),
+                rejoinAfterRemoval,
+                timers,
+                random: () => 0.5,
+            }).start();
+            await settle();
+            assert.equal(link.status, 'connected');
+            sessions[0].listener({ state: 'disconnected', reason: PARTICIPANT_REMOVED });
+            await settle();
+            await timers.advance(10_000);
+            await settle();
+
+            return { link, sessions, refused, asked };
+        };
+        const ok = { kind: 'ok', data: { url: 'u', token: 't' } };
+
+        const hall = await run(true, [ok]);
+        assert.equal(hall.sessions.length, 2, 'joined again - no reload');
+        assert.equal(hall.link.status, 'connected');
+
+        const banned = await run(true, [ok, { kind: 'forbidden', data: { error: 'video_banned' } }]);
+        assert.equal(banned.sessions.length, 1, 'a ban: the key endpoint refuses');
+        assert.deepEqual(banned.refused, ['video_banned']);
+        assert.equal(banned.link.status, 'refused');
+
+        const studio = await run(false, [ok]);
+        assert.equal(studio.sessions.length, 1, '"Thank you" ends the studio for good');
+        assert.equal(studio.link.status, 'ended');
     },
 
     async 'a room that never connects says the video server cannot be reached, keeps trying and tries at once on a tap'() {

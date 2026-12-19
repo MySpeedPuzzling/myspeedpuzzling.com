@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\ConsoleCommands;
 
+use SpeedPuzzling\Web\Message\EscalateOnlineMessageReports;
 use SpeedPuzzling\Web\Message\PruneOnlineMessages;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -16,7 +17,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 #[AsCommand(
     name: 'myspeedpuzzling:prune-online-messages',
-    description: 'Delete the online rounds\' messages (to the hosts and the hosts\' own) older than the given number of days',
+    description: 'Delete the online rounds\' messages (to the hosts, the hosts\' own, the lounge chat) and the lounge\'s moderation log older than the given number of days; hand guests\' unanswered lounge reports to the admins',
 )]
 final class PruneOnlineMessagesCommand extends Command
 {
@@ -48,7 +49,10 @@ final class PruneOnlineMessagesCommand extends Command
         $deleted = $this->messageBus->dispatch(new PruneOnlineMessages($days))->last(HandledStamp::class)?->getResult();
         assert(is_int($deleted));
 
-        $io->success(sprintf('Deleted %d online messages older than %d days.', $deleted, $days));
+        $escalated = $this->messageBus->dispatch(new EscalateOnlineMessageReports())->last(HandledStamp::class)?->getResult();
+        assert(is_int($escalated));
+
+        $io->success(sprintf('Deleted %d online messages older than %d days; %d lounge reports went to the admins.', $deleted, $days, $escalated));
 
         return Command::SUCCESS;
     }

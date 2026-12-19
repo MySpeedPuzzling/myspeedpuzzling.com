@@ -12,9 +12,14 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 Merged after the 1.2.1 builds were made (both from `1b8918df0`, 2026-12-17 23:38 Prague). All its lines are copies of the
 server's path configuration, which already reaches every installed version, so none needs this release on its own.
 
+- The online venue's "Send your time" page ("/play/…/send-your-time") does not reload when pulled down, so a typed time and
+  note stay. The server's rules bring it to every installed version; the copy inside the app is in this one *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §5
 - The online venue's check-in page ("/play/…") does not reload when pulled down, so a typed passcode and name stay. The server's
   rules bring it to every installed version; the copy inside the app is in this one *(both)* -
   [venue.md](../online-competitions/venue.md)
+- The bundled path configuration knows the addresses of an online event day's lounge (its voices and its chat). No page
+  looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §4
 - The bundled path configuration knows the addresses of "Add my result to my profile" and of a person's card on an online
   round's compete page. No page looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §1
 - The bundled path configuration knows the address of an online round's messages between puzzlers and hosts. No page looks

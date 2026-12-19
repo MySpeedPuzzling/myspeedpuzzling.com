@@ -62,6 +62,9 @@ SELECT
     -- The round's online timing has live video on - its watch page (docs/features/online-competitions/), in this
     -- statement so the pages pay nothing for it
     COALESCE(o_r.video_enabled, false) AS online_video,
+    -- Accepted unofficial results of a published round (docs/features/online-competitions/venue-parts.md §5) - the
+    -- round page reads them only when there are any, so an untouched round runs no statement more
+    (cr.results_published_at IS NOT NULL AND EXISTS (SELECT 1 FROM round_unofficial_result urr WHERE urr.round_id = cr.id AND urr.status = 'accepted')) AS has_unofficial_results,
     CASE WHEN cr.results_published_at IS NOT NULL THEN {$publicLeagues} END AS public_leagues
 FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
@@ -109,7 +112,7 @@ SQL;
 
         // Rounds come ordered by start, so the index is the round's position in the schedule
         return array_map(static function (array $row, int $schedulePosition) use ($puzzlesByRound, $slotsByRound): EditionRoundDetail {
-            /** @var array{id: string, name: string, minutes_limit: null|int|string, starts_at: string, start_time_known: bool, day_known: bool, category: string, badge_background_color: null|string, badge_text_color: null|string, slug: null|string, results_link: null|string, timezone: null|string, results_published: bool, puzzle_format: string, puzzles_to_solve: null|int|string, stopwatch_first_started_at: null|string, location_country_code: null|string, series_country_code: null|string, online_video: bool, public_leagues: null|string} $row */
+            /** @var array{id: string, name: string, minutes_limit: null|int|string, starts_at: string, start_time_known: bool, day_known: bool, category: string, badge_background_color: null|string, badge_text_color: null|string, slug: null|string, results_link: null|string, timezone: null|string, results_published: bool, puzzle_format: string, puzzles_to_solve: null|int|string, stopwatch_first_started_at: null|string, location_country_code: null|string, series_country_code: null|string, online_video: bool, has_unofficial_results: bool, public_leagues: null|string} $row */
 
             $color = RoundBadgeColor::background($row['badge_background_color'], $schedulePosition);
             $puzzleFormat = RoundPuzzleFormat::tryFrom($row['puzzle_format']) ?? RoundPuzzleFormat::Total;
@@ -139,6 +142,7 @@ SQL;
                 stopwatchStartedAt: $row['stopwatch_first_started_at'] !== null ? new DateTimeImmutable($row['stopwatch_first_started_at'], new \DateTimeZone('UTC')) : null,
                 leagues: LeagueLink::listFromJson($row['public_leagues']),
                 dayKnown: $row['day_known'],
+                hasUnofficialResults: $row['has_unofficial_results'],
             );
         }, $rounds, array_keys($rounds));
     }

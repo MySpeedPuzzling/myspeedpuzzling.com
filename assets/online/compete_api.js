@@ -84,7 +84,7 @@ export function isDeadLink(answer) {
 
 // Reads of the panels that say their own trouble (people.js asks again, board_panel.js and messages_panel.js keep what
 // they have and say it in their own line): their answers never move the page's connection line - a dead link still does
-const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage', 'profile', 'personCard']);
+const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage', 'venue', 'lounge', 'loungeSend', 'loungeVoice', 'loungeDelete', 'loungeReport', 'loungeBlock', 'profile', 'personCard']);
 
 /**
  * Whether an answer of the request `name` counts toward the page's connection line (compete_controller.js noteAnswer())
@@ -95,7 +95,7 @@ export function countsForConnection(name, answer) {
 
 /**
  * @param {object} options
- * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, board?: string|null, timelapseVideo?: string|null, studioAnswer?: string|null}} options.urls
+ * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, board?: string|null, venue?: string|null, lounge?: string|null, timelapseVideo?: string|null, studioAnswer?: string|null}} options.urls
  * @param {function(string, object): Promise<Response>} [options.fetch]
  * @param {function(): number} [options.now]       the monotonic clock (performance.now)
  * @param {function(): number} [options.wallNow]   Date.now - a sample the phone slept through is refused by the clock
@@ -292,6 +292,73 @@ export function createCompeteApi({
          */
         sendMessage(body) {
             return json('sendMessage', urls.messages ?? null, body);
+        },
+
+        /**
+         * The lounge of the link's day (venue-parts.md §4, lounge_panel.js) - the same for everybody of the day, ids only:
+         * `{lounge: null}` or `{lounge: {open, opensAtMs, closesAtMs, chat, handsForced, maxVoices, voices, hands, heard},
+         * me: {id, refused, voice, hand}}`
+         */
+        venue() {
+            return call('venue', urls.venue ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * The lounge's chat (personal: whom the link's player blocked is left out): `after` = the last number the page has
+         * → `{messages: [{id, from, host, text, atMs, seq}], more, deleted, last}`
+         */
+        lounge({ after = null } = {}) {
+            const base = urls.lounge ?? null;
+            const url = base === null || !Number.isInteger(after) ? base : `${base}?after=${after}`;
+
+            return call('lounge', url, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /** A chat line `{id, text}` → `{id, done}` or `{id, done: false, refused}` */
+        loungeSend(body) {
+            return json('loungeSend', urls.lounge ?? null, body);
+        },
+
+        /** The microphone `{action: open|hand|stop}` → `{done, status, position}` or `{done: false, refused}` */
+        loungeVoice(body) {
+            return json('loungeVoice', urls.lounge ? `${urls.lounge}/voice` : null, body);
+        },
+
+        /** One's own chat line taken back `{id}` */
+        loungeDelete(body) {
+            return json('loungeDelete', urls.lounge ? `${urls.lounge}/delete` : null, body);
+        },
+
+        /** "Report" on somebody else's line `{id}` */
+        loungeReport(body) {
+            return json('loungeReport', urls.lounge ? `${urls.lounge}/report` : null, body);
+        },
+
+        /**
+         * "Block" on somebody's line `{id}` (venue-parts.md §4) - the player's own blocklist, so the signed-in visitor's
+         * cookies and the stateless CSRF token; only on a page the server gave the address (the link's own player)
+         */
+        loungeBlock({ id, csrfToken = '' }) {
+            return call('loungeBlock', urls.loungeBlock ?? null, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+                body: JSON.stringify({ id }),
+                credentials: 'same-origin',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
         },
 
         /**

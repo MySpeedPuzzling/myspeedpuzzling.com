@@ -33,17 +33,27 @@ use SpeedPuzzling\Web\Value\OnlineMessageKind;
  * follows it, never the arrival time or the id (SendOnlineHostMessageHandler takes the next one under the round's lock,
  * held until the commit, so a later number is never committed before an earlier one).
  *
+ * - `to_one`: a host's reply to one puzzler (part F, "Reply") - `recipient` reads it with the round's `to_all` messages,
+ *   numbered in the same `seq`, so the phone's cursor stays one; nobody else's answer carries it.
+ * - `lounge`: the lounge's chat of an event day (part F, venue-parts.md §4 "Chat") - `scope` the day's hall
+ *   (LiveVideoScope::hall()), `scopeSeq` its own cursor taken under the lounge's lock (LoungeLock), `participant` the
+ *   puzzler who wrote it or `author` a host; `round` is the round the writer's link was about (a host's: the day's first
+ *   online round). At most LOUNGE_MAX_TEXT_LENGTH characters. Deleted = `deletedAt` (by the writer, or a host - `deletedBy`):
+ *   never read again, its id listed so open pages drop it.
+ *
  * `id` is the page's for a puzzler's message (a repeat changes nothing), ours for a host's. Read = a host used its time
  * ("Use this time"), handled = a host marked it done. Pruned after PruneOnlineMessages' 30 days; account deletion takes
- * the puzzler's messages to the hosts (a host's own message stays, without its author).
+ * the puzzler's messages to the hosts and in the lounge (a host's own message stays, without its author).
  */
 #[Entity]
 #[Index(name: 'online_message_round_channel', columns: ['round_id', 'channel', 'received_at'])]
 #[Index(name: 'online_message_received_at', columns: ['received_at'])]
 #[UniqueConstraint(name: 'online_message_round_seq', columns: ['round_id', 'seq'])]
+#[UniqueConstraint(name: 'online_message_scope_seq', columns: ['scope', 'scope_seq'])]
 class OnlineMessage
 {
     public const int MAX_TEXT_LENGTH = 300;
+    public const int LOUNGE_MAX_TEXT_LENGTH = 500;
 
     /**
      * The key SendOnlineHostMessage is serialized by (LockUntilCommittedMiddleware): the round's `seq` follows the
@@ -67,6 +77,14 @@ class OnlineMessage
     #[ManyToOne]
     #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public null|Player $handledBy = null;
+
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $deletedAt = null;
+
+    // A host who deleted it - null with `deletedAt`: its writer did
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|Player $deletedBy = null;
 
     public function __construct(
         #[Id]
@@ -100,7 +118,7 @@ class OnlineMessage
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|Player $author,
         #[Immutable]
-        #[Column(length: self::MAX_TEXT_LENGTH, nullable: true)]
+        #[Column(length: self::LOUNGE_MAX_TEXT_LENGTH, nullable: true)]
         public null|string $text,
         #[Immutable]
         #[Column(type: Types::BIGINT, nullable: true)]
@@ -111,7 +129,30 @@ class OnlineMessage
         #[Immutable]
         #[Column(type: Types::BIGINT, nullable: true)]
         public null|int $seq = null,
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
+        public null|CompetitionParticipant $recipient = null,
+        #[Immutable]
+        #[Column(length: 120, nullable: true)]
+        public null|string $scope = null,
+        #[Immutable]
+        #[Column(type: Types::BIGINT, nullable: true)]
+        public null|int $scopeSeq = null,
     ) {
+    }
+
+    /**
+     * Its writer took it back, or a host did (`$host`) - the first deletion counts
+     */
+    public function delete(null|Player $host, DateTimeImmutable $now): void
+    {
+        if ($this->deletedAt !== null) {
+            return;
+        }
+
+        $this->deletedAt = $now;
+        $this->deletedBy = $host;
     }
 
     /**

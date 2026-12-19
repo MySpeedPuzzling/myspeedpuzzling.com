@@ -196,6 +196,13 @@ final class OnlinePeopleTest extends WebTestCase
         $removal = self::bus()->dispatch(new RemoveFromLiveVideo(self::EVENT, [self::ARTHUR]))->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(LiveVideoRemoval::class, $removal);
         self::assertSame(1, $removal->removed, 'a ban finds them');
+
+        // "Only take out" stores no ban: their page asks again at once (RoomLink rejoinAfterRemoval) and gets a key of a
+        // new RealtimeKit participant - the deleted one's tokens are revoked, never refreshed
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM live_video_member'));
+        $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        self::assertIsString(self::json($this->browser)['token'] ?? null, 'joined again');
+        self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM live_video_member'));
     }
 
     /**

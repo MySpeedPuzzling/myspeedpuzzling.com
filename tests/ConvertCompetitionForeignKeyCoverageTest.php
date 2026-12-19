@@ -75,6 +75,12 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         // The online venue's check-ins (docs/features/online-competitions/venue.md §3) are about the event's participants -
         // an event with participants converts only with dropParticipants; its check-ins go with the event
         'online_check_in_request.competition_id' => self::CASCADES,
+        // The lounge of an online event day (venue-parts.md §4): its switches, raised hands and moderation log belong to the
+        // event's online rounds, and an event with rounds is refused (SeriesConversionBlocker::Rounds); a row still there
+        // goes with the event
+        'online_lounge.competition_id' => self::CASCADES,
+        'online_moderation_action.competition_id' => self::CASCADES,
+        'online_raised_hand.competition_id' => self::CASCADES,
         // Messages of an online round (venue-parts.md §2) belong to its round, and an event with rounds is refused
         // (SeriesConversionBlocker::Rounds); a row still there goes with the event
         'online_message.competition_id' => self::CASCADES,
@@ -87,6 +93,9 @@ final class ConvertCompetitionForeignKeyCoverageTest extends KernelTestCase
         'partner_listing.competition_id' => self::CASCADES,
         // Every time becomes a series-level pick of the series (one bulk UPDATE)
         'puzzle_solving_time.competition_id' => self::MOVED,
+        // Unofficial results (venue-parts.md §5) belong to an online round, and an event with rounds is refused
+        // (SeriesConversionBlocker::Rounds); a row still there goes with the event
+        'round_unofficial_result.competition_id' => self::CASCADES,
         // SeriesConversionBlocker::MarketplaceMarks
         'sell_swap_list_item_event.competition_id' => self::REFUSED,
         // "Link my results" waiting for an event to be approved (creation-wizard.md "Backfill") - the conversion is for

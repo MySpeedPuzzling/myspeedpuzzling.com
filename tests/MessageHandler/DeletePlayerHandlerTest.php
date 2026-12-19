@@ -697,8 +697,9 @@ SQL,
     }
 
     /**
-     * What they wrote to the hosts of an online round goes with the account, also from an entry that stays; a host's
-     * message to everybody stays without its author (venue-parts.md §2)
+     * What they wrote to the hosts of an online round and in its lounge goes with the account, also from an entry that
+     * stays, and so do their reports and the reports of their lines; a host's message to everybody stays without its
+     * author (venue-parts.md §2, §4)
      */
     public function testTheirMessagesToTheHostsGo(): void
     {
@@ -712,10 +713,22 @@ SQL,
         $connection->executeStatement($insert, ['id' => $theirs, 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'channel' => 'to_hosts', 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'author' => null]);
         $connection->executeStatement($insert, ['id' => $hosts, 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'channel' => 'to_all', 'participant' => null, 'author' => PlayerFixture::PLAYER_REGULAR]);
 
+        // The lounge (venue-parts.md §4): her line and Arthur's, her report of his and his report of hers (a copy of her text)
+        $lounge = "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, text, received_at, scope, scope_seq)
+            VALUES (:id, :competition, :round, 'lounge', 'text', :participant, :text, " . TestClock::SQL_NOW . ', :scope, :seq)';
+        $myLine = Uuid::uuid7()->toString();
+        $theirLine = Uuid::uuid7()->toString();
+        $connection->executeStatement($lounge, ['id' => $myLine, 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'text' => 'Hello lounge', 'scope' => 'hall:x', 'seq' => 1]);
+        $connection->executeStatement($lounge, ['id' => $theirLine, 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'text' => 'Hi Olivia', 'scope' => 'hall:x', 'seq' => 2]);
+        $report = 'INSERT INTO online_message_report (id, message_id, reporter_id, text, reported_at) VALUES (:id, :message, :reporter, :text, ' . TestClock::SQL_NOW . ')';
+        $connection->executeStatement($report, ['id' => Uuid::uuid7()->toString(), 'message' => $theirLine, 'reporter' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'text' => 'Hi Olivia']);
+        $connection->executeStatement($report, ['id' => Uuid::uuid7()->toString(), 'message' => $myLine, 'reporter' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'text' => 'Hello lounge']);
+
         $this->messageBus->dispatch(new DeletePlayer(PlayerFixture::PLAYER_REGULAR));
 
-        self::assertEqualsCanonicalizing([$theirs, $hosts], $connection->fetchFirstColumn('SELECT id FROM online_message'));
+        self::assertEqualsCanonicalizing([$theirs, $hosts, $theirLine], $connection->fetchFirstColumn('SELECT id FROM online_message'));
         self::assertNull($connection->fetchOne('SELECT author_id FROM online_message WHERE id = :id', ['id' => $hosts]));
+        self::assertSame([], $connection->fetchFirstColumn('SELECT id FROM online_message_report'), 'Her report, or the copy of her words in his, stays.');
     }
 
     /**

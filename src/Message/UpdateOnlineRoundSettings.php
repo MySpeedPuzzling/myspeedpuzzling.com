@@ -30,6 +30,8 @@ readonly final class UpdateOnlineRoundSettings
         public null|OnlineConfirmation $confirmation = null,
         // The round publishes its results by itself (venue-parts.md §2 "Publishing") - null keeps the round's
         public null|bool $publishesItself = null,
+        // Days for sending in an unofficial result after the round (venue-parts.md §5) - null keeps the round's
+        public null|int $unofficialDays = null,
     ) {
     }
 }

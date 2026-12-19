@@ -1,0 +1,37 @@
+{#- The result fields of the unofficial result forms (desk add / correct): names, a time or the pieces placed, pieces
+    missing. Expects: prefix (unique id prefix), names (list, optional), seconds, pieces_placed, missing_pieces
+    (optional), names_allowed (int), with_names (bool) -#}
+{%- set names = names|default([]) -%}
+{%- if with_names|default(true) -%}
+<div class="mb-2">
+    <label class="form-label small mb-1" for="{{ prefix }}-name-0">{{ (names_allowed > 1 ? 'unofficial_results.form.names' : 'unofficial_results.form.name')|trans }}</label>
+    {%- for i in 0..(names_allowed - 1) %}
+    <input type="text" class="form-control form-control-sm{{ not loop.first ? ' mt-1' }}" id="{{ prefix }}-name-{{ i }}" name="names[]" value="{{ names[i] ?? '' }}" maxlength="100" autocomplete="off">
+    {%- endfor %}
+</div>
+{%- endif -%}
+{%- set seconds = seconds|default(null) -%}
+<fieldset class="mb-2">
+    <legend class="form-label small mb-1">{{ 'unofficial_results.form.time'|trans }}</legend>
+    <div class="d-flex gap-1 align-items-center">
+        <input type="number" class="form-control form-control-sm" style="max-width: 5rem" name="hours" min="0" max="23" inputmode="numeric" placeholder="{{ 'unofficial_results.form.hours'|trans }}" aria-label="{{ 'unofficial_results.form.hours'|trans }}" value="{{ seconds is not null ? (seconds // 3600) : '' }}">:
+        <input type="number" class="form-control form-control-sm" style="max-width: 5rem" name="minutes" min="0" max="59" inputmode="numeric" placeholder="{{ 'unofficial_results.form.minutes'|trans }}" aria-label="{{ 'unofficial_results.form.minutes'|trans }}" value="{{ seconds is not null ? (seconds // 60 % 60) : '' }}">:
+        <input type="number" class="form-control form-control-sm" style="max-width: 5rem" name="seconds" min="0" max="59" inputmode="numeric" placeholder="{{ 'unofficial_results.form.seconds'|trans }}" aria-label="{{ 'unofficial_results.form.seconds'|trans }}" value="{{ seconds is not null ? (seconds % 60) : '' }}">
+    </div>
+</fieldset>
+<div class="form-check mb-1">
+    <input class="form-check-input" type="checkbox" name="unfinished" value="1" id="{{ prefix }}-unfinished"{{ pieces_placed|default(null) is not null ? ' checked' }}>
+    <label class="form-check-label small" for="{{ prefix }}-unfinished">{{ 'unofficial_results.form.unfinished'|trans }}</label>
+</div>
+<div class="row g-2 mb-2">
+    <div class="col-6">
+        <label class="form-label small mb-1" for="{{ prefix }}-pieces">{{ 'unofficial_results.form.pieces_placed'|trans }}</label>
+        <input type="number" class="form-control form-control-sm" id="{{ prefix }}-pieces" name="pieces_placed" min="1" inputmode="numeric" value="{{ pieces_placed|default('') }}">
+    </div>
+    {%- if with_missing|default(false) %}
+    <div class="col-6">
+        <label class="form-label small mb-1" for="{{ prefix }}-missing">{{ 'unofficial_results.form.missing_pieces'|trans }}</label>
+        <input type="number" class="form-control form-control-sm" id="{{ prefix }}-missing" name="missing_pieces" min="0" inputmode="numeric" value="{{ missing_pieces|default('') }}">
+    </div>
+    {%- endif %}
+</div>

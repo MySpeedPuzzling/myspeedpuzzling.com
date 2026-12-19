@@ -1,6 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { FreshControls, HeldList, restoreState, stateOf, VenueLive } from '../online_venue_live.js';
+import { formControlKeyOf, FreshControls, HeldList, restoreState, stateOf, swallowFreshTap, VenueLive } from '../online_venue_live.js';
 import { uuidv7 } from '../uuid_v7.js';
 
 const POLL_MS = 20000;
@@ -31,7 +31,8 @@ export default class extends Controller {
         this.lastText = null;
         this.sending = new Set();
         this.newMessageId();
-        this.controls = new FreshControls({ root: this.listTarget });
+        // Rows without `data-venue-*` marks: the same button is the same form (act + person)
+        this.controls = new FreshControls({ root: this.listTarget, keyOf: formControlKeyOf });
         this.held = new HeldList({
             apply: (html) => this.show(html),
             isBlocked: () => this.sending.size > 0,
@@ -132,12 +133,11 @@ export default class extends Controller {
         });
     }
 
+    // A button that appeared or moved a moment ago takes no tap - and the old answer above the list goes, so nothing
+    // stale says the tap did something
     ignoreFresh(event) {
-        const control = event.target instanceof Element ? event.target.closest('button, summary, a[href]') : null;
-
-        if (control !== null && event.detail !== 0 && this.controls.isFresh(control)) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
+        if (swallowFreshTap(event, this.controls) && this.hasSaidTarget) {
+            this.saidTarget.textContent = '';
         }
     }
 
@@ -168,7 +168,8 @@ export default class extends Controller {
         let said = null;
 
         try {
-            const response = await fetch(form.action, {
+            // The attribute, never `form.action`: a field named `action` would stand in for it
+            const response = await fetch(form.getAttribute('action') ?? '', {
                 method: 'POST',
                 headers: { Accept: 'application/json' },
                 credentials: 'same-origin',

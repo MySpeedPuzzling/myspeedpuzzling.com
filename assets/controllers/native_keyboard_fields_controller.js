@@ -275,6 +275,18 @@ export default class extends Controller {
             const visibleBottom = sheetRect ? sheetRect.bottom : visibleTop + (this.viewport ? this.viewport.height : window.innerHeight);
             const margin = 8;
 
+            // A bar docked on the keyboard (_native-app.scss `[data-native-keyboard-dock]`): nothing to scroll, the list
+            // opens upwards and gets the room up to the top of what is left. Measured from the bar's end, which sits on
+            // the keyboard - no client coordinates, which mean another thing once iOS has panned the page
+            const dock = this.keyboardUp() && this.viewport ? wrapper.closest('[data-native-keyboard-dock]') : null;
+            if (dock) {
+                const below = dock.getBoundingClientRect().bottom - dropdown.getBoundingClientRect().bottom;
+                const up = Math.floor(this.viewport.height - below - margin);
+                content.style.maxHeight = up >= 120 ? `${Math.min(up, 480)}px` : '';
+
+                return;
+            }
+
             const wrapperRect = wrapper.getBoundingClientRect();
             const wanted = Math.min(content.scrollHeight, 320);
 

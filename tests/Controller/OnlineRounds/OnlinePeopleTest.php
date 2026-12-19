@@ -377,7 +377,7 @@ final class OnlinePeopleTest extends WebTestCase
      */
     public function testTheAnswerSaysHowOldItsRowsAre(): void
     {
-        $clock = self::getContainer()->get(ClockInterface::class);
+        $clock = $this->frozenClock();
         self::assertInstanceOf(MockClock::class, $clock);
         $directory = self::getContainer()->get(OnlinePeopleDirectory::class);
         $board = self::getContainer()->get(OnlineBoard::class);
@@ -385,6 +385,8 @@ final class OnlinePeopleTest extends WebTestCase
             "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:55:00' WHERE id = :id",
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
+        // Somebody is on the strip, so who is done matters: the board counts
+        $this->database->executeStatement('UPDATE online_round SET participants_see_each_other = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $now = $clock->now();
 
         // [the directory's age, the board's age, what the answer says]
@@ -872,5 +874,10 @@ final class OnlinePeopleTest extends WebTestCase
     private static function bus(): MessageBusInterface
     {
         return self::getContainer()->get(MessageBusInterface::class);
+    }
+
+    private function frozenClock(): ClockInterface
+    {
+        return self::getContainer()->get(ClockInterface::class);
     }
 }

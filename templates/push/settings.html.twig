@@ -35,6 +35,7 @@
                 </div>
                 {{ form_start(in_app_form, {attr: {class: 'ns-form', autocomplete: 'off', 'data-controller': 'settings-autosave', 'data-testid': 'notification-settings-in-app-form'}}) }}
                     {{ ns.errors(in_app_form) }}
+                    {{ ns.switch(in_app_form.notifyFollowedTimes) }}
                     {% if in_app_form.notifyReactions is defined %}{{ ns.switch(in_app_form.notifyReactions) }}{% endif %}
                     {% if in_app_form.notifyComments is defined %}
                         {{ ns.switch(in_app_form.notifyComments) }}

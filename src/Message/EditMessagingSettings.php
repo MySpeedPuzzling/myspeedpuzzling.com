@@ -46,6 +46,8 @@ readonly final class EditMessagingSettings
         public null|bool $askMeQuestions = null,
         /** Null = not on the form (puzzle Q&A hidden), keep (feed_settings.notify_question_answers) */
         public null|bool $notifyQuestionAnswers = null,
+        /** Null = not on the form, keep the stored preference (feed_settings.notify_followed_times) */
+        public null|bool $notifyFollowedTimes = null,
     ) {
     }
 }

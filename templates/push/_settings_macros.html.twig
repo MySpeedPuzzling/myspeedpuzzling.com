@@ -45,13 +45,16 @@
     {%- do field.setRendered -%}
 {% endmacro %}
 
-{# A switch for one push category (a plain form: categories[<value>]) #}
+{# A switch for one push category (a plain form: categories[<value>]). A push is a bell row on its way out: while the same
+   kind is off in the bell's section, the row says so and is greyed (_notification-settings.scss, live by :has()) #}
 {% macro category_switch(category, checked) %}
     {%- set id = 'push-category-' ~ category.value -%}
-    <div class="ns-row ns-row-switch">
+    {%- set has_bell_switch = category.value in ['followed', 'reactions', 'faster'] -%}
+    <div class="ns-row ns-row-switch"{% if has_bell_switch %} data-ns-bell-kind="{{ category.value }}"{% endif %}>
         <label class="ns-row-main" for="{{ id }}">
             <span class="ns-row-label">{{ ('native_app.push.categories.' ~ category.value ~ '.label')|trans }}</span>
             <span class="ns-row-help">{{ ('native_app.push.categories.' ~ category.value ~ '.help')|trans }}</span>
+            {% if has_bell_switch %}<span class="ns-row-help ns-off-in-bell">{{ 'notification_settings.phone.off_in_bell'|trans }}</span>{% endif %}
         </label>
         <span class="form-check form-switch ns-switch">
             <input class="form-check-input" type="checkbox" role="switch" id="{{ id }}" name="categories[{{ category.value }}]" value="1"{{ checked ? ' checked' }}>

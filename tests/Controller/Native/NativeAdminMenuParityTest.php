@@ -46,7 +46,7 @@ final class NativeAdminMenuParityTest extends WebTestCase
 
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
         $web = $this->webMenu($browser);
-        self::assertContains('admin_vouchers', $web, 'The admin\'s web menu lost its admin tools - the fixture or the selector changed');
+        self::assertContains('admin_revenue', $web, 'The admin\'s web menu lost its admin tools - the fixture or the selector changed');
 
         $sheet = $browser->request('GET', $page, server: ['HTTP_USER_AGENT' => $userAgent]);
         self::assertResponseIsSuccessful();

@@ -45,16 +45,31 @@ readonly final class SyncRevenueHandler
     ) {
     }
 
+    /** A run without --full and without any Stripe payment kept reads this far back - only --full reads all history */
+    private const string FIRST_RUN_LOOKBACK = '-35 days';
+
     public function __invoke(SyncRevenue $message): void
     {
-        $this->part('exchange rates', fn () => $this->ensureRate($this->today()));
-        $this->part('Stripe subscriptions', fn () => $this->syncStripeSubscriptions($message));
-        $this->part('Stripe payments', fn () => $this->syncStripePayments($message->full));
-        $this->part('store payments', fn () => $this->syncStorePayments());
+        // Rates found in this run, and whether the bank already failed in it: asked once at most, never per row
+        $rates = new \ArrayObject();
+
+        if ($message->stripe) {
+            $this->part('Stripe subscriptions', fn () => $this->syncStripeSubscriptions($message));
+            $this->part('Stripe payments', fn () => $this->syncStripePayments($message->full));
+        }
+
+        if ($message->store) {
+            $this->part('exchange rates', fn () => $this->ensureRate($this->today(), 'EUR', $rates));
+            $this->part('store payments', fn () => $this->syncStorePayments($rates));
+        }
     }
 
     private function syncStripeSubscriptions(SyncRevenue $message): void
     {
+        if ($message->onlyStripeSubscriptionId === '') {
+            return;
+        }
+
         if ($message->onlyStripeSubscriptionId !== null) {
             $facts = $this->stripe->subscription($message->onlyStripeSubscriptionId);
 
@@ -83,7 +98,7 @@ readonly final class SyncRevenueHandler
 
     private function syncStripePayments(bool $full): void
     {
-        $since = $full ? null : $this->state->lastStripePaymentAt()?->modify('-1 day');
+        $since = $full ? null : ($this->state->lastStripePaymentAt()?->modify('-1 day') ?? $this->clock->now()->modify(self::FIRST_RUN_LOOKBACK));
         $payments = [...$this->stripe->payments($since)];
 
         // Stripe lists newest first - written oldest first, so a refund finds the payment it belongs to
@@ -94,18 +109,23 @@ readonly final class SyncRevenueHandler
         }
     }
 
-    private function syncStorePayments(): void
+    /**
+     * @param \ArrayObject<string, null|string> $rates
+     */
+    private function syncStorePayments(\ArrayObject $rates): void
     {
         $payments = [];
+        $known = $this->state->knownExternalIds();
 
         foreach ($this->state->storeSubscriptions() as $row) {
             $payment = StorePayments::latestOf($row);
 
-            if ($payment === null) {
+            // Already in the ledger (and its refund too, when revoked): converted once, never again
+            if ($payment === null || (isset($known[$payment['externalId']]) && ($payment['revokedAt'] === null || isset($known[$payment['externalId'] . ':refund'])))) {
                 continue;
             }
 
-            $rate = $this->ensureRate($payment['paidAt'], $payment['currency']);
+            $rate = $this->ensureRate($payment['paidAt'], $payment['currency'], $rates);
 
             if ($rate === null) {
                 $this->logger->warning('No Czech National Bank rate for a store payment - it waits for the next revenue sync', [
@@ -160,7 +180,10 @@ readonly final class SyncRevenueHandler
      * The CZK rate of the currency on the day: a recent kept fixing, else the bank's fixing of the day, else the newest
      * kept one of any age, else FallbackExchangeRates. The bank being down never stops the sync (it is often down).
      */
-    private function ensureRate(DateTimeImmutable $day, string $currency = 'EUR'): null|string
+    /**
+     * @param \ArrayObject<string, null|string> $rates this run's answers; key `bank-down` = the bank failed once already
+     */
+    private function ensureRate(DateTimeImmutable $day, string $currency, \ArrayObject $rates): null|string
     {
         $currency = strtoupper($currency);
 
@@ -169,27 +192,36 @@ readonly final class SyncRevenueHandler
         }
 
         $pragueDay = $day->setTimezone(new DateTimeZone('Europe/Prague'))->setTime(0, 0);
+        $key = $pragueDay->format('Y-m-d') . ' ' . $currency;
+
+        if ($rates->offsetExists($key)) {
+            return $rates[$key];
+        }
+
         $kept = $this->state->rateOn($pragueDay, $currency);
 
         if ($kept !== null && new DateTimeImmutable($kept['day']) >= $pragueDay->modify(sprintf('-%d days', self::RATE_MAX_AGE_DAYS))) {
-            return $kept['rate'];
+            return $rates[$key] = $kept['rate'];
         }
 
-        try {
-            $fixing = $this->cnb->fixingOn($pragueDay);
-            $this->messageBus->dispatch(new RecordExchangeRates($fixing['day'], $fixing['rates']));
+        if (!$rates->offsetExists('bank-down')) {
+            try {
+                $fixing = $this->cnb->fixingOn($pragueDay);
+                $this->messageBus->dispatch(new RecordExchangeRates($fixing['day'], $fixing['rates']));
 
-            if (isset($fixing['rates'][$currency])) {
-                return $fixing['rates'][$currency];
+                if (isset($fixing['rates'][$currency])) {
+                    return $rates[$key] = $fixing['rates'][$currency];
+                }
+            } catch (\Throwable $e) {
+                $rates['bank-down'] = null;
+                $this->logger->info('The Czech National Bank fixing could not be read - older or fixed rates are used in this run', [
+                    'day' => $pragueDay->format('Y-m-d'),
+                    'exception' => $e,
+                ]);
             }
-        } catch (\Throwable $e) {
-            $this->logger->info('The Czech National Bank fixing could not be read - an older or fixed rate is used', [
-                'day' => $pragueDay->format('Y-m-d'),
-                'exception' => $e,
-            ]);
         }
 
-        return $kept['rate'] ?? $this->state->newestRate($currency) ?? FallbackExchangeRates::of($currency);
+        return $rates[$key] = $kept['rate'] ?? $this->state->newestRate($currency) ?? FallbackExchangeRates::of($currency);
     }
 
     private function today(): DateTimeImmutable

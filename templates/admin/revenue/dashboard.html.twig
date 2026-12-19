@@ -94,8 +94,8 @@
 
     <div class="row g-3 mb-4" data-testid="revenue-months">
         {% for chart in [
-            {title: 'MRR (CZK)', help: 'At each month\'s end, the paying subscriptions at today\'s prices and rates', chart: mrr_chart},
-            {title: 'Paying subscribers', help: 'At each month\'s end, trials not counted', chart: active_chart},
+            {title: 'MRR (CZK)', help: 'At each month\'s end, every paying subscription (also the ones that won\'t renew - the card leaves them out), at today\'s prices and rates', chart: mrr_chart},
+            {title: 'Paying subscribers', help: 'At each month\'s end, also the ones that won\'t renew (the card counts them apart); trials not counted', chart: active_chart},
             {title: 'New and ended subscriptions', help: 'Per month - new up, ended down', chart: growth_chart},
             {title: 'Revenue per month (CZK)', help: 'Payments minus money back, vouchers included', chart: revenue_months_chart},
         ] %}
@@ -140,6 +140,6 @@
     </div>
 
     <p class="fs-xs text-muted">
-        Web amounts are Stripe's own CZK and fees. iOS and Android: the price the player paid, in CZK at the Czech National Bank's rate of that day; the store's cut is estimated at 15&nbsp;%. Active subscribers and MRR follow Stripe's dashboard: paying and renewing, free trials not counted.
+        Web amounts are Stripe's own CZK and fees. iOS and Android: the price the player paid, in CZK at the Czech National Bank's rate of that day; the store's cut is estimated at 15 %. Active subscribers and MRR follow Stripe's dashboard: paying and renewing, free trials not counted.
     </p>
 {% endblock %}

@@ -155,7 +155,21 @@ final readonly class StripeApiRevenueReader implements StripeRevenueReader
             );
         }
 
-        // Payouts, Stripe's own fees, transfers - not revenue
+        // Stripe's own charges billed apart (Billing usage fee, post-payment invoices): a fee, no money in
+        if ($transaction->type === 'stripe_fee') {
+            return new RevenuePaymentFacts(
+                externalId: $transaction->id,
+                source: RevenueSource::Stripe,
+                kind: RevenuePaymentKind::Fee,
+                paidAt: $paidAt,
+                amount: 0,
+                currency: 'CZK',
+                amountCzk: 0,
+                feeCzk: -$transaction->amount + $transaction->fee,
+            );
+        }
+
+        // Payouts, transfers - not revenue
         return null;
     }
 

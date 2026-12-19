@@ -79,7 +79,7 @@ readonly final class SyncStoreSubscriptionHandler
 
         // The revenue dashboard follows (docs/features/revenue.md "Sync") - queued, never in the way of the billing
         try {
-            $this->messageBus->dispatch(new SyncRevenue());
+            $this->messageBus->dispatch(SyncRevenue::afterStoreSync());
         } catch (\Throwable $e) {
             $this->logger->info('The revenue sync could not be queued - the cron catches up', [
                 'exception' => $e,

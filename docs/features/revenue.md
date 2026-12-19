@@ -50,7 +50,14 @@ A re-run changes nothing (upsert by `external_id`). The page caches its numbers 
 Balance transactions (`expand data.source`) give Stripe's CZK amount, fee and net. The invoice of the payment intent
 says new (`subscription_create`), renewal (`subscription_cycle`) or change. A charge without an invoice whose payment
 intent is a `voucher_purchase` is a gift voucher. Refunds and disputes are negative rows that take the subscription
-of their charge.
+of their charge. Stripe's own charges billed apart from a payment (`stripe_fee`: Billing usage fee, post-payment
+invoices - about CZK 1,050 in November 2026) are `fee` rows: no money in, only `fee_czk`, never in the payments list.
+Payouts and transfers are skipped.
+
+Checked read-only against production Stripe before the merge (2026-12-19): 1,095 active, 28 cancelling, 1 past due =
+1,068 active subscribers like Stripe's dashboard; MRR ≈ CZK 134.7k at a rough euro rate (Stripe: CZK 132.9k);
+November 67 new, 518 renewals, 6 changes; December's 10 "other" charges = the 10 gift voucher purchases. No
+subscription carries a coupon - the promo plans are prices of their own.
 
 ### iOS / Android
 The latest paid transaction in `store_subscription.last_snapshot` (Apple `transaction.price` in thousandths, Google

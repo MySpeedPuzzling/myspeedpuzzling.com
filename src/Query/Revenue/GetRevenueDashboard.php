@@ -293,7 +293,7 @@ SELECT rp.paid_at, rp.platform, rp.kind, rp.amount, rp.currency, rp.amount_czk, 
     p.id AS player_id, p.name AS player_name, p.code AS player_code, p.registered_from AS player_registered_from
 FROM revenue_payment rp
 LEFT JOIN player p ON p.id = rp.player_id
-WHERE {$paidDay} BETWEEN :from AND :to
+WHERE {$paidDay} BETWEEN :from AND :to AND rp.kind <> 'fee'
 ORDER BY rp.paid_at DESC
 LIMIT {$limit}
 SQL, ['from' => $fromDay->format('Y-m-d'), 'to' => $toDay->format('Y-m-d')]);

@@ -1,14 +1,14 @@
 {# Money in the ledger is in haléře (CZK × 100) #}
 {% macro czk(value) -%}
-    {{ (value / 100)|round(0, 'common')|number_format(0, ',', ' ') }}&nbsp;Kč
+    {{ (value / 100)|round(0, 'common')|number_format(0, ',', ' ') }} Kč
 {%- endmacro %}
 
 {# Short form for the per-platform line of a card: 950 Kč, 12.4k Kč, 1.2M Kč #}
 {% macro czk_short(value) -%}
     {%- set czk = value / 100 -%}
-    {%- if czk|abs >= 1000000 -%}{{ (czk / 1000000)|number_format(1, '.', '') }}M&nbsp;Kč
-    {%- elseif czk|abs >= 10000 -%}{{ (czk / 1000)|number_format(1, '.', '') }}k&nbsp;Kč
-    {%- else -%}{{ czk|round(0, 'common')|number_format(0, ',', ' ') }}&nbsp;Kč{%- endif -%}
+    {%- if czk|abs >= 1000000 -%}{{ (czk / 1000000)|number_format(1, '.', '') }}M Kč
+    {%- elseif czk|abs >= 10000 -%}{{ (czk / 1000)|number_format(1, '.', '') }}k Kč
+    {%- else -%}{{ czk|round(0, 'common')|number_format(0, ',', ' ') }} Kč{%- endif -%}
 {%- endmacro %}
 
 {% macro platform_icon(platform, colors) -%}

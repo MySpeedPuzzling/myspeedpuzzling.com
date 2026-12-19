@@ -23,15 +23,20 @@ final class FakeStripeRevenueReader implements StripeRevenueReader
 
     public static bool $failing = false;
 
+    /** @var list<string> what was asked: subscriptions, subscription:<id>, payments */
+    public static array $calls = [];
+
     public static function reset(): void
     {
         self::$subscriptions = [];
         self::$payments = [];
         self::$failing = false;
+        self::$calls = [];
     }
 
     public function subscriptions(): iterable
     {
+        self::$calls[] = 'subscriptions';
         self::failIfAsked();
 
         return array_values(self::$subscriptions);
@@ -39,6 +44,7 @@ final class FakeStripeRevenueReader implements StripeRevenueReader
 
     public function subscription(string $subscriptionId): null|StripeSubscriptionFacts
     {
+        self::$calls[] = 'subscription:' . $subscriptionId;
         self::failIfAsked();
 
         return self::$subscriptions[$subscriptionId] ?? null;
@@ -46,6 +52,7 @@ final class FakeStripeRevenueReader implements StripeRevenueReader
 
     public function payments(null|DateTimeImmutable $since): iterable
     {
+        self::$calls[] = 'payments';
         self::failIfAsked();
 
         return array_values(array_filter(

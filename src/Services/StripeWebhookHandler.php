@@ -176,7 +176,7 @@ readonly final class StripeWebhookHandler
         }
 
         try {
-            $this->messageBus->dispatch(new SyncRevenue(onlyStripeSubscriptionId: $object instanceof Subscription ? $object->id : null));
+            $this->messageBus->dispatch(SyncRevenue::afterStripeEvent($object instanceof Subscription ? $object->id : null));
         } catch (\Throwable $e) {
             $this->logger->info('The revenue sync could not be queued - the cron catches up', [
                 'exception' => $e,

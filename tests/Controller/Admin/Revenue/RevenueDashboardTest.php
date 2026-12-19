@@ -57,6 +57,7 @@ final class RevenueDashboardTest extends WebTestCase
             self::payment('txn_1', RevenuePaymentKind::New, '2026-10-01 09:01', 600, 'EUR', 14700, 1400, 'sub_monthly', 'ch_1'),
             self::payment('txn_2', RevenuePaymentKind::New, '2026-10-05 09:01', 150000, 'CZK', 150000, 3500, 'sub_yearly', 'ch_2'),
             self::payment('txn_3', RevenuePaymentKind::Refund, '2026-10-13 10:00', -600, 'EUR', -14700, 0, null, 'ch_1'),
+            new RevenuePaymentFacts('txn_4', RevenueSource::Stripe, RevenuePaymentKind::Fee, new DateTimeImmutable('2026-10-02 01:00'), 0, 'CZK', 0, 1000),
         ];
         CnbHttpMock::$down = true;
 
@@ -65,7 +66,7 @@ final class RevenueDashboardTest extends WebTestCase
         $database = self::getContainer()->get(Connection::class);
         /** @var list<array{external_id: string, kind: string, subscription_ref: null|string, billing_interval: null|string, player_id: null|string, platform: string}> $rows */
         $rows = $database->fetchAllAssociative('SELECT external_id, kind, subscription_ref, billing_interval, player_id::text AS player_id, platform FROM revenue_payment ORDER BY external_id');
-        self::assertSame(['txn_1', 'txn_2', 'txn_3'], array_column($rows, 'external_id'));
+        self::assertSame(['txn_1', 'txn_2', 'txn_3', 'txn_4'], array_column($rows, 'external_id'));
         self::assertSame('refund', $rows[2]['kind']);
         self::assertSame('sub_monthly', $rows[2]['subscription_ref'], 'a refund takes its payment\'s subscription');
         self::assertSame('month', $rows[2]['billing_interval']);
@@ -82,7 +83,7 @@ final class RevenueDashboardTest extends WebTestCase
         FakeStripeRevenueReader::$failing = false;
         $this->sync();
         $this->sync();
-        self::assertSame(3, self::number($database->fetchOne('SELECT COUNT(*) FROM revenue_payment')), 'idempotent by the external id');
+        self::assertSame(4, self::number($database->fetchOne('SELECT COUNT(*) FROM revenue_payment')), 'idempotent by the external id');
         self::assertSame('25.000000', $database->fetchOne("SELECT czk_per_unit::text FROM exchange_rate WHERE currency = 'EUR'"));
 
         $database->executeStatement("UPDATE player SET registered_from = 'web_ios' WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
@@ -98,6 +99,8 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertStringContainsString('1 started with a free trial', $period->filter('[data-card="new"]')->text());
         self::assertSame('1 500 Kč', self::text($period->filter('[data-card="revenue"] [data-total]')->text()), '147 + 1,500 − 147');
         self::assertSame('2', $period->filter('[data-card="payments"] [data-total]')->text());
+        self::assertStringContainsString('After fees 1 441 Kč', self::text($period->filter('[data-card="revenue"]')->text()), 'the help line\'s money is text, never an escaped entity');
+        self::assertStringNotContainsString('&amp;nbsp;', $period->html());
         self::assertSame('1', $period->filter('[data-card="ended"] [data-total]')->text());
 
         $now = $crawler->filter('[data-testid="revenue-now-cards"]');
@@ -109,7 +112,7 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame('October 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text());
         self::assertCount(2, $crawler->filter('[data-testid="revenue-month"] canvas'));
         self::assertCount(4, $crawler->filter('[data-testid="revenue-months"] canvas'), 'one measure per chart');
-        self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] tr'));
+        self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] tr'), 'Stripe\'s own fee is no payment row');
         self::assertCount(1, $crawler->filter('[data-testid="revenue-payments"] tr[data-payment-kind="refund"]'));
         self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] [data-registered-from="web_ios"]'), 'where the payer signed up');
         self::assertCount(1, $crawler->filter('[data-testid="revenue-nav"] .active'));
@@ -124,6 +127,20 @@ final class RevenueDashboardTest extends WebTestCase
 
         $crawler = $this->browser->request('GET', '/admin/store-subscriptions');
         self::assertCount(1, $crawler->filter('[data-testid="revenue-nav"]'), 'the store page is a tab of the section');
+    }
+
+    public function testWebhookAndStoreSyncsStayInTheirLane(): void
+    {
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+
+        $bus->dispatch(SyncRevenue::afterStoreSync(), [new TransportNamesStamp(['sync'])]);
+        self::assertSame([], FakeStripeRevenueReader::$calls, 'a store sync never asks Stripe');
+        CnbHttpMock::reset();
+
+        $bus->dispatch(SyncRevenue::afterStripeEvent('sub_x'), [new TransportNamesStamp(['sync'])]);
+        $bus->dispatch(SyncRevenue::afterStripeEvent(null), [new TransportNamesStamp(['sync'])]);
+        self::assertSame(['subscription:sub_x', 'payments', 'payments'], FakeStripeRevenueReader::$calls, 'a webhook never lists every subscription');
+        self::assertSame([], CnbHttpMock::$askedDays, 'nor asks the bank');
     }
 
     public function testOnlyAdminsSeeIt(): void

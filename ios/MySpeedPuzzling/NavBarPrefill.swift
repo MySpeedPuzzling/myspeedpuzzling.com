@@ -212,7 +212,8 @@ final class NavBarItems {
     /// The counts in NavBadgeStore (another tab's page may have changed them)
     func showBadges() {
         for (id, entry) in badged {
-            entry.item.showBadge(count: NavBadgeStore.shared.counts[id] ?? 0, title: entry.button.title, template: entry.button.badgeLabel)
+            entry.item.showBadge(count: NavBadgeStore.shared.counts[id] ?? 0, title: entry.button.title, template: entry.button.badgeLabel,
+                                 dot: NavBadgeStore.shared.dots[id] ?? false, dotLabel: entry.button.dotLabel)
         }
     }
 
@@ -259,7 +260,8 @@ final class NavBarItems {
         if button.badge != nil, let name = button.iosImage, let image = UIImage(systemName: name) {
             barItem = .badgeable(image: image, title: button.title, action: action)
             badged[button.id] = (barItem, button)
-            barItem.showBadge(count: NavBadgeStore.shared.counts[button.id] ?? 0, title: button.title, template: button.badgeLabel)
+            barItem.showBadge(count: NavBadgeStore.shared.counts[button.id] ?? 0, title: button.title, template: button.badgeLabel,
+                              dot: NavBadgeStore.shared.dots[button.id] ?? false, dotLabel: button.dotLabel)
             return barItem
         } else if let name = button.iosImage, let image = UIImage(systemName: name) {
             barItem = UIBarButtonItem(image: image, primaryAction: action)

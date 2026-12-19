@@ -11,9 +11,13 @@ both apps are built with (`AppVersionTest` compares it with `ios/project.yml` an
 
 Merged after the 1.2.1 builds were made (both from `1b8918df0`, 2026-12-17 23:38 Prague). All its lines are copies of the
 server's path configuration, which already reaches every installed version, so none needs this release on its own.
+Except the first line below, which only the new builds draw.
 
 - The bundled path configuration knows the address of an online event's giveaways on the personal link (the winner's card).
   No page looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §6
+- The Notifications bell in the top bar shows a small coral dot without a number when the only new things are times of
+  the puzzlers you follow (the website's bell has it since 2026-12-17); news about you still shows the number *(both)* -
+  [native-chrome.md](native-chrome.md) "Top bar"
 - Android opens https://myspeedpuzzling.com/app/home in the app, on the Home tab (the App Store's in-app event "Puzzled 2026"
   links there; iPhone takes it from the server's apple-app-site-association, every installed version). The bundled path
   configuration names its tab *(both)* - [puzzled-2026.md](../puzzled-2026.md) "Who gets a story"

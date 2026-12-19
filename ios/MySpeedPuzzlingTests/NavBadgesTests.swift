@@ -54,6 +54,56 @@ final class NavBadgesTests: XCTestCase {
         }
     }
 
+    func testTheNumberWinsAndTheDotShowsOnlyWithoutOne() {
+        XCTAssertEqual(NavBadge.Mark.of(count: 0, dot: false), .none)
+        XCTAssertEqual(NavBadge.Mark.of(count: 0, dot: true), .dot)
+        XCTAssertEqual(NavBadge.Mark.of(count: 2, dot: true), .number("2"), "news about the player: the number, not the dot")
+        XCTAssertEqual(NavBadge.Mark.of(count: 12, dot: false), .number("9+"))
+    }
+
+    func testTheDotsSpokenLabel() {
+        let finishes = "Notifications, new finishes"
+        XCTAssertEqual(NavBadge.accessibilityLabel(title: "Notifications", template: "Notifications, new for you: %count%", count: 0, dot: true, dotLabel: finishes), finishes)
+        XCTAssertEqual(NavBadge.accessibilityLabel(title: "Notifications", template: "Notifications, new for you: %count%", count: 3, dot: true, dotLabel: finishes), "Notifications, new for you: 3")
+        XCTAssertEqual(NavBadge.accessibilityLabel(title: "Notifications", template: nil, count: 0, dot: true, dotLabel: nil), "Notifications", "an older page without the label")
+    }
+
+    func testTheStoreKeepsADotUntilAReportChangesIt() {
+        let store = NavBadgeStore.shared
+        store.update(["notifications": 0], dots: ["notifications": false])
+        var posts = 0
+        let observer = NotificationCenter.default.addObserver(forName: NavBadgeStore.didChange, object: store, queue: nil) { _ in posts += 1 }
+        defer { NotificationCenter.default.removeObserver(observer) }
+
+        store.update(["notifications": 0], dots: ["notifications": true])
+        XCTAssertEqual(posts, 1)
+        XCTAssertEqual(store.dots["notifications"], true)
+        store.update(["messages": 1])
+        XCTAssertEqual(store.dots["notifications"], true, "a report without a dot (Messages, an older page) keeps it")
+        store.update(["notifications": 0], dots: ["notifications": false])
+        XCTAssertEqual(store.dots["notifications"], false)
+    }
+
+    func testABadgedBarButtonShowsTheDot() {
+        let item = UIBarButtonItem.badgeable(image: UIImage(systemName: "bell")!, title: "Notifications", action: UIAction { _ in })
+        item.showBadge(count: 0, title: "Notifications", template: "Notifications, new for you: %count%", dot: true, dotLabel: "Notifications, new finishes")
+        XCTAssertEqual(item.accessibilityLabel, "Notifications, new finishes")
+        if #available(iOS 26.0, *) {
+            XCTAssertNotNil(item.badge)
+            XCTAssertNil(item.badge?.stringValue, "a dot carries no text")
+        } else {
+            let button = try? XCTUnwrap(item.customView as? BadgedBarButton)
+            XCTAssertEqual(button?.showsDot, true)
+            XCTAssertNil(button?.shownNumber)
+        }
+        item.showBadge(count: 4, title: "Notifications", template: "Notifications, new for you: %count%", dot: true, dotLabel: "Notifications, new finishes")
+        if #available(iOS 26.0, *) {
+            XCTAssertEqual(item.badge?.stringValue, "4")
+        } else {
+            XCTAssertEqual((item.customView as? BadgedBarButton)?.showsDot, false)
+        }
+    }
+
     private func contrast(_ a: UIColor, _ b: UIColor) -> CGFloat {
         let la = luminance(a), lb = luminance(b)
         return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)

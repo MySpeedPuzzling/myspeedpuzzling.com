@@ -32,11 +32,11 @@
  *   open again after a drop (the controller's visibilityChanged() / cameOnline() / the stream's state refresh) - while
  *   it is mounted: what was sent meanwhile came by no signal, a panel that reads reads again (paced_reader.js
  *   resume());
+ * - the host shows the element while the panel is mounted and hides it otherwise (`hidden` - never a display utility
+ *   on the element, HiddenAttributeDisplayUtilityTest);
  * - saved(), when the panel has it: the server took something this page recorded itself (POST …/events answered: a Done,
  *   its undo, pieces) - while it is mounted: what the server answers this person may be another thing now (the stage,
  *   still_solving until the Done is there);
- * - the host shows the element while the panel is mounted and hides it otherwise (`hidden` - never a display utility
- *   on the element, HiddenAttributeDisplayUtilityTest);
  * - the context (the controller's panelContext()): `api` (compete_api.js), `clock` (clock_sync.js), `video()` (the
  *   page's live video - compete_video_page.js, which holds the hall room of live_session.js - or null), `t` / `tc`
  *   (its own texts, then the page's), `notify`, `participantId`, `preview` (an organiser's preview records nothing), `refresh()` (asks for

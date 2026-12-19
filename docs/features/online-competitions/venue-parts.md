@@ -45,11 +45,13 @@ navigates. New screens are panels inside it, each a module of its own. Hosts hav
   otherwise. Optional `received(data)`: every message of the page's live stream (the data-free `online.board`,
   `online.message`, `online.venue`…) while mounted - the panel reads again itself. Optional `resumed()`: the page is
   back - shown again after it was hidden, online again, or its stream open again after a drop (the controller's
-  `visibilityChanged()` / `cameOnline()` / the stream's state refresh call the host's `resumed()`) - while mounted: the signals sent meanwhile never come, a panel that reads reads again. Optional `saved()`: the server took events of this page (a Done, its undo) - a panel whose answer depends on them reads again.
+  `visibilityChanged()` / `cameOnline()` / the stream's state refresh call the host's `resumed()`) - while mounted: the signals sent meanwhile never come, a panel that reads reads again.
 - **The context** (built per panel when it mounts): `api` (`compete_api.js`), `clock` (`clock_sync.js`), `video()` -
   the page's live video (`compete_video_page.js`, which holds the hall room joined through `live_session.js`) or null
   before its chunk is there; a panel never joins a room of its own (a second join would be a second participant in the
   room) -, `t` / `tc`, `notify`, `participantId`, `preview` (an organiser's preview records nothing).
+- **`saved()`** (optional): the server took events of this page (a Done, its undo) - a panel whose answer depends on them
+  reads again.
 - **A panel's own texts**, never an edit of `_texts.html.twig`: a partial `templates/compete/panels/_<name>_texts.html.twig`
   (one JSON object like `_texts.html.twig`: `|trans`, plural texts by `browser_translation()`) put on its mount element
   by the same one line - `data-compete-panel-texts="{{ include('compete/panels/_<name>_texts.html.twig')|e('html_attr') }}"`.

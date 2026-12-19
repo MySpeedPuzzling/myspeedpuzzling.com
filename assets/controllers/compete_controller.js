@@ -2514,10 +2514,10 @@ export default class extends Controller {
         this.reachableSince = performance.now();
         this.eventsOutbox?.online();
         this.mediaOutbox?.online();
+        this.videoPage?.networkIsBack();
         this.clock.sync();
         this.refreshState();
         this.beat();
-        this.videoPage?.networkIsBack();
         this.panels?.resumed();
         this.requestRender();
     }

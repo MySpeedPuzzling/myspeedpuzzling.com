@@ -1111,27 +1111,43 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   **Another device takes the entry over** (`device.ready` there): the camera of the device before goes off with it, kept as
   an Off, and the pages are told (`LoungeCameraTakenOver`) - both devices are in the room under the person's one video id,
   so the phone's open page would have the lounge see the laptop's puzzle camera, also on pages that read all the time.
+  That write is only the quick way; **the read decides** (`LoungeCameraDevices`, worked out with the shared answer, one
+  statement for all shown cameras): a camera whose entry is held by another device now is not listed. The person's entry
+  of **another** round of the day counts only while the device holding it is here (seen in the last 62 s; presence lost =
+  counts) - a laptop set up the evening before takes nothing from the phone. `ApiVideoTokenController` notes a device as
+  here before it gives it the camera's key, and gives that key only to the device the entry is stored with, so a camera
+  can never be in the hall before the read knows of it. "Camera" on the phone is refused `not_camera_device` meanwhile.
 - **An answer speaks only for the cameras that were there when it was read** (walk 4 of #1053: a camera lapsed, its person came
   back with the round's puzzle camera under the same video id, and a page holding the old list showed it for 3 minutes):
   - The RealtimeKit adapter notes since when each person's camera is in the room. Another connection, another
     publication, or the same one on again after it was off starts anew; the session asks `ParticipantVideo.vouches()`, and
     a camera nobody vouches for is reported as none and not received. Enforced below the tiles, so it holds for every
     view of the lounge, the spotlight and the Puzzle wall at once.
-  - In the lounge only a venue read **started after** the camera came vouches for it. The panel asks for that read by itself
-    (`confirmCameras()`, spread over 2 s, one for all that came); a camera back within its time is shown again in 1-5 s.
-    One exception: a camera that comes within 10 s of its "Camera on" (`TURNED_ON_MS`, the reference's `since`) is the
-    one listed - none lapses that fast, and otherwise every "Camera on" would have the hall read twice (a page whose
-    clock is not synced with the server's yet reads once more instead).
+  - In the lounge only a venue answer **built after** the camera came vouches for it. The shared answer may be a second old
+    when it is read, so it says its age (`ageMs`) and the page counts it as of then - both measured on one clock each,
+    so a wrong clock of a device changes nothing. The panel asks for that read by itself (`confirmCameras()`, a second
+    after the camera came, spread over 2 s, one for all that came): a camera is shown 1-5 s after it is in the room. No
+    exception for a "Camera on" a moment ago - another device may take over within those seconds - so every "Camera on"
+    costs each page one read more.
+  - **Two connections of one person with a camera: none of them is shown** (`alone`) - a device that was not told yet that
+    another one took over (offline, its heartbeat up to 15 s away) keeps sending its puzzle camera, and nobody can tell
+    which of the two the list means. A quick reload hides the camera until the room drops the old connection (~10 s).
+    The strip shows puzzle cameras anyway and does not ask.
+  - A camera without a producer's id (never seen with SDK 2.2.0) or one the adapter did not look at yet is not vouched for.
+  - **One that keeps going and coming** (`confirming_reads.js`): after 3 such reads for one person within a minute their camera
+    stays hidden until it was there for 15 s, with at most 3 reads a minute for them, and then comes back by itself.
+    Others' cameras are confirmed as ever. The "Camera" button itself signals like a microphone does: bounded by the
+    link's 60 writes a minute and a page's one read per 3 s.
   - On the strip the same for a camera that came **back** (`people.js` `vouchesForCamera()`, `camerasBack()`), except
     `stripStays`. A first arrival needs no read: 150 people arriving must not make 150 pages read 150 times, and whoever
     leaves the strip is signalled, never lapsed. After the page's own new connection to the hall everybody is a first arrival there.
   - **The server tells of a lapse** (`LoungeLapses`): the first venue read that finds a camera gone sends `online.venue`, once per
-    turning on (the shared cache remembers it). Nothing on the heartbeat: it stays without a statement.
+    turning on (one entry of the shared cache per lounge, `LoungeLapsesTold`, read only when the answer is worked out). Nothing on the heartbeat: it stays without a statement.
   - **A net**: while cameras are listed, or the own camera or microphone is on, a page reads again 30-35 s after its last read
     (`checkAnswer()`, `CHECK_MS` + `CHECK_SPREAD_MS`), whether its own camera is on or off. 150 pages = **4.6 reads/s** (46
     small statements/s); right after a signal that had them all read together at most 21/s for a few seconds. A camera that
-    comes back (a reload, a reconnect, a lens flip) costs one read per page more, however many come at once; one that flaps all the time is held by a page's
-    one read per 3 s, 50 reads/s at 150 pages. A page that shows only the strip (solving, waiting) has no such net:
+    comes back (a reload, a reconnect, a lens flip) costs one read per page more, however many come at once; one person's that flaps all the time costs 3 reads a minute per
+    page, 7.5 reads/s at 150 pages. A page that shows only the strip (solving, waiting) has no such net:
     whoever is on it is of the viewer's own round and does not lapse.
   - A page whose connection to RealtimeKit stays up while its heartbeats fail for a minute lapses too: its camera goes with
     the signal above, and when it beats again nothing of it comes back. This one is bounded by the reads, not by the rule above.
@@ -1154,12 +1170,12 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   answers `{done, status}` or `{done: false, refused}`, and sends `online.venue`. **Only the entry's camera device**
   (`OnlineEntry::$activeDeviceId`, the device the hall's camera key goes to) turns it on or off: any other device of the
   entry is refused `not_camera_device` (an entry without an active device: allowed).
-- **The venue answer** (`LoungeVenue`, cache key `online_lounge.v5`; **one read costs the same with 1 or 20 cameras** -
+- **The venue answer** (`LoungeVenue`, cache key `online_lounge.v6`; **one read costs the same with 1 or 20 cameras** -
   `LoungeVenueQueryCountTest`: the camera rows read once into the shared answer, with the stopped ids and every row's
   video id kept beside it for the viewers' filters, and the devices' presence asked once for
   all - `LiveVideoVoices::pagesAreGone()`, `OnlinePresence::devicesOfPeople()` = one HMGET): `lounge.cameras` = typed source references
-  `{kind: 'participant', id, round, video, since}` (`round` = the round of the link it was shown from, `video` = its id in the
-  day's rooms, so a page matches the tile without waiting for `people`, `since` = when it was turned on), `lounge.seen` = `h:*` + their
+  `{kind: 'participant', id, round, video}` (`round` = the round of the link it was shown from, `video` = its id in the
+  day's rooms, so a page matches the tile without waiting for `people`), `lounge.seen` = `h:*` + their
   video numbers - the list the session may report. Per viewer (`forViewer()`): whom the viewer blocked is left out of
   both, with the rest of their pair or team in the viewer's round (`OnlinePeople::hiddenParticipants()`), **a camera of
   somebody who blocked the viewer too** (a live camera counts a block both ways, one statement only with cameras),

@@ -270,7 +270,6 @@ export class CompeteVideoPage {
         onHallJoined = null,
         cameras = null,
         camerasAsOfMs = null,
-        justTurnedOn = [],
         showCamera = false,
         cameraAsOfMs = null,
         cameraViewers = null,
@@ -279,7 +278,7 @@ export class CompeteVideoPage {
     } = {}) {
         this.loungeOwnsCameras = owns === true;
         this.loungeHoldsCamera = showCamera === true;
-        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, camerasAsOfMs, justTurnedOn, showCamera, cameraAsOfMs, cameraViewers, tiles });
+        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, camerasAsOfMs, showCamera, cameraAsOfMs, cameraViewers, tiles });
         this.requestRender();
     }
 
@@ -288,9 +287,9 @@ export class CompeteVideoPage {
         return this.video.loungeCameras?.() ?? [];
     }
 
-    /** Since when the newest listed camera waits for a venue read - compete_video_runtime.js camerasWaitSinceMs() */
-    camerasWaitSinceMs() {
-        return this.video.camerasWaitSinceMs?.() ?? null;
+    /** The listed cameras that wait for a venue read - compete_video_runtime.js camerasWaiting() */
+    camerasWaiting() {
+        return this.video.camerasWaiting?.() ?? [];
     }
 
     loungeStatus() {

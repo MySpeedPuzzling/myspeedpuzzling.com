@@ -29,6 +29,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *    also an entrant of a round whose scheduled start is a minute or less away (the read rule's window).
  * 2. Without a number in the day's rooms (no video for them - a simple timer, no entry) nobody could see it: `not_in_room`.
  * 3. A host stopped their camera: `camera_stopped` until a host allows it again.
+ *    Another device of theirs holds the camera that is in the hall now (LoungeCameraDevices): `not_camera_device`.
  * 4. "Hands only" covers cameras: no camera opens by itself then (`hands_only`) - unless their voice is open (a host let
  *    them speak, or it was open before). Cameras already shown stay, as open microphones do.
  * 5. Else the camera is shown (or stays). No cap of its own: what a page receives is limited by the page (16 tiles on a
@@ -82,6 +83,11 @@ readonly final class ShowLoungeCameraHandler
 
         if ($camera !== null && $camera->isStopped()) {
             throw new LoungeRefused('camera_stopped');
+        }
+
+        // Another device of theirs is in the hall with the camera of another round of the day - both under one video id
+        if ($this->loungeVenue->cameraIsElsewhere($day, $participantId, $round->id->toString(), $message->deviceId)) {
+            throw new LoungeRefused('not_camera_device');
         }
 
         $now = $this->clock->now();

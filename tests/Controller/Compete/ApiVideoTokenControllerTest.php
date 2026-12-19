@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\AnswerStudioInvite;
 use SpeedPuzzling\Web\Message\InviteToStudio;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -89,6 +90,12 @@ final class ApiVideoTokenControllerTest extends WebTestCase
         self::assertIsInt($claims['nbf']);
         self::assertIsInt($claims['exp']);
         self::assertLessThanOrEqual(600, $claims['exp'] - $claims['nbf']);
+
+        // ... and it counts as here from now on, before its first heartbeat (LoungeCameraDevices)
+        self::assertArrayHasKey(
+            OnlineRoundsFixture::DEVICE_CONNECTED,
+            self::getContainer()->get(OnlinePresence::class)->devicesOfPeople(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, [self::OLIVIA])[self::OLIVIA] ?? [],
+        );
 
         // The role is the camera's when not named
         $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall']);

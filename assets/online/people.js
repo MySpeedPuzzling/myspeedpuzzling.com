@@ -38,6 +38,7 @@
  */
 
 import { retryAfterMs } from '../official_results_api.js';
+import { ConfirmingReads } from './confirming_reads.js';
 import { awayGap, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, readDelayFor, trustedUntilMs } from './paced_reader.js';
 
 export const PEOPLE_MESSAGE = 'online.people';
@@ -133,8 +134,10 @@ export class PeopleDirectory {
         this.wantedSinceMs = null;
         this.wantedAgainAtMs = null;
         this.lastWantedAtMs = null;
-        // A camera came back then and waits for an answer read since (camerasBack())
-        this.cameraBackAtMs = null;
+        // The cameras that came back and wait for an answer read since (camerasBack())
+        this.camerasWaiting = [];
+        this.confirming = new ConfirmingReads({ now });
+        this.confirmTimer = null;
         this.ageTimer = null;
         this.toldOld = false;
         // The read at the answer's `stripChangesAtMs`
@@ -173,16 +176,22 @@ export class PeopleDirectory {
     }
 
     /**
-     * A camera came back at `sinceMs` and waits (vouchesForCamera()): one read for it, spread
+     * The cameras that came back and wait (vouchesForCamera()), all of them every time: one read for them, spread - not
+     * without end for one that keeps going and coming (confirming_reads.js)
+     *
+     * @param {Array<{identity: string, sinceMs: number}>} waiting
      */
-    camerasBack(sinceMs) {
-        if (this.currentAsOfMs !== null && this.currentAsOfMs >= sinceMs) {
-            return;
+    camerasBack(waiting) {
+        this.timers.clear(this.confirmTimer);
+        this.confirmTimer = null;
+        this.camerasWaiting = waiting.filter(({ sinceMs }) => this.currentAsOfMs === null || this.currentAsOfMs < sinceMs);
+        const { due, nextAtMs } = this.confirming.ask(this.camerasWaiting, Math.max(this.lastWantedAtMs ?? -Infinity, this.startedAt ?? -Infinity));
+
+        if (nextAtMs !== null) {
+            this.confirmTimer = this.timers.set(() => this.camerasBack(this.camerasWaiting), nextAtMs - this.now());
         }
 
-        this.cameraBackAtMs = Math.max(this.cameraBackAtMs ?? -Infinity, sinceMs);
-
-        if (Math.max(this.lastWantedAtMs ?? -Infinity, this.startedAt ?? -Infinity) >= sinceMs) {
+        if (!due) {
             return;
         }
 
@@ -349,6 +358,7 @@ export class PeopleDirectory {
                 this.timer = null;
                 this.dueAt = null;
                 this.forgetAge();
+                this.camerasBack([]);
                 this.armChangeRead(null);
                 this.watchStream();
             }
@@ -507,12 +517,8 @@ export class PeopleDirectory {
             }
 
             // Said again although nothing else changed: the strip is whole again
-            const speaksForCameras = this.cameraBackAtMs !== null && this.startedAt >= this.cameraBackAtMs;
-            const wasOld = this.toldOld || speaksForCameras;
-
-            if (speaksForCameras) {
-                this.cameraBackAtMs = null;
-            }
+            const wasOld = this.toldOld || this.camerasWaiting.some(({ sinceMs }) => sinceMs <= this.startedAt);
+            this.camerasWaiting = this.camerasWaiting.filter(({ sinceMs }) => sinceMs > this.startedAt);
 
             this.forgetAge();
             this.take(answer, wasOld);

@@ -18,9 +18,11 @@ use SpeedPuzzling\Web\Message\ShowLoungeCamera;
 use SpeedPuzzling\Web\Message\StopLoungeCamera;
 use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Query\GetOnlineCameraDevices;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeLapses;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
@@ -71,6 +73,8 @@ final class LoungeCamerasTest extends KernelTestCase
         $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $this->venue = self::getContainer()->get(LoungeVenue::class);
         $this->clock = self::getContainer()->get(ClockInterface::class);
+        // Nobody's entry is held by a device - the tests of two devices say whose it is
+        $this->connection->executeStatement('UPDATE online_entry SET active_device_id = NULL');
 
         $this->connection->executeStatement(
             "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
@@ -87,7 +91,7 @@ final class LoungeCamerasTest extends KernelTestCase
     public function testACameraIsShownOnlyAsTheServerAllowsAndOffTakesItAway(): void
     {
         self::assertTrue($this->show(self::NORA));
-        self::assertSame([['kind' => 'participant', 'id' => self::NORA, 'round' => self::ROUND, 'video' => 'p:' . self::NORA, 'since' => RoundClock::milliseconds(TestClock::now())]], $this->shared()['cameras'], 'the camera with its id in the video rooms');
+        self::assertSame([['kind' => 'participant', 'id' => self::NORA, 'round' => self::ROUND, 'video' => 'p:' . self::NORA]], $this->shared()['cameras'], 'the camera with its id in the video rooms');
         self::assertSame(['h:*', 'p:' . self::NORA], $this->shared()['seen'], 'the session may receive the hosts and Nora');
         self::assertTrue($this->show(self::NORA), 'asked again: stays, one row');
         self::assertSame(1, $this->rows());
@@ -303,6 +307,116 @@ final class LoungeCamerasTest extends KernelTestCase
     }
 
     /**
+     * Another device of hers holds the entry's camera now and nothing was written about the lounge's (that write failed):
+     * the read alone leaves her out, tells it as a lapse once, and her phone cannot turn it on over the other device
+     */
+    public function testACameraOfADeviceThatDoesNotHoldTheEntryAnyMoreIsNotShown(): void
+    {
+        self::assertTrue($this->show(self::OLIVIA));
+        $this->entryHeldBy('phone', self::ROUND);
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'));
+        self::assertSame([], $this->venue->lapsedOf($this->day));
+
+        $this->entryHeldBy('laptop', self::ROUND);
+        self::assertSame(['cameras' => [], 'seen' => ['h:*']], $this->shared());
+        $lapsed = $this->venue->lapsedOf($this->day);
+        self::assertCount(1, $lapsed);
+        self::getContainer()->get(LoungeLapses::class)->tell($this->day, $lapsed);
+        $this->shared();
+        self::assertSame([], $this->venue->lapsedOf($this->day), 'told: no news any more');
+        $this->assertRefused('not_camera_device', fn () => $this->show(self::OLIVIA));
+
+        // Held by nobody (the Done button of a pairing gave it up): her phone's camera is hers
+        $this->entryHeldBy(null, self::ROUND);
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'));
+    }
+
+    /**
+     * Her entry of another round of the day is held by her laptop - set up the evening before: it takes nothing from her
+     * phone while it is not here, and everything while it is (its page moves on to that round by itself, and both are in
+     * the hall under one video id)
+     */
+    public function testAnotherRoundsDeviceCountsOnlyWhileItIsHere(): void
+    {
+        $later = $this->laterRound();
+        $this->entryHeldBy('phone', self::ROUND);
+        $this->entryHeldBy('laptop', $later);
+        $presence = self::getContainer()->get(OnlinePresence::class);
+        self::assertTrue($this->show(self::OLIVIA));
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'the laptop is at home');
+
+        $presence->seen(self::COMPETITION, self::OLIVIA, 'laptop', RoundClock::milliseconds($this->clock->now()));
+        self::assertSame([], $this->shared()['cameras']);
+        $this->assertRefused('not_camera_device', fn () => $this->show(self::OLIVIA));
+
+        $this->deviceBeatsFor(self::OLIVIA, 'phone', 75);
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'the laptop is gone again');
+    }
+
+    /**
+     * A pair has one online entry, on the row of its captain: whoever of the two holds it holds it for both
+     */
+    public function testATeamsEntryIsItsCaptains(): void
+    {
+        $team = '018d0050-0000-0000-0000-0000000009e1';
+        $this->connection->executeStatement("UPDATE competition_round SET category = 'duo' WHERE id = :round", ['round' => self::ROUND]);
+        $this->connection->executeStatement(
+            'INSERT INTO competition_team (id, round_id, online_captain_round_id) VALUES (:id, :round, :captain)',
+            ['id' => $team, 'round' => self::ROUND, 'captain' => OnlineRoundsFixture::ENTRY_CONNECTED],
+        );
+        $this->connection->executeStatement(
+            'UPDATE competition_participant_round SET team_id = :team WHERE id = :captain',
+            ['team' => $team, 'captain' => OnlineRoundsFixture::ENTRY_CONNECTED],
+        );
+        $this->connection->executeStatement(
+            'INSERT INTO competition_participant_round (id, participant_id, round_id, team_id) VALUES (gen_uuid_v7(), :nora, :round, :team)',
+            ['nora' => self::NORA, 'round' => self::ROUND, 'team' => $team],
+        );
+        $this->entryHeldBy('the-pairs-phone', self::ROUND);
+        $devices = self::getContainer()->get(GetOnlineCameraDevices::class)->ofPeople([self::OLIVIA, self::NORA, self::ARTHUR], [self::ROUND]);
+        ksort($devices);
+        self::assertSame([
+            self::OLIVIA => [self::ROUND => 'the-pairs-phone'],
+            self::NORA => [self::ROUND => 'the-pairs-phone'],
+        ], $devices);
+    }
+
+    private function entryHeldBy(null|string $device, string $roundId): void
+    {
+        $this->connection->executeStatement(
+            "INSERT INTO online_entry (id, entry_id, first_seen_at, active_device_id, review_status, flags)
+             SELECT gen_uuid_v7(), id, :at, :device, 'pending', '[]' FROM competition_participant_round WHERE participant_id = :participant AND round_id = :round
+             ON CONFLICT (entry_id) DO UPDATE SET active_device_id = :device",
+            ['at' => '2026-10-14 11:00:00', 'device' => $device, 'participant' => self::OLIVIA, 'round' => $roundId],
+        );
+        $this->entityManager->clear();
+    }
+
+    /**
+     * Olivia is entered in another online round of the same day
+     */
+    private function laterRound(): string
+    {
+        $later = '018d0050-0000-0000-0000-0000000009d1';
+        $this->connection->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category) SELECT :id, competition_id, 'Later', 30, starts_at + INTERVAL '3 hours', 'later', category FROM competition_round WHERE id = :round",
+            ['id' => $later, 'round' => self::ROUND],
+        );
+        $this->connection->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+             VALUES (gen_uuid_v7(), :round, '2026-10-14 10:00:00', 'off', true, false, false, false, 'left', 'complete_required')",
+            ['round' => $later],
+        );
+        $this->connection->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (gen_uuid_v7(), :participant, :round)', ['participant' => self::OLIVIA, 'round' => $later]);
+        $this->entityManager->clear();
+        $day = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, $this->day->scope);
+        self::assertNotNull($day);
+        $this->day = $day;
+
+        return $later;
+    }
+
+    /**
      * A page beats every 15 s: one that goes silent (closed, the phone locked) right before its next beat has 45 s to come
      * back (walk 4 of #1053: a phone locked for 38 s lost its camera)
      */
@@ -498,7 +612,7 @@ final class LoungeCamerasTest extends KernelTestCase
     }
 
     /**
-     * @return array{cameras: list<array{kind: string, id: string, round: null|string, video: null|string, since: int}>, seen: list<string>}
+     * @return array{cameras: list<array{kind: string, id: string, round: null|string, video: null|string}>, seen: list<string>}
      */
     private function shared(): array
     {

@@ -174,7 +174,7 @@ final class ApiLoungeControllerTest extends WebTestCase
         $venue = $this->venue();
         self::assertIsArray($venue['lounge'] ?? null);
         self::assertSame(
-            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'video' => 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'since' => RoundClock::milliseconds(TestClock::now())]],
+            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'video' => 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED]],
             $venue['lounge']['cameras'] ?? null,
         );
         self::assertSame(['h:*', 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED], $venue['lounge']['seen'] ?? null);
@@ -470,6 +470,36 @@ final class ApiLoungeControllerTest extends WebTestCase
     }
 
     /**
+     * The answer is the same for everybody for a second: it says how old it is, and never gets older than that - the cache
+     * alone would keep it for up to two
+     */
+    public function testTheAnswerSaysHowOldItIsAndIsNeverOlderThanASecond(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $day = self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope());
+        self::assertNotNull($day);
+        self::assertTrue($this->camera('on')['done'] ?? null);
+
+        foreach ([900 => 900, 1500 => 0] as $laterMs => $ageMs) {
+            $venue = self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class);
+            $clock = $this->clock();
+            self::assertInstanceOf(\Symfony\Component\Clock\MockClock::class, $clock);
+            $venue->forget($this->scope());
+            $now = $clock->now();
+            $clock->modify('-' . $laterMs . ' milliseconds');
+            $venue->of($day);
+            $clock->modify($now->format('Y-m-d H:i:s.u'));
+            $read = $this->venue();
+            self::assertSame($ageMs, $read['ageMs'] ?? null);
+            self::assertIsArray($read['lounge'] ?? null);
+            self::assertArrayNotHasKey('builtAtMs', $read['lounge']);
+        }
+    }
+
+    /**
      * Their laptop takes the entry over while the phone shows their camera to the lounge: both are in the room under one
      * video id, so the phone's camera goes off with it - else the lounge would see the laptop's puzzle camera for as long as
      * the phone's page stays open
@@ -495,6 +525,11 @@ final class ApiLoungeControllerTest extends WebTestCase
         self::assertFalse($this->venueMe()['cameraAsItWas'] ?? null, 'nothing of the laptop goes out by itself');
         self::assertTrue($this->camera('on', 'the-laptop')['done'] ?? null, 'her own tap there');
         self::assertSame('on', $this->venueMe()['camera'] ?? null);
+    }
+
+    private function clock(): \Psr\Clock\ClockInterface
+    {
+        return self::getContainer()->get(\Psr\Clock\ClockInterface::class);
     }
 
     private function deviceReady(string $deviceId): void

@@ -37,13 +37,14 @@
  *   it). Only the device that holds the camera in the hall has the control (`canShowCamera`) - the server refuses the
  *   others (`not_camera_device`, the request carries the device id).
  * - **An answer speaks only for the cameras that were there when it was read** (compete_video_runtime.js vouches()): one that
- *   went and came back - a new connection, the camera on again - has no tile and is not received until a venue read started
+ *   went and came back - a new connection, the camera on again - has no tile and is not received until an answer built
  *   after it lists it; that read is asked for at once (confirmCameras()). It may be the round's puzzle camera by now: a
  *   lounge camera whose page was silent lapses on the server, and nothing is sure to tell this page.
  *
  * No DOM at import; storage and the reader's timers are injected (tests/online-lounge-panel-harness.mjs).
  */
 import { register } from './panels.js';
+import { ConfirmingReads } from './confirming_reads.js';
 import { awayGap, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, PacedReader, readDelayFor, STALE_ANSWER_MS, trustedUntilMs } from './paced_reader.js';
 import { uuidv7 } from '../uuid_v7.js';
 import { hearTheTalk, saveSetting } from './round_settings.js';
@@ -67,8 +68,8 @@ export const STALE_CAMERAS_MS = STALE_ANSWER_MS;
 // read (+ a spread of its own: a signal has the whole hall read together) although nothing asked for it (checkAnswer())
 export const CHECK_MS = 30_000;
 export const CHECK_SPREAD_MS = 5000;
-// A camera that comes within this time of its "Camera on" (`since`) is the one the list means (justTurnedOn())
-export const TURNED_ON_MS = 10_000;
+// How old the server's shared answer may be when it is read (LoungeVenue::TTL_SECONDS) - an answer says it (`ageMs`)
+export const ANSWER_AGE_MAX_MS = 1000;
 // The page said what the camera shows (once per device)
 export const CAMERA_TOLD_KEY = 'msp:compete:lounge-camera-told';
 
@@ -341,6 +342,8 @@ export function createLoungePanel({
     let answer = null;
     // When the read behind `answer` started (now()) - the video publishes the microphone only for a read after its join
     let answerAsOfMs = null;
+    // When the server had built it, at the latest: what it lists is true as of then (compete_video_runtime.js vouches())
+    let camerasAsOfMs = null;
     let failing = false;
     // Since when a newer answer is wanted (null: the one held is current), the latest time one was asked for, when the
     // read under way started, and whether the video was last told "no cameras" for it
@@ -626,6 +629,9 @@ export function createLoungePanel({
     });
     const camerasAreStale = () => now() >= camerasTrustedUntilMs();
 
+    // Cameras that came since their answer are read for, not without end for one that keeps going and coming
+    const confirming = new ConfirmingReads({ now, answerAgeMs: ANSWER_AGE_MAX_MS });
+
     const serverNow = () => {
         try {
             return context?.clock?.serverNow?.() ?? now();
@@ -633,21 +639,6 @@ export function createLoungePanel({
             // The page's clock - else this device's
             return now();
         }
-    };
-
-    // Cameras turned on a moment before the answer was read come a moment after it: until when the list speaks for them too
-    // ([[video id, ms of this page's clock]]) - else every "Camera on" would have the hall read twice. `since` is the
-    // server's time: a page that does not know it yet compares nothing and reads once more
-    const justTurnedOn = () => {
-        if (context?.clock?.quality?.().synced !== true) {
-            return [];
-        }
-
-        const aheadMs = serverNow() - now();
-
-        return (answer?.lounge?.cameras ?? [])
-            .filter((ref) => typeof ref?.video === 'string' && Number.isFinite(ref.since) && ref.since - aheadMs + TURNED_ON_MS > (answerAsOfMs ?? Infinity))
-            .map((ref) => [ref.video, Math.round(ref.since - aheadMs) + TURNED_ON_MS]);
     };
 
     // The video follows the server's answer: who may be heard, whether this page plays them, whether this person speaks
@@ -673,9 +664,8 @@ export function createLoungePanel({
             // F2: whose camera the session reports, this person's camera for the lounge (as of the same read), the tiles
             // (an empty list = none; null would lift the filter)
             cameras: inside ? (toldStale ? [] : sessionCameras(answer, (id) => people?.personById?.(id)?.video ?? null)) : null,
-            // ... as of when, and those whose camera only comes now: the list speaks for no other one that came since
-            camerasAsOfMs: answerAsOfMs,
-            justTurnedOn: inside && !toldStale ? justTurnedOn() : [],
+            // ... as of when: the list speaks for no camera that came since
+            camerasAsOfMs,
             showCamera,
             cameraAsOfMs: answerAsOfMs,
             // LiveKit: who may receive it (the server's list, refreshed with every venue read)
@@ -1177,11 +1167,12 @@ export function createLoungePanel({
         }
     };
 
-    // A listed camera that came since the answer waits for a read started after it (one, spread)
+    // A listed camera that came since the answer waits for a newer one (one read, spread; ANSWER_AGE_MAX_MS later, so that
+    // it is never an answer from before it) - the tick looks again
     const confirmCameras = () => {
-        const sinceMs = context?.video?.()?.camerasWaitSinceMs?.() ?? null;
+        const waiting = answer === null ? [] : (context?.video?.()?.camerasWaiting?.() ?? []);
 
-        if (answer !== null && sinceMs !== null && Math.max(lastWantedAtMs ?? -Infinity, readStartedAtMs ?? -Infinity) < sinceMs) {
+        if (waiting.length > 0 && confirming.ask(waiting, Math.max(lastWantedAtMs ?? -Infinity, readStartedAtMs ?? -Infinity)).due) {
             askVenue();
         }
     };
@@ -1279,6 +1270,7 @@ export function createLoungePanel({
                     const before = voiceView(answer);
                     answer = read;
                     answerAsOfMs = got.startedAtMs;
+                    camerasAsOfMs = got.startedAtMs - (Number.isFinite(read.ageMs) && read.ageMs >= 0 ? read.ageMs : ANSWER_AGE_MAX_MS);
                     checkAfterMs = CHECK_MS + random() * CHECK_SPREAD_MS;
                     failing = false;
                     // Asked for again after this read began: a newer one is still wanted
@@ -1427,6 +1419,7 @@ export function createLoungePanel({
             lastAccessKey = null;
             answer = null;
             answerAsOfMs = null;
+            camerasAsOfMs = null;
             failing = false;
             wantedSinceMs = null;
             lastWantedAtMs = null;

@@ -21,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The lounge of the link's day as everybody sees it (docs/features/online-competitions/venue-parts.md §0 "New reads",
- * §4) - `GET /api/compete/{token}/venue` → `{lounge: null}` without an online round, else `{lounge: LoungeVenue's shared
+ * §4) - `GET /api/compete/{token}/venue` → `{lounge: null}` without an online round, else `{ageMs, lounge: LoungeVenue's shared
  * answer, wall: LoungeWall's, me: {refused, voice, hand, video, camera, cameraDevice, cameraViewers, cameraAsItWas}}`: `lounge` is the same for everybody of the day (ids only - names come from
  * `people`) less the voices and hands of whom the link's player blocked (not heard either); `me` is the link's own: why they may not be in now (`still_solving`, `closed`, `taken_out`, null), whether
  * their microphone is open and their place in line (1 = first, null = no hand).
@@ -72,7 +72,7 @@ final class ApiVenueController extends AbstractController
         $self = strtolower($access->participant->id->toString());
         $lounge = $this->loungeVenue->forViewer($day, $blocked, $self, $access->round, $player);
         // A camera lapsed since (its device silent): whoever reads first has every page hear of it
-        $this->loungeLapses->tell($day);
+        $this->loungeLapses->tell($day, $this->loungeVenue->lapsedOf($day));
         $place = array_search($self, $lounge['hands'], true);
         $cameraOn = false;
 
@@ -82,7 +82,12 @@ final class ApiVenueController extends AbstractController
 
         $refusal = $this->loungeAccess->refusal($access, $day);
 
+        // How long ago the shared answer was built: the page counts it as of then, not as of its read
+        $ageMs = max(0, $this->api->nowMs() - $lounge['builtAtMs']);
+        unset($lounge['builtAtMs']);
+
         return $this->api->json([
+            'ageMs' => $ageMs,
             'lounge' => $lounge,
             // The Puzzle wall (F2): those of the link's round still solving, whose camera this viewer may watch
             'wall' => $this->loungeWall->forViewer($access, $blocked),

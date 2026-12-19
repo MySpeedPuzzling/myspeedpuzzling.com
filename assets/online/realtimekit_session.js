@@ -260,10 +260,12 @@ export function startMeeting(module, token, { puzzleCamera = false } = {}) {
  * @param {string} [options.identity]               the key's `identity` (this device's person)
  * @param {string[]} [options.voices]               the key's `voices`
  * @param {function(string): boolean} [options.isKnown]  may the viewer know of this identity? (people.js)
- * @param {function({identity: string, sinceMs: number, returned: boolean}): boolean} [options.vouches]  do the server's
- *   answers the page holds still speak for this participant's camera? `sinceMs` = since when this very publication is in the
- *   room (a new connection or a camera on again starts anew), `returned` = a camera of theirs was here before. Not vouched
- *   for = reported as none, with `unvouchedSinceMs`, and not received. Asked again on peopleChanged() / setCameras()
+ * @param {function({identity: string, sinceMs: number, returned: boolean, alone: boolean}): boolean} [options.vouches]  do
+ *   the server's answers the page holds still speak for this participant's camera? `sinceMs` = since when this very
+ *   publication is in the room (a new connection or a camera on again starts anew; Infinity: it has no id to know it by),
+ *   `returned` = a camera of theirs was here before, `alone` = no other connection of theirs holds a camera (two of their
+ *   devices carry one identity). Not vouched for = reported as none, with `unvouchedSinceMs`, and not received. Asked again
+ *   on peopleChanged() / setCameras(). None = every camera is shown (hosts, the watch page)
  * @param {function(): number} [options.now]       the clock of `sinceMs` (the page's)
  * @param {object} [options.roomOptions]           `webAudioMix.audioContext` = the page's context the voices play in
  * @param {MediaStreamTrack|null} [options.publishTrack]  the page's camera, published at once (a clone of it)
@@ -279,7 +281,7 @@ export async function joinRoom({
     identity: ownIdentity = null,
     voices: initialVoices = [EVERY_HOST],
     isKnown = () => true,
-    vouches = () => true,
+    vouches = null,
     now = () => Date.now(),
     roomOptions = {},
     publishTrack = null,
@@ -348,16 +350,17 @@ export async function joinRoom({
 
         const producer = (Array.isArray(peer.producers) ? peer.producers : [])
             .find((entry) => entry?.kind === 'video' && !entry.screenShare && !entry.pause)?.producerId ?? null;
+        const alone = group.filter((other) => publishedBy(other).video !== null).length === 1;
         const before = cameraSince.get(identity);
 
-        // The publication's id may come a moment after its peer
-        if (before !== undefined && before.peerId === peer.id && (before.producer === producer || before.producer === null || producer === null)) {
-            before.producer ??= producer;
+        if (before !== undefined && before.peerId === peer.id && before.producer === producer) {
+            before.alone = alone;
 
             return;
         }
 
-        cameraSince.set(identity, { peerId: peer.id, producer, sinceMs: now(), returned: hadCamera.has(identity) });
+        // Every remote camera of SDK 2.2.0 has its producer's id; one without could change unseen - nobody vouches for it
+        cameraSince.set(identity, { peerId: peer.id, producer, sinceMs: producer === null ? Infinity : now(), returned: producer === null || hadCamera.has(identity), alone });
         hadCamera.add(identity);
     };
     const noteCameras = (groups = peersByIdentity(peersNow())) => {
@@ -371,12 +374,23 @@ export async function joinRoom({
             noteCamera(identity, group);
         }
     };
+    // A camera not looked at yet is nobody's: not vouched for
     const isVouched = (identity) => {
+        if (vouches === null || parseIdentity(identity).kind !== 'participant') {
+            return true;
+        }
+
         const camera = cameraSince.get(identity);
 
-        return camera === undefined
-            || parseIdentity(identity).kind !== 'participant'
-            || vouches({ identity, sinceMs: camera.sinceMs, returned: camera.returned }) === true;
+        return camera !== undefined
+            && vouches({ identity, sinceMs: camera.sinceMs, returned: camera.returned, alone: camera.alone }) === true;
+    };
+    // The person's peers now - their camera looked at first, so that nothing is decided by the one before
+    const lookAt = (identity) => {
+        const group = peersByIdentity(peersNow()).get(identity) ?? [];
+        noteCamera(identity, group);
+
+        return group;
     };
     const mayShow = (identity, kind) => (kind !== 'video' || cameras === null || voiceAllowed(identity, cameras))
         && (isKnown(identity) || (kind === 'screen' && !isHidden(identity)) || (kind === 'video' && listedCamera(identity)));
@@ -493,6 +507,8 @@ export async function joinRoom({
             trackSid: key,
             identity,
             get isDesired() {
+                lookAt(identity);
+
                 return isWanted(identity, kind);
             },
             get isSubscribed() {
@@ -529,7 +545,8 @@ export async function joinRoom({
             // Received again from nothing (no picture came): off and on is not enough, RealtimeKit keeps a camera let go
             // for 10-15 s and gives the same one back
             async resubscribe() {
-                const peer = isWanted(identity, kind) ? pickPeer(peersByIdentity(peersNow()).get(identity) ?? [], kind) : null;
+                const group = lookAt(identity);
+                const peer = isWanted(identity, kind) ? pickPeer(group, kind) : null;
 
                 return peer !== null && kind === 'video' ? newSubscription(peer.id) : false;
             },
@@ -541,11 +558,7 @@ export async function joinRoom({
     };
 
     const currentTrack = (identity, kind) => {
-        const group = peersByIdentity(peersNow()).get(identity) ?? [];
-
-        if (kind === 'video') {
-            noteCamera(identity, group);
-        }
+        const group = lookAt(identity);
 
         if (!isWanted(identity, kind)) {
             return null;

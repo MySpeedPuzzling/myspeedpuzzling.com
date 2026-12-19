@@ -15,7 +15,9 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  * a lounge camera turned on from the device before goes off (venue-parts.md §4 "As built: F2"). Both devices are in the
  * day's room under the person's one video id - listed for the phone, the laptop's puzzle camera would be shown to the
  * lounge for as long as the phone's page stays open, while the laptop says "Show my camera". Kept as their Off: only
- * their own tap shows a camera again. Never fails the events' answer.
+ * their own tap shows a camera again. Never fails the events' answer - and nothing depends on it: the venue answer itself
+ * leaves out a camera of a device that does not hold the entry any more (LoungeCameraDevices), this only tells the pages
+ * at once.
  */
 final readonly class LoungeCameraTakenOver
 {

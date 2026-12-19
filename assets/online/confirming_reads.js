@@ -1,0 +1,70 @@
+/**
+ * The reads that confirm a camera that came back (docs/features/online-competitions/venue-parts.md §4 "As built: F2"): the
+ * server's answer speaks only for cameras that were there when it was read, so a newcomer waits for one read started after
+ * it came. One person whose camera keeps going and coming must not have every page of the hall read every few seconds:
+ * after CONFIRM_TRIES such reads for them within CONFIRM_WINDOW_MS their camera stays hidden until it was there for
+ * CALM_MS, at most CONFIRM_TRIES reads a window - then it comes back by itself.
+ */
+
+export const CONFIRM_TRIES = 3;
+export const CONFIRM_WINDOW_MS = 60_000;
+export const CALM_MS = 15_000;
+
+export class ConfirmingReads {
+    /**
+     * @param {object} options
+     * @param {function(): number} options.now
+     * @param {number} [options.answerAgeMs]  how old an answer may be when it is read (the server's shared cache): a read
+     *                                        started sooner after the camera came may say nothing about it
+     */
+    constructor({ now, answerAgeMs = 0 }) {
+        this.now = now;
+        this.answerAgeMs = answerAgeMs;
+        // identity → when a read was asked for because of them
+        this.asked = new Map();
+    }
+
+    /**
+     * Is a read due for the cameras that wait? Counted as asked for when it is.
+     *
+     * @param {Array<{identity: string, sinceMs: number}>} waiting
+     * @param {number} coveredMs  the newest read started, or asked for and still to start
+     * @returns {{due: boolean, nextAtMs: number|null}}  nextAtMs: when to ask here again (null: nothing waits longer)
+     */
+    ask(waiting, coveredMs) {
+        const at = this.now();
+        const due = [];
+        let nextAtMs = null;
+
+        for (const { identity, sinceMs } of waiting) {
+            const from = this.dueAt(identity, sinceMs, at);
+
+            if (coveredMs >= sinceMs + this.answerAgeMs) {
+                continue;
+            }
+
+            if (from <= at) {
+                due.push(identity);
+            } else {
+                nextAtMs = Math.min(nextAtMs ?? Infinity, from);
+            }
+        }
+
+        due.forEach((identity) => this.asked.set(identity, [...this.recent(identity, at), at]));
+
+        return { due: due.length > 0, nextAtMs };
+    }
+
+    recent(identity, at) {
+        return (this.asked.get(identity) ?? []).filter((askedAt) => at - askedAt < CONFIRM_WINDOW_MS);
+    }
+
+    dueAt(identity, sinceMs, at) {
+        const recent = this.recent(identity, at);
+        const from = sinceMs + this.answerAgeMs;
+
+        return recent.length < CONFIRM_TRIES
+            ? from
+            : Math.max(from, sinceMs + CALM_MS, recent[recent.length - 1] + CONFIRM_WINDOW_MS / CONFIRM_TRIES);
+    }
+}

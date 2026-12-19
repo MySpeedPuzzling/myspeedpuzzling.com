@@ -1341,6 +1341,33 @@ const scenarios = {
         await session.leave();
     },
 
+    async 'resubscribe() between two looks at the room: another connection of the person is not received on the word for the one before'() {
+        let at = 1;
+        const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false }, now: () => at, vouches: ({ sinceMs }) => sinceMs === 1 });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        const room = fakeRoom(meeting);
+        const first = new FakePeer('look-1', OTHER).produce('video');
+        first.producers.forEach((producer) => { producer.producerId = 'look-1-camera'; });
+        meeting.add(first);
+        await settle();
+        const { camera } = list[0];
+        camera.setSubscribed(true);
+        await settle();
+        assert.equal(await camera.resubscribe(), true, 'no test otherwise');
+        const synced = room.synced;
+        at = 2;
+        const second = new FakePeer('look-2', OTHER).produce('video');
+        second.producers.forEach((producer) => { producer.producerId = 'look-2-camera'; });
+        // In the room, its event still to come
+        meeting.peers.splice(0, 1, second);
+        assert.equal(await camera.resubscribe(), false);
+        assert.equal(room.synced, synced);
+        await session.leave();
+    },
+
     async 'the bitrate: the lounge\'s camera at most 450 kbit/s with a 180 px small layer, a participant\'s in the round 900 kbit/s, a host\'s and the studio\'s more - on the sender there is and on every later one'() {
         const said = ([q, h]) => [q.rid, q.scaleResolutionDownBy, q.maxBitrate, h.rid, h.scaleResolutionDownBy, h.maxBitrate];
         assert.deepEqual(said(cameraLayers({ width: 1280, height: 720 }, null, true)), ['q', 4, 150_000, 'h', 1, 900_000], 'a puzzle camera');

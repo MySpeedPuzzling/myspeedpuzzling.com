@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Value\LiveKitParticipantRole;
 use SpeedPuzzling\Web\Value\LiveKitRoomKind;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
@@ -61,6 +62,7 @@ final class ApiVideoTokenController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly MessageBusInterface $messageBus,
         private readonly LoggerInterface $logger,
+        private readonly OnlinePresence $onlinePresence,
     ) {
     }
 
@@ -115,6 +117,15 @@ final class ApiVideoTokenController extends AbstractController
 
         if ($role === LiveKitParticipantRole::Camera && $this->onlineEntryRepository->ofEntry($access->entry->id->toString())?->activeDeviceId !== $deviceId) {
             return $this->api->error('not_active_device', JsonResponse::HTTP_CONFLICT);
+        }
+
+        // Here from now on, before its camera can be in the hall - not only from its first heartbeat (LoungeCameraDevices)
+        if ($role === LiveKitParticipantRole::Camera && $room === LiveKitRoomKind::Hall) {
+            try {
+                $this->onlinePresence->seen($access->competition->id->toString(), $access->participant->id->toString(), $deviceId, $this->api->nowMs());
+            } catch (\Throwable $e) {
+                $this->logger->warning('Recording that a camera\'s page is open failed', ['exception' => $e]);
+            }
         }
 
         if ($room === LiveKitRoomKind::Studio) {

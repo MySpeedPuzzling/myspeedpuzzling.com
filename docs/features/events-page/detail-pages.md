@@ -209,6 +209,20 @@ participants                          (the CompetitionParticipants component, un
 - **Folding**: with a next round and two or more past rounds before it, the past rounds except the latest fold behind
   "Show N earlier rounds" (a native `<details>`). A link to `#round-<id>` of a folded round opens it. An event that is
   over, or not started, folds nothing.
+- **Rounds on separate dates read by date** (Jan, 2026-12-19; `RoundsTimeline::byDates()` = the rounds form more than
+  one session by `OccurrenceDates::sessions()`, e.g. a monthly championship with 12 dates): **"Coming up"** first -
+  a running round, the next one (highlighted) and the later ones, soonest first (`comingUpRounds()`: running first,
+  since a round started early by its stopwatch may be scheduled after one still ahead) - then **"Past"** newest first
+  (`pastShownRounds()`), the folded ones after the latest past round, newest first too (`pastFoldedRounds()`; the
+  "Show N earlier rounds" button sits under that round). The fold keeps its rule, so a finished season simply starts
+  with its last date and folds nothing. The two sub-headings (`h3`, round names then `h4`) show only when both groups
+  have rounds. Past is reversed round by round, so two rounds of one past date read the later one first. A
+  **one-session event** (a competition day, a Fri-Sun weekend) keeps schedule order exactly, byte for byte.
+  `RoundsTimeline::$rounds` itself stays in schedule order for every other reader (header facts, side column, results
+  resolver); the order is the server's (no CSS `order`, no JavaScript), so the iOS and Android apps get the same markup
+  with the native `<details>` and nothing moves after load. `#round-<id>` anchors work as before
+  (`event_rounds_controller.js` opens the fold when the anchor is inside). Tests: `RoundsTimelineBuilderTest` (both
+  shapes, finished season, early start), `EventPagesUiTest` (Season One by date, Hilltop weekend unchanged).
 - **Puzzles inside their round** as compact items: a 44 px thumbnail, the name (linking the puzzle), pieces · brand,
   the difficulty icon for members, the viewer's own badges (solved, in collection…). **Secret puzzles keep every rule**:
   the read model already drops a puzzle hidden entirely and nulls a hidden picture (`GetEditionRounds`,

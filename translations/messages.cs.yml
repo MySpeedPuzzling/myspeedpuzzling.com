@@ -10379,6 +10379,8 @@ participants_sheet_people:
   "next_round": "Další kolo:"
   "show_earlier": "Zobrazit %count% dřívější kolo|Zobrazit %count% dřívější kola|Zobrazit %count% dřívějších kol"
   "hide_earlier": "Skrýt dřívější kola"
+  "coming_up": "Nadcházející"
+  "past": "Proběhlá"
   "minutes": "%count% min"
   "not_announced": "Puzzle zatím nebyla oznámena"
   "picture_hidden": "Obrázek se odhalí na začátku kola"

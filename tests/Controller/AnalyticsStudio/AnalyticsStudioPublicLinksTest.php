@@ -79,12 +79,13 @@ final class AnalyticsStudioPublicLinksTest extends WebTestCase
         $crawler = $browser->request('GET', self::SEASON_ONE);
 
         self::assertResponseIsSuccessful();
+        // Rounds on separate dates: "Coming up" (Sprint 3, 4), then "Past" newest first (Sprint 2, 1)
         self::assertSame(
             [
-                self::SEASON_ONE . '/analytics-studio/sprint-1',
-                self::SEASON_ONE . '/analytics-studio/sprint-2',
                 self::SEASON_ONE . '/analytics-studio/sprint-3',
                 self::SEASON_ONE . '/analytics-studio/sprint-4',
+                self::SEASON_ONE . '/analytics-studio/sprint-2',
+                self::SEASON_ONE . '/analytics-studio/sprint-1',
             ],
             self::hrefs($crawler),
         );
@@ -93,9 +94,9 @@ final class AnalyticsStudioPublicLinksTest extends WebTestCase
         self::assertCount(0, $later->filter('[data-round-results-link]'));
         self::assertCount(1, $later->filter(self::LINK));
 
-        // The Czech page links the Czech studio
+        // The Czech page links the Czech studio (Sprint 3, the next round, comes first)
         $crawler = $browser->request('GET', '/serie/moonlight-sprint-league/season-one');
-        self::assertSame('/serie/moonlight-sprint-league/season-one/analytics-studio/sprint-1', $crawler->filter(self::LINK)->first()->attr('href'));
+        self::assertSame('/serie/moonlight-sprint-league/season-one/analytics-studio/sprint-3', $crawler->filter(self::LINK)->first()->attr('href'));
         self::assertSame('Analytické studio', trim($crawler->filter(self::LINK)->first()->text()));
     }
 

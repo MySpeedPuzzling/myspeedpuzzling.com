@@ -1259,6 +1259,8 @@ event_rounds:
     next_round: "Next round:"
     show_earlier: "Show %count% earlier round|Show %count% earlier rounds"
     hide_earlier: "Hide earlier rounds"
+    coming_up: "Coming up"
+    past: "Past"
     minutes: "%count% min"
     not_announced: "Puzzles not announced yet"
     picture_hidden: "Picture revealed when the round starts"

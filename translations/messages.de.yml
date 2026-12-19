@@ -10298,6 +10298,8 @@ participants_sheet_people:
   "next_round": "Nächste Runde:"
   "show_earlier": "%count% frühere Runde anzeigen|%count% frühere Runden anzeigen"
   "hide_earlier": "Frühere Runden ausblenden"
+  "coming_up": "Demnächst"
+  "past": "Vergangen"
   "minutes": "%count% Min."
   "not_announced": "Puzzles noch nicht bekannt gegeben"
   "picture_hidden": "Bild wird zum Rundenbeginn enthüllt"

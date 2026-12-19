@@ -334,3 +334,11 @@ nothing to scroll.
 | `fit()` | In a docked bar the list gets the room up to the top of what is left (measured from the bar's end, which sits on the keyboard), never scrolled. |
 
 The collection picker and the note of the same bar get it too. **Not walked on a simulator yet** (2026-12-19).
+
+**Swept the same day for other fixed bars with fields** (every `position: fixed/sticky` + `bottom` in `assets/styles`):
+only the two picture editors were affected - the result picture and the month recap (`.rpe`, fixed over the whole
+screen, the caption field in the bottom panel, no keyboard handling). With `native-keyboard-up` the editor now takes
+what is left above the keyboard and the picture gives up the height. The puzzle filters sheet has its own care
+(`fitAboveKeyboard()`), the chat follows the visual viewport, the composers are in the page's flow; the other bars hold
+buttons only. Organiser-only and unsure: the participants sheet's person editor on phones (a full-screen `<dialog>`,
+its note textarea). Not walked on a simulator.

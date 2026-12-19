@@ -2461,6 +2461,9 @@ badges:
     "not_found": "Puzzle con EAN %ean% no encontrado. Intente buscar por nombre o añádalo como nuevo puzzle."
     "multiple_brands": "Se encontraron varias marcas para el EAN %ean%. Por favor, seleccione una de la lista."
     "multiple_puzzles": "Se encontraron varios puzzles para el EAN %ean%. Por favor, seleccione uno de la lista."
+    "looking_up": "Buscando %ean% …"
+    "lookup_failed": "No se pudo buscar el código de barras %ean% (¿sin conexión?). Inténtelo de nuevo o busque por nombre."
+    "try_again": "Reintentar"
   "suggestions":
     "title": "¿Es este?"
     "brand_code_matches": "El código de marca coincide"

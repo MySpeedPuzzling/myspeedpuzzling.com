@@ -2450,6 +2450,9 @@ badges:
   "puzzle_form":
     "multiple_brands": "Mehrere Marken für EAN %ean% gefunden. Bitte wählen Sie eine aus der Liste."
     "multiple_puzzles": "Mehrere Puzzles für EAN %ean% gefunden. Bitte wählen Sie eines aus der Liste."
+    "looking_up": "Suche %ean% …"
+    "lookup_failed": "Der Barcode %ean% konnte nicht gesucht werden (keine Verbindung?). Versuchen Sie es erneut oder suchen Sie nach dem Namen."
+    "try_again": "Erneut versuchen"
     "not_found": "Puzzle mit EAN %ean% nicht gefunden. Versuchen Sie, nach Namen zu suchen, oder fügen Sie es als neues Puzzle hinzu."
   "suggestions":
     "title": "Ist es dieses?"

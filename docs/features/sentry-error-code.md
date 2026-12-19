@@ -14,7 +14,10 @@ request sent, so a support mail points at the exact issue: paste it into Sentry'
   (top level in `config/packages/prod/monolog.php`).
 - The error page renders in a sub-request; `sentry_error_code()` (Twig) reads the main request.
 - Nothing is shown when no event was sent: Sentry off (no DSN - dev, tests), an exception in `ignore_exceptions`, a
-  sampled-out event. 404/403 pages never show one (those are not Sentry issues).
+  sampled-out event. 404/403 pages never show one, the generic error page only for 5xx (a 405 or 429 is no Sentry
+  issue - an earlier warning's code would mislead).
+- Known gap: the transport can still drop an event after `before_send` - Sentry's rate limit during an error storm
+  (the DSN takes 1,000 events an hour), a failed send. The page then shows a code Sentry search does not find.
 
 ## Why on the request (FrankenPHP worker mode)
 

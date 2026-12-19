@@ -77,6 +77,14 @@ final class SentryErrorCodeTest extends KernelTestCase
             $stack->pop();
         }
 
+        // The generic page shows a code for server errors only: a 405 is no Sentry issue, an earlier warning's would mislead
+        $request = $this->request('en');
+        $request->attributes->set(SentryErrorCode::REQUEST_ATTRIBUTE, 'abc123');
+        $stack->push($request);
+        $html = $twig->render('bundles/TwigBundle/Exception/error.html.twig', ['status_code' => 405, 'status_text' => 'Method Not Allowed']);
+        self::assertStringNotContainsString('data-test="error-code"', $html);
+        $stack->pop();
+
         // Escaped though it is ours: the text around it is printed |raw
         $request = $this->request('en');
         $request->attributes->set(SentryErrorCode::REQUEST_ATTRIBUTE, '<b>x</b>');

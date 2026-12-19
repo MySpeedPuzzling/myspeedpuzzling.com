@@ -18,6 +18,8 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * warning log) - never a transaction; the latest one wins (the exception that broke the page is logged last, by
  * ErrorListener, just before it renders). An event Sentry drops before `before_send` (sampling, `ignore_exceptions`)
  * or a disabled Sentry (no DSN) leaves no code - the page shows none rather than one nobody can find.
+ * Known gap: an event the transport drops after `before_send` (Sentry's rate limit during an error storm, a failed
+ * send) still leaves its code - Sentry search then finds nothing; the generic error page shows a code for 5xx only.
  */
 final readonly class SentryErrorCode
 {

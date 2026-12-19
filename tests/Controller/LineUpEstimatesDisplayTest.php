@@ -451,7 +451,6 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
 
         // The feed reads its own log of finishes
         $backfill = $browser->getContainer()->get(BackfillFeedEventsHandler::class);
-        assert($backfill instanceof BackfillFeedEventsHandler);
         $backfill(new BackfillFeedEvents($now->modify('-10 minutes')->format('Y-m-d')));
 
         $lists = [

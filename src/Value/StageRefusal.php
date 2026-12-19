@@ -1,0 +1,29 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Value;
+
+/**
+ * Why a host's click on the stage or the slides changed nothing (venue-parts.md §3) - the translation key is
+ * `online_stage.refusal.<value>`
+ */
+enum StageRefusal: string
+{
+    // The click was made on an older state of the stage - the page shows the new one
+    case Outdated = 'outdated';
+    // The slide is marked "Not before the start" and a round of the day has not started yet
+    case NotBeforeStart = 'not_before_start';
+    case UnknownSlide = 'unknown_slide';
+    case NoSlides = 'no_slides';
+    // Another host shares a screen - replace it only when asked to
+    case ScreenTaken = 'screen_taken';
+    case TooManySlides = 'too_many_slides';
+    case SlideUnreadable = 'slide_unreadable';
+    case UnknownDay = 'unknown_day';
+
+    public function translationKey(): string
+    {
+        return 'online_stage.refusal.' . $this->value;
+    }
+}

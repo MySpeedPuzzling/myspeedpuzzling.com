@@ -28,6 +28,8 @@ use Doctrine\DBAL\Connection;
  *
  * Photos sent with an unofficial result (docs/features/online-competitions/venue-parts.md §5):
  * `round_unofficial_result.photo_path` (few rows, no index).
+ *
+ * The stage's slides (venue-parts.md §3): `online_slide.path` (at most 60 per event, no index).
  */
 readonly final class GetStoredFileReferences
 {
@@ -66,6 +68,7 @@ UNION SELECT thumbnail_path FROM copy_photo WHERE thumbnail_path IN (:paths)
 UNION SELECT path FROM sell_swap_list_item_photo WHERE path IN (:paths)
 UNION SELECT path FROM event_photo WHERE path IN (:paths)
 UNION SELECT photo_path FROM round_unofficial_result WHERE photo_path IN (:paths)
+UNION SELECT path FROM online_slide WHERE path IN (:paths)
 UNION SELECT image->>'path' FROM competition_page_section, jsonb_array_elements(CASE WHEN jsonb_typeof(content->'images') = 'array' THEN content->'images' ELSE '[]'::jsonb END) AS image WHERE image->>'path' IN (:paths)
 UNION SELECT sponsor->>'logoPath' FROM competition_page_section, jsonb_array_elements(CASE WHEN jsonb_typeof(content->'sponsors') = 'array' THEN content->'sponsors' ELSE '[]'::jsonb END) AS sponsor WHERE sponsor->>'logoPath' IN (:paths)
 UNION SELECT design->'canvas'->'background'->'image'->>'path' FROM competition_display WHERE design->'canvas'->'background'->'image'->>'path' IN (:paths)

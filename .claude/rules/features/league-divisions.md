@@ -1,0 +1,61 @@
+---
+paths:
+  - "src/Services/Leagues/LeagueEventDivisionMapping.php"
+  - "src/Services/Leagues/LeagueDivisionsFromSwitch.php"
+  - "src/Services/Leagues/LeagueNightPlacement.php"
+  - "src/Services/Leagues/LeagueCalculator.php"
+  - "src/Services/Leagues/LeagueReader.php"
+  - "src/Services/Leagues/LeagueDivisionLinks.php"
+  - "src/Entity/LeagueDivision*.php"
+  - "src/Message/SetLeagueDivision*.php"
+  - "src/Message/SetLeagueEventDivisions.php"
+  - "src/MessageHandler/SetLeagueDivision*.php"
+  - "src/MessageHandler/SetLeagueEventDivisionsHandler.php"
+  - "src/MessageHandler/AddRoundsToLeagueHandler.php"
+  - "src/Controller/Leagues/ManageLeagueDivisionsController.php"
+  - "src/Controller/Leagues/ManageLeagueAddNightsController.php"
+  - "templates/league_manage/divisions.html.twig"
+  - "templates/league_manage/add_nights.html.twig"
+  - "templates/league/_cell.html.twig"
+  - "templates/league/_division_mark.html.twig"
+  - "docs/features/leagues/moving-divisions.md"
+  - "tests/Services/Leagues/LeagueCalculatorEventDivisionsTest.php"
+  - "tests/MessageHandler/Leagues/LeagueDivisionsFromEventHandlersTest.php"
+---
+
+# League divisions: players moving between divisions (P1, 2026-12-19)
+
+Design of record + "As built: P1": `docs/features/leagues/moving-divisions.md`. Leagues in general: `leagues.md`.
+
+- **Two plain settings in `league.rules`** (not rule families): `divisionsFrom` = `team` (default, today's behaviour) /
+  `event` (a night counts in the division of the result's event division), `divisionTables` = `played_here` (default) /
+  `now_here` / `now_all`. Read leniently (`LeagueRulesResolver`, unknown = default), stored only when set. Written by
+  `SetLeagueDivisionSettings` (divisions page) or `EditLeague` (settings, internal API `PATCH rules`).
+- **Switching to `event`** goes through `LeagueDivisionsFromSwitch::beforeChange()`: refused with `LeagueLinkRefused`
+  `teams_in_several_divisions` (+ participant ids, named via `LeagueTeamRefusals::names()`, page offers the Teams page
+  to merge) while somebody is linked to teams of two divisions (substitute links count); otherwise the event divisions
+  are mapped first. In event mode a person is ONE team for the whole league: `LeagueIdentity::$oneTeamPerLeague`,
+  `LeagueDivisionLinks` keyed by the league, `LinkLeagueParticipant` replaces the link to any other team.
+- **Mapping** `league_division_event_division` (event division → league division, one row per event division, nothing
+  on the event side). `LeagueEventDivisionMapping::fill()` matches by `LeaguePlaceName::key()` of the name or short
+  label, exactly one candidate or nothing; runs on the switch, on `SetLeagueDivisions` and on `AddRoundsToLeague` (in
+  team mode too - harmless, read only in event mode); never overwrites a saved row. Edited per event on the divisions
+  page (`SetLeagueEventDivisions`, all checked first) and internal API `GET|PUT …/event-divisions`.
+- **`league_division.short_name`** (≤ 12, null) = the division's mark in cells; prefilled from the event division's
+  short label when mapped. `LeagueNamedItem::$shortName` false = keep.
+- **Reader**: an entry's event division (`GetLeagueRoundEntries`) → league division inside the existing statements
+  (`LeagueReaderTest` budget unchanged); a night of one division falls back to it; else warnings
+  `result_without_division` / `event_division_not_mapped` (with `count`, a link to the sheet's round tab for events
+  the viewer may edit, others counted).
+- **Calculator: score once, show many times** - `LeagueCalculator` scores each (week, division) once
+  (`score()`), tables pick rows and values by `divisionTables`. Team mode stays byte-identical (the old
+  tests pass unchanged). `LeagueCellStatus::PlayedElsewhere` = a week the team played in another division: no value
+  (missed-week value), a muted short mark, its key line; rendered by every cell template (`league/_cell.html.twig`,
+  organiser overview, JSON `divisionId`, API v1 `division`). Two divisions in one week = each keeps its own,
+  `played_twice` warning.
+- **Add nights**: `LeagueNightPlacement::plan()` is the one placement rule (page preview and `AddRoundsToLeagueHandler`);
+  "A new week of its own" = `LeagueRoundToAdd::$newWeek`; "All divisions" preselected when every event division of the
+  round maps (≥ 2 distinct).
+- **Teams page** in event mode: "Plays in now" (the division of the latest entry), "Add all" groups a person's entries
+  across divisions.
+- Not built yet (P2-P5): points per division, the overall table, Week/Round wording, event page order.

@@ -265,6 +265,46 @@ Each: all 6 locales, `bin/worktree checks`, a browser walk (web desktop + phone 
 the public page) before merge. The as-built summary goes into a new rule file `.claude/rules/features/league-divisions.md`
 (leagues.md is at 31.9 of 35 KB), and "round" joins the league's words in `.claude/rules/translations.md`.
 
+## As built: P1 (2026-12-19)
+
+Built: Part 1, Part 5 and "Calculator: score once, show many times". Not built: Parts 2, 3, 4, 6. Summary for sessions:
+`.claude/rules/features/league-divisions.md`.
+
+- **Settings**: `divisionsFrom` (`team` | `event`) and `divisionTables` (`played_here` | `now_here` | `now_all`) are plain
+  fields of `league.rules` (`LeagueRules`, validator, resolver - unknown = default, stored only when set), on the
+  divisions page ("Moving between divisions", `SetLeagueDivisionSettings`), the settings form keeps them, internal API
+  `PATCH rules`.
+- **Mapping**: `league_division_event_division` + `league_division.short_name` (migration `Version20261219013918`,
+  generated). `LeagueEventDivisionMapping::fill()` = name or short label (`LeaguePlaceName::key()`), exactly one
+  candidate; on the switch, on `SetLeagueDivisions`, on `AddRoundsToLeague`. Edited per event on the divisions page
+  (`SetLeagueEventDivisions`) and `GET|PUT /internal-api/leagues/{id}/event-divisions`.
+- **Reader**: the entry's event division comes with the existing round entries statement (`GetLeagueRoundEntries`) and
+  the mapping with `GetLeagueStructure` - budget unchanged (`LeagueReaderEventDivisionsTest`). A night of one division
+  falls back to it.
+- **Identity**: switching on is refused (`LeagueLinkRefused::TEAMS_IN_SEVERAL_DIVISIONS`, 409 in the API, 422 on the
+  page naming the people + "Open Teams") while somebody is linked to teams of two divisions; in event mode a link to a
+  team replaces the person's link to any other team of the league.
+- **Calculator**: `score()` per division once, `table()` picks rows/values; `LeagueCellStatus::PlayedElsewhere`.
+  Team mode byte-identical: every existing calculator/reader/page test passes unchanged.
+- **Add nights**: `LeagueNightPlacement` (extracted from `AddRoundsToLeagueHandler`, same rule) gives the page its
+  "Goes into Week 3" / "Starts a new week" / "A make-up for …" line; "A new week of its own"; "All divisions" preselected.
+
+Decisions the design left open (made while building, change freely):
+- A "played elsewhere" week is worth what a missed week is worth (`missedWeekValue()`): 0 in points modes, nothing in
+  time modes - the count rule treats it as missed.
+- An entry whose event division maps to a league division that is not on the night: the night's only division if it
+  has one, else `event_division_not_mapped`.
+- A team playing in two divisions in one week: each division keeps its own week; `now_all` shows the team's own
+  division's value first; the `played_twice` warning names it.
+- The organiser read leaves out event divisions the round does not use (as `OfficialEntrantsView` reads them).
+- The mapping is filled in team mode too (on add nights / divisions save) - read only in event mode, so switching on
+  later finds it ready.
+- `LeagueNightPlacement` is a service (it reads rounds and puzzles through `LeagueRounds`), side-effect free; all
+  placement refusals now come before the category/access checks of a new round.
+- Substitute links count as "a team in another division" for the switch (as `LeagueDivisionLinks` already did).
+- A person in Tea & Tiles' night with somebody linked to another team is a conflict in event mode (one team per person
+  for the whole league) - `LeagueReaderEventDivisionsTest` pins it.
+
 ## Later (docs/TODO.md "Leagues")
 
 - Wizard: a season on dates the organiser picks (the series wizard's "picked days") - today's places step is weekly.

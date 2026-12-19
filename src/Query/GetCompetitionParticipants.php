@@ -167,9 +167,9 @@ SQL;
         $namesShown = $participants[0]['names_shown'] ?? null;
         $names = $this->getPublicParticipantNames->forEvent($competitionId, $namesShown);
 
-        /** @var array<ConnectedCompetitionParticipant> $results */
         $viewerPlayerId = $viewerPlayerId !== null ? strtolower($viewerPlayerId) : null;
 
+        /** @var array<ConnectedCompetitionParticipant> $results */
         $results = array_map(static function (array $participant) use ($timesByPlayerId, $names, $viewerPlayerId): ConnectedCompetitionParticipant {
             /**
              * @var array{

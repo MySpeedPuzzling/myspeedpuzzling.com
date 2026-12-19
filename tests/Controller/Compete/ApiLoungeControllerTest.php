@@ -150,6 +150,141 @@ final class ApiLoungeControllerTest extends WebTestCase
         self::assertTrue($this->voice('open')['done'] ?? null, 'and they themselves');
     }
 
+    /**
+     * Cameras in the lounge (venue-parts.md §4 "As built: F2"), the voices' rules: without video nobody could see one
+     * (`not_in_room`, whatever the provider); somebody still solving never shows one; a host's Stop camera holds until
+     * Allow again; the venue lists the camera for the lounge as a typed reference, and `me.camera` says which it is
+     */
+    public function testACameraIsShownOnlyAsTheServerAllows(): void
+    {
+        self::assertSame('off', $this->venueMe()['camera'] ?? null);
+        self::assertSame('not_in_room', $this->camera('on')['refused'] ?? null, 'a simple-timer round: no camera');
+        self::assertSame([], $this->connection->fetchFirstColumn('SELECT id FROM online_lounge_camera'));
+
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertTrue($this->camera('on')['done'] ?? null);
+        self::assertSame('on', $this->venueMe()['camera'] ?? null);
+        $venue = $this->venue();
+        self::assertIsArray($venue['lounge'] ?? null);
+        self::assertSame(
+            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]],
+            $venue['lounge']['cameras'] ?? null,
+        );
+        self::assertSame(['h:*', 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED], $venue['lounge']['seen'] ?? null);
+        self::assertTrue($this->camera('off')['done'] ?? null);
+        self::assertSame('off', $this->venueMe()['camera'] ?? null);
+        self::assertSame([], $this->connection->fetchFirstColumn('SELECT id FROM online_lounge_camera'));
+
+        // Still solving: never
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertSame('still_solving', $this->camera('on')['refused'] ?? null);
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertTrue($this->camera('on')['done'] ?? null);
+
+        // A host stops it: gone from the lounge, refused until allowed again - the moderation page lists it both ways
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $this->browser->request('GET', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('[data-moderation-camera="' . OnlineRoundsFixture::PARTICIPANT_CONNECTED . '"]');
+        self::assertSame('200 success', $this->act('stop_camera'));
+        self::assertSame('stopped', $this->venueMe()['camera'] ?? null);
+        self::assertSame('camera_stopped', $this->camera('on')['refused'] ?? null);
+        $this->browser->request('GET', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation');
+        self::assertSelectorExists('[data-moderation-camera-stopped="' . OnlineRoundsFixture::PARTICIPANT_CONNECTED . '"]');
+        self::assertSelectorNotExists('[data-moderation-camera]');
+        self::assertSame('200 success', $this->act('allow_camera'));
+        self::assertSame('off', $this->venueMe()['camera'] ?? null);
+        self::assertTrue($this->camera('on')['done'] ?? null);
+        self::assertSame(
+            ['stop_camera', 'allow_camera'],
+            $this->connection->fetchFirstColumn('SELECT action FROM online_moderation_action ORDER BY happened_at, id'),
+        );
+    }
+
+    /**
+     * The Puzzle wall = the round's own strip: the link's round only, while it runs, with video and "Participants see
+     * each other" - the others still solving, never oneself
+     */
+    public function testThePuzzleWallFollowsTheStripsRule(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true, participants_see_each_other = false WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertSame([], $this->wall(), 'participants do not see each other in this round');
+
+        $this->connection->executeStatement('UPDATE online_round SET participants_see_each_other = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]], $this->wall());
+
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:55:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertSame([], $this->wall(), 'the round is over: nobody solves');
+    }
+
+    private function act(string $act): string
+    {
+        $this->browser->request('POST', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation/act', [
+            '_token' => 'csrf-token',
+            'act' => $act,
+            'day' => $this->scope(),
+            'participant_id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED,
+        ], server: ['HTTP_ACCEPT' => 'application/json']);
+        $answer = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        self::assertIsArray($answer);
+
+        return $this->browser->getResponse()->getStatusCode() . ' ' . (is_string($answer['level'] ?? null) ? $answer['level'] : '');
+    }
+
+    private function wall(): mixed
+    {
+        return $this->venue()['wall'] ?? null;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function venue(): array
+    {
+        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/venue');
+        self::assertResponseIsSuccessful();
+        $json = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        self::assertIsArray($json);
+
+        return $json;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function camera(string $action): array
+    {
+        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        $this->browser->request('POST', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge/camera', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode(['action' => $action], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        $json = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        self::assertIsArray($json);
+
+        return $json;
+    }
+
     private function scope(): string
     {
         return LiveVideoScope::hall(self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO))->value;

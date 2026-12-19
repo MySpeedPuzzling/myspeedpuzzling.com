@@ -12,6 +12,7 @@ import {
     joinRoom,
     keepTrackRunning,
     mayBeHeard,
+    mayBeSeen,
     parseIdentity,
     participantsOf,
     samePermissions,
@@ -368,6 +369,36 @@ const scenarios = {
         const count = reports.length;
         session.setVoices([]);
         assert.equal(reports.length, count, 'an ended listener is not reported to');
+        await session.leave();
+    },
+
+    async 'setCameras() (F2): a camera the lounge does not list is reported as none and let go at once; null = nothing filtered'() {
+        assert.equal(mayBeSeen('p:' + OTHER_PARTICIPANT, null), true, 'every page but the lounge');
+        assert.equal(mayBeSeen('p:' + OTHER_PARTICIPANT, ['h:*']), false);
+        assert.equal(mayBeSeen('m:' + PLAYER, ['h:*']), true);
+        const { session, room } = await joined();
+        const reports = [];
+        session.onParticipants((list) => reports.push(list));
+        room.join('p:' + OTHER_PARTICIPANT, ['camera']);
+        const cameraOf = () => reports.at(-1).find((entry) => entry.identity === 'p:' + OTHER_PARTICIPANT)?.camera ?? null;
+        assert.notEqual(cameraOf(), null, 'not filtered before setCameras()');
+        const publication = [...room.remoteParticipants.get('p:' + OTHER_PARTICIPANT).trackPublications.values()][0];
+        const asked = [];
+        publication.isDesired = true;
+        publication.setSubscribed = (value) => {
+            asked.push(value);
+            publication.isDesired = value;
+        };
+
+        session.setCameras(['h:*']);
+        assert.equal(cameraOf(), null, 'reported again at once, without the camera');
+        assert.deepEqual(asked, [false], 'and not received any more');
+
+        session.setCameras(['h:*', 'p:' + OTHER_PARTICIPANT]);
+        assert.notEqual(cameraOf(), null, 'shown again');
+        session.setCameras(null);
+        assert.notEqual(cameraOf(), null);
+        assert.deepEqual(asked, [false]);
         await session.leave();
     },
 

@@ -36,6 +36,12 @@ export const AFTER_ROUND_CAMERA_MS = 15 * 60 * 1000;
 
 // The other participants' cameras: the 180p layer (livekit_session.js DEFAULT_SIMULCAST_LAYERS[0])
 export const STRIP_LAYER = { width: 320, height: 180 };
+// The lounge's enlarged tile (F2, the spotlight): the top layer - the small one is STRIP_LAYER, the same 320 × 180
+export const SPOTLIGHT_LAYER = { width: 1280, height: 720 };
+// A page turn of the lounge subscribes at most this many new cameras at once, the next ones LOUNGE_TILE_STEP_MS later:
+// every new subscription starts on the top layer (venue.md §2.1) - 16 at once would be a burst of 16 × 1.5 Mbit/s
+export const LOUNGE_NEW_TILES_PER_STEP = 4;
+export const LOUNGE_TILE_STEP_MS = 400;
 // At most this many tiles in the strip (it scrolls; LiveKit's adaptive stream sends only the tiles on screen)
 export const STRIP_MAX = 24;
 
@@ -626,5 +632,8 @@ export function hallPeople(list) {
         .map((entry) => entry.name || '')
         .filter((name, index, all) => all.indexOf(name) === index);
 
-    return { moderators: moderators.sort(byName), cameras: cameras.sort(byName).slice(0, STRIP_MAX), speaking, voices };
+    cameras.sort(byName);
+
+    // `allCameras`: the lounge's tiles pick from every camera (F2, lounge_panel.js pages them) - the strip keeps its 24
+    return { moderators: moderators.sort(byName), cameras: cameras.slice(0, STRIP_MAX), allCameras: cameras, speaking, voices };
 }

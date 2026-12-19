@@ -986,6 +986,80 @@ out.
   PrivateProfile, Draft, HtmlEscaping), `tests/online-lounge-panel-harness.mjs`, the `SESSION_METHODS` scenario in both
   adapter harnesses, `setVoices()` on LiveKit.
 
+### As built: F2 - cameras in the lounge (2026-12-19, branch `venue-lounge-cameras`)
+
+**The server decides whose camera the lounge may see**, as it does for voices; a page that publishes without it is seen
+by nobody, because no other page's session reports that camera.
+
+- **Data**: `online_lounge_camera` (per lounge day = hall scope + participant, unique): the video number the camera goes
+  out under (`custom_participant_id`), `shown_at`, the heartbeat it lives on (`presence_round_id` / `presence_key`, the
+  voices' rule: a page gone 45 s is not shown - `LiveVideoVoices::pageIsGone()`), and a host's stop (`stopped_at`,
+  `stopped_by`). Pruned with the chat after 30 days (`PruneOnlineMessagesHandler`).
+- **Messages** (all under `LoungeLock`): `ShowLoungeCamera` - refused like a voice: `closed`, `taken_out` (a ban too),
+  `still_solving` (LoungeAccess, read fresh), `not_in_room` (no number in the day's rooms - a simple-timer round, so the
+  same refusal for both providers), `camera_stopped` (a host's stop holds until Allow again), `hands_only` (with Hands
+  only on, a new camera only with an open voice; cameras already shown stay, as open microphones do; Mute everyone
+  leaves cameras alone). **No cap of its own**: §4 sets none, and what a page receives is bounded by the page (below).
+  `HideLoungeCamera` (the person's Off; never lifts a stop), `StopLoungeCamera` / `AllowLoungeCamera` (hosts, logged
+  `stop_camera` / `allow_camera`; a stop may come before any camera). `TakePersonOutOfVenue` deletes the person's shown
+  cameras on every row (a stop stays), `LoungeSolvingAgain` hides the camera of somebody solving again.
+- **Endpoint** `POST /api/compete/{token}/lounge/camera` `{action: on|off}` (`compete_api_lounge_camera`), answers
+  `{done, status}` or `{done: false, refused}`, and sends `online.venue`.
+- **The venue answer** (`LoungeVenue`, cache key `online_lounge.v2`): `lounge.cameras` = typed source references
+  `{kind: 'participant', id, round}` (`round` = the round of the link it was shown from), `lounge.seen` = `h:*` + their
+  video numbers - the list the session may report. Per viewer (`forViewer()`): whom the viewer blocked is left out of
+  both, with the rest of their pair or team in the viewer's round (`OnlinePeople::hiddenParticipants()`), and **no camera
+  that might show a puzzle the viewer has still to solve today** (`cameraHidesASecret()`: the camera's started rounds'
+  puzzles against the viewer's rounds not started yet; **a round without puzzles listed counts as any puzzle** - the
+  cheapest safe reading). `wall` = the Puzzle wall (`LoungeWall`: exactly the round strip's rule - the link's round,
+  running, video and "Participants see each other" on, entrants without a standing finish, never oneself, the own
+  line-up or whom one blocked). `me.camera` = `on` / `stopped` / `off`. `people` (`OnlinePeople::metBy()`) now names
+  whoever shows a camera in the lounge, with their video id, so a tile has a name (the event's name for a private player,
+  as everywhere).
+- **The puzzle camera is the lounge camera's device, not its permission.** The round's evidence publication follows the
+  round as before (to the hosts; Off, Stop, take out never touch it). The lounge's publication is the same device camera
+  going out to the hall for everybody, and only while a venue read **started after the hall's join** lists it
+  (`compete_video_runtime.js` `showsCameraNow()`, the twin of `speaksNow()` - a rejoin publishes nothing from an old
+  answer). LiveKit enforces who may receive it (`setSubscribers('all')` only then); RealtimeKit cannot, so its rule is the
+  receivers' `setCameras()`.
+- **Receivers**: `setCameras(list | null)` on both adapters (`live_session.js` `SESSION_METHODS`): a camera not on the
+  list is reported as none and its subscription dropped at once; `null` (the default) = not filtered, so the console,
+  studio and watch page see what they saw. The lounge sends `seen` ∪ the wall's video numbers (from `people`).
+- **Camera as it was**: somebody whose puzzle camera still goes out when they come in (`loungeStatus().publishing`) asks
+  `on` once by itself (never after this device's own Off - `msp:compete:lounge-camera-off` -, never over a host's stop),
+  and the page says once per device that it shows the finished puzzle (`msp:compete:lounge-camera-told`).
+- **The panel** (`lounge_panel.js`): Camera beside Microphone (hidden without video and after a host's stop - one calm
+  line then), views Speaker (hosts' cameras, then whoever may be heard; the first one is the spotlight) / Everyone /
+  Puzzle wall (only while the wall has somebody), pages of **16 tiles on a computer (≥ 768 px), 4 on a phone**, Previous
+  / Next, a tapped tile is the spotlight (a whole row). A tile: the video, the name with a flag (`flagOf()`), "Speaking",
+  and the small puzzle picture only when the camera's round is the viewer's own and the viewer's page shows that picture
+  (`puzzleCard()` - never a held-back picture). Tiles are drawn by `textContent` only; the room is looked at again every
+  1 s for cameras that come without a venue read (tiles only, never the chat). While the lounge shows cameras the round's
+  strip steps aside (`CompeteVideoPage.lounge({owns})`), and the lounge's camera keeps the camera running.
+- **Layers and bandwidth at 150 people** (venue.md §2.1 "not settled" - the cheapest safe default, to measure in §2.5):
+  nothing is received but the tiles of the shown page. Every tile asks the small layer (`STRIP_LAYER` 320 × 180):
+  RealtimeKit `q` ≤ 150 kbit/s at 20 fps, LiveKit's 180p ≤ 160 kbit/s; the spotlight asks the top one
+  (`SPOTLIGHT_LAYER` 1280 × 720: ≤ 1.5 Mbit/s RealtimeKit, ≤ 1.7 Mbit/s LiveKit). So a phone receives 4 × 150 =
+  **0.6 Mbit/s** (3 tiles + a spotlight ≈ 1.95), a computer 16 × 150 = **2.4 Mbit/s** (15 + a spotlight ≈ 3.75), however
+  many cameras are on. A sender's upload does not change (its two layers, ≈ 1.65 Mbit/s). Every new subscription starts
+  on the top layer, so a page turn subscribes at most `LOUNGE_NEW_TILES_PER_STEP` (4) new cameras, the next ones
+  `LOUNGE_TILE_STEP_MS` (400 ms) later - a burst of at most 4 × 1.5 Mbit/s instead of 16.
+- **LiveKit (production until the switch)**: its hall is a room per round (venue.md §2), so lounge cameras reach only
+  people of the same round's room; across rounds they need RealtimeKit's day hall. Nothing breaks - fewer tiles.
+- **Moderation page**: a "Cameras" list under the voices (Stop camera; stopped ones with Allow again); Take out / Ban
+  cover cameras.
+- **Apps**: nothing to change. iOS `NSCameraUsageDescription` already names live video, Android's manifest has CAMERA
+  and both shells already grant `getUserMedia` (the puzzle camera); the lounge asks for no new permission, it reuses the
+  open camera. Portrait only, no sheet added (the chat stays the non-modal dialog Back closes).
+- **Not built**: the tile's time, "Paused" while iOS holds the camera in the background (the tile just freezes), the
+  stage tile of Part E (Speaker shows hosts and voices until the stage exists), applause.
+- **Tests**: `LoungeCamerasTest` (shown / hidden, refusals, Hands only, stop is sticky + allow, take out and ban, block,
+  the secret rule, prune), `ApiLoungeControllerTest` (no video = `not_in_room`, still solving, stop / allow through the
+  moderation page, `me.camera`, the Puzzle wall), Blocklist + PrivateProfile canaries (`cameras`, `seen`),
+  `online-lounge-panel-harness.mjs` (Camera, refusals, as it was, tiles, pages, spotlight, picture, CSS), the
+  compete-video harness (fresh-read publishing, `'all'`, `setCameras`, tiles' layers and spread), both adapter
+  harnesses (`setCameras()`).
+
 ## 5. Part H - unofficial results
 
 Somebody who did not take part live: a time for the record, beside the ranking and never in it.

@@ -17,7 +17,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * Everything the moderation page shows of one lounge day (venue-parts.md §4 "Moderation"), by the organiser's names
  * (OnlinePeople::forOrganiser() - the hosts see everybody, as in the control room): the day picked (`?day=` a scope of
  * the event, else the open one, else the next, else the last), its round for the messages box (`?round=`, else the one
- * running, else the last started, else the first), the switches, hands in line, open microphones, reports, the chat,
+ * running, else the last started, else the first), the switches, hands in line, open microphones, cameras shown and stopped, reports, the chat,
  * the people of the day and the log.
  */
 final readonly class LoungeModerationView
@@ -62,6 +62,8 @@ final readonly class LoungeModerationView
             'day' => $day,
             'round' => $round,
             'venue' => $venue,
+            // Cameras a host stopped (F2) - Allow camera
+            'stoppedCameras' => $this->loungeVenue->stoppedCameras($day->scope),
             'names' => $names,
             'people' => $dayPeople,
             'reports' => $this->getLoungeModeration->openReports($day->scope),

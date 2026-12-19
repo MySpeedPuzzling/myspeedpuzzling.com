@@ -288,7 +288,7 @@ column (blue-green). LiveKit, our own server, keeps its identities (`p:{particip
 
 | Read | For | Who is in it |
 |---|---|---|
-| `GET /api/compete/{token}/people` | the holder of the personal link (its player, never the session's) | whom the page may meet (2026-12-18): themselves, their own pair or team, the guests who went on air in the round's studio, whoever a host let speak in the hall and - only while the round's "Participants see each other" is on - the participants of the rounds they are entered in. Of those, nobody that player blocked, with the rest of their pair or team in the round, never the viewer's own line-up. `self`: the link's participant |
+| `GET /api/compete/{token}/people` | the holder of the personal link (its player, never the session's) | whom the page may meet (2026-12-18): themselves, their own pair or team, the guests who went on air in the round's studio, whoever a host let speak in the hall, whoever shows a camera in the lounge that the viewer may see (F2, venue-parts.md §4) and - only while the round's "Participants see each other" is on - the participants of the rounds they are entered in. Of those, nobody that player blocked, with the rest of their pair or team in the round, never the viewer's own line-up. `self`: the link's participant |
 | `GET /en/online-rounds/{roundId}/people.json` | hosts | everybody, by the organiser's names |
 | `GET /en/online-rounds/{roundId}/watch/people` | the public watch page | the guests of this round's studio, as a signed-out visitor may see them |
 

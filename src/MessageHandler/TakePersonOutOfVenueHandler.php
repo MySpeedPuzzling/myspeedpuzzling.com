@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
+use SpeedPuzzling\Web\Repository\OnlineLoungeCameraRepository;
 use SpeedPuzzling\Web\Repository\OnlineRaisedHandRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeLog;
@@ -20,7 +21,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * "Remove" a person (venue-parts.md §4 "Moderation", block 6) - by person, never by row: every participant row of the
- * same player in the event loses their voices and raised hands in every room of the event; "for the rest of the event"
+ * same player in the event loses their voices, raised hands and lounge cameras (a host's camera stop stays) in every room
+ * of the event; "for the rest of the event"
  * also stores a LiveVideoBan of the player (a guest: of the row) - LiveVideoKeys then refuses every key and
  * LoungeAccess every chat line and voice. Nothing of the round is touched. Logged. Answers the participant ids taken
  * out (lower case) - the caller removes them from the rooms.
@@ -32,6 +34,7 @@ readonly final class TakePersonOutOfVenueHandler
         private CompetitionParticipantRepository $participantRepository,
         private LiveVideoVoiceRepository $liveVideoVoiceRepository,
         private OnlineRaisedHandRepository $onlineRaisedHandRepository,
+        private OnlineLoungeCameraRepository $onlineLoungeCameraRepository,
         private LiveVideoBanRepository $liveVideoBanRepository,
         private PlayerRepository $playerRepository,
         private LoungeLog $loungeLog,
@@ -55,6 +58,12 @@ readonly final class TakePersonOutOfVenueHandler
 
         foreach ($this->onlineRaisedHandRepository->ofParticipants($competitionId, $ids) as $hand) {
             $this->onlineRaisedHandRepository->delete($hand);
+        }
+
+        foreach ($this->onlineLoungeCameraRepository->ofParticipants($competitionId, $ids) as $camera) {
+            if ($camera->isShown()) {
+                $this->onlineLoungeCameraRepository->delete($camera);
+            }
         }
 
         if ($message->forRestOfEvent) {

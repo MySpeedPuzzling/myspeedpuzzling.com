@@ -72,16 +72,25 @@ final readonly class LiveVideoVoices
      */
     public function isGone(LiveVideoVoice $voice, int $nowMs): bool
     {
-        if ($voice->presenceRoundId === null || $voice->presenceKey === null) {
+        return $this->pageIsGone($voice->presenceRoundId, $voice->presenceKey, $voice->allowedAt, $nowMs);
+    }
+
+    /**
+     * The same rule for anything of a lounge held by somebody's page (a voice, a camera - OnlineLoungeCamera): their page
+     * beat last more than GONE_AFTER_MS ago, and what it holds is older than that. Without a presence: never gone.
+     */
+    public function pageIsGone(null|string $presenceRoundId, null|string $presenceKey, \DateTimeImmutable $since, int $nowMs): bool
+    {
+        if ($presenceRoundId === null || $presenceKey === null) {
             return false;
         }
 
-        if ($nowMs - RoundClock::milliseconds($voice->allowedAt) < self::GONE_AFTER_MS) {
+        if ($nowMs - RoundClock::milliseconds($since) < self::GONE_AFTER_MS) {
             return false;
         }
 
         try {
-            $seen = $this->onlinePresence->lastSeenOfDevices($voice->presenceRoundId, $voice->presenceKey);
+            $seen = $this->onlinePresence->lastSeenOfDevices($presenceRoundId, $presenceKey);
         } catch (\Throwable) {
             // Presence is telemetry: unknown is not gone
             return false;

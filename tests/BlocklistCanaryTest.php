@@ -375,7 +375,8 @@ final class BlocklistCanaryTest extends WebTestCase
      * The lounge's chat (venue-parts.md §4, `/api/compete/{token}/lounge`): the lines carry participant ids only, a line
      * of somebody whose player the link's player blocked is left out on the server, and `people` names nobody blocked -
      * so neither their words nor their name reach the blocker (tests/online-lounge-panel-harness.mjs draws no line without
-     * a name). Their open voice is left out of the blocker's `venue` (voices and `heard`), so it is not heard either. The hosts' moderation page is organiser tooling: the writer is listed by the event's name only.
+     * a name). Their open voice is left out of the blocker's `venue` (voices and `heard`), so it is not heard either, and their
+     * lounge camera (`cameras`, `seen` - F2), so it is not seen. The hosts' moderation page is organiser tooling: the writer is listed by the event's name only.
      */
     public function testTheLoungeChatLeavesTheBlockedPlayerOut(): void
     {
@@ -412,9 +413,19 @@ final class BlocklistCanaryTest extends WebTestCase
             OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,
         ));
 
+        // ... and shows his camera to the lounge (F2)
+        $database->executeStatement(
+            "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at)
+             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, " . TestClock::SQL_NOW . ')',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $scope, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'identity' => 'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS],
+        );
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($scope);
+
         $forget();
         self::assertStringContainsString('Words of the blocked one', $read('lounge'), 'The line is not read before the block - no canary.');
-        self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $read('venue'), 'The voice is not heard before the block - no canary.');
+        $before = $read('venue');
+        self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $before, 'The voice is not heard before the block - no canary.');
+        self::assertStringContainsString('"cameras":[{"kind":"participant","id":"' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"', $before, 'The camera is not seen before the block - no canary.');
 
         $this->block();
         $forget();
@@ -424,7 +435,8 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $chat);
         $people = $read('people');
         self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $people, 'The blocked writer is named for the chat.');
-        // Not heard either: neither in the voices nor in `heard`, so the blocker's page never subscribes to the microphone
+        // Not heard either: neither in the voices nor in `heard`, so the blocker's page never subscribes to the microphone -
+        // nor seen: neither in `cameras` nor in `seen` (F2), so it never receives the camera
         $venue = $read('venue');
         self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $venue, 'The blocked one is heard by the blocker.');
 

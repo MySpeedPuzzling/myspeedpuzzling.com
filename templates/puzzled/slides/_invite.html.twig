@@ -1,11 +1,18 @@
-{# A year without a solve yet: an invitation to log one (the story fills itself in from the first puzzle) #}
+{# A year without a solve yet: there is still time - the story fills itself in from the first puzzle added before the
+   freeze (RecapFreshness: a year that had no solve is computed again as soon as one is there). A guest (the community's
+   story) is asked to sign in for their own year: the web's sign-in, the apps' "Sign in to continue" page (as
+   LoginEntryPoint sends a guest there) - both come back to this story. #}
 {%- import 'puzzled/_macros.html.twig' as pz -%}
 <p class="pz-k pz-pop">{{ 'puzzled.story.invite.kicker'|trans({'%year%': year}) }}</p>
-<p class="pz-mid pz-pop" style="--d:.1s">{{ 'puzzled.story.invite.title'|trans }}</p>
+<p class="pz-mid pz-pop" style="--d:.1s">{{ (isGuest ? 'puzzled.story.invite.title_guest' : 'puzzled.story.invite.title')|trans }}</p>
 {{ pz.tumble(['#ffc857', '#ffffff', '#a3a7ff', '#fe696a', '#42d697']) }}
-<p class="pz-t pz-pop" style="--d:.9s">{{ 'puzzled.story.invite.text'|trans }}</p>
-{%- if not isAdminPreview -%}
+<p class="pz-t pz-pop" style="--d:.9s">{{ (isGuest ? 'puzzled.story.invite.text_guest' : 'puzzled.story.invite.text')|trans({'%year%': year}) }}</p>
+{%- if isGuest -%}
     <div class="pz-actions">
-        <a class="pz-btn" href="{{ path('puzzle_add') }}" data-turbo="false">{{ 'puzzled.story.invite.add'|trans }}</a>
+        <a class="pz-btn" href="{{ is_native_app() ? path('native_sign_in_required', {return: path('puzzled_story')}) : path('login', {return: path('puzzled_story')}) }}" data-turbo="false" data-testid="puzzled-invite-sign-in">{{ 'puzzled.story.invite.sign_in'|trans }}</a>
+    </div>
+{%- elseif not isAdminPreview -%}
+    <div class="pz-actions">
+        <a class="pz-btn" href="{{ path('puzzle_add') }}" data-turbo="false" data-testid="puzzled-invite-add">{{ 'puzzled.story.invite.add'|trans }}</a>
     </div>
 {%- endif -%}

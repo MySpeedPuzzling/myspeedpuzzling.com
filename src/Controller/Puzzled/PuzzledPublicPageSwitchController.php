@@ -24,7 +24,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 /**
  * The switch of the opt-in public page on the owner's own share step (docs/features/puzzled-2026.md "The public page"):
  * always the signed-in player's own year - the request names nobody. Only for a player who has their own story
- * (PuzzledStoryAvailability::isStoryFor(): signed in and a solve of the year); anybody else
+ * (PuzzledStoryAvailability: signed in and a solve of the year); anybody else
  * gets a 404, a guest too (a POST has nothing to sign in for).
  *
  * A stateless-CSRF POST (`enabled`, `privateOwnerConfirmed`). The story page has no Turbo, so its Stimulus controller
@@ -59,7 +59,8 @@ final class PuzzledPublicPageSwitchController extends AbstractController
     {
         $viewer = $this->retrieveLoggedUserProfile->getProfile();
 
-        if ($viewer === null || $this->puzzledStoryAvailability->isStoryFor($viewer) === false) {
+        // A year without a solve has nothing to show anybody else: no public page to switch
+        if ($viewer === null || $this->puzzledStoryAvailability->isStoryFor($viewer) === false || $this->puzzledStoryAvailability->hasYear($viewer) === false) {
             throw new NotFoundHttpException();
         }
 

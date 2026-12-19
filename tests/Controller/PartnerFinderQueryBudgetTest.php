@@ -33,8 +33,8 @@ final class PartnerFinderQueryBudgetTest extends WebTestCase
     {
         yield 'guest' => [null, 2];
         // + 1 since 2026-12-11 signed in: the Puzzled 2026 menu row's solve check (PuzzledStoryAvailability)
-        yield 'player with a listing' => [PlayerFixture::PLAYER_REGULAR, 7];
-        yield 'member' => [PlayerFixture::PLAYER_WITH_STRIPE, 7];
+        yield 'player with a listing' => [PlayerFixture::PLAYER_REGULAR, 6];
+        yield 'member' => [PlayerFixture::PLAYER_WITH_STRIPE, 6];
     }
 
     #[DataProvider('provideViewers')]

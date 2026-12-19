@@ -49,8 +49,9 @@ readonly final class ComputePlayerYearRecapHandler
             return;
         }
 
-        $payload = $this->getYearRecapFacts->forPlayer($playerId, $message->year);
+        // The time before the facts: a result tracked while they are read is newer than the recap, so it is read next time
         $now = $this->clock->now();
+        $payload = $this->getYearRecapFacts->forPlayer($playerId, $message->year);
         $recap = $this->recapRepository->findFor($playerId, $message->year);
 
         if ($recap === null) {

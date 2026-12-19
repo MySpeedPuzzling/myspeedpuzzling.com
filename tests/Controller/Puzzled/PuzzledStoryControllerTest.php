@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Puzzled;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\Puzzled\RecapColourChip;
 use SpeedPuzzling\Web\Services\Puzzled\JigsawGeometry;
+use SpeedPuzzling\Web\Tests\Controller\Native\NativeChromeTest;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -266,11 +267,13 @@ final class PuzzledStoryControllerTest extends WebTestCase
     }
 
     /**
-     * A year without a solve has no story at all (Jan 2026-12-09): no menu row, no Hub card, the story URL sends the
-     * player to the Hub - and so does an admin's preview. Unfinished, suspicious and last year's results are no solve
-     * of the year.
+     * A year without a solve yet is the community tier (Jan 2026-12-19, for the App Store's in-app event; it had no story
+     * before): the community's year and an invitation - there is still time, every puzzle added by the freeze fills the
+     * story in. The Hub card says so, the menu row is there, the share step has no card (nothing of the player to
+     * draw) and no public page switch. Unfinished, suspicious and last year's results are no solve of the year. The
+     * first solve shows at once - a recap is computed again when the player added a result after it, not a day later.
      */
-    public function testAYearWithoutASolveHasNoStory(): void
+    public function testAYearWithoutASolveIsTheCommunityTierUntilTheFirstSolve(): void
     {
         $playerId = YearRecapSeeding::player($this->database, 'storynone');
         $this->database->executeStatement("UPDATE player SET user_id = 'test|storynone' WHERE id = :id", ['id' => $playerId]);
@@ -278,29 +281,79 @@ final class PuzzledStoryControllerTest extends WebTestCase
         YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2026-06-05 10:00:00', seconds: 900, suspicious: true);
         YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2025-06-05 10:00:00', seconds: 5400);
 
-        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
-        $this->browser->request('GET', '/en/puzzled/2026?as=storynone');
-        self::assertResponseRedirects('/en/hub');
+        // An admin's preview shows what the player gets, without the way to add a puzzle
+        $crawler = $this->adminPreviewOf('storynone');
+        self::assertSame(['intro', 'community', 'invite', 'share'], self::slides($crawler));
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-invite-add"]'));
 
         self::ensureKernelShutdown();
         $this->browser = self::createClient();
         TestingLogin::asPlayer($this->browser, $playerId);
 
-        $this->browser->request('GET', '/en/puzzled/2026');
-        self::assertResponseRedirects('/en/hub');
+        $crawler = $this->browser->request('GET', '/en/puzzled/2026');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['intro', 'community', 'invite', 'share'], self::slides($crawler));
+        self::assertStringContainsString("There's still time", $crawler->filter('[data-slide="invite"]')->text());
+        self::assertCount(1, $crawler->filter('[data-testid="puzzled-invite-add"]'));
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-share"], [data-testid="puzzled-invite-sign-in"]'));
+        self::assertStringNotContainsString('/puzzled/2026/card/', (string) $this->browser->getResponse()->getContent());
 
         $crawler = $this->browser->request('GET', '/en/hub');
         self::assertResponseIsSuccessful();
-        self::assertCount(0, $crawler->filter('[data-testid="puzzled-entry-hub"]'));
-        self::assertCount(0, $crawler->filter('a[data-testid="menu-puzzled"]'));
-        self::assertStringNotContainsString('/puzzled/2026', (string) $this->browser->getResponse()->getContent());
+        self::assertStringContainsString("No puzzle finished in 2026 yet?", $crawler->filter('[data-testid="puzzled-entry-hub"]')->text());
+        self::assertCount(1, $crawler->filter('a[data-testid="menu-puzzled"]'));
 
-        // The first solve of the year opens it
-        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2026-07-05 10:00:00', seconds: 5400);
-        $crawler = $this->browser->request('GET', '/en/hub');
-        self::assertCount(1, $crawler->filter('[data-testid="puzzled-entry-hub"]'));
-        $this->browser->request('GET', '/en/puzzled/2026');
+        // No public page for a year without a solve
+        $this->browser->request('POST', '/en/puzzled/2026/public-page', ['enabled' => '1'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseStatusCodeSame(404);
+
+        // The first solve of the year - added after the recap was computed: the story tells it at once
+        $resultId = YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_1000_01, '2026-07-05 10:00:00', seconds: 5400);
+        $this->database->executeStatement(
+            "UPDATE puzzle_solving_time SET tracked_at = (SELECT computed_at FROM player_year_recap WHERE player_id = :playerId AND year = 2026) + INTERVAL '1 second' WHERE id = :id",
+            ['playerId' => $playerId, 'id' => $resultId],
+        );
+
+        $crawler = $this->browser->request('GET', '/en/puzzled/2026');
         self::assertResponseIsSuccessful();
+        self::assertSame(['intro', 'single', 'hours', 'see_you', 'community', 'share'], self::slides($crawler));
+
+        $crawler = $this->browser->request('GET', '/en/hub');
+        self::assertStringContainsString('Your year in puzzles, in one short story.', $crawler->filter('[data-testid="puzzled-entry-hub"]')->text());
+    }
+
+    /**
+     * A guest gets the community's year at the same URL (Jan 2026-12-19): nobody's facts, no card, no QR, and the
+     * invitation to sign in for their own - the web's sign-in, the apps' "Sign in to continue" page, both back here
+     */
+    public function testAGuestWatchesTheCommunitysYear(): void
+    {
+        $crawler = $this->browser->request('GET', '/en/puzzled/2026');
+        self::assertResponseIsSuccessful();
+        $response = $this->browser->getResponse();
+        self::assertSame('noindex', $response->headers->get('X-Robots-Tag'));
+        self::assertTrue($response->headers->hasCacheControlDirective('no-store'));
+        self::assertTrue($response->headers->hasCacheControlDirective('private'));
+
+        self::assertSame(['intro', 'community', 'invite', 'share'], self::slides($crawler));
+        self::assertStringContainsString("This was our community's", $crawler->filter('[data-slide="intro"]')->text());
+        self::assertSame('Puzzled 2026', trim($crawler->filter('.pz-who')->text()));
+        self::assertCount(0, $crawler->filter('.pz-top .pz-av img'));
+        self::assertCount(0, $crawler->filter('[data-testid="puzzled-share"], [data-testid="puzzled-invite-add"], .pz-qr'));
+        self::assertStringNotContainsString('/puzzled/2026/card/', (string) $response->getContent());
+        self::assertStringNotContainsString('player-profile', (string) $response->getContent());
+
+        $signIn = (string) $crawler->filter('[data-testid="puzzled-invite-sign-in"]')->attr('href');
+        self::assertSame('/login', parse_url($signIn, PHP_URL_PATH));
+        parse_str((string) parse_url($signIn, PHP_URL_QUERY), $query);
+        self::assertSame('/en/puzzled/2026', $query['return'] ?? null);
+
+        $crawler = $this->browser->request('GET', '/en/puzzled/2026', server: ['HTTP_USER_AGENT' => NativeChromeTest::ios('button', 'auth-state', 'top-bar')]);
+        self::assertResponseIsSuccessful();
+        $signIn = (string) $crawler->filter('[data-testid="puzzled-invite-sign-in"]')->attr('href');
+        parse_str((string) parse_url($signIn, PHP_URL_QUERY), $query);
+        self::assertSame('/en/puzzled/2026', $query['return'] ?? null);
+        self::assertStringNotContainsString('/login', (string) parse_url($signIn, PHP_URL_PATH));
     }
 
     /**

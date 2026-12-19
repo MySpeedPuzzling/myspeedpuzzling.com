@@ -21114,6 +21114,7 @@ puzzled:
         intro:
             kicker: "%name%さん、これがあなたの"
             kicker_community: "%name%さん、これがみんなの"
+            kicker_guest: "これがみんなの"
             start: "タップしてスタート"
         pieces:
             quiz: "当ててみて！"
@@ -21212,8 +21213,11 @@ puzzled:
         invite:
             kicker: "あなたの%year%年のストーリーが待っています"
             title: "はじまりは最初のパズルから"
-            text: "完成したパズルを記録すると、あなたの1年がピースひとつずつ埋まっていきます。"
+            title_guest: "あなた自身の1年を見てみよう"
+            text: "%year%年に完成したパズルはまだありませんか？まだ間に合います。1月15日までに記録したパズルが、あなたのストーリーになります。"
+            text_guest: "ログインすると、あなたのパズル、時間、一緒に組んだ仲間が、あなただけの%year%年のストーリーになります。"
             add: "パズルを追加"
+            sign_in: "ログイン"
         share:
             kicker: "これがあなたの%year%年"
             kicker_guest: "これが%year%年"
@@ -21317,6 +21321,8 @@ puzzled:
                 cancel: "キャンセル"
     entry:
         card: "あなたのパズルの1年を、短いストーリーで。"
+        card_empty: "2026年に完成したパズルはまだありませんか？まだ間に合います。みんなの1年をのぞいてみましょう。"
+        card_guest: "みんなのパズルの1年を、短いストーリーで。"
         hide: "非表示にする - %name% はメニューから開けます"
 participant_names:
     title: "公開結果での名前の表示"

@@ -76,9 +76,9 @@ final class PuzzleQaQueryBudgetTest extends WebTestCase
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
         $page = $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/questions/' . $question);
-        // account, profile, the question with its puzzle and the viewer's "solved", its answers, the layout's 3 (2 badges
-        // and Puzzled's menu row - HasYearInPuzzles)
-        self::assertSame(7, $page, 'the question page');
+        // account, profile, the question with its puzzle and the viewer's "solved", its answers, the layout's 2 badges
+        // (Puzzled's menu row asks nothing since 2026-12-19)
+        self::assertSame(6, $page, 'the question page');
 
         $modal = $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/questions/' . $question, ['HTTP_TURBO_FRAME' => 'modal-frame']);
         self::assertSame(4, $modal, 'the question in the site modal (no layout badges)');
@@ -86,8 +86,8 @@ final class PuzzleQaQueryBudgetTest extends WebTestCase
         foreach (['questions', 'tips'] as $pane) {
             $list = $this->measure($browser, '/en/puzzle/' . self::PUZZLE . '/tips-and-questions?kind=' . $pane);
             // account, profile, the counts (with the open check and the viewer's "solved" folded in), the puzzle's header,
-            // the list, the layout's 3 (2 badges and Puzzled's menu row) - was 10 before the two folds
-            self::assertSame(8, $list, "the Q&A list ({$pane})");
+            // the list, the layout's 2 badges - was 10 before the two folds (Puzzled's menu row asks nothing since 2026-12-19)
+            self::assertSame(7, $list, "the Q&A list ({$pane})");
         }
 
         $state = $this->measure($browser, '/en/hub/feed/question/state?ids=' . $question);
@@ -101,9 +101,9 @@ final class PuzzleQaQueryBudgetTest extends WebTestCase
         $page = $this->measure($browser, '/en/my-questions');
         self::assertStringContainsString('Own budget tip', (string) $browser->getResponse()->getContent(), 'no own entry - no canary');
         self::assertStringContainsString('Budget question?', (string) $browser->getResponse()->getContent(), 'nothing asked to the player - no canary');
-        // the own entries, "Asked to you" (the feed mutes read inside it) + the 5 every signed-in Q&A page pays (account,
-        // profile, the layout's statements - the question page is 7 with 2 of its own)
-        self::assertSame(7, $page, 'Your questions and tips');
+        // the own entries, "Asked to you" (the feed mutes read inside it) + the 4 every signed-in Q&A page pays (account,
+        // profile, the layout's statements - the question page is 6 with 2 of its own)
+        self::assertSame(6, $page, 'Your questions and tips');
     }
 
     /**

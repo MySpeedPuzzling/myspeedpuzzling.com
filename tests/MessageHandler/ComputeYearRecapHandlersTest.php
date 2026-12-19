@@ -24,7 +24,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * ComputePlayerYearRecap / ComputeYearRecapCommunity (docs/features/puzzled-2026.md): computed once, recomputed only
- * while stale (RecapFreshness: 24 hours, a new RecapFacts::VERSION, frozen from January 8 of the next year).
+ * while stale (RecapFreshness: 24 hours, a new RecapFacts::VERSION, frozen from January 16 of the next year - Puzzled runs through 15 January).
  *
  * Concurrency itself is the advisory lock's (YearRecapLocks): within one test connection (DAMA) an advisory lock is
  * re-entrant, so two requests at once can not be played here - the handlers ask the freshness again after taking the
@@ -77,30 +77,36 @@ final class ComputeYearRecapHandlersTest extends KernelTestCase
         self::assertSame(1, $this->storedRecaps($playerId));
     }
 
-    public function testTheYearFreezesOnJanuaryEighth(): void
+    public function testTheYearFreezesOnJanuarySixteenth(): void
     {
         $playerId = YearRecapSeeding::player($this->database, 'recapfreeze');
         YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_01, '2026-03-01 10:00:00');
         $this->bus->dispatch(new ComputePlayerYearRecap($playerId, 2026));
 
-        // A result back-dated into December, then the freeze: the recap computed before it is completed once
-        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2026-12-30 10:00:00');
-        $this->clock->modify('2027-01-09 08:00:00');
+        // Still open on 15 January (Jan 2026-12-19: Puzzled runs through the 15th): a day-old recap is computed again
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_04, '2026-12-29 10:00:00');
+        $this->clock->modify('2027-01-15 20:00:00');
         $this->bus->dispatch(new ComputePlayerYearRecap($playerId, 2026));
         self::assertSame(2, $this->solves($playerId, 2026));
+
+        // A result back-dated into December, then the freeze: the recap computed before it is completed once
+        YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_02, '2026-12-30 10:00:00');
+        $this->clock->modify('2027-01-16 08:00:00');
+        $this->bus->dispatch(new ComputePlayerYearRecap($playerId, 2026));
+        self::assertSame(3, $this->solves($playerId, 2026));
 
         // ... and never again, however old it gets
         YearRecapSeeding::result($this->database, $playerId, PuzzleFixture::PUZZLE_500_03, '2026-12-31 10:00:00');
         $this->clock->modify('2027-03-01 08:00:00');
         $this->bus->dispatch(new ComputePlayerYearRecap($playerId, 2026));
-        self::assertSame(2, $this->solves($playerId, 2026));
+        self::assertSame(3, $this->solves($playerId, 2026));
 
         // Unless the calculation changed
         $this->database->executeStatement('UPDATE player_year_recap SET facts_version = :old WHERE player_id = :id', ['old' => RecapFacts::VERSION - 1, 'id' => $playerId]);
         // A request starts with an empty entity manager - the row was rewritten behind this one's back
         self::getContainer()->get('doctrine')->getManager()->clear();
         $this->bus->dispatch(new ComputePlayerYearRecap($playerId, 2026));
-        self::assertSame(3, $this->solves($playerId, 2026));
+        self::assertSame(4, $this->solves($playerId, 2026));
         self::assertSame(RecapFacts::VERSION, $this->state->ofPlayer($playerId, 2026)?->factsVersion);
     }
 

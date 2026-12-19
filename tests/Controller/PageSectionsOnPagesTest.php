@@ -77,10 +77,10 @@ final class PageSectionsOnPagesTest extends WebTestCase
         yield 'online edition' => ['/en/series/euro-jigsaw-jam-series/ejj-68-february-2026', false, 12];
         yield 'series' => [self::SERIES_URL, false, 3];
         // Signed in: + 1 since 2026-12-11, the Puzzled 2026 menu row's solve check (PuzzledStoryAvailability)
-        yield 'event, signed in' => [self::EVENT_URL, true, 20];
+        yield 'event, signed in' => [self::EVENT_URL, true, 19];
         // + the partner finder card (docs/features/partner-finder.md): the meetup edition has no rounds, so it offers pairs and teams
-        yield 'edition, signed in' => [self::EDITION_URL, true, 21];
-        yield 'series, signed in' => [self::SERIES_URL, true, 10];
+        yield 'edition, signed in' => [self::EDITION_URL, true, 20];
+        yield 'series, signed in' => [self::SERIES_URL, true, 9];
     }
 
     public function testSectionsShowAfterTakingPartForOneMoreStatement(): void

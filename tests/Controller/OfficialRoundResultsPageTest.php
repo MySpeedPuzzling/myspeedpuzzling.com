@@ -277,7 +277,7 @@ final class OfficialRoundResultsPageTest extends WebTestCase
     {
         $url = '/en/events/wjpc-2024/results/qualification-round';
 
-        foreach (['guest' => [null, false, 7], 'player' => [PlayerFixture::PLAYER_REGULAR, false, 12], 'organiser' => [PlayerFixture::PLAYER_REGULAR, true, 12]] as $viewer => [$playerId, $organiser, $mainsStatements]) {
+        foreach (['guest' => [null, false, 7], 'player' => [PlayerFixture::PLAYER_REGULAR, false, 11], 'organiser' => [PlayerFixture::PLAYER_REGULAR, true, 11]] as $viewer => [$playerId, $organiser, $mainsStatements]) {
             $browser = self::createClient();
 
             if ($organiser) {

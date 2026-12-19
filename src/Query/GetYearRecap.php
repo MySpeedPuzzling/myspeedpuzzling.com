@@ -49,6 +49,9 @@ use SpeedPuzzling\Web\Value\PuzzledTier;
  * - the streak: never when the owner turned streaks off - also for a recap stored before (a frozen year is never
  *   recomputed).
  *
+ * `forCommunity()`: the community's year alone, for a guest's story (no owner, no player fact - the snapshot holds
+ * ids and numbers of nobody in particular; its podium puzzles are resolved like any other).
+ *
  * Returns null while nothing is stored (EnsureYearRecap computes it first). The viewer is always this request's
  * (the owner, an admin's `?as=` preview, or a visitor of the opt-in public page): third parties follow the viewer's
  * rules, never the owner's.
@@ -135,6 +138,51 @@ readonly final class GetYearRecap
             percentile: $row['ranking_opted_out'] || $solves === 0 ? null : self::percentile(self::map($community['solveCounts'] ?? null), $solves),
             community: self::communityOf($community, $puzzles),
             publicPageOpen: $row['public_page_open'],
+        );
+    }
+
+    /**
+     * The community tier with nobody's facts - a guest's story (the community's year, then "sign in to see your own").
+     * Null while no snapshot is stored or it holds no totals.
+     */
+    public function forCommunity(int $year): null|YearRecap
+    {
+        $community = $this->community($year);
+        $recapCommunity = self::communityOf($community, $this->puzzles($this->puzzleIdsOf([], $community)));
+
+        if ($recapCommunity === null) {
+            return null;
+        }
+
+        return new YearRecap(
+            playerId: '',
+            year: $year,
+            tier: PuzzledTier::Community,
+            computedAt: $this->clock->now(),
+            solves: 0,
+            pieces: 0,
+            seconds: 0,
+            distinctPuzzles: 0,
+            brands: 0,
+            activeDays: 0,
+            firstTries: 0,
+            months: null,
+            bestMonth: null,
+            streak: null,
+            covers: [],
+            first: null,
+            last: null,
+            biggest: null,
+            speed: null,
+            coPuzzlers: [],
+            events: [],
+            colours: null,
+            themes: [],
+            personality: null,
+            personalityReason: null,
+            personalityOneIn: null,
+            percentile: null,
+            community: $recapCommunity,
         );
     }
 

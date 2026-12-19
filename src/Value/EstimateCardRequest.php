@@ -15,10 +15,11 @@ final readonly class EstimateCardRequest
     /**
      * A tab was chosen on the card after the link was made (`estimates_at`, seconds): the address stays the page's own, and
      * a reload or the apps' pull to refresh loads it again - it must not undo the choice. A link without a time never ends.
+     * In the same second the link wins: a tab tapped and a line-up picked in the chooser right after it.
      */
     public static function isOver(mixed $askedAt, null|DateTimeImmutable $chosenAt): bool
     {
-        return is_string($askedAt) && ctype_digit($askedAt) && $chosenAt !== null && $chosenAt->getTimestamp() >= (int) $askedAt;
+        return is_string($askedAt) && ctype_digit($askedAt) && $chosenAt !== null && $chosenAt->getTimestamp() > (int) $askedAt;
     }
 
     /**

@@ -422,6 +422,11 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $clock->sleep(5);
         self::assertSame('pair', $this->tabOf($browser, $this->puzzleLinkOf($browser, $together)));
 
+        // A tab tapped and a line-up picked in the apps' chooser within the same second: the line-up picked wins
+        $chosenNow = $clock->now()->getTimestamp();
+        $this->chooseTab($browser, 'solo');
+        self::assertSame('pair', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE . '?estimates=pair&estimates_at=' . $chosenNow));
+
         // The apps' chooser visits the page with its choice: the same rule, and a made-up time is an ordinary address
         self::assertSame('pair', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE . '?estimates=pair'));
         self::assertSame('solo', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE . '?estimates=pair&estimates_at=1'));

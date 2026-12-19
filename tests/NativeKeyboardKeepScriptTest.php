@@ -35,6 +35,15 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertSame([246, 60], $facts['scrolls'], 'the composer moved 60 px down under the bar: up again');
     }
 
+    public function testAPannedPageIsMeasuredFromWhatIsReallyVisible(): void
+    {
+        $facts = $this->scenario('posted-panned');
+
+        // The first focus: the field's end (600) to 8 px above the bar (362 left) - not counting iOS' pan twice
+        self::assertSame([246], $facts['scrollsOnFocus']);
+        self::assertSame([246, 80], $facts['scrolls'], 'the posted comment pushed the composer 80 px under the bar: up again, although offsetTop says 246');
+    }
+
     public function testACommentStreamedInAfterSubmitEndIsFollowedAndNothingFightsIt(): void
     {
         $facts = $this->scenario('posted-late');
@@ -76,6 +85,15 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertFalse($facts['down'], 'the keyboard is gone: the sheet is as it was');
         self::assertFalse($facts['zoomed']);
         self::assertFalse($facts['cached'], 'never in a copy kept for Back');
+    }
+
+    public function testAPostedCommentInAWebModalIsFollowedInsideTheSheet(): void
+    {
+        $facts = $this->scenario('sheet-posted');
+
+        self::assertSame([], $facts['onFocus'], 'the composer starts in view');
+        self::assertSame([68], $facts['sheetScrolls'], 'the stream pushed the composer 60 px under the sheet\'s end: the sheet scrolls it 8 px above it');
+        self::assertSame([], $facts['pageScrolls'], 'never the page behind the sheet');
     }
 
     public function testAndroidSheetsAreLeftAlone(): void
@@ -127,11 +145,11 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertTrue($facts['unfocusedTapUntouched']);
     }
 
-    public function testTheIosAppLetsTheKeyboardCloseOnPost(): void
+    public function testTheIosAppKeepsTheKeyboardUpOnPostToo(): void
     {
         $facts = $this->scenario('post-tap');
 
-        self::assertFalse($facts['focusedTapKeepsFocus'], 'iOS app: the tap takes the focus (the keyboard closes, the composer stays in view)');
+        self::assertTrue($facts['focusedTapKeepsFocus'], 'iOS app: the tap keeps the field focused - the keyboard controller brings the composer back (keyboard.md "After Post")');
         self::assertTrue($facts['unfocusedTapUntouched']);
     }
 

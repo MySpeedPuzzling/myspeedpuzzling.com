@@ -32,6 +32,9 @@ use SpeedPuzzling\Web\Value\StandingRules;
  * renders exactly as before. Read leniently: an unknown stored value is the default, named in `unreadSettings`
  * (LeagueRulesResolver warns `unknown_rule`, LeagueRulesValidator refuses to store it).
  *
+ * `seasonWord` (LeagueSeasonWord, moving-divisions.md Part 4) - what one date of the season is called: stored only when
+ * `round`, read leniently like the settings of divisions.
+ *
  * Points per division (moving-divisions.md Part 2): `divisionScoring` = `{"<league division id>": {<params of the
  * league's scoring mode>}}` - one mode for the whole league, its params per division (a division not named scores with
  * the league's). Stored only when set; choosing another scoring mode clears it (withChoice()). Read leniently: a wrong
@@ -58,6 +61,7 @@ final readonly class LeagueRules
     public const string DIVISION_TABLES = 'divisionTables';
     public const string DIVISION_SCORING = 'divisionScoring';
     public const string OVERALL = 'overall';
+    public const string SEASON_WORD = 'seasonWord';
 
     public const string DEFAULT_SCORING = 'total_time';
     public const string DEFAULT_COUNT = 'best_n';
@@ -91,6 +95,7 @@ final readonly class LeagueRules
         public array $unreadSettings = [],
         public array $divisionScoring = [],
         public LeagueRuleChoice $overall = new LeagueRuleChoice(self::DEFAULT_OVERALL),
+        public LeagueSeasonWord $seasonWord = LeagueSeasonWord::Week,
     ) {
         if ($version < 1) {
             throw new InvalidLeagueRules('v', 'v is a whole number from 1.');
@@ -147,6 +152,13 @@ final readonly class LeagueRules
             $unread[] = self::DIVISION_TABLES;
         }
 
+        $seasonWord = $data[self::SEASON_WORD] ?? null;
+        $seasonWordValue = is_string($seasonWord) ? LeagueSeasonWord::tryFrom($seasonWord) : null;
+
+        if ($seasonWord !== null && $seasonWordValue === null) {
+            $unread[] = self::SEASON_WORD;
+        }
+
         $divisionScoring = self::readDivisionScoring($data[self::DIVISION_SCORING] ?? []);
 
         if ($divisionScoring === null) {
@@ -169,11 +181,12 @@ final readonly class LeagueRules
             unreadSettings: $unread,
             divisionScoring: $divisionScoring ?? [],
             overall: array_key_exists(self::OVERALL, $data) ? LeagueRuleChoice::fromArray($data[self::OVERALL], self::OVERALL) : $defaults->overall,
+            seasonWord: $seasonWordValue ?? $defaults->seasonWord,
         );
     }
 
     /**
-     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, divisionsFrom?: string, divisionTables?: string, divisionScoring?: array<string, array<string, mixed>>, overall?: array{key: string, params: array<string, mixed>}}
+     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, divisionsFrom?: string, divisionTables?: string, divisionScoring?: array<string, array<string, mixed>>, overall?: array{key: string, params: array<string, mixed>}, seasonWord?: string}
      */
     public function toArray(): array
     {
@@ -207,6 +220,10 @@ final readonly class LeagueRules
             $stored[self::OVERALL] = $this->overall->toArray();
         }
 
+        if ($this->seasonWord !== LeagueSeasonWord::Week) {
+            $stored[self::SEASON_WORD] = $this->seasonWord->value;
+        }
+
         return $stored;
     }
 
@@ -230,6 +247,7 @@ final readonly class LeagueRules
             divisionTables: $divisionTables,
             divisionScoring: $this->divisionScoring,
             overall: $this->overall,
+            seasonWord: $this->seasonWord,
         );
     }
 
@@ -257,6 +275,32 @@ final readonly class LeagueRules
             unreadSettings: $this->unreadSettings,
             divisionScoring: $divisionScoring,
             overall: $this->overall,
+            seasonWord: $this->seasonWord,
+        );
+    }
+
+    /**
+     * The same rules with another word for one date of the season (moving-divisions.md Part 4).
+     */
+    public function withSeasonWord(LeagueSeasonWord $seasonWord): self
+    {
+        return new self(
+            scoring: $this->scoring,
+            count: $this->count,
+            missedWeek: $this->missedWeek,
+            tieBreaks: $this->tieBreaks,
+            sides: $this->sides,
+            awards: $this->awards,
+            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
+            penaliseFinishedMissing: $this->penaliseFinishedMissing,
+            order: $this->order,
+            version: $this->version,
+            divisionsFrom: $this->divisionsFrom,
+            divisionTables: $this->divisionTables,
+            unreadSettings: $this->unreadSettings,
+            divisionScoring: $this->divisionScoring,
+            overall: $this->overall,
+            seasonWord: $seasonWord,
         );
     }
 
@@ -291,6 +335,7 @@ final readonly class LeagueRules
             unreadSettings: $this->unreadSettings,
             divisionScoring: $family === self::SCORING && $choice->key !== $this->scoring->key ? [] : $this->divisionScoring,
             overall: $family === self::OVERALL ? $choice : $this->overall,
+            seasonWord: $this->seasonWord,
         );
     }
 
@@ -317,6 +362,7 @@ final readonly class LeagueRules
             unreadSettings: $this->unreadSettings,
             divisionScoring: $this->divisionScoring,
             overall: $this->overall,
+            seasonWord: $this->seasonWord,
         );
     }
 

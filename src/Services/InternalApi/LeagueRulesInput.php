@@ -31,6 +31,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * `overall` (moving-divisions.md Part 3) is a single family like the others, told only when the league has one; a
  * text param says its `maxLength`.
  *
+ * `seasonWord` (moving-divisions.md Part 4) = `week` | `round`, told only when `round` (as stored); another value → 422
+ * `invalid_rule` (`field` = seasonWord).
+ *
  * strategies() lists every family with its strategies and their paramsSchema(), for a client building its own form.
  */
 readonly final class LeagueRulesInput
@@ -50,6 +53,7 @@ readonly final class LeagueRulesInput
         LeagueRules::DIVISION_TABLES,
         LeagueRules::DIVISION_SCORING,
         LeagueRules::OVERALL,
+        LeagueRules::SEASON_WORD,
     ];
 
     public function __construct(

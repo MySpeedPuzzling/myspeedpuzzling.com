@@ -188,6 +188,7 @@ final readonly class LeagueRulesFormData
             divisionTables: $current->divisionTables,
             divisionScoring: $rules->divisionScoring,
             overall: $rules->overall,
+            seasonWord: $current->seasonWord,
         );
     }
 

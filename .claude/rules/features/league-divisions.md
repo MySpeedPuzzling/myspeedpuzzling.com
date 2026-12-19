@@ -59,7 +59,7 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
   team mode too - harmless, read only in event mode); never overwrites a saved row. Edited per event on the divisions
   page (`SetLeagueEventDivisions`, all checked first) and internal API `GET|PUT …/event-divisions`.
 - **`league_division.short_name`** (≤ 12, null) = the division's mark in cells; prefilled from the event division's
-  short label when mapped. `LeagueNamedItem::$shortName` false = keep.
+  short label when mapped - in event mode only (also over the older mappings on switching on), never in team mode. `LeagueNamedItem::$shortName` false = keep.
 - **Reader**: an entry's event division (`GetLeagueRoundEntries`) → league division inside the existing statements
   (`LeagueReaderTest` budget unchanged); a night of one division falls back to it; else warnings
   `result_without_division` / `event_division_not_mapped` (with `count`, a link to the sheet's round tab for events

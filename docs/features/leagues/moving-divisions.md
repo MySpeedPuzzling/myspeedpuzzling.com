@@ -439,6 +439,10 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
   only empty places at the end are dropped. The form (`LeagueRulesFormType` INT_LIST) reads commas/semicolons as place
   separators (spaces and tabs inside a piece still part numbers) and refuses a gap on that field: "Place N has no
   points" (`league_manage.rules.errors.int_list_gap`). `LeaguePointsEditorScriptTest`, `LeagueRulesFormTest`.
+- **Short marks only in event mode**: `LeagueEventDivisionMapping::fill()` copies an event division's short label onto
+  a league division without one only when divisions come from the event - with a new mapping, and over every mapping
+  made earlier when the mode is switched on (`switchingOn`, the league's rules still say team mode then). A plain
+  league's divisions never change on a divisions save or add nights; its mapping rows are still made ready.
 
 ## Later (docs/TODO.md "Leagues")
 

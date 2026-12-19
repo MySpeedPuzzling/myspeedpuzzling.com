@@ -44,6 +44,6 @@ readonly final class LeagueDivisionsFromSwitch
             throw new LeagueLinkRefused(LeagueLinkRefused::TEAMS_IN_SEVERAL_DIVISIONS, array_map(strval(...), array_keys($several)));
         }
 
-        $this->leagueEventDivisionMapping->fill($league, $this->leagueDivisionRepository->ofLeague($league));
+        $this->leagueEventDivisionMapping->fill($league, $this->leagueDivisionRepository->ofLeague($league), switchingOn: true);
     }
 }

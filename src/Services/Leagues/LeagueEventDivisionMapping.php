@@ -19,8 +19,10 @@ use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
  * Which league division an event division is (moving-divisions.md Part 1, `league_division_event_division`): an event
  * division the league does not map yet is mapped to the league division of the same name or short label - compared by
  * the one normaliser (LeaguePlaceName::key(): spaces and case ignored), and only when exactly one league division
- * matches. A league division without a short mark takes the mapped event division's short label. Never changes a
- * mapping the league has (the organiser's choice on the divisions page) and never writes anything of the event.
+ * matches. In event mode (divisions from the event) a league division without a short mark takes the mapped event
+ * division's short label - when a mapping is made, and for every mapping the league has when the mode is switched on;
+ * in team mode the mapping is only made ready and no division of the league changes. Never changes a mapping the
+ * league has (the organiser's choice on the divisions page) and never writes anything of the event.
  *
  * Called inside league handlers (under LeagueLock): when divisions come from the event is switched on, when divisions
  * are saved and when nights are added - each passes what it changed, as the unit of work holds it before the flush.
@@ -39,11 +41,15 @@ readonly final class LeagueEventDivisionMapping
      * @param list<LeagueDivision> $divisions the league's divisions as they will be
      * @param list<Competition> $competitions the events to map - besides those of the league's nights
      * @param array<string, true> $removedDivisionIds league divisions the change removes (their mappings go with them)
+     * @param bool $switchingOn divisions from the event is being switched on (the league's rules still say team mode):
+     *                          short marks are copied, also over the mappings made earlier in team mode
      *
      * @return int the mappings made
      */
-    public function fill(League $league, array $divisions, array $competitions = [], array $removedDivisionIds = []): int
+    public function fill(League $league, array $divisions, array $competitions = [], array $removedDivisionIds = [], bool $switchingOn = false): int
     {
+        $copiesShortNames = $switchingOn || $league->divisionsFromEvent();
+
         if ($divisions === []) {
             return 0;
         }
@@ -70,6 +76,11 @@ readonly final class LeagueEventDivisionMapping
                 $freed[$mapping->competitionDivision->id->toString()] = $mapping;
             } else {
                 $mapped[$mapping->competitionDivision->id->toString()] = true;
+
+                // Made in team mode, where no mark was copied
+                if ($switchingOn) {
+                    self::copyShortName($mapping->leagueDivision, $mapping->competitionDivision->shortName);
+                }
             }
         }
 
@@ -110,13 +121,20 @@ readonly final class LeagueEventDivisionMapping
                 $mapped[$eventDivision->id->toString()] = true;
                 $made++;
 
-                if ($division->shortName === null && $eventDivision->shortName !== null) {
-                    $division->changeShortName($eventDivision->shortName);
+                if ($copiesShortNames) {
+                    self::copyShortName($division, $eventDivision->shortName);
                 }
             }
         }
 
         return $made;
+    }
+
+    private static function copyShortName(LeagueDivision $division, null|string $eventShortName): void
+    {
+        if ($division->shortName === null && $eventShortName !== null) {
+            $division->changeShortName($eventShortName);
+        }
     }
 
     /**

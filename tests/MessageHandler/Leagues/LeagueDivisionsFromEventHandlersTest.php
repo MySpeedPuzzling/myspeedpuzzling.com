@@ -209,9 +209,31 @@ final class LeagueDivisionsFromEventHandlersTest extends LeagueHandlerTestCase
         self::assertNull($this->connection->fetchOne('SELECT short_name FROM league_division WHERE id = :id', ['id' => LeagueFixture::LEAGUE_DIVISION_RELAXED]));
         $juniorsDivision = $this->connection->fetchAssociative("SELECT id, short_name FROM league_division WHERE league_id = :league AND name = 'Juniors'", ['league' => LeagueFixture::LEAGUE_PAIRS]);
         self::assertIsArray($juniorsDivision);
-        self::assertSame('JR', $juniorsDivision['short_name']);
+        // A plain (team mode) league: the mapping is made ready, no division of the league takes the event's mark
+        self::assertNull($juniorsDivision['short_name']);
         self::assertSame($juniorsDivision['id'], $this->mapping()[$juniors] ?? null);
         self::assertCount(3, $this->mapping());
+
+        // Switching on copies the marks over the mappings made before; one the organiser typed stays
+        $this->forgetSamsTeaLink();
+        $this->messageBus->dispatch(new SetLeagueDivisionSettings(LeagueFixture::LEAGUE_PAIRS, LeagueDivisionsFrom::Event));
+        $this->clear();
+        self::assertSame('JR', $this->connection->fetchOne('SELECT short_name FROM league_division WHERE id = :id', ['id' => $juniorsDivision['id']]));
+        self::assertSame('Comp', $this->connection->fetchOne('SELECT short_name FROM league_division WHERE id = :id', ['id' => LeagueFixture::LEAGUE_DIVISION_COMPETITIVE]));
+
+        // In event mode a division added later takes its event division's mark with the mapping
+        [$seniors] = $this->eventDivisions(['Seniors' => 'SR']);
+        $this->messageBus->dispatch(new SetLeagueDivisions(LeagueFixture::LEAGUE_PAIRS, [
+            new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_COMPETITIVE, 'Competitive'),
+            new LeagueNamedItem(LeagueFixture::LEAGUE_DIVISION_RELAXED, 'Relaxed'),
+            new LeagueNamedItem($juniorsDivision['id'], 'Juniors'),
+            new LeagueNamedItem(null, 'Seniors'),
+        ]));
+        $this->clear();
+        $seniorsDivision = $this->connection->fetchAssociative("SELECT id, short_name FROM league_division WHERE league_id = :league AND name = 'Seniors'", ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        self::assertIsArray($seniorsDivision);
+        self::assertSame('SR', $seniorsDivision['short_name']);
+        self::assertSame($seniorsDivision['id'], $this->mapping()[$seniors] ?? null);
     }
 
     public function testRemovingADivisionAndAddingOneOfTheSameNameMapsItsEventDivisionToTheNewOne(): void

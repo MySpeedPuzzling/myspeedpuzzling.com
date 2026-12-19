@@ -305,11 +305,15 @@ Kind `FollowingWidget` (permanent), `MySpeedPuzzlingWidget/FollowingWidget.swift
 - XCTest: `FollowingWidgetTests` (rows as the server sends them, an odd row, no rows, offline, another account, 401, two
   widgets asking at the same time, a load right after another, the server's time offset, a server without `stats`, the tap).
 
-Walked 2026-12-19 (iPhone 18 Pro simulator, iOS 27.2, Debug build, local server, a dev account signed in with the e-mailed
-code in the app): the gallery's example; small, medium and large placed with the server's real rows, next to My puzzling;
-small and large in dark; signing out in the app turned all three into "sign in"; a tap signed in opened Home, signed out the
-Me tab; Czech texts (the app's language). Not walked: a real iPhone, the lock screen size, a tinted home screen, the empty and
-waiting texts, and the redirect to the Following chip on the device (the local server ran main; `NativeWidgetPersonalTest` pins it).
+Walked 2026-12-19 (iPhone 18 Pro simulator, iOS 27.2, Debug build, a local server with this change, dev accounts signed in
+with the e-mailed code in the app): small, medium, large and the lock screen with real rows, following nobody (home-screen
+sizes) and signed out; light, dark and tinted; signing in as somebody else swapped the rows. The tap with Home on All, from a
+pushed page, from the Community tab, with the app closed and from the lock screen: each time Home on Following, no Back.
+iPhone SE (iOS 26.1): the gallery's large one holds five rows. Android (emulator, an older debug app with the server's path
+configuration, the widget's intent sent by adb): warm, from a pushed page, from another tab and cold - the same, Back leaves
+the app. Not walked: a real phone, iOS 17 (no runtime here; the server's "+00:00" is covered by a unit test on iOS 27.2), the
+waiting text, and the lock screen's German and Japanese texts (measured: three lines on the narrowest iPhone). The text
+sizes are fixed as in the other widgets, so a larger Dynamic Type does not change them.
 
 ## Quick-add widget (both apps, 2026-12-15)
 

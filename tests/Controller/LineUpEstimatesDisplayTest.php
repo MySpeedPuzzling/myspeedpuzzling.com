@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\ChangeEstimatesLineUp;
 use SpeedPuzzling\Web\Message\FitGroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\Group\GroupPredictionModel;
 use SpeedPuzzling\Web\Services\PuzzleIntelligence\PuzzleIntelligenceRecalculator;
@@ -19,6 +20,7 @@ use SpeedPuzzling\Web\Tests\TestDouble\FakeLineUpEstimateSource;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -369,6 +371,107 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         $this->connection()->executeStatement('UPDATE player SET estimates_line_up_team_id = NULL WHERE id = :id', ['id' => self::MEMBER]);
         $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
         self::assertSame('pair', $page->filter('[data-testid="estimate-card"]')->attr('data-tab'));
+    }
+
+    /**
+     * The tab chosen on the card is remembered (a player's report, 2026-12-19: "if you change to single from pair and
+     * reload you are moved back to pair mode") - for every puzzle, through the form the page itself renders
+     */
+    public function testTheTabChosenOnTheCardSurvivesAReloadOnEveryPuzzle(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        $this->seedLineUps();
+
+        self::assertSame('pair', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE), 'D3 while nothing was chosen');
+
+        self::assertSame('solo', $this->chooseTab($browser, 'solo'), "the card's frame shows it at once");
+        self::assertSame('solo', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE), 'a reload keeps it');
+        self::assertSame('solo', $this->tabOf($browser, '/en/puzzle/' . PuzzleFixture::PUZZLE_500_03), 'the next puzzle too');
+
+        self::assertSame('pair', $this->chooseTab($browser, 'pair'));
+        self::assertSame('pair', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE));
+    }
+
+    /**
+     * The same report: "you always go to the puzzle in pair mode even if the result clicked was single"
+     */
+    public function testThePuzzleOpenedFromAResultShowsTheKindOfThatResultUntilAnotherTabIsChosen(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        [$pair] = $this->seedLineUps();
+        $browser->disableReboot();
+        $clock = $browser->getContainer()->get(ClockInterface::class);
+        $stranger = $this->seedPlayer('Solo Stranger');
+        $solo = $this->seedTime($stranger, self::PUZZLE, 3000, TestClock::now()->modify('-1 day'));
+        $together = $this->seedTime(self::MEMBER, self::PUZZLE, 2000, TestClock::now()->modify('-1 day'), teamId: $pair);
+
+        $fromSolo = $this->puzzleLinkOf($browser, $solo);
+        self::assertSame('solo', $this->tabOf($browser, $fromSolo), 'a solo result opens Solo, whatever the habit');
+        self::assertSame('pair', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE), 'following a result remembers nothing');
+
+        // The address stays the page's own, also for the apps' pull to refresh: a tab tapped later wins over it
+        $clock->sleep(5);
+        $this->chooseTab($browser, 'pair');
+        self::assertSame('pair', $this->tabOf($browser, $fromSolo), 'a reload after switching stays on the chosen tab');
+
+        // The next result opened says its own kind again
+        $clock->sleep(5);
+        self::assertSame('solo', $this->tabOf($browser, $this->puzzleLinkOf($browser, $solo)));
+        $clock->sleep(5);
+        $this->chooseTab($browser, 'solo');
+        $clock->sleep(5);
+        self::assertSame('pair', $this->tabOf($browser, $this->puzzleLinkOf($browser, $together)));
+
+        // The apps' chooser visits the page with its choice: the same rule, and a made-up time is an ordinary address
+        self::assertSame('pair', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE . '?estimates=pair'));
+        self::assertSame('solo', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE . '?estimates=pair&estimates_at=1'));
+        self::assertSame('pair', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE . '?estimates=pair&estimates_at[]=1'));
+    }
+
+    public function testAKindWithoutALineUpIsNeitherRememberedNorOpenedFromAResult(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        [, $team] = $this->seedLineUps();
+        $this->chooseTab($browser, 'solo');
+        $this->connection()->executeStatement('DELETE FROM puzzle_solving_time WHERE puzzling_team_id = :team', ['team' => $team]);
+        $this->connection()->executeStatement('DELETE FROM puzzling_team_member WHERE team_id IN (SELECT id FROM puzzling_team WHERE size >= 3) AND player_id = :id', ['id' => self::MEMBER]);
+
+        self::assertSame('team', $this->chooseTab($browser, 'team'), 'the empty tab still opens');
+        self::assertSame('solo', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE), 'but the earlier choice stays');
+        self::assertSame('solo', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE . '?estimates_result=team'));
+    }
+
+    /**
+     * "Estimates for" and the card's tab are both explicit choices - the later one wins
+     */
+    public function testTheLaterOfTheCardsTabAndEstimatesForWins(): void
+    {
+        $browser = $this->browser(self::MEMBER);
+        [, $team] = $this->seedLineUps();
+        $bus = $browser->getContainer()->get(MessageBusInterface::class);
+
+        $this->chooseTab($browser, 'solo');
+        $bus->dispatch(new ChangeEstimatesLineUp(self::MEMBER, $team));
+        self::assertSame('team', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE));
+
+        $this->chooseTab($browser, 'pair');
+        self::assertSame('pair', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE));
+
+        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new ChangeEstimatesLineUp(self::MEMBER, null));
+        self::assertSame('solo', $this->tabOf($browser, '/en/puzzle/' . self::PUZZLE), 'Solo chosen there is not "never chosen"');
+    }
+
+    public function testOnlyAMemberWithLineUpsGetsTheResultsKindInThePuzzleLink(): void
+    {
+        $browser = $this->browser(self::FREE);
+        $time = $this->seedTime($this->seedPlayer('Solo Stranger'), self::PUZZLE, 3000, TestClock::now()->modify('-1 day'));
+        self::assertSame('/en/puzzle/' . self::PUZZLE, $this->puzzleLinkOf($browser, $time), 'a free player');
+
+        $browser->restart();
+        self::assertSame('/en/puzzle/' . self::PUZZLE, $this->puzzleLinkOf($browser, $time), 'a guest');
+
+        $browser->request('POST', '/en/puzzle/' . self::PUZZLE . '/estimate-card', ['tab' => 'solo']);
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testTheSoloTabIsTheSoloCardWithoutALineUpEstimate(): void
@@ -812,6 +915,35 @@ final class LineUpEstimatesDisplayTest extends WebTestCase
         TestingLogin::asPlayer($browser, $player);
 
         return $browser;
+    }
+
+    private function tabOf(KernelBrowser $browser, string $url): null|string
+    {
+        $page = $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+
+        return $page->filter('[data-testid="estimate-card"]')->attr('data-tab');
+    }
+
+    /**
+     * Taps a tab of the rendered card, as the browser does: its form, answered by the card's frame
+     */
+    private function chooseTab(KernelBrowser $browser, string $tab): null|string
+    {
+        $page = $browser->request('GET', '/en/puzzle/' . self::PUZZLE);
+        $form = $page->filter('[data-testid="estimate-card-tab-' . $tab . '"]')->form();
+        $browser->submit($form, [], ['HTTP_TURBO_FRAME' => 'estimate-card', 'HTTP_ORIGIN' => 'http://localhost']);
+        self::assertResponseStatusCodeSame(303);
+
+        return $browser->followRedirect()->filter('turbo-frame#estimate-card [data-testid="estimate-card"]')->attr('data-tab');
+    }
+
+    private function puzzleLinkOf(KernelBrowser $browser, string $timeId): string
+    {
+        $page = $browser->request('GET', '/en/result/' . $timeId);
+        self::assertResponseIsSuccessful();
+
+        return (string) $page->filter('.pr-puzzle-name a')->attr('href');
     }
 
     private function fake(KernelBrowser $browser): FakeLineUpEstimateSource

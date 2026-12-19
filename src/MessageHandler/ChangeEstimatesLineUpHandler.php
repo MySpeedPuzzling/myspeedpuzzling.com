@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\NotAMemberOfPuzzlingTeam;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzlingTeamNotFound;
@@ -23,6 +24,7 @@ readonly final class ChangeEstimatesLineUpHandler
     public function __construct(
         private PlayerRepository $playerRepository,
         private PuzzlingTeamRepository $puzzlingTeamRepository,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -44,6 +46,6 @@ readonly final class ChangeEstimatesLineUpHandler
         }
 
         $player = $this->playerRepository->get($message->playerId);
-        $player->changeEstimatesLineUp($team);
+        $player->changeEstimatesLineUp($team, $this->clock->now());
     }
 }

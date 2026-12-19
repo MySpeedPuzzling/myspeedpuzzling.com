@@ -142,6 +142,9 @@ return App::config([
                 // Puzzles people bring to an event (docs/features/collections/event-collections.md): adding and removing on
                 // the adding page, which stays open while it is searched, and Remove on the list
                 'event_collection',
+                // The Solo · Pair · Team switch of the puzzle page's estimate card (ChangeEstimateCardTabController): on every
+                // puzzle page a member opens - a session-backed token would write the session on each view
+                'estimate_card_tab',
             ],
         ],
     ],

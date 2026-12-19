@@ -262,17 +262,30 @@ Built against these names so both can be developed in parallel (`src/Results`, `
   the apps' sheet → 303 `/refresh_historical_location`, a web frame → a morph refresh stream, else 303 to `return`).
   Read with the profile's row (`PlayerProfile::$estimatesLineUp`, JSON column) - +0 statements.
 - **Puzzle page card** (`EstimateCardBuilder`, `templates/insights/estimate/_card.html.twig` in
-  `<turbo-frame id="estimate-card">`): Solo · Pair · Team tabs (links into the frame, `puzzle_estimate_card`,
+  `<turbo-frame id="estimate-card">`): Solo · Pair · Team tabs (a form into the frame, `puzzle_estimate_card`,
   `no-store`), the line-up chip opens the chooser, "N together · measured" (N = the line-up's own count, as in the
   chooser) or the D5 rough state (the
   rough note, never "measured"), "Alone 53–58 min" under a line-up's range, an empty tab says how to
   get one. **A rough estimate shows only the wider (80 %) range in a dashed box ("Our rough guess") and the rough
   note - no friendly zones** (STATUS.md "Gate verdict": v2's 50 % window misses badly on the rough slices); the list
-  sheet follows the same rule; a measured one has the friendly zones (`../insights/prediction-feel.md`). **Which tab opens** (Jan 2026-12-11): a stored
-  "Estimates for" line-up wins (an explicit choice beats the habit); D3 applies while the setting is unset - the
-  column cannot tell "Solo chosen" from "never chosen", so null = unset = D3, and a stored team that is no longer a
-  choice (blocked, archived) counts as unset. Budget: +1 statement for the line-ups (only with line-ups), +1 for a
+  sheet follows the same rule; a measured one has the friendly zones (`../insights/prediction-feel.md`). **Which tab opens**: an explicit choice
+  beats the habit - see "Which tab opens" below. Budget: +1 statement for the line-ups (only with line-ups), +1 for a
   shown line-up's estimate.
+- **Which tab opens** (Jan 2026-12-11: an explicit choice beats the habit; reworked 2026-12-19 after a player's report -
+  with mostly pair results in 30 days every puzzle opened on Pair, also from a solo result, and a reload undid a switch
+  to Solo, which was stored nowhere). The first that applies:
+  1. what the address asks for - the apps' chooser (`estimates…`), then the kind of the result the viewer came from
+     (`estimates_result`, on the puzzle links of the result detail, only for a member with line-ups);
+  2. the tab last chosen on the card, on any puzzle (`player.estimate_card_tab`, message `ChangeEstimateCardTab`; the
+     tabs are a POST form in the card's frame, `ChangeEstimateCardTabController`, stateless CSRF);
+  3. the kind of the stored "Estimates for" line-up (one that is no longer a choice - blocked, archived - counts as unset);
+  4. D3, the habit of the last 30 days - only while nothing was chosen.
+
+  A result's kind or a remembered tab without a line-up of that kind is passed over, and an empty tab is not remembered.
+  Changing "Estimates for" is the later choice and wins: Solo there = the Solo tab, a line-up = its tab. **A reload never
+  undoes a tap**: the address stays the page's own and the apps load it again on every pull to refresh, so it carries when
+  it was made (`estimates_at`, seconds) and gives way to a tab chosen after that (`EstimateCardRequest::isOver()`, the
+  `WidgetTapChip` precedent) - server only, no app release. Tests: `LineUpEstimatesDisplayTest`.
 - **Chooser** (`puzzle_line_up_chooser`): the apps open it as a native sheet (`NativePathConfiguration::
   PREDICTION_SHEET_ROUTES`: iOS medium detent, Android modal bottom sheet; bundled JSONs regenerated); the web shows
   `#line-up-sheet` (`line_up_sheet_controller.js`) as a popover anchored to the chip from 576 px and a bottom sheet

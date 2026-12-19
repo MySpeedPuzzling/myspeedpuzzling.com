@@ -6,8 +6,14 @@
       - heading (string, optional): element of the name - the modal's title is an h5, the full page has its own h1
       - difficulty_tiers (null|array, optional): members get the tier on the image's corner
 #}
+{#- A member with pairs/teams finds the puzzle page's estimate card on the kind of this result, until they tap another tab
+    (docs/features/pair-team-predictions/README.md "Which tab opens"); everybody else gets the plain address -#}
+{%- set viewer = logged_user.profile -%}
+{%- set puzzle_url = path('puzzle_detail', viewer is not null and viewer.activeMembership and viewer.hasLineUps
+    ? {puzzleId: result.puzzleId, estimates_result: result.lineUpKind.value, estimates_at: now()|date('U')}
+    : {puzzleId: result.puzzleId}) -%}
 <div class="pr-puzzle">
-    <a class="pr-puzzle-image diff-corner-host" data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: result.puzzleId}) }}">
+    <a class="pr-puzzle-image diff-corner-host" data-turbo-frame="_top" href="{{ puzzle_url }}">
         {{ lazy_puzzle_image(
             result.puzzleImage,
             'puzzle_small',
@@ -25,7 +31,7 @@
     </a>
     <div class="pr-puzzle-text">
         <{{ heading|default('div') }} class="pr-puzzle-name{{ heading is defined ? ' modal-title' }}">
-            <a data-turbo-frame="_top" href="{{ path('puzzle_detail', {puzzleId: result.puzzleId}) }}">{{ result.puzzleName }}</a>
+            <a data-turbo-frame="_top" href="{{ puzzle_url }}">{{ result.puzzleName }}</a>
         </{{ heading|default('div') }}>
         <div class="pr-puzzle-meta">
             {{ 'pieces_count'|trans({'%count%': result.piecesCount})|raw }} · {{ result.manufacturerName }}

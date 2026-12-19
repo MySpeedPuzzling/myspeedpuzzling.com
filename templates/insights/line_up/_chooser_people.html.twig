@@ -57,6 +57,7 @@
                   {%- if in_frame %} data-turbo-frame="estimate-card" data-action="line-up-sheet#chosen"{% else %} data-turbo-frame="_top" data-turbo-action="replace"{% endif %}
                   data-testid="line-up-people-team">
                 <input type="hidden" name="{{ in_frame ? 'tab' : 'estimates' }}" value="{{ kind.value }}">
+                {%- if not in_frame %}<input type="hidden" name="estimates_at" value="{{ now()|date('U') }}">{% endif %}
                 {#- One comma-separated value (EstimateCardRequest::fromQuery() reads both) - filled from the ticked boxes -#}
                 <input type="hidden" name="{{ in_frame ? 'with' : 'estimates_with' }}" value="" data-line-up-people-target="codes">
                 <div class="lu-people__chips" aria-live="polite" data-line-up-people-target="chips">

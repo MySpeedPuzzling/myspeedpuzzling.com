@@ -67,7 +67,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   approach = one class implementing the family interface in `src/Services/Leagues/Rules/` (tagged automatically) +
   `league.rules.<family>.<key>.*` in all 6 locales + a test - no migration, no enum, no calculator/form/API change.
   Writes validate via `LeagueRulesValidator`, reads resolve via `LeagueRulesResolver` (unknown key = default +
-  `unknown_rule` warning, never a 500). `LeagueRules` stays pure; never filter on it in SQL.
+  `unknown_rule` warning, never a 500). `LeagueRules` stays pure; never filter on it in SQL. A tie-break needing times
+  reads `LeagueTieBreakContext::$finishedTimes` (`median_time`), never a field on the cells.
 - **Weeks are written as a whole** (`SetLeagueWeeks`) against `LeagueWeeksVersion` (409 `LeagueWeeksChanged`), or
   appended (`AddRoundsToLeague`). A round new to the league is checked (category, home, `COMPETITION_EDIT` on its
   event); a round already in the league keeps its place even outside the home.

@@ -19089,6 +19089,14 @@ league:
                 name: "Dernière semaine"
                 help: "Équipes au même total : celle qui a été meilleure la dernière semaine passe devant ; en cas d'égalité, la semaine précédente décide, et ainsi de suite."
                 explain: "Même total : le meilleur résultat de la dernière semaine passe devant"
+            countback:
+                name: "Meilleurs résultats comparés un à un"
+                help: "Équipes au même total : les résultats des semaines jouées par chaque équipe sont rangés du meilleur au moins bon et comparés un à un ; la première différence décide, donc deux meilleures semaines battent une seule. Les semaines qui ne comptent pas dans le total en font aussi partie ; une semaine manquée, jamais. Si une équipe n'a plus de semaines alors que tout était égal jusque-là, l'équipe qui a joué le plus de semaines passe devant."
+                explain: "Même total : semaines comparées une à une depuis la meilleure ; la première différence décide"
+            median_time:
+                name: "Meilleur temps médian de la saison"
+                help: "Équipes au même total : celle dont le temps médian sur tous ses résultats de la saison est le plus bas passe devant, avec des points aussi. Seuls les puzzles terminés comptent : une soirée manquée, un puzzle non terminé ou un résultat sans temps sont laissés de côté. Une équipe sans aucun temps passe après."
+                explain: "Même total : le temps médian le plus bas de ses puzzles terminés passe devant (les non terminés sont laissés de côté)"
         awards:
             vs_expected:
                 name: "Plus rapide que d’habitude"
@@ -24384,6 +24392,10 @@ league_round:
                     name: "Dernière journée"
                     help: "Équipes au même total : celle qui a été meilleure lors de la dernière journée passe devant ; en cas d'égalité, la journée précédente décide, et ainsi de suite."
                     explain: "Même total : le meilleur résultat de la dernière journée passe devant"
+                countback:
+                    name: "Meilleurs résultats comparés un à un"
+                    help: "Équipes au même total : les résultats des journées jouées par chaque équipe sont rangés du meilleur au moins bon et comparés un à un ; la première différence décide, donc deux meilleures journées battent une seule. Les journées qui ne comptent pas dans le total en font aussi partie ; une journée manquée, jamais. Si une équipe n'a plus de journées alors que tout était égal jusque-là, l'équipe qui a joué le plus de journées passe devant."
+                    explain: "Même total : journées comparées une à une depuis la meilleure ; la première différence décide"
             awards:
                 most_improved:
                     help: "Compare la vitesse de chaque équipe en pièces par minute lors de sa première et de sa dernière journée terminée (il en faut deux). Montre les équipes qui ont le plus progressé. Si le puzzle change d'une journée à l'autre, les deux journées peuvent porter sur des puzzles différents."

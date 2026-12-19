@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { keepDelta, keptFieldOf, keyboardOverlap, sheetDelta, sheetOfField } from '../native_keyboard_keep.js';
+import { keepDelta, keptFieldOf, keyboardOverlap, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
 
 /**
  * The apps only (base.html.twig renders it for an app's user agent): a Tom Select picker - the add form's brand and
@@ -194,7 +194,7 @@ export default class extends Controller {
             const overlap = this.overlap();
             if (overlap === 0) return;
 
-            const visibleTop = this.viewport.offsetTop;
+            const visibleTop = visibleClientTop(this.viewport, window.scrollY);
             const delta = keepDelta(
                 kept.field.getBoundingClientRect(),
                 kept.submit ? kept.submit.getBoundingClientRect() : null,

@@ -58,6 +58,7 @@ window.visualViewport = viewport;
 
 // Where each element sits on the page (document coordinates); the box = that minus the window's scroll
 let scrollY = 0;
+Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrollY });
 const scrolls = [];
 window.scrollBy = (options) => {
     scrolls.push(options.top);
@@ -124,6 +125,23 @@ if (input.scenario === 'composer') {
     window.document.dispatchEvent(new window.CustomEvent('turbo:submit-end', { detail: { success: true } }));
     await wait(500);
     facts.scrolls = [...scrolls];
+} else if (input.scenario === 'posted-panned') {
+    // What WKWebView reports once iOS has panned the page for the keyboard (simulator, iOS 27.2, 2026-12-19): the boxes
+    // are measured from the window's scroll and the scroll IS the visual viewport's top (pageTop === scrollY), while
+    // offsetTop still says how far the page was panned. Added on top, the composer looked visible 246 px too low
+    Object.defineProperty(viewport, 'pageTop', { configurable: true, get: () => scrollY });
+    await focus('rc-field-t');
+    viewport.offsetTop = 246;
+    await keyboard(true);
+    facts.scrollsOnFocus = [...scrolls];
+    // The posted comment pushes the composer 80 px down (the walk: field 308 -> 388, its end 80 px under the bar)
+    placed['rc-field-t'] = [640, 680];
+    placed['rc-post'] = [645, 677];
+    window.document.dispatchEvent(new window.CustomEvent('turbo:submit-end', { detail: { success: true } }));
+    await wait(500);
+    facts.scrolls = [...scrolls];
+    viewport.offsetTop = 0;
+    delete viewport.pageTop;
 } else if (input.scenario === 'posted-late') {
     await focus('rc-field-t');
     await keyboard(true);

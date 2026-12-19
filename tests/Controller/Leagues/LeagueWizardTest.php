@@ -943,6 +943,18 @@ SQL, ['player' => self::ORGANISER]);
         self::assertNotNull($series);
         $seriesId = substr($series, strlen('series:'));
 
+        // The card names the series and shows the logo it has - a chosen file replaces it
+        $this->database->executeStatement("UPDATE competition_series SET logo = 'competitions/aspen-row-logo.png' WHERE id = :id", ['id' => $seriesId]);
+        $seriesName = $this->database->fetchOne('SELECT name FROM competition_series WHERE id = :id', ['id' => $seriesId]);
+        self::assertIsString($seriesName);
+        $crawler = $this->browser->request('GET', '/en/league-wizard');
+        $card = $crawler->filter('[data-league-wizard-logo-series="' . $seriesId . '"]');
+        self::assertCount(1, $card);
+        self::assertStringContainsString('This is the logo of ' . $seriesName, $card->text());
+        self::assertStringContainsString('A file you choose replaces it.', $card->text());
+        self::assertStringContainsString('aspen-row-logo.png', (string) $card->filter('img')->attr('src'));
+        $form = $crawler->filter('form[data-league-wizard-basics]')->form();
+
         $form[$name . '[name]'] = 'Aspen Row League';
         $form[$name . '[category]'] = RoundCategory::Solo->value;
         $home = $form[$name . '[home]'];

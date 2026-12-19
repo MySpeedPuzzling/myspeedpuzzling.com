@@ -337,6 +337,8 @@ final class ManageLeaguePagesTest extends WebTestCase
         $page = $this->browser->request('GET', self::RIVERBEND . '/settings');
         self::assertCount(0, $page->filter('[data-league-settings-logo] input[type=file]'));
         self::assertSelectorExists('[data-league-settings-logo]');
+        // Its organization's page is one tap away for its team
+        self::assertCount(1, $page->filter('[data-league-settings-logo] a[href$="/edit-organization/' . OrganizationFixture::ORGANIZATION_RIVERBEND . '"]'));
 
         $page = $this->browser->request('GET', self::PAIRS . '/settings');
         self::assertCount(1, $page->filter('[data-league-settings-logo] input[type=file]'));
@@ -367,6 +369,12 @@ final class ManageLeaguePagesTest extends WebTestCase
 
         $page = $this->browser->request('GET', self::PAIRS . '/settings');
         self::assertSelectorTextContains('[data-league-settings-logo] [data-logo-use-inherited]', 'Use the logo of ' . OrganizationFixture::ORGANIZATION_RIVERBEND_NAME . ' instead');
+        // The row names the series whose logo it is, with a thumbnail; ticked, saving removes it
+        $seriesName = $this->database->fetchOne('SELECT name FROM competition_series WHERE id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]);
+        self::assertIsString($seriesName);
+        self::assertSelectorTextContains('[data-league-settings-logo] .mng-setting-value', 'Logo of ' . $seriesName);
+        self::assertSelectorExists('[data-league-settings-logo] .mng-setting-value [data-setting-logo]');
+        self::assertSelectorTextContains('[data-league-settings-logo] [data-logo-remove-help]', 'Saving removes the logo of ' . $seriesName);
 
         $form = $page->filter('[data-league-settings-save]')->form();
         $name = $form->getFormNode()->getAttribute('name');

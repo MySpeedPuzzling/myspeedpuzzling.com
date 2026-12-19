@@ -574,6 +574,7 @@ final class EditCompetitionControllerTest extends WebTestCase
         $browser->request('GET', '/en/edit-event/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN);
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-logo-use-inherited]', 'Use the logo of ' . OrganizationFixture::ORGANIZATION_RIVERBEND_NAME . ' instead');
+        self::assertSelectorTextContains('[data-logo-remove-help]', "Saving removes this event's own logo. A new file you choose wins.");
         self::assertSelectorNotExists('[data-logo-inherited]');
 
         $browser->submitForm('Save changes', ['competition_form[removeLogo]' => true]);

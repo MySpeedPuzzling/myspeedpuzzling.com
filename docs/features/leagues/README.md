@@ -352,16 +352,23 @@ A league's logo is **its series' logo** (`CompetitionSeries::$logo`); every nigh
 shows it, else the organization's (`Value\EventLogo`, organizations/README.md "Logos"). Nothing is copied to the
 nights.
 
-- **Wizard, Basics**: a "Logo" card with the shared upload (`_competition_logo_field.html.twig`, "JPG, PNG, GIF or
-  WebP, up to 5 MB."), shown for a new series or an existing series as the home (`organizer_form_controller.js` parts);
-  a new series is created with it (`AddCompetitionSeries`), an existing series' logo is replaced (`ChangeSeriesLogo`).
-  Back on Basics with `?league=`, a league with a series gets the same card with its current logo.
-- **Settings**: a "Logo" row (`setting-logo`) for a league with a series: the upload, and "Use the logo of X instead"
-  when the series has its own logo and its organization one (`ChangeSeriesLogo(remove: true)` clears the column only).
-  The ask for the rules in words leaves the file out (`league_rules_controller.js`).
-- **A league in an organization without a series** has no logo of its own: its nights show the organization's logo.
-  The wizard shows a card saying so for an organization home and the settings a locked row - the logo is changed on
-  the organization's page. Giving such a league its own logo would need a series (moving its home to one).
+- **Wizard, Basics**: a "Logo (optional)" card with the shared upload (`_competition_logo_field.html.twig`, "JPG, PNG,
+  GIF or WebP, up to 5 MB."), shown for a new series or an existing series as the home (`organizer_form_controller.js`
+  parts); a new series is created with it (`AddCompetitionSeries`), an existing series' logo is replaced
+  (`ChangeSeriesLogo`). The card names the series it goes on: an existing series with a logo shows it ("This is the
+  logo of X - every event in it without its own logo shows it. A file you choose replaces it.", the logo from
+  `LeagueHomeChoice::$logo`), one without says "It becomes the logo of X …". Back on Basics with `?league=`, a league
+  with a series gets the same card with its current logo.
+- **Settings**: a "Logo" row (`setting-logo`) for a league with a series: the row says whose logo shows with a 32 px
+  thumbnail ("Logo of X" / "Uses the logo of Y." / "No logo", `_edit_row.html.twig` `value_logo`), the open panel
+  only the logo and the upload (`show_inherited: false`), and "Use the logo of Y instead" when the series has its own
+  logo and its organization one (`ChangeSeriesLogo(remove: true)` clears the column only; ticked: "Saving removes the
+  logo of X. A new file you choose wins."). The ask for the rules in words leaves the file out
+  (`league_rules_controller.js`).
+- **A league in an organization without a series** has no logo of its own: its nights show the organization's logo,
+  unless a night's event has one of its own. The wizard's card for an organization home and the settings' locked row
+  show that logo (32 px) and name, with "Change it on the organization's page" linking to its edit page for its team
+  (`ORGANIZATION_EDIT`). Giving such a league its own logo would need a series (moving its home to one).
 - `FormPhotoStash` keeps a chosen file across a refused save on both pages (field `logo`).
 
 ## The way to your leagues

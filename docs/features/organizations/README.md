@@ -307,10 +307,12 @@ series / organization).
   own, `effective_logo` added - api docs). The organization page's rows show an event's own or series' logo, never the
   organization's again; the series page's rows show only an edition's own.
 - **Edit forms** (`_competition_logo_field.html.twig` + `EventLogoInheritance`): with no own logo the inherited one
-  shows with "Uses the series' logo." / "Uses the logo of X." and the upload stays ("Upload a different logo"); with
-  an own logo while the series or organization has one, "Use the series' logo instead" / "Use the logo of X instead"
+  shows with "Uses the logo of X." (X = the series' or the organization's name) and the upload stays ("Upload a
+  different logo"); with an own logo while the series or organization has one, "Use the logo of X instead"
   (`removeLogo` on `EditCompetition` / `EditCompetitionSeries`) clears the column - never the file, whose path may be
-  shared (duplicates, an organization made from a series); a new upload in the same save wins. The event, edition and
+  shared (duplicates, an organization made from a series). Ticked, the own logo dims and "Leave empty to keep the
+  current logo." becomes "Saving removes this event's own logo. A new file you choose wins." (CSS `:has()`,
+  `.logo-field` in `app.scss`, no script): a new upload in the same save wins. The event, edition and
   series edit forms have both; the wizard's Basics shows the inherited line for an existing draft or an organization
   fixed by the address, without the switch.
 - **Leagues**: a league's logo is stored on its series (`ChangeSeriesLogo`) - leagues/README.md "Logo".

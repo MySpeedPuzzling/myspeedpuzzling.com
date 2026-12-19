@@ -205,7 +205,24 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $people = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $people, 'Not named for the board - no canary.');
 
-        foreach (['board' => $board, 'people' => $people] as $surface => $content) {
+        // Her card (part B, venue-parts.md §1): no card on her row, and asking for it is the 404 of anybody without one
+        $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people/' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '/card');
+        self::assertResponseStatusCodeSame(404);
+        $card = (string) $browser->getResponse()->getContent();
+        $answer = json_decode($people, true);
+        self::assertIsArray($answer);
+        self::assertIsArray($answer['people'] ?? null);
+
+        foreach ($answer['people'] as $person) {
+            self::assertIsArray($person);
+
+            if ($person['id'] === OnlineRoundsFixture::PARTICIPANT_ANONYMOUS) {
+                self::assertFalse($person['card'], 'a masked row opens no card');
+                self::assertFalse($person['following'], 'a masked row never says that the viewer follows her');
+            }
+        }
+
+        foreach (['board' => $board, 'people' => $people, 'card' => $card] as $surface => $content) {
             self::assertStringNotContainsString(self::OWNER_NAME, $content, $surface);
             self::assertStringNotContainsString(self::OWNER, $content, $surface);
             self::assertStringNotContainsStringIgnoringCase('"' . $code . '"', $content, $surface);

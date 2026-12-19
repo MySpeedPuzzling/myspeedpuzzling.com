@@ -467,7 +467,9 @@ puzzle_result:
     "change": "Změnit"
     "search_placeholder": "Název puzzle, kód výrobce nebo EAN"
     "no_results": "Nic jsme nenašli"
-    "not_found_hint": "Ještě není v databázi? Pojmenuj stopky a puzzle přidej, až budeš ukládat čas."
+    "not_found": "Ještě není v databázi?"
+    "name_instead": "Pojmenuj stopky"
+    "not_found_later": "Puzzle přidáš, až budeš ukládat čas."
     "remove": "Odebrat puzzle"
     "failed": "Puzzle se nepodařilo uložit. Zkus to prosím znovu."
   "shelf":
@@ -23884,6 +23886,33 @@ online_timelapse:
         help: "Zatímco skládáš, kamera každé 3 sekundy pořídí snímek pro časosběrné video tvého skládání. Snímky se po 7 dnech smažou. Změnit to můžeš až do startu kola."
         not_possible: "Odvolal(a) jsi souhlas s fotkami, takže se snímky pro časosběr nepořizují."
         failed: "Nepodařilo se to uložit. Zkontroluj připojení a zkus to znovu."
+online_profile:
+    switch:
+        label: "Přidat můj výsledek na můj profil"
+        help: "Tvůj oficiální výsledek se sám přidá na tvůj profil na MySpeedPuzzling - kdykoli ho tam můžeš upravit."
+    guest: "Výsledky se přidávají na profil MySpeedPuzzling, jen když soutěžíš přihlášený/á svým účtem."
+    status:
+        added: "Tvůj výsledek je na tvém profilu."
+        hidden: "Tvůj výsledek je na tvém profilu - skrytý, dokud pořadatel puzzle neodhalí."
+        hidden_at: "Tvůj výsledek je na tvém profilu - skrytý do %moment%."
+        refused: "Tvůj výsledek se nepodařilo přidat na profil - přidej si ho sám/sama z výsledků kola."
+        off: "Tvůj výsledek se na profil nepřidá."
+        on_its_way: "Tvůj výsledek se přidá na profil, jakmile bude oficiální."
+    open: "Otevřít"
+    first_try: "Skládal/a jsi tohle puzzle poprvé?"
+    answer_yes: "Ano"
+    answer_no: "Ne"
+    photo:
+        alt: "Tvoje fotka hotového puzzle"
+        remove: "Odebrat"
+        public: "Ukázat ostatním"
+    failed: "Nepodařilo se uložit - zkus to znovu."
+online_card:
+    rating: "MSP Rating (%pieces% dílků)"
+    rating_value: "%rating% · #%rank%"
+    level: "Úroveň"
+    profile: "Otevřít profil"
+    close: "Zavřít"
 
 # The lounge's moderation page (docs/features/online-competitions/venue-parts.md §4)
 online_moderation:

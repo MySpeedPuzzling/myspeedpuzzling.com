@@ -28,7 +28,8 @@ As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundS
   running for that puzzle.
 - **Start / Continue while another runs asks** (stop it / keep both / cancel, naming what goes on) - only then (`_decide()`).
 - **Picker per platform**: sheet on a phone's web, the iOS app's own bottom sheet (no class of ours), full-screen
-  Material dialog in the Android app (`is_android()`).
+  Material dialog in the Android app (`is_android()`). Under its search "Not in the database yet? Name the stopwatch"
+  closes it and opens the name field in the same tap (`nameInstead()`) - no puzzle, the save form adds one.
 - The list names/pictures a stopwatch's puzzle only when `SecretPuzzleAccess` lets the viewer see it.
 - **Precision is the first rule** (Jan): every tap reads `Date.now()` as its first statement and changes the screen
   at once; never `await` anything between a tap and the clock. All taps go through the outbox

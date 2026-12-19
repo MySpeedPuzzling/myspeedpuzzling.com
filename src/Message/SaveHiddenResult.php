@@ -37,6 +37,11 @@ readonly final class SaveHiddenResult implements SerializedByLock
         // The add form created the puzzle secret with this save (docs/features/hidden-results.md §18): the row owns its
         // secrecy - the far-future hide dates while it waits, revealed with the result
         public bool $keepsPuzzleSecret = false,
+        // An online round's confirmed result on its way to the profile (AddOnlineResultToProfile, docs/features/
+        // online-competitions/venue-parts.md §1): the round whose puzzle the organiser still keeps secret. Names where
+        // the handler looks for the proof - the player's confirmed result in that round (GetOnlineProfileFacts) - and is
+        // never a proof itself
+        public null|string $onlineRoundId = null,
     ) {
     }
 

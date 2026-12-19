@@ -432,7 +432,9 @@
     "change": "変更"
     "search_placeholder": "パズル名、メーカー品番、またはEAN"
     "no_results": "見つかりませんでした"
-    "not_found_hint": "まだデータベースにありませんか？ストップウォッチに名前を付けて、タイムを保存するときにパズルを追加してください。"
+    "not_found": "まだデータベースにありませんか？"
+    "name_instead": "ストップウォッチに名前を付ける"
+    "not_found_later": "パズルはタイムを保存するときに追加します。"
     "remove": "パズルを外す"
     "failed": "パズルを保存できませんでした。もう一度お試しください。"
   "shelf":
@@ -23848,6 +23850,33 @@ online_timelapse:
         help: "パズル中、カメラが3秒ごとに写真を撮り、あなたの完成までのタイムラプスにします。写真は7日後に削除されます。ラウンド開始まで変更できます。"
         not_possible: "写真への同意を取り消したため、タイムラプス用の写真は撮影されません。"
         failed: "保存できませんでした。接続を確認して、もう一度お試しください。"
+online_profile:
+    switch:
+        label: "自分の結果をプロフィールに追加"
+        help: "公式結果は自動でMySpeedPuzzlingのプロフィールに追加されます。プロフィールでいつでも変更できます。"
+    guest: "結果がMySpeedPuzzlingのプロフィールに追加されるのは、自分のアカウントでログインして参加した場合だけです。"
+    status:
+        added: "結果はプロフィールに追加されました。"
+        hidden: "結果はプロフィールに追加されました。主催者がパズルを公開するまで非表示です。"
+        hidden_at: "結果はプロフィールに追加されました。%moment%まで非表示です。"
+        refused: "結果をプロフィールに追加できませんでした。ラウンドの結果から自分で追加してください。"
+        off: "結果はプロフィールに追加されません。"
+        on_its_way: "結果は公式になり次第プロフィールに追加されます。"
+    open: "開く"
+    first_try: "このパズルは初めての挑戦でしたか？"
+    answer_yes: "はい"
+    answer_no: "いいえ"
+    photo:
+        alt: "完成したパズルの写真"
+        remove: "削除"
+        public: "他の人に見せる"
+    failed: "保存できませんでした。もう一度お試しください。"
+online_card:
+    rating: "MSP Rating（%pieces%ピース）"
+    rating_value: "%rating% · #%rank%"
+    level: "レベル"
+    profile: "プロフィールを開く"
+    close: "閉じる"
 
 # The lounge's moderation page (docs/features/online-competitions/venue-parts.md §4)
 online_moderation:

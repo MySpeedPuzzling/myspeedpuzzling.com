@@ -248,7 +248,7 @@ final class CompetePageController extends AbstractController
     }
 
     /**
-     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, timelapseVideo: null|string, board: null|string, people: null|string, messages: null|string, venue: null|string, lounge: null|string, giveaways: null|string}
+     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, timelapseVideo: null|string, board: null|string, people: null|string, messages: null|string, venue: null|string, lounge: null|string, profile: null|string, personCard: null|string, giveaways: null|string}
      */
     private function apiUrls(string $token): array
     {
@@ -276,6 +276,10 @@ final class CompetePageController extends AbstractController
             // The lounge (venue-parts.md §4, lounge_panel.js): the shared venue answer, the chat (GET reads, POST sends)
             'venue' => $this->pathOrNull('compete_api_venue', ['token' => $token]),
             'lounge' => $this->pathOrNull('compete_api_lounge', ['token' => $token]),
+            // The result to the profile (venue-parts.md §1, profile_panel.js): GET reads, POST answers
+            'profile' => $this->pathOrNull('compete_api_profile', ['token' => $token]),
+            // A person's card (venue-parts.md §1, player_card.js) - the nil uuid stands where the participant's id goes
+            'personCard' => $this->pathOrNull('compete_api_person_card', ['token' => $token, 'participantId' => self::STUDIO_INVITE_PLACEHOLDER]),
         ];
     }
 

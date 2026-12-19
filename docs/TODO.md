@@ -14,13 +14,25 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk it in a browser and both apps: hosts' page at 390 px, the winner's card (light + dark), the welcome back line
 - [ ] Hosts' page contrast: the mailto links and `btn-primary` reach 2.82:1 with the site's brand colours (browser walk of #1047) - needs a site-wide decision on the brand colours, not a giveaways fix
 
+## Online venue - the result to the profile and player cards (`docs/features/online-competitions/venue-parts.md` §1 "As built: B", 2026-12-18)
+- [ ] `OfficialResultPublished` says "Your result is on your profile" when `online_profile_result` has it (reads it in the notification query)
+- [ ] Online timing settings: "Results appear on profiles right after Done" / "… from <reveal>" beside the puzzle's setting
+- [ ] The switch on the connect / claim pages, and `AddOnlineResultToProfile` right after a later sign-in or claim
+- [ ] A photo that arrives after the add (for a day, unless removed); "Choose another" (other stills, an upload)
+- [ ] Desk results that only clear an official result after publishing, and unfinished desk results, queue no add/follow
+      (`RecordRoundResultsHandler` dispatches `OfficialRoundResultsPublished` for finished results only) - the next
+      publish / trigger catches up
+- [ ] Jan to confirm: with "never answered = on" a camera still goes onto the profile of a proven player who never
+      opened the window, shown to others when their "Show new photos to others" default is on
+- [ ] Badges on the card (`GetBadges`, up to 5); Report / "Hide this person" from a camera or chat (part F)
+- [ ] An event made public after its round: nothing queues the add until the results are published (publishing catches up)
+- [ ] Walk it on real phones: Get ready switch, the window's first try + photo, a card from the board (web, iOS, Android)
+
 ## Stopwatch: names, the puzzle, several at once (`docs/features/stopwatch.md`, 2026-12-18)
 
 - [ ] Walk "Which puzzle is this?" inside both apps with the keyboard up (iOS: the app's own bottom sheet; Android: the
       full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
       desktop Chrome.
-- [ ] The picker's "Not in the database yet?" could offer "Name the stopwatch" (closes the picker, opens the rename
-      field) - in the review mockup, not built.
 
 ## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
 
@@ -48,7 +60,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk it in a browser and both apps: the send page (photo picker, 390 px), the desk's Correct form, the results page
 
 ## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
-- [ ] Get ready: "Add my result to my profile" switch (part B, server-side) and the window's photo row (part B)
+- [x] Get ready: "Add my result to my profile" switch and the window's photo row (part B, `venue-profile`)
 - [x] "Hear the talk": wired to the lounge's voices (part F1, `venue-lounge-voices`: one key, `hearTheTalk()`)
 - [ ] The window after Done: "Join the talk" / "Go to the lounge" row (part F)
 - [ ] iOS `NSMicrophoneUsageDescription`: mention the microphone test and the lounge (today: studio + photo picker only) - next app release

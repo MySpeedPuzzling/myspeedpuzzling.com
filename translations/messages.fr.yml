@@ -463,7 +463,9 @@
     "change": "Changer"
     "search_placeholder": "Nom du puzzle, code de la marque ou EAN"
     "no_results": "Aucun résultat"
-    "not_found_hint": "Pas encore dans la base ? Donne un nom au chronomètre et ajoute le puzzle en enregistrant le temps."
+    "not_found": "Pas encore dans la base ?"
+    "name_instead": "Nommer le chronomètre"
+    "not_found_later": "Tu ajoutes le puzzle en enregistrant le temps."
     "remove": "Retirer le puzzle"
     "failed": "Le puzzle n'a pas pu être enregistré. Réessaie."
   "shelf":
@@ -23880,6 +23882,33 @@ online_timelapse:
         help: "Pendant que vous faites le puzzle, la caméra prend une photo toutes les 3 secondes pour un time-lapse de votre puzzle. Les photos sont supprimées après 7 jours. Vous pouvez changer cela jusqu'au début de la manche."
         not_possible: "Vous avez retiré votre consentement aux photos, donc aucune photo de time-lapse n'est prise."
         failed: "Cela n'a pas été enregistré. Vérifiez votre connexion et réessayez."
+online_profile:
+    switch:
+        label: "Ajouter mon résultat à mon profil"
+        help: "Ton résultat officiel s'ajoute tout seul à ton profil MySpeedPuzzling - tu peux le modifier là-bas quand tu veux."
+    guest: "Les résultats ne s'ajoutent à un profil MySpeedPuzzling que si tu participes connecté·e à ton compte."
+    status:
+        added: "Ton résultat est sur ton profil."
+        hidden: "Ton résultat est sur ton profil - caché jusqu'à ce que l'organisateur révèle le puzzle."
+        hidden_at: "Ton résultat est sur ton profil - caché jusqu'au %moment%."
+        refused: "Ton résultat n'a pas pu être ajouté à ton profil - ajoute-le toi-même depuis les résultats de la manche."
+        off: "Ton résultat ne sera pas ajouté à ton profil."
+        on_its_way: "Ton résultat s'ajoutera à ton profil dès qu'il sera officiel."
+    open: "Ouvrir"
+    first_try: "Était-ce ton premier essai de ce puzzle ?"
+    answer_yes: "Oui"
+    answer_no: "Non"
+    photo:
+        alt: "Ta photo du puzzle terminé"
+        remove: "Retirer"
+        public: "Montrer aux autres"
+    failed: "Impossible d'enregistrer - réessaie."
+online_card:
+    rating: "MSP Rating (%pieces% pièces)"
+    rating_value: "%rating% · #%rank%"
+    level: "Niveau"
+    profile: "Ouvrir le profil"
+    close: "Fermer"
 
 # The lounge's moderation page (docs/features/online-competitions/venue-parts.md §4)
 online_moderation:

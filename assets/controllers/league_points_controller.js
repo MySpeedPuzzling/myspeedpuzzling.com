@@ -34,8 +34,10 @@ export default class extends Controller {
     connect() {
         this.form = this.element.closest('form');
         this.redraw = () => this.draw();
+        // A reset puts the plain fields back after its event - read them then
+        this.reset = () => setTimeout(this.redraw);
         this.form?.addEventListener('organizer-edit-form:restored', this.redraw);
-        this.form?.addEventListener('reset', () => setTimeout(this.redraw));
+        this.form?.addEventListener('reset', this.reset);
         this.element.addEventListener('change', this.switched = (event) => {
             if (event.target.closest('[data-division-scoring-switch]')) {
                 this.draw();
@@ -46,8 +48,14 @@ export default class extends Controller {
 
     disconnect() {
         this.form?.removeEventListener('organizer-edit-form:restored', this.redraw);
+        this.form?.removeEventListener('reset', this.reset);
         this.element.removeEventListener('change', this.switched);
-        this.blockTargets.forEach((block) => block.querySelector('[data-points-editor]')?.remove());
+        // Not through the targets: once the controller attribute is gone they find nothing
+        this.element.querySelectorAll('[data-points-editor]').forEach((editor) => editor.remove());
+        this.element.querySelectorAll('[data-points-hidden]').forEach((row) => {
+            row.hidden = false;
+            delete row.dataset.pointsHidden;
+        });
     }
 
     perDivision() {
@@ -79,6 +87,7 @@ export default class extends Controller {
         // The plain fields make way - their errors stay readable under the boxes
         block.querySelectorAll(`[data-rule-param="${block.dataset.pointsList}"], [data-rule-param="${block.dataset.pointsLater}"]`).forEach((row) => {
             row.hidden = true;
+            row.dataset.pointsHidden = '';
         });
 
         const rows = this.rowsOf(block);

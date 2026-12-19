@@ -97,23 +97,5 @@
         </div>
     {% endif %}
 
-    {% if pages > 1 %}
-        <nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Pages">
-            {% if page > 1 %}
-                <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_box_text_mismatches', {field: field ? field.value : null, sort: sort.value, page: page - 1}) }}">
-                    <i class="bi bi-chevron-left"></i> Previous
-                </a>
-            {% else %}
-                <span></span>
-            {% endif %}
-            <span class="small text-muted">Page {{ page }} of {{ pages }}</span>
-            {% if page < pages %}
-                <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_box_text_mismatches', {field: field ? field.value : null, sort: sort.value, page: page + 1}) }}">
-                    Next <i class="bi bi-chevron-right"></i>
-                </a>
-            {% else %}
-                <span></span>
-            {% endif %}
-        </nav>
-    {% endif %}
+    {{ include('admin/_pagination.html.twig', {route: 'admin_box_text_mismatches', route_parameters: {field: field ? field.value : null, sort: sort.value}, page: page, pages: pages}, with_context = false) }}
 {% endblock %}

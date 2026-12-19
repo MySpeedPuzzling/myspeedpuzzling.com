@@ -49,14 +49,23 @@ final class PuzzleChangeRequestsController extends AbstractController
         // Who filed it / one of its tags - kept across the tabs (?source=image_pipeline&tag=artwork_crop)
         $filter = PuzzleChangeRequestFilter::fromRequest($request);
 
+        if (!in_array($tab, ['pending', 'approved', 'rejected', 'outdated'], true)) {
+            $tab = 'pending';
+        }
+
+        // One page of the tab at a time; a page past the end shows the last one
+        $counts = $this->getPuzzleChangeRequests->countByStatus($isAdmin, $filter);
+        $pages = max(1, (int) ceil($counts[$tab] / GetPuzzleChangeRequests::PAGE_SIZE));
+        $page = min($pages, max(1, $request->query->getInt('page', 1)));
+
         $requests = match ($tab) {
-            'approved' => $this->getPuzzleChangeRequests->allApproved($isAdmin, $filter),
-            'rejected' => $this->getPuzzleChangeRequests->allRejected($isAdmin, $filter),
-            'outdated' => $this->getPuzzleChangeRequests->allOutdated($isAdmin, $filter),
-            default => $this->getPuzzleChangeRequests->allPending($isAdmin, $filter),
+            'approved' => $this->getPuzzleChangeRequests->allApproved($isAdmin, $filter, $page),
+            'rejected' => $this->getPuzzleChangeRequests->allRejected($isAdmin, $filter, $page),
+            'outdated' => $this->getPuzzleChangeRequests->allOutdated($isAdmin, $filter, $page),
+            default => $this->getPuzzleChangeRequests->allPending($isAdmin, $filter, $page),
         };
 
-        // Pending ones passed to the team ("Not sure") stay listed, marked, at the end (docs/features/moderation-escalation.md)
+        // Pending ones passed to the team ("Not sure") stay listed, marked, at the end of the page (docs/features/moderation-escalation.md)
         $escalations = [];
         $presence = [];
 
@@ -78,7 +87,9 @@ final class PuzzleChangeRequestsController extends AbstractController
             'active_tab' => $tab,
             'escalations' => $escalations,
             'presence' => $presence,
-            'counts' => $this->getPuzzleChangeRequests->countByStatus($isAdmin, $filter),
+            'counts' => $counts,
+            'page' => $page,
+            'pages' => $pages,
             'filter' => $filter,
             'sources' => PuzzleChangeRequestSource::cases(),
             'known_tags' => $this->getPuzzleChangeRequests->knownTags(),

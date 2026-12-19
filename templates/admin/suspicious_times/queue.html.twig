@@ -134,23 +134,5 @@
         {% endif %}
     {% endif %}
 
-    {% if pages > 1 %}
-        <nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Pages">
-            {% if page > 1 %}
-                <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_time_verification', {tab: tab.value, page: page - 1, import: only_import_batch}) }}">
-                    <i class="bi bi-chevron-left" aria-hidden="true"></i> Previous
-                </a>
-            {% else %}
-                <span></span>
-            {% endif %}
-            <span class="small">Page {{ page }} of {{ pages }}</span>
-            {% if page < pages %}
-                <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_time_verification', {tab: tab.value, page: page + 1, import: only_import_batch}) }}">
-                    Next <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                </a>
-            {% else %}
-                <span></span>
-            {% endif %}
-        </nav>
-    {% endif %}
+    {{ include('admin/_pagination.html.twig', {route: 'admin_time_verification', route_parameters: {tab: tab.value, import: only_import_batch}, page: page, pages: pages}, with_context = false) }}
 {% endblock %}

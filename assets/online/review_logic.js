@@ -426,3 +426,84 @@ export function photosAround(media, atMs) {
 
     return { before, after };
 }
+
+/**
+ * Still to look at: a row nobody confirmed that has something to confirm (what nextToReview() stops at)
+ *
+ * @param {{status: string}} row
+ */
+export function isOpen(row) {
+    return row !== null && typeof row === 'object' && row.status !== 'confirmed' && row.status !== 'no_finish';
+}
+
+/**
+ * Something to check, not only to confirm: a flag, a result that came late and waits for a host, or no pictures
+ * around the finish (those are flags too)
+ *
+ * @param {{status: string, flags?: Array, late?: {waiting?: boolean}|null}} row
+ */
+export function hasSomethingToCheck(row) {
+    return isOpen(row) && ((Array.isArray(row.flags) && row.flags.length > 0) || row.late?.waiting === true);
+}
+
+/**
+ * The review's order after reviewOrder() (the completeness check's): whoever has something to check first, then the
+ * others still to confirm ("Needs a look", "Unfinished"), then the rest (no finish, confirmed) - each as they were; the
+ * same order for the list, Previous / Next and the next one after Confirm. The order and the badges agree: a "Needs a
+ * look" is never below a "No finish".
+ *
+ * @template T
+ * @param {T[]} rows
+ * @returns {T[]}
+ */
+export function checkFirst(rows) {
+    const list = Array.isArray(rows) ? rows : [];
+    const rank = (row) => (hasSomethingToCheck(row) ? 0 : (isOpen(row) ? 1 : 2));
+
+    return list.map((row, index) => ({ row, index })).sort((a, b) => rank(a.row) - rank(b.row) || a.index - b.index).map(({ row }) => row);
+}
+
+/**
+ * The filter the review opens on: "Needs a look" while somebody's finish waits for a look ("1 of 3", Next stays among
+ * them), else everybody - one tap away either way. Everybody also when somebody outside "Needs a look" has something
+ * to check (a late result waiting, a flag on an unfinished one): the filter would hide the one the order puts first.
+ *
+ * @param {Array<{status: string}>} entries
+ * @returns {'needs_look'|'all'}
+ */
+export function initialFilter(entries) {
+    const list = Array.isArray(entries) ? entries : [];
+
+    if (list.some((entry) => entry?.status !== 'needs_look' && hasSomethingToCheck(entry))) {
+        return 'all';
+    }
+
+    return list.some((entry) => entry?.status === 'needs_look') ? 'needs_look' : 'all';
+}
+
+/**
+ * "1 with something to check, 8 to confirm" - of the rows still to look at
+ *
+ * @param {Array<{status: string}>} rows
+ * @returns {{check: number, confirm: number, open: number}}
+ */
+export function lookAtCounts(rows) {
+    const open = (Array.isArray(rows) ? rows : []).filter((row) => isOpen(row));
+    const check = open.filter((row) => hasSomethingToCheck(row)).length;
+
+    return { check, confirm: open.length - check, open: open.length };
+}
+
+/**
+ * Which of the two confirmations is the one to press: the pieces once time was up without a finish, else the finish
+ *
+ * @param {{suggestion?: {kind?: string}|null, official?: object|null}} entry
+ * @returns {'finish'|'unfinished'}
+ */
+export function mainConfirmation(entry) {
+    if (Number.isInteger(entry?.official?.piecesPlaced)) {
+        return 'unfinished';
+    }
+
+    return entry?.suggestion?.kind === 'unfinished' ? 'unfinished' : 'finish';
+}

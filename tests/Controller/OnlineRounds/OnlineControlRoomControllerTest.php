@@ -68,7 +68,9 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
         self::assertSame('strict-origin-when-cross-origin', $browser->getResponse()->headers->get('Referrer-Policy'));
-        self::assertSame('Control room', $crawler->filter('h1')->text());
+        // In the event's frame: the event is the headline, the page's name its second line
+        self::assertStringStartsWith('Online Test Cup', trim($crawler->filter('h1')->text()));
+        self::assertSame('Control room', $crawler->filter('#online-control-title')->text());
 
         // The page's first state is what online_live answers
         $state = json_decode($crawler->filter('[data-online-control-target="initialState"]')->text(), true, flags: JSON_THROW_ON_ERROR);

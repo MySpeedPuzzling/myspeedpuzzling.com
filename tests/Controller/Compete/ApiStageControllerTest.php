@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\SetOnlineStage;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
+use SpeedPuzzling\Web\Services\Stage\StageDays;
 use SpeedPuzzling\Web\Services\Stage\StagePresence;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -118,6 +119,41 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertNull($stage['scene'], 'the Host scene off air is an empty stage');
         self::assertSame([], $stage['cameras'] ?? null);
         self::assertSame([self::HALL_ID], $stage['quiet'] ?? null, 'pages stop hearing the host at once');
+        self::assertArrayHasKey('changesAtMs', $stage);
+        self::assertNull($stage['changesAtMs'], 'off air nothing of the stage waits for a host to go');
+
+        // The control room's console is told the same: "the participants hear you" would be wrong for this host
+        self::turnRoundVideoOn($this->connection);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame([self::HALL_ID], $this->quietInTheControlRoom());
+        $this->act(StageAct::GoLive, 3);
+        self::assertSame([], $this->quietInTheControlRoom(), 'on air: heard');
+        $this->act(StageAct::OffAir, 4);
+        $this->act(StageAct::Leave, 5);
+        self::assertSame([], $this->quietInTheControlRoom(), 'left the stage: talks from the console as ever');
+    }
+
+    /**
+     * When the last host goes nobody is left to signal it - the answer says when to look again, and a beat that only
+     * moves that moment is no change (no signal to 150 pages every 10 s)
+     */
+    public function testTheAnswerSaysWhenTheLastHostCountsAsGone(): void
+    {
+        $this->publish();
+        $this->hostOnAir();
+        $seenMs = TestClock::timestamp() * 1000;
+        self::assertSame($seenMs + StagePresence::GONE_AFTER_MS, $this->stage()['changesAtMs'] ?? null);
+
+        $view = self::getContainer()->get(OnlineStageView::class);
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        $before = $view->fingerprint($day);
+        $this->beat($seenMs + StagePresence::BEAT_MS, camera: true);
+        self::assertSame($before, $view->fingerprint($day));
+        $view->forget($this->scope);
+        self::assertSame($seenMs + StagePresence::BEAT_MS + StagePresence::GONE_AFTER_MS, $this->stage()['changesAtMs'] ?? null);
+        $this->beat($seenMs + StagePresence::BEAT_MS, camera: false);
+        self::assertNotSame($before, $view->fingerprint($day), 'the camera went off: that is one');
     }
 
     public function testEveryReadDecidesStillSolvingTakenOutAndTheDaysEndSeeNoStageAClosedLoungeDoes(): void
@@ -197,8 +233,24 @@ final class ApiStageControllerTest extends WebTestCase
         );
         $this->act(StageAct::Join, 0);
         $this->act(StageAct::GoLive, 1);
-        self::getContainer()->get(StagePresence::class)->beat(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, '2026-10-14', self::HOST, true, false, TestClock::timestamp() * 1000);
+        $this->beat(TestClock::timestamp() * 1000, camera: true);
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+    }
+
+    private function beat(int $nowMs, bool $camera): void
+    {
+        self::getContainer()->get(StagePresence::class)->beat(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, '2026-10-14', self::HOST, $camera, false, $nowMs);
+    }
+
+    private function quietInTheControlRoom(): mixed
+    {
+        TestingLogin::asPlayer($this->browser, self::HOST);
+        $this->browser->request('GET', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/live.json', server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        $state = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($state);
+
+        return $state['stageQuiet'] ?? null;
     }
 
     private function act(StageAct $act, int $version): void

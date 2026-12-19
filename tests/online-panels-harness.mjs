@@ -473,6 +473,32 @@ const scenarios = {
         assert.match(body('    startStream() {'), /refresh: \(\) => \{\s*this\.panels\?\.resumed\(\);\s*return this\.refreshState\(\);/);
     },
 
+    'saved(): the server took the page\'s own events - every mounted panel that has it, never one that throws': () => {
+        const log = [];
+        const reports = [];
+        const registry = createRegistry();
+        registry.register({ ...panel('stage', ['finished'], log), saved: () => { log.push('stage.saved'); throw new Error('saved broke'); } });
+        registry.register({ ...panel('lounge', ['finished'], log), saved: () => log.push('lounge.saved') });
+        registry.register({ ...panel('lobby', ['waiting'], log), saved: () => log.push('lobby.saved') });
+        registry.register(panel('board', ['finished'], log));
+        const host = createPanelHost({ registry, element: (name) => ({ name, hidden: true }), context: () => CONTEXT, report: (error, { panel: name, phase }) => reports.push(`${name}.${phase}: ${error.message}`) });
+        host.sync('finished', { v: 1 });
+        log.length = 0;
+        assert.doesNotThrow(() => host.saved());
+        assert.deepEqual(log, ['stage.saved', 'lounge.saved']);
+        assert.deepEqual(reports, ['stage.saved: saved broke']);
+        assert.throws(() => registry.register({ ...panel('winner', ['after'], log), saved: 'yes' }), /saved/);
+        host.close();
+        log.length = 0;
+        host.saved();
+        assert.deepEqual(log, []);
+
+        // The controller: on every answer that took events, never on a failed one
+        const source = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
+        const from = source.indexOf('    noteAnswer(name, answer) {');
+        assert.match(source.slice(from, source.indexOf('\n    }\n', from)), /if \(name === 'events' && answer\?\.kind === 'ok'\) \{\s*this\.panels\?\.saved\(\);/);
+    },
+
     'a panel module registers itself and reads its own texts before the page\'s, as the controller builds them': () => {
         // As the page renders it: the panel's partial (tests/fixtures/compete-panels/_example_texts.html.twig) in English
         const own = { example_waiting: 'Waiting for the organiser', example_minutes: { message: 'Time limit: 1 minute|Time limit: %count% minutes', locale: 'en' } };

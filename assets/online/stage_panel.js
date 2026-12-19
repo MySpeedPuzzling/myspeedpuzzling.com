@@ -4,8 +4,10 @@
  *
  * - **What it reads**: `GET /api/compete/{token}/stage` (src/Controller/Compete/ApiStageController.php, the URL on its
  *   mount element `data-compete-stage-url`): the same answer for everybody of the day, ids only. At once on mount, on the
- *   data-free signal `online.stage` (spread, ≥ 3 s apart - paced_reader.js), every 20 s without a live stream, every
- *   POLL_MS anyway (a host who left for good falls back within a read) and again in resumed().
+ *   data-free signal `online.stage` (spread, ≥ 3 s apart - paced_reader.js), every 20 s without a live stream, POLL_MS after
+ *   the last answer anyway, again in resumed(), and at the answer's `changesAtMs` - the moment the last host counts as
+ *   gone, which nobody is left to signal. **At once when the server took this page's own Done or its undo** (saved():
+ *   the stage waits for the Done there) and when the person's finish or result changed (update()).
  * - **What it shows** = stageLayout() (stage_layout.js, pure): the main part (a camera or the shared screen as a tile of
  *   the page's video, a slide `<img>`, the results, the break) and the smaller cameras. The hosts' names come from
  *   `people` (context.people()) - a host the viewer blocked has neither name nor picture, the voice stays.
@@ -27,6 +29,28 @@ export const STAGE_MESSAGE = 'online.stage';
 export const URL_ATTRIBUTE = 'data-compete-stage-url';
 export const POLL_MS = 30_000;
 export const RESULTS_ROWS = 10;
+// Read this long after `changesAtMs`: the server's answer is kept 1 s
+export const CHANGE_READ_AFTER_MS = 1200;
+
+/**
+ * In how long the page reads again for the answer's `changesAtMs` - null: nothing to wait for, or no clock yet
+ */
+export function changeReadDelayMs(stage, serverNowMs) {
+    if (!Number.isFinite(stage?.changesAtMs) || !Number.isFinite(serverNowMs)) {
+        return null;
+    }
+
+    return Math.max(0, stage.changesAtMs - serverNowMs) + CHANGE_READ_AFTER_MS;
+}
+
+/**
+ * What of the page's state decides whether this person may see the stage (StageAccess: solving or not)
+ */
+export function accessKey(state) {
+    const entry = state?.entry ?? null;
+
+    return JSON.stringify([state?.round?.id ?? null, entry?.finish?.eventId ?? null, entry?.taps ?? null, entry?.review ?? null, entry?.confirmedMomentMs ?? null, entry?.decidedByPerson ?? null, entry?.reportedPieces ?? null]);
+}
 
 export async function readStage(url, { fetch: request = (...args) => globalThis.fetch(...args) } = {}) {
     if (typeof url !== 'string' || url === '') {
@@ -48,12 +72,15 @@ export async function readStage(url, { fetch: request = (...args) => globalThis.
     }
 }
 
-export function createStagePanel({ fetch: request, readerOptions = {}, timers = { set: (task, ms) => setInterval(task, ms), clear: (timer) => clearInterval(timer) } } = {}) {
+export function createStagePanel({ fetch: request, readerOptions = {}, timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) } } = {}) {
     let context = null;
     let element = null;
     let parts = null;
     let reader = null;
     let poll = null;
+    let change = null;
+    let refused = null;
+    let access = null;
     let stage = null;
     let board = null;
     let boardAsked = false;
@@ -96,19 +123,19 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     };
 
     const build = () => {
-        const card = make('section', 'compete-stage');
+        const card = make('section', 'compete-live-stage');
         card.setAttribute('aria-label', t('stage_title'));
-        const main = make('div', 'compete-stage__main');
-        const tiles = make('div', 'compete-stage__tiles');
-        const caption = make('p', 'compete-stage__caption');
-        const line = make('p', 'compete-stage__line');
+        const main = make('div', 'compete-live-stage__main');
+        const tiles = make('div', 'compete-live-stage__tiles');
+        const caption = make('p', 'compete-live-stage__caption');
+        const line = make('p', 'compete-live-stage__line');
         line.setAttribute('role', 'status');
         line.hidden = true;
         card.append(main, tiles, caption, line);
         element.replaceChildren(card);
 
         // The page's video puts the stage's tiles here (compete_video_page.js stage()) - one box, moved, never rebuilt
-        const videoBox = make('div', 'compete-stage__video');
+        const videoBox = make('div', 'compete-live-stage__video');
 
         return { card, main, tiles, caption, line, videoBox, mainKey: null };
     };
@@ -122,7 +149,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     };
 
     const results = () => {
-        const list = make('ol', 'compete-stage__results');
+        const list = make('ol', 'compete-live-stage__results');
         const rows = Array.isArray(board?.rows) ? board.rows : [];
 
         for (const row of rows) {
@@ -137,17 +164,17 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 continue;
             }
 
-            const item = make('li', 'compete-stage__result');
-            const place = make('span', 'compete-stage__place');
+            const item = make('li', 'compete-live-stage__result');
+            const place = make('span', 'compete-live-stage__place');
             place.textContent = Number.isFinite(row.place) ? String(row.place) : '';
-            const who = make('span', 'compete-stage__who');
+            const who = make('span', 'compete-live-stage__who');
             who.textContent = names.join(' + ');
             item.append(place, who);
             list.append(item);
         }
 
         if (list.children.length === 0) {
-            const empty = make('p', 'compete-stage__empty');
+            const empty = make('p', 'compete-live-stage__empty');
             empty.textContent = t('stage_no_results');
 
             return empty;
@@ -175,6 +202,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         shown = layout.show && !filmingOnly();
         parts.card.hidden = !shown;
         parts.card.dataset.scene = layout.scene ?? '';
+        parts.card.dataset.main = layout.main?.kind === 'video' && layout.main.screen === true ? 'screen' : '';
 
         if (!shown) {
             return;
@@ -189,7 +217,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             if (kind === 'video') {
                 parts.main.replaceChildren(parts.videoBox);
             } else if (kind === 'slide') {
-                const img = make('img', 'compete-stage__slide');
+                const img = make('img', 'compete-live-stage__slide');
                 img.src = layout.main.slide.url;
                 img.alt = t('stage_slide');
                 img.decoding = 'async';
@@ -201,20 +229,20 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
                 parts.main.replaceChildren(img);
             } else if (kind === 'results') {
-                const title = make('h2', 'compete-stage__title');
+                const title = make('h2', 'compete-live-stage__title');
                 title.textContent = t('stage_results');
                 parts.main.replaceChildren(title, results());
             } else {
-                const box = make('div', 'compete-stage__card');
+                const box = make('div', 'compete-live-stage__card');
 
                 if (layout.logo !== null) {
-                    const logo = make('img', 'compete-stage__logo');
+                    const logo = make('img', 'compete-live-stage__logo');
                     logo.src = layout.logo;
                     logo.alt = '';
                     box.append(logo);
                 }
 
-                const words = make('p', 'compete-stage__words');
+                const words = make('p', 'compete-live-stage__words');
                 words.textContent = kind === 'break' ? t('stage_break') : t('stage_on_air');
                 box.append(words);
                 parts.main.replaceChildren(box);
@@ -255,6 +283,23 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         draw();
     };
 
+    const serverNow = () => {
+        try {
+            return context?.clock?.serverNow?.() ?? null;
+        } catch (e) {
+            return null;
+        }
+    };
+
+    // One timer after each answer: POLL_MS, or sooner at the moment the answer says it changes by itself
+    const arm = () => {
+        timers.clear(poll);
+        timers.clear(change);
+        const wait = changeReadDelayMs(stage, serverNow());
+        poll = timers.set(() => reader?.signal(), POLL_MS);
+        change = wait === null || wait >= POLL_MS ? null : timers.set(() => reader?.signal(), wait);
+    };
+
     const url = () => element?.getAttribute?.(URL_ATTRIBUTE) ?? null;
 
     return {
@@ -265,6 +310,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             element = mountElement;
             context = panelContext;
             stage = null;
+            refused = null;
+            access = null;
             board = null;
             boardAsked = false;
             parts = build();
@@ -276,6 +323,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 onAnswer: (read) => {
                     if (read !== null) {
                         stage = read.stage ?? null;
+                        refused = typeof read.refused === 'string' ? read.refused : null;
 
                         if (stage?.scene !== 'results') {
                             boardAsked = false;
@@ -283,17 +331,30 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
                         draw();
                     }
+
+                    arm();
                 },
                 streamLive: () => context?.streamLive?.() === true,
                 ...readerOptions,
             });
             reader.start();
-            poll = timers.set(() => reader?.signal(), POLL_MS);
         },
 
         // The screen or the device changed (another device took the camera) - and the video's own state
-        update() {
+        update(state) {
+            const key = accessKey(state);
+
+            // A finish, its undo or a result arrived with the state (another device, the host): may the person see it now?
+            if (access !== null && key !== access) {
+                reader?.readAtOnce();
+            }
+
+            access = key;
             draw();
+        },
+
+        saved() {
+            reader?.readAtOnce();
         },
 
         received(data) {
@@ -301,6 +362,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
                 reader?.signal();
             } else if (data?.type === 'online.board' && stage?.scene === 'results') {
                 boardAsked = false;
+                reader?.signal();
+            } else if (data?.type === 'online.board' && refused === 'still_solving') {
+                // The board moved: it may be this person's own result
                 reader?.signal();
             }
         },
@@ -313,7 +377,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             reader?.stop();
             reader = null;
             timers.clear(poll);
+            timers.clear(change);
             poll = null;
+            change = null;
             offPeople?.();
             offPeople = null;
 

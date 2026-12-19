@@ -11397,7 +11397,7 @@ compete:
         slide: "Diapositiva"
         results: "Resultados"
         no_results: "Aún no hay resultados."
-        break: "Pausa corta - volvemos enseguida."
+        break: "Volvemos enseguida"
         on_air: "Los anfitriones están hablando."
         video_down: "No se puede conectar con el vídeo. Las diapositivas y los mensajes siguen funcionando."
     settings:
@@ -12406,6 +12406,8 @@ online_rounds:
             latch: "Seguir hablando"
             latch_on: "Dejar de hablar"
             on_air: "En antena: los participantes te oyen"
+            quiet: "Estás en el escenario y está fuera del aire: los participantes no te oyen. Pulsa «%go_live%» en la página del escenario, o allí «%leave%» para hablar desde aquí."
+            open_stage: "Abrir la página del escenario"
             help: "Mantén pulsado el botón o la barra espaciadora mientras hablas; «Seguir hablando» para anuncios más largos. Los pitidos de los móviles siguen marcando el tiempo: una cuenta atrás de viva voz llega con un poco de retraso."
             others: "%name% está hablando a los participantes"
             error:
@@ -24755,5 +24757,6 @@ online_stage:
         screen_taken: "Otro anfitrión está compartiendo una pantalla."
         too_many_slides: "Un evento puede tener hasta 60 diapositivas."
         slide_unreadable: "No se pudo leer la imagen. Usa JPEG, PNG, WebP o HEIC de hasta 10 MB."
+        slide_too_many_pixels: "La imagen tiene demasiados píxeles. El límite es de %limit% megapíxeles: redúcela (basta con 1920 × 1080) y añádela otra vez."
         slide_not_added: "Esa imagen no se añadió. Súbela de nuevo."
         unknown_day: "Este día ya no tiene ninguna ronda en línea."

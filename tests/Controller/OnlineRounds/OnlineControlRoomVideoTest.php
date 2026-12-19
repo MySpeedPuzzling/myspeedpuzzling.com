@@ -83,12 +83,14 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         self::assertSame('_blank', $studio->attr('target'));
 
         // Push-to-talk: the microphone off until asked for, the hold button and the latch hidden until then
-        foreach (['connection', 'reconnect', 'micEnable', 'hold', 'latch', 'onAir', 'onAirTime', 'talkError', 'othersTalking'] as $part) {
+        foreach (['connection', 'reconnect', 'micEnable', 'hold', 'latch', 'onAir', 'onAirTime', 'quiet', 'talkError', 'othersTalking'] as $part) {
             self::assertCount(1, $crawler->filter(sprintf('[data-online-console="%s"]', $part)), $part);
         }
 
         self::assertNotNull($crawler->filter('[data-online-console="hold"]')->attr('hidden'));
         self::assertNotNull($crawler->filter('[data-online-console="onAir"]')->attr('hidden'));
+        self::assertNotNull($crawler->filter('[data-online-console="quiet"]')->attr('hidden'));
+        self::assertStringContainsString('the participants don\'t hear you. Press "Go live" on the stage page, or "Leave the stage" there', $crawler->filter('[data-online-console="quiet"]')->text());
         self::assertSame('Turn on the microphone', trim($crawler->filter('[data-online-console="micEnable"]')->text()));
 
         $texts = json_decode((string) $room->attr('data-online-control-texts-value'), true, flags: JSON_THROW_ON_ERROR);

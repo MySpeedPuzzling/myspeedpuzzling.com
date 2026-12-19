@@ -1,9 +1,10 @@
 // The stage on the compete page (docs/features/online-competitions/venue-parts.md §3, assets/online/stage_panel.js):
 // a card like the lounge's - the main part (a host's camera, the shared screen, a slide, the results, the break) with
 // the smaller cameras under it. Only --compete-* tokens (AA in light and dark: tests/online-stage-harness.mjs), text
-// wraps, nothing wider than its column (390 px phones).
+// wraps, nothing wider than its column (390 px phones). Never `.compete-stage`: that is the page's own layout (the camera
+// beside the screens, compete.scss).
 
-.compete-stage {
+.compete-live-stage {
     width: 100%;
     max-width: 34rem;
     min-width: 0;
@@ -17,11 +18,11 @@
     overflow-wrap: anywhere;
 }
 
-.compete-stage[hidden] {
+.compete-live-stage[hidden] {
     display: none;
 }
 
-.compete-stage__main {
+.compete-live-stage__main {
     position: relative;
     width: 100%;
     aspect-ratio: 16 / 9;
@@ -34,20 +35,20 @@
 }
 
 // The results are a list: they take the height they need
-.compete-stage[data-scene="results"] .compete-stage__main {
+.compete-live-stage[data-scene="results"] .compete-live-stage__main {
     aspect-ratio: auto;
     display: block;
     padding: 0.5rem 0.75rem;
 }
 
-.compete-stage__slide {
+.compete-live-stage__slide {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
 }
 
-.compete-stage__video {
+.compete-live-stage__video {
     width: 100%;
     height: 100%;
     display: grid;
@@ -55,7 +56,7 @@
     gap: 0.25rem;
 }
 
-.compete-stage__video .compete-video-tile {
+.compete-live-stage__video .compete-video-tile {
     position: relative;
     min-width: 0;
     border-radius: 0.5rem;
@@ -63,23 +64,35 @@
     background: var(--compete-bg);
 }
 
-// A shared screen takes the whole first row
-.compete-stage__video [data-tile$=":stage-screen"] {
+// A shared screen: the whole width, the hosts' cameras in a row under it - nothing covers what is shown, nor its name
+.compete-live-stage[data-main="screen"] .compete-live-stage__main {
+    aspect-ratio: auto;
+    display: block;
+}
+
+.compete-live-stage[data-main="screen"] .compete-live-stage__video {
+    height: auto;
+    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+}
+
+.compete-live-stage__video [data-tile$=":stage-screen"] {
     grid-column: 1 / -1;
     order: -1;
 }
 
-.compete-stage__video video {
+.compete-live-stage__video video {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
 }
 
-.compete-stage__video .compete-video-tile-name {
+.compete-live-stage__video .compete-video-tile-name {
     position: absolute;
-    inset-inline-start: 0.25rem;
+    // A pill as wide as the name, in the corner (the strip's tiles stretch it over the whole width)
+    right: auto;
     bottom: 0.25rem;
+    left: 0.25rem;
     max-width: calc(100% - 0.5rem);
     padding: 0 0.375rem;
     border-radius: 0.375rem;
@@ -91,16 +104,16 @@
     white-space: nowrap;
 }
 
-.compete-stage__tiles:not(:empty) {
+.compete-live-stage__tiles:not(:empty) {
     margin-top: 0.5rem;
 }
 
-.compete-stage__tiles .compete-stage__video {
+.compete-live-stage__tiles .compete-live-stage__video {
     height: auto;
     aspect-ratio: auto;
 }
 
-.compete-stage__card {
+.compete-live-stage__card {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -109,65 +122,70 @@
     text-align: center;
 }
 
-.compete-stage__logo {
+.compete-live-stage__logo {
     max-width: 6rem;
     max-height: 6rem;
     object-fit: contain;
 }
 
-.compete-stage__words,
-.compete-stage__empty {
+.compete-live-stage__words,
+.compete-live-stage__empty {
     margin: 0;
     color: var(--compete-text);
 }
 
-.compete-stage__title {
+.compete-live-stage__title {
     margin: 0 0 0.5rem;
     font-size: 1rem;
     font-weight: 700;
     color: var(--compete-text);
 }
 
-.compete-stage__results {
+.compete-live-stage__results {
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.compete-stage__result {
+.compete-live-stage__result {
     display: flex;
     gap: 0.5rem;
     padding: 0.25rem 0;
     border-bottom: 1px solid var(--compete-border);
 }
 
-.compete-stage__place {
+.compete-live-stage__place {
     min-width: 1.75rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 
-.compete-stage__who {
+.compete-live-stage__who {
     min-width: 0;
 }
 
-.compete-stage__caption {
+.compete-live-stage__caption {
     margin: 0.5rem 0 0;
     color: var(--compete-muted);
     font-size: 0.875rem;
 }
 
-.compete-stage__caption[hidden],
-.compete-stage__line[hidden] {
+.compete-live-stage__caption[hidden],
+.compete-live-stage__line[hidden] {
     display: none;
 }
 
 // "Video can't be reached. Slides and messages still work."
-.compete-stage__line {
+.compete-live-stage__line {
     margin: 0.5rem 0 0;
     padding: 0.375rem 0.625rem;
     border-radius: 0.5rem;
     background: var(--compete-warn-bg);
     color: var(--compete-warn);
     font-size: 0.875rem;
+}
+
+// The lobby: the stage above the clock (§3) - elsewhere under the screen like every panel
+.compete[data-screen='waiting'] .compete-main > [data-compete-panel='stage'] {
+    order: -1;
 }

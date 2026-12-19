@@ -24,7 +24,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * A slide added (venue-parts.md §3 "Showing something to everybody"): one picture per post (multipart `file` + `slideId`,
  * a version 7 id the page made - a resend adds nothing twice), the site's picture rules and a pixel cap checked first
- * (OnlineSlideFiles::isAcceptable(), never decoding it), then AddOnlineSlides - converted and stored outside any
+ * (OnlineSlideFiles::refusalOf(), never decoding it), then AddOnlineSlides - converted and stored outside any
  * transaction and lock, the row under the stage's lock. Hosts only, the CSRF header like every stage write.
  * `{ok: true}`, or 422 `{error, message}` (unreadable, too many).
  */
@@ -62,8 +62,14 @@ final class OnlineStageSlidesController extends AbstractController
         $file = $request->files->get('file');
         $slideId = $request->request->getString('slideId');
 
-        if (!$file instanceof UploadedFile || Uuid::isValid($slideId) === false || $this->slideFiles->isAcceptable($file) === false) {
+        if (!$file instanceof UploadedFile || Uuid::isValid($slideId) === false) {
             return $this->refused(StageRefusal::SlideUnreadable);
+        }
+
+        $refusal = $this->slideFiles->refusalOf($file);
+
+        if ($refusal !== null) {
+            return $this->refused($refusal);
         }
 
         try {
@@ -87,7 +93,7 @@ final class OnlineStageSlidesController extends AbstractController
     {
         return OfficialResultsApi::json([
             'error' => $refusal->value,
-            'message' => $this->translator->trans($refusal->translationKey()),
+            'message' => $this->translator->trans($refusal->translationKey(), ['%limit%' => intdiv(OnlineSlideFiles::MAX_PIXELS, 1_000_000)]),
         ], JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
     }
 }

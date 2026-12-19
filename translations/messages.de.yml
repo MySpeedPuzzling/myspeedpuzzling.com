@@ -11397,7 +11397,7 @@ compete:
         slide: "Folie"
         results: "Ergebnisse"
         no_results: "Noch keine Ergebnisse."
-        break: "Kurze Pause - gleich geht es weiter."
+        break: "Wir sind gleich zurück"
         on_air: "Die Gastgeber sprechen."
         video_down: "Das Video ist nicht erreichbar. Folien und Nachrichten funktionieren weiter."
     settings:
@@ -12406,6 +12406,8 @@ online_rounds:
             latch: "Dauerhaft sprechen"
             latch_on: "Sprechen beenden"
             on_air: "Auf Sendung – der Saal hört Sie"
+            quiet: "Du bist auf der Bühne und sie ist nicht auf Sendung - die Teilnehmenden hören dich nicht. Klicke auf der Bühnenseite auf „%go_live%“ oder dort auf „%leave%“, um von hier zu sprechen."
+            open_stage: "Bühnenseite öffnen"
             help: "Halten Sie den Button oder die Leertaste gedrückt, während Sie sprechen; „Dauerhaft sprechen“ für längere Durchsagen. Maßgeblich für die Zeit bleiben die Pieptöne der Handys – ein gesprochener Countdown kommt etwas verspätet an."
             others: "%name% spricht zum Saal"
             error:
@@ -24752,5 +24754,6 @@ online_stage:
         screen_taken: "Ein anderer Gastgeber teilt gerade einen Bildschirm."
         too_many_slides: "Eine Veranstaltung kann bis zu 60 Folien haben."
         slide_unreadable: "Das Bild konnte nicht gelesen werden. Nutze JPEG, PNG, WebP oder HEIC bis 10 MB."
+        slide_too_many_pixels: "Das Bild hat zu viele Pixel. Das Limit sind %limit% Megapixel - verkleinere es (1920 × 1080 reicht) und füge es noch einmal hinzu."
         slide_not_added: "Dieses Bild wurde nicht hinzugefügt. Lade es noch einmal hoch."
         unknown_day: "Dieser Tag hat keine Online-Runde mehr."

@@ -24,7 +24,9 @@
  * - **Turning a track on can fail silently**: the SDK ignores enableVideo() / enableAudio() while the source is still on
  *   and swallows what goes wrong inside, so what a failure left on is turned off first, the result is read back, and a
  *   failed track leaves nothing behind - the page's next try starts from nothing. One change per source at a time.
- * - **Muting never waits for the SDK**: the clone is silenced and stopped first - whatever the SDK answers.
+ * - **Muting never waits for the SDK**, but the SDK is asked first, in the same tick (letGo()): its disable…() does
+ *   nothing once the track it was given is silent or stopped, and then nobody is told - every other page kept a muted
+ *   host as talking (measured 2026-12-19). A microphone given silent is published muted, the SDK not asked at all.
  * - **Voices play through the page's AudioContext** when it has one (`roomOptions.webAudioMix`, as with LiveKit): iOS
  *   ignores `element.volume`, and the host's voice is lowered under the beeps.
  * - **`isKnown`** (our server's people, live_session.js): somebody it does not know - blocked by the viewer, or not read
@@ -38,7 +40,11 @@
  *   (StudioLiveUpdates) - onData() never fires.
  * - **Connection**: `roomLeft` `disconnected` is RealtimeKit reconnecting by itself (state `reconnecting`); still not
  *   back after reconnectGiveUpMs, the session reports `disconnected` and the page asks for a new key (a key that
- *   expired lets a connected page stay, never reconnect). Deleted by the server (a ban, the host's "Thank you") =
+ *   expired lets a connected page stay, never reconnect). **Back under another peer id, a page that published is not
+ *   seen any more** (measured 2026-12-19: the signalling alone dropped, the media went on): the SDK keeps its old
+ *   producers and says everything is on, the server never tells the others of them - every other page shows the camera
+ *   and the microphone off for good. Nothing of the SDK shows it, so such a session ends with REJOIN_NEEDED and the
+ *   page's link joins again and publishes anew. Deleted by the server (a ban, the host's "Thank you") =
  *   LiveKit's PARTICIPANT_REMOVED; there is no DUPLICATE_IDENTITY - two tabs of one moderator both stay in.
  *
  * Plain module, no DOM at import: the SDK, the window and the document are injected - pinned by
@@ -55,6 +61,8 @@ export const SOURCE_SCREEN_SHARE = 'screen_share';
 // LiveKit's DisconnectReason values the pages understand
 export const CLIENT_INITIATED = 1;
 export const PARTICIPANT_REMOVED = 4;
+// Ours: connected again, but what this page publishes reaches nobody - join again at once (console_room.js)
+export const REJOIN_NEEDED = 'rejoin_needed';
 
 // The puzzle camera's two layers: 320 x 180 for tiles, the camera's own picture for the spotlight (venue.md §2.1)
 export const CAMERA_LAYERS = [
@@ -282,6 +290,9 @@ export async function joinRoom({
     let hintBox = null;
     let lastSignature = null;
     let applying = null;
+    // The peer id the room knows us by, and whether the SDK ever made a producer under it (a muted one counts)
+    let peerId = null;
+    let hasProduced = false;
 
     const peersNow = () => (typeof meeting.participants?.joined?.toArray === 'function' ? meeting.participants.joined.toArray() : []);
     const keyOf = (identity, kind) => `${identity}|${kind}`;
@@ -755,6 +766,15 @@ export async function joinRoom({
     onSdk(meeting.self, 'roomJoined', () => {
         clearGiveUp();
         subscribed.clear();
+        const before = peerId;
+        peerId = meeting.self?.id ?? null;
+
+        if (before !== null && peerId !== before && hasProduced) {
+            reportConnection('disconnected', REJOIN_NEEDED);
+
+            return;
+        }
+
         reportConnection('connected');
         emitRoom('connectionQualityChanged', 'good', roomFacade.localParticipant);
         peersChanged();
@@ -870,6 +890,18 @@ export async function joinRoom({
         }
     };
 
+    // Mute, unpublish, the lens wanted elsewhere: the SDK is asked first, then the clone goes - all in this one tick, the
+    // SDK stops the clone itself before it waits for anything. A clone silenced or stopped before would make the SDK's
+    // disable…() do nothing at all (it reads "on" from the track), and nobody in the room would be told
+    const letGo = (entry) => {
+        if (entry.clone !== null && owners.get(entry.source) === entry && isOn(entry.source)) {
+            entry.goingOff = sdkDisable(entry.source);
+            entry.goingOff.catch(() => {});
+        }
+
+        dropClone(entry);
+    };
+
     const refused = () => Object.assign(new Error('RealtimeKit refused the track'), { name: 'PublishRefused' });
 
     const turnOn = (entry) => inOrder(entry.source, async () => {
@@ -894,6 +926,7 @@ export async function joinRoom({
         }
 
         owners.set(source, entry);
+        hasProduced = true;
         const clone = unnamedTrack(entry.track.clone());
         entry.clone = clone;
 
@@ -926,8 +959,10 @@ export async function joinRoom({
             return;
         }
 
-        // Asked for even when the SDK says it is off already (a clone stopped while it was being turned on)
-        await sdkDisable(entry.source);
+        // letGo() asked already - else asked for even when the SDK says it is off (a clone stopped while being turned on)
+        const asked = entry.goingOff ?? sdkDisable(entry.source);
+        entry.goingOff = null;
+        await asked;
         owners.delete(entry.source);
     });
 
@@ -937,11 +972,11 @@ export async function joinRoom({
         const { track } = entry;
         published.set(track, entry);
         // The page stopped its own track (unplugged, the browser took it): the clone goes too
-        entry.onEnded = () => dropClone(entry);
+        entry.onEnded = () => letGo(entry);
         track.addEventListener?.('ended', entry.onEnded);
         // camera.js is about to open a camera: the clone lets the lens go first
         entry.offRelease = onTrackRelease(track, () => {
-            dropClone(entry);
+            letGo(entry);
 
             return turnOff(entry);
         });
@@ -955,12 +990,12 @@ export async function joinRoom({
 
         entry.track.removeEventListener?.('ended', entry.onEnded);
         entry.offRelease?.();
-        dropClone(entry);
+        letGo(entry);
     };
 
     const localPublication = (track, source) => {
         // `off`: the page wants it silent (mute) or gone - `muted` is what the page is told
-        const entry = { track, source, clone: null, muted: false, off: false, onEnded: null, offRelease: null, ready: null };
+        const entry = { track, source, clone: null, goingOff: null, muted: false, off: false, onEnded: null, offRelease: null, ready: null };
 
         entry.publication = {
             kind: track.kind,
@@ -973,7 +1008,7 @@ export async function joinRoom({
             async mute() {
                 entry.off = true;
                 entry.muted = true;
-                dropClone(entry);
+                letGo(entry);
                 await turnOff(entry);
             },
             async unmute() {
@@ -983,7 +1018,15 @@ export async function joinRoom({
 
                 entry.off = false;
                 entry.track.enabled = true;
-                await turnOn(entry);
+
+                try {
+                    await turnOn(entry);
+                } catch (e) {
+                    // Muted again while it was turning on: what was asked for
+                    if (!entry.off) {
+                        throw e;
+                    }
+                }
 
                 // Muted again meanwhile: it stays muted
                 if (!entry.off) {
@@ -1002,6 +1045,17 @@ export async function joinRoom({
 
         const entry = localPublication(track, source);
         watchTrack(entry);
+
+        // Given silent (the console's push-to-talk): published and muted, the SDK hears of it with the first unmute() -
+        // it refuses a silent track, and asked again it opens it
+        if (source === SOURCE_MICROPHONE && track.enabled === false && !left && track.readyState !== 'ended') {
+            entry.off = true;
+            entry.muted = true;
+            entry.ready = Promise.resolve(entry.publication);
+
+            return entry.ready;
+        }
+
         entry.ready = turnOn(entry).then(() => entry.publication, (e) => {
             forget(entry);
 

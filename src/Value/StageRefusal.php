@@ -20,6 +20,8 @@ enum StageRefusal: string
     case ScreenTaken = 'screen_taken';
     case TooManySlides = 'too_many_slides';
     case SlideUnreadable = 'slide_unreadable';
+    // OnlineSlideFiles::MAX_PIXELS - readable, only too large: the message names the limit (%limit% megapixels)
+    case SlideTooManyPixels = 'slide_too_many_pixels';
     // The upload's id belongs to another event's slide (a forged or broken page) - nothing is added
     case SlideNotAdded = 'slide_not_added';
     case UnknownDay = 'unknown_day';

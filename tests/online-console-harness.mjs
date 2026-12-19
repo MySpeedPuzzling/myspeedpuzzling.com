@@ -19,6 +19,7 @@ import {
     TILE_DIMENSIONS,
     tileVideoState,
 } from '../assets/online/console_grid.js';
+import { ConsoleVideo } from '../assets/online/console_video.js';
 import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from '../assets/online/console_talk.js';
 import {
     formatRemaining,
@@ -373,6 +374,48 @@ const scenarios = {
         assert.equal(inviteOfGuest(invites, 'p-1', NOW).id, 'i-1', 'joined, the JSON did not see the answer yet');
         assert.equal(inviteOfGuest(invites, 'p-4', NOW), null);
         assert.equal(inviteOfGuest(invites, 'nobody', NOW), null);
+    },
+
+    async 'talking while on the stage off air: never "the participants hear you", neither for this host nor for another'() {
+        const ME = 'h:me';
+        const part = () => ({ hidden: true, textContent: '', classList: { toggle() {} }, setAttribute() {} });
+        const root = part();
+        const console_ = new ConsoleVideo({
+            element: { querySelector: () => root },
+            grid: null,
+            config: {},
+            t: (key, params = {}) => `${key}${params.name ? `:${params.name}` : ''}`,
+            serverNow: () => NOW,
+            render: () => {},
+        });
+        globalThis.window ??= { setInterval: () => 1, clearInterval: () => {} };
+        console_.panel = { onAir: part(), onAirTime: part(), quiet: part(), othersTalking: part() };
+        console_.connection = 'connected';
+        console_.session = { identity: ME };
+        const { onAir, quiet, othersTalking } = console_.panel;
+        const other = (isMuted) => ({ kind: 'moderator', identity: 'h:other', name: 'Anna Host', microphone: { isMuted } });
+
+        ['enable', 'enabled', 'latch'].forEach((type) => console_.dispatchTalk({ type }));
+        console_.roomChanged([other(false)]);
+        assert.deepEqual([onAir.hidden, quiet.hidden], [false, true], 'not on the stage: as ever');
+        assert.equal(othersTalking.textContent, 'video_talk_others:Anna Host');
+        assert.notEqual(console_.onAirSince, null);
+
+        console_.stageQuiet([ME, 'h:other']);
+        assert.deepEqual([onAir.hidden, quiet.hidden], [true, false]);
+        assert.equal(console_.onAirSince, null, 'the time on air counts only what is heard');
+        assert.deepEqual([othersTalking.hidden, othersTalking.textContent], [true, '']);
+
+        console_.stageQuiet([]);
+        assert.deepEqual([onAir.hidden, quiet.hidden], [false, true], 'on air again');
+        console_.roomChanged([other(true)]);
+        assert.equal(othersTalking.hidden, true, 'a muted host does not talk');
+
+        console_.dispatchTalk({ type: 'latch' });
+        console_.stageQuiet([ME]);
+        assert.deepEqual([onAir.hidden, quiet.hidden], [true, false], 'said before they talk, too');
+        console_.stageQuiet(undefined);
+        assert.equal(quiet.hidden, true);
     },
 };
 

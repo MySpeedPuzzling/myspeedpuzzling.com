@@ -2010,6 +2010,11 @@ export default class extends Controller {
     }
 
     noteAnswer(name, answer) {
+        // The server has a Done, an undo… of this page: what it answers this person may have changed (panels.js saved())
+        if (name === 'events' && answer?.kind === 'ok') {
+            this.panels?.saved();
+        }
+
         // Nothing to do with the round: its state is fine while the names of the cameras, the live board or the messages
         // are not (compete_api.js countsForConnection())
         if (!countsForConnection(name, answer)) {

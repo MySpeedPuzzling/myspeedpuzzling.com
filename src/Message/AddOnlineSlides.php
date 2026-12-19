@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
  * A host adds pictures to the event's slides (venue-parts.md §3 "Showing something to everybody"), checked by the caller
- * (OnlineSlideFiles::isAcceptable()). Handled outside any transaction: every picture is converted and stored first,
+ * (OnlineSlideFiles::refusalOf()). Handled outside any transaction: every picture is converted and stored first,
  * without the lock (AddOnlineSlidesHandler), then RecordOnlineSlides writes the rows under StageLock. `slideIds` - one
  * per file, made by the caller - keep a repeated send from adding a slide twice.
  */

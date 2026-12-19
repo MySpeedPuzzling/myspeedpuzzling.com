@@ -31,7 +31,7 @@ const POLL_MS = 5000;
 const BEAT_MS = 10_000;
 
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'join', 'leave', 'mute', 'camera', 'share', 'stopShare', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty'];
+    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'join', 'leave', 'mute', 'camera', 'share', 'stopShare', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError'];
 
     static values = {
         urls: Object,
@@ -106,7 +106,8 @@ export default class extends Controller {
         }
     }
 
-    async post(body) {
+    /** `of`: which part of the page says what went wrong - the stage's buttons, or the slides */
+    async post(body, of = 'stage') {
         try {
             const response = await fetch(this.urlsValue.act, {
                 method: 'POST',
@@ -121,27 +122,27 @@ export default class extends Controller {
             }
 
             if (!response.ok) {
-                this.showErrorText(typeof data?.message === 'string' ? data.message : this.t('error_failed'));
+                this.showErrorText(typeof data?.message === 'string' ? data.message : this.t('error_failed'), of);
 
                 return false;
             }
 
-            this.showError(null);
+            this.showError(null, of);
 
             return true;
         } catch (e) {
-            this.showError('error_failed');
+            this.showError('error_failed', of);
 
             return false;
         }
     }
 
-    act(act, extra = {}) {
+    act(act, extra = {}, of = 'stage') {
         if (this.state === null) {
             return Promise.resolve(false);
         }
 
-        return this.post({ act, version: this.state.version, ...extra });
+        return this.post({ act, version: this.state.version, ...extra }, of);
     }
 
     took(state) {
@@ -233,6 +234,8 @@ export default class extends Controller {
         }));
         await this.publisher.publish();
         this.syncMicrophone();
+        // Published again after a drop: the other pages hear of it now, not with the next beat
+        this.beat();
         this.render();
     }
 
@@ -297,7 +300,7 @@ export default class extends Controller {
             return;
         }
 
-        const started = await this.publisher.start();
+        const started = await this.publisher.start({ muted: this.micShouldBeMuted() });
 
         if (!started.ok) {
             this.showError(`error_${started.error}`);
@@ -319,9 +322,12 @@ export default class extends Controller {
         this.render();
     }
 
+    micShouldBeMuted() {
+        return this.selfMuted === true || this.state?.live !== true;
+    }
+
     syncMicrophone() {
-        const muted = this.selfMuted === true || this.state?.live !== true;
-        this.publisher.setMuted(muted);
+        this.publisher.setMuted(this.micShouldBeMuted());
     }
 
     toggleMute() {
@@ -415,6 +421,7 @@ export default class extends Controller {
         }
 
         this.uploadingTarget.hidden = false;
+        this.showError(null, 'slides');
 
         for (const file of files) {
             const body = new FormData();
@@ -431,11 +438,11 @@ export default class extends Controller {
 
                 if (!response.ok) {
                     const data = await response.json().catch(() => null);
-                    this.showErrorText(typeof data?.message === 'string' ? data.message : this.t('error_failed'));
+                    this.showErrorText(typeof data?.message === 'string' ? data.message : this.t('error_failed'), 'slides');
                     break;
                 }
             } catch (e) {
-                this.showError('error_failed');
+                this.showError('error_failed', 'slides');
                 break;
             }
         }
@@ -452,34 +459,35 @@ export default class extends Controller {
         const at = order.indexOf(id);
 
         if (what === 'show') {
-            this.act('slide', { slideId: id });
+            this.act('slide', { slideId: id }, 'slides');
         } else if (what === 'remove') {
             if (window.confirm(this.t('slide_remove_confirm'))) {
-                this.post({ act: 'remove', slideId: id });
+                this.post({ act: 'remove', slideId: id }, 'slides');
             }
         } else if (what === 'hold') {
             // One slide and the state the host sees it should get - never a list from a snapshot that may be old
             // (another host's hold just now must stay)
             const slide = slides.find((one) => one.id === id);
             if (slide !== undefined) {
-                this.post({ act: 'hold', slideId: id, held: !slide.notBeforeStart });
+                this.post({ act: 'hold', slideId: id, held: !slide.notBeforeStart }, 'slides');
             }
         } else if ((what === 'up' && at > 0) || (what === 'down' && at >= 0 && at < order.length - 1)) {
             const to = what === 'up' ? at - 1 : at + 1;
             [order[at], order[to]] = [order[to], order[at]];
-            this.post({ act: 'arrange', order });
+            this.post({ act: 'arrange', order }, 'slides');
         }
     }
 
     // ---------------------------------------------------------------- drawing
 
-    showError(key) {
-        this.showErrorText(key === null ? null : this.t(key));
+    showError(key, of = 'stage') {
+        this.showErrorText(key === null ? null : this.t(key), of);
     }
 
-    showErrorText(text) {
-        this.errorTarget.hidden = text === null || text === '';
-        this.errorTarget.textContent = text ?? '';
+    showErrorText(text, of = 'stage') {
+        const line = of === 'slides' ? this.slidesErrorTarget : this.errorTarget;
+        line.hidden = text === null || text === '';
+        line.textContent = text ?? '';
     }
 
     render() {

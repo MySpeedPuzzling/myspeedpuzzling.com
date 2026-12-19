@@ -56,12 +56,13 @@ export class HostPublisher {
         return typeof this.media?.getDisplayMedia === 'function';
     }
 
-    async start() {
+    /** `muted`: nobody may hear this microphone yet (the stage is off air) - never open for a moment first */
+    async start({ muted = false } = {}) {
         try {
             const stream = await this.media.getUserMedia({ video: { ...CAMERA_CONSTRAINTS }, audio: { ...MICROPHONE_CONSTRAINTS } });
             this.local.camera = { track: stream.getVideoTracks()[0] ?? null, publication: null };
             this.local.microphone = { track: stream.getAudioTracks()[0] ?? null, publication: null };
-            this.micMuted = false;
+            this.micMuted = muted;
             await this.publish();
 
             return { ok: true };
@@ -79,6 +80,10 @@ export class HostPublisher {
 
             if (!local?.track || local.track.readyState !== 'live' || local.publication || session === null) {
                 continue;
+            }
+
+            if (kind === 'microphone') {
+                local.track.enabled = !this.micMuted;
             }
 
             try {

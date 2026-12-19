@@ -115,7 +115,8 @@ final class OnlineStageEndpointsTest extends WebTestCase
         file_put_contents($huge, self::hugePng(8000));
         $browser->request('POST', self::BASE . '/slides', ['slideId' => Uuid::uuid7()->toString()], ['file' => new UploadedFile($huge, 'huge.png', 'image/png', null, true)], self::UPLOAD_HEADERS);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('slide_unreadable', $this->json($browser)['error'] ?? null);
+        self::assertSame('slide_too_many_pixels', $this->json($browser)['error'] ?? null);
+        self::assertSame('That picture has too many pixels. The limit is 60 megapixels - make it smaller (1920 × 1080 is enough) and add it again.', $this->json($browser)['message'] ?? null);
         self::assertSame(0, $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM online_slide'));
 
         $browser->request('POST', self::BASE . '/slides', ['slideId' => $slideId], ['file' => $this->picture()], array_diff_key(self::UPLOAD_HEADERS, ['HTTP_X_CSRF_TOKEN' => true]));

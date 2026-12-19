@@ -32,6 +32,9 @@
  *   open again after a drop (the controller's visibilityChanged() / cameOnline() / the stream's state refresh) - while
  *   it is mounted: what was sent meanwhile came by no signal, a panel that reads reads again (paced_reader.js
  *   resume());
+ * - saved(), when the panel has it: the server took something this page recorded itself (POST …/events answered: a Done,
+ *   its undo, pieces) - while it is mounted: what the server answers this person may be another thing now (the stage,
+ *   still_solving until the Done is there);
  * - the host shows the element while the panel is mounted and hides it otherwise (`hidden` - never a display utility
  *   on the element, HiddenAttributeDisplayUtilityTest);
  * - the context (the controller's panelContext()): `api` (compete_api.js), `clock` (clock_sync.js), `video()` (the
@@ -108,7 +111,7 @@ export function createRegistry() {
                 }
             }
 
-            for (const method of ['received', 'resumed']) {
+            for (const method of ['received', 'resumed', 'saved']) {
                 if (panel[method] !== undefined && typeof panel[method] !== 'function') {
                     throw new TypeError(`The panel "${name}" has a ${method} that is not a function`);
                 }
@@ -408,6 +411,21 @@ export function createPanelHost({ registry = pageRegistry, element, context, rep
             for (const slot of slots.values()) {
                 if (slot.phase === 'mounted' && typeof slot.panel.resumed === 'function') {
                     call(slot.panel, 'resumed', () => slot.panel.resumed());
+                }
+            }
+        },
+
+        /**
+         * The server took events of this page: every mounted panel with saved(). Never throws.
+         */
+        saved() {
+            if (closed) {
+                return;
+            }
+
+            for (const slot of slots.values()) {
+                if (slot.phase === 'mounted' && typeof slot.panel.saved === 'function') {
+                    call(slot.panel, 'saved', () => slot.panel.saved());
                 }
             }
         },

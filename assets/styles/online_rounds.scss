@@ -690,6 +690,24 @@ $online-on-air: #d6293e;
     color: #0a4ea8;
 }
 
+// "The participants don't hear you" - a notice, as calm as it is clear (7.1:1)
+.online-talk-quiet {
+    margin: 0.5rem 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: #fff4e0;
+    color: #7a3e00;
+
+    a {
+        color: inherit;
+        text-decoration: underline;
+    }
+}
+
+.online-talk-quiet[hidden] {
+    display: none;
+}
+
 .online-chip--muted {
     color: $text-muted;
 }
@@ -1637,7 +1655,7 @@ $online-danger: #b92740;
     padding: 0.25rem 0.75rem;
     border-radius: 2rem;
     background: var(--#{$prefix}gray-200, #e9ecef);
-    color: $text-muted;
+    color: var(--#{$prefix}body-color);
     font-weight: 600;
 }
 

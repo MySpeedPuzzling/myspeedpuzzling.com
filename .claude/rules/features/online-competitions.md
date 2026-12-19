@@ -292,4 +292,5 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **Giveaways** (venue-parts.md §6 "As built: I"): `OnlineGiveawayPoolRule` = who may win, draw/choice/replace under the
   participants lock, each winner row stores its pool + pick; in the four canaries (`OnlineGiveawaysScene`).
 - **Stage and studio** (venue-parts.md §3 "As built: E" - read it first): `online_stage` per event day (typed source
-  refs), `stage_layout.js` pure, participant read `/api/compete/{token}/stage`, hosts' `online_stage` tab, RealtimeKit only.
+  refs), `stage_layout.js` pure, participant read `/api/compete/{token}/stage`, hosts' `online_stage` tab, RealtimeKit only. Never style `.compete-stage` (the
+  compete page's layout) - the card is `.compete-live-stage`; a RealtimeKit page back under a new peer id must rejoin.

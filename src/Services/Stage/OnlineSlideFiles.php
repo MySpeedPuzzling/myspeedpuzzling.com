@@ -58,19 +58,23 @@ readonly final class OnlineSlideFiles
     /**
      * Checked by the page before anything is dispatched, and again by store()
      */
-    public function isAcceptable(UploadedFile $file): bool
+    public function refusalOf(UploadedFile $file): null|StageRefusal
     {
         if ($file->isValid() === false || $file->getSize() > self::MAX_BYTES) {
-            return false;
+            return StageRefusal::SlideUnreadable;
         }
 
         if (count($this->validator->validate($file, FinishedPuzzlePhoto::constraint())) > 0) {
-            return false;
+            return StageRefusal::SlideUnreadable;
         }
 
         $pixels = $this->pixelsOf($file->getPathname());
 
-        return $pixels !== null && $pixels > 0 && $pixels <= self::MAX_PIXELS;
+        if ($pixels === null || $pixels <= 0) {
+            return StageRefusal::SlideUnreadable;
+        }
+
+        return $pixels > self::MAX_PIXELS ? StageRefusal::SlideTooManyPixels : null;
     }
 
     /**
@@ -82,8 +86,10 @@ readonly final class OnlineSlideFiles
      */
     public function store(string $competitionId, UploadedFile $file): array
     {
-        if (Uuid::isValid($competitionId) === false || $this->isAcceptable($file) === false) {
-            throw new OnlineStageRefused(StageRefusal::SlideUnreadable);
+        $refusal = Uuid::isValid($competitionId) ? $this->refusalOf($file) : StageRefusal::SlideUnreadable;
+
+        if ($refusal !== null) {
+            throw new OnlineStageRefused($refusal);
         }
 
         try {

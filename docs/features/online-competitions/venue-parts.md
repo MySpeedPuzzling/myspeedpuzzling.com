@@ -45,7 +45,7 @@ navigates. New screens are panels inside it, each a module of its own. Hosts hav
   otherwise. Optional `received(data)`: every message of the page's live stream (the data-free `online.board`,
   `online.message`, `online.venue`…) while mounted - the panel reads again itself. Optional `resumed()`: the page is
   back - shown again after it was hidden, online again, or its stream open again after a drop (the controller's
-  `visibilityChanged()` / `cameOnline()` / the stream's state refresh call the host's `resumed()`) - while mounted: the signals sent meanwhile never come, a panel that reads reads again.
+  `visibilityChanged()` / `cameOnline()` / the stream's state refresh call the host's `resumed()`) - while mounted: the signals sent meanwhile never come, a panel that reads reads again. Optional `saved()`: the server took events of this page (a Done, its undo) - a panel whose answer depends on them reads again.
 - **The context** (built per panel when it mounts): `api` (`compete_api.js`), `clock` (`clock_sync.js`), `video()` -
   the page's live video (`compete_video_page.js`, which holds the hall room joined through `live_session.js`) or null
   before its chunk is there; a panel never joins a room of its own (a second join would be a second participant in the
@@ -811,7 +811,7 @@ and pages show the slide or the logo with the video-down line.
   a slide another host just held), `RemoveOnlineSlide` (off the stage at once, the file left for the prune),
   `RecordOnlineSlides` (≤ 60; an id the event has or twice in a message is skipped, **an id of another event's slide =
   `slide_not_added`**, never a key clash; answers the files of the rows it added). `AddOnlineSlides` is
-  `HandledOutsideTransaction`: checks (`OnlineSlideFiles::isAcceptable()`: site types, 10 MB, ≤ 60 Mpx by header) and
+  `HandledOutsideTransaction`: checks (`OnlineSlideFiles::refusalOf()`: site types, 10 MB, ≤ 60 Mpx by header) and
   stores (≤ 1920 px, private, `private/online-slides/{event}/…`) outside any lock - a resend stores nothing, a foreign
   id is refused first -, then dispatches the record; a refused record deletes what it stored, a file whose id another
   request recorded meanwhile is deleted right after the commit. `PruneOnlineSlides` (`myspeedpuzzling:prune-online-slides`): 30 days after the
@@ -865,6 +865,32 @@ and pages show the slide or the logo with the video-down line.
   `SecretPuzzleRoutesTest::testTheStageNeverCarriesAHeldBackOrTheNextSlide`, the Blocklist / PrivateProfile / Draft
   canaries (`tests/OnlineStage/OnlineStageScene.php`), `tests/online-stage-harness.mjs` (layout, panel, keyed strip and
   preview, share order, look: AA light + dark) and a stage scenario in `tests/online-compete-video-harness.mjs`.
+- **After the walk of `4aaae1bd0` (2026-12-19)** - measured on the real RealtimeKit service:
+  - **Reading at the right moment.** The finished screen mounts the stage before the Done is posted, so its first read
+    says `still_solving`. The panel seam got an optional `saved()` (§0): the server took events of this page (a Done, its
+    undo) - the stage reads at once, also right after a read under way. A result that arrives with the state
+    (`accessKey()`) reads at once too, a board signal while refused reads like any signal. `changesAtMs` in the answer =
+    when the last host present counts as gone (on air only; never part of the fingerprint, so a beat signals nothing):
+    the page reads 1.2 s after it, as no host is left to signal the break.
+  - **A host back after a lost connection joins anew** (`REJOIN_NEEDED`, `realtimekit_session.js` -> `console_room.js`).
+    When the SDK comes back under another peer id after it had published, nobody in the room sees that page again
+    although its own state says everything is on (50 s, never); with the rejoin they are seen after 8-10 s. The page then
+    publishes camera and microphone again, the muted state kept, and beats at once.
+  - **A mute is told to the room before our clone of the track stops** (`letGo()`): the SDK's `audioEnabled` /
+    `videoEnabled` are "the given track is live and enabled", so its disable does nothing once the clone is dead - the
+    others kept "Talking to the participants" for a muted host. A microphone started silent is published muted and the
+    SDK is not asked: it refused a silent first track, which was the failed first press of "Turn on the microphone".
+  - **The control room tells the truth to a host on the stage off air**: `online_live` carries `stageQuiet` (hall ids,
+    `OnlineStageView::quietHostsOf()`, only with video on), the console shows "the participants don't hear you" with
+    what to press instead of "On air", and leaves quiet hosts out of "Talking to the participants".
+  - **Never style `.compete-stage`**: it is the compete page's own layout (camera beside the screens). The stage's card
+    used that name and narrowed every compete page; its classes are `compete-live-stage…`.
+  - **Look**: names are pills as wide as the name, a shared screen has the whole width with the hosts' cameras in a row
+    under it, in the lobby the stage stands above the clock. Slide errors stand in the Slides section;
+    `slide_too_many_pixels` names the limit.
+- **On purpose**: "Only take out" leaves the stage to the person taken out - it ends their lounge only. Blocks work one
+  way on the stage: a viewer who blocked a host does not see them, a host who blocked a participant stays visible to
+  that participant, because a host on air speaks for the event.
 - **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start; no stage in drafts (hosts
   only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes only the hosts
   who are on air (`quiet`: compete pages stop hearing them; the console's push-to-talk hosts stay audible). **Closing

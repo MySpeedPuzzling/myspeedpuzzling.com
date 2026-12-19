@@ -75,12 +75,26 @@ export class PacedReader {
      */
     signal() {
         if (this.reading) {
-            this.again = true;
+            this.again ||= true;
 
             return;
         }
 
         this.ask(this.random() * SPREAD_MS);
+    }
+
+    /**
+     * This page did something itself that changes its own answer (its Done reached the server): read now, also right
+     * after another read - one page's own act is no hall asking at one moment
+     */
+    readAtOnce() {
+        if (this.reading) {
+            this.again = 'at_once';
+
+            return;
+        }
+
+        this.ask(0, true);
     }
 
     /**
@@ -92,12 +106,12 @@ export class PacedReader {
         this.signal();
     }
 
-    ask(delayMs) {
+    ask(delayMs, atOnce = false) {
         if (!this.running) {
             return;
         }
 
-        const earliest = this.startedAt === null ? 0 : this.startedAt + MIN_BETWEEN_READS_MS;
+        const earliest = this.startedAt === null || atOnce ? 0 : this.startedAt + MIN_BETWEEN_READS_MS;
         const dueAt = Math.max(this.now() + delayMs, earliest);
 
         if (this.dueAt !== null && this.dueAt <= dueAt) {
@@ -151,7 +165,7 @@ export class PacedReader {
         }
 
         if (this.again) {
-            this.ask(0);
+            this.ask(0, this.again === 'at_once');
         } else if (failed) {
             this.ask(Math.min(FAILED_READ_RETRY_MS * 2 ** (this.failures - 1), FAILED_READ_RETRY_MAX_MS) + this.random() * SPREAD_MS);
         }

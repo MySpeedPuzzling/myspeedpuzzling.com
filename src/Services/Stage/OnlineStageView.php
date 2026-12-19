@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Stage;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineStage;
 use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
@@ -15,6 +17,7 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\StageOnAir;
@@ -30,13 +33,15 @@ use Symfony\Contracts\Cache\ItemInterface;
  * day**, kept TTL_SECONDS in the shared cache with a generation (forget() after every write - StageSignal), then
  * per viewer (forViewer()):
  *
- * `{id, version, label, scene, chosen, live, fallback, slide, speaker, cameras, screen, spotlight, logo, changedAtMs}`:
+ * `{id, version, label, scene, chosen, live, fallback, slide, speaker, cameras, screen, spotlight, logo, changedAtMs, changesAtMs}`:
  * - `scene`: what is shown now (StageOnAir: the fall-back, Off air) - null = nothing, the page hides the stage;
  *   `chosen`: what the hosts chose;
  * - `slide`: **only the slide on air** (Presentation, no screen shared over it) - `{id, url, width, height}` with a link of
  *   OnlineSlideFiles::URL_SECONDS. Never the next one, never a held-back one before the day's start (§3 "Secrets":
  *   SetOnlineStage refuses to put it on air, and this checks it again);
  * - `quiet`: Off air - the hall ids of the stage's hosts, not heard on any page at once (stage_panel.js);
+ * - `changesAtMs`: when the last host present counts as gone (StagePresence::GONE_AFTER_MS without a beat) - nobody is left
+ *   to signal it, so the pages read then; null = nothing of it depends on a host;
  * - `speaker`, `cameras`, `screen`, `spotlight`: typed references `{kind, video}` (`participant` also `id`) - `video` is
  *   the source's id in the day's hall (RealtimeKit: a host's `h:{random}`), **never a host's player id**.
  *
@@ -47,7 +52,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  * only. LiveKit: removed with the provider (Jan 2026-12-19).
  *
  * @phpstan-type StageRef array{kind: string, id?: string, video: null|string, hidden?: bool, _player?: string}
- * @phpstan-type StageAnswer array{id: string, version: int, label: null|string, scene: null|string, chosen: string, live: bool, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, logo: null|string, changedAtMs: int}
+ * @phpstan-type StageAnswer array{id: string, version: int, label: null|string, scene: null|string, chosen: string, live: bool, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, logo: null|string, changedAtMs: int, changesAtMs: null|int}
  */
 final readonly class OnlineStageView
 {
@@ -137,7 +142,8 @@ final readonly class OnlineStageView
             return '';
         }
 
-        unset($stage['slide']);
+        // A fresh link, and the next moment every beat moves: neither is a change
+        unset($stage['slide'], $stage['changesAtMs']);
 
         return sha1(json_encode($stage, JSON_THROW_ON_ERROR));
     }
@@ -184,14 +190,29 @@ final readonly class OnlineStageView
             'cameras' => array_map(fn (StageSource $source): array => $this->ref($stage, $day, $source), $onAir->cameras),
             'screen' => $onAir->screen === null ? null : $this->ref($stage, $day, $onAir->screen),
             // Off air: the stage's hosts are not heard on any page (their hall ids - a random `h:*`, never a name)
-            'quiet' => $stage->live ? [] : array_values(array_filter(array_map(
-                fn (StageSource $source): null|string => $source->kind === StageSourceKind::Host ? $this->hostVideo($stage, $source->id) : null,
-                $stage->onAir(),
-            ))),
+            'quiet' => $this->quietOf($stage),
             'spotlight' => $stage->live ? array_map(fn (StageSource $source): array => $this->ref($stage, $day, $source), $stage->spotlight()) : [],
             'logo' => $logo === null ? null : $this->thumbnails->thumbnailUrl($logo, 'puzzle_small'),
             'changedAtMs' => RoundClock::milliseconds($stage->changedAt),
+            'changesAtMs' => $stage->live && $present !== [] ? max(array_column($present, 'seenMs')) + StagePresence::GONE_AFTER_MS : null,
         ];
+    }
+
+    /**
+     * The hosts of the round's day nobody hears now (`quiet`), for the control room's console: on the stage while it is off
+     * air. One statement (and one per such host), nothing of it without RealtimeKit.
+     *
+     * @return list<string>
+     */
+    public function quietHostsOf(CompetitionRound $round): array
+    {
+        if ($this->liveVideoSettings->isRealtimeKit() === false) {
+            return [];
+        }
+
+        $stage = $this->onlineStageRepository->ofDay($round->competition->id->toString(), new DateTimeImmutable(LiveVideoScope::day($round)));
+
+        return $stage === null ? [] : $this->quietOf($stage);
     }
 
     public function forget(string $scope): void
@@ -206,6 +227,17 @@ final readonly class OnlineStageView
             return $generation;
         });
         $this->cache->delete(self::KEY_PREFIX . self::cacheKey($scope));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function quietOf(OnlineStage $stage): array
+    {
+        return $stage->live ? [] : array_values(array_filter(array_map(
+            fn (StageSource $source): null|string => $source->kind === StageSourceKind::Host ? $this->hostVideo($stage, $source->id) : null,
+            $stage->onAir(),
+        )));
     }
 
     /**

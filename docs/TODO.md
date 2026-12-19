@@ -25,7 +25,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Hosts' page refreshes by reload only - a live refresh (another host's draw) if hosts ask
 - [ ] **Before 24 Feb 2027**: check the Apple 5.3 sentence on the iOS winner's card (`compete.winner.apple`) against the App Review Guidelines - Jan, 2026-12-19
 - [ ] Walk it in a browser and both apps: hosts' page at 390 px, the winner's card (light + dark), the welcome back line
-- [ ] Hosts' page contrast: the mailto links and `btn-primary` reach 2.82:1 with the site's brand colours (browser walk of #1047) - needs a site-wide decision on the brand colours, not a giveaways fix
+- [ ] Hosts' page contrast: the mailto links and `btn-primary` reach 2.82:1 with the site's brand colours (browser walk of #1047); the stage's hosts' page the same: coral `btn-primary` 2.82:1, Off air (`btn-danger`) 3.53:1, active breadcrumb 3.61:1 (walk of #1069) - needs a site-wide decision on the brand colours, not a giveaways fix
 
 ## Online venue - the result to the profile and player cards (`docs/features/online-competitions/venue-parts.md` §1 "As built: B", 2026-12-18)
 - [ ] `OfficialResultPublished` says "Your result is on your profile" when `online_profile_result` has it (reads it in the notification query)

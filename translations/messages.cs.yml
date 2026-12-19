@@ -11396,7 +11396,7 @@ compete:
         slide: "Snímek"
         results: "Výsledky"
         no_results: "Zatím žádné výsledky."
-        break: "Krátká přestávka - hned jsme zpátky."
+        break: "Hned jsme zpátky"
         on_air: "Mluví pořadatelé."
         video_down: "Video se nedaří připojit. Snímky a zprávy fungují dál."
     settings:
@@ -12405,6 +12405,8 @@ online_rounds:
             latch: "Mluvit bez držení"
             latch_on: "Přestat mluvit"
             on_air: "Ve vysílání - sál vás slyší"
+            quiet: "Jsi na scéně a ta teď nevysílá - účastníci tě neslyší. Na stránce scény klikni na „%go_live%“, nebo tam klikni na „%leave%“ a mluv odsud."
+            open_stage: "Otevřít stránku scény"
             help: "Během mluvení držte tlačítko nebo mezerník; pro delší hlášení je tu „Mluvit bez držení“. Časování dál určují pípnutí telefonů - hlasové odpočítávání dorazí s malým zpožděním."
             others: "Do sálu mluví: %name%"
             error:
@@ -24752,5 +24754,6 @@ online_stage:
         screen_taken: "Obrazovku už sdílí jiný pořadatel."
         too_many_slides: "Akce může mít nejvýš 60 snímků."
         slide_unreadable: "Obrázek se nepodařilo přečíst. Použij JPEG, PNG, WebP nebo HEIC do 10 MB."
+        slide_too_many_pixels: "Obrázek má příliš mnoho pixelů. Limit je %limit% megapixelů - zmenši ho (stačí 1920 × 1080) a přidej ho znovu."
         slide_not_added: "Ten obrázek se nepřidal. Nahraj ho znovu."
         unknown_day: "Tenhle den už nemá žádné online kolo."

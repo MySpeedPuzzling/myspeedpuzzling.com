@@ -37,10 +37,12 @@ enum DataImportFileKind: string
     }
 
     /**
-     * The file picker's `accept`
+     * What the file picker offers (PlatformDetector::acceptExtensions())
+     *
+     * @return list<string>
      */
-    public static function acceptAttribute(): string
+    public static function extensions(): array
     {
-        return implode(',', array_map(static fn (self $kind): string => '.' . $kind->value, self::cases()));
+        return array_map(static fn (self $kind): string => $kind->value, self::cases());
     }
 }

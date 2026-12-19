@@ -62,6 +62,9 @@ readonly final class LeagueNightPlacement
         }
 
         $regular = null;
+        // Regular nights this message placed before the regular puzzles were read - they count for a later automatic
+        // night's make-up check as the existing ones do (week, division, round)
+        $placedRegular = [];
         $rotating = null;
         $newWeeks = [];
         $ownWeeks = [];
@@ -105,7 +108,16 @@ readonly final class LeagueNightPlacement
                 $round = $this->leagueRounds->round($setting->roundId);
                 $day = LeagueRounds::localDay($round);
                 $week = self::weekByDay($weeks, $day);
-                $regular ??= $this->regularPuzzles($regularRounds);
+                if ($regular === null) {
+                    $regular = $this->regularPuzzles($regularRounds);
+
+                    foreach ($placedRegular as [$placedWeek, $placedDivisionId, $placedRound]) {
+                        foreach ($this->leagueRounds->puzzleIds($placedRound) as $puzzleId) {
+                            $regular[self::weekKey($placedWeek, $placedDivisionId)][$puzzleId] = true;
+                        }
+                    }
+                }
+
                 $rotating ??= $this->rotating($weeks, $weekRounds, $toAdd);
                 $earlierWeek = isset($rotating[$key])
                     ? null
@@ -127,9 +139,15 @@ readonly final class LeagueNightPlacement
 
             $placed[] = new LeagueNightPlaced($setting, $week, in_array($week, $newWeeks, true));
 
-            if ($setting->makeUp === false && $regular !== null) {
-                foreach ($this->leagueRounds->puzzleIds($round ?? $this->leagueRounds->round($setting->roundId)) as $puzzleId) {
-                    $regular[self::weekKey($week, $setting->leagueDivisionId)][$puzzleId] = true;
+            if ($setting->makeUp === false) {
+                $round ??= $this->leagueRounds->round($setting->roundId);
+
+                if ($regular !== null) {
+                    foreach ($this->leagueRounds->puzzleIds($round) as $puzzleId) {
+                        $regular[self::weekKey($week, $setting->leagueDivisionId)][$puzzleId] = true;
+                    }
+                } else {
+                    $placedRegular[] = [$week, $setting->leagueDivisionId, $round];
                 }
             }
         }

@@ -78,7 +78,7 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/new-event');
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('#event-wizard-kind-league'));
-        self::assertStringContainsString('The same players or teams come back every week', $crawler->filter('label[for="event-wizard-kind-league"]')->text());
+        self::assertStringContainsString('The same players or teams take part on several dates', $crawler->filter('label[for="event-wizard-kind-league"]')->text());
         self::assertCount(0, $crawler->filter('input[name="kind"][checked]'));
 
         $this->browser->request('GET', '/en/new-event?kind=league&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);

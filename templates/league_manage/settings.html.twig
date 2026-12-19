@@ -20,7 +20,7 @@
         {% if landing is empty and field|filter(f => not f.vars.valid) is not empty %}{% set landing = id %}{% endif %}
     {% endfor %}
     {% for family in constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::SINGLE')|merge(constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::LISTS')) %}
-        {% if landing is empty and not form.rules[family].vars.valid %}{% set landing = 'rule-' ~ family ~ '-edit' %}{% endif %}
+        {% if landing is empty and form.rules[family] is defined and not form.rules[family].vars.valid %}{% set landing = 'rule-' ~ family ~ '-edit' %}{% endif %}
     {% endfor %}
     {% if landing is empty and not form.rules.vars.valid %}{% set landing = 'rule-unfinished-edit' %}{% endif %}
 {% endif %}
@@ -103,8 +103,8 @@
         <section class="mng-section" data-action="input->league-rules#ask change->league-rules#ask">
             {{ include('organizer/_section_head.html.twig', {title: 'league_manage.settings.rules'|trans, help: 'league_manage.settings.rules_intro'|trans}, with_context: false) }}
             <div class="mng-card mng-card--list">
-                {% set counting_note = counting_week_days.days is empty ? null : include('league_wizard/_counting_nights.html.twig', {counting: counting_week_days}, with_context: false) %}
-                {{ include('league_manage/_rules_form.html.twig', {rules: form.rules, now: choices, together: together, unfinished: unfinished, with_sides: with_sides, notes: {(constant('SpeedPuzzling\\Web\\Value\\League\\LeagueRules::COUNT')): counting_note}}) }}
+                {% set counting_note = counting_week_days.days is empty ? null : include('league_wizard/_counting_nights.html.twig', {counting: counting_week_days, season_word: season_word}, with_context: false) %}
+                {{ include('league_manage/_rules_form.html.twig', {rules: form.rules, now: choices, together: together, unfinished: unfinished, with_sides: with_sides, points_lists: points_lists, notes: {(constant('SpeedPuzzling\\Web\\Value\\League\\LeagueRules::COUNT')): counting_note}}) }}
             </div>
         </section>
 
@@ -113,12 +113,12 @@
 
     {% if is_granted('LEAGUE_DELETE', league_id) %}
         <section class="mng-section" data-league-danger-zone>
-            {{ include('organizer/_section_head.html.twig', {title: 'league_manage.settings.danger_zone'|trans, help: 'league_manage.settings.delete_help'|trans}, with_context: false) }}
+            {{ include('organizer/_section_head.html.twig', {title: 'league_manage.settings.danger_zone'|trans, help: 'league_manage.settings.delete_help'|league_trans}, with_context: false) }}
             {% set goes = [] %}
-            {% if weeks_count > 0 %}{% set goes = goes|merge(['league_manage.list.weeks'|trans({'%count%': weeks_count})]) %}{% endif %}
-            {% if teams_count > 0 %}{% set goes = goes|merge(['league_manage.list.teams'|trans({'%count%': teams_count})]) %}{% endif %}
+            {% if weeks_count > 0 %}{% set goes = goes|merge(['league_manage.list.weeks'|league_trans({'%count%': weeks_count})]) %}{% endif %}
+            {% if teams_count > 0 %}{% set goes = goes|merge([('league_public.facts.' ~ head.category.value)|league_trans({'%count%': teams_count})]) %}{% endif %}
             {% if has_puzzle_plan %}{% set goes = goes|merge(['league_manage.settings.the_puzzle_plan'|trans]) %}{% endif %}
-            {% set delete_what = goes is empty ? 'league_manage.settings.delete_help'|trans : 'league_manage.settings.delete_what'|trans({'%what%': goes|join(', ')}) %}
+            {% set delete_what = goes is empty ? 'league_manage.settings.delete_help'|league_trans : 'league_manage.settings.delete_what'|trans({'%what%': goes|join(', ')}) %}
             {# Two steps without JavaScript too #}
             <details class="mng-add" data-league-delete>
                 <summary class="mng-quiet mng-quiet--danger" data-action="click->organizer-confirm#instead"

@@ -1,10 +1,10 @@
 {# One place of the plan. Variables: cell (LeaguePuzzlePlanCell), team, set (LeaguePuzzlePlanSet), set_key, week #}
 {%- set puzzle = cell.puzzleId ? set.puzzle(cell.puzzleId) : null -%}
 {%- set fact = cell.state.value == 'played' -%}
-{%- set week_label = include('league_manage/puzzle_plan/_week_label.html.twig', {week: week}, with_context = false) -%}
+{%- set week_label = include('league_manage/puzzle_plan/_week_label.html.twig', {season_word: season_word, week: week}, with_context = false) -%}
 {%- set puzzle_name = puzzle ? include('league_manage/puzzle_plan/_puzzle_name.html.twig', {puzzle: puzzle}, with_context = false) : (fact ? 'league_manage.puzzle_plan.cell.played_unknown'|trans : 'league_manage.puzzle_plan.cell.open'|trans) -%}
 {%- set notes = [] -%}
-{%- for conflict in cell.conflicts -%}{%- set notes = notes|merge([('league_manage.puzzle_plan.cell.' ~ conflict.value)|trans]) -%}{%- endfor -%}
+{%- for conflict in cell.conflicts -%}{%- set notes = notes|merge([('league_manage.puzzle_plan.cell.' ~ conflict.value)|league_trans]) -%}{%- endfor -%}
 {%- if fact -%}{%- set notes = notes|merge([(cell.madeUp ? 'league_manage.puzzle_plan.cell.made_up' : 'league_manage.puzzle_plan.cell.played')|trans]) -%}{%- endif -%}
 {%- if cell.state.value == 'missed' -%}{%- set notes = notes|merge(['league_manage.puzzle_plan.cell.missed'|trans]) -%}{%- endif -%}
 {%- if cell.byHand -%}{%- set notes = notes|merge(['league_manage.puzzle_plan.cell.by_hand'|trans]) -%}{%- endif -%}

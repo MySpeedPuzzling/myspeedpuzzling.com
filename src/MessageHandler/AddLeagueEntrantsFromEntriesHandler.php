@@ -71,7 +71,8 @@ readonly final class AddLeagueEntrantsFromEntriesHandler
 
         foreach ($message->teams as $item) {
             $division = $this->placement->division($league, $item->divisionId);
-            $divisionKey = (string) $division?->id->toString();
+            // Divisions from the event: a person is one team for the whole league (LeagueDivisionLinks)
+            $divisionKey = $league->divisionsFromEvent() ? '' : (string) $division?->id->toString();
             /** @var array<string, CompetitionParticipant> $people */
             $people = [];
             $rows = [];
@@ -177,7 +178,7 @@ readonly final class AddLeagueEntrantsFromEntriesHandler
 
         foreach ($this->leagueEntrantLinkRepository->ofLeague($league) as $link) {
             if ($link->kind === LeagueLinkKind::Linked && $link->entrant->isRemoved() === false) {
-                $linked[$link->participant->id->toString()][(string) $link->entrant->division?->id->toString()] = true;
+                $linked[$link->participant->id->toString()][$league->divisionsFromEvent() ? '' : (string) $link->entrant->division?->id->toString()] = true;
             }
         }
 

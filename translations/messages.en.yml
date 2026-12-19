@@ -17711,7 +17711,7 @@ event_wizard:
         series: "A regular series"
         series_help: "The same event every week or month - club nights, monthly online cups."
         league: "A league"
-        league_help: "The same players or teams come back every week, and their results add up to a final standing."
+        league_help: "The same players or teams take part on several dates, and their results add up to a final standing."
         other: "Something else"
         other_help: "A meetup, puzzle swap, workshop or marathon - an event on the calendar, no rounds."
         copy_title: "Or copy one of your events"
@@ -19200,12 +19200,19 @@ league:
                     participationPoints: "Points for every week played"
             points_table:
                 name: "Points table"
-                help: "Each week a place earns the points of your table (for example 25, 18, 15 …); places past the end of the table get 0. Teams with the same result share a place. A missed week gets 0 points. The highest total wins."
+                help: "Each week a place earns the points of your table (for example 25, 18, 15 …); places past the end of the table get 0 or, if you choose, its last number again. Teams with the same result share a place. A missed week gets 0 points. The highest total wins."
                 explain: "Points by place: %table%; highest total wins"
                 explain_participation: "Points by place: %table%, plus %points% for every week played; highest total wins"
                 params:
                     table: "Points for 1st, 2nd, 3rd … place"
                     participationPoints: "Points for every week played"
+                    afterTable: "Places after the table get"
+                explain_last: "Points by place: %table%; every later place %last%; highest total wins"
+                explain_participation_last: "Points by place: %table%; every later place %last%, plus %points% for every week played; highest total wins"
+                choices:
+                    afterTable:
+                        zero: "0 points"
+                        last: "the last number again"
             percent_of_best:
                 name: "% of the best time"
                 help: "Each week a team scores its time compared with the week's fastest team on the same puzzle: the fastest gets 100 %, a team twice as slow 50 %. An unfinished puzzle or a missed week scores 0 %. The table shows the average - the highest wins."
@@ -19279,6 +19286,24 @@ league:
             unfinished_zero: "Not finished in time: 0 for that week"
             unfinished_by_pieces: "Not finished in time: after everyone who finished, in the order of pieces placed"
             substitute_not_counted: "A night played with a substitute does not count - as if the team missed that week"
+            divisions_from_event:
+                solo: "Players can move between divisions: each night counts in the division a player played it in."
+                duo: "Pairs can move between divisions: each night counts in the division a pair played it in."
+                team: "Teams can move between divisions: each night counts in the division a team played it in."
+            division_tables:
+                played_here:
+                    solo: "A division's table lists every player who played in it, with what they scored there."
+                    duo: "A division's table lists every pair that played in it, with what they scored there."
+                    team: "A division's table lists every team that played in it, with what they scored there."
+                now_here:
+                    solo: "A division's table lists the players in it now, with what they scored in it - weeks in another division are marked."
+                    duo: "A division's table lists the pairs in it now, with what they scored in it - weeks in another division are marked."
+                    team: "A division's table lists the teams in it now, with what they scored in it - weeks in another division are marked."
+                now_all:
+                    solo: "A division's table lists the players in it now, with every week wherever it was played."
+                    duo: "A division's table lists the pairs in it now, with every week wherever it was played."
+                    team: "A division's table lists the teams in it now, with every week wherever it was played."
+            division_scoring: "%division%: %rule%"
         sides:
             sum_top_equal:
                 name: "Best teams of each side"
@@ -19343,6 +19368,28 @@ league:
                 help: "Every team that played every week so far."
                 explain: "Teams that played every week"
 
+        overall:
+            none:
+                name: "No overall table"
+                help: "Each division has its own table, nothing across them."
+                explain: "Each division has its own table"
+            all_results:
+                name: "One table across all divisions"
+                help: "One more table with every team and every result from every division - each week with the points or time its division gave it. Players who moved between divisions keep everything they earned."
+                default_name: "Overall"
+                explain: "%name%: one more table with every result from every division"
+                explain_n: "{1}%name%: one more table with every result from every division - the best week counts|[0,Inf[%name%: one more table with every result from every division - the best %n% weeks count"
+                params:
+                    name: "Name of the table"
+                    n: "Weeks that count in it (empty = as in the division tables)"
+                    position: "Its tab"
+                    marks: "Show under each result the division it was played in"
+                params_help:
+                    name: "Empty = “Overall” in the reader's language."
+                choices:
+                    position:
+                        first: "Before the divisions"
+                        last: "After the divisions"
 league_manage:
     enter_times: "Enter times"
     week_label: "Week %n%"
@@ -19351,7 +19398,7 @@ league_manage:
         leagues: "Leagues"
         add_to_league: "Add these nights to my league"
     hub:
-        help: "The same teams every week? Their results add up to one table."
+        help: "The same players or teams on several dates? Their results add up to one table."
     tabs:
         puzzles: "Puzzles"
         puzzle_plan: "Puzzle plan"
@@ -19362,11 +19409,10 @@ league_manage:
         teams: "Teams"
     list:
         title: "Your leagues and rankings"
-        intro: "A league collects the nights of your events into weeks - the same teams come back every week and their results add up to one table. A ranking over time collects the points of your individual events."
+        intro: "A league collects the nights of your events into one season - the same players or teams take part on several dates, and their results add up to one table. A ranking over time collects the points of your individual events."
         new: "New league or ranking"
         empty: "You have no league or ranking yet."
         weeks: "1 week|%count% weeks"
-        teams: "1 team|%count% teams"
         admin_all: "As an admin you see every league and ranking here."
     new:
         title: "New league or ranking"
@@ -19462,6 +19508,8 @@ league_manage:
         substitute_not_counted: "With a substitute - not counted under your rules"
         one_missing_pair: "One of the pair was missing"
         one_missing_team: "Someone of the team was missing"
+        to_sheet: "Open the sheet"
+        results_without_division_elsewhere: "1 result of other organisers' events counts in no division.|%count% results of other organisers' events count in no division."
     publish:
         title: "Public page"
         publish: "Publish the league"
@@ -19495,13 +19543,17 @@ league_manage:
         logo_none: "No logo"
     rules:
         family:
+            overall: "Overall table"
             scoring: "How a week is scored"
             count: "Which weeks count"
             missedWeek: "A missed week"
             tieBreaks: "Equal totals"
             sides: "Sides"
             awards: "Extra lines under the table"
+            divisionsFrom: "Moving between divisions"
+            divisionTables: "Division tables"
         family_help:
+            overall: "One more table that adds up the results of every division - for leagues where players move between divisions, or to rank everybody together."
             scoring: "What one week is worth for a team and how the weeks add up."
             count: "All weeks, or only the best ones."
             missedWeek: "What a week a team did not play is worth."
@@ -19515,15 +19567,22 @@ league_manage:
         round_score: "Unfinished puzzles"
         penalty_seconds_per_piece: "Seconds added for each piece not placed"
         penalty_seconds_per_piece_help: "When weeks are scored by time, an unfinished puzzle counts as the time limit plus this for each missing piece."
+        season_word:
+            label: "Each date of the season is called"
+            week: "Week"
+            round: "Round"
+            help: "“Round” suits a season on dates of its own - once a month, or whenever it fits. The pages and the rules then say “Round 3” instead of “Week 3”."
         penalise_finished_missing: "Also add them when a finished puzzle had pieces missing"
         order: "Finished and unfinished"
         order_choice:
             finished_rounds_first: "A finished puzzle always ranks before an unfinished one"
             total_only: "Only the time counts"
         errors:
+            text: "Enter at most %max% characters."
             int: "Enter a whole number from %min% to %max%."
             int_or_empty: "Enter a whole number from %min% to %max%, or leave it empty."
             int_list: "Enter whole numbers from %min% to %max% separated by commas, at most %items%."
+            int_list_gap: "Place %place% has no points - fill it in, or remove the empty place."
             invalid: "This value cannot be used."
             newer_version: "These settings were saved by a newer version of MySpeedPuzzling. Reload the page and try again."
         together: "What this means"
@@ -19532,7 +19591,23 @@ league_manage:
             tieBreaks: "Teams with equal totals share the place"
             awards: "None"
         round_score_now: "No extra time for missing pieces"
+        division_scoring:
+            label: "Points for each division"
+            same: "Same points for every division"
+            own: "Each division has its own"
+            now: "each division has its own points"
+        points_editor:
+            place: "Place"
+            later: "Later places"
+            add: "+ place"
+            paste: "Copied a row from your spreadsheet? Paste it into the first box - the whole row fills in."
+            box: "%division%, place %place%"
+            points: "Points"
+            later_short:
+                zero: "0"
+                last: "Last again"
     warnings:
+        overall_needs_divisions: "The overall table needs at least 2 divisions - it is not shown until the league has them."
         unlinked: "A result in %week% is not in the league yet."
         conflict: "In %week% the people of one result play for different teams - the result is left out."
         played_twice: "%team% played more than once in %week% - the best result counts."
@@ -19548,6 +19623,8 @@ league_manage:
         rule_param_dropped: "%family%: a saved value (%param%) could not be used - the default is used until you save again."
         rules_newer_version: "These settings were saved by a newer version of MySpeedPuzzling - some of them may not be shown here."
         waiting_for_night: "%round% (%week%) is not recorded yet - its teams show as waiting, not as missed."
+        result_without_division: "%round% (%week%): 1 result has no division at the event, so it counts in no table.|%round% (%week%): %count% results have no division at the event, so they count in no table."
+        event_division_not_mapped: "%round% (%week%): 1 result is in an event division the league does not map to this night's divisions.|%round% (%week%): %count% results are in an event division the league does not map to this night's divisions."
     divisions:
         divisions_title: "Divisions"
         divisions_help: "Teams in different divisions have separate tables - for example Competitive and Relaxed."
@@ -19582,6 +19659,30 @@ league_manage:
             added: "%name% is added."
             removed: "%name% is removed."
             renamed: "Now called %name%."
+        short_name: "Short mark"
+        short_name_help: "Up to 12 characters. Tables show it next to a week played in this division."
+        moving:
+            title: "Moving between divisions"
+            help: "Whether a player keeps one division all season, or plays in the division they are entered in at each night."
+            question: "Can players move between divisions during the season?"
+            stay: "No"
+            stay_help: "Everyone keeps one division all season - you choose it on the Teams page."
+            move: "Yes"
+            move_help: "Each night counts in the division a player is entered in at the event that night."
+            tables: "What does each division's table show?"
+            tables_played_here: "Everyone who played in it"
+            tables_played_here_help: "With what they scored in this division. A player who moved is in two tables."
+            tables_now_here: "Who plays in it now - its weeks only"
+            tables_now_here_help: "With what they scored in this division; weeks played in another division are marked."
+            tables_now_all: "Who plays in it now - every week"
+            tables_now_all_help: "With every week, wherever it was played; each week shows its division."
+            saved: "Saved."
+            teams_in_several: "Not switched: 1 person plays for teams in two divisions (%names%). With moving players, a person is one team for the whole league - merge their teams on the Teams page first.|Not switched: %count% people play for teams in two divisions (%names%). With moving players, a person is one team for the whole league - merge their teams on the Teams page first."
+            to_teams: "Open Teams"
+            events_title: "Divisions of your events"
+            events_help: "Which league division each division of the event is. Divisions of the same name are matched when you switch this on and when you add nights - change it here."
+            events_none: "Add nights of an event with divisions and they appear here."
+            no_division: "None of the league's"
     weeks:
         intro: "A week can hold several nights - at several places, or a make-up night. A team's best result of the week counts."
         new_week: "New week"
@@ -19696,6 +19797,10 @@ league_manage:
         added: "1 night added.|%count% nights added."
         added_make_ups: "1 of them as a make-up of %weeks%.|%count% of them as make-ups of: %weeks%."
         none_title: "Nothing left to add"
+        week_new: "A new week of its own"
+        placed_week: "Goes into %week%."
+        placed_new_week: "Starts a new week: %week%, from %day%."
+        placed_make_up: "A make-up for %week% - it has that week's puzzle."
     add_event:
         title: "Add to a league"
         intro: "Which league should the nights of “%event%” count for?"
@@ -19913,6 +20018,10 @@ league_manage:
         today: "Today: %night%"
         wait_for_times: "1 night waits for its times|%count% nights wait for their times"
         wait_to_publish: "1 night waits to be published|%count% nights wait to be published"
+    teams:
+        plays_in_now: "Plays in now"
+        plays_in_now_help_played_here: "Their division now. Each night counts in the division of their entry at the event, so they show in the table of every division they played in."
+        plays_in_now_help_now: "Their division now - they show in this division's table only."
 
 league_public:
     manage: "Manage this league"
@@ -19953,6 +20062,7 @@ league_public:
     chip:
         substitute_not_counted: "Substitute nights don't count"
     key:
+        overall_mark: "A division's short mark under a value = the division the week was played in"
         dropped: "Struck through = does not count under the league's rules"
         missed: "– = no result that week"
         missed_scored: "Italic = a missed week, scored by the league's rules"
@@ -19964,9 +20074,16 @@ league_public:
         substitute_not_counted: "* on a missed week = played with a substitute, not counted"
         one_missing_pair: "one of the pair was missing"
         one_missing_team: "someone of the team was missing"
+        played_elsewhere: "A division's short mark instead of a value = played in that division that week"
+        division_mark: "A division's short mark after a value = the division the week was played in"
     how:
         title: "How scoring works"
         published: "A week counts once the results of all its nights are published."
+        points_table:
+            title: "Points by place"
+            place: "Place"
+            later: "Later"
+            division: "Division"
     facts:
         weeks: "{1}%count% week|[0,Inf[%count% weeks"
         every: "Every %weekday% from %time%"
@@ -19997,6 +20114,7 @@ league_public:
         substitute_not_counted: "Played with a substitute - not counted, as if the team missed this week"
         one_missing_pair: "One of the pair was missing - the result counts"
         one_missing_team: "Someone of the team was missing - the result counts"
+        played_in: "Played in %division% this week"
     meta:
         title: "%name% - %home%"
         description: "%name%: the league table of %home% - every team's weeks and total."
@@ -20010,6 +20128,9 @@ league_public:
             duo: "Fastest pairs"
             team: "Fastest teams"
 
+    overall:
+        name: "Overall"
+        chip_own_points: "Points as each division gives them"
 league_link:
     teams:
         title: "Teams (%count%)"
@@ -20265,7 +20386,7 @@ league_ranking:
     kind:
         label: "What do you want to create?"
         season: "A season"
-        season_help: "The same people or teams meet every week, and their results add up to one table."
+        season_help: "The same people or teams meet on several dates, and their results add up to one table."
         rolling: "A ranking over time"
         rolling_help: "People collect points at your individual events, for example over the last two years."
     meta:
@@ -20385,6 +20506,13 @@ league_ranking:
                 params:
                     table: "Points for 1st, 2nd, 3rd … place"
                     participationPoints: "Points for taking part"
+                    afterTable: "Places after the table get"
+                explain_last: "Every place at an event has its points: %table%; every later place %last%."
+                explain_participation_last: "Every place at an event has its points: %table%; every later place %last%. Taking part adds %points%."
+                choices:
+                    afterTable:
+                        zero: "0 points"
+                        last: "the last number again"
             percent_of_best:
                 name: "% of the best time"
                 help: "The fastest gets 100 points, somebody twice as slow 50. An unfinished puzzle is 0."
@@ -24400,6 +24528,282 @@ unofficial_results:
         note_help: "Only the organisers see it."
         submit: "Send"
         back_to_venue: "Back to the venue"
+
+# What a league that calls each date of its season a round says instead of week (moving-divisions.md Part 4):
+# league_round.<key> = the twin of <key>, picked only through LeagueWords (league_trans in Twig).
+league_round:
+    league:
+        rules:
+            scoring:
+                total_time:
+                    help: "Each round counts the team's time on its best puzzle that round; an unfinished puzzle counts as the time limit plus the penalty for each piece not placed. The lowest total wins."
+                average_time:
+                    help: "Each round counts the team's time on its best puzzle that round, like total time. The table shows the average of the rounds that count - the lowest average wins."
+                points_field_size:
+                    help: "Each round a team gets a point for every team it beat plus one: with 8 teams, first place gets 8 points and last place 1. Teams are compared on the same puzzle when every team of the round has its puzzle recorded. A missed round gets 0 points. The highest total wins."
+                    explain_participation: "Points for each place, plus %points% for every round played; highest total wins"
+                    params:
+                        participationPoints: "Points for every round played"
+                points_table:
+                    help: "Each round a place earns the points of your table (for example 25, 18, 15 …); places past the end of the table get 0 or, if you choose, its last number again. Teams with the same result share a place. A missed round gets 0 points. The highest total wins."
+                    explain_participation: "Points by place: %table%, plus %points% for every round played; highest total wins"
+                    params:
+                        participationPoints: "Points for every round played"
+                    explain_participation_last: "Points by place: %table%; every later place %last%, plus %points% for every round played; highest total wins"
+                percent_of_best:
+                    help: "Each round a team scores its time compared with the round's fastest team on the same puzzle: the fastest gets 100 %, a team twice as slow 50 %. An unfinished puzzle or a missed round scores 0 %. The table shows the average - the highest wins."
+                    explain: "Percent of the round's best time; highest average wins"
+                percent_of_median:
+                    help: "Each round a team scores the round's middle time (half the teams were faster, half slower) compared with its own: faster than the middle is more than 100 %. An unfinished puzzle or a missed round scores 0 %. The table shows the average - the highest wins."
+                    explain: "Percent of the round's middle time; highest average wins"
+            count:
+                best_n:
+                    name: "Best rounds"
+                    help: "Choose how many rounds count. The others are dropped - at the end of the season, or after every round as the season goes on. A missed round is the first one dropped."
+                    explain_all: "Every round counts"
+                    explain_at_end: "{1}The best round counts - the others are dropped at the end of the season|[0,Inf[The best %n% rounds count - the others are dropped at the end of the season"
+                    explain_every_week: "{1}The best round counts - the others are dropped as the season goes on|[0,Inf[The best %n% rounds count - the others are dropped as the season goes on"
+                    summary: "Best %n% of %count% rounds"
+                    summary_all: "{1}The one round counts|[0,Inf[All %count% rounds count"
+                    describe_all: "{1}The season has one round, and it counts.|[0,Inf[Every one of the %count% rounds adds to the total."
+                    describe_at_end: "Of the %count% rounds of the season, the best %n% count. Until the last round every result adds to the total; then the other rounds are dropped."
+                    describe_every_week: "Of the %count% rounds of the season, the best %n% count. The weakest rounds are dropped as the season goes on, not only at the end."
+                    params:
+                        n: "Rounds that count (empty = all)"
+                        dropTiming: "When the other rounds are dropped"
+                        minWeeks: "Rounds needed to be ranked"
+                    choices:
+                        dropTiming:
+                            every_week: "After every round"
+                        substituteNights:
+                            not_counted: "Does not count - as if the team missed that round"
+                    explain_at_end_of: "{1}The best 1 of %total% rounds counts - the others are dropped at the end of the season|[0,Inf[The best %n% of %total% rounds count - the others are dropped at the end of the season"
+                    explain_every_week_of: "{1}The best 1 of %total% rounds counts - the others are dropped as the season goes on|[0,Inf[The best %n% of %total% rounds count - the others are dropped as the season goes on"
+            missed_week:
+                not_counted:
+                    help: "A round a team missed has no time. With best rounds it is the first one dropped."
+                    explain: "A missed round is the first one dropped"
+                worst_of_week:
+                    name: "Slowest time of the round"
+                    help: "A round a team missed counts as the slowest time anyone of its division had that round, plus the extra time you set - staying at home never pays off."
+                    explain: "A missed round counts as the slowest time of that round"
+                time_limit:
+                    help: "A round a team missed counts like a puzzle not started: the round's time limit plus the penalty for every piece. A round without a time limit counts nothing."
+                    explain: "A missed round counts as the time limit plus the penalty for every piece"
+                fixed_penalty:
+                    help: "A round a team missed counts as the same fixed time every round."
+                    explain: "A missed round counts as %minutes% min %seconds% s"
+                    params:
+                        seconds: "Time for a missed round (seconds)"
+            together:
+                set_aside: "A missed round is the first one dropped"
+                no_place:
+                    solo: "Anyone who misses a round is not ranked"
+                    duo: "A pair that misses a round is not ranked"
+                    team: "A team that misses a round is not ranked"
+                zero: "A missed round gets 0"
+                zero_missing: "With fewer than %count% rounds played, each missing one gets 0"
+                weeks_needed: "{1}One round played is enough to be ranked|[0,Inf[At the end of the season, %count% rounds played are needed to be ranked"
+                weeks_needed_until_end:
+                    solo: "{1}During the season, anyone who missed a round is not ranked yet. At the end, one round played is enough to be ranked|[0,Inf[During the season, anyone who missed a round is not ranked yet. At the end, %count% rounds played are enough to be ranked"
+                    duo: "{1}During the season, a pair that missed a round is not ranked yet. At the end, one round played is enough to be ranked|[0,Inf[During the season, a pair that missed a round is not ranked yet. At the end, %count% rounds played are enough to be ranked"
+                    team: "{1}During the season, a team that missed a round is not ranked yet. At the end, one round played is enough to be ranked|[0,Inf[During the season, a team that missed a round is not ranked yet. At the end, %count% rounds played are enough to be ranked"
+                min_weeks: "It takes %count% rounds played to be ranked"
+                unfinished_zero: "Not finished in time: 0 for that round"
+                substitute_not_counted: "A night played with a substitute does not count - as if the team missed that round"
+                division_tables:
+                    now_here:
+                        solo: "A division's table lists the players in it now, with what they scored in it - rounds in another division are marked."
+                        duo: "A division's table lists the pairs in it now, with what they scored in it - rounds in another division are marked."
+                        team: "A division's table lists the teams in it now, with what they scored in it - rounds in another division are marked."
+                    now_all:
+                        solo: "A division's table lists the players in it now, with every round wherever it was played."
+                        duo: "A division's table lists the pairs in it now, with every round wherever it was played."
+                        team: "A division's table lists the teams in it now, with every round wherever it was played."
+            sides:
+                avg_top_k:
+                    name: "Average of the best teams each round"
+                    help: "Each round a side scores the average result of its best teams that round (as many as you set). The season adds up the rounds in which every side had enough teams."
+                    explain: "Each round the average of the best %k% teams of each side counts"
+                    params:
+                        k: "Teams counted per side each round"
+                weeks_won:
+                    name: "Rounds won"
+                    help: "Each round the side whose best teams had the better average result wins the round. The side with the most rounds won is ahead."
+                    explain: "The side with the better average of its best %k% teams wins the round; most rounds won leads"
+                    params:
+                        k: "Teams counted per side each round"
+            tie_breaks:
+                best_week:
+                    name: "Best single round"
+                    help: "Teams with the same total: the one with the better single round goes first. When the puzzle changes from round to round, times of different puzzles are compared as they are."
+                    explain: "Same total: the better single round goes first"
+                most_week_wins:
+                    name: "Most rounds won"
+                    help: "Teams with the same total: the one that had the best result of the round more often goes first."
+                    explain: "Same total: more rounds won goes first"
+                latest_week:
+                    name: "Latest round"
+                    help: "Teams with the same total: the one better in the latest round goes first; if that is equal too, the round before decides, and so on."
+                    explain: "Same total: the better result in the latest round goes first"
+            awards:
+                most_improved:
+                    help: "Compares each team's speed in pieces per minute in its first and its last finished round (it needs two). Shows the teams that improved the most. When the puzzle changes from round to round, the two rounds may be different puzzles."
+                best_single_week:
+                    help: "The fastest finished time of a single round in the season, one per team. When the puzzle changes from round to round, times of different puzzles are compared as they are."
+                    explain: "The %top% fastest single rounds of the season"
+                perfect_attendance:
+                    name: "Every round there"
+                    help: "Every team that played every round so far."
+                    explain: "Teams that played every round"
+            overall:
+                all_results:
+                    help: "One more table with every team and every result from every division - each round with the points or time its division gave it. Players who moved between divisions keep everything they earned."
+                    explain_n: "{1}%name%: one more table with every result from every division - the best round counts|[0,Inf[%name%: one more table with every result from every division - the best %n% rounds count"
+                    params:
+                        n: "Rounds that count in it (empty = as in the division tables)"
+    league_manage:
+        week_label: "Round %n%"
+        tabs:
+            weeks: "Rounds"
+        list:
+            weeks: "1 round|%count% rounds"
+        overview:
+            no_weeks: "Put your nights into rounds and the table starts here."
+            in_no_week: "1 night of your events is in no round|%count% nights of your events are in no round"
+            set_up_weeks: "Set up rounds"
+            weeks_counted: "%counted% of %counting% rounds counted"
+            played_of: "%played% of %required% rounds"
+            played_twice: "Played more than once this round - the best result counts."
+            published_empty: "%round% (%week%) is published but has no results - the round waits for it. Switch off “Counts” for this round if nobody played that night."
+            more_waiting: "One more night waits on Rounds|%count% more nights wait on Rounds"
+            season: "Season round by round"
+            open_week: "Open %week% on Rounds"
+        publish:
+            explainer: "Anyone will see the league's page: team names, the rounds' dates and the table. Results of a night count in the table once you publish them - to keep the final table a secret until your awards night, leave the last round's results unpublished until then."
+        settings:
+            delete_help: "Deletes the league with its rounds, teams and links. The events, their nights and results stay as they are."
+        rules:
+            family:
+                scoring: "How a round is scored"
+                count: "Which rounds count"
+                missedWeek: "A missed round"
+            family_help:
+                scoring: "What one round is worth for a team and how the rounds add up."
+                count: "All rounds, or only the best ones."
+                missedWeek: "What a round a team did not play is worth."
+            penalty_seconds_per_piece_help: "When rounds are scored by time, an unfinished puzzle counts as the time limit plus this for each missing piece."
+        warnings:
+            different_puzzles: "Teams solved different puzzles in %week% - points are compared over the whole round."
+            conflict: "In %week% the people of one result play for different teams - the result is left out."
+            played_twice: "%team% played more than once in %week% - the best result counts."
+            removed_team: "A result in %week% belongs to a removed team - it is left out until you restore the team."
+            unlinked: "A result in %week% is not in the league yet."
+            wrong_division: "A result of %team% in %week% is from a night of another division - it is left out."
+        divisions:
+            in_use_unmapped_rounds: "Your rounds already hold %nights% nights without a division - adding the first division takes them out of the rounds, so put them back afterwards."
+            nights_out: "1 night is out of its round now, because every night needs a division.|%count% nights are out of their rounds now, because every night needs a division."
+            nights_go: "{1}1 night of this division leaves your rounds. The event keeps the night and its results.|[0,Inf[%count% nights of this division leave your rounds. The events keep the nights and their results."
+            short_name_help: "Up to 12 characters. Tables show it next to a round played in this division."
+            moving:
+                tables_now_here: "Who plays in it now - its rounds only"
+                tables_now_here_help: "With what they scored in this division; rounds played in another division are marked."
+                tables_now_all: "Who plays in it now - every round"
+                tables_now_all_help: "With every round, wherever it was played; each round shows its division."
+        weeks:
+            intro: "A round can hold several nights - at several places, or a make-up night. A team's best result of the round counts."
+            new_week: "New round"
+            remove_week: "Remove the round"
+            saved: "Rounds saved."
+            changed_meanwhile: "Somebody changed the rounds in the meantime. This is what is saved now - make your change again."
+            make_up_help: "A team that missed a night can make it up. Add the make-up night to its event first, then put it into the round it makes up for and tick “Make-up”."
+            title: "Rounds of the season"
+            empty_title: "No rounds yet"
+            empty: "Your season will stand here round by round, with the nights of each round and a button to enter their times."
+            starts_on_help: "The day the round starts. Nights already here stay."
+            counts_label: "This round counts in the table"
+            counts_help: "Untick it for a practice round, or a round that did not take place."
+            week: "Round"
+            make_up_note: "For teams that missed this round's night. Their result counts for this round, whatever the date."
+            add_week: "Add a round"
+            add_this_week: "Add the round"
+            now_position: "Now Round %n%"
+            done:
+                order_saved: "The new order of the rounds is saved."
+            night_day_help: "The night stays in its round, whatever the date."
+            new_order: "New order of the rounds"
+            remove_week_help: "{0}It has no nights.|{1}Its night leaves the league too. The event and its results stay as they are.|[0,Inf[Its %count% nights leave the league too. The events and their results stay as they are."
+        add_nights:
+            intro: "Tick the nights to add. “Choose for me” puts a night into the round its date falls in - or, when it has the puzzle of an earlier round, into that round as a make-up."
+            week: "Round"
+            automatic_help: "Check the result on the Rounds page and move a night there if needed."
+            week_new: "A new round of its own"
+            placed_new_week: "Starts a new round: %week%, from %day%."
+            placed_make_up: "A make-up for %week% - it has that round's puzzle."
+        puzzles:
+            to_weeks: "Go to Rounds"
+        puzzle_plan:
+            missing:
+                nights: "The nights of the league, put into rounds"
+                after_weeks: "After the rounds"
+            cell:
+                no_night: "No night this round"
+            problem:
+                second_night: "{1}1 team is entered in two nights of one round. The plan gives it one puzzle a round, for the first night - without one is: %nights%. Take it out of the night it does not play.|[0,Inf[%count% teams are entered in two nights of one round. The plan gives a team one puzzle a round, for the first night - without one are: %nights%. Take each team out of the night it does not play."
+                second_night_one: "%team% is entered in two nights of one round. The plan gives a team one puzzle a round, for the first night - without one: %nights%. Take it out of the night it does not play."
+        put_nights_back: "Put the nights back"
+    league_public:
+        week: "Round %number%"
+        swipe: "Swipe the table to see every round."
+        progress:
+            counted: "{1}<strong>%counted% of %count% round</strong> counted.|[0,Inf[<strong>%counted% of %count% rounds</strong> counted."
+            final: "{1}The only round is counted - the table is final.|[0,Inf[All %count% rounds counted - the table is final."
+            next_night_week: "Next night: in the 7 days from %date%."
+        pending:
+            played_in_week: "%week% was played in the 7 days from %date%."
+        key:
+            overall_mark: "A division's short mark under a value = the division the round was played in"
+            missed: "– = no result that round"
+            missed_scored: "Italic = a missed round, scored by the league's rules"
+            no_place: "{1}Not ranked yet: no round played yet|[0,Inf[Not ranked yet: fewer than %count% rounds played so far"
+            substitute_not_counted: "* on a missed round = played with a substitute, not counted"
+            played_elsewhere: "A division's short mark instead of a value = played in that division that round"
+            division_mark: "A division's short mark after a value = the division the round was played in"
+        how:
+            published: "A round counts once the results of all its nights are published."
+        facts:
+            weeks: "{1}%count% round|[0,Inf[%count% rounds"
+            every: "Every %weekday% from %time%"
+        cell:
+            missed: "No result this round"
+            missed_scored: "No result this round - scored by the league's rules"
+            substitute_not_counted: "Played with a substitute - not counted, as if the team missed this round"
+            played_in: "Played in %division% this round"
+        meta:
+            description: "%name%: the league table of %home% - every team's rounds and total."
+        week_short: "R%number%"
+    league_link:
+        teams:
+            help: "Who plays in the league. Their results count from any night of the round."
+        team:
+            weeks_played: "{0}No round played yet|{1}1 round played|[0,Inf[%count% rounds played"
+        entry:
+            own_week: "Its own round"
+            which_week: "Counts for the round"
+            counts_for_week: "Counts for"
+        errors:
+            not_a_make_up: "Only a result of a make-up night can count for another round."
+            not_an_earlier_week: "A make-up counts only for an earlier round than its own night."
+        needs_look:
+            make_up: "%names% played the make-up night %round% for %team% - it counts for %week% now, next to another result or not at all. Which earlier round does it make up for?"
+    league_roster:
+        preview:
+            joins_from: "Joins from Round %week%"
+            joins_no_night: "Joins no night yet - add nights on the rounds page"
+    league_wizard:
+        scoring:
+            your_nights_weeks: "{1}Your night is around %dates%|[0,Inf[Your %count% nights are around %dates%"
+            no_puzzling: "{1}(no puzzling around %dates%)|[0,Inf[(no puzzling around %dates%)"
 online_giveaways:
     title: "Giveaways"
     more: "Draw winners among the puzzlers"

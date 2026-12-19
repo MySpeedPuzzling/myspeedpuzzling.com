@@ -226,7 +226,7 @@ final class LeaguesApiV1Test extends WebTestCase
         $components = $document['components'];
         $schemas = $components['schemas'];
         self::assertSame(['leagues', 'count'], array_keys($schemas['LeagueList']['properties']));
-        self::assertSame(['weeks', 'tables', 'side_tables', 'awards', 'id', 'name', 'slug', 'category', 'description', 'home', 'rules'], array_keys($schemas['LeagueDetail']['properties']));
+        self::assertSame(['weeks', 'tables', 'side_tables', 'awards', 'id', 'name', 'slug', 'category', 'description', 'home', 'rules', 'overall'], array_keys($schemas['LeagueDetail']['properties']), 'overall (moving-divisions.md P3) added last');
     }
 
     private function authenticatePat(KernelBrowser $browser, string $player = PlayerFixture::PLAYER_WITH_STRIPE): void

@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\FormData\LeagueSettingsFormData;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueHomeChoice;
 use SpeedPuzzling\Web\Value\League\LeagueKind;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use SpeedPuzzling\Web\Value\LogoUpload;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Form\AbstractType;
@@ -30,7 +31,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * A league's settings - option `homes` (list<LeagueHomeChoice>: the series and organizations the organiser may put it
  * in), `slug` (show the address field - the settings page; a new league gets one from its name), `rules` (the generic
  * rules form, LeagueRulesFormType - the settings page) and `category_locked` (the league has rounds, so it keeps its
- * category - LeagueCategoryLocked).
+ * category - LeagueCategoryLocked) and `divisions` (id => name - the rules' points per division).
  *
  * @extends AbstractType<LeagueSettingsFormData>
  */
@@ -121,7 +122,7 @@ final class LeagueSettingsFormType extends AbstractType
         ]);
 
         if ($options['rules'] === true) {
-            $builder->add('rules', LeagueRulesFormType::class);
+            $builder->add('rules', LeagueRulesFormType::class, ['divisions' => $options['divisions'], 'season_word' => $options['season_word']]);
         }
 
         // The league's logo, stored on its series (docs/features/leagues/README.md "Logo") - the settings page of a league
@@ -169,9 +170,15 @@ final class LeagueSettingsFormType extends AbstractType
             'rules' => false,
             'category_locked' => false,
             'kind' => false,
+            // The league's divisions, id => name (the rules' points per division)
+            'divisions' => [],
+            // What the league calls a date of its season - the rules' labels say it (moving-divisions.md Part 4)
+            'season_word' => LeagueSeasonWord::Week,
             'logo_field' => false,
             'remove_logo_field' => false,
         ]);
+        $resolver->setAllowedTypes('season_word', LeagueSeasonWord::class);
+        $resolver->setAllowedTypes('divisions', 'array');
         $resolver->setAllowedTypes('logo_field', 'bool');
         $resolver->setAllowedTypes('remove_logo_field', 'bool');
         $resolver->setAllowedTypes('homes', 'array');

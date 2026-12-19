@@ -21,7 +21,7 @@
 
         {% if league.events is empty %}
             {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_roster.no_venues_title'|trans, text: 'league_roster.no_venues'|trans} %}
-                {% block actions %}<a href="{{ path('league_weeks', {leagueId: league_id}) }}" class="btn btn-outline-secondary">{{ 'league_manage.puzzles.to_weeks'|trans }}</a>{% endblock %}
+                {% block actions %}<a href="{{ path('league_weeks', {leagueId: league_id}) }}" class="btn btn-outline-secondary">{{ 'league_manage.puzzles.to_weeks'|league_trans }}</a>{% endblock %}
             {% endembed %}
         {% endif %}
 

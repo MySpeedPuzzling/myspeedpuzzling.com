@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\FormData;
 
+use SpeedPuzzling\Web\FormType\LeagueRulesFormType;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use SpeedPuzzling\Web\Value\StandingOrder;
 
 /**
@@ -20,17 +22,26 @@ use SpeedPuzzling\Web\Value\StandingOrder;
  * - toRules(): the submitted data on top of the stored rules (withChoice()/withList()), so `v` and anything the form
  *   does not show survive. Only the chosen strategy's params are read; the handler validates them
  *   (LeagueRulesValidator) - a refusal names `family.param`, which fieldPath() turns into the field to mark.
+ * - Points per division (moving-divisions.md Part 2): `scoring.perDivision` + `scoring.divisions.<id>.<key>.<param>` -
+ *   a division's fields start at its stored params, else the league's (so "Each division has its own" starts from the
+ *   table the league has now); `same` stores none.
  */
 final readonly class LeagueRulesFormData
 {
     /**
+     * @param list<string> $divisionIds the league's divisions - from 2 the form has points per division
+     *
      * @return array<string, mixed>
      */
-    public static function fromRules(LeagueRules $rules, LeagueRuleFamilies $families): array
+    public static function fromRules(LeagueRules $rules, LeagueRuleFamilies $families, array $divisionIds = []): array
     {
         $data = [];
 
         foreach (LeagueRuleFamilies::SINGLE as $family) {
+            if (count($divisionIds) < 2 && in_array($family, LeagueRuleFamilies::FROM_TWO_DIVISIONS, true)) {
+                continue;
+            }
+
             $chosen = $families->chosenKey($rules, $family);
             $stored = self::singleChoice($rules, $family);
             $params = [];
@@ -42,6 +53,25 @@ final readonly class LeagueRulesFormData
             }
 
             $data[$family] = ['key' => $chosen, 'params' => $params];
+
+            if ($family === LeagueRules::SCORING && count($divisionIds) >= 2) {
+                $data[$family]['perDivision'] = $rules->divisionScoring !== [] && $stored->key === $chosen ? LeagueRulesFormType::OWN_PER_DIVISION : LeagueRulesFormType::SAME_FOR_EVERY_DIVISION;
+                $data[$family]['divisions'] = [];
+
+                foreach ($divisionIds as $divisionId) {
+                    $divisionStored = $stored->key === $chosen ? $rules->divisionScoring[strtolower($divisionId)] ?? null : null;
+
+                    foreach ($families->strategies($family) as $strategy) {
+                        if ($strategy->paramsSchema() === []) {
+                            continue;
+                        }
+
+                        $data[$family]['divisions'][$divisionId][$strategy->key()] = $strategy->key() === $chosen && $divisionStored !== null
+                            ? LeagueRuleParam::readAll($strategy->paramsSchema(), $divisionStored)['params']
+                            : $params[$strategy->key()];
+                    }
+                }
+            }
         }
 
         foreach (LeagueRuleFamilies::LISTS as $family) {
@@ -65,6 +95,7 @@ final readonly class LeagueRulesFormData
             }
         }
 
+        $data[LeagueRules::SEASON_WORD] = $rules->seasonWord;
         $data['penaltySecondsPerPiece'] = $rules->penaltySecondsPerPiece;
         $data['penaliseFinishedMissing'] = $rules->penaliseFinishedMissing;
         $data['order'] = $rules->order;
@@ -80,12 +111,41 @@ final readonly class LeagueRulesFormData
         $rules = $current;
 
         foreach (LeagueRuleFamilies::SINGLE as $family) {
+            // A family the form does not have (the overall below 2 divisions) keeps what is stored
+            if (!array_key_exists($family, $data)) {
+                continue;
+            }
+
             $familyData = is_array($data[$family] ?? null) ? $data[$family] : [];
             $key = is_string($familyData['key'] ?? null) ? $familyData['key'] : $families->chosenKey($current, $family);
             $allParams = is_array($familyData['params'] ?? null) ? $familyData['params'] : [];
             $params = is_array($allParams[$key] ?? null) ? $allParams[$key] : [];
 
             $rules = $rules->withChoice($family, new LeagueRuleChoice($key, self::schemaParams($families, $family, $key, $params)));
+
+            // Points per division - only when the form has them (from 2 divisions); another mode cleared the stored ones
+            if ($family === LeagueRules::SCORING && array_key_exists('perDivision', $familyData)) {
+                $divisionScoring = [];
+                $divisions = is_array($familyData['divisions'] ?? null) ? $familyData['divisions'] : [];
+
+                // A mode without params has nothing per division, whatever the (hidden) switch still says
+                if ($familyData['perDivision'] === LeagueRulesFormType::OWN_PER_DIVISION && $families->registry($family)->has($key) && $families->registry($family)->get($key)->paramsSchema() !== []) {
+                    foreach ($divisions as $divisionId => $divisionData) {
+                        $divisionParams = is_array($divisionData) && is_array($divisionData[$key] ?? null) ? $divisionData[$key] : [];
+                        $divisionScoring[strtolower((string) $divisionId)] = self::schemaParams($families, $family, $key, $divisionParams);
+                    }
+
+                    // Another mode than the stored one clears the points per division, as the internal API does: a
+                    // division's fields of the new mode start at the league's values, so only one the organiser changed
+                    // in this save stays (a switch left on "own" keeps nothing of the old mode)
+                    if ($key !== $current->scoring->key) {
+                        $leagues = self::schemaParams($families, $family, $key, $params);
+                        $divisionScoring = array_filter($divisionScoring, static fn (array $own): bool => $own != $leagues);
+                    }
+                }
+
+                $rules = $rules->withDivisionScoring($divisionScoring);
+            }
         }
 
         foreach (LeagueRuleFamilies::LISTS as $family) {
@@ -112,6 +172,7 @@ final readonly class LeagueRulesFormData
         }
 
         $penalty = $data['penaltySecondsPerPiece'] ?? null;
+        $seasonWord = $data[LeagueRules::SEASON_WORD] ?? null;
         $order = $data['order'] ?? null;
 
         return new LeagueRules(
@@ -125,6 +186,12 @@ final readonly class LeagueRulesFormData
             penaliseFinishedMissing: ($data['penaliseFinishedMissing'] ?? false) === true,
             order: $order instanceof StandingOrder ? $order : $current->order,
             version: $current->version,
+            // Set on the divisions page, never by this form
+            divisionsFrom: $current->divisionsFrom,
+            divisionTables: $current->divisionTables,
+            divisionScoring: $rules->divisionScoring,
+            overall: $rules->overall,
+            seasonWord: $seasonWord instanceof LeagueSeasonWord ? $seasonWord : $current->seasonWord,
         );
     }
 
@@ -142,8 +209,23 @@ final readonly class LeagueRulesFormData
         $family = $parts[0];
         $param = $parts[1] ?? null;
 
-        if (in_array($family, ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'order'], true)) {
+        if (in_array($family, ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'order', LeagueRules::SEASON_WORD], true)) {
             return [$family];
+        }
+
+        // `divisionScoring.<division id>.<param>` - the division's field of the chosen mode
+        if ($family === LeagueRules::DIVISION_SCORING) {
+            $familyData = is_array($data[LeagueRules::SCORING] ?? null) ? $data[LeagueRules::SCORING] : [];
+            $key = is_string($familyData['key'] ?? null) ? $familyData['key'] : null;
+            $parts = explode('.', (string) $param, 2);
+            $divisionId = $parts[0];
+            $divisionParam = $parts[1] ?? null;
+
+            if ($key === null || $divisionParam === null || $families->registry(LeagueRules::SCORING)->has($key) === false || !self::hasParam($families, LeagueRules::SCORING, $key, $divisionParam)) {
+                return [LeagueRules::SCORING, 'perDivision'];
+            }
+
+            return [LeagueRules::SCORING, 'divisions', $divisionId, $key, $divisionParam];
         }
 
         if (in_array($family, LeagueRuleFamilies::SINGLE, true)) {
@@ -188,7 +270,11 @@ final readonly class LeagueRulesFormData
             return null;
         }
 
-        $key = in_array($path[0], LeagueRuleFamilies::SINGLE, true) ? $path[2] : $path[1];
+        $key = match (true) {
+            $path[1] === 'divisions' => $path[3],
+            in_array($path[0], LeagueRuleFamilies::SINGLE, true) => $path[2],
+            default => $path[1],
+        };
 
         foreach ($families->registry($path[0])->get($key)->paramsSchema() as $param) {
             if ($param->name === $path[count($path) - 1]) {
@@ -205,6 +291,7 @@ final readonly class LeagueRulesFormData
             LeagueRules::SCORING => $rules->scoring,
             LeagueRules::COUNT => $rules->count,
             LeagueRules::MISSED_WEEK => $rules->missedWeek,
+            LeagueRules::OVERALL => $rules->overall,
             default => $rules->sides,
         };
     }
@@ -251,8 +338,18 @@ final readonly class LeagueRulesFormData
         foreach ($families->registry($family)->get($key)->paramsSchema() as $param) {
             if (array_key_exists($param->name, $params)) {
                 $value = $params[$param->name];
-                // An unticked checkbox is false, never "no value"
-                $clean[$param->name] = $param->type === LeagueRuleParam::BOOL ? $value === true : $value;
+
+                // A choice nobody picked (a field added after the page was opened) is not sent: its default
+                if ($value === null && $param->type === LeagueRuleParam::CHOICE) {
+                    continue;
+                }
+
+                // An unticked checkbox is false, never "no value"; an empty text field is ''
+                $clean[$param->name] = match ($param->type) {
+                    LeagueRuleParam::BOOL => $value === true,
+                    LeagueRuleParam::TEXT => is_string($value) ? $value : '',
+                    default => $value,
+                };
             }
         }
 

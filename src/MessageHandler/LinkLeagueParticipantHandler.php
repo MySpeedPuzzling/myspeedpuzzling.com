@@ -25,7 +25,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * "Link to …" (docs/features/leagues/README.md "Who is which team"): one `linked` per participant per league DIVISION -
  * a link to another team of the same division (no divisions = the league) is replaced, links to teams of other
  * divisions stay (a person may play for a team in each), a refused pair becomes a link. A removed team takes no new
- * link. The participant is only read.
+ * link. The participant is only read. Divisions from the event (moving-divisions.md Part 1): one per participant per
+ * LEAGUE - the link to any other team goes.
  */
 #[AsMessageHandler]
 readonly final class LinkLeagueParticipantHandler
@@ -79,8 +80,9 @@ readonly final class LinkLeagueParticipantHandler
         foreach ($this->leagueEntrantLinkRepository->ofParticipant($league, $participant) as $link) {
             if ($link->entrant->id->equals($entrant->id)) {
                 $own = $link;
-            } elseif ($link->kind === LeagueLinkKind::Linked && $link->entrant->isRemoved() === false && $link->entrant->division?->id->toString() === $entrant->division?->id->toString()) {
-                // One team per participant per division - the link to another one of the division goes
+            } elseif ($link->kind === LeagueLinkKind::Linked && $link->entrant->isRemoved() === false && ($league->divisionsFromEvent() || $link->entrant->division?->id->toString() === $entrant->division?->id->toString())) {
+                // One team per participant per division (per league with divisions from the event) - the link to another
+                // one goes
                 $this->leagueEntrantLinkRepository->delete($link);
             }
         }

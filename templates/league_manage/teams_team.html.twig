@@ -22,7 +22,7 @@
         <form method="post" action="{{ path('league_team_edit', {leagueId: league_id, entrantId: entrant_id}) }}" class="mng-card" id="team-edit" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}"{% if error %} data-organizer-edit-form-refused-value="true"{% endif %}>
             <input type="hidden" name="_token" value="{{ csrf_token('league-team-edit-' ~ entrant_id) }}">
             {% if error %}<p class="mng-field-error mt-0 mb-3" role="alert" data-league-team-error>{{ error }}</p>{% endif %}
-            {{ include('league_manage/teams_fields.html.twig', {team: team, divisions: division_rows, sides: side_rows}) }}
+            {{ include('league_manage/teams_fields.html.twig', {team: team, divisions: division_rows, sides: side_rows, from_event: league.divisionsFromEvent(), division_tables: league.rules().divisionTables.value}) }}
             <div class="mng-edit-actions">
                 <button type="submit" class="btn btn-primary" data-league-team-save>{{ 'league_link.team.save'|trans }}</button>
             </div>

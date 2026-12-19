@@ -113,8 +113,8 @@
                             {% set key = type.key %}
                             {% set chosen = choices.tickets[key] ?? {} %}
                             {% set told = {
-                                division: type.division ? (league.divisions|length == 1 ? 'league_roster.preview.suggested' : 'league_roster.preview.from_title')|trans({'%name%': type.division}) : ('league_roster.preview.' ~ ('division' in type.missing ? 'choose_division' : 'choose'))|trans,
-                                venue: type.venue ? 'league_roster.preview.from_title'|trans({'%name%': type.venue}) : ('league_roster.preview.' ~ ('venue' in type.missing ? 'choose_venue' : 'choose'))|trans,
+                                division: type.division ? (league.divisions|length == 1 ? 'league_roster.preview.suggested' : 'league_roster.preview.from_title')|trans({'%name%': type.division}) : ('league_roster.preview.' ~ ('division' in type.missing ? 'choose_division' : 'choose'))|league_trans,
+                                venue: type.venue ? 'league_roster.preview.from_title'|trans({'%name%': type.venue}) : ('league_roster.preview.' ~ ('venue' in type.missing ? 'choose_venue' : 'choose'))|league_trans,
                             } %}
                             <li class="mng-row" data-roster-ticket-type="{{ key }}"{% if type.missing is not empty %} data-roster-type-missing="{{ type.missing|join(' ') }}"{% endif %}>
                                 <div class="mng-row-main"><div class="mng-row-title">{{ type.title }}</div></div>
@@ -155,13 +155,13 @@
                                     {% if venue_name is not null %}<li>{{ one_event ? row.place ?? venue_name : venue_name }}</li>{% endif %}
                                     {% if side_name is not null %}<li>{{ side_name }}</li>{% endif %}
                                     {% if row.rounds is not empty %}<li>{{ 'league_manage.puzzle_plan.n_nights'|trans({'%count%': row.rounds|length}) }}</li>{% endif %}
-                                    {% if row.joinsFromWeek is not null %}<li data-roster-joins-from="{{ row.joinsFromWeek }}">{{ 'league_roster.preview.joins_from'|trans({'%week%': row.joinsFromWeek}) }}</li>{% endif %}
+                                    {% if row.joinsFromWeek is not null %}<li data-roster-joins-from="{{ row.joinsFromWeek }}">{{ 'league_roster.preview.joins_from'|league_trans({'%week%': row.joinsFromWeek}) }}</li>{% endif %}
                                 </ul>
                                 {% if row.status == 'needs_choice' %}
                                     {% set missing = (has_divisions and row.divisionId is null ? ['league_roster.preview.division'|trans] : [])|merge(row.eventId is null ? ['league_roster.preview.venue'|trans] : []) %}
                                     {% if row.orderToConfirm or missing is not empty %}<p class="mng-row-sub mng-row-sub--warn">{{ row.orderToConfirm ? 'league_roster.preview.order_above'|trans : 'league_roster.preview.to_choose'|trans({'%what%': missing|join(', ')}) }}</p>{% endif %}
                                 {% endif %}
-                                {% if row.joinsNoNight %}<p class="mng-row-sub" data-roster-joins-no-night>{{ 'league_roster.preview.joins_no_night'|trans }}</p>{% endif %}
+                                {% if row.joinsNoNight %}<p class="mng-row-sub" data-roster-joins-no-night>{{ 'league_roster.preview.joins_no_night'|league_trans }}</p>{% endif %}
                                 {% if row.refusal is not null %}
                                     <p class="mng-row-sub mng-row-sub--danger" data-roster-refusal="{{ row.refusal }}">{{ ('league_roster.refused.' ~ row.refusal)|trans({'%max%': row.refusal == 'too_many_teams' ? constant('SpeedPuzzling\\Web\\Entity\\League::MAX_ENTRANTS') : (row.refusal == 'ticket_too_long' ? constant('SpeedPuzzling\\Web\\Entity\\LeagueEntrantTicket::EXTERNAL_ID_MAX_LENGTH') : constant('SpeedPuzzling\\Web\\Entity\\LeagueEntrant::NAME_MAX_LENGTH'))}) }}</p>
                                 {% endif %}

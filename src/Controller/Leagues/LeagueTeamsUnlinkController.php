@@ -71,7 +71,7 @@ final class LeagueTeamsUnlinkController extends AbstractController
             $this->addFlash('success', $this->translator->trans('league_link.flash.unlinked'));
             $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, 'team-' . strtolower($request->request->getString('entrantId')));
         } catch (LeagueEntrantNotFound | LeagueLinkRefused $refused) {
-            $this->addFlash('danger', $this->refusals->message($refused));
+            $this->addFlash('danger', $this->refusals->message($refused, $leagueId));
         } catch (CompetitionParticipantNotFound) {
             $this->addFlash('danger', $this->translator->trans('league_link.errors.participant_not_found'));
         }

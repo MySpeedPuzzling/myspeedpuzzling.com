@@ -86,7 +86,7 @@ final class LeagueTeamsEntryLinkController extends AbstractController
             $this->leagueLiveUpdates->changed($leagueId);
             $this->addFlash('success', $this->translator->trans('league_link.flash.entry_saved'));
         } catch (LeagueEntrantNotFound | LeagueInputRefused | LeagueLinkRefused $refused) {
-            $this->addFlash('danger', $this->refusals->message($refused));
+            $this->addFlash('danger', $this->refusals->message($refused, $leagueId));
         }
 
         return $this->redirectToRoute('league_teams', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);

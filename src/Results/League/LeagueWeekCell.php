@@ -22,6 +22,10 @@ readonly final class LeagueWeekCell
         public null|string $makeUpForWeekId = null,
         // The week's value came from a night played with somebody of the pair/team missing (it counts)
         public bool $oneMissing = false,
+        // Divisions from the event: the league division whose mark the cell shows - the division a value shown in
+        // another division's table was earned in (`now_all`), or where the team played that week (`played_elsewhere`);
+        // null = no mark
+        public null|string $divisionId = null,
     ) {
     }
 }

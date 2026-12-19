@@ -2059,6 +2059,38 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * The overall table across the divisions (moving-divisions.md Part 3) on the page, the fragment and API v1: the team
+     * with a member the viewer blocked is not in it for them either - ranked first, then its row dropped (the others
+     * keep their places) - while a guest and a viewer-less token get it.
+     */
+    public function testATeamWithABlockedMemberIsNotInTheOverallTable(): void
+    {
+        $browser = self::createClient();
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE league SET rules = jsonb_set(rules, '{overall}', '{\"key\": \"all_results\", \"params\": {}}') WHERE id = '" . LeagueFixture::LEAGUE_PAIRS . "'");
+        $overall = static fn (Crawler $crawler): Crawler => $crawler->filter('[data-league-overall] [data-league-grid]');
+
+        foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+            $browser->restart();
+            $table = $overall($browser->request('GET', $url));
+            self::assertStringContainsString('Tea & Tiles', $table->text(), 'No canary: the overall table does not show the team - ' . $url);
+            self::assertCount(8, $table->filter('[data-league-row]'), $url);
+
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $crawler = $browser->request('GET', $url);
+            self::assertStringNotContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent(), 'The blocker is shown the team in the overall table: ' . $url);
+            self::assertCount(7, $overall($crawler)->filter('[data-league-row]'), $url);
+        }
+
+        $browser->restart();
+        PatTestHelper::addBearerToken($browser, PatTestHelper::createToken($browser, PlayerFixture::PLAYER_REGULAR));
+        $browser->request('GET', '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('"overall"', $content, 'No canary: API v1 has no overall table.');
+        self::assertStringNotContainsString('Tea & Tiles', $content, 'The token of a blocker is given the team in the overall table.');
+    }
+
+    /**
      * "Your puzzle" of the league's plan (leagues/puzzle-plan.md "Who sees the plan"): the viewer's own team, so its puzzle is
      * there - but with a teammate they blocked the team is not named: a pair is often called by its people. LeagueFixture:
      * PLAYER_REGULAR blocks PLAYER_PRIVATE of Tea & Tiles.

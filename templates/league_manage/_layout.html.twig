@@ -21,7 +21,7 @@
         {label: page_title},
     ]}) }}
 
-    {% set head = league_head(league_id) %}
+    {% set head = league_head(league_id) %}{% set season_word = head.seasonWord %}
     {# Public = published AND under a public home (README "Public") - else its page is a 404 for visitors #}
     {% set home_hidden = head.published and not head.home.publiclyVisible %}
     <div class="mng pb-4" data-league-manage data-controller="organizer-confirm organizer-landing" data-organizer-landing-target-value="{{ landing|default(app.flashes(constant('SpeedPuzzling\\Web\\Controller\\Leagues\\ManageLeagueWeeksController::LANDING_FLASH'))|first) }}">
@@ -35,7 +35,7 @@
             facts: [
                 ('league_manage.form.category_choice.' ~ head.category.value)|trans,
                 {label: head.home.name, url: head.home.kind == 'series' ? path('manage_competition_series', {seriesId: head.home.id}) : path('edit_organization', {organizationId: head.home.id})},
-            ]|merge(head.season.weeks > 0 ? ['league_manage.list.weeks'|trans({'%count%': head.season.weeks})] : [])|merge(head.season.teams > 0 ? ['league_manage.list.teams'|trans({'%count%': head.season.teams})] : []),
+            ]|merge(head.season.weeks > 0 ? ['league_manage.list.weeks'|league_trans({'%count%': head.season.weeks})] : [])|merge(head.season.teams > 0 ? [('league_public.facts.' ~ head.category.value)|league_trans({'%count%': head.season.teams})] : []),
         } %}
             {% block actions %}
                 {% if not head.published %}
@@ -49,7 +49,7 @@
                 {% set publish_form %}
                     <form method="post" action="{{ path('league_publish', {leagueId: league_id}) }}" data-league-publish data-league-publish-explainer
                         data-mng-confirm="{{ (head.published ? 'league_manage.publish.unpublish_question' : 'league_manage.publish.publish_question')|trans({'%name%': league_name}) }}"
-                        data-mng-confirm-text="{{ (head.published ? 'league_manage.publish.unpublish_explainer' : 'league_manage.publish.explainer')|trans }}{% if hidden_events %} {{ 'league_manage.publish.events_stay_hidden'|trans({'%count%': drafts|length, '%events%': hidden_events}) }}{% endif %}">
+                        data-mng-confirm-text="{{ (head.published ? 'league_manage.publish.unpublish_explainer' : 'league_manage.publish.explainer')|league_trans }}{% if hidden_events %} {{ 'league_manage.publish.events_stay_hidden'|trans({'%count%': drafts|length, '%events%': hidden_events}) }}{% endif %}">
                         <input type="hidden" name="_token" value="{{ csrf_token('league-publish-' ~ league_id) }}">
                         <input type="hidden" name="publish" value="{{ head.published ? '0' : '1' }}">
                         <button type="submit" class="{{ head.published ? 'mng-menu-item' : (publish_next|default(false) ? 'btn btn-primary' : 'btn btn-outline-secondary') }}" data-league-publish-button>
@@ -81,7 +81,7 @@
             {key: 'settings', route: 'league_settings'},
         ] %}
             {% set tabs = tabs|merge([{
-                label: ('league_manage.tabs.' ~ tab.key)|trans,
+                label: ('league_manage.tabs.' ~ tab.key)|league_trans,
                 url: path(tab.route, {leagueId: league_id}),
                 active: active == tab.key,
                 attr: 'data-league-tab="' ~ tab.key ~ '"',

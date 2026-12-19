@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\LeagueManage;
 
 use SpeedPuzzling\Web\Value\League\LeagueKind;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
@@ -27,6 +28,8 @@ readonly final class ManagedLeague
         public bool $holdsEvent = false,
         public bool $fitsEvent = false,
         public LeagueKind $kind = LeagueKind::Season,
+        // What one date of the season is called (moving-divisions.md Part 4)
+        public LeagueSeasonWord $seasonWord = LeagueSeasonWord::Week,
     ) {
     }
 }

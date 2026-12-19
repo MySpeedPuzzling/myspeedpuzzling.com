@@ -15,6 +15,8 @@ use SpeedPuzzling\Web\Results\League\LeagueSeasonFacts;
 use SpeedPuzzling\Web\Results\League\Ranking\RankingHead;
 use SpeedPuzzling\Web\Value\League\LeagueKind;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -293,6 +295,7 @@ SQL, ['key' => $key]);
             ),
             draftMemberNames: $draftNames,
             planVisibility: LeaguePlanVisibility::from($row['plan_visibility']),
+            seasonWord: self::seasonWord($row['rules']),
             ranking: $row['kind'] === LeagueKind::Rolling->value ? new RankingHead(
                 rules: RankingRules::fromArray(self::decoded($row['rules'])),
                 changedAt: $row['ranking_changed_at'] !== null ? new DateTimeImmutable($row['ranking_changed_at'], new DateTimeZone('UTC')) : null,
@@ -301,6 +304,16 @@ SQL, ['key' => $key]);
                 timezone: RoundTimezone::resolve(null, $row['home_country']),
             ) : null,
         );
+    }
+
+    /**
+     * What one date of the season is called (moving-divisions.md Part 4) - read leniently as LeagueRules does.
+     */
+    private static function seasonWord(string $rules): LeagueSeasonWord
+    {
+        $word = self::decoded($rules)[LeagueRules::SEASON_WORD] ?? null;
+
+        return is_string($word) ? LeagueSeasonWord::tryFrom($word) ?? LeagueSeasonWord::Week : LeagueSeasonWord::Week;
     }
 
     /**

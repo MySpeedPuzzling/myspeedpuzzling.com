@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueHomeInvalid;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Value\League\LeagueKind;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -181,6 +182,22 @@ class League
     public function rules(): LeagueRules
     {
         return LeagueRules::fromArray($this->rules);
+    }
+
+    /**
+     * Divisions from the event (moving-divisions.md Part 1) - read from the stored value alone, never a refusal.
+     */
+    public function divisionsFromEvent(): bool
+    {
+        return $this->isRanking() === false && ($this->rules[LeagueRules::DIVISIONS_FROM] ?? null) === LeagueDivisionsFrom::Event->value;
+    }
+
+    /**
+     * The league's rules with other plain settings of divisions (SetLeagueDivisionSettings).
+     */
+    public function changeRules(LeagueRules $rules): void
+    {
+        $this->rules = $rules->toArray();
     }
 
     public function edit(string $name, null|string $description, RoundCategory $category, LeagueRules $rules): void

@@ -8,6 +8,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\LeagueManage\ManagedLeague;
 use SpeedPuzzling\Web\Value\League\LeagueKind;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
@@ -39,7 +40,7 @@ readonly final class GetManagedLeagues
             return [];
         }
 
-        /** @var list<array{id: string, name: string, category: string, published: bool, home_kind: string, home_id: string, home_name: string, week_count: int, team_count: int, holds_event: bool, fits_event: bool, kind: string}> $rows */
+        /** @var list<array{id: string, name: string, category: string, published: bool, home_kind: string, home_id: string, home_name: string, week_count: int, team_count: int, holds_event: bool, fits_event: bool, kind: string, season_word: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     l.id::text AS id,
@@ -61,7 +62,8 @@ SELECT
         EXISTS (SELECT 1 FROM competition_round fr WHERE fr.competition_id::text = :competitionId AND fr.category = l.category)
         OR NOT EXISTS (SELECT 1 FROM competition_round fr WHERE fr.competition_id::text = :competitionId)
     ) AS fits_event,
-    l.kind
+    l.kind,
+    l.rules->>'seasonWord' AS season_word
 FROM league l
 LEFT JOIN competition_series cs ON cs.id = l.series_id
 LEFT JOIN organization o ON o.id = l.organization_id
@@ -98,6 +100,7 @@ SQL, [
             holdsEvent: $row['holds_event'],
             fitsEvent: $row['fits_event'],
             kind: LeagueKind::from($row['kind']),
+            seasonWord: LeagueSeasonWord::tryFrom($row['season_word'] ?? '') ?? LeagueSeasonWord::Week,
         ), $rows);
     }
 }

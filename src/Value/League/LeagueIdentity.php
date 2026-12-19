@@ -20,6 +20,10 @@ use SpeedPuzzling\Web\Results\League\LeagueEntryResolution;
  * counts only for those, and any other member counts with all its teams: exactly one team → it (marked a substitute
  * only by an explicit substitute link), outside the mapped divisions → wrong division; two or more → a conflict; none
  * → unlinked. A pair/team row without people resolves only through (0).
+ *
+ * With divisions from the event (`oneTeamPerLeague`, moving-divisions.md Part 1 "Who is who") a person is one team for
+ * the whole league: every team counts as one division for (a)-(c), and a team is never in the "wrong" division - the
+ * result's division is the event's, not the team's.
  */
 final readonly class LeagueIdentity
 {
@@ -52,6 +56,7 @@ final readonly class LeagueIdentity
         private array $tickets,
         private array $entryLinks,
         private array $teams,
+        private bool $oneTeamPerLeague = false,
     ) {
         $playerTeams = [];
         $confirmed = [];
@@ -202,6 +207,39 @@ final readonly class LeagueIdentity
     }
 
     /**
+     * The participants who are live teams of two or more divisions as the league reads now - an explicit link, the
+     * ticket or the same MSP player (teamsOf(); a substitute link counts, as LeagueDivisionLinks counts it - in event mode
+     * the person would be one team only) - what switching to divisions from the event refuses (moving-divisions.md
+     * Part 1). Only meaningful while divisions come from the team.
+     *
+     * @return array<string, list<string>> participant id => its team ids, by participant id
+     */
+    public function participantsInSeveralDivisions(): array
+    {
+        $several = [];
+
+        foreach (array_keys($this->participants) as $participantId) {
+            $teams = [];
+
+            foreach ($this->teamsOf((string) $participantId) as $team) {
+                if (($this->teams[$team['entrantId']]['removed'] ?? true) === false) {
+                    $teams[$team['entrantId']] = $this->divisionKey($team['entrantId']);
+                }
+            }
+
+            if (count(array_unique($teams)) > 1) {
+                $ids = array_map(strval(...), array_keys($teams));
+                sort($ids);
+                $several[(string) $participantId] = $ids;
+            }
+        }
+
+        ksort($several);
+
+        return $several;
+    }
+
+    /**
      * The teams whose own secrets a player may be told, whichever event says so: an organiser's link or the ticket, (a)
      * non-substitute and (b) - somebody who only stood in once is not one of the team. A name the player merely picked from
      * an event's list does not count: anybody could pick a rival's. Removed teams are left out.
@@ -303,6 +341,10 @@ final readonly class LeagueIdentity
      */
     private function inDivisions(string $entrantId, array $divisionIds): bool
     {
+        if ($this->oneTeamPerLeague) {
+            return true;
+        }
+
         $division = $this->divisionKey($entrantId);
 
         foreach ($divisionIds as $divisionId) {
@@ -316,6 +358,10 @@ final readonly class LeagueIdentity
 
     private function divisionKey(string $entrantId): string
     {
+        if ($this->oneTeamPerLeague) {
+            return '';
+        }
+
         return strtolower((string) ($this->teams[$entrantId]['divisionId'] ?? ''));
     }
 }

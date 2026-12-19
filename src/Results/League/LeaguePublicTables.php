@@ -16,12 +16,16 @@ readonly final class LeaguePublicTables
     /**
      * @param array<string, TranslatableMessage> $awardRules award key => its explanation
      * @param list<LeaguePublicTableState> $states one per table of the view's result, in its order
+     * @param null|LeaguePointsTable $pointsTable the points by place per division, when the divisions have their own
+     * @param null|LeaguePublicTableState $overallState the grid's state of the overall table (`view->result->overall`)
      */
     public function __construct(
         public LeagueView $view,
         public null|TranslatableMessage $sidesRule,
         public array $awardRules,
         public array $states = [],
+        public null|LeaguePointsTable $pointsTable = null,
+        public null|LeaguePublicTableState $overallState = null,
     ) {
     }
 }

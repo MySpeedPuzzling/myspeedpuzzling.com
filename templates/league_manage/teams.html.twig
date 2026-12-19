@@ -23,7 +23,7 @@
     {% set event_names = {} %}
     {% for week in league.weeks %}{% for round in week.rounds %}{% set event_names = event_names|merge({(round.competitionId|lower): round.competitionName}) %}{% endfor %}{% endfor %}
     {% for week in league.weeks %}
-        {% set week_labels = week_labels|merge({(week.id): week.label ?? 'league_manage.week_label'|trans({'%n%': week.position})}) %}
+        {% set week_labels = week_labels|merge({(week.id): week.label ?? 'league_manage.week_label'|league_trans({'%n%': week.position})}) %}
         {% for round in week.rounds %}
             {# The event only where several mix #}
             {% set round_labels = round_labels|merge({(round.roundId): (event_names|length > 1 ? round.competitionName ~ ' – ' : '') ~ round.roundName}) %}
@@ -35,7 +35,7 @@
     {% set to_link = page.partners|filter(p => p.canBeLinked)|map(p => p.entrantId) %}
     {% set unlinked_url = path('league_teams_from_entries', {leagueId: league_id}) %}
 
-    {{ include('organizer/_section_head.html.twig', {title: 'league_manage.tabs.teams'|trans, help: 'league_link.teams.help'|trans}, with_context: false) }}
+    {{ include('organizer/_section_head.html.twig', {title: 'league_manage.tabs.teams'|trans, help: 'league_link.teams.help'|league_trans}, with_context: false) }}
 
     {% set adds %}
         <details class="mng-add" id="add-team"{{ error ? ' open' }} data-organizer-edit-form-panel data-league-team-add>
@@ -45,7 +45,7 @@
                 {% if error %}<p class="mng-field-error mt-0 mb-3" role="alert" data-league-team-error>{{ error }}</p>{% endif %}
                 <form method="post" action="{{ path('league_teams', {leagueId: league_id}) }}" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}"{% if error %} data-organizer-edit-form-refused-value="true"{% endif %}>
                     <input type="hidden" name="_token" value="{{ csrf_token('league-teams-' ~ league_id) }}">
-                    {{ include('league_manage/teams_fields.html.twig', {team: team, divisions: league.divisions, sides: league.groups}) }}
+                    {{ include('league_manage/teams_fields.html.twig', {team: team, divisions: league.divisions, sides: league.groups, from_event: league.rules.divisionsFromEvent(), division_tables: league.rules.divisionTables.value}) }}
                     <div class="mng-edit-actions">
                         <button type="submit" class="btn btn-primary" data-league-team-add-save>{{ 'league_link.team.add'|trans }}</button>
                         <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
@@ -112,7 +112,7 @@
                                     {% if names %}<ul class="mng-facts mng-facts--small"><li>{{ names }}</li></ul>{% endif %}
                                 {% else %}
                                     {# weekId = where it counts now #}
-                                    <p class="mng-row-text">{{ 'league_link.needs_look.make_up'|trans({'%names%': names, '%team%': league.teams[item.entrantId].name ?? '', '%round%': round_labels[item.roundId] ?? '', '%week%': week_labels[item.weekId] ?? ''}) }}</p>
+                                    <p class="mng-row-text">{{ 'league_link.needs_look.make_up'|league_trans({'%names%': names, '%team%': league.teams[item.entrantId].name ?? '', '%round%': round_labels[item.roundId] ?? '', '%week%': week_labels[item.weekId] ?? ''}) }}</p>
                                 {% endif %}
                             </div>
                             {% if item.entryRef %}
@@ -253,7 +253,7 @@
                                     <span class="mng-line-state">
                                         {% if team.id in to_link %}<span class="mng-pill mng-pill--warn">{{ 'league_link.team.partner_pill'|trans }}</span>
                                         {% elseif page.onePerson[team.id] is defined %}<span class="mng-pill">{{ 'league_link.team.one_person_pill'|trans }}</span>{% endif %}
-                                        <span class="mng-line-fact" data-league-team-weeks="{{ weeks_played }}">{{ 'league_link.team.weeks_played'|trans({'%count%': weeks_played}) }}</span>
+                                        <span class="mng-line-fact" data-league-team-weeks="{{ weeks_played }}">{{ 'league_link.team.weeks_played'|league_trans({'%count%': weeks_played}) }}</span>
                                     </span>
                                 </summary>
                                 <div class="mng-line-panel">
@@ -319,9 +319,9 @@
                                     <input type="hidden" name="entry" value="{{ override.entryRef }}">
                                     <input type="hidden" name="entrantId" value="{{ override.entrantId }}">
                                     {% if override.substitute %}<input type="hidden" name="substitute" value="1">{% endif %}
-                                    <select class="form-select mng-row-select" name="weekId" aria-label="{{ 'league_link.entry.which_week'|trans }}: {{ who }}">
-                                        <option value="">{{ 'league_link.entry.own_week'|trans }}</option>
-                                        {% for week in week_choices|filter(w => w.id in item.weeks) %}<option value="{{ week.id }}"{{ week.id == override.weekId ? ' selected' }}>{{ 'league_link.entry.counts_for_week'|trans }}: {{ week.label }}</option>{% endfor %}
+                                    <select class="form-select mng-row-select" name="weekId" aria-label="{{ 'league_link.entry.which_week'|league_trans }}: {{ who }}">
+                                        <option value="">{{ 'league_link.entry.own_week'|league_trans }}</option>
+                                        {% for week in week_choices|filter(w => w.id in item.weeks) %}<option value="{{ week.id }}"{{ week.id == override.weekId ? ' selected' }}>{{ 'league_link.entry.counts_for_week'|league_trans }}: {{ week.label }}</option>{% endfor %}
                                     </select>
                                     <button type="submit" class="btn btn-primary mng-when-dirty">{{ 'organizer.save'|trans }}</button>
                                 </form>

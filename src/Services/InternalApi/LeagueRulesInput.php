@@ -24,6 +24,16 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   `invalid_rule` (`field`). A value out of a param's bounds is the handler's refusal (LeagueRulesValidator →
  *   `invalid_rule`, `field` = `family.param`).
  *
+ * `divisionScoring` (moving-divisions.md Part 2) = `{"<league division id>": {<params of the scoring mode>}}`, replaced
+ * whole when sent; a param the mode does not have → 422 `unknown_rule_param` (`family` = divisionScoring, `division`). A
+ * `scoring` of another mode sent without `divisionScoring` clears it (those params were the old mode's).
+ *
+ * `overall` (moving-divisions.md Part 3) is a single family like the others, told only when the league has one; a
+ * text param says its `maxLength`.
+ *
+ * `seasonWord` (moving-divisions.md Part 4) = `week` | `round`, told only when `round` (as stored); another value → 422
+ * `invalid_rule` (`field` = seasonWord).
+ *
  * strategies() lists every family with its strategies and their paramsSchema(), for a client building its own form.
  */
 readonly final class LeagueRulesInput
@@ -39,6 +49,11 @@ readonly final class LeagueRulesInput
         'penaltySecondsPerPiece',
         'penaliseFinishedMissing',
         'order',
+        LeagueRules::DIVISIONS_FROM,
+        LeagueRules::DIVISION_TABLES,
+        LeagueRules::DIVISION_SCORING,
+        LeagueRules::OVERALL,
+        LeagueRules::SEASON_WORD,
     ];
 
     public function __construct(
@@ -57,6 +72,22 @@ readonly final class LeagueRulesInput
         }
 
         $merged = $onto->toArray();
+        $scoringKey = is_array($rules[LeagueRules::SCORING] ?? null) && is_string($rules[LeagueRules::SCORING]['key'] ?? null) ? $rules[LeagueRules::SCORING]['key'] : $onto->scoring->key;
+
+        // Another scoring mode: the params per division were the old one's
+        if ($scoringKey !== $onto->scoring->key && !array_key_exists(LeagueRules::DIVISION_SCORING, $rules)) {
+            unset($merged[LeagueRules::DIVISION_SCORING]);
+        }
+
+        if (is_array($rules[LeagueRules::DIVISION_SCORING] ?? null) && $this->families->registry(LeagueRules::SCORING)->has($scoringKey)) {
+            foreach ($rules[LeagueRules::DIVISION_SCORING] as $divisionId => $params) {
+                $unknown = $this->unknownIn(LeagueRules::SCORING, ['key' => $scoringKey, 'params' => $params], (string) $divisionId);
+
+                if ($unknown !== null) {
+                    return $unknown;
+                }
+            }
+        }
 
         foreach ($rules as $field => $value) {
             $field = (string) $field;
@@ -102,7 +133,8 @@ readonly final class LeagueRulesInput
             $families[] = [
                 'family' => $family,
                 'list' => LeagueRuleFamilies::isList($family),
-                'default' => $defaults[$family],
+                // A family stored only when set (the overall table) starts at its default key
+                'default' => $defaults[$family] ?? ['key' => $this->families->chosenKey(new LeagueRules(), $family), 'params' => new \stdClass()],
                 'strategies' => array_map($this->strategy(...), $this->families->strategies($family)),
             ];
         }
@@ -129,6 +161,7 @@ readonly final class LeagueRulesInput
                 LeagueRuleParam::INT, LeagueRuleParam::SECONDS => ['min' => $param->min, 'max' => $param->max],
                 LeagueRuleParam::INT_LIST => ['min' => $param->min, 'max' => $param->max, 'maxItems' => $param->maxItems, 'nonIncreasing' => $param->nonIncreasing],
                 LeagueRuleParam::CHOICE => ['choices' => $param->choices],
+                LeagueRuleParam::TEXT => ['maxLength' => $param->max],
                 default => [],
             }, $rule->paramsSchema()),
         ];
@@ -138,7 +171,7 @@ readonly final class LeagueRulesInput
      * A `{key, params}` naming a strategy or a param its family does not have - null when it does (or when the shape is
      * wrong: LeagueRules::fromArray() says so).
      */
-    private function unknownIn(string $family, mixed $choice): null|JsonResponse
+    private function unknownIn(string $family, mixed $choice, null|string $divisionId = null): null|JsonResponse
     {
         if (!is_array($choice) || !is_string($choice['key'] ?? null)) {
             return null;
@@ -165,10 +198,10 @@ readonly final class LeagueRulesInput
         foreach (array_keys($params) as $param) {
             if (!in_array((string) $param, $known, true)) {
                 return self::refused('unknown_rule_param', sprintf('The %s rule "%s" has no param "%s" (known: %s).', $family, $key, $param, implode(', ', $known)), [
-                    'family' => $family,
+                    'family' => $divisionId !== null ? LeagueRules::DIVISION_SCORING : $family,
                     'key' => $key,
                     'param' => (string) $param,
-                ]);
+                ] + ($divisionId !== null ? ['division' => $divisionId] : []));
             }
         }
 

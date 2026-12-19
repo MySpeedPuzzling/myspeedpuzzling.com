@@ -22,6 +22,8 @@ readonly final class LeagueWarning
         public array $participantIds = [],
         public null|string $family = null,
         public null|string $param = null,
+        // How many results the warning stands for (`result_without_division`, `event_division_not_mapped` - per night)
+        public null|int $count = null,
     ) {
     }
 }

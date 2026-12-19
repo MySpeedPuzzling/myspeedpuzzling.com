@@ -282,6 +282,41 @@ final class LeagueStructureHandlersTest extends LeagueHandlerTestCase
         self::assertCount(5, array_unique(array_map($this->weekOf(...), $nights)));
     }
 
+    /**
+     * A night placed in the same message - in a week chosen by hand or a new week of its own - counts as a regular night
+     * for a later automatic night's make-up check, as one already in the league does.
+     */
+    public function testANightPinnedInTheSameAddIsARegularNightForTheMakeUpCheck(): void
+    {
+        $this->emptySeason([1, 2, 3, 4, 5]);
+        $puzzle = [PuzzleFixture::PUZZLE_5000];
+        $pinned = $this->night(1, 0, $puzzle);
+        $later = $this->night(2, 0, $puzzle);
+
+        $envelope = $this->messageBus->dispatch(new AddRoundsToLeague(LeagueFixture::LEAGUE_PAIRS, [
+            new LeagueRoundToAdd(new LeagueWeekRoundSetting($pinned, LeagueFixture::LEAGUE_DIVISION_COMPETITIVE), LeagueFixture::week(1)),
+            new LeagueRoundToAdd(new LeagueWeekRoundSetting($later, LeagueFixture::LEAGUE_DIVISION_COMPETITIVE)),
+        ], null));
+        $this->clear();
+
+        self::assertSame([['roundId' => $later, 'weekId' => LeagueFixture::week(1)]], $envelope->last(HandledStamp::class)?->getResult());
+        self::assertSame(LeagueFixture::week(1), $this->weekOf($later));
+
+        // The same with a new week of its own
+        $this->emptySeason([]);
+        $pinned = $this->night(1, 0, $puzzle);
+        $later = $this->night(2, 0, $puzzle);
+
+        $envelope = $this->messageBus->dispatch(new AddRoundsToLeague(LeagueFixture::LEAGUE_PAIRS, [
+            new LeagueRoundToAdd(new LeagueWeekRoundSetting($pinned, LeagueFixture::LEAGUE_DIVISION_COMPETITIVE), newWeek: true),
+            new LeagueRoundToAdd(new LeagueWeekRoundSetting($later, LeagueFixture::LEAGUE_DIVISION_COMPETITIVE)),
+        ], null));
+        $this->clear();
+
+        self::assertSame([['roundId' => $later, 'weekId' => $this->weekOf($pinned)]], $envelope->last(HandledStamp::class)?->getResult());
+        self::assertSame($this->weekOf($pinned), $this->weekOf($later));
+    }
+
     public function testAnotherNightOfAnEarlierWeeksPuzzlesAddedAloneIsItsMakeUpUntilTheyAreARotation(): void
     {
         $pool = [PuzzleFixture::PUZZLE_5000, PuzzleFixture::PUZZLE_6000];

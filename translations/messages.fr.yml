@@ -885,6 +885,8 @@
   500:
     "title": "Erreur inconnue"
     "message": "Quelque chose a mal tourné - nous avons été notifiés et corrigerons cela dès que possible"
+  "code": "Code d'erreur : %code%"
+  "code_hint": "Si tu nous écris à ce sujet, ajoute ce code et nous trouverons ce qui s'est passé."
 "export":
   "page_title": "Exporter les données"
   "heading": "Exportez vos données"
@@ -2488,6 +2490,9 @@ competition_referees:
   "puzzle_form":
     "multiple_brands": "Plusieurs marques trouvées pour l'EAN %ean%. Veuillez en sélectionner une dans la liste."
     "multiple_puzzles": "Plusieurs puzzles trouvés pour l'EAN %ean%. Veuillez en sélectionner un dans la liste."
+    "looking_up": "Recherche de %ean% …"
+    "lookup_failed": "Impossible de rechercher le code-barres %ean% (pas de connexion ?). Réessayez ou cherchez par nom."
+    "try_again": "Réessayer"
     "not_found": "Puzzle avec l'EAN %ean% non trouvé. Essayez de rechercher par nom ou ajoutez-le comme nouveau puzzle."
   "suggestions":
     "title": "Est-ce celui-ci ?"

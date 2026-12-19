@@ -19,6 +19,7 @@ use Sentry\EventHint;
  * `Authorization` header. Events
  * from the apps are tagged with the app's platform and version (NativeAppSentryTagger); the apps' JavaScript errors are
  * grouped by message + file and lose the beacon's raw body (NativeJsErrorSentryGrouping).
+ * Last, an error event's id is kept on the request for the error page's code (SentryErrorCode).
  */
 final readonly class SentryBeforeSend
 {
@@ -31,6 +32,7 @@ final readonly class SentryBeforeSend
         private NativeJsErrorSentryGrouping $nativeJsErrorGrouping,
         private AuthorizationHeaderSentryScrubber $authorizationScrubber,
         private OnlineVenueSentryScrubber $onlineVenueScrubber,
+        private SentryErrorCode $errorCode,
     ) {
     }
 
@@ -39,9 +41,9 @@ final readonly class SentryBeforeSend
      */
     public function beforeSend(): \Closure
     {
-        return fn (Event $event, null|EventHint $hint = null): Event => $this->nativeJsErrorGrouping->apply($this->nativeAppTagger->tag($this->pushTokenScrubber->scrub(
+        return fn (Event $event, null|EventHint $hint = null): Event => $this->errorCode->remember($this->nativeJsErrorGrouping->apply($this->nativeAppTagger->tag($this->pushTokenScrubber->scrub(
             $this->nativeAuthScrubber->scrub($this->ownFieldsScrubber->scrub($this->onlineTokenScrubber->scrub($this->authorizationScrubber->scrub($this->onlineVenueScrubber->scrub($event))))),
-        )));
+        ))));
     }
 
     /**

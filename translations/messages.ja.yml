@@ -1534,6 +1534,8 @@ competition_referees:
   500:
     "title": "不明なエラー"
     "message": "何か問題が発生しました - 通知済みで、できるだけ早く修正します"
+  "code": "エラーコード: %code%"
+  "code_hint": "お問い合わせの際はこのコードをお知らせください。何が起きたのか調べます。"
 "profile":
   "results_shown": "%total%件中%shown%件を表示"
   "add_to_favorites": "お気に入りに追加"
@@ -2726,6 +2728,9 @@ badges:
     "not_found": "EAN %ean% のパズルが見つかりません。名前で検索するか、新しいパズルとして追加してください。"
     "multiple_brands": "EAN %ean% に複数のブランドが見つかりました。ドロップダウンから選択してください。"
     "multiple_puzzles": "EAN %ean% に複数のパズルが見つかりました。ドロップダウンから選択してください。"
+    "looking_up": "%ean% を検索中…"
+    "lookup_failed": "バーコード %ean% を検索できませんでした（接続がない？）。もう一度試すか、名前で検索してください。"
+    "try_again": "再試行"
   "suggestions":
     "title": "このパズルですか？"
     "brand_code_matches": "ブランドコードが一致"

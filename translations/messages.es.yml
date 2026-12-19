@@ -854,6 +854,8 @@
   500:
     "title": "Error desconocido"
     "message": "Algo salió mal - hemos sido notificados y lo arreglaremos tan pronto como sea posible"
+  "code": "Código de error: %code%"
+  "code_hint": "Si nos escribes sobre esto, incluye este código y averiguaremos qué pasó."
 "profile":
   "results_shown": "Mostrando %shown% de %total%"
   "add_to_favorites": "Añadir a favoritos"
@@ -2461,6 +2463,9 @@ badges:
     "not_found": "Puzzle con EAN %ean% no encontrado. Intente buscar por nombre o añádalo como nuevo puzzle."
     "multiple_brands": "Se encontraron varias marcas para el EAN %ean%. Por favor, seleccione una de la lista."
     "multiple_puzzles": "Se encontraron varios puzzles para el EAN %ean%. Por favor, seleccione uno de la lista."
+    "looking_up": "Buscando %ean% …"
+    "lookup_failed": "No se pudo buscar el código de barras %ean% (¿sin conexión?). Inténtelo de nuevo o busque por nombre."
+    "try_again": "Reintentar"
   "suggestions":
     "title": "¿Es este?"
     "brand_code_matches": "El código de marca coincide"

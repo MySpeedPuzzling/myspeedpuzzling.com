@@ -32,6 +32,9 @@ paths:
   - "src/Services/Storage/**"
   - "src/Twig/TemplateTracingTwigExtension.php"
   - "docs/features/tracing.md"
+  - "src/Services/Sentry/**"
+  - "templates/bundles/TwigBundle/Exception/**"
+  - "docs/features/sentry-error-code.md"
 ---
 
 # Platform and operations
@@ -48,4 +51,5 @@ Loaded automatically when you read or edit files of this area (the sandbox insta
 
 Health checks: `/-/health-check/liveness` is Traefik's load balancer check and answers 503 while `/tmp/drain` exists - lily.srv's drain-first blue-green rollout drains an old container that way before stopping it. Docker's health check is `/-/health-check/container`, which ignores the drain. Never change the Traefik health check path label casually: a `traefik.*` label differing between old and new containers makes Traefik drop the service for ~11 s
 - **Tracing (Sentry)**: `docs/features/tracing.md` - every object storage operation is a span `object_storage` (`ObjectStorageTracing`: operation, kind, outcome ok/failed/spooled/served_from_spool, bytes, attempts; **never a path, id or message**; the operation runs once whatever tracing does; a new top folder of the bucket goes into `KINDS`). Templates: the bundle's Twig tracing is off, `TemplateTracingTwigExtension` records the outermost templates + those of 5 ms or more, at most 50 spans a transaction, totals in `twig.render_ms` / `twig.templates` - the SDK keeps only 1,000 spans (then queries vanish) and Sentry refuses heavy transactions (`too_large:transaction`)
+- **Error code on the error pages**: `docs/features/sentry-error-code.md` - the 500 / generic error page shows the id of the Sentry error event the request sent (`SentryErrorCode`, called last in `SentryBeforeSend`), kept on the **main request's attributes** - never in a service or the SDK's runtime context (worker mode: the next request must never see it); no code when no event was sent. Scope data in worker mode: per-worker constants on the global scope, per-request data on the isolation scope during the request or in `before_send` - never set before the request's context starts (SDK 5 drops it), never keep an isolation scope in a long-lived service
 - **Failing object storage**: `docs/features/photo-uploads/README.md` §4.3 - `FailoverS3Adapter` turns every failure into a `FilesystemException` (callers catch only that; `ObjectStorageFailure::isOutage()` = not just a missing object), a body that stops halfway is retried once from the start, and `ObjectStoragePatience` lets one web request lose at most 12 s to the storage in all (6 s as always, then single 1.5 s attempts, then not asked); consumers and crons have no limit. A new `S3Client` gets its HTTP client from `ObjectStorageHttpClientFactory`

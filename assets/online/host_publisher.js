@@ -111,6 +111,13 @@ export class HostPublisher {
             return true;
         }
 
+        // Already on: never a second track left running
+        if (this.has('camera')) {
+            await this.publish();
+
+            return true;
+        }
+
         try {
             const stream = await this.media.getUserMedia({ video: { ...CAMERA_CONSTRAINTS } });
             this.local.camera = { track: stream.getVideoTracks()[0] ?? null, publication: null };

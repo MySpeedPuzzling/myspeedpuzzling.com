@@ -12,6 +12,8 @@ import { MAX_TILES, stageLayout } from '../assets/online/stage_layout.js';
 import { createStagePanel, POLL_MS, RESULTS_ROWS, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
 import { registeredPanels } from '../assets/online/panels.js';
 import { MIN_BETWEEN_READS_MS, SPREAD_MS } from '../assets/online/paced_reader.js';
+import { cameraError, HostPublisher } from '../assets/online/host_publisher.js';
+import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from '../assets/online/live_session.js';
 
 // ---- fakes
 
@@ -136,6 +138,74 @@ function deepFreeze(value) {
     }
 
     return value;
+}
+
+function fakeTrack(kind) {
+    const listeners = {};
+
+    return {
+        kind,
+        readyState: 'live',
+        enabled: true,
+        stopped: false,
+        stop() {
+            this.stopped = true;
+            this.readyState = 'ended';
+        },
+        addEventListener: (type, fn) => { listeners[type] = fn; },
+        end() {
+            this.readyState = 'ended';
+            listeners.ended?.();
+        },
+    };
+}
+
+function fakeMedia({ fail = null, display = true } = {}) {
+    const asked = [];
+    const media = {
+        asked,
+        async getUserMedia(constraints) {
+            asked.push(constraints);
+
+            if (fail !== null) {
+                throw Object.assign(new Error(fail), { name: fail });
+            }
+
+            const video = constraints.video ? [fakeTrack('video')] : [];
+            const audio = constraints.audio ? [fakeTrack('audio')] : [];
+
+            return { getVideoTracks: () => video, getAudioTracks: () => audio };
+        },
+    };
+
+    if (display) {
+        media.getDisplayMedia = async () => {
+            const screen = [fakeTrack('video')];
+
+            return { getVideoTracks: () => screen };
+        };
+    }
+
+    return media;
+}
+
+function fakeHostSession() {
+    const published = [];
+    const unpublished = [];
+
+    return {
+        published,
+        unpublished,
+        async publish(track, options) {
+            const publication = { track, options, muted: false, async mute() { this.muted = true; }, async unmute() { this.muted = false; } };
+            published.push(publication);
+
+            return publication;
+        },
+        async unpublish(track) {
+            unpublished.push(track);
+        },
+    };
 }
 
 const HOST = { kind: 'host', video: 'h:anna' };
@@ -410,6 +480,70 @@ const scenarios = {
         assert.equal(log.reads.length, 1);
         panel.received({ type: STAGE_MESSAGE });
         panel.resumed();
+    },
+
+    'the host publisher: camera and microphone in one ask, muted by the page, the same tracks again after a new session': async () => {
+        let session = fakeHostSession();
+        const media = fakeMedia();
+        const publisher = new HostPublisher({ media, session: () => session });
+        assert.deepEqual(await publisher.start(), { ok: true });
+        assert.equal(media.asked.length, 1, 'one ask for both');
+        assert.deepEqual(session.published.map((one) => one.options.source), [SOURCE_CAMERA, SOURCE_MICROPHONE]);
+        await publisher.setMuted(true);
+        assert.equal(session.published[1].muted, true);
+
+        // The connection dropped: a new session gets the same tracks, the microphone still muted
+        const tracks = [publisher.track('camera'), publisher.track('microphone')];
+        publisher.lost();
+        session = fakeHostSession();
+        await publisher.publish();
+        assert.deepEqual(session.published.map((one) => one.track), tracks);
+        assert.equal(session.published[1].muted, true);
+
+        // Camera on while on: no second track
+        assert.equal(await publisher.camera(true), true);
+        assert.equal(media.asked.length, 1);
+        await publisher.camera(false);
+        assert.equal(tracks[0].stopped, true);
+        assert.deepEqual(session.unpublished, [tracks[0]]);
+        publisher.close();
+        assert.equal(tracks[1].stopped, true);
+    },
+
+    'the host publisher: a refused camera says why and keeps nothing; without a session nothing is published yet': async () => {
+        assert.equal(cameraError({ name: 'NotAllowedError' }), 'camera_denied');
+        assert.equal(cameraError({ name: 'NotFoundError' }), 'camera_missing');
+        assert.equal(cameraError(new Error('x')), 'camera_failed');
+        const refused = new HostPublisher({ media: fakeMedia({ fail: 'NotAllowedError' }), session: () => fakeHostSession() });
+        assert.deepEqual(await refused.start(), { ok: false, error: 'camera_denied' });
+        assert.equal(refused.has('camera'), false);
+
+        let session = null;
+        const waiting = new HostPublisher({ media: fakeMedia(), session: () => session });
+        assert.deepEqual(await waiting.start(), { ok: true });
+        assert.equal(waiting.published('camera'), false, 'before the room: the camera shows here only');
+        session = fakeHostSession();
+        await waiting.publish();
+        assert.equal(waiting.published('camera'), true);
+    },
+
+    'the host publisher: a screen only where the browser shares one; the browser\'s own Stop sharing unpublishes it': async () => {
+        assert.equal(new HostPublisher({ media: fakeMedia({ display: false }) }).canShare(), false, 'a phone');
+        assert.equal(await new HostPublisher({ media: fakeMedia({ display: false }) }).share(), false);
+
+        const session = fakeHostSession();
+        const changes = [];
+        const publisher = new HostPublisher({ media: fakeMedia(), session: () => session, onChange: (what) => changes.push(what) });
+        assert.equal(await publisher.share(), true);
+        const screen = session.published[0];
+        assert.equal(screen.options.source, SOURCE_SCREEN_SHARE);
+        assert.equal(screen.options.simulcastLayers, false, 'one full-size layer');
+
+        screen.track.end();
+        await flush();
+        assert.deepEqual(session.unpublished, [screen.track]);
+        assert.deepEqual(changes, ['screen_ended']);
+        assert.equal(publisher.has('screen'), false);
     },
 
     'the stage\'s look (compete.scss): page tokens only, AA in light and dark, text wraps, no wider than its column': () => {

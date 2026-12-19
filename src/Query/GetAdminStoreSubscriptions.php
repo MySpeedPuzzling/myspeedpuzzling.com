@@ -88,6 +88,7 @@ SQL);
      *     player_name: null|string,
      *     player_code: null|string,
      *     player_registered_at: null|string,
+     *     created_at: string,
      * }>
      */
     public function rows(bool $onlyNeedingAttention, bool $testPurchases): array
@@ -102,18 +103,18 @@ SQL);
         $where = implode(' AND ', $conditions);
         $limit = self::LIST_LIMIT;
 
-        /** @var list<array{id: string, store: string, environment: string, state: string, plan: null|string, product_id: string, discount_percent: null|int, auto_renew: bool, offer_phase: null|string, expires_at: null|string, grace_expires_at: null|string, revoked_at: null|string, conflict: null|string, shared_ownership: bool, marked_as_test_at: null|string, needs_attention: bool, unacknowledged: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_at: null|string}> $rows */
+        /** @var list<array{id: string, store: string, environment: string, state: string, plan: null|string, product_id: string, discount_percent: null|int, auto_renew: bool, offer_phase: null|string, expires_at: null|string, grace_expires_at: null|string, revoked_at: null|string, conflict: null|string, shared_ownership: bool, marked_as_test_at: null|string, needs_attention: bool, unacknowledged: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_at: null|string, created_at: string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     s.id, s.store, s.environment, s.state, s.plan, s.product_id, s.discount_percent, s.auto_renew, s.offer_phase,
-    s.expires_at, s.grace_expires_at, s.revoked_at, s.conflict, s.shared_ownership, s.marked_as_test_at,
+    s.expires_at, s.grace_expires_at, s.revoked_at, s.conflict, s.shared_ownership, s.marked_as_test_at, s.created_at,
     {$needsAttention} AS needs_attention,
     (s.store = 'google_play' AND s.acknowledged_at IS NULL AND s.state IN ('active', 'grace')) AS unacknowledged,
     p.id AS player_id, p.name AS player_name, p.code AS player_code, p.registered_at AS player_registered_at
 FROM store_subscription s
 LEFT JOIN player p ON p.id = s.player_id
 WHERE {$where}
-ORDER BY s.updated_at DESC
+ORDER BY s.created_at DESC, s.id DESC
 LIMIT {$limit}
 SQL);
 

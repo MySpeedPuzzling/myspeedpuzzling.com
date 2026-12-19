@@ -313,6 +313,22 @@ const scenarios = {
         scene.panel.unmount();
     },
 
+    'told "gone", then a host chose for them: "Your prize" alone, the stale note is not shown with it': async () => {
+        const after = win({ prizes: [{ id: PRIZE_A, name: 'A 1000-piece puzzle', left: 0 }, { id: PRIZE_B, name: 'A mug', left: 2 }] });
+        const hostChose = win({ chosen: 'A mug', mayChoose: false, prizes: [] });
+        const scene = setUp({ answers: [{ wins: [win()] }, { wins: [hostChose] }], chooses: [{ chosen: false, refused: 'gone', wins: [after] }] });
+        scene.panel.mount(scene.element, scene.context);
+        await scene.timers.advance(0);
+        byClass(scene.element, 'compete-winner__prize')[0].click();
+        await scene.timers.advance(0);
+        assert.equal(byClass(scene.element, 'compete-winner__note').length, 1, 'told first');
+        scene.panel.received({ type: GIVEAWAY_MESSAGE });
+        await scene.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(one(scene.element, 'compete-winner__chosen')._text, 'Your prize: A mug');
+        assert.deepEqual(byClass(scene.element, 'compete-winner__note'), [], 'no "Somebody took the last one" beside the prize');
+        scene.panel.unmount();
+    },
+
     'no network: "Choosing needs the network", the buttons stay for another tap': async () => {
         const scene = setUp({ answers: [{ wins: [win()] }], chooses: [null, { chosen: true, wins: [] }] });
         scene.panel.mount(scene.element, scene.context);

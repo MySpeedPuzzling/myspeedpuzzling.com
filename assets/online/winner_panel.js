@@ -179,7 +179,9 @@ export function createWinnerPanel({ readerOptions = {} } = {}) {
                 card.append(wait);
             }
 
-            if (notes.has(win.winnerId)) {
+            // A note (gone, offline, refused…) is about choosing: once a prize is chosen - by them or a host for them - it
+            // is no longer true, so "Your prize" stands alone
+            if (win.chosen === null && notes.has(win.winnerId)) {
                 const line = doc.createElement('p');
                 line.className = 'compete-winner__note';
                 line.setAttribute('role', 'status');

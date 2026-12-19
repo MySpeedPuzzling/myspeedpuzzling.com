@@ -12,6 +12,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Hosts' page refreshes by reload only - a live refresh (another host's draw) if hosts ask
 - [ ] **Before 24 Feb 2027**: check the Apple 5.3 sentence on the iOS winner's card (`compete.winner.apple`) against the App Review Guidelines - Jan, 2026-12-19
 - [ ] Walk it in a browser and both apps: hosts' page at 390 px, the winner's card (light + dark), the welcome back line
+- [ ] Hosts' page contrast: the mailto links and `btn-primary` reach 2.82:1 with the site's brand colours (browser walk of #1047) - needs a site-wide decision on the brand colours, not a giveaways fix
 
 ## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
 

@@ -3180,6 +3180,23 @@ html:has(.has-bar) {
     }
 }
 
+// Choices whose option words are long and must be read whole ("All divisions (shared night)", "A new week of its own"):
+// each select as wide as its longest option on wider screens, its name above it and the full width on phones
+.mng-row-choices--fit {
+    @include media-breakpoint-up(md) {
+        .form-select {
+            width: auto;
+            max-width: 100%;
+        }
+    }
+
+    @include media-breakpoint-down(md) {
+        > label:not(.mng-check) {
+            display: block;
+        }
+    }
+}
+
 .mng-row-sub--danger {
     color: $mng-danger;
 }

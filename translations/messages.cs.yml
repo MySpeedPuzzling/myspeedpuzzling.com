@@ -19410,7 +19410,7 @@ league_manage:
         starts_on: "První den"
         remove_week: "Odebrat týden"
         division: "Divize"
-        all_divisions: "Všechny divize (společný večer)"
+        all_divisions: "Všechny (společný večer)"
         make_up: "Náhradní"
         remove_night: "Odebrat z ligy"
         add_night: "Přidat večer"

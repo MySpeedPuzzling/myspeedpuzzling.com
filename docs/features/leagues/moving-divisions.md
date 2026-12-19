@@ -458,6 +458,9 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
   select, so the grid's selects hide there and "Later places" is a line per division under the boxes (name, select;
   the select drops under a long name) - both selects follow the radio. Division names in the phone grid are smaller and
   hyphenated. Walked at 375 px with 3 divisions and at 1280 px: nothing cut, the card's scroll width = its width.
+- **Add nights: the selects fit their words** (`mng-row-choices--fit`): from md each select is as wide as its longest
+  option, on phones the name sits above a full-width select; "All divisions (shared night)" shorter in cs/de/es/fr/ja
+  ("Todas (noche compartida)" …) so it fits a 375 px phone too - measured in all 6 locales, nothing cut.
 
 ## Later (docs/TODO.md "Leagues")
 

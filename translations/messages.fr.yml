@@ -19407,7 +19407,7 @@ league_manage:
         starts_on: "Premier jour"
         remove_week: "Retirer la semaine"
         division: "Division"
-        all_divisions: "Toutes les divisions (soirée commune)"
+        all_divisions: "Toutes (soirée commune)"
         make_up: "Rattrapage"
         remove_night: "Retirer de la ligue"
         add_night: "Ajouter une soirée"

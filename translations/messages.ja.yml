@@ -19375,7 +19375,7 @@ league_manage:
         starts_on: "初日"
         remove_week: "週を削除"
         division: "ディビジョン"
-        all_divisions: "すべてのディビジョン（共通の夜）"
+        all_divisions: "全ディビジョン（共通の夜）"
         make_up: "振替"
         remove_night: "リーグから外す"
         add_night: "夜を追加"

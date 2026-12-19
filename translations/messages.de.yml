@@ -19411,7 +19411,7 @@ league_manage:
         starts_on: "Erster Tag"
         remove_week: "Woche entfernen"
         division: "Division"
-        all_divisions: "Alle Divisionen (gemeinsamer Abend)"
+        all_divisions: "Alle (gemeinsamer Abend)"
         make_up: "Nachholen"
         remove_night: "Aus der Liga entfernen"
         add_night: "Abend hinzufügen"

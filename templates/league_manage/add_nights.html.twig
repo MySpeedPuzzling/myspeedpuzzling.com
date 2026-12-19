@@ -48,7 +48,7 @@
                                         {% if round.puzzles is not empty %}<span class="mng-row-sub" data-league-round-puzzles>{{ round.puzzles|map(p => p.name)|join(' · ') }}</span>{% endif %}
                                     </span>
                                 </label>
-                                <div class="mng-row-choices">
+                                <div class="mng-row-choices mng-row-choices--fit">
                                     {% if divisions is not empty %}
                                         <label><span class="form-label d-block">{{ 'league_manage.weeks.division'|trans }}</span>
                                             <select class="form-select{{ division_missing ? ' is-invalid' }}" name="{{ name }}[divisionId]"{{ division_missing ? ' aria-invalid="true"' }}>

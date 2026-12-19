@@ -19414,7 +19414,7 @@ league_manage:
         starts_on: "Primer día"
         remove_week: "Quitar la semana"
         division: "División"
-        all_divisions: "Todas las divisiones (noche compartida)"
+        all_divisions: "Todas (noche compartida)"
         make_up: "Recuperación"
         remove_night: "Quitar de la liga"
         add_night: "Añadir una noche"

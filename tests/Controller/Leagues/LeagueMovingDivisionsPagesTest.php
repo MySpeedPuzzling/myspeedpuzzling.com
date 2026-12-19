@@ -94,6 +94,9 @@ final class LeagueMovingDivisionsPagesTest extends WebTestCase
         $form = $page->filter('[data-league-add-nights-save]')->form();
         // Both event divisions are the league's: the night is for all of them
         self::assertSame(ManageLeagueWeeksController::ALL_DIVISIONS, $form->getValues()[$name . '[divisionId]']);
+        // Its words are read whole: the choices fit their longest option ("All divisions (shared night)" was cut at 13rem)
+        self::assertCount(1, $page->filter(sprintf('[data-league-add-night="%s"] .mng-row-choices.mng-row-choices--fit', $roundId)));
+        self::assertSame('All divisions (shared night)', $page->filter(sprintf('[data-league-add-night="%s"] option[value="%s"]', $roundId, ManageLeagueWeeksController::ALL_DIVISIONS))->text());
         // "Choose for me" says where it goes before saving
         self::assertCount(1, $page->filter(sprintf('[data-league-add-night="%s"] [data-league-add-night-placement]', $roundId)));
         self::assertCount(1, $page->filter(sprintf('[data-league-add-night="%s"] option[value="%s"]', $roundId, ManageLeagueAddNightsController::NEW_WEEK)));

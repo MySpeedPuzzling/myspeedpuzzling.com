@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\League\LeagueParticipantPerson;
 use SpeedPuzzling\Web\Services\HiddenPlayers;
 use SpeedPuzzling\Web\Services\PrivateProfileAccess;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueIdentity;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 
@@ -16,7 +17,8 @@ use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
  * Everything "who is which team" needs (plan §3.3), in one statement: the teams (removed ones marked - the plan's
  * GetLeagueEntrants folded in, one statement less), their tickets,
  * the participants of every event holding a round of the league (only `deleted_at IS NULL` - #24) with their MSP player
- * and ticket key, the links and the entry overrides. Built into a LeagueIdentity.
+ * and ticket key, the links and the entry overrides, and the league's `divisionsFrom` setting (event = one team per person
+ * for the whole league). Built into a LeagueIdentity.
  *
  * Reads ids and team names only - results come from the round reads (OfficialEntrantsView / GetLeagueRoundEntries).
  * `withPeople` (the public view only) adds, to the same statement, the people a public page may name - exactly the
@@ -68,7 +70,11 @@ SQL;
 
         /** @var list<array{kind: string, a: null|string, b: null|string, c: null|string, d: null|string, e: null|bool, f: null|bool, g: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
-SELECT 'team' AS kind, le.id::text AS a, le.division_id::text AS b, le.name AS c, le.group_id::text AS d, le.removed_at IS NOT NULL AS e, NULL::boolean AS f, NULL::text AS g
+SELECT 'league' AS kind, l.rules->>'divisionsFrom' AS a, NULL::text AS b, NULL::text AS c, NULL::text AS d, NULL::boolean AS e, NULL::boolean AS f, NULL::text AS g
+FROM league l
+WHERE l.id = :leagueId
+UNION ALL
+SELECT 'team', le.id::text, le.division_id::text AS b, le.name AS c, le.group_id::text AS d, le.removed_at IS NOT NULL AS e, NULL::boolean AS f, NULL::text AS g
 FROM league_entrant le
 WHERE le.league_id = :leagueId
 UNION ALL
@@ -107,8 +113,16 @@ SQL, [
         $links = [];
         $entryLinks = [];
         $people = [];
+        // Divisions from the event (moving-divisions.md Part 1): one team per person for the whole league
+        $oneTeamPerLeague = false;
 
         foreach ($rows as $row) {
+            if ($row['kind'] === 'league') {
+                $oneTeamPerLeague = $row['a'] === LeagueDivisionsFrom::Event->value;
+
+                continue;
+            }
+
             $a = strtolower((string) $row['a']);
 
             match ($row['kind']) {
@@ -156,7 +170,7 @@ SQL, [
         }
 
         return [
-            'identity' => new LeagueIdentity($participants, $links, $tickets, $entryLinks, $teams),
+            'identity' => new LeagueIdentity($participants, $links, $tickets, $entryLinks, $teams, $oneTeamPerLeague),
             'teams' => $teamsShown,
             'tickets' => $ticketsOf,
             'people' => $people,

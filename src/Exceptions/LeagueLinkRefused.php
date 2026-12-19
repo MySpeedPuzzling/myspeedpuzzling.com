@@ -23,6 +23,9 @@ final class LeagueLinkRefused extends HttpException
     public const string NOT_A_MAKE_UP = 'not_a_make_up';
     // A make-up counts for an earlier week than the one its night is in, never a later one (J15) (422)
     public const string NOT_AN_EARLIER_WEEK = 'not_an_earlier_week';
+    // Divisions from the event (moving-divisions.md Part 1): a person is one team for the whole league - refused while
+    // somebody is linked to teams of two divisions (409) - `participantIds` names them
+    public const string TEAMS_IN_SEVERAL_DIVISIONS = 'teams_in_several_divisions';
 
     /**
      * @param list<string> $participantIds
@@ -32,7 +35,7 @@ final class LeagueLinkRefused extends HttpException
         readonly public array $participantIds = [],
     ) {
         parent::__construct(
-            $reason === self::TWO_TEAMS_IN_DIVISION ? 409 : 422,
+            in_array($reason, [self::TWO_TEAMS_IN_DIVISION, self::TEAMS_IN_SEVERAL_DIVISIONS], true) ? 409 : 422,
             sprintf('The link cannot be made: %s.', $reason),
         );
     }

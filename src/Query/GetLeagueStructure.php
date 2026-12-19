@@ -25,11 +25,12 @@ use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
  * holds; `image_hidden` = its picture is kept back (a secret not revealed yet in either hide mode, an unboxed round or
  * puzzle before its results, hide_image_until) and the image is then not read at all. The same rule as
  * RoundPuzzlesVisibleNow (RoundPuzzleReveal::sqlHidden() / sqlImageHidden()); the organiser's choices per division
- * (`division_puzzles`) and the league's top-times setting.
+ * (`division_puzzles`) and the league's top-times setting. Divisions from the event (moving-divisions.md Part 1): each
+ * league division's short mark and the league's map of event divisions (`event_divisions`).
  *
  * @phpstan-type LeagueStructurePuzzle array{round_puzzle_id: string, puzzle_id: string, name: string, pieces: int, brand: null|string, image: null|string, hidden: bool, image_hidden: bool}
  * @phpstan-type LeagueStructureRound array{week_id: string, round_id: string, division_id: null|string, make_up: bool, place: null|string, side_id: null|string, competition_id: string, competition_name: string, competition_slug: null|string, public: bool, in_home: bool, round_name: string, starts_at: DateTimeImmutable, timezone: string, timezone_assumed: bool, time_known: bool, day_known: bool, stopwatch_started_at: null|DateTimeImmutable, minutes_limit: null|int, category: string, puzzle_format: string, puzzles_to_solve: null|int, published: bool, recorded: bool, pieces_total: null|int, pieces_by_round_puzzle: array<string, int>, puzzle_by_round_puzzle: array<string, string>, puzzles: list<LeagueStructurePuzzle>}
- * @phpstan-type LeagueStructure array{id: string, name: string, slug: string, category: string, description: null|string, rules: array<mixed>, published: bool, series_id: null|string, organization_id: null|string, home_name: string, home_slug: null|string, home_organization_name: null|string, home_organization_public: bool, home_public: bool, divisions: list<array{id: string, name: string}>, groups: list<array{id: string, name: string}>, weeks: list<array{id: string, position: int, name: null|string, starts_on: null|DateTimeImmutable, counts: bool}>, rounds: list<LeagueStructureRound>, show_top_times: bool, plan_visibility: LeaguePlanVisibility, division_puzzles: array<string, bool>}
+ * @phpstan-type LeagueStructure array{id: string, name: string, slug: string, category: string, description: null|string, rules: array<mixed>, published: bool, series_id: null|string, organization_id: null|string, home_name: string, home_slug: null|string, home_organization_name: null|string, home_organization_public: bool, home_public: bool, divisions: list<array{id: string, name: string, short_name: null|string}>, event_divisions: array<string, string>, groups: list<array{id: string, name: string}>, weeks: list<array{id: string, position: int, name: null|string, starts_on: null|DateTimeImmutable, counts: bool}>, rounds: list<LeagueStructureRound>, show_top_times: bool, plan_visibility: LeaguePlanVisibility, division_puzzles: array<string, bool>}
  */
 readonly final class GetLeagueStructure
 {
@@ -59,7 +60,7 @@ readonly final class GetLeagueStructure
         $hidden = "(({$puzzleHidden} AND COALESCE(crp.hide_mode, 'entirely') = 'entirely') OR (p.hide_until IS NOT NULL AND p.hide_until > :now::timestamp))";
         $imageHidden = "({$puzzleImageHidden} OR (p.hide_image_until IS NOT NULL AND p.hide_image_until > :now::timestamp))";
 
-        /** @var false|array{id: string, name: string, slug: string, category: string, description: null|string, rules: string, published: bool, series_id: null|string, organization_id: null|string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_organization_public: null|bool, home_public: null|bool, divisions: null|string, groups: null|string, weeks: null|string, rounds: null|string, puzzle_top_times: bool, plan_visibility: string, division_puzzles: null|string} $row */
+        /** @var false|array{id: string, name: string, slug: string, category: string, description: null|string, rules: string, event_divisions: null|string, published: bool, series_id: null|string, organization_id: null|string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_organization_public: null|bool, home_public: null|bool, divisions: null|string, groups: null|string, weeks: null|string, rounds: null|string, puzzle_top_times: bool, plan_visibility: string, division_puzzles: null|string} $row */
         $row = $this->database->fetchAssociative(<<<SQL
 SELECT
     l.id, l.name, l.slug, l.category, l.description, l.rules, l.published_at IS NOT NULL AS published, l.series_id, l.organization_id, l.puzzle_top_times, l.plan_visibility,
@@ -69,7 +70,8 @@ SELECT
     hso.name AS home_organization_name,
     EXISTS (SELECT 1 FROM organization o WHERE o.id = hs.organization_id AND {$organizationVisible}) AS home_organization_public,
     CASE WHEN l.series_id IS NOT NULL THEN {$seriesPublic} ELSE {$organizationPublic} END AS home_public,
-    (SELECT json_agg(json_build_object('id', d.id, 'name', d.name) ORDER BY d.position, d.id) FROM league_division d WHERE d.league_id = l.id) AS divisions,
+    (SELECT json_agg(json_build_object('id', d.id, 'name', d.name, 'short_name', d.short_name) ORDER BY d.position, d.id) FROM league_division d WHERE d.league_id = l.id) AS divisions,
+    (SELECT json_object_agg(m.competition_division_id, m.league_division_id) FROM league_division_event_division m WHERE m.league_id = l.id) AS event_divisions,
     (SELECT json_agg(json_build_object('id', g.id, 'name', g.name) ORDER BY g.position, g.id) FROM league_group g WHERE g.league_id = l.id) AS groups,
     (SELECT json_agg(json_build_object('id', w.id, 'position', w.position, 'name', w.name, 'starts_on', w.starts_on, 'counts', w.counts) ORDER BY w.position, w.id) FROM league_week w WHERE w.league_id = l.id) AS weeks,
     (
@@ -158,7 +160,8 @@ SQL, [
             'home_organization_name' => $row['home_organization_name'],
             'home_organization_public' => $row['home_organization_public'] === true,
             'home_public' => $row['home_public'] === true,
-            'divisions' => array_map(static fn (array $item): array => ['id' => self::string($item['id'] ?? ''), 'name' => self::string($item['name'] ?? '')], self::list($row['divisions'])),
+            'divisions' => array_map(static fn (array $item): array => ['id' => self::string($item['id'] ?? ''), 'name' => self::string($item['name'] ?? ''), 'short_name' => is_string($item['short_name'] ?? null) ? $item['short_name'] : null], self::list($row['divisions'])),
+            'event_divisions' => self::eventDivisions($row['event_divisions']),
             'groups' => array_map(static fn (array $item): array => ['id' => self::string($item['id'] ?? ''), 'name' => self::string($item['name'] ?? '')], self::list($row['groups'])),
             'weeks' => array_map(static fn (array $item): array => [
                 'id' => self::string($item['id'] ?? ''),
@@ -173,6 +176,23 @@ SQL, [
             'plan_visibility' => LeaguePlanVisibility::from($row['plan_visibility']),
             'division_puzzles' => self::choices($row['division_puzzles']),
         ];
+    }
+
+    /**
+     * @return array<string, string> event division id => league division id (lower case) - moving-divisions.md Part 1
+     */
+    private static function eventDivisions(null|string $json): array
+    {
+        $decoded = $json !== null ? json_decode($json, true, flags: JSON_THROW_ON_ERROR) : null;
+        $map = [];
+
+        foreach (is_array($decoded) ? $decoded : [] as $eventDivisionId => $leagueDivisionId) {
+            if (is_string($leagueDivisionId)) {
+                $map[strtolower((string) $eventDivisionId)] = strtolower($leagueDivisionId);
+            }
+        }
+
+        return $map;
     }
 
     /**

@@ -20,6 +20,10 @@ use SpeedPuzzling\Web\Results\League\LeagueEntryResolution;
  * counts only for those, and any other member counts with all its teams: exactly one team → it (marked a substitute
  * only by an explicit substitute link), outside the mapped divisions → wrong division; two or more → a conflict; none
  * → unlinked. A pair/team row without people resolves only through (0).
+ *
+ * With divisions from the event (`oneTeamPerLeague`, moving-divisions.md Part 1 "Who is who") a person is one team for
+ * the whole league: every team counts as one division for (a)-(c), and a team is never in the "wrong" division - the
+ * result's division is the event's, not the team's.
  */
 final readonly class LeagueIdentity
 {
@@ -52,6 +56,7 @@ final readonly class LeagueIdentity
         private array $tickets,
         private array $entryLinks,
         private array $teams,
+        private bool $oneTeamPerLeague = false,
     ) {
         $playerTeams = [];
         $confirmed = [];
@@ -303,6 +308,10 @@ final readonly class LeagueIdentity
      */
     private function inDivisions(string $entrantId, array $divisionIds): bool
     {
+        if ($this->oneTeamPerLeague) {
+            return true;
+        }
+
         $division = $this->divisionKey($entrantId);
 
         foreach ($divisionIds as $divisionId) {
@@ -316,6 +325,10 @@ final readonly class LeagueIdentity
 
     private function divisionKey(string $entrantId): string
     {
+        if ($this->oneTeamPerLeague) {
+            return '';
+        }
+
         return strtolower((string) ($this->teams[$entrantId]['divisionId'] ?? ''));
     }
 }

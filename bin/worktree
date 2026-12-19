@@ -400,6 +400,8 @@ case "$command" in
         ;;
 
     cleanup)
+        # It deletes at once - never because somebody asked for its help or mistyped an option
+        [ "$#" -eq 0 ] || die "cleanup takes no options; run it without any to drop this worktree's test databases and devices"
         database="$(test_database_name)"
         case "$database" in
             speedpuzzling|speedpuzzling_test|listmonk|postgres|'') die "refusing to drop '$database'" ;;

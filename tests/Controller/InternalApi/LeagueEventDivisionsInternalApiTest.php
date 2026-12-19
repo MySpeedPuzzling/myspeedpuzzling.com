@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\InternalApi;
 
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -72,5 +74,37 @@ final class LeagueEventDivisionsInternalApiTest extends WebTestCase
         ]]);
         self::assertIsArray($cleared['divisions']);
         self::assertSame([null, 'Rel'], array_column($cleared['divisions'], 'shortName'));
+    }
+
+    public function testTheMappingIsSetAndAnswered(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $base = '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+        $easy = Uuid::uuid7()->toString();
+        $connection->executeStatement(
+            "INSERT INTO competition_division (id, name, created_at, short_name, position, competition_id) VALUES (:id, 'Easy', NOW(), 'E', 1, :competition)",
+            ['id' => $easy, 'competition' => LeagueFixture::VENUE_A],
+        );
+
+        $listed = self::callInternalApi($browser, 'GET', $base . '/event-divisions');
+        self::assertResponseIsSuccessful();
+        self::assertSame([[
+            'competitionId' => LeagueFixture::VENUE_A,
+            'competitionName' => LeagueFixture::VENUE_A_NAME,
+            'eventDivisionId' => $easy,
+            'name' => 'Easy',
+            'shortName' => 'E',
+            'leagueDivisionId' => null,
+        ]], $listed['eventDivisions']);
+
+        $set = self::callInternalApi($browser, 'PUT', $base . '/event-divisions', ['divisions' => [$easy => LeagueFixture::LEAGUE_DIVISION_RELAXED]]);
+        self::assertResponseIsSuccessful();
+        self::assertIsArray($set['eventDivisions']);
+        self::assertSame([LeagueFixture::LEAGUE_DIVISION_RELAXED], array_column($set['eventDivisions'], 'leagueDivisionId'));
+
+        $cleared = self::callInternalApi($browser, 'PUT', $base . '/event-divisions', ['divisions' => [$easy => null]]);
+        self::assertIsArray($cleared['eventDivisions']);
+        self::assertSame([null], array_column($cleared['eventDivisions'], 'leagueDivisionId'));
     }
 }

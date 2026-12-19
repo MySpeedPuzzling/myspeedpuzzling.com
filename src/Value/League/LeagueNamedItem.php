@@ -14,7 +14,7 @@ final readonly class LeagueNamedItem
     public function __construct(
         public null|string $id,
         public string $name,
-        public false|null|string $shortName = false,
+        public null|false|string $shortName = false,
     ) {
     }
 }

@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Tests\Services\Leagues;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Results\League\LeagueInput;
 use SpeedPuzzling\Web\Results\League\LeagueResolvedRules;
-use SpeedPuzzling\Web\Results\League\LeagueResult;
 use SpeedPuzzling\Web\Results\League\LeagueWarning;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsTableScoring;
 use SpeedPuzzling\Web\Value\League\LeagueCellStatus;

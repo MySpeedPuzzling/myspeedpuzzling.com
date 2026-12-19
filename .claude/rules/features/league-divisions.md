@@ -51,7 +51,7 @@ Design of record + "As built: P1": `docs/features/leagues/moving-divisions.md`. 
   (`score()`), tables pick rows and values by `divisionTables`. Team mode stays byte-identical (the old
   tests pass unchanged). `LeagueCellStatus::PlayedElsewhere` = a week the team played in another division: no value
   (missed-week value), a muted short mark, its key line; rendered by every cell template (`league/_cell.html.twig`,
-  organiser overview, JSON `divisionId`, API v1 `division`). Two divisions in one week = each keeps its own,
+  organiser overview, embed, public JSON + API v1 `division` name, internal API `divisionId`). Two divisions in one week = each keeps its own,
   `played_twice` warning.
 - **Add nights**: `LeagueNightPlacement::plan()` is the one placement rule (page preview and `AddRoundsToLeagueHandler`);
   "A new week of its own" = `LeagueRoundToAdd::$newWeek`; "All divisions" preselected when every event division of the

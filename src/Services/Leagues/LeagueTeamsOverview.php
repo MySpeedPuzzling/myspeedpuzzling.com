@@ -179,7 +179,8 @@ readonly final class LeagueTeamsOverview
 
         foreach ($view->result->tables as $table) {
             foreach ($table->rows as $row) {
-                $weeksPlayed[$row->entrantId] = $row->played;
+                // A team is in one table - or, with divisions from the event (`played_here`), in each division it played in
+                $weeksPlayed[$row->entrantId] = ($weeksPlayed[$row->entrantId] ?? 0) + $row->played;
                 $rows[$row->entrantId] = $row;
             }
         }

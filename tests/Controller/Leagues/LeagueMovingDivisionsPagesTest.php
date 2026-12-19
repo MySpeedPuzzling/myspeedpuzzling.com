@@ -10,7 +10,9 @@ use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueAddNightsController;
 use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OAuth2TestHelper;
 use SpeedPuzzling\Web\Tests\Services\Leagues\LeagueReaderEventDivisionsTest;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -129,6 +131,61 @@ final class LeagueMovingDivisionsPagesTest extends WebTestCase
             self::assertSame('R', trim($marks->first()->text()), $url);
             self::assertStringContainsString('instead of a value = played in that division that week', $page->filter('main')->text(), $url);
         }
+
+        $embed = $this->browser->request('GET', '/embed/league/' . LeagueFixture::LEAGUE_PAIRS . '/en');
+        self::assertResponseIsSuccessful();
+        self::assertGreaterThan(0, $embed->filter(sprintf('[data-league-division-mark="%s"]', LeagueFixture::LEAGUE_DIVISION_RELAXED))->count());
+
+        // The public JSON and API v1: the status and the division's name, only on such a cell
+        $this->browser->request('GET', '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['status' => 'played_elsewhere', 'division' => 'Relaxed'], self::cornerCrewWeek2((string) $this->browser->getResponse()->getContent(), 'tables', 'cells', 'week', 'name'));
+
+        $this->browser->getCookieJar()->clear();
+        OAuth2TestHelper::addBearerToken($this->browser, OAuth2TestHelper::createAccessToken($this->browser, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID));
+        $this->browser->request('GET', '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['status' => 'played_elsewhere', 'division' => 'Relaxed'], self::cornerCrewWeek2((string) $this->browser->getResponse()->getContent(), 'tables', 'cells', 'week', 'name'));
+    }
+
+    /**
+     * @return array{status: mixed, division: mixed}
+     */
+    private static function cornerCrewWeek2(string $json, string $tablesKey, string $cellsKey, string $weekKey, string $nameKey): array
+    {
+        $data = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+        self::assertIsArray($data[$tablesKey] ?? null, $json);
+
+        foreach ($data[$tablesKey] as $table) {
+            self::assertIsArray($table);
+
+            if (($table['division'] ?? null) !== 'Competitive') {
+                continue;
+            }
+
+            self::assertIsArray($table['rows']);
+
+            foreach ($table['rows'] as $row) {
+                self::assertIsArray($row);
+
+                if (($row[$nameKey] ?? null) !== 'Corner Crew') {
+                    continue;
+                }
+
+                self::assertIsArray($row[$cellsKey]);
+
+                foreach ($row[$cellsKey] as $cell) {
+                    self::assertIsArray($cell);
+
+                    if (($cell[$weekKey] ?? null) === 2) {
+                        return ['status' => $cell['status'] ?? null, 'division' => $cell['division'] ?? null];
+                    }
+                }
+            }
+        }
+
+        self::fail('No week 2 cell of Corner Crew in Competitive: ' . $json);
     }
 
     public function testAddAllMakesOneTeamOfAPersonsEntriesInTheDivisionOfTheLatest(): void

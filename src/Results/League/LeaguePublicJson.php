@@ -70,7 +70,7 @@ final class LeaguePublicJson
                     'total' => $row->total,
                     'played' => $row->played,
                     'kept' => $row->kept,
-                    'cells' => self::cells($row, $weekPositions),
+                    'cells' => self::cells($row, $weekPositions, $divisionNames),
                 ], $table->rows),
             ], $view->result->tables),
             'sideTables' => array_map(static fn (LeagueGroupTable $table): array => [
@@ -99,10 +99,14 @@ final class LeaguePublicJson
     }
 
     /**
+     * `division` (the name of the division the week was played in - divisions from the event, moving-divisions.md Part 1)
+     * only on a cell of another division than its table's: a `played_elsewhere` cell, a `now_all` value.
+     *
      * @param array<string, int> $weekPositions
-     * @return list<array{week: int, status: string, value: null|int, dropped: bool, playedTwice: bool, withSubstitute: bool, oneMissing: bool, makeUp: bool}>
+     * @param array<string, string> $divisionNames
+     * @return list<array{week: int, status: string, value: null|int, dropped: bool, playedTwice: bool, withSubstitute: bool, oneMissing: bool, makeUp: bool, division?: null|string}>
      */
-    private static function cells(LeagueRow $row, array $weekPositions): array
+    private static function cells(LeagueRow $row, array $weekPositions, array $divisionNames): array
     {
         $cells = [];
 
@@ -117,6 +121,10 @@ final class LeaguePublicJson
                 'oneMissing' => $cell->oneMissing,
                 'makeUp' => $cell->makeUpForWeekId !== null,
             ];
+
+            if ($cell->divisionId !== null) {
+                $cells[array_key_last($cells)]['division'] = $divisionNames[$cell->divisionId] ?? null;
+            }
         }
 
         return $cells;

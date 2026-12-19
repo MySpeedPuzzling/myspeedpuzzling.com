@@ -152,7 +152,7 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
 
         $rules = $validator->validate($points->withDivisionScoring(['gold' => ['table' => [9, 7], 'afterTable' => 'last'], 'silver' => []]), ['gold', 'silver']);
         self::assertSame(['table' => [9, 7], 'participationPoints' => 0, 'afterTable' => 'last'], $rules->divisionScoring['gold']);
-        self::assertSame(['table' => PointsTableScoring::DEFAULT_TABLE, 'participationPoints' => 0, 'afterTable' => 'zero'], $rules->divisionScoring['silver']);
+        self::assertSame(['table' => PointsTableScoring::DEFAULT_TABLE, 'participationPoints' => 0], $rules->divisionScoring['silver']);
 
         // A refusal names the division's field; a division of another league is refused
         foreach (
@@ -179,7 +179,8 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
         $stored = $points->withDivisionScoring(['gold' => ['table' => [9, 7], 'afterTable' => 'nope'], 'gone' => ['table' => [1]]]);
         $resolved = $resolver->resolve($stored, ['GOLD', 'silver']);
         self::assertSame([9, 7], $resolved->scoringFor('gold')->params['table']);
-        self::assertSame('zero', $resolved->scoringFor('gold')->params['afterTable']);
+        self::assertArrayNotHasKey('afterTable', $resolved->scoringFor('gold')->params, 'an unreadable choice = the default 0, not stored');
+        self::assertSame(['points' => [9, 7], 'later' => 0], (new PointsTableScoring())->pointsByPlace($resolved->scoringFor('gold')->params));
         self::assertSame([5, 3], $resolved->scoringFor('silver')->params['table']);
         self::assertSame([5, 3], $resolved->scoringFor(null)->params['table']);
         self::assertSame([5, 3], $resolved->scoringFor('gone')->params['table']);

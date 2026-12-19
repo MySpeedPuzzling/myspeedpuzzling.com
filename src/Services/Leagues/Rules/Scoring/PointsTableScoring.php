@@ -49,6 +49,22 @@ final readonly class PointsTableScoring implements LeagueScoringMode, LeaguePoin
         ];
     }
 
+    /**
+     * As every strategy (LeagueRuleBasics), except that `afterTable` is kept only when `last`: absent = `zero`, so a
+     * league whose organiser never chose stores, and answers in API v1 / the internal API, exactly what it did before
+     * the choice existed - also after a settings save.
+     */
+    public function validate(array $params): array
+    {
+        $clean = LeagueRuleParam::validateAll($this->paramsSchema(), $params, self::FAMILY);
+
+        if ($clean['afterTable'] === self::AFTER_TABLE_ZERO) {
+            unset($clean['afterTable']);
+        }
+
+        return $clean;
+    }
+
     public function explain(array $params): TranslatableMessage
     {
         $table = self::table($params);

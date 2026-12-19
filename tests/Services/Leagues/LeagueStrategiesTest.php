@@ -115,7 +115,9 @@ final class LeagueStrategiesTest extends TestCase
 
         // The default stays as it always was: 0 past the table, and the sentence without "every later place"
         $zero = $mode->validate(['table' => [5, 3]]);
-        self::assertSame(PointsTableScoring::AFTER_TABLE_ZERO, $zero['afterTable']);
+        // Stored only when `last`: absent = 0, so a league that never chose keeps its stored params (and API answers)
+        self::assertSame(['table' => [5, 3], 'participationPoints' => 0], $zero);
+        self::assertSame($zero, $mode->validate(['table' => [5, 3], 'afterTable' => PointsTableScoring::AFTER_TABLE_ZERO]));
         self::assertSame(0, self::row(self::table(self::compute(self::rules(scoring: $mode, scoringParams: $zero), $input)), 'dahlia')->cells['w1']->value);
         self::assertSame(['points' => [5, 3], 'later' => 0], $mode->pointsByPlace($zero));
         self::assertSame('league.rules.scoring.points_table.explain', $mode->explain($zero)->getMessage());

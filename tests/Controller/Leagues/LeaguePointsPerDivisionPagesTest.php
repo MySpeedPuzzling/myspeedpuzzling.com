@@ -75,7 +75,8 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
         // jsonb keeps its own key order
         self::assertEquals([
             self::COMPETITIVE => ['table' => [50, 47, 45, 43], 'participationPoints' => 0, 'afterTable' => 'last'],
-            self::RELAXED => ['table' => [29, 27, 25], 'participationPoints' => 0, 'afterTable' => 'zero'],
+            // "0 points" is the default: stored only when "the last number again"
+            self::RELAXED => ['table' => [29, 27, 25], 'participationPoints' => 0],
         ], $rules['divisionScoring'] ?? null);
 
         // Opened again: "own" chosen, each division's own values; the rules in words name the divisions
@@ -196,7 +197,7 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $v1 = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
         self::assertIsArray($v1);
-        self::assertEquals([['division' => 'Competitive', 'params' => ['table' => [8, 4], 'participation_points' => 0, 'after_table' => 'zero']]], self::at($v1, 'rules.division_scoring'));
+        self::assertEquals([['division' => 'Competitive', 'params' => ['table' => [8, 4], 'participation_points' => 0]]], self::at($v1, 'rules.division_scoring'));
 
         $cleared = self::callInternalApi($this->browser, 'PATCH', '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS, ['rules' => ['scoring' => ['key' => 'points_field_size']]]);
         self::assertResponseIsSuccessful();
@@ -215,6 +216,34 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
      * A league with divisions from the team answers its cells as before P1: no `divisionId` (internal API) and no
      * `division` (API v1) key at all - only a cell played in another division carries one.
      */
+    /**
+     * "Later places" (`afterTable`) is stored only when "the last number again": a points_table league whose organiser
+     * saves the settings without touching it stores, and answers in API v1 and the internal API, what it did before.
+     */
+    public function testASettingsSaveOfAPlainPointsTableLeagueStoresNoLaterPlacesChoice(): void
+    {
+        $this->setRules(null);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $page = $this->browser->request('GET', self::PAIRS . '/settings');
+        self::assertResponseIsSuccessful();
+        $this->browser->submit($page->filter('[data-league-settings-save]')->form());
+        self::assertResponseStatusCodeSame(303);
+
+        $rules = $this->rules();
+        self::assertSame(['table' => [25, 18, 15], 'participationPoints' => 0], self::at($rules, 'scoring.params'));
+        self::assertArrayNotHasKey('divisionScoring', $rules);
+
+        $internal = self::callInternalApi($this->browser, 'GET', '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertResponseIsSuccessful();
+        self::assertEquals(['table' => [25, 18, 15], 'participationPoints' => 0], self::at($internal, 'rules.scoring.params'));
+
+        OAuth2TestHelper::addBearerToken($this->browser, OAuth2TestHelper::createAccessToken($this->browser, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID));
+        $this->browser->request('GET', '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertResponseIsSuccessful();
+        $v1 = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertEquals(['table' => [25, 18, 15], 'participation_points' => 0], self::at($v1, 'rules.scoring.params'));
+    }
+
     public function testCellsOfALeagueWithoutDivisionsFromTheEventCarryNoDivisionKey(): void
     {
         $standings = self::callInternalApi($this->browser, 'GET', '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS . '/standings');
@@ -269,7 +298,8 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
     private function setRules(null|array $divisionScoring): void
     {
         $rules = $this->rules();
-        $rules['scoring'] = ['key' => 'points_table', 'params' => ['table' => [25, 18, 15], 'participationPoints' => 0, 'afterTable' => 'zero']];
+        // As every points_table league stored before "Later places" existed
+        $rules['scoring'] = ['key' => 'points_table', 'params' => ['table' => [25, 18, 15], 'participationPoints' => 0]];
         unset($rules['divisionScoring']);
 
         if ($divisionScoring !== null) {

@@ -448,6 +448,10 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
   rule asks for the weeks of that division's season (+ weeks it played elsewhere), so with "every week counts" and a
   time mode a team of a shorter division is ranked. A week its division has but it played nowhere stays missed.
   Checked before Waiting (the team's own division has nothing to wait for that week). `LeagueCalculatorOverallTest`.
+- **`afterTable` stored only when `last`** (`PointsTableScoring::validate()`; absent = `zero`): a points_table league
+  re-saved without touching "Later places" stores and answers (API v1, internal API) exactly what it did before; the
+  resolved params lack the key too (`afterTableLast()` reads absent as zero, the form fills the default).
+  `LeaguePointsPerDivisionPagesTest::testASettingsSaveOfAPlainPointsTableLeagueStoresNoLaterPlacesChoice`.
 
 ## Later (docs/TODO.md "Leagues")
 

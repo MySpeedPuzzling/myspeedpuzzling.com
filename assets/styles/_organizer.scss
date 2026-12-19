@@ -4835,6 +4835,12 @@ html:has(.has-bar) {
     margin-bottom: .75rem;
 }
 
+// The option card holding the editor is a grid item (`.mng-options`): without this its automatic minimum width is the
+// editor's widest content, so on a phone the card grew past the screen and the last division was cut off
+.mng-option:has(.mng-points) {
+    min-width: 0;
+}
+
 .mng-points {
     display: grid;
     grid-template-columns: minmax(4.5rem, max-content) repeat(var(--places, 10), minmax(2.75rem, 3.5rem)) minmax(7.5rem, max-content);

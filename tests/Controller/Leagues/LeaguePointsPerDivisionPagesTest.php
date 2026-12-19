@@ -50,6 +50,14 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
         self::assertCount(1, $page->filter('[data-league-points-target="block"][data-rule-params="points_table"]'));
         self::assertSame('Competitive', $page->filter(sprintf('[data-points-division="%s"]', self::COMPETITIVE))->attr('data-points-label'));
         self::assertCount(1, $page->filter(sprintf('[data-points-division="%s"] [data-rule-param="table"] input', self::RELAXED)));
+        // The division's name is shown as typed, its fields' labels, help and choices are translated (the editor's
+        // "Later places" select reads the choices)
+        $division = $page->filter(sprintf('[data-rule-params="points_table"] [data-points-division="%s"]', self::RELAXED));
+        self::assertStringContainsString('Relaxed', $division->text());
+        self::assertStringContainsString('Points for every week played', $division->text());
+        self::assertStringContainsString('the last number again', $division->text());
+        self::assertStringContainsString('Numbers separated by commas.', $division->text());
+        self::assertDoesNotMatchRegularExpression('/\bleague(_manage|_round)?\.[a-z_]+\./', $division->text());
 
         $form = $page->filter('[data-league-settings-save]')->form();
         $name = $form->getFormNode()->getAttribute('name');

@@ -122,7 +122,8 @@ final class LeagueRulesFormType extends AbstractType
 
                     foreach ($strategies as $strategy) {
                         if ($strategy->paramsSchema() !== []) {
-                            $divisionBuilder->add(self::strategyParams($builder, $strategy, key: $key));
+                            // The division's name is its label as typed (no translation); its params' labels are ours
+                            $divisionBuilder->add(self::strategyParams($builder, $strategy, key: $key, translationDomain: 'messages'));
                         }
                     }
 
@@ -237,11 +238,12 @@ final class LeagueRulesFormType extends AbstractType
      *
      * @return FormBuilderInterface<mixed>
      */
-    public static function strategyParams(FormBuilderInterface $root, LeagueRule $strategy, null|string $name = null, null|string $translationPrefix = null, null|\Closure $key = null): FormBuilderInterface
+    public static function strategyParams(FormBuilderInterface $root, LeagueRule $strategy, null|string $name = null, null|string $translationPrefix = null, null|\Closure $key = null, null|string $translationDomain = null): FormBuilderInterface
     {
         $prefix = $translationPrefix ?? $strategy->translationPrefix();
         $key ??= static fn (string $id): string => $id;
-        $params = $root->create($name ?? $strategy->key(), FormType::class, ['label' => false]);
+        // A parent with `translation_domain: false` (a division named by the organiser) would leave these labels untranslated
+        $params = $root->create($name ?? $strategy->key(), FormType::class, ['label' => false] + ($translationDomain !== null ? ['translation_domain' => $translationDomain] : []));
 
         foreach ($strategy->paramsSchema() as $param) {
             $label = $key($prefix . '.params.' . $param->name);

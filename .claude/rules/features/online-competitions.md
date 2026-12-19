@@ -280,6 +280,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `practiceStep/Board/Undone()`, closes by `practiceEndsNow()`), `result` (the window after Done: status only from
   context `result()` = `paintFinish()`; lends the `board` + `timelapse_video` elements, never copies; `<dialog>` + iOS
   `leave-guard` while open). Screens and panels stand in `.compete-main`. Harness `online-round-screens-harness.mjs`.
+- **The result to the profile + player cards**: read venue-parts.md §1 "As built: B" first (`AddOnlineResultToProfileHandler`
+  decides alone; never answered = on; follows only while `OnlineProfileFingerprint` matches; card = `OnlinePeople::cardFor()`).
 - **Unofficial results** (venue-parts.md §5 "As built", 2026-12-18): who missed the live round sends a time afterwards.
   `round_unofficial_result` (own table - no reader of official results sees it), window = `UnofficialResultWindow` (the
   round's end + `online_round.unofficial_days`, default 0 = off, 14 for a round of an organisation with a venue, a settings

@@ -24,6 +24,10 @@
 <div class="compete-panel" data-compete-panel="messages" data-compete-panel-texts="{{ include('compete/panels/_messages_texts.html.twig')|e('html_attr') }}" hidden></div>
 <div class="compete-panel" data-compete-panel="winner" hidden></div>
 <div class="compete-panel" data-compete-panel="advance" hidden></div>
+{# A person's card (part B, venue-parts.md §1): a tap on a name with data-person-card opens it here #}
+<div class="compete-panel" data-compete-panel="player_card" data-compete-panel-texts="{{ include('compete/panels/_player_card_texts.html.twig')|e('html_attr') }}" hidden></div>
+{# "Add my result to my profile" (part B, venue-parts.md §1): Get ready's switch, the window's first try and photo #}
+<div class="compete-panel" data-compete-panel="profile" data-compete-panel-texts="{{ include('compete/panels/_profile_texts.html.twig')|e('html_attr') }}" hidden></div>
 {# "While I puzzle" (Get ready, the lobby's "Change my settings") - right above "Make my time-lapse" #}
 <div class="compete-panel" data-compete-panel="settings" data-compete-panel-texts="{{ include('compete/panels/_settings_texts.html.twig')|e('html_attr') }}" hidden></div>
 {# Only while the time-lapse is offered (ONLINE_TIMELAPSE, OnlineTimelapseSettings): off = no element, no texts #}

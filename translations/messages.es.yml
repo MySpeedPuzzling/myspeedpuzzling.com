@@ -432,7 +432,9 @@
     "change": "Cambiar"
     "search_placeholder": "Nombre del puzzle, código de la marca o EAN"
     "no_results": "No se encontró nada"
-    "not_found_hint": "¿Aún no está en la base de datos? Ponle un nombre al cronómetro y añade el puzzle cuando guardes el tiempo."
+    "not_found": "¿Aún no está en la base de datos?"
+    "name_instead": "Ponle nombre al cronómetro"
+    "not_found_later": "Añades el puzzle al guardar el tiempo."
     "remove": "Quitar el puzzle"
     "failed": "No se pudo guardar el puzzle. Inténtalo de nuevo."
   "shelf":
@@ -23889,6 +23891,33 @@ online_timelapse:
         help: "Mientras haces el puzzle, la cámara toma una foto cada 3 segundos para un timelapse de tu montaje. Las fotos se borran a los 7 días. Puedes cambiarlo hasta que empiece la ronda."
         not_possible: "Retiraste tu consentimiento para las fotos, así que no se toman fotos para el timelapse."
         failed: "No se ha guardado. Revisa tu conexión e inténtalo de nuevo."
+online_profile:
+    switch:
+        label: "Añadir mi resultado a mi perfil"
+        help: "Tu resultado oficial se añade solo a tu perfil de MySpeedPuzzling; puedes cambiarlo allí cuando quieras."
+    guest: "Los resultados solo se añaden a un perfil de MySpeedPuzzling cuando participas con la sesión iniciada en tu cuenta."
+    status:
+        added: "Tu resultado está en tu perfil."
+        hidden: "Tu resultado está en tu perfil, oculto hasta que el organizador revele el puzle."
+        hidden_at: "Tu resultado está en tu perfil, oculto hasta %moment%."
+        refused: "No se pudo añadir tu resultado a tu perfil; añádelo tú desde los resultados de la ronda."
+        off: "Tu resultado no se añadirá a tu perfil."
+        on_its_way: "Tu resultado se añadirá a tu perfil cuando sea oficial."
+    open: "Abrir"
+    first_try: "¿Era tu primer intento con este puzle?"
+    answer_yes: "Sí"
+    answer_no: "No"
+    photo:
+        alt: "Tu foto del puzle terminado"
+        remove: "Quitar"
+        public: "Mostrar a los demás"
+    failed: "No se pudo guardar; inténtalo de nuevo."
+online_card:
+    rating: "MSP Rating (%pieces% piezas)"
+    rating_value: "%rating% · #%rank%"
+    level: "Nivel"
+    profile: "Abrir el perfil"
+    close: "Cerrar"
 
 # The lounge's moderation page (docs/features/online-competitions/venue-parts.md §4)
 online_moderation:

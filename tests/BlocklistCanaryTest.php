@@ -3277,10 +3277,22 @@ final class BlocklistCanaryTest extends WebTestCase
         EventPhotoSeeding::block($connection, self::BLOCKED, PlayerFixture::PLAYER_REGULAR);
         self::assertStringContainsString('Arthur Anonymous', $people(), 'the blocked one is never told');
 
+        $card = function () use ($browser): string {
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people/' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '/card');
+
+            return (string) $browser->getResponse()->getContent();
+        };
+        // The card (part B, venue-parts.md §1) opens while only the other one blocks - no canary otherwise
+        self::assertStringContainsString('profileUrl', $card());
+        self::assertResponseIsSuccessful();
+
         EventPhotoSeeding::block($connection, PlayerFixture::PLAYER_REGULAR, self::BLOCKED);
         $content = $people();
         self::assertStringNotContainsString('Arthur Anonymous', $content);
         self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $content);
+        $content = $card();
+        self::assertResponseStatusCodeSame(404, 'the card of somebody the viewer blocked');
+        self::assertStringNotContainsString(self::BLOCKED, $content);
     }
 
     /**

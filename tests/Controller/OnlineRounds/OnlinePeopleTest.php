@@ -94,6 +94,9 @@ final class OnlinePeopleTest extends WebTestCase
             'country' => 'gb',
             'avatar' => self::string($people[self::ARTHUR]['avatar']),
             'video' => 'p:' . self::ARTHUR,
+            // Part B (venue-parts.md §1): his card opens, Olivia does not follow him
+            'following' => false,
+            'card' => true,
         ], $people[self::ARTHUR]);
         self::assertStringEndsWith('/preset:puzzle_small/plain/' . self::AVATAR, self::string($people[self::ARTHUR]['avatar']));
         self::assertNull($people[self::NORA]['avatar']);
@@ -123,7 +126,7 @@ final class OnlinePeopleTest extends WebTestCase
         $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
 
         $masked = $this->asOlivia();
-        self::assertSame(['id' => self::ARTHUR, 'name' => 'Arthur Anonymous', 'country' => 'gb', 'avatar' => null, 'video' => 'p:' . self::ARTHUR], self::people($masked)[self::ARTHUR]);
+        self::assertSame(['id' => self::ARTHUR, 'name' => 'Arthur Anonymous', 'country' => 'gb', 'avatar' => null, 'video' => 'p:' . self::ARTHUR, 'following' => false, 'card' => false], self::people($masked)[self::ARTHUR]);
         self::assertStringNotContainsStringIgnoringCase(self::ARTHURS_PLAYER, (string) json_encode($masked));
 
         // The flag of the profile is the profile's too

@@ -20,6 +20,8 @@ server's path configuration, which already reaches every installed version, so n
   [venue.md](../online-competitions/venue.md)
 - The bundled path configuration knows the addresses of an online event day's lounge (its voices and its chat). No page
   looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §4
+- The bundled path configuration knows the addresses of "Add my result to my profile" and of a person's card on an online
+  round's compete page. No page looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §1
 - The bundled path configuration knows the address of an online round's messages between puzzlers and hosts. No page looks
   different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §2
 - The bundled path configuration knows the address of an online round's time-lapse video ("Your time-lapse is ready" on the

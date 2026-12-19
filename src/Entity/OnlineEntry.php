@@ -16,6 +16,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
+use SpeedPuzzling\Web\Value\OnlineResultPhotoChoice;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 
@@ -82,6 +83,24 @@ class OnlineEntry
      */
     #[Column(type: Types::JSONB, options: ['default' => '[]'])]
     public array $flags = [];
+
+    // The result's way to the profile (docs/features/online-competitions/venue-parts.md §1 "The photo", "First try"),
+    // answered in the window after Done and applied by AddOnlineResultToProfileHandler: the finish photo it takes (the
+    // still OnlineResultPhotoPick found - remembered so the window and the add show the same one), whether the player
+    // kept it, whether others see it (null = the player's own default for new photos) and their answer to "Was it your
+    // first time with this puzzle?" - null = not answered: never preselected, the result has no first-try mark until then
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|OnlineEntryMedia $resultPhotoMedia = null;
+
+    #[Column(length: 8, nullable: true, enumType: OnlineResultPhotoChoice::class)]
+    public null|OnlineResultPhotoChoice $resultPhotoChoice = null;
+
+    #[Column(nullable: true)]
+    public null|bool $resultPhotoPublic = null;
+
+    #[Column(nullable: true)]
+    public null|bool $resultFirstTry = null;
 
     public function __construct(
         #[Id]
@@ -162,6 +181,25 @@ class OnlineEntry
         $this->reviewedBy = null;
         $this->reviewedAt = null;
         $this->autoConfirmedAt = null;
+    }
+
+    /**
+     * The photo the result takes - the still found after Done, kept or taken off by the player ("Remove")
+     */
+    public function chooseResultPhoto(null|OnlineEntryMedia $media, OnlineResultPhotoChoice $choice): void
+    {
+        $this->resultPhotoMedia = $media;
+        $this->resultPhotoChoice = $choice;
+    }
+
+    public function showResultPhotoToOthers(bool $public): void
+    {
+        $this->resultPhotoPublic = $public;
+    }
+
+    public function answerFirstTry(bool $firstTry): void
+    {
+        $this->resultFirstTry = $firstTry;
     }
 
     public function addFlag(string $flag): void

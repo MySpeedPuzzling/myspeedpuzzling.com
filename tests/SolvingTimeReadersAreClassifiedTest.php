@@ -47,6 +47,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
 
     /** Files reading puzzle_solving_time without CountsAsSolve */
     private const array CLASSIFIED = [
+        'Query/GetOnlineProfileFacts.php' => 'existence: whether the player has a result in the round already (venue-parts.md §1) - an unfinished one counts too, it is their result of the round; nothing counted or summed.',
         'MessageHandler/BackfillFeedEventsHandler.php' => self::HISTORY . ' The feed backfill writes rows for finished results only (`pieces_placed IS NULL`).',
         'MessageHandler/ReweighFeedEventsHandler.php' => self::NEUTRAL . ' Recomputes the stored weight of existing feed rows from their own facts (docs/features/home-feed/ranking.md).',
         'MessageHandler/QueueFeedEventWhenPuzzleSolved.php' => self::NEUTRAL . ' Queues the feed row by the result id; RecordResultInFeedHandler skips an unfinished result.',

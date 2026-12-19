@@ -2936,3 +2936,123 @@ html:has(.compete) body {
         background: rgba(0, 0, 0, 0.7);
     }
 }
+
+// "Add my result to my profile" (profile_panel.js, venue-parts.md §1 "As built: B") - a white card like the time-lapse's
+.compete-profile {
+    width: calc(100% - 2rem);
+    max-width: 38rem;
+    margin: 0 auto 1rem;
+    padding: 0.75rem 0.875rem;
+    border-radius: 0.875rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 2px rgba(43, 52, 69, 0.06), 0 4px 14px rgba(43, 52, 69, 0.08);
+    color: var(--compete-text);
+}
+
+.compete-profile__status {
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+// The switch's help: Bootstrap's .form-text grey (#7d879c) is 3.6:1 on white - the muted token (AA in both schemes),
+// over the page's dark rule's specificity
+.compete .compete-profile .form-text {
+    color: var(--compete-muted);
+}
+
+.compete-profile__first-try {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 0.75rem;
+}
+
+.compete-profile__first-try > span {
+    flex: 1 1 100%;
+}
+
+.compete-profile__photo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 0.75rem;
+}
+
+.compete-profile__image {
+    width: 100%;
+    max-height: 16rem;
+    object-fit: contain;
+    border-radius: 0.5rem;
+    background: var(--compete-border);
+}
+
+// A person's card (player_card.js, venue-parts.md §1) and the names that open it
+[data-person-card] {
+    cursor: pointer;
+    text-decoration: underline dotted;
+    text-underline-offset: 0.2em;
+}
+
+.compete-board__following {
+    margin-left: 0.25rem;
+    color: #e2544b;
+    font-size: 0.75em;
+}
+
+.compete-card {
+    width: min(22rem, calc(100% - 2rem));
+    padding: 1rem;
+    border: 0;
+    border-radius: 1rem;
+    background: var(--compete-surface);
+    box-shadow: 0 1px 3px rgba(17, 24, 39, 0.06), 0 12px 32px rgba(17, 24, 39, 0.18);
+    color: var(--compete-text);
+}
+
+.compete-card__head {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.compete-card__avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.compete-card__facts {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.25rem 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.compete-card__facts dt {
+    // The site's dt is a fixed dark grey (1.5:1 on the dark card) - the muted token, AA in both schemes
+    color: var(--compete-muted);
+    font-weight: 400;
+}
+
+.compete-card__facts dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.compete-card__actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+
+    // Close: the lounge's quiet link colour (#1043) - the site's coral link is 2.8:1 on white
+    .btn-link {
+        --cz-btn-color: var(--compete-info);
+        --cz-btn-hover-color: var(--compete-info);
+        --cz-btn-active-color: var(--compete-info);
+        color: var(--compete-info);
+    }
+}

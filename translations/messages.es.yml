@@ -18978,7 +18978,7 @@ league:
         count:
             best_n:
                 name: "Mejores semanas"
-                help: "Elige cuántas semanas cuentan. Las demás se descartan: al final de la temporada o cada semana durante la temporada. Una semana perdida es la primera que se descarta."
+                help: "Elige cuántas semanas cuentan. Las demás se descartan: al final de la temporada o cada semana durante la temporada. Las semanas perdidas se descartan antes que las jugadas."
                 explain_all: "Cuentan todas las semanas"
                 explain_at_end: "{1}Cuenta la mejor semana: las demás se descartan al final de la temporada|[0,Inf[Cuentan las %n% mejores semanas: las demás se descartan al final de la temporada"
                 explain_every_week: "{1}Cuenta la mejor semana: las demás se descartan durante la temporada|[0,Inf[Cuentan las %n% mejores semanas: las demás se descartan durante la temporada"
@@ -19004,8 +19004,8 @@ league:
         missed_week:
             not_counted:
                 name: "No cuenta"
-                help: "Una semana que el equipo se perdió no tiene tiempo. Con mejores semanas, es la primera que se descarta."
-                explain: "Una semana perdida es la primera que se descarta"
+                help: "Una semana que el equipo se perdió no tiene tiempo. Con mejores semanas, las semanas perdidas se descartan antes que las jugadas."
+                explain: "Las semanas perdidas se descartan antes que las jugadas"
             worst_of_week:
                 name: "Tiempo más lento de la semana"
                 help: "Una semana que un equipo se perdió cuenta como el tiempo más lento que tuvo alguien de su división esa semana, más el tiempo extra que indiques: quedarse en casa nunca compensa."
@@ -19023,7 +19023,7 @@ league:
                 params:
                     seconds: "Tiempo por una semana perdida (segundos)"
         together:
-            set_aside: "Una semana perdida es la primera que se descarta"
+            set_aside: "Las semanas perdidas se descartan antes que las jugadas"
             no_place:
                 solo: "Quien se pierde una semana no entra en la clasificación"
                 duo: "Una pareja que se pierde una semana no entra en la clasificación"
@@ -19245,7 +19245,6 @@ league_manage:
         provisional: "aún no es definitiva"
         table_empty: "Aún no hay resultados."
         not_played: "Aún sin jugar"
-        team: "Equipo"
         total: "Total"
         played_of: "%played% de %required% semanas"
         played_twice: "Jugó más de una vez esta semana: cuenta el mejor resultado."
@@ -19794,7 +19793,6 @@ league_public:
     rank: "Puesto"
     total: "Total"
     behind: "Diferencia"
-    swipe: "Desliza la tabla para ver todas las semanas."
     more: "Más"
     less: "Menos"
     divisions: "Divisiones"
@@ -19823,10 +19821,8 @@ league_public:
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Las noches con suplente no cuentan"
+        points_range: "Puntos %first% → %last%"
     key:
-        overall_mark: "Marca corta de una división bajo un valor = la división en la que se jugó la semana"
-        dropped: "Tachado = no cuenta según las reglas de la liga"
-        missed: "– = sin resultado esa semana"
         missed_scored: "Cursiva = semana perdida, puntuada según las reglas de la liga"
         substitute: "* = con un sustituto"
         make_up: "↺ = noche de recuperación"
@@ -19836,8 +19832,13 @@ league_public:
         substitute_not_counted: "* en una semana sin resultado = jugado con un suplente, no cuenta"
         one_missing_pair: "faltó uno de la pareja"
         one_missing_team: "faltó alguien del equipo"
-        played_elsewhere: "Marca corta de una división en lugar de un valor = esa semana se jugó en esa división"
         division_mark: "Marca corta de una división tras un valor = la división en la que se jugó la semana"
+        dropped_line: "no cuenta según las reglas de la liga"
+        missed_line: "sin resultado esa semana"
+        played_elsewhere_line: "jugado en esa división esa semana"
+        overall_mark_line: "tras un valor = conseguido en esa división, no en la habitual"
+        usual_division: "tras un nombre = la división donde más se jugó"
+        tie_rule: "Mismo total, otro puesto = lo decide la regla de desempate - ver Cómo se puntúa"
     how:
         title: "Cómo se puntúa"
         published: "Una semana cuenta cuando se publican los resultados de todas sus noches."
@@ -19846,6 +19847,11 @@ league_public:
             place: "Puesto"
             later: "Siguientes"
             division: "División"
+        points_in_table: "Puntos por puesto como en la tabla de arriba; gana el total más alto"
+        overall_points:
+            solo: "%name%: cada semana suma los puntos que un jugador consiguió en la división donde jugó esa semana. %count_rule%."
+            duo: "%name%: cada semana suma los puntos que una pareja consiguió en la división donde jugó esa semana. %count_rule%."
+            team: "%name%: cada semana suma los puntos que un equipo consiguió en la división donde jugó esa semana. %count_rule%."
     facts:
         weeks: "{1}%count% semana|[0,Inf[%count% semanas"
         every: "Cada %weekday% desde las %time%"
@@ -19877,6 +19883,9 @@ league_public:
         one_missing_pair: "Faltó uno de la pareja: el resultado cuenta"
         one_missing_team: "Faltó alguien del equipo: el resultado cuenta"
         played_in: "Jugado en %division% esta semana"
+        missed_dropped: "Sin resultado esta semana - no cuenta"
+        dropped_short: "(no cuenta)"
+        in_division: "en %division%"
     meta:
         title: "%name% - %home%"
         description: "%name%: la tabla de la liga de %home% - las semanas y el total de cada equipo."
@@ -19893,6 +19902,26 @@ league_public:
     overall:
         name: "General"
         chip_own_points: "Puntos tal como los da cada división"
+    tables: "Tablas"
+    jump: "Ir a mi fila"
+    tab_count:
+        played_here:
+            solo: "{1}%count% jugador ha jugado aquí|[0,Inf[%count% jugadores han jugado aquí"
+            duo: "{1}%count% pareja ha jugado aquí|[0,Inf[%count% parejas han jugado aquí"
+            team: "{1}%count% equipo ha jugado aquí|[0,Inf[%count% equipos han jugado aquí"
+    winners:
+        title: "Ganadores"
+        champion: "Ganador"
+        results_in: "%week%: ya están los resultados"
+    folded:
+        running:
+            solo: "{1}También en la lista: %count% jugador que nunca jugó aquí|[0,Inf[También en la lista: %count% jugadores que nunca jugaron aquí"
+            duo: "{1}También en la lista: %count% pareja que nunca jugó aquí|[0,Inf[También en la lista: %count% parejas que nunca jugaron aquí"
+            team: "{1}También en la lista: %count% equipo que nunca jugó aquí|[0,Inf[También en la lista: %count% equipos que nunca jugaron aquí"
+        final:
+            solo: "{1}Sin clasificar: %count% jugador que nunca jugó en esta división|[0,Inf[Sin clasificar: %count% jugadores que nunca jugaron en esta división"
+            duo: "{1}Sin clasificar: %count% pareja que nunca jugó en esta división|[0,Inf[Sin clasificar: %count% parejas que nunca jugaron en esta división"
+            team: "{1}Sin clasificar: %count% equipo que nunca jugó en esta división|[0,Inf[Sin clasificar: %count% equipos que nunca jugaron en esta división"
 league_link:
     teams:
         title: "Equipos (%count%)"
@@ -24314,7 +24343,7 @@ league_round:
             count:
                 best_n:
                     name: "Mejores jornadas"
-                    help: "Elige cuántas jornadas cuentan. Las demás se descartan: al final de la temporada o después de cada jornada durante la temporada. Una jornada perdida es la primera que se descarta."
+                    help: "Elige cuántas jornadas cuentan. Las demás se descartan: al final de la temporada o después de cada jornada durante la temporada. Las jornadas perdidas se descartan antes que las jugadas."
                     explain_all: "Cuentan todas las jornadas"
                     explain_at_end: "{1}Cuenta la mejor jornada: las demás se descartan al final de la temporada|[0,Inf[Cuentan las %n% mejores jornadas: las demás se descartan al final de la temporada"
                     explain_every_week: "{1}Cuenta la mejor jornada: las demás se descartan durante la temporada|[0,Inf[Cuentan las %n% mejores jornadas: las demás se descartan durante la temporada"
@@ -24336,8 +24365,8 @@ league_round:
                     explain_every_week_of: "{1}Cuenta la mejor de %total% jornadas: las demás se descartan durante la temporada|[0,Inf[Cuentan las %n% mejores de %total% jornadas: las demás se descartan durante la temporada"
             missed_week:
                 not_counted:
-                    help: "Una jornada que el equipo se perdió no tiene tiempo. Con mejores jornadas, es la primera que se descarta."
-                    explain: "Una jornada perdida es la primera que se descarta"
+                    help: "Una jornada que el equipo se perdió no tiene tiempo. Con mejores jornadas, las jornadas perdidas se descartan antes que las jugadas."
+                    explain: "Las jornadas perdidas se descartan antes que las jugadas"
                 worst_of_week:
                     name: "Tiempo más lento de la jornada"
                     help: "Una jornada que un equipo se perdió cuenta como el tiempo más lento que tuvo alguien de su división esa jornada, más el tiempo extra que indiques: quedarse en casa nunca compensa."
@@ -24351,7 +24380,7 @@ league_round:
                     params:
                         seconds: "Tiempo por una jornada perdida (segundos)"
             together:
-                set_aside: "Una jornada perdida es la primera que se descarta"
+                set_aside: "Las jornadas perdidas se descartan antes que las jugadas"
                 no_place:
                     solo: "Quien se pierde una jornada no entra en la clasificación"
                     duo: "Una pareja que se pierde una jornada no entra en la clasificación"
@@ -24513,7 +24542,6 @@ league_round:
         put_nights_back: "Volver a poner las noches"
     league_public:
         week: "Jornada %number%"
-        swipe: "Desliza la tabla para ver todas las jornadas."
         progress:
             counted: "{1}<strong>%counted% de %count% jornada</strong> contada.|[0,Inf[<strong>%counted% de %count% jornadas</strong> contadas."
             final: "{1}La única jornada está contada: la tabla es definitiva.|[0,Inf[Las %count% jornadas están contadas: la tabla es definitiva."
@@ -24521,15 +24549,18 @@ league_round:
         pending:
             played_in_week: "%week% se jugó en los 7 días desde el %date%."
         key:
-            overall_mark: "Marca corta de una división bajo un valor = la división en la que se jugó la jornada"
-            missed: "– = sin resultado esa jornada"
             missed_scored: "Cursiva = jornada perdida, puntuada según las reglas de la liga"
             no_place: "{1}Aún sin clasificar: todavía ninguna jornada jugada|[0,Inf[Aún sin clasificar: menos de %count% jornadas jugadas hasta ahora"
             substitute_not_counted: "* en una jornada sin resultado = jugado con un suplente, no cuenta"
-            played_elsewhere: "Marca corta de una división en lugar de un valor = esa jornada se jugó en esa división"
             division_mark: "Marca corta de una división tras un valor = la división en la que se jugó la jornada"
+            missed_line: "sin resultado esa jornada"
+            played_elsewhere_line: "jugado en esa división esa jornada"
         how:
             published: "Una jornada cuenta cuando se publican los resultados de todas sus noches."
+            overall_points:
+                solo: "%name%: cada jornada suma los puntos que un jugador consiguió en la división donde jugó ese día. %count_rule%."
+                duo: "%name%: cada jornada suma los puntos que una pareja consiguió en la división donde jugó ese día. %count_rule%."
+                team: "%name%: cada jornada suma los puntos que un equipo consiguió en la división donde jugó ese día. %count_rule%."
         facts:
             weeks: "{1}%count% jornada|[0,Inf[%count% jornadas"
             every: "Cada %weekday% desde las %time%"
@@ -24538,6 +24569,7 @@ league_round:
             missed_scored: "Sin resultado en esta jornada - puntuado según las reglas de la liga"
             substitute_not_counted: "Jugado con un suplente: no cuenta, como si el equipo no hubiera jugado esta jornada"
             played_in: "Jugado en %division% en esta jornada"
+            missed_dropped: "Sin resultado esta jornada - no cuenta"
         meta:
             description: "%name%: la tabla de la liga de %home% - las jornadas y el total de cada equipo."
         week_short: "J%number%"

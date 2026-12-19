@@ -19229,7 +19229,7 @@ league:
         count:
             best_n:
                 name: "Best weeks"
-                help: "Choose how many weeks count. The others are dropped - at the end of the season, or every week as the season goes on. A missed week is the first one dropped."
+                help: "Choose how many weeks count. The others are dropped - at the end of the season, or every week as the season goes on. Missed weeks are dropped before played ones."
                 explain_all: "Every week counts"
                 explain_at_end: "{1}The best week counts - the others are dropped at the end of the season|[0,Inf[The best %n% weeks count - the others are dropped at the end of the season"
                 explain_every_week: "{1}The best week counts - the others are dropped as the season goes on|[0,Inf[The best %n% weeks count - the others are dropped as the season goes on"
@@ -19255,8 +19255,8 @@ league:
         missed_week:
             not_counted:
                 name: "Not counted"
-                help: "A week a team missed has no time. With best weeks it is the first one dropped."
-                explain: "A missed week is the first one dropped"
+                help: "A week a team missed has no time. With best weeks, missed weeks are dropped before played ones."
+                explain: "Missed weeks are dropped before played ones"
             worst_of_week:
                 name: "Slowest time of the week"
                 help: "A week a team missed counts as the slowest time anyone of its division had that week, plus the extra time you set - staying at home never pays off."
@@ -19274,7 +19274,7 @@ league:
                 params:
                     seconds: "Time for a missed week (seconds)"
         together:
-            set_aside: "A missed week is the first one dropped"
+            set_aside: "Missed weeks are dropped before played ones"
             no_place:
                 solo: "Anyone who misses a week is not ranked"
                 duo: "A pair that misses a week is not ranked"
@@ -19496,7 +19496,6 @@ league_manage:
         provisional: "not final yet"
         table_empty: "No results yet."
         not_played: "Not played yet"
-        team: "Team"
         total: "Total"
         played_of: "%played% of %required% weeks"
         played_twice: "Played more than once this week - the best result counts."
@@ -20045,7 +20044,6 @@ league_public:
     rank: "Place"
     total: "Total"
     behind: "Behind"
-    swipe: "Swipe the table to see every week."
     more: "More"
     less: "Less"
     divisions: "Divisions"
@@ -20074,10 +20072,8 @@ league_public:
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "Substitute nights don't count"
+        points_range: "Points %first% → %last%"
     key:
-        overall_mark: "A division's short mark under a value = the division the week was played in"
-        dropped: "Struck through = does not count under the league's rules"
-        missed: "– = no result that week"
         missed_scored: "Italic = a missed week, scored by the league's rules"
         substitute: "* = with a substitute"
         make_up: "↺ = a make-up night"
@@ -20087,8 +20083,13 @@ league_public:
         substitute_not_counted: "* on a missed week = played with a substitute, not counted"
         one_missing_pair: "one of the pair was missing"
         one_missing_team: "someone of the team was missing"
-        played_elsewhere: "A division's short mark instead of a value = played in that division that week"
         division_mark: "A division's short mark after a value = the division the week was played in"
+        dropped_line: "does not count under the league's rules"
+        missed_line: "no result that week"
+        played_elsewhere_line: "played in that division that week"
+        overall_mark_line: "after a value = earned in that division, not the usual one"
+        usual_division: "after a name = the division played in most"
+        tie_rule: "Same total, different place = decided by the tie rule - see How scoring works"
     how:
         title: "How scoring works"
         published: "A week counts once the results of all its nights are published."
@@ -20097,6 +20098,11 @@ league_public:
             place: "Place"
             later: "Later"
             division: "Division"
+        points_in_table: "Points by place as in the table above; the highest total wins"
+        overall_points:
+            solo: "%name%: each week brings the points a player earned in the division they played in that week. %count_rule%."
+            duo: "%name%: each week brings the points a pair earned in the division it played in that week. %count_rule%."
+            team: "%name%: each week brings the points a team earned in the division it played in that week. %count_rule%."
     facts:
         weeks: "{1}%count% week|[0,Inf[%count% weeks"
         every: "Every %weekday% from %time%"
@@ -20128,6 +20134,9 @@ league_public:
         one_missing_pair: "One of the pair was missing - the result counts"
         one_missing_team: "Someone of the team was missing - the result counts"
         played_in: "Played in %division% this week"
+        missed_dropped: "No result this week - does not count"
+        dropped_short: "(does not count)"
+        in_division: "in %division%"
     meta:
         title: "%name% - %home%"
         description: "%name%: the league table of %home% - every team's weeks and total."
@@ -20144,6 +20153,26 @@ league_public:
     overall:
         name: "Overall"
         chip_own_points: "Points as each division gives them"
+    tables: "Tables"
+    jump: "Jump to my row"
+    tab_count:
+        played_here:
+            solo: "{1}%count% player played here|[0,Inf[%count% players played here"
+            duo: "{1}%count% pair played here|[0,Inf[%count% pairs played here"
+            team: "{1}%count% team played here|[0,Inf[%count% teams played here"
+    winners:
+        title: "Winners"
+        champion: "Winner"
+        results_in: "%week% results are in"
+    folded:
+        running:
+            solo: "{1}Also listed: %count% player who never played here|[0,Inf[Also listed: %count% players who never played here"
+            duo: "{1}Also listed: %count% pair that never played here|[0,Inf[Also listed: %count% pairs that never played here"
+            team: "{1}Also listed: %count% team that never played here|[0,Inf[Also listed: %count% teams that never played here"
+        final:
+            solo: "{1}Not ranked: %count% player who never played in this division|[0,Inf[Not ranked: %count% players who never played in this division"
+            duo: "{1}Not ranked: %count% pair that never played in this division|[0,Inf[Not ranked: %count% pairs that never played in this division"
+            team: "{1}Not ranked: %count% team that never played in this division|[0,Inf[Not ranked: %count% teams that never played in this division"
 league_link:
     teams:
         title: "Teams (%count%)"
@@ -24572,7 +24601,7 @@ league_round:
             count:
                 best_n:
                     name: "Best rounds"
-                    help: "Choose how many rounds count. The others are dropped - at the end of the season, or after every round as the season goes on. A missed round is the first one dropped."
+                    help: "Choose how many rounds count. The others are dropped - at the end of the season, or after every round as the season goes on. Missed rounds are dropped before played ones."
                     explain_all: "Every round counts"
                     explain_at_end: "{1}The best round counts - the others are dropped at the end of the season|[0,Inf[The best %n% rounds count - the others are dropped at the end of the season"
                     explain_every_week: "{1}The best round counts - the others are dropped as the season goes on|[0,Inf[The best %n% rounds count - the others are dropped as the season goes on"
@@ -24594,8 +24623,8 @@ league_round:
                     explain_every_week_of: "{1}The best 1 of %total% rounds counts - the others are dropped as the season goes on|[0,Inf[The best %n% of %total% rounds count - the others are dropped as the season goes on"
             missed_week:
                 not_counted:
-                    help: "A round a team missed has no time. With best rounds it is the first one dropped."
-                    explain: "A missed round is the first one dropped"
+                    help: "A round a team missed has no time. With best rounds, missed rounds are dropped before played ones."
+                    explain: "Missed rounds are dropped before played ones"
                 worst_of_week:
                     name: "Slowest time of the round"
                     help: "A round a team missed counts as the slowest time anyone of its division had that round, plus the extra time you set - staying at home never pays off."
@@ -24609,7 +24638,7 @@ league_round:
                     params:
                         seconds: "Time for a missed round (seconds)"
             together:
-                set_aside: "A missed round is the first one dropped"
+                set_aside: "Missed rounds are dropped before played ones"
                 no_place:
                     solo: "Anyone who misses a round is not ranked"
                     duo: "A pair that misses a round is not ranked"
@@ -24771,7 +24800,6 @@ league_round:
         put_nights_back: "Put the nights back"
     league_public:
         week: "Round %number%"
-        swipe: "Swipe the table to see every round."
         progress:
             counted: "{1}<strong>%counted% of %count% round</strong> counted.|[0,Inf[<strong>%counted% of %count% rounds</strong> counted."
             final: "{1}The only round is counted - the table is final.|[0,Inf[All %count% rounds counted - the table is final."
@@ -24779,15 +24807,18 @@ league_round:
         pending:
             played_in_week: "%week% was played in the 7 days from %date%."
         key:
-            overall_mark: "A division's short mark under a value = the division the round was played in"
-            missed: "– = no result that round"
             missed_scored: "Italic = a missed round, scored by the league's rules"
             no_place: "{1}Not ranked yet: no round played yet|[0,Inf[Not ranked yet: fewer than %count% rounds played so far"
             substitute_not_counted: "* on a missed round = played with a substitute, not counted"
-            played_elsewhere: "A division's short mark instead of a value = played in that division that round"
             division_mark: "A division's short mark after a value = the division the round was played in"
+            missed_line: "no result that round"
+            played_elsewhere_line: "played in that division that round"
         how:
             published: "A round counts once the results of all its nights are published."
+            overall_points:
+                solo: "%name%: each round brings the points a player earned in the division they played in that day. %count_rule%."
+                duo: "%name%: each round brings the points a pair earned in the division it played in that day. %count_rule%."
+                team: "%name%: each round brings the points a team earned in the division it played in that day. %count_rule%."
         facts:
             weeks: "{1}%count% round|[0,Inf[%count% rounds"
             every: "Every %weekday% from %time%"
@@ -24796,6 +24827,7 @@ league_round:
             missed_scored: "No result this round - scored by the league's rules"
             substitute_not_counted: "Played with a substitute - not counted, as if the team missed this round"
             played_in: "Played in %division% this round"
+            missed_dropped: "No result this round - does not count"
         meta:
             description: "%name%: the league table of %home% - every team's rounds and total."
         week_short: "R%number%"

@@ -217,10 +217,10 @@ final class LoungeVenueQueryCountTest extends WebTestCase
     private function camera(string $participantId, string $roundId): void
     {
         $round = self::getContainer()->get(CompetitionRoundRepository::class)->get($roundId);
-        // Shown a minute ago: its page's presence is asked (LiveVideoVoices::GONE_AFTER_MS)
+        // Shown two minutes ago: its page's presence is asked (LiveVideoVoices::GONE_AFTER_MS)
         $this->connection->executeStatement(
             "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at, presence_round_id, presence_key)
-             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, '2026-10-14 11:59:00', :round, 'phone')",
+             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, '2026-10-14 11:58:00', :round, 'phone')",
             [
                 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,
                 'scope' => LiveVideoScope::hall($round)->value,
@@ -230,7 +230,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
             ],
         );
         // Their devices beat since then
-        foreach (['11:59:00', '11:59:30', '12:00:00'] as $at) {
+        foreach (['11:58:00', '11:58:30', '11:59:00', '11:59:30', '12:00:00'] as $at) {
             self::getContainer()->get(OnlinePresence::class)->seen(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $participantId, 'phone', RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 ' . $at)));
         }
     }

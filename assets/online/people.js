@@ -29,6 +29,8 @@
  * by now. The next good answer brings them back; a quiet page keeps its strip. Names and voices keep the last answer.
  * **Without a live stream** (`stream`, a participant's page; silent for CAMERAS_SILENCE_MS is gone too) nothing tells of a start: while somebody who may leave it
  * is on the strip, the answer is read again every CAMERAS_WITHOUT_STREAM_MS and trusted STALE_WITHOUT_STREAM_MS at most.
+ * **A camera that came back** (camerasBack(), compete_video_runtime.js vouches()): the same person's camera may show
+ * something else now - not on the strip until an answer read since then (vouchesForCamera()), except `stripStays`.
  * **A page that was away** (away(): hidden, asleep, offline, its stream lost) for more than AWAY_MS does not trust what it
  * holds at all: the strip is down to `stripStays` at once, until an answer read since then.
  *
@@ -130,6 +132,9 @@ export class PeopleDirectory {
         // way, the timer that tells the listeners that it is too old for the strip, and whether they were told
         this.wantedSinceMs = null;
         this.wantedAgainAtMs = null;
+        this.lastWantedAtMs = null;
+        // A camera came back then and waits for an answer read since (camerasBack())
+        this.cameraBackAtMs = null;
         this.ageTimer = null;
         this.toldOld = false;
         // The read at the answer's `stripChangesAtMs`
@@ -154,6 +159,39 @@ export class PeopleDirectory {
 
     trustedUntil() {
         return trustedUntilMs({ wantedSinceMs: this.wantedSinceMs, readAtMs: this.currentAsOfMs, stream: this.stream(), away: this.awayFor });
+    }
+
+    /**
+     * Does the answer speak for a camera that came back at `sinceMs`? Only for the strip - whoever is not on it, or stays on
+     * it anyway, is not asked about
+     */
+    vouchesForCamera(identity, sinceMs) {
+        const person = this.person(identity);
+
+        return person === null || person.strip !== true || person.stripStays === true
+            || (this.currentAsOfMs !== null && this.currentAsOfMs >= sinceMs);
+    }
+
+    /**
+     * A camera came back at `sinceMs` and waits (vouchesForCamera()): one read for it, spread
+     */
+    camerasBack(sinceMs) {
+        if (this.currentAsOfMs !== null && this.currentAsOfMs >= sinceMs) {
+            return;
+        }
+
+        this.cameraBackAtMs = Math.max(this.cameraBackAtMs ?? -Infinity, sinceMs);
+
+        if (Math.max(this.lastWantedAtMs ?? -Infinity, this.startedAt ?? -Infinity) >= sinceMs) {
+            return;
+        }
+
+        if (this.reading) {
+            this.askedWhileReading = true;
+        }
+
+        this.want();
+        this.ask(this.random() * SPREAD_MS);
     }
 
     someMayLeaveTheStrip() {
@@ -190,6 +228,7 @@ export class PeopleDirectory {
     want() {
         const at = this.now();
         this.wantedSinceMs ??= at;
+        this.lastWantedAtMs = at;
 
         if (this.reading) {
             this.wantedAgainAtMs = at;
@@ -467,7 +506,14 @@ export class PeopleDirectory {
                 this.awayFor = null;
             }
 
-            const wasOld = this.toldOld;
+            // Said again although nothing else changed: the strip is whole again
+            const speaksForCameras = this.cameraBackAtMs !== null && this.startedAt >= this.cameraBackAtMs;
+            const wasOld = this.toldOld || speaksForCameras;
+
+            if (speaksForCameras) {
+                this.cameraBackAtMs = null;
+            }
+
             this.forgetAge();
             this.take(answer, wasOld);
             this.watchAge();

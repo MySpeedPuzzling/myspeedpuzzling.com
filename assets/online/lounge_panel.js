@@ -36,6 +36,10 @@
  *   Never over their own last "off" nor a host's stop: the server keeps both (`me.cameraAsItWas`, whichever device said
  *   it). Only the device that holds the camera in the hall has the control (`canShowCamera`) - the server refuses the
  *   others (`not_camera_device`, the request carries the device id).
+ * - **An answer speaks only for the cameras that were there when it was read** (compete_video_runtime.js vouches()): one that
+ *   went and came back - a new connection, the camera on again - has no tile and is not received until a venue read started
+ *   after it lists it; that read is asked for at once (confirmCameras()). It may be the round's puzzle camera by now: a
+ *   lounge camera whose page was silent lapses on the server, and nothing is sure to tell this page.
  *
  * No DOM at import; storage and the reader's timers are injected (tests/online-lounge-panel-harness.mjs).
  */
@@ -59,8 +63,12 @@ export const TILES_REFRESH_MS = 1000;
 // The venue must be read again (a signal, `changesAtMs`, a failed read) and no good answer came for this long: the old
 // list of cameras is not trusted any more - no tile, no subscription until one comes (camerasAreStale())
 export const STALE_CAMERAS_MS = STALE_ANSWER_MS;
-// While one's own camera or microphone is on, the venue is read again at least this often (checkOwn())
-export const OWN_CHECK_MS = 20_000;
+// While cameras are shown here, or one's own camera or microphone is on, the venue is read again this long after the last
+// read (+ a spread of its own: a signal has the whole hall read together) although nothing asked for it (checkAnswer())
+export const CHECK_MS = 30_000;
+export const CHECK_SPREAD_MS = 5000;
+// A camera that comes within this time of its "Camera on" (`since`) is the one the list means (justTurnedOn())
+export const TURNED_ON_MS = 10_000;
 // The page said what the camera shows (once per device)
 export const CAMERA_TOLD_KEY = 'msp:compete:lounge-camera-told';
 
@@ -318,6 +326,7 @@ export function createLoungePanel({
     // One-shot timers of the tiles' refresh (re-armed after each), injected by the harness
     tileTimers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) },
 } = {}) {
+    const random = readerOptions.random ?? Math.random;
     let element = null;
     // The stateless CSRF token of "Block" - only on the page of the link's own signed-in player (compete_lounge_block)
     let blockToken = null;
@@ -338,6 +347,8 @@ export function createLoungePanel({
     let wantedSinceMs = null;
     let lastWantedAtMs = null;
     let readStartedAtMs = null;
+    // How old the answer may grow before it is read again (checkAnswer()), drawn for each
+    let checkAfterMs = CHECK_MS;
     let toldStale = false;
     // The page was away and has no answer from after it (paced_reader.js awayGap())
     let awayFor = null;
@@ -615,6 +626,25 @@ export function createLoungePanel({
     });
     const camerasAreStale = () => now() >= camerasTrustedUntilMs();
 
+    const serverNow = () => {
+        try {
+            return context?.clock?.serverNow?.() ?? now();
+        } catch (e) {
+            // The page's clock - else this device's
+            return now();
+        }
+    };
+
+    // Cameras turned on a moment before the answer was read come a moment after it: until when the list speaks for them too
+    // ([[video id, ms of this page's clock]]) - else every "Camera on" would have the hall read twice
+    const justTurnedOn = () => {
+        const aheadMs = serverNow() - now();
+
+        return (answer?.lounge?.cameras ?? [])
+            .filter((ref) => typeof ref?.video === 'string' && Number.isFinite(ref.since) && ref.since - aheadMs + TURNED_ON_MS > (answerAsOfMs ?? Infinity))
+            .map((ref) => [ref.video, Math.round(ref.since - aheadMs) + TURNED_ON_MS]);
+    };
+
     // The video follows the server's answer: who may be heard, whether this page plays them, whether this person speaks
     const syncVideo = (leaving = false) => {
         const video = context?.video?.() ?? null;
@@ -638,6 +668,9 @@ export function createLoungePanel({
             // F2: whose camera the session reports, this person's camera for the lounge (as of the same read), the tiles
             // (an empty list = none; null would lift the filter)
             cameras: inside ? (toldStale ? [] : sessionCameras(answer, (id) => people?.personById?.(id)?.video ?? null)) : null,
+            // ... as of when, and those whose camera only comes now: the list speaks for no other one that came since
+            camerasAsOfMs: answerAsOfMs,
+            justTurnedOn: inside && !toldStale ? justTurnedOn() : [],
             showCamera,
             cameraAsOfMs: answerAsOfMs,
             // LiveKit: who may receive it (the server's list, refreshed with every venue read)
@@ -1122,18 +1155,28 @@ export function createLoungePanel({
         parts.camera.setAttribute('aria-pressed', camera === 'on' ? 'true' : 'false');
         parts.camera.disabled = busy || down;
         parts.cameraNote.textContent = camera === 'stopped' ? context.t('lounge_camera_stopped') : (camera === 'on' ? cameraLine : '');
+        confirmCameras();
         drawTiles(inside && !down);
 
         syncVideo();
     };
 
-    // What this page says is on (its own camera, its own microphone) the server may have let go since - the page silent for a
-    // while, a host -, and nothing signals the first: asked again now and then while it is on, so that the button never
-    // says "Turn my camera off" over a camera nobody is shown
-    const checkOwn = () => {
-        const on = ownCamera() === 'on' || voiceView(answer).state === 'speaking';
+    // Nothing is sure to tell this page that a camera lapsed (its page silent for long) or that its own one did: while any
+    // camera may be shown here, or its own camera or microphone is on, the answer is read again now and then
+    const checkAnswer = () => {
+        const shows = ownCamera() === 'on' || voiceView(answer).state === 'speaking'
+            || (answer?.lounge?.cameras ?? []).length > 0 || (answer?.wall ?? []).length > 0;
 
-        if (on && wantedSinceMs === null && answerAsOfMs !== null && now() - answerAsOfMs >= OWN_CHECK_MS) {
+        if (shows && wantedSinceMs === null && answerAsOfMs !== null && now() - answerAsOfMs >= checkAfterMs) {
+            askVenue();
+        }
+    };
+
+    // A listed camera that came since the answer waits for a read started after it (one, spread)
+    const confirmCameras = () => {
+        const sinceMs = context?.video?.()?.camerasWaitSinceMs?.() ?? null;
+
+        if (answer !== null && sinceMs !== null && Math.max(lastWantedAtMs ?? -Infinity, readStartedAtMs ?? -Infinity) < sinceMs) {
             askVenue();
         }
     };
@@ -1146,6 +1189,7 @@ export function createLoungePanel({
         const view = voiceView(answer);
         const lounge = answer?.lounge ?? null;
         const before = shownTiles;
+        confirmCameras();
         drawTiles(lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only' && videoState() === 'ok');
 
         // The video hears of it only when the tiles changed, or the answer became too old to trust
@@ -1198,15 +1242,7 @@ export function createLoungePanel({
             changeTimer = null;
         }
 
-        let serverNowMs = now();
-
-        try {
-            serverNowMs = context?.clock?.serverNow?.() ?? serverNowMs;
-        } catch (e) {
-            // The page's clock - else this device's
-        }
-
-        const delay = changeReadDelayMs(answer, serverNowMs);
+        const delay = changeReadDelayMs(answer, serverNow());
 
         if (delay === null) {
             return;
@@ -1238,6 +1274,7 @@ export function createLoungePanel({
                     const before = voiceView(answer);
                     answer = read;
                     answerAsOfMs = got.startedAtMs;
+                    checkAfterMs = CHECK_MS + random() * CHECK_SPREAD_MS;
                     failing = false;
                     // Asked for again after this read began: a newer one is still wanted
                     wantedSinceMs = lastWantedAtMs !== null && lastWantedAtMs > got.startedAtMs ? lastWantedAtMs : null;
@@ -1291,7 +1328,7 @@ export function createLoungePanel({
                     venueReader?.ask(0);
                 }
 
-                checkOwn();
+                checkAnswer();
                 refreshTiles();
                 tick();
             }, trustedForMs > 0 ? Math.min(TILES_REFRESH_MS, trustedForMs) : TILES_REFRESH_MS);

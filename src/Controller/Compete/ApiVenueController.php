@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeCameraViewers;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\Lounge\LoungeLapses;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\Lounge\LoungeWall;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
@@ -39,6 +40,7 @@ final class ApiVenueController extends AbstractController
         private readonly LoungeWall $loungeWall,
         private readonly LoungeCameraViewers $loungeCameraViewers,
         private readonly LiveVideoSettings $liveVideoSettings,
+        private readonly LoungeLapses $loungeLapses,
     ) {
     }
 
@@ -69,6 +71,8 @@ final class ApiVenueController extends AbstractController
         $blocked = $player === null ? [] : $this->getOnlinePeople->relationsOf($player)['blocked'];
         $self = strtolower($access->participant->id->toString());
         $lounge = $this->loungeVenue->forViewer($day, $blocked, $self, $access->round, $player);
+        // A camera lapsed since (its device silent): whoever reads first has every page hear of it
+        $this->loungeLapses->tell($day);
         $place = array_search($self, $lounge['hands'], true);
         $cameraOn = false;
 

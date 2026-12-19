@@ -467,6 +467,10 @@ export class ParticipantVideo {
             // shows now: [{key, identity, element, high}] - only these cameras are received, at the small layer, `high`
             // (the spotlight) at the top one
             cameras: null,
+            // When the venue read behind `cameras` started, and which of them were turned on only just then: [[identity,
+            // until ms]] - the list speaks only for cameras that were here by then (vouches())
+            camerasAsOfMs: null,
+            justTurnedOn: [],
             showCamera: false,
             cameraAsOfMs: null,
             // Who may receive this camera while the lounge shows it (LiveKit only - the venue answer's
@@ -497,7 +501,7 @@ export class ParticipantVideo {
             subscribers: null,
             strip: false,
             volume: null,
-            people: { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [] },
+            people: { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [], unvouched: [] },
             tiles: new Map(),
             audio: new Map(),
             offs: [],
@@ -514,6 +518,8 @@ export class ParticipantVideo {
             // The lounge's cameras (F2): the list sent to setCameras(), the tiles attached (key → {element, publication,
             // detach}), the camera publications received for them (identity → publication), a staggered next step
             cameras: null,
+            // The `camerasAsOfMs` / `justTurnedOn` the session was last asked about
+            vouchedBy: null,
             // The size limit sent to session.limitCamera() (LOUNGE_CAMERA_SIZE or null)
             cameraLimit: null,
             loungeTiles: new Map(),
@@ -572,6 +578,8 @@ export class ParticipantVideo {
             && previous.speak === next.speak
             && previous.speakAsOfMs === next.speakAsOfMs
             && sameList(previous.cameras, next.cameras)
+            && previous.camerasAsOfMs === next.camerasAsOfMs
+            && JSON.stringify(previous.justTurnedOn) === JSON.stringify(next.justTurnedOn)
             && previous.showCamera === next.showCamera
             && previous.cameraAsOfMs === next.cameraAsOfMs
             && sameList(previous.cameraViewers, next.cameraViewers)
@@ -627,6 +635,9 @@ export class ParticipantVideo {
                 showsCameras: () => this.plan.strip && hall.people.cameras.length < STRIP_MAX,
                 allowSubscribers: this.plan.subscribers,
                 connectOptions: { autoSubscribe: false },
+                // A camera that came since the answers the page holds were read is not shown by them (RealtimeKit)
+                vouches: (camera) => this.vouches(camera),
+                now: this.now,
                 // The studio below sends a guest's camera with a host's bitrate: it may be broadcast
                 puzzleCamera: true,
                 roomOptions: this.roomOptions(),
@@ -684,6 +695,7 @@ export class ParticipantVideo {
         hall.subscribers = this.plan.subscribers;
         hall.voices = null;
         hall.cameras = null;
+        hall.vouchedBy = null;
         hall.cameraLimit = null;
         hall.offs.push(session.onParticipants((list) => {
             hall.people = hallPeople(list);
@@ -776,6 +788,7 @@ export class ParticipantVideo {
         room.tileStepAtMs = null;
         room.tileStepAdded = 0;
         room.cameras = null;
+        room.vouchedBy = null;
         room.cameraLimit = null;
         room.session = null;
         room.published = null;
@@ -783,7 +796,7 @@ export class ParticipantVideo {
         room.dirty = false;
         room.subscribers = null;
         room.volume = null;
-        room.people = { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [] };
+        room.people = { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [], unvouched: [] };
         room.voices = null;
         room.loungeMics.clear();
         room.mic?.stop?.();
@@ -834,6 +847,17 @@ export class ParticipantVideo {
         if (!sameList(hall.cameras, this.plan.cameras) && typeof session.setCameras === 'function') {
             hall.cameras = Array.isArray(this.plan.cameras) ? [...this.plan.cameras] : null;
             session.setCameras(hall.cameras);
+        }
+
+        // A newer answer: what it speaks for may be shown now
+        const vouchedBy = JSON.stringify([this.plan.camerasAsOfMs, this.plan.justTurnedOn]);
+
+        if (hall.vouchedBy !== vouchedBy) {
+            hall.vouchedBy = vouchedBy;
+
+            if (hall.people.unvouched.length > 0) {
+                session.peopleChanged?.();
+            }
         }
 
         // The strip opened: cameras nobody could see until now
@@ -959,6 +983,11 @@ export class ParticipantVideo {
                     unsubscribe(moderator.camera);
                 }
             }
+        }
+
+        // The strip: `people` speaks for a camera that came back only once read since (the lounge reads its venue itself)
+        if (this.plan.strip && this.plan.cameras === null && hall.people.unvouched.length > 0) {
+            this.people?.camerasBack?.(Math.max(...hall.people.unvouched.map(({ sinceMs }) => sinceMs)));
         }
 
         for (const person of hall.people.cameras) {
@@ -1244,6 +1273,29 @@ export class ParticipantVideo {
     }
 
     /**
+     * Does what the server said speak for this camera (realtimekit_session.js `vouches`)? In the lounge - its tiles, the
+     * spotlight, the Puzzle wall - only a venue read started after the camera came, or the turning on it names was just
+     * then (nobody's camera lapses that fast, the signal of the turning on is read before the camera is here); on the
+     * strip `people` read after a camera came **back**. So a camera that went while it was listed and returned as
+     * something else (the round's puzzle camera) is not shown by the old list.
+     */
+    vouches({ identity, sinceMs, returned }) {
+        if (this.plan.cameras === null) {
+            return !returned || this.people?.vouchesForCamera?.(identity, sinceMs) !== false;
+        }
+
+        return (Number.isFinite(this.plan.camerasAsOfMs) && this.plan.camerasAsOfMs >= sinceMs)
+            || this.plan.justTurnedOn.some(([id, untilMs]) => id === identity && sinceMs <= untilMs);
+    }
+
+    /** Since when the newest camera the lounge lists waits for a venue read of its own (ms), null: none does */
+    camerasWaitSinceMs() {
+        const waiting = this.hall.session === null || this.plan.cameras === null ? [] : this.hall.people.unvouched;
+
+        return waiting.length === 0 ? null : Math.max(...waiting.map(({ sinceMs }) => sinceMs));
+    }
+
+    /**
      * Whether this device publishes its camera for the lounge now (F2): the server shows it (`showCamera`, from the venue
      * answer), this device holds the camera role, and the venue read that said so started after the hall was joined - a
      * rejoin starts without it, whatever the last answer said, until a fresh read (as speaksNow())
@@ -1360,6 +1412,8 @@ export class ParticipantVideo {
         speakAsOfMs = null,
         onHallJoined = null,
         cameras = null,
+        camerasAsOfMs = null,
+        justTurnedOn = [],
         showCamera = false,
         cameraAsOfMs = null,
         cameraViewers = null,
@@ -1373,6 +1427,8 @@ export class ParticipantVideo {
             speak: speak === true,
             speakAsOfMs: speak === true && Number.isFinite(speakAsOfMs) ? speakAsOfMs : null,
             cameras: Array.isArray(cameras) ? [...cameras] : null,
+            camerasAsOfMs: Array.isArray(cameras) && Number.isFinite(camerasAsOfMs) ? camerasAsOfMs : null,
+            justTurnedOn: Array.isArray(cameras) && Array.isArray(justTurnedOn) ? justTurnedOn : [],
             showCamera: showCamera === true,
             cameraAsOfMs: showCamera === true && Number.isFinite(cameraAsOfMs) ? cameraAsOfMs : null,
             cameraViewers: showCamera === true && Array.isArray(cameraViewers) ? cameraViewers.filter((id) => typeof id === 'string' && id !== '') : null,

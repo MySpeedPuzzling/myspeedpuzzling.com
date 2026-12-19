@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\Compete;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mercure\Update;
 use Symfony\Contracts\Cache\CacheInterface;
 
 /**
@@ -171,7 +174,7 @@ final class ApiLoungeControllerTest extends WebTestCase
         $venue = $this->venue();
         self::assertIsArray($venue['lounge'] ?? null);
         self::assertSame(
-            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'video' => 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED]],
+            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'video' => 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'since' => RoundClock::milliseconds(TestClock::now())]],
             $venue['lounge']['cameras'] ?? null,
         );
         self::assertSame(['h:*', 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED], $venue['lounge']['seen'] ?? null);
@@ -456,6 +459,63 @@ final class ApiLoungeControllerTest extends WebTestCase
         $me = $this->venueMe();
         self::assertSame('off', $me['camera'] ?? null);
         self::assertFalse($me['cameraAsItWas'] ?? null);
+        // Nobody wrote anything: the read that found it gone tells every page - once
+        self::assertSame(1, $this->venueSignals());
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($this->scope());
+        self::assertSame('off', $this->venueMe()['camera'] ?? null);
+        self::assertSame(0, $this->venueSignals());
+        self::assertTrue($this->camera('on')['done'] ?? null);
+        self::assertSame('on', $this->venueMe()['camera'] ?? null);
+        self::assertSame(0, $this->venueSignals(), 'a camera that is there is no news');
+    }
+
+    /**
+     * Their laptop takes the entry over while the phone shows their camera to the lounge: both are in the room under one
+     * video id, so the phone's camera goes off with it - else the lounge would see the laptop's puzzle camera for as long as
+     * the phone's page stays open
+     */
+    public function testAnotherDeviceTakingOverTheEntryTurnsTheLoungeCameraOff(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertTrue($this->camera('on')['done'] ?? null);
+        self::assertSame('on', $this->venueMe()['camera'] ?? null);
+
+        $this->deviceReady(OnlineRoundsFixture::DEVICE_CONNECTED);
+        self::assertSame(0, $this->venueSignals());
+        self::assertSame('on', $this->venueMe()['camera'] ?? null, 'ready again on the same device: stays');
+
+        $this->deviceReady('the-laptop');
+        self::assertSame(1, $this->venueSignals(), 'the pages hear of it');
+        $venue = $this->venue();
+        self::assertIsArray($venue['lounge'] ?? null);
+        self::assertSame([[], ['h:*']], [$venue['lounge']['cameras'] ?? null, $venue['lounge']['seen'] ?? null]);
+        self::assertFalse($this->venueMe()['cameraAsItWas'] ?? null, 'nothing of the laptop goes out by itself');
+        self::assertTrue($this->camera('on', 'the-laptop')['done'] ?? null, 'her own tap there');
+        self::assertSame('on', $this->venueMe()['camera'] ?? null);
+    }
+
+    private function deviceReady(string $deviceId): void
+    {
+        $this->browser->request('POST', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/events', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode([
+            'deviceId' => $deviceId,
+            'events' => [['id' => Uuid::uuid7()->toString(), 'type' => 'device.ready', 'clientMs' => RoundClock::milliseconds(TestClock::now()), 'roundId' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'data' => (object) []]],
+        ], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('"refused":[]', (string) $this->browser->getResponse()->getContent());
+    }
+
+    /**
+     * How often the last request told the lounge's pages to read again
+     */
+    private function venueSignals(): int
+    {
+        $hub = $this->browser->getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        self::assertInstanceOf(NullMercureHub::class, $hub);
+
+        return count(array_filter($hub->getPublishedUpdates(), static fn (Update $update): bool => str_contains($update->getData(), '"online.venue"')));
     }
 
     /**

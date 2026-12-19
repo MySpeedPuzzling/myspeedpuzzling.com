@@ -260,6 +260,11 @@ export function startMeeting(module, token, { puzzleCamera = false } = {}) {
  * @param {string} [options.identity]               the key's `identity` (this device's person)
  * @param {string[]} [options.voices]               the key's `voices`
  * @param {function(string): boolean} [options.isKnown]  may the viewer know of this identity? (people.js)
+ * @param {function({identity: string, sinceMs: number, returned: boolean}): boolean} [options.vouches]  do the server's
+ *   answers the page holds still speak for this participant's camera? `sinceMs` = since when this very publication is in the
+ *   room (a new connection or a camera on again starts anew), `returned` = a camera of theirs was here before. Not vouched
+ *   for = reported as none, with `unvouchedSinceMs`, and not received. Asked again on peopleChanged() / setCameras()
+ * @param {function(): number} [options.now]       the clock of `sinceMs` (the page's)
  * @param {object} [options.roomOptions]           `webAudioMix.audioContext` = the page's context the voices play in
  * @param {MediaStreamTrack|null} [options.publishTrack]  the page's camera, published at once (a clone of it)
  * @param {boolean} [options.puzzleCamera]         what is published is a participant's puzzle camera: up to 150 at once, a
@@ -274,6 +279,8 @@ export async function joinRoom({
     identity: ownIdentity = null,
     voices: initialVoices = [EVERY_HOST],
     isKnown = () => true,
+    vouches = () => true,
+    now = () => Date.now(),
     roomOptions = {},
     publishTrack = null,
     puzzleCamera = false,
@@ -324,8 +331,56 @@ export async function joinRoom({
     // A participant's camera the lounge's list names by itself (setCameras(), F2): the server decided this viewer sees it -
     // shown before `people` knows the person (it names them by the venue answer), and gone with the list
     const listedCamera = (identity) => cameras !== null && parseIdentity(identity).kind === 'participant' && voiceAllowed(identity, cameras);
-    const maySee = (identity, kind) => (kind !== 'video' || cameras === null || voiceAllowed(identity, cameras))
+    // Since when the camera each person shows now is in the room: identity → {peerId, producer, sinceMs, returned}. Another
+    // connection, another publication, or the same one on again after it was off is another camera: what the server said
+    // about the one before says nothing about it (the walk of #1053: a lounge camera that lapsed came back as the puzzle
+    // camera and was shown) - the page's `vouches` decides
+    const cameraSince = new Map();
+    const hadCamera = new Set();
+    const noteCamera = (identity, group) => {
+        const peer = pickPeer(group, 'video');
+
+        if (peer === null || publishedBy(peer).video !== 'open') {
+            cameraSince.delete(identity);
+
+            return;
+        }
+
+        const producer = (Array.isArray(peer.producers) ? peer.producers : [])
+            .find((entry) => entry?.kind === 'video' && !entry.screenShare && !entry.pause)?.producerId ?? null;
+        const before = cameraSince.get(identity);
+
+        // The publication's id may come a moment after its peer
+        if (before !== undefined && before.peerId === peer.id && (before.producer === producer || before.producer === null || producer === null)) {
+            before.producer ??= producer;
+
+            return;
+        }
+
+        cameraSince.set(identity, { peerId: peer.id, producer, sinceMs: now(), returned: hadCamera.has(identity) });
+        hadCamera.add(identity);
+    };
+    const noteCameras = (groups = peersByIdentity(peersNow())) => {
+        for (const identity of [...cameraSince.keys()]) {
+            if (!groups.has(identity)) {
+                cameraSince.delete(identity);
+            }
+        }
+
+        for (const [identity, group] of groups) {
+            noteCamera(identity, group);
+        }
+    };
+    const isVouched = (identity) => {
+        const camera = cameraSince.get(identity);
+
+        return camera === undefined
+            || parseIdentity(identity).kind !== 'participant'
+            || vouches({ identity, sinceMs: camera.sinceMs, returned: camera.returned }) === true;
+    };
+    const mayShow = (identity, kind) => (kind !== 'video' || cameras === null || voiceAllowed(identity, cameras))
         && (isKnown(identity) || (kind === 'screen' && !isHidden(identity)) || (kind === 'video' && listedCamera(identity)));
+    const maySee = (identity, kind) => mayShow(identity, kind) && (kind !== 'video' || isVouched(identity));
     const isWanted = (identity, kind) => {
         if (kind === 'audio' ? !mayHear(identity) : !maySee(identity, kind)) {
             return false;
@@ -486,11 +541,17 @@ export async function joinRoom({
     };
 
     const currentTrack = (identity, kind) => {
+        const group = peersByIdentity(peersNow()).get(identity) ?? [];
+
+        if (kind === 'video') {
+            noteCamera(identity, group);
+        }
+
         if (!isWanted(identity, kind)) {
             return null;
         }
 
-        const peer = pickPeer(peersByIdentity(peersNow()).get(identity) ?? [], kind);
+        const peer = pickPeer(group, kind);
 
         return sdkTrackOf(peer, kind);
     };
@@ -614,6 +675,10 @@ export async function joinRoom({
                 participant: peers[peers.length - 1],
                 // Unknown to `people` but on the lounge's list: its camera is shown all the same (live_session.js)
                 ...(!isKnown(identity) && listedCamera(identity) ? { listed: true } : {}),
+                // A camera the page would show, but no answer read since it is here speaks for it: the page reads again
+                ...(published.video === null && identity !== ownIdentity && cameraSince.has(identity) && mayShow(identity, 'video') && !isVouched(identity)
+                    ? { unvouchedSinceMs: cameraSince.get(identity).sinceMs }
+                    : {}),
                 // What somebody the page does not know yet would show or say: it asks for them by this (live_session.js)
                 heldBack: isKnown(identity) ? null : {
                     camera: pickPeer(peers, 'video') !== null,
@@ -627,6 +692,7 @@ export async function joinRoom({
 
     // What RealtimeKit should send: per person and kind the peer that carries it, if the page wants it
     const applySubscriptions = async () => {
+        noteCameras();
         // First: a new subscription is asked for in the right layer at once
         followSizes();
 
@@ -682,6 +748,7 @@ export async function joinRoom({
             return;
         }
 
+        noteCameras();
         followSizes();
 
         for (const [key, elements] of attached) {
@@ -697,6 +764,7 @@ export async function joinRoom({
             entry.camera !== null,
             entry.microphone !== null,
             entry.screen !== null,
+            entry.unvouchedSinceMs ?? null,
             ...KINDS.map((kind) => {
                 const peer = pickPeer(peersByIdentity(peersNow()).get(entry.identity) ?? [], kind);
 

@@ -87,7 +87,7 @@ final class LoungeCamerasTest extends KernelTestCase
     public function testACameraIsShownOnlyAsTheServerAllowsAndOffTakesItAway(): void
     {
         self::assertTrue($this->show(self::NORA));
-        self::assertSame([['kind' => 'participant', 'id' => self::NORA, 'round' => self::ROUND, 'video' => 'p:' . self::NORA]], $this->shared()['cameras'], 'the camera with its id in the video rooms');
+        self::assertSame([['kind' => 'participant', 'id' => self::NORA, 'round' => self::ROUND, 'video' => 'p:' . self::NORA, 'since' => RoundClock::milliseconds(TestClock::now())]], $this->shared()['cameras'], 'the camera with its id in the video rooms');
         self::assertSame(['h:*', 'p:' . self::NORA], $this->shared()['seen'], 'the session may receive the hosts and Nora');
         self::assertTrue($this->show(self::NORA), 'asked again: stays, one row');
         self::assertSame(1, $this->rows());
@@ -286,6 +286,41 @@ final class LoungeCamerasTest extends KernelTestCase
     }
 
     /**
+     * The entry was taken over by another device: a camera from any other device goes off as if she had turned it off, the
+     * one she turned on there in the meantime stays
+     */
+    public function testACameraOfTheDeviceTakenOverGoesOffThatOfTheNewOneStays(): void
+    {
+        self::assertTrue($this->show(self::NORA, deviceId: 'laptop'));
+        $takenOver = new HideLoungeCamera(self::COMPETITION, $this->day->scope, self::NORA, unlessFromDevice: 'laptop');
+        self::assertFalse($this->dispatch($takenOver));
+        self::assertSame([self::NORA], array_column($this->shared()['cameras'], 'id'), 'her own device, her own tap');
+
+        self::assertTrue($this->show(self::NORA, deviceId: 'phone'));
+        self::assertTrue($this->dispatch($takenOver));
+        self::assertSame([], $this->shared()['cameras']);
+        self::assertSame([self::NORA], $this->venue->turnedOffOf($this->day));
+    }
+
+    /**
+     * A page beats every 15 s: one that goes silent (closed, the phone locked) right before its next beat has 45 s to come
+     * back (walk 4 of #1053: a phone locked for 38 s lost its camera)
+     */
+    public function testAPageSilentForFortyFiveSecondsKeepsItsCameraWheneverItsLastBeatWas(): void
+    {
+        self::assertTrue($this->show(self::OLIVIA));
+        $this->deviceBeatsFor(self::OLIVIA, 'phone', 60);
+
+        $this->secondsLater(14 + 45);
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'not yet');
+        $this->deviceBeatsFor(self::OLIVIA, 'phone', 60);
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'back in time: as if it had never been away');
+
+        $this->secondsLater(65);
+        self::assertSame([], $this->shared()['cameras'], 'and not for ever: nobody\'s page is there');
+    }
+
+    /**
      * Only the device that turned the camera on keeps it shown: their laptop open beside it does not, and once the phone was
      * gone its return brings nothing back by itself - only a new tap does
      */
@@ -293,7 +328,7 @@ final class LoungeCamerasTest extends KernelTestCase
     {
         self::assertTrue($this->show(self::OLIVIA, deviceId: 'phone'));
         $this->deviceBeatsFor(self::OLIVIA, 'phone', 60);
-        $this->deviceBeatsFor(self::OLIVIA, 'laptop', 60);
+        $this->deviceBeatsFor(self::OLIVIA, 'laptop', 75);
         self::assertSame([], $this->shared()['cameras'], 'the phone is gone, the laptop holds nothing for it');
         self::assertSame('phone', $this->venue->cameraDeviceOf($this->day, self::OLIVIA), 'and the laptop knows that it is not its own');
 
@@ -463,7 +498,7 @@ final class LoungeCamerasTest extends KernelTestCase
     }
 
     /**
-     * @return array{cameras: list<array{kind: string, id: string, round: null|string, video: null|string}>, seen: list<string>}
+     * @return array{cameras: list<array{kind: string, id: string, round: null|string, video: null|string, since: int}>, seen: list<string>}
      */
     private function shared(): array
     {

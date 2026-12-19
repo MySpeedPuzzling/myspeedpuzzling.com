@@ -12,11 +12,12 @@ import {
     changeReadDelayMs,
     cameraView,
     chatView,
+    CHECK_MS,
+    CHECK_SPREAD_MS,
     createLoungePanel,
     flagOf,
     HIDDEN_KEY,
     MAX_TEXT,
-    OWN_CHECK_MS,
     PAGE_TILES_NARROW,
     PAGE_TILES_WIDE,
     pageOf,
@@ -913,7 +914,7 @@ const scenarios = {
             const { element, log, timers, video } = await mounted({ venues: [venue(own), venue({ camera: 'off' })] });
             const button = element.find(byClass(own.camera === 'on' ? 'compete-lounge__camera' : 'compete-lounge__mic'));
             assert.equal(button.getAttribute('aria-pressed'), 'true', 'on - no test otherwise');
-            await timers.advance(OWN_CHECK_MS + SPREAD_MS + TILES_REFRESH_MS);
+            await timers.advance(CHECK_MS + CHECK_SPREAD_MS + SPREAD_MS + TILES_REFRESH_MS);
             assert.equal(log.venue.length, 2, 'asked again although nothing was signalled');
             assert.equal(button.getAttribute('aria-pressed'), 'false', 'the button and the server agree');
             assert.equal(video.lastPlan().showCamera, false);
@@ -990,9 +991,9 @@ const scenarios = {
         const listed = () => venue({ cameras: [cameraRef(1)], seen: ['h:*', `v-${ID(1)}`] });
         const setup = await mounted({ venues: [listed(), 'hangs'], video: fakeVideo({ cameras: [roomCamera(1)] }) });
         await setup.timers.advance(20_000);
-        Object.assign(setup.stream, { silentAtMs: setup.timers.now() + 30_400 });
+        Object.assign(setup.stream, { silentAtMs: setup.timers.now() + 8_400 });
         const reads = setup.log.venue.length;
-        await setup.timers.advance(30_000);
+        await setup.timers.advance(8_000);
         assert.equal(setup.video.lastPlan().tiles.length, 1);
         assert.equal(setup.log.venue.length, reads);
         // Open still, but its last byte came 50 s before
@@ -1247,7 +1248,7 @@ const scenarios = {
 
         for (const trouble of ['offline', 'hangs']) {
             const setup = await mounted({ venues: [listed(), trouble, trouble, trouble, without], video: room() });
-            await setup.timers.advance(60_000);
+            await setup.timers.advance(CHECK_MS - TILES_REFRESH_MS);
             assert.equal(shown(setup).length, 2, 'a quiet lounge with its stream: nothing to read, the tiles stay');
 
             setup.panel.received({ type: 'online.venue', roundId: 'r1' });

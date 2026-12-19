@@ -764,7 +764,7 @@ const scenarios = {
         assert.equal(people.moderators.length, 1);
         assert.deepEqual(people.speaking, ['Hannah Host']);
         assert.deepEqual(hallPeople([moderator()]).speaking, [], 'push-to-talk published muted: silent');
-        assert.deepEqual(hallPeople(null), { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [] });
+        assert.deepEqual(hallPeople(null), { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [], unvouched: [] });
         // The strip keeps its 24, the lounge's tiles (F2) pick from every camera
         const crowd = hallPeople(Array.from({ length: STRIP_MAX + 6 }, (_, i) => participantCamera(`018d0050-0000-0000-0000-0000000005${String(i).padStart(2, '0')}`, `N${String(i).padStart(2, '0')}`)));
         assert.equal(crowd.cameras.length, STRIP_MAX);

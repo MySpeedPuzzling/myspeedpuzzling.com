@@ -17,8 +17,9 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 interface OnlinePresence
 {
     public const int MAX_DEVICES = 4;
-    // A page silent for longer is gone
-    public const int GONE_AFTER_MS = 45_000;
+    // A page is gone once its last beat is older: a page beats every 15 s (round_state.js HEARTBEAT_MS, + the second its timer
+    // and the request may take), so one that goes silent right before its next beat still has 45 s to come back
+    public const int GONE_AFTER_MS = 62_000;
 
     /**
      * @param array<string, mixed> $data the heartbeat as the phone sent it (deviceId, visible, camera, detector, clock, outbox)

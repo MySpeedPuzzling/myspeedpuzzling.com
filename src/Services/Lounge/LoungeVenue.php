@@ -39,10 +39,12 @@ use Symfony\Contracts\Cache\ItemInterface;
  * - `heard`: the hall's voices list for the video (LiveVideoVoices::of(): `h:*` and the numbers of the open voices) -
  *   the page hands it to its session's setVoices(), the server's decision of who may be heard;
  * - `cameras` (F2): whose camera the lounge may see, the first shown first - **typed source references**
- *   `{kind: "participant", id, round, video}` (venue-parts.md §3 "Keep the door open": never bare ids in a "who is shown"
+ *   `{kind: "participant", id, round, video, since}` (venue-parts.md §3 "Keep the door open": never bare ids in a "who is shown"
  *   list; `round` = the round of their link when they turned it on - the page shows that round's puzzle picture only when
  *   it is its own round; `video` their id in the day's video rooms - the page knows the camera by it, the person by `id`
- *   (its `people` names them), so a camera shows as soon as this answer lists it and goes the moment it does not);
+ *   (its `people` names them), so a camera shows as soon as this answer lists it and goes the moment it does not;
+ *   `since` = when it was turned on, epoch ms: a camera that comes within seconds of it is the one listed here, any other
+ *   that comes after this answer was read is not - compete_video_runtime.js vouches());
  *   `seen`: the same video ids (`h:*` first - hosts' cameras) for the session's setCameras(): a camera not on it is
  *   neither subscribed nor drawn.
  * Tables (F3) and the stage (E) come here too.
@@ -50,10 +52,10 @@ use Symfony\Contracts\Cache\ItemInterface;
  * **Per viewer** (forViewer()): whom they blocked is left out of everything, and a camera that might show a puzzle the
  * viewer has still to solve today is left out of `cameras` and `seen` (cameraHidesASecret()).
  *
- * @phpstan-type LoungeCameraRef array{kind: string, id: string, round: null|string, video: null|string}
+ * @phpstan-type LoungeCameraRef array{kind: string, id: string, round: null|string, video: null|string, since: int}
  * @phpstan-type LoungeVenueAnswer array{open: bool, opensAtMs: int, closesAtMs: int, changesAtMs: null|int, chat: string, handsForced: bool, maxVoices: int, voices: list<string>, hands: list<string>, heard: list<string>, cameras: list<LoungeCameraRef>, seen: list<string>}
  * @phpstan-type LoungeRoundFacts array<string, array{started: bool, puzzles: list<string>}>
- * @phpstan-type LoungeCached array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>}
+ * @phpstan-type LoungeCached array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>, lapsed: list<string>}
  *
  * **One read of a viewer costs the same whatever the number of cameras** (LoungeVenueQueryCountTest): the shared part
  * reads the day's camera rows once (and the presence of their people once, LiveVideoVoices::pagesAreGone()), and
@@ -62,8 +64,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  */
 final readonly class LoungeVenue
 {
-    // v4: cameras (F2) with their video ids and the next change - never read an answer of a release before
-    public const string KEY_PREFIX = 'online_lounge.v4.';
+    // v5: cameras (F2) with their video ids and `since`, the lapsed ones - never read an answer of a release before
+    public const string KEY_PREFIX = 'online_lounge.v5.';
     public const string GENERATION_KEY_PREFIX = 'online_lounge_generation.';
     public const int TTL_SECONDS = 1;
     public const int GENERATION_TTL_SECONDS = 60;
@@ -116,6 +118,17 @@ final readonly class LoungeVenue
     public function cameraDeviceOf(LoungeDay $day, string $participantId): null|string
     {
         return $this->cached($day)['devices'][strtolower($participantId)] ?? null;
+    }
+
+    /**
+     * The cameras that went since they were turned on because their device was silent (shownOf()) - one key per turning on,
+     * so LoungeLapses tells of each once
+     *
+     * @return list<string>
+     */
+    public function lapsedOf(LoungeDay $day): array
+    {
+        return $this->cached($day)['lapsed'];
     }
 
     /**
@@ -453,7 +466,7 @@ final readonly class LoungeVenue
     /**
      * The shared answer, with the cameras a host stopped and every camera row's video id - from one read of the rows
      *
-     * @return array{venue: LoungeVenueAnswer, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>}
+     * @return array{venue: LoungeVenueAnswer, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>, lapsed: list<string>}
      */
     private function build(LoungeDay $day): array
     {
@@ -494,6 +507,7 @@ final readonly class LoungeVenue
                 'id' => strtolower($camera->participant->id->toString()),
                 'round' => $camera->presenceRoundId,
                 'video' => $camera->customParticipantId,
+                'since' => RoundClock::milliseconds($camera->shownAt),
             ];
 
             if ($camera->customParticipantId !== null) {
@@ -529,14 +543,19 @@ final readonly class LoungeVenue
         ];
 
         $turnedOff = [];
+        $lapsed = [];
 
         foreach ($rows as $row) {
+            if ($open && $row->isShown() && !in_array($row, $shown, true)) {
+                $lapsed[] = $row->id->toString() . '.' . RoundClock::milliseconds($row->shownAt);
+            }
+
             if ($row->isTurnedOff()) {
                 $turnedOff[] = strtolower($row->participant->id->toString());
             }
         }
 
-        return ['venue' => $venue, 'stopped' => self::stoppedIn($rows), 'turnedOff' => $turnedOff, 'identities' => $identities, 'devices' => $devices];
+        return ['venue' => $venue, 'stopped' => self::stoppedIn($rows), 'turnedOff' => $turnedOff, 'identities' => $identities, 'devices' => $devices, 'lapsed' => $lapsed];
     }
 
     public function forget(string $scope): void

@@ -612,11 +612,17 @@ export function hallPeople(list) {
     // The lounge's voices (venue-parts.md §4): participants whose microphone the session reports - it reports only the
     // ones the server's voices list (setVoices())
     const voices = [];
+    // Cameras here since after the answers the page holds (realtimekit_session.js `unvouchedSinceMs`): not shown, read again
+    const unvouched = [];
 
     for (const entry of Array.isArray(list) ? list : []) {
         if (entry?.kind === 'moderator') {
             moderators.push(entry);
         } else if (entry?.kind === 'participant' && entry.own !== true) {
+            if (Number.isFinite(entry.unvouchedSinceMs)) {
+                unvouched.push({ identity: entry.identity, sinceMs: entry.unvouchedSinceMs });
+            }
+
             if (entry.camera) {
                 all.push(entry);
 
@@ -643,5 +649,5 @@ export function hallPeople(list) {
     all.sort(byName);
 
     // `allCameras`: the lounge's tiles pick from every camera (F2, lounge_panel.js pages them) - the strip keeps its 24
-    return { moderators: moderators.sort(byName), cameras: cameras.slice(0, STRIP_MAX), allCameras: all, speaking, voices };
+    return { moderators: moderators.sort(byName), cameras: cameras.slice(0, STRIP_MAX), allCameras: all, speaking, voices, unvouched };
 }

@@ -31,6 +31,10 @@ readonly final class HideLoungeCameraHandler
             return false;
         }
 
+        if ($message->unlessFromDevice !== null && $camera->presenceKey === $message->unlessFromDevice) {
+            return false;
+        }
+
         if ($message->byPerson) {
             $camera->turnOff($this->clock->now());
         } else {

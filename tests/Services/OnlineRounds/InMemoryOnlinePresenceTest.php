@@ -69,15 +69,16 @@ final class InMemoryOnlinePresenceTest extends TestCase
         self::assertSame([], $presence->devicesOfPeople('event-3', ['person-a']));
 
         // Gone for longer than a page may be silent: back, but not there since
-        $presence->seen('event-1', 'person-a', 'Phone', $from + 45_000 + OnlinePresence::GONE_AFTER_MS + 1);
+        $back = $from + 45_000 + OnlinePresence::GONE_AFTER_MS + 1;
+        $presence->seen('event-1', 'person-a', 'Phone', $back);
         self::assertSame(
-            ['sinceMs' => $from + 90_001, 'lastMs' => $from + 90_001],
+            ['sinceMs' => $back, 'lastMs' => $back],
             $presence->devicesOfPeople('event-1', ['person-a'])['person-a']['Phone'] ?? null,
         );
 
         // The last few devices only, whatever sends
         foreach (['c', 'd', 'e', 'f'] as $index => $device) {
-            $presence->seen('event-1', 'person-a', $device, $from + 100_000 + $index);
+            $presence->seen('event-1', 'person-a', $device, $from + 200_000 + $index);
         }
 
         self::assertEqualsCanonicalizing(['c', 'd', 'e', 'f'], array_keys($presence->devicesOfPeople('event-1', ['person-a'])['person-a'] ?? []));

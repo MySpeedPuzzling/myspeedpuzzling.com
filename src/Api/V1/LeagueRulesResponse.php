@@ -9,7 +9,7 @@ use Symfony\Component\Serializer\Attribute\Context;
 /**
  * How a league adds up: one strategy per rule family (open keys - new ones may appear), the round score rules, and -
  * only when the league sets them - each division's own scoring params (`division_scoring`; a division not listed scores
- * with `scoring.params`).
+ * with `scoring.params`), and the overall table's rule (`overall`, left out when none).
  */
 final class LeagueRulesResponse
 {
@@ -22,6 +22,10 @@ final class LeagueRulesResponse
     /** @var null|array<LeagueDivisionScoringResponse> */
     #[Context(normalizationContext: ['skip_null_values' => true])]
     public null|array $divisionScoring;
+
+    // The table across the divisions (moving-divisions.md Part 3) - left out when the league has none
+    #[Context(normalizationContext: ['skip_null_values' => true])]
+    public null|LeagueRuleChoiceResponse $overall;
 
     /**
      * @param array<LeagueRuleChoiceResponse> $tieBreaks
@@ -39,9 +43,11 @@ final class LeagueRulesResponse
         public bool $penaliseFinishedMissing,
         public string $order,
         null|array $divisionScoring = null,
+        null|LeagueRuleChoiceResponse $overall = null,
     ) {
         $this->tieBreaks = $tieBreaks;
         $this->awards = $awards;
         $this->divisionScoring = $divisionScoring;
+        $this->overall = $overall;
     }
 }

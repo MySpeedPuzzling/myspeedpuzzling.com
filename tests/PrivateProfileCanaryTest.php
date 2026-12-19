@@ -1918,6 +1918,40 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * The overall table across the divisions (moving-divisions.md Part 3) on the page, the fragment, the JSON and the
+     * embed: her team's row is there with its people as in its division's table - never her name, id or profile code,
+     * to a guest or a stranger.
+     */
+    public function testTheOverallTableNeverNamesHer(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE league SET rules = jsonb_set(rules, '{overall}', '{\"key\": \"all_results\", \"params\": {}}') WHERE id = '" . LeagueFixture::LEAGUE_PAIRS . "'");
+        /** @var string $code */
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+
+        foreach ([null, self::STRANGERS['member']] as $viewer) {
+            $browser->restart();
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+                $this->get($browser, $url);
+                $overall = $browser->getCrawler()->filter('[data-league-overall]');
+                self::assertStringContainsString('Ivy Brook', $overall->html(), 'No canary: ' . $url);
+                self::assertStringNotContainsString(self::OWNER_NAME, $overall->html(), $url);
+                self::assertStringNotContainsString(self::OWNER, $overall->html(), $url);
+            }
+
+            $content = $this->get($browser, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+            self::assertStringContainsString('"overall"', $content, 'No canary: the JSON has no overall table.');
+            self::assertStringNotContainsString(self::OWNER_NAME, $content);
+            self::assertStringNotContainsString('"' . $code . '"', $content);
+        }
+    }
+
+    /**
      * The public league JSON and the embeddable league (leagues PUB): the guest view, the same for everybody - her
      * organiser's name only, no profile name, #code or id, for the allowed friend too.
      */

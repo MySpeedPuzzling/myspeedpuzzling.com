@@ -35,8 +35,30 @@ final class LeaguePublicJson
         }
 
         $teamName = static fn (string $entrantId): string => $view->teams[$entrantId]->name ?? '';
+        $table = static fn (LeagueTable $table): array => [
+            'division' => $table->divisionId !== null ? $divisionNames[$table->divisionId] ?? null : null,
+            'provisional' => $table->provisional,
+            'weeksCounted' => $table->weeksCounted,
+            'weeksCounting' => $table->weeksCounting,
+            'format' => $table->format->value,
+            'rows' => array_map(static fn (LeagueRow $row): array => [
+                'rank' => $row->rank,
+                'complete' => $row->complete,
+                'name' => $teamName($row->entrantId),
+                'side' => ($side = $view->teams[$row->entrantId]->groupId ?? null) !== null ? $sideNames[$side] ?? null : null,
+                'people' => array_map(static fn (LeagueViewPerson $person): array => [
+                    'name' => $person->name,
+                    'country' => $person->country,
+                    'playerCode' => $person->linkProfile ? $person->playerCode : null,
+                ], $view->teams[$row->entrantId]->people ?? []),
+                'total' => $row->total,
+                'played' => $row->played,
+                'kept' => $row->kept,
+                'cells' => self::cells($row, $weekPositions, $divisionNames),
+            ], $table->rows),
+        ];
 
-        return [
+        $json = [
             'league' => [
                 'id' => $view->leagueId,
                 'name' => $view->name,
@@ -51,28 +73,7 @@ final class LeaguePublicJson
                 'startsOn' => $week->startsOn?->format('Y-m-d'),
                 'counts' => $week->counts,
             ], $view->weeks),
-            'tables' => array_map(static fn (LeagueTable $table): array => [
-                'division' => $table->divisionId !== null ? $divisionNames[$table->divisionId] ?? null : null,
-                'provisional' => $table->provisional,
-                'weeksCounted' => $table->weeksCounted,
-                'weeksCounting' => $table->weeksCounting,
-                'format' => $table->format->value,
-                'rows' => array_map(static fn (LeagueRow $row): array => [
-                    'rank' => $row->rank,
-                    'complete' => $row->complete,
-                    'name' => $teamName($row->entrantId),
-                    'side' => ($side = $view->teams[$row->entrantId]->groupId ?? null) !== null ? $sideNames[$side] ?? null : null,
-                    'people' => array_map(static fn (LeagueViewPerson $person): array => [
-                        'name' => $person->name,
-                        'country' => $person->country,
-                        'playerCode' => $person->linkProfile ? $person->playerCode : null,
-                    ], $view->teams[$row->entrantId]->people ?? []),
-                    'total' => $row->total,
-                    'played' => $row->played,
-                    'kept' => $row->kept,
-                    'cells' => self::cells($row, $weekPositions, $divisionNames),
-                ], $table->rows),
-            ], $view->result->tables),
+            'tables' => array_map($table, $view->result->tables),
             'sideTables' => array_map(static fn (LeagueGroupTable $table): array => [
                 'division' => $table->divisionId !== null ? $divisionNames[$table->divisionId] ?? null : null,
                 'k' => $table->k,
@@ -96,6 +97,20 @@ final class LeaguePublicJson
                 'entries' => array_map(static fn (LeagueAwardEntry $entry): array => ['name' => $teamName($entry->entrantId), 'value' => $entry->value], $line->entries),
             ], $view->result->awards),
         ];
+
+        // The overall table (moving-divisions.md Part 3) - only when the league has one: `name` null = "Overall" in the
+        // reader's language, each cell's `division` = where it was earned
+        $overall = $view->result->overall;
+
+        if ($overall !== null) {
+            $json['overall'] = [
+                'name' => $overall->name,
+                'position' => $overall->first ? 'first' : 'last',
+                'marks' => $overall->marks,
+            ] + array_diff_key($table($overall->table), ['division' => true]);
+        }
+
+        return $json;
     }
 
     /**

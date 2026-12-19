@@ -429,7 +429,7 @@ readonly class LeagueReader
 
         $result = LeagueCalculator::compute($resolved, new LeagueInput($weekInputs, $divisions, $groups, $entrants, $cells, $limits, $counted, $waiting, $outsideSeason));
         $result = $organiser
-            ? new LeagueResult($result->tables, $result->groupTables, $result->awards, self::unique([...$result->warnings, ...$warnings]))
+            ? new LeagueResult($result->tables, $result->groupTables, $result->awards, self::unique([...$result->warnings, ...$warnings]), $result->overall)
             : self::publicResult($result, $entrants);
 
         $viewTeams = [];
@@ -872,13 +872,14 @@ readonly class LeagueReader
     }
 
     /**
-     * The public result: hidden teams' rows dropped after ranking (never renumbered), no puzzles of cells, no warnings.
+     * The public result: hidden teams' rows dropped after ranking (never renumbered), no puzzles of cells, no warnings -
+     * the division tables and the overall alike.
      *
      * @param array<string, LeagueEntrantInput> $entrants
      */
     private static function publicResult(LeagueResult $result, array $entrants): LeagueResult
     {
-        $tables = array_map(static fn (LeagueTable $table): LeagueTable => new LeagueTable(
+        $public = static fn (LeagueTable $table): LeagueTable => new LeagueTable(
             divisionId: $table->divisionId,
             provisional: $table->provisional,
             weeksCounted: $table->weeksCounted,
@@ -898,9 +899,10 @@ readonly class LeagueReader
             format: $table->format,
             countedWeekIds: $table->countedWeekIds,
             seasonWeekIds: $table->seasonWeekIds,
-        ), $result->tables);
+        );
 
-        return new LeagueResult($tables, $result->groupTables, $result->awards);
+        // The overall table (moving-divisions.md Part 3) the same way: hidden rows dropped, no puzzles
+        return new LeagueResult(array_map($public, $result->tables), $result->groupTables, $result->awards, overall: $result->overall?->withTable($public($result->overall->table)));
     }
 
     /**

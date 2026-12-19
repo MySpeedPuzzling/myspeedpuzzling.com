@@ -70,6 +70,21 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
         $teamName = static fn (string $entrantId): string => $view->teams[$entrantId]->name ?? '';
         $division = static fn (null|string $divisionId): null|string => $divisionId !== null ? $divisionNames[$divisionId] ?? null : null;
         $rules = $view->rules;
+        $overall = null;
+
+        if ($view->result->overall !== null) {
+            $overallTable = $view->result->overall->table;
+            $overall = new LeagueOverallResponse(
+                name: $view->result->overall->name,
+                position: $view->result->overall->first ? 'first' : 'last',
+                marks: $view->result->overall->marks,
+                provisional: $overallTable->provisional,
+                weeksCounted: $overallTable->weeksCounted,
+                weeksCounting: $overallTable->weeksCounting,
+                format: $overallTable->format->value,
+                rows: array_map(static fn (LeagueRow $row): LeagueRowResponse => self::row($row, $overallTable, $view, $sideNames, $weekPositions, $divisionNames), $overallTable->rows),
+            );
+        }
 
         return new LeagueDetailResponse(
             id: $view->leagueId,
@@ -89,6 +104,7 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                 penaliseFinishedMissing: $rules->penaliseFinishedMissing,
                 order: $rules->order->value,
                 divisionScoring: self::divisionScoring($rules, $divisionNames),
+                overall: $rules->overall->key !== LeagueRules::DEFAULT_OVERALL ? self::choice($rules->overall) : null,
             ),
             weeks: array_map(static fn (LeagueViewWeek $week): LeagueWeekResponse => new LeagueWeekResponse(
                 position: $week->position,
@@ -134,6 +150,7 @@ final readonly class LeagueDetailResponseProvider implements ProviderInterface
                     $line->entries,
                 ),
             ), $view->result->awards),
+            overall: $overall,
         );
     }
 

@@ -54,16 +54,24 @@ readonly final class LeaguePublicTablesBuilder
             $states[] = self::state($view, $table, $resolved, $now);
         }
 
+        // The overall table (moving-divisions.md Part 3): its own count rule, every night of the league
+        $overall = $view->result->overall;
+
         return new LeaguePublicTables(
             view: $view,
             sidesRule: $view->result->groupTables !== [] ? $explain($resolved->sides) : null,
             awardRules: $awardRules,
             states: $states,
             pointsTable: LeaguePointsTable::of($resolved, $view->divisions),
+            overallState: $overall !== null ? self::state($view, $overall->table, $resolved->forOverall(), $now, overall: true) : null,
         );
     }
 
-    private static function state(LeagueView $view, LeagueTable $table, LeagueResolvedRules $resolved, DateTimeImmutable $now): LeaguePublicTableState
+    /**
+     * @param bool $overall the table across the divisions: its values come from each division's own scoring, so its
+     *     chips and "How scoring works" say each division's when they differ
+     */
+    private static function state(LeagueView $view, LeagueTable $table, LeagueResolvedRules $resolved, DateTimeImmutable $now, bool $overall = false): LeaguePublicTableState
     {
         $divisionId = $table->divisionId;
         $season = array_flip($table->seasonWeekIds);
@@ -135,6 +143,19 @@ readonly final class LeaguePublicTablesBuilder
         );
 
         $scoringRule = $scoring->rule->explain($scoring->params);
+        $scoringRules = [$scoringRule];
+
+        if ($overall && $resolved->scoresPerDivision()) {
+            $divisionNames = [];
+
+            foreach ($view->divisions as $division) {
+                $divisionNames[$division->id] = $division->name;
+            }
+
+            $scoringRule = new TranslatableMessage('league_public.overall.chip_own_points');
+            $scoringRules = LeagueRulesInWords::scoring($resolved, $divisionNames);
+        }
+
         $missedWeek = LeagueRulesInWords::missedWeek($resolved, $table->weeksCounting, $view->category);
 
         return new LeaguePublicTableState(
@@ -154,7 +175,8 @@ readonly final class LeaguePublicTablesBuilder
             ],
             describe: $count->rule->describe($count->params, $table->weeksCounting),
             rules: [
-                $scoringRule,
+                ...$overall ? LeagueRulesInWords::overall($resolved) : [],
+                ...$scoringRules,
                 ...$missedWeek,
                 ...LeagueRulesInWords::substitute($resolved),
                 ...array_map(static fn (LeagueResolvedRule $rule): TranslatableMessage => $rule->rule->explain($rule->params), $resolved->tieBreaks),

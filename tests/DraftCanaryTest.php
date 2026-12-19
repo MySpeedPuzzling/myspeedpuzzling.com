@@ -227,6 +227,11 @@ final class DraftCanaryTest extends WebTestCase
         yield 'league table fragment - draft member event' => [...$venueB, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'league JSON - draft member event' => [...$venueB, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'league embed - draft member event' => [...$venueB, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
+        // The overall table across the divisions (moving-divisions.md Part 3): a draft member event's weeks are in no
+        // division's table, so in no overall either
+        $overall = ["UPDATE league SET rules = jsonb_set(rules, '{overall}', '{\"key\": \"all_results\", \"params\": {}}') WHERE id = '" . LeagueFixture::LEAGUE_PAIRS . "'"];
+        yield 'league page, overall table - draft member event' => [...$venueB, $league, null, 'Finn Marsh', '[data-league-overall]', $overall];
+        yield 'league embed, overall table - draft member event' => [...$venueB, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh', '[data-league-overall]', $overall];
         // The page's season facts box: the place of a draft member event's nights is not named
         // "Your puzzle" of the plan (puzzle-plan.md "Who sees the plan"): nothing of a night of a draft member event, not even
         // to a player of the team

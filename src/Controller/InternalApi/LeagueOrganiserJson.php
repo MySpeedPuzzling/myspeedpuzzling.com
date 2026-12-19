@@ -36,7 +36,37 @@ final class LeagueOrganiserJson
      */
     public static function of(LeagueView $view): array
     {
-        return [
+        $table = static fn (LeagueTable $table): array => [
+            'divisionId' => $table->divisionId,
+            'format' => $table->format->value,
+            'provisional' => $table->provisional,
+            'weeksCounted' => $table->weeksCounted,
+            'weeksCounting' => $table->weeksCounting,
+            'rows' => array_map(static fn (LeagueRow $row): array => [
+                'entrantId' => $row->entrantId,
+                'rank' => $row->rank,
+                'complete' => $row->complete,
+                'total' => $row->total,
+                'totalText' => LeagueValueText::of($row->total, $table->format),
+                'played' => $row->played,
+                'kept' => $row->kept,
+                'cells' => array_map(static fn (string $weekId, LeagueWeekCell $cell): array => [
+                    'weekId' => $weekId,
+                    'status' => $cell->status->value,
+                    'value' => $cell->value,
+                    'valueText' => LeagueValueText::of($cell->value, $table->format),
+                    'dropped' => $cell->dropped,
+                    'playedTwice' => $cell->playedTwice,
+                    'withSubstitute' => $cell->withSubstitute,
+                    'oneMissing' => $cell->oneMissing,
+                    'roundId' => $cell->roundId,
+                    'puzzleId' => $cell->puzzleId,
+                    'makeUpForWeekId' => $cell->makeUpForWeekId,
+                ] + ($cell->divisionId !== null ? ['divisionId' => $cell->divisionId] : []), array_map(strval(...), array_keys($row->cells)), array_values($row->cells)),
+            ], $table->rows),
+        ];
+
+        $json = [
             'league' => [
                 'id' => $view->leagueId,
                 'name' => $view->name,
@@ -93,35 +123,7 @@ final class LeagueOrganiserJson
                     'playerCode' => $person->linkProfile ? $person->playerCode : null,
                 ], $team->people),
             ], $view->teams)),
-            'tables' => array_map(static fn (LeagueTable $table): array => [
-                'divisionId' => $table->divisionId,
-                'format' => $table->format->value,
-                'provisional' => $table->provisional,
-                'weeksCounted' => $table->weeksCounted,
-                'weeksCounting' => $table->weeksCounting,
-                'rows' => array_map(static fn (LeagueRow $row): array => [
-                    'entrantId' => $row->entrantId,
-                    'rank' => $row->rank,
-                    'complete' => $row->complete,
-                    'total' => $row->total,
-                    'totalText' => LeagueValueText::of($row->total, $table->format),
-                    'played' => $row->played,
-                    'kept' => $row->kept,
-                    'cells' => array_map(static fn (string $weekId, LeagueWeekCell $cell): array => [
-                        'weekId' => $weekId,
-                        'status' => $cell->status->value,
-                        'value' => $cell->value,
-                        'valueText' => LeagueValueText::of($cell->value, $table->format),
-                        'dropped' => $cell->dropped,
-                        'playedTwice' => $cell->playedTwice,
-                        'withSubstitute' => $cell->withSubstitute,
-                        'oneMissing' => $cell->oneMissing,
-                        'roundId' => $cell->roundId,
-                        'puzzleId' => $cell->puzzleId,
-                        'makeUpForWeekId' => $cell->makeUpForWeekId,
-                    ] + ($cell->divisionId !== null ? ['divisionId' => $cell->divisionId] : []), array_map(strval(...), array_keys($row->cells)), array_values($row->cells)),
-                ], $table->rows),
-            ], $view->result->tables),
+            'tables' => array_map($table, $view->result->tables),
             'sideTables' => array_map(static fn (LeagueGroupTable $table): array => [
                 'divisionId' => $table->divisionId,
                 'format' => $table->format->value,
@@ -167,5 +169,18 @@ final class LeagueOrganiserJson
             ], $view->unlinked),
             'removedTeams' => $view->removedTeams,
         ];
+
+        // The overall table (moving-divisions.md Part 3) - only when the league has one
+        $overall = $view->result->overall;
+
+        if ($overall !== null) {
+            $json['overall'] = [
+                'name' => $overall->name,
+                'position' => $overall->first ? 'first' : 'last',
+                'marks' => $overall->marks,
+            ] + array_diff_key($table($overall->table), ['divisionId' => true]);
+        }
+
+        return $json;
     }
 }

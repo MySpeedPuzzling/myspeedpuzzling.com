@@ -13,7 +13,8 @@ $lg-coral-soft: #fff0f0;
 $lg-amber-ink: #6b4600;
 $lg-amber-soft: #fff6e0;
 $lg-rank-width: 2.5rem;
-$lg-tabs-max: 12;
+// 12 divisions + the overall table (moving-divisions.md Part 3)
+$lg-tabs-max: 13;
 
 // Head: name and description left, the facts box right (stacked on phones)
 .lg-head {
@@ -180,6 +181,34 @@ $lg-tabs-max: 12;
         outline: 2px solid $lg-coral-ink;
         outline-offset: -2px;
     }
+}
+
+// The overall table (moving-divisions.md Part 3): on phones its tab row scrolls sideways (Material 3 scrollable tabs,
+// the chip rows of Apple's own apps) - four names do not fit 375 px; each value's division mark sits under it, small
+// and muted
+@media (max-width: 575.98px) {
+    .lg-board--overall .lg-tabs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    .lg-board--overall .lg-tab,
+    .lg-board--overall .lg-tabs-label {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+}
+
+.lg-panel--overall .lg-division-mark {
+    display: block;
+    font-size: .6875rem;
+    line-height: 1.1;
 }
 
 // Progress line + chips

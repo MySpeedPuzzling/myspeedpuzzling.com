@@ -3,12 +3,16 @@
     {{ (value / 100)|round(0, 'common')|number_format(0, ',', ' ') }} Kč
 {%- endmacro %}
 
-{# Short form for the per-platform line of a card: 950 Kč, 12.4k Kč, 1.2M Kč #}
-{% macro czk_short(value) -%}
+{# Short form without the currency, for the platforms line of a card (its total says Kč): 950, 12.4k, 1.2M #}
+{% macro amount_short(value) -%}
     {%- set czk = value / 100 -%}
-    {%- if czk|abs >= 1000000 -%}{{ (czk / 1000000)|number_format(1, '.', '') }}M Kč
-    {%- elseif czk|abs >= 10000 -%}{{ (czk / 1000)|number_format(1, '.', '') }}k Kč
-    {%- else -%}{{ czk|round(0, 'common')|number_format(0, ',', ' ') }} Kč{%- endif -%}
+    {%- if czk|abs >= 1000000 -%}{{ (czk / 1000000)|number_format(1, '.', '') }}M
+    {%- elseif czk|abs >= 10000 -%}{{ (czk / 1000)|number_format(1, '.', '') }}k
+    {%- else -%}{{ czk|round(0, 'common')|number_format(0, ',', ' ') }}{%- endif -%}
+{%- endmacro %}
+
+{% macro czk_short(value) -%}
+    {{ _self.amount_short(value) }} Kč
 {%- endmacro %}
 
 {% macro platform_icon(platform, colors) -%}
@@ -26,11 +30,11 @@
         <div class="card card-body shadow-sm h-100 px-3 py-2" data-card="{{ key }}">
             <span class="fs-xs text-muted text-uppercase fw-semibold" style="letter-spacing: .03em"><i class="bi {{ icon }} me-1"></i>{{ label }}</span>
             <div class="h4 mb-0 mt-1" data-total>{{ total }}</div>
-            <div class="fs-sm text-nowrap mt-1">
+            {# Two cards a row on a phone: a platform that does not fit goes to the next line, never out of the card #}
+            <div class="fs-sm d-flex flex-wrap mt-1" style="column-gap: .625rem">
                 {% for platform in ['web', 'ios', 'android'] %}
-                    {%- if not loop.first %}<span class="text-muted mx-1">·</span>{% endif -%}
-                    {{ _self.platform_icon(platform, colors) }} <span data-platform="{{ platform }}">{{ values[platform] }}</span>
-                {%- endfor %}
+                    <span class="text-nowrap">{{ _self.platform_icon(platform, colors) }} <span data-platform="{{ platform }}">{{ values[platform] }}</span></span>
+                {% endfor %}
             </div>
             {% if help %}<div class="fs-xs text-muted mt-1">{{ help }}</div>{% endif %}
         </div>

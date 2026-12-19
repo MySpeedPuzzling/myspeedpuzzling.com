@@ -35,6 +35,8 @@ module PriceReport
 end
 
 class ApplePrices < Apple
+  DEFAULT_START = (Date.today + 2).to_s
+
   def initialize(write, only, start)
     super(0, write)
     @only = only
@@ -76,13 +78,21 @@ class ApplePrices < Apple
           .map { |country, _| "#{product} #{country}" }
     end
     puts("planned before with another amount, delete in App Store Connect first: #{clash.join(", ")}") unless clash.empty?
+    # A repeated run joins the day of the first one, or the discounts would start on another day than the standard price
+    planned = @start_days.uniq
+    puts("new prices start on #{planned.first || @start || DEFAULT_START}#{" (already planned)" if planned.any?}")
     return puts("dry run: nothing was changed") unless @write
 
     abort("nothing was changed") unless clash.empty?
-    # A repeated run joins the day of the first one, or the discounts would start on another day than the standard price
-    abort("Prices are planned for several days: #{@start_days.uniq.join(", ")}") if @start_days.uniq.size > 1
-    @start = @start_days.first || @start
-    changes.each { |product, list| apply(product, by_product.fetch(product), list) }
+    abort("Prices are planned for several days: #{planned.join(", ")}") if planned.size > 1
+    abort("Prices are already planned for #{planned.first}, not #{@start}") if planned.any? && @start && planned.first != @start
+    @start = planned.first || @start || DEFAULT_START
+    # A run that stops half way must not leave a discount above its price either: cheaper discounts, standard, dearer discounts
+    standards, discounts = changes.partition { |product, _| APPLE_STANDARD.values.any? { |info| info[:product] == product } }
+    cheaper = ->(_, change) { change[:after] < change[:now] }
+    discounts.each { |product, list| apply(product, by_product.fetch(product), list.select(&cheaper)) }
+    standards.each { |product, list| apply(product, by_product.fetch(product), list) }
+    discounts.each { |product, list| apply(product, by_product.fetch(product), list.reject(&cheaper)) }
   end
 
   private
@@ -122,6 +132,9 @@ class ApplePrices < Apple
 
   def apply(product, id, list)
     changed = list.reject { |country, change| change[:now] == change[:after] || @scheduled.dig(product, country) }
+    return if changed.empty?
+
+    before = current_prices(id, scheduled: true)
     changed.each_slice(50) do |slice|
       set_prices(id, slice.map { |country, change| [country, { "id" => change[:point] }] }) do |country|
         { startDate: @start, preserveCurrentPrice: list[country][:after] > list[country][:now] }
@@ -130,6 +143,8 @@ class ApplePrices < Apple
     after = current_prices(id, scheduled: true)
     wrong = list.reject { |country, change| after.dig(country, :price) == change[:after] }.keys
     abort("#{product}: not the new price in #{wrong.join(", ")}") unless wrong.empty?
+    others = (before.keys | after.keys).reject { |country| changed.key?(country) || before[country] == after[country] }
+    abort("#{product}: the price also changed in #{others.join(", ")}") unless others.empty?
     puts("#{product}: #{changed.size} prices from #{@start}, all #{list.size} read back")
   end
 end
@@ -231,7 +246,7 @@ if $PROGRAM_NAME == __FILE__
   store = ARGV.shift
   write = false
   only = []
-  start = (Date.today + 2).to_s
+  start = nil
   OptionParser.new do |o|
     o.on("--write") { write = true }
     o.on("--only LIST") do |list|

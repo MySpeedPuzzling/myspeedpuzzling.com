@@ -11,9 +11,9 @@ use Symfony\UX\Chartjs\Builder\ChartBuilderInterface;
 use Symfony\UX\Chartjs\Model\Chart;
 
 /**
- * The chart of /admin/store-subscriptions: new store subscriptions per UTC day as bars stacked by plan (yearly strong,
- * monthly light - the same colours as the plan pill of the rows below), and the running total of all of them as a line
- * on its own axis.
+ * The charts of /admin/store-subscriptions: new store subscriptions per UTC day as bars stacked by plan (yearly strong,
+ * monthly light - the same colours as the plan pill of the rows below), and the running total of all of them as a chart
+ * of its own (one measure per chart: a second axis in one chart misleads).
  */
 final readonly class StoreSubscriptionsChartFactory
 {
@@ -29,59 +29,85 @@ final readonly class StoreSubscriptionsChartFactory
     }
 
     /**
+     * New purchases per day as bars stacked by plan - one measure, one axis
+     *
      * @param array{before: int, days: list<array{day: string, monthly: int, yearly: int, other: int}>} $newPerDay
      */
     public function newPerDay(array $newPerDay, DateTimeImmutable $from, DateTimeImmutable $to): Chart
     {
         $byDay = array_column($newPerDay['days'], null, 'day');
-        $days = [];
+        $days = self::days($from, $to);
+        $series = static fn (string $plan): array => array_map(static fn (string $day): int => $byDay[$day][$plan] ?? 0, $days);
 
-        foreach (new DatePeriod($from, new DateInterval('P1D'), $to, DatePeriod::INCLUDE_END_DATE) as $day) {
-            $days[] = $day->format('Y-m-d');
+        $bar = static fn (string $label, array $data, string $color): array => [
+            'label' => $label,
+            'data' => $data,
+            'backgroundColor' => $color,
+            'borderRadius' => 2,
+        ];
+
+        $datasets = [
+            $bar('Yearly', $series('yearly'), self::YEARLY_COLOR),
+            $bar('Monthly', $series('monthly'), self::MONTHLY_COLOR),
+        ];
+
+        if (array_sum($series('other')) > 0) {
+            $datasets[] = $bar('Other product', $series('other'), self::OTHER_COLOR);
         }
 
-        $series = static fn (string $plan): array => array_map(static fn (string $day): int => $byDay[$day][$plan] ?? 0, $days);
+        return $this->chart(Chart::TYPE_BAR, $days, $datasets, stacked: true, legend: true);
+    }
+
+    /**
+     * The running total of all purchases on its own chart (the days before the period included)
+     *
+     * @param array{before: int, days: list<array{day: string, monthly: int, yearly: int, other: int}>} $newPerDay
+     */
+    public function totalSoFar(array $newPerDay, DateTimeImmutable $from, DateTimeImmutable $to): Chart
+    {
+        $byDay = array_column($newPerDay['days'], null, 'day');
         $total = $newPerDay['before'];
         $cumulative = [];
+        $days = self::days($from, $to);
 
         foreach ($days as $day) {
             $total += ($byDay[$day]['monthly'] ?? 0) + ($byDay[$day]['yearly'] ?? 0) + ($byDay[$day]['other'] ?? 0);
             $cumulative[] = $total;
         }
 
-        $bar = static fn (string $label, array $data, string $color): array => [
-            'type' => 'bar',
-            'label' => $label,
-            'data' => $data,
-            'backgroundColor' => $color,
-            'stack' => 'new',
-            'yAxisID' => 'y',
-            'order' => 2,
-        ];
+        return $this->chart(Chart::TYPE_LINE, $days, [[
+            'label' => 'All purchases so far',
+            'data' => $cumulative,
+            'borderColor' => self::TOTAL_COLOR,
+            'backgroundColor' => self::TOTAL_COLOR,
+            'borderWidth' => 2,
+            'pointRadius' => 0,
+            'pointHitRadius' => 12,
+            'tension' => 0,
+        ]], stacked: false, legend: false);
+    }
 
-        $datasets = [
-            [
-                'type' => 'line',
-                'label' => 'All so far',
-                'data' => $cumulative,
-                'borderColor' => self::TOTAL_COLOR,
-                'backgroundColor' => self::TOTAL_COLOR,
-                'borderWidth' => 2,
-                'pointRadius' => 0,
-                'pointHitRadius' => 12,
-                'tension' => 0,
-                'yAxisID' => 'y1',
-                'order' => 1,
-            ],
-            $bar('New yearly', $series('yearly'), self::YEARLY_COLOR),
-            $bar('New monthly', $series('monthly'), self::MONTHLY_COLOR),
-        ];
+    /**
+     * @return list<string> Y-m-d
+     */
+    private static function days(DateTimeImmutable $from, DateTimeImmutable $to): array
+    {
+        $days = [];
 
-        if (array_sum($series('other')) > 0) {
-            $datasets[] = $bar('New, other product', $series('other'), self::OTHER_COLOR);
+        foreach (new DatePeriod($from, new DateInterval('P1D'), $to, DatePeriod::INCLUDE_END_DATE) as $day) {
+            $days[] = $day->format('Y-m-d');
         }
 
-        $chart = $this->chartBuilder->createChart(Chart::TYPE_BAR);
+        return $days;
+    }
+
+    /**
+     * @param list<string> $days
+     * @param list<array<string, mixed>> $datasets
+     */
+    private function chart(string $type, array $days, array $datasets, bool $stacked, bool $legend): Chart
+    {
+        $chart = $this->chartBuilder->createChart($type);
 
         $chart->setData([
             'labels' => array_map(static fn (string $day): string => (new DateTimeImmutable($day))->format('j. n.'), $days),
@@ -93,12 +119,11 @@ final readonly class StoreSubscriptionsChartFactory
             'maintainAspectRatio' => false,
             'interaction' => ['mode' => 'index', 'intersect' => false],
             'scales' => [
-                'x' => ['stacked' => true, 'grid' => ['display' => false], 'ticks' => ['maxTicksLimit' => 12, 'maxRotation' => 0]],
-                'y' => ['stacked' => true, 'beginAtZero' => true, 'ticks' => ['precision' => 0], 'title' => ['display' => true, 'text' => 'New per day']],
-                'y1' => ['position' => 'right', 'beginAtZero' => true, 'grid' => ['drawOnChartArea' => false], 'ticks' => ['precision' => 0], 'title' => ['display' => true, 'text' => 'All so far']],
+                'x' => ['stacked' => $stacked, 'grid' => ['display' => false], 'ticks' => ['maxTicksLimit' => 12, 'maxRotation' => 0]],
+                'y' => ['stacked' => $stacked, 'beginAtZero' => true, 'ticks' => ['precision' => 0]],
             ],
             'plugins' => [
-                'legend' => ['position' => 'bottom'],
+                'legend' => ['display' => $legend, 'position' => 'bottom'],
             ],
         ]);
 

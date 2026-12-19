@@ -101,6 +101,7 @@ final class StoreSubscriptionsControllerTest extends WebTestCase
         self::assertStringContainsString('registered', $rows->filter('[data-registered]')->text(), 'when the player registered');
         $chart = $crawler->filter('[data-testid="store-subscription-chart"]');
         self::assertCount(1, $chart->filter('canvas'));
+        self::assertCount(1, $crawler->filter('[data-testid="store-subscription-total-chart"] canvas'), 'the running total is a chart of its own');
         self::assertSame('0 yearly · 2 monthly', preg_replace('~\s+~', ' ', trim($chart->filter('[data-new-in-period]')->text())), 'the test purchase is not in the chart');
         self::assertCount(0, $crawler->filter('[data-testid="store-subscription-rows"] [data-testid="store-subscription-test-badge"]'));
         self::assertCount(0, $crawler->filter('[data-testid="store-subscription-rows"] [data-conflict]'), 'the test purchase is not listed');

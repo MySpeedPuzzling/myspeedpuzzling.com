@@ -3933,13 +3933,13 @@ export default class extends Controller {
             people: () => this.peopleDirectory(),
             // Whether the live stream is up - without it a panel asks by itself (the board every 20 s)
             streamLive: () => this.stream?.isLive() === true,
-            // What of the studio is on screen: 'on' = its controls, 'offer' = the invitation or "Go back", null - the
-            // window after Done never covers it
-            studio: () => this.videoPage?.studioOnScreen ?? null,
             // The window after Done (result_panel.js): the page's own result as the finished screen says it (paintFinish()
             // - the finish of whichever device, offline too; finishCaption(), waitsForHost(), personDecision()) or null,
             // and its undo (undoFinish(), with the guard against the Finished tap's own click)
             result: () => this.resultFacts ?? null,
+            // What of the studio is on screen: 'on' = its controls, 'offer' = the invitation or "Go back", null - the
+            // window after Done never covers it
+            studio: () => this.videoPage?.studioOnScreen ?? null,
             undo: () => this.undoFinish(),
             // What this device is in a pairing (compete_flow.js deviceLook()) and whether it has the sound
             device: () => ({ look: this.look().look, sound: this.soundsHere() }),

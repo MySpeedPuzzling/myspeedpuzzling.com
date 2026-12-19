@@ -144,7 +144,7 @@ Story: frame 1 screenshot + "Track your puzzles. Join the community." + link sti
 > Hi! Simona and I run MySpeedPuzzling, a site where puzzlers track the jigsaws they finish - how long they took,
 > solo, in pairs or as a team - and watch themselves get faster over time. You don't have to be fast: most of our
 > puzzlers just like seeing their own progress, and comparing notes with others on the same puzzles. It has grown to
-> 12,000+ puzzlers and 600,000+ recorded solve times on 45,000+ puzzles, so you can see how long a puzzle takes
+> 13,000+ puzzlers and 610,000+ recorded solve times on 49,000+ puzzles, so you can see how long a puzzle takes
 > before you start it. Today it is in the App Store and on Google Play. I am a single developer, so honest feedback
 > (what is confusing, what is missing) is exactly what I am after.
 

@@ -750,6 +750,16 @@ html.native-app.native-keyboard-up {
         }
     }
 
+    // The picture editors (result picture and month recap, _result-picture.scss): fixed over the whole screen, with the
+    // caption field in the panel at the bottom - under the keyboard. The editor takes what is left above it, and the
+    // picture (flex: 1) gives up the height, so the field and its row stay in sight while typing
+    .rpe {
+        top: var(--native-viewport-top, 0);
+        bottom: auto;
+        height: var(--native-viewport-height, 100%);
+        padding-bottom: 0;
+    }
+
     // A bar fixed to the page's bottom with fields in it (the multiscan tray's "from" / collection pickers and its note):
     // the keyboard covered the field and its list (a player, 2026-12-18). While one of its fields has the focus it sits
     // on the keyboard, like a modal above; a picker in it opens its list upwards (native_keyboard_fields_controller.js

@@ -251,7 +251,8 @@ final class PuzzledCardRendererTest extends PuzzledCardTestCase
             foreach ([PuzzledCardVariant::Story, PuzzledCardVariant::Og] as $variant) {
                 $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $this->renderer()->draw($community, $variant, PuzzledCardStyle::Dark, $locale, [])->texts);
                 // The head line may wrap in two: the first line drawn is where it starts
-                self::assertStringStartsWith($drawn[0], $head, "{$locale} {$variant->value}");
+                self::assertNotSame('', $drawn[0]);
+                self::assertTrue(str_starts_with($head, $drawn[0]), "{$locale} {$variant->value}: {$drawn[0]}");
                 self::assertSame(PuzzledCardRenderer::SITE, $drawn[count($drawn) - 1], "{$locale} {$variant->value}");
                 self::assertSame([], array_values(array_filter($drawn, static fn (string $text): bool => str_contains($text, '@') || str_contains($text, '#'))), "{$locale} {$variant->value}");
             }

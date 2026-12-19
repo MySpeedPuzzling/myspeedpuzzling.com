@@ -24,12 +24,12 @@ import {
     SOURCE_SCREEN_SHARE,
     voiceAllowed,
 } from '../assets/online/realtimekit_session.js';
-import { RoomLink } from '../assets/online/console_room.js';
-import { HostPublisher } from '../assets/online/host_publisher.js';
 import { joinRoom as joinAnyRoom, keyOptions, SESSION_METHODS, withPeople } from '../assets/online/live_session.js';
 import { noAnswer, PeopleDirectory } from '../assets/online/people.js';
 import { Camera } from '../assets/online/camera.js';
 import { onTrackRelease, releaseTrackCopies } from '../assets/online/track_copies.js';
+import { RoomLink } from '../assets/online/console_room.js';
+import { HostPublisher } from '../assets/online/host_publisher.js';
 
 // What our server gives a participant for the day: a random number, nothing else
 const PARTICIPANT = '1111aaaa2222bbbb';

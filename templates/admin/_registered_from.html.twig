@@ -1,0 +1,13 @@
+{# Where the player signed up (player.registered_from, set once by the sign-up) - null = before it was recorded #}
+{%- set registered_from_labels = {
+    ios_app: ['bi-apple', 'iOS app'],
+    android_app: ['bi-android2', 'Android app'],
+    web_ios: ['bi-globe2', 'web on iPhone'],
+    web_android: ['bi-globe2', 'web on Android'],
+    web_computer: ['bi-globe2', 'web on a computer'],
+} -%}
+{%- if registered_from and registered_from_labels[registered_from] is defined -%}
+    <span class="text-nowrap" data-registered-from="{{ registered_from }}"><i class="bi {{ registered_from_labels[registered_from][0] }}"></i> {{ registered_from_labels[registered_from][1] }}</span>
+{%- else -%}
+    <span class="text-nowrap" data-registered-from="unknown">unknown</span>
+{%- endif -%}

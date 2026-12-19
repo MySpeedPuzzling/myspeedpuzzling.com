@@ -14,7 +14,7 @@ request moves its item from here to the version's lines below when it merges; a 
 
 - **1.3.0 - today's release (Jan, 2026-12-19):** everything merged since 1.2.1 (the lines below) plus the iPhone keyboard
   staying up after posting a comment. Then both stores together
-- **January release (1.4.0, with Jan's day for the icon):** the normal icon instead of the Santa hat (both), the system rating
+- **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
   prompt after a happy moment (both), the iPhone microphone text naming the lounge and the microphone test (before the
   Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first)
 - **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in

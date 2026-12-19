@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services;
 use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Message\FulfilGiftVoucherPurchase;
 use SpeedPuzzling\Web\Message\RevokeGiftVouchersOfPayment;
+use SpeedPuzzling\Web\Message\SyncRevenue;
 use SpeedPuzzling\Web\Services\StripeWebhookHandler;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
 use SpeedPuzzling\Web\Tests\TestDouble\MessageBusSpy;
@@ -43,7 +44,7 @@ final class StripeWebhookGiftVoucherTest extends TestCase
             'metadata' => ['msp_purpose' => 'gift_voucher'],
         ]);
 
-        self::assertEquals([new FulfilGiftVoucherPurchase('cs_gift'), new FulfilGiftVoucherPurchase('cs_gift_sepa')], $this->messageBus->dispatched);
+        self::assertEquals([new FulfilGiftVoucherPurchase('cs_gift'), new FulfilGiftVoucherPurchase('cs_gift_sepa')], $this->dispatchedBesidesRevenueSync());
     }
 
     public function testASubscriptionCheckoutIsLeftAloneQuietly(): void
@@ -55,7 +56,7 @@ final class StripeWebhookGiftVoucherTest extends TestCase
             'metadata' => [],
         ]);
 
-        self::assertSame([], $this->messageBus->dispatched);
+        self::assertSame([], $this->dispatchedBesidesRevenueSync());
         self::assertFalse($this->logger->hasRecord('error', 'Unsupported'));
     }
 
@@ -68,7 +69,7 @@ final class StripeWebhookGiftVoucherTest extends TestCase
             'parent' => null,
         ]);
 
-        self::assertSame([], $this->messageBus->dispatched);
+        self::assertSame([], $this->dispatchedBesidesRevenueSync());
         self::assertSame([], $this->logger->records);
     }
 
@@ -90,7 +91,7 @@ final class StripeWebhookGiftVoucherTest extends TestCase
         self::assertEquals([
             new RevokeGiftVouchersOfPayment('pi_1', wholePayment: true, reason: 'refund'),
             new RevokeGiftVouchersOfPayment('pi_2', wholePayment: false, reason: 'refund'),
-        ], $this->messageBus->dispatched);
+        ], $this->dispatchedBesidesRevenueSync());
     }
 
     /**
@@ -110,5 +111,23 @@ final class StripeWebhookGiftVoucherTest extends TestCase
 
         (new StripeWebhookHandler(self::SECRET, $this->messageBus, $this->logger))
             ->handleWebhook($payload, sprintf('t=%d,v1=%s', $timestamp, $signature));
+    }
+
+    public function testEveryPaymentEventQueuesTheRevenueSync(): void
+    {
+        $this->deliver('charge.refunded', ['id' => 'ch_3', 'object' => 'charge', 'payment_intent' => 'pi_3', 'refunded' => true]);
+
+        $syncs = array_values(array_filter($this->messageBus->dispatched, static fn (object $message): bool => $message instanceof SyncRevenue));
+        self::assertEquals([SyncRevenue::afterStripeEvent(null)], $syncs, 'docs/features/revenue.md: new payments only, never every subscription nor the stores');
+    }
+
+    /**
+     * Every payment event also queues the revenue sync (docs/features/revenue.md) - these tests are about the rest
+     *
+     * @return list<object>
+     */
+    private function dispatchedBesidesRevenueSync(): array
+    {
+        return array_values(array_filter($this->messageBus->dispatched, static fn (object $message): bool => !$message instanceof SyncRevenue));
     }
 }

@@ -9,10 +9,10 @@ use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\Native\NativeWidgetPersonal;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\UserLocaleListener;
+use SpeedPuzzling\Web\Value\FeedChip;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
-use SpeedPuzzling\Web\Value\FeedChip;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**

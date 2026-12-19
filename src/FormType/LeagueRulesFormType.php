@@ -247,6 +247,11 @@ final class LeagueRulesFormType extends AbstractType
 
         foreach ($strategy->paramsSchema() as $param) {
             $label = $key($prefix . '.params.' . $param->name);
+            $help = match (true) {
+                $param->withHelp => $key($prefix . '.params_help.' . $param->name),
+                $param->type === LeagueRuleParam::SECONDS => 'league_manage.rules.seconds_help',
+                default => null,
+            };
 
             match ($param->type) {
                 LeagueRuleParam::BOOL => $params->add($param->name, CheckboxType::class, [
@@ -263,7 +268,7 @@ final class LeagueRulesFormType extends AbstractType
                     $params->create($param->name, TextType::class, [
                         'required' => false,
                         'label' => $label,
-                        'help' => $key($prefix . '.params_help.' . $param->name),
+                        'help' => $help,
                         // No maxlength in the browser: a hidden (not chosen) field never blocks the save - the strategy checks it
                         'attr' => ['style' => 'max-width: 24rem;'],
                     ])->addModelTransformer(new CallbackTransformer(
@@ -323,11 +328,7 @@ final class LeagueRulesFormType extends AbstractType
                 default => $params->add($param->name, IntegerType::class, [
                     'required' => false,
                     'label' => $label,
-                    'help' => match (true) {
-                        $param->withHelp => $key($prefix . '.params_help.' . $param->name),
-                        $param->type === LeagueRuleParam::SECONDS => 'league_manage.rules.seconds_help',
-                        default => null,
-                    },
+                    'help' => $help,
                     // No min/max in the browser: a hidden (not chosen) field would block the save without a word - the
                     // strategy checks the bounds and the refusal lands on the field
                     'attr' => ['style' => 'max-width: 8rem;'],

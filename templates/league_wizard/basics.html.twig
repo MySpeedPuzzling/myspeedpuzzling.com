@@ -140,8 +140,10 @@
                                 {% endif %}
                             </div>
                         {% endfor %}
+                    {% elseif state is not null %}
+                        <p class="wz-q-help" data-league-wizard-logo-series="{{ state.seriesId ?? '' }}">{{ (current_logo|default(null) ? 'league_wizard.basics.logo_of_series' : 'league_wizard.basics.logo_goes_on_series')|trans({'%name%': state.homeName}) }}</p>
                     {% else %}
-                        <p class="wz-q-help" data-league-wizard-logo-series="{{ state.seriesId ?? '' }}">{{ (current_logo|default(null) ? 'league_wizard.basics.logo_of_series' : 'league_wizard.basics.logo_goes_on_series')|trans({'%name%': state.homeName ?? ''}) }}</p>
+                        <p class="wz-q-help">{{ 'league_wizard.basics.logo_help'|trans }}</p>
                     {% endif %}
                 </div>
                 <div class="wz-q-body">

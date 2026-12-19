@@ -361,7 +361,7 @@ nights.
   with a series gets the same card with its current logo.
 - **Settings**: a "Logo" row (`setting-logo`) for a league with a series: the row says whose logo shows with a 32 px
   thumbnail ("Logo of X" / "Uses the logo of Y." / "No logo", `_edit_row.html.twig` `value_logo`), the open panel
-  only the logo and the upload (`show_inherited: false`), and "Use the logo of Y instead" when the series has its own
+  the logo and the upload without repeating that line (`inherited_line: false`), and "Use the logo of Y instead" when the series has its own
   logo and its organization one (`ChangeSeriesLogo(remove: true)` clears the column only; ticked: "Saving removes the
   logo of X. A new file you choose wins."). The ask for the rules in words leaves the file out
   (`league_rules_controller.js`).

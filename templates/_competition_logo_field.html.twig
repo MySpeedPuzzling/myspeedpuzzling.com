@@ -13,7 +13,8 @@
               ticked, the own logo dims and remove_help replaces "Leave empty to keep…" (CSS :has, .logo-field in
               app.scss) - a new file chosen as well wins (the handlers: an upload before the removal)
               remove_help - that line (default: the event's "Saving removes this event's own logo…")
-              show_inherited - false: no "Uses the logo of …" line without an own logo (the settings row says it)
+              inherited_line - false: without an own logo the inherited picture without its "Uses the logo of …" line
+              (the settings row says it)
               label - false: no label (the card's title says it)
     The field's help (which files work, LogoUpload) stands in the drop area under "Drag and drop", read before a file is
     chosen; while the field shows an error it is left out - the error says the same.
@@ -21,7 +22,7 @@
 {%- set inherited = inherited|default(null) -%}
 {#- never |default: a checkbox's FormView counts as empty (no children) -#}
 {%- set remove_field = remove_field is defined ? remove_field : null -%}
-{%- set show_inherited = show_inherited is not defined or show_inherited -%}
+{%- set inherited_line = inherited_line is not defined or inherited_line -%}
 <div class="mb-3 logo-field">
     {% if label is not defined or label %}{{ form_label(field) }}{% endif %}
     {% if current_logo is not null and kept_photo is null %}
@@ -39,10 +40,10 @@
                 </label>
             </div>
         {% endif %}
-    {% elseif current_logo is null and kept_photo is null and inherited is not null and show_inherited %}
+    {% elseif current_logo is null and kept_photo is null and inherited is not null %}
         <div class="d-flex align-items-center gap-2 mb-2" data-logo-inherited>
             <img style="max-height: 56px; max-width: 112px;" src="{{ inherited.logo.path|thumbnail('puzzle_small') }}" alt="" class="img-fluid rounded border">
-            <span class="form-text mt-0">{{ 'competition.form.logo_inherited'|trans({'%name%': inherited.fromName}) }}</span>
+            {% if inherited_line %}<span class="form-text mt-0">{{ 'competition.form.logo_inherited'|trans({'%name%': inherited.fromName}) }}</span>{% endif %}
         </div>
         <div class="small fw-semibold mb-1">{{ 'competition.form.logo_upload_other'|trans }}</div>
     {% endif %}

@@ -44,6 +44,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
+use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 
 /**
  * The read side has no chokepoint - every query is hand-written SQL - so nothing but a test can
@@ -3378,5 +3379,34 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown the unofficial result of a player they blocked.');
         self::assertStringNotContainsString('Sent Under Another Name', $content);
+    }
+
+    /**
+     * Giveaways of an online event (venue-parts.md §6): a winner the viewer blocked is left out of the event page's and
+     * the round results page's list for them
+     */
+    public function testAGiveawayWinnerTheViewerBlockedIsNotThere(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $participant = OnlineGiveawaysScene::person($database, 'Gwen Giveaway', self::BLOCKED);
+        OnlineGiveawaysScene::seed($database, participantId: $participant);
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        foreach ([OnlineGiveawaysScene::EVENT_PAGE, OnlineGiveawaysScene::RESULTS_PAGE] as $page) {
+            $browser->request('GET', $page);
+            self::assertStringContainsString('Gwen Giveaway', (string) $browser->getResponse()->getContent(), "{$page}: the winner is not listed - it is no canary.");
+        }
+
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        foreach ([OnlineGiveawaysScene::EVENT_PAGE, OnlineGiveawaysScene::RESULTS_PAGE] as $page) {
+            $browser->request('GET', $page);
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString('Gwen Giveaway', (string) $browser->getResponse()->getContent(), "{$page}: the blocker is shown a giveaway winner they blocked.");
+        }
     }
 }

@@ -1062,7 +1062,7 @@ const scenarios = {
             .join(';');
 
         // Bootstrap's headings carry a grey of their own (#373f50: 1.7:1 on the dark page)
-        for (const heading of ['.compete-title', '.compete-board__title', '.compete-settings__title', '.compete-practice-lounge__title', '.compete-window__title', '.compete-messages__title', '.compete-timelapse-video__title']) {
+        for (const heading of ['.compete-title', '.compete-board__title', '.compete-settings__title', '.compete-practice-lounge__title', '.compete-window__title', '.compete-messages__title', '.compete-timelapse-video__title', '.compete-winner__title']) {
             assert.match(rulesOf(heading), /color:\s*var\(--compete-text\)/, heading);
         }
         assert.match(rulesOf('.compete-timeup-title'), /color:\s*var\(--compete-bad\)/, '.compete-timeup-title');
@@ -1122,6 +1122,36 @@ const scenarios = {
         };
         const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
         for (const [text, background] of [['#ff8a8b', '#1b2130'], ['#ff8a8b', '#11151d'], ['#ff8c80', '#1b2130'], ['#ffffff', '#c0353b'], ['#c0353b', '#ffffff'], ['#eef1f6', '#1b2130'], ['#b4bccb', '#1b2130'], ['#ff8c80', '#1b2130']]) {
+            assert.ok(contrast(text, background) >= 4.5, `${text} on ${background}`);
+        }
+    },
+
+    'the winner\'s card: every colour a --compete-* token, long words wrap, never wider than the phone (compete.scss)': async () => {
+        const sass = require('sass');
+        const css = sass.compile(new URL('../assets/styles/compete.scss', import.meta.url).pathname).css;
+        const rulesOf = (selector) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+            .filter(([, selectors]) => selectors.split(',').map((one) => one.trim()).includes(selector))
+            .map(([, , body]) => body)
+            .join(';');
+        const card = rulesOf('.compete-winner');
+        assert.match(card, /overflow-wrap:\s*anywhere/, 'a long prize or title wraps');
+        assert.match(card, /width:\s*calc\(100% - 2rem\)/, 'never wider than the phone');
+        assert.match(card, /background:\s*var\(--compete-surface\)/);
+        assert.match(rulesOf('.compete-winner__prizes .btn'), /white-space:\s*normal/, 'a long prize name wraps inside its button');
+        for (const part of ['.compete-winner', '.compete-winner__title', '.compete-winner__giveaway', '.compete-winner__by', '.compete-winner__wait', '.compete-winner__apple', '.compete-winner__ask', '.compete-winner__chosen', '.compete-winner__note']) {
+            const colours = [...rulesOf(part).matchAll(/(?:^|;)\s*color:\s*([^;]+)/g)].map(([, value]) => value.trim());
+            assert.ok(colours.length > 0, `${part} says its colour`);
+            colours.forEach((value) => assert.match(value, /^var\(--compete-[a-z-]+\)$/, `${part}: ${value}`));
+        }
+        assert.match(rulesOf('.compete-winner__note'), /background:\s*var\(--compete-info-bg\)/);
+        // The note's info pair passes AA in both looks (light #1d5fa8 on #eaf3ff, dark #8cc4ff on #13253d)
+        const luminance = (hex) => {
+            const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const contrast = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+        for (const [text, background] of [['#1d5fa8', '#eaf3ff'], ['#8cc4ff', '#13253d'], ['#4b566b', '#ffffff'], ['#b4bccb', '#1b2130']]) {
             assert.ok(contrast(text, background) >= 4.5, `${text} on ${background}`);
         }
     },

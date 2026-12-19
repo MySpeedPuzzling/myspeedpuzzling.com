@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Query\GetUnofficialRoundResults;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\Export\RoundResultsExporter;
+use SpeedPuzzling\Web\Services\OnlineGiveaways\OnlineGiveawayExportRows;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Services\OfficialResultsRounds;
 use SpeedPuzzling\Web\Value\ExportFormat;
@@ -33,6 +34,7 @@ final class ExportRoundResultsController extends AbstractController
         private readonly OfficialResultsRounds $officialResultsRounds,
         private readonly RoundResultsExporter $exporter,
         private readonly GetUnofficialRoundResults $getUnofficialRoundResults,
+        private readonly OnlineGiveawayExportRows $onlineGiveawayExportRows,
     ) {
     }
 
@@ -86,6 +88,8 @@ final class ExportRoundResultsController extends AbstractController
             $round->category === RoundCategory::Duo,
             // Accepted unofficial results apart (venue-parts.md §5) - none for a round without online timing
             $this->getUnofficialRoundResults->forHosts($roundId, static fn (): null => null),
+            // The event's giveaways as a sheet of their own (venue-parts.md §6) - XLSX only, none = no such sheet
+            $format === 'xlsx' ? $this->onlineGiveawayExportRows->ofCompetition($competitionId, $timezone) : [],
         );
 
         $slugger = new AsciiSlugger();

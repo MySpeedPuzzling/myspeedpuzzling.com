@@ -4,6 +4,16 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - giveaways (`docs/features/online-competitions/venue-parts.md` §6 "As built: I", 2026-12-19)
+- [ ] Rolling names on the stage when a host draws (part E) - built last by §6
+- [ ] Prize pictures (`online_giveaway_prize` has no picture yet) - built last by §6
+- [ ] Choosing on the round results page (today: the personal link only) - built last by §6
+- [ ] Hosts' page: say under "unofficial too" that a sender who is not on the list is never drawn and how to add them (participants sheet first) - Jan, 2026-12-19
+- [ ] Hosts' page refreshes by reload only - a live refresh (another host's draw) if hosts ask
+- [ ] **Before 24 Feb 2027**: check the Apple 5.3 sentence on the iOS winner's card (`compete.winner.apple`) against the App Review Guidelines - Jan, 2026-12-19
+- [ ] Walk it in a browser and both apps: hosts' page at 390 px, the winner's card (light + dark), the welcome back line
+- [ ] Hosts' page contrast: the mailto links and `btn-primary` reach 2.82:1 with the site's brand colours (browser walk of #1047) - needs a site-wide decision on the brand colours, not a giveaways fix
+
 ## Online venue - the result to the profile and player cards (`docs/features/online-competitions/venue-parts.md` §1 "As built: B", 2026-12-18)
 - [ ] `OfficialResultPublished` says "Your result is on your profile" when `online_profile_result` has it (reads it in the notification query)
 - [ ] Online timing settings: "Results appear on profiles right after Done" / "… from <reveal>" beside the puzzle's setting

@@ -596,6 +596,47 @@ retention rule yet (they go with the event, `ON DELETE CASCADE`; deleting an acc
 **Not built here:** a separate host role, the second device (C), the venue's own Mercure auth (the topics are public and
 data-free), the told-apart name on the guest's own form (§9, a later branch).
 
+**The summary the rule file held** (moved here from `.claude/rules/features/online-competitions.md` on 2026-12-19 to
+keep that file within its budget; still true):
+
+- **Online venue - address and check-in** (venue.md §3 "As built: A", 2026-12-17): `online_venue` (one per organisation,
+  `slug` 3-20 `[a-z0-9-]`, `passcode` compared without case/spaces, `is_open`; set up closed by `SetUpOnlineVenue`, page
+  `online_venue_settings` = ORGANIZATION_EDIT, linked from the edit organisation page). `/play/{slug}` → 302 to
+  `online_venue_page` (`/en/play/{slug}`, cs `/hrat/{slug}`). Events = the organisation's **public** online events with
+  an online round, from 3 h before the first online round to 6 h after the last one ends (`GetVenueEvents`; finished ones
+  last, never preselected).
+  `CheckInToVenue` (event lock, every check first): a wrong passcode and a closed venue = one refusal (`door`) and one
+  422 page; a signed-in player linked to a going row is in at once only when the link is **proven**
+  (`CompetitionParticipant::isProvenToBeThePlayers()` - a name merely picked with "This is me" (`claim`) never hands out a link); a guest's name (ParticipantNameKey, first/last
+  swapped - `VenueNameMatcher`) is in at once **only** as the one free exact match (not linked, not used = no check-in,
+  confirmed link, online entry, taken-back/declined check-in; no similar name beside it); anything else that matches,
+  "I'm playing instead of …", or nobody while the join link takes nobody = `online_check_in_request` `pending`. No match
+  + join link on + a solo round open = `JoinOnlineRoundHandler` called in the same transaction. Hosts = ONLINE_ROUNDS_MANAGE:
+  `online_venue_attendance` (waiting / arrived / not on the list / missing, live by the data-free Mercure topic
+  `/online-venue/attendance/{competitionId}` + 20 s poll), `AnswerVenueCheckInRequest` (a guest never onto an account's
+  row; a substitute takes over the rounds the host ticked, as far as they may still go under the lock - `VenueSubstitution`,
+  the one rule for the view and the handler - onto a new row or their own proven one; the original's link changes only with
+  no round left; or `asNewPerson`), `TakeBackVenueCheckIn` (new link, `checkedInAt` empty, the name needs a host next time,
+  an account link made by the yes or since the check-in is undone, an older one loses its confirmation, a linked player's
+  next tap is a request). A yes opens the link from the wait cookie until the first round's clock starts (at least 60 min),
+  while the row is unchanged and, for a player's request, only with that player signed in; a guest who signs in while
+  waiting gets the one-tap form. Limits = `OnlineVenueAttempts` (wrong passcodes strict per address, right ones wide, the
+  venue's count refuses nobody). Everything typed is withheld from Sentry (`OnlineVenueSentryScrubber`); "Start over" = `WithdrawVenueCheckIn`. Cookies `msp_venue` (a guest's
+  link; venue paths and `/play/{slug}` only) and `msp_venue_wait` (the waiting secret, never in a URL) - both redacted on
+  `online_venue*` routes. `/play/{slug}/results` = latest public online round with official results. Venue pages are in
+  the Draft and HtmlEscaping canaries. **The same form twice** (a double tap): the form carries a random `form_key` (the
+  record's future `wait_token`, only in the page, redacted from logs); under the lock the same key, event and typed name
+  within `VenueCheckInRepeat::FRESH_MINUTES` (5) give the same outcome (the link and cookie again while the row is still
+  what it gave, or the same request); the passcode is checked first, a guest's repeat waits for the first request
+  (`lockOfForm()`) and only skips Turnstile (single use) when it finds that record. **Collisions:** a new person of a name
+  the event has (exact or swapped) needs a told-apart `shownName` (`VenueAnswerRefusal::NameTaken`). Host answers go by
+  fetch (JSON `{level, message, card}`, `AnswersTheHost`), the list is swapped only when its text changed (typed names, open
+  questions, focus, ticks and the place on the screen stay). **Nothing moves under a host's finger:** an answered row stays
+  in its place as "X is in" + Undo (`_answered.html.twig`), every swap waits for 3 s without a touch (`HeldList`), a button
+  that appeared or moved < 700 ms ago takes no tap (`FreshControls`), answers to different people run side by side.
+  `OnlineAccess`: own live round, own next (`nextOfTheirs()`), own last (`mostRecentOfTheirs()`), only then the rounds of
+  others. Who gave every round away (`GetVenueReplacement`) is a host's decision at the next check-in.
+
 ## 4. Two devices (C)
 
 Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second screen only shows.

@@ -46,6 +46,7 @@ readonly final class GetCompetitionEvents
         $organizationVisible = IsOrganizationPubliclyVisible::SQL_CONDITION;
         // The public leagues holding a round of it (leagues PUB) ride along too - the "Leagues:" links cost no statement
         $publicLeagues = GetLeaguePublicHead::sqlPublicLeaguesJson('l.id IN (SELECT lw.league_id FROM competition_round lr INNER JOIN league_week_round lwr ON lwr.round_id = lr.id INNER JOIN league_week lw ON lw.id = lwr.week_id WHERE lr.competition_id = c.id)');
+        // Giveaways of the event that drew (docs/features/online-competitions/venue-parts.md §6) - the pages read them only then
         // A one-time event's own organization (an edition's is its series' - GetCompetitionSeries) rides on this statement:
         // the "Organized by" byline costs no query (docs/features/organizations/README.md)
         $hasPhotos = $withPhotos ? '(' . self::sqlHasPhotos() . ') AS has_photos, ' . GetEventCollection::sqlExistsForEvent('c') . ' AS has_event_collection,' : '';
@@ -53,6 +54,7 @@ readonly final class GetCompetitionEvents
 SELECT
     c.*,{$hasPhotos}
     EXISTS (SELECT 1 FROM competition_page_section s WHERE {$shownOnPage}) AS has_page_sections,
+    EXISTS (SELECT 1 FROM online_giveaway g INNER JOIN online_giveaway_winner gw ON gw.giveaway_id = g.id WHERE g.competition_id = c.id AND g.removed_at IS NULL) AS has_giveaways,
     EXISTS (SELECT 1 FROM competition_round official_round WHERE official_round.competition_id = c.id AND {$showsOfficialResults}) AS has_published_official_results,
     (
         SELECT json_agg(json_build_object('id', s.id, 'name', s.name, 'slug', s.slug, 'category', s.category, 'round_ids', s.round_ids) ORDER BY s.position, s.created_at, s.id)

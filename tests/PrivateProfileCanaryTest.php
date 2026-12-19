@@ -45,6 +45,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
+use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 
 /**
  * A private player is shown to the players on their allow list and to NOBODY else
@@ -3629,5 +3630,47 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $this->assertOnlyTheFriendSees($browser, UnofficialResultsScene::RESULTS_PAGE, self::OWNER_NAME);
         $browser->getCookieJar()->clear();
         self::assertStringContainsString('data-unofficial-result', $this->get($browser, UnofficialResultsScene::RESULTS_PAGE), 'The masked row is still listed.');
+    }
+
+    /**
+     * Giveaways of an online event (venue-parts.md §6): a private winner keeps the name the event's list has (as the
+     * official results show it) and nothing of the profile - no link, no id - except for the friend on the allow list
+     */
+    public function testAPrivateGiveawayWinnerIsMasked(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $participant = OnlineGiveawaysScene::person($database, 'Listed As Jane', self::OWNER);
+        OnlineGiveawaysScene::seed($database, participantId: $participant);
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->getCookieJar()->clear();
+
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ([OnlineGiveawaysScene::EVENT_PAGE, OnlineGiveawaysScene::RESULTS_PAGE] as $page) {
+                // The giveaways' own section: the event page's list of connected participants is its own surface
+                $section = $this->giveawaysSection($browser, $page);
+                self::assertStringContainsString('Listed As Jane', $section, "{$page}: the winner is listed by the event's name");
+                self::assertStringNotContainsString(self::OWNER, $section, "{$page}: a private winner's profile is given away to " . ($viewer ?? 'a guest'));
+                self::assertStringNotContainsString(self::OWNER_NAME, $section);
+            }
+        }
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString(self::OWNER, $this->giveawaysSection($browser, OnlineGiveawaysScene::RESULTS_PAGE), 'The friend gets the profile link - else the canary proves nothing');
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+    }
+
+    private function giveawaysSection(KernelBrowser $browser, string $url): string
+    {
+        $crawler = $browser->request('GET', $url);
+        self::assertResponseIsSuccessful($url);
+        $section = $crawler->filter('[data-online-giveaways]');
+        self::assertCount(1, $section, "{$url}: no giveaways section - it is no canary");
+
+        return $section->outerHtml();
     }
 }

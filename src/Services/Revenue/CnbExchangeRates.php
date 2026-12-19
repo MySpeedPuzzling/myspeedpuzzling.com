@@ -43,11 +43,12 @@ final readonly class CnbExchangeRates
         $lines = preg_split('~\R~', trim($content)) ?: [];
         $header = array_shift($lines) ?? '';
 
-        if (preg_match('~^(\d{2})\.(\d{2})\.(\d{4})~', $header, $matches) !== 1) {
+        // The English file: "18 Dec 2026 #243", rates with a decimal point (the Czech one: "18.12.2026 #243", a comma)
+        if (preg_match('~^(\d{1,2} [A-Z][a-z]{2} \d{4}|\d{1,2}\.\d{1,2}\.\d{4})\b~', $header, $matches) !== 1) {
             throw new \UnexpectedValueException('The Czech National Bank fixing has no date: ' . substr($header, 0, 40));
         }
 
-        $day = new DateTimeImmutable(sprintf('%s-%s-%s', $matches[3], $matches[2], $matches[1]));
+        $day = new DateTimeImmutable($matches[1]);
         $rates = ['CZK' => '1'];
 
         foreach ($lines as $line) {

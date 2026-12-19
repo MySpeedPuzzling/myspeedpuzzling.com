@@ -115,16 +115,15 @@ readonly final class SyncRevenueHandler
     private function syncStorePayments(\ArrayObject $rates): void
     {
         $payments = [];
-        $known = $this->state->knownExternalIds();
 
         foreach ($this->state->storeSubscriptions() as $row) {
             $payment = StorePayments::latestOf($row);
 
-            // Already in the ledger (and its refund too, when revoked): converted once, never again
-            if ($payment === null || (isset($known[$payment['externalId']]) && ($payment['revokedAt'] === null || isset($known[$payment['externalId'] . ':refund'])))) {
+            if ($payment === null) {
                 continue;
             }
 
+            // Converted again by every sync: one converted at a fallback rate gets the bank's once that is known
             $rate = $this->ensureRate($payment['paidAt'], $payment['currency'], $rates);
 
             if ($rate === null) {

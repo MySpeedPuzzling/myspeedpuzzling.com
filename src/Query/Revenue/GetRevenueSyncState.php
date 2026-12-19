@@ -44,19 +44,6 @@ readonly final class GetRevenueSyncState
         return $row === false ? null : $row;
     }
 
-    /**
-     * The store payments already in the ledger
-     *
-     * @return array<string, true>
-     */
-    public function knownExternalIds(): array
-    {
-        /** @var list<string> $ids */
-        $ids = $this->database->fetchFirstColumn("SELECT external_id FROM revenue_payment WHERE source <> 'stripe'");
-
-        return array_fill_keys($ids, true);
-    }
-
     public function newestRate(string $currency): null|string
     {
         $value = $this->database->fetchOne(

@@ -80,6 +80,8 @@ class ApplePrices < Apple
     puts("planned before with another amount, delete in App Store Connect first: #{clash.join(", ")}") unless clash.empty?
     # A repeated run joins the day of the first one, or the discounts would start on another day than the standard price
     planned = @start_days.uniq
+    ready = rows.count { |product, _, country, _, _, after| @scheduled.dig(product, country) == after }
+    puts("#{ready} of them are planned already")
     puts("new prices start on #{planned.first || @start || DEFAULT_START}#{" (already planned)" if planned.any?}")
     return puts("dry run: nothing was changed") unless @write
 

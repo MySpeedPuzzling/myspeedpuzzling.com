@@ -96,20 +96,31 @@ final class LeagueTablePartTest extends KernelTestCase
         self::assertSame('Also listed: 1 player who never played here', $running->filter('[data-league-folded] summary')->text());
     }
 
-    public function testALongSeasonUnfoldsItsRoundsOnAPhoneAndAShortOneShowsThem(): void
+    public function testAPhoneRowTellsTheTotalAndUnfoldsTheSeasonAsAList(): void
     {
         $long = self::render(self::championship(8))->filter('#league-division-overall');
-        $row = $long->filter('[data-league-phone-row]')->first();
+        $row = self::phoneRow($long, 'Ana Hill');
         self::assertNull($row->filter('details[data-league-row-fold]')->attr('open'));
-        // The line: place, name, the latest counted round with its value, the total - no link a tap could hit
-        self::assertSame('R8', $row->filter('summary [data-league-row-latest] .lg-row-week-label')->text());
+        // The line: place, name, her division, the rounds played, the latest counted one by its name, the total - no link a tap could hit
+        self::assertSame('1 Ana Hill L1(Liga 1) 8 of 8 rounds played Round 8: 50 Total: 400', $row->filter('summary')->text());
         self::assertCount(0, $row->filter('summary a'));
-        self::assertCount(12, $row->filter('details .lg-row-week'));
-        self::assertCount(1, $row->filter('.lg-row-more a[data-league-person-link]'));
+        // Opened: a line per round with a result - its name, day, division, value - then the profile, nothing is behind a first place
+        self::assertSame(range(1, 8), self::rounds($row));
+        self::assertSame('Round 1 · 6 Jun L1(Liga 1) 50', $row->filter('[data-league-row-list] > li')->first()->text());
+        self::assertCount(0, $row->filter('[data-league-row-missed], [data-league-row-behind]'));
+        self::assertSame('View profile', $row->filter('.lg-row-more > :last-child')->text());
 
-        $short = self::render(self::championship(4, 6))->filter('#league-division-overall');
-        self::assertCount(0, $short->filter('[data-league-row-fold]'));
-        self::assertCount(6, $short->filter('[data-league-phone-row]')->first()->filter('.lg-row-week'));
+        // Cid missed rounds 3 and 7: one line at the end of the list; a missed latest round is not told in the closed line
+        $cid = self::phoneRow($long, 'Cid Vale');
+        self::assertSame([1, 2, 4, 5, 6, 8], self::rounds($cid));
+        self::assertSame('Missed: 2 rounds', $cid->filter('[data-league-row-missed]')->text());
+        self::assertCount(0, self::phoneRow(self::render(self::championship(7))->filter('#league-division-overall'), 'Cid Vale')->filter('[data-league-row-latest]'));
+        self::assertMatchesRegularExpression('/^\d+ points behind first place$/', $cid->filter('[data-league-row-behind]')->text());
+
+        // A short season is told the same way, and without marks there is no column for them
+        $short = self::render(self::championship(4, 6, rules: ['overall' => ['key' => 'all_results', 'params' => ['marks' => false]]]))->filter('#league-division-overall');
+        self::assertCount(0, $short->filter('[data-league-phone-rows] .lg-row-item-mark'));
+        self::assertSame(range(1, 4), self::rounds(self::phoneRow($short, 'Ana Hill')));
 
         // The wide grid opens at the latest counted round
         self::assertSame('8', $long->filter('[data-league-grid]')->attr('data-league-latest'));
@@ -239,10 +250,54 @@ final class LeagueTablePartTest extends KernelTestCase
         self::assertCount(0, $overview->filter('.mng-table--marks'), 'no slot for marks nobody has');
     }
 
-    public function testADivisionMarkStandsBeforeTheValueOnAPhoneToo(): void
+    public function testADivisionMarkStandsUnderTheValueAndOnAPhoneInAColumnOfItsOwn(): void
     {
-        $ben = self::render(self::championship())->filter('#league-division-overall [data-league-phone-row]')->reduce(static fn (Crawler $row): bool => $row->filter('[data-league-team]')->text() === 'Ben Frost');
-        self::assertMatchesRegularExpression('/^L1\s*\(Liga 1\)\s*47$/', $ben->filter('.lg-row-more .lg-row-week-value')->first()->text());
+        $page = self::render(self::championship());
+        $overall = $page->filter('#league-division-overall');
+        // The grid: only a value of another division than Ben's usual one, after the value (its own line under it)
+        $cells = self::row($overall, 'Ben Frost')->filter('.lg-col-week');
+        self::assertMatchesRegularExpression('/^47\s*L1\s*\(Liga 1\)$/', $cells->first()->text());
+        self::assertCount(1, $cells->first()->filter('.lg-cell-mark > .lg-division-mark'));
+        self::assertCount(0, $cells->eq(6)->filter('.lg-cell-mark'));
+        // A phone: every value says where it was played, and nothing in the value itself
+        $ben = self::phoneRow($overall, 'Ben Frost');
+        self::assertCount(count(self::rounds($ben)), $ben->filter('.lg-row-item-mark > .lg-division-mark'));
+        self::assertCount(0, $ben->filter('.lg-row-item-value .lg-division-mark'));
+        // ... which the key says to phones; the grid's line is not for them
+        self::assertSame('d-sm-none', $overall->filter('[data-league-legend-line=phone_marks]')->attr('class'));
+        self::assertSame('d-none d-sm-block', $overall->filter('[data-league-legend-line=overall_mark]')->attr('class'));
+
+        // A division's table: a round played in another one keeps its line and says where
+        $two = self::phoneRow($page->filter('#league-division-2'), 'Ben Frost');
+        self::assertSame(range(1, 12), self::rounds($two));
+        self::assertSame('Round 1 · 6 Jun in L1Played in Liga 1 this round', $two->filter('[data-league-row-week="1"]')->text());
+        self::assertCount(0, $two->filter('[data-league-row-missed]'));
+    }
+
+    public function testAFinalPhoneRowHasNoLatestRoundAndSaysWhatDoesNotCount(): void
+    {
+        $overall = self::render(self::yearlyClub())->filter('#league-division-overall');
+        self::assertCount(0, $overall->filter('[data-league-row-latest]'));
+        self::assertSame('1 Ana Hill L1(Liga 1) 12 of 12 rounds played Total: 500', self::phoneRow($overall, 'Ana Hill')->filter('summary')->text());
+
+        // Her two results over the best 10: struck, and said beside them
+        $notes = self::phoneRow($overall, 'Ana Hill')->filter('.lg-row-item-note');
+        self::assertSame(['not counted', 'not counted'], $notes->each(static fn (Crawler $note): string => $note->text()));
+        self::assertCount(1, $notes->first()->closest('.lg-row-item-value')?->filter('[data-league-dropped]') ?? []);
+        self::assertSame('Missed: 5 rounds', self::phoneRow($overall, 'Gus Pike')->filter('[data-league-row-missed]')->text());
+    }
+
+    public function testWhatAMissedWeekGetsAndATimeBehindAreSaid(): void
+    {
+        $league = (new MadeUpLeague(['missedWeek' => ['key' => 'worst_of_week', 'params' => []]], 3, 3, weekNames: [2 => 'Snow night']))
+            ->team('ana', 'Ana Hill')->team('ben', 'Ben Frost')
+            ->result(1, null, 'ana', 3000)->result(2, null, 'ana', 3000)->result(3, null, 'ana', 3000)
+            ->result(1, null, 'ben', 3100)->result(3, null, 'ben', 3100);
+        $ben = self::phoneRow(self::render($league), 'Ben Frost');
+        self::assertSame([1, 3], self::rounds($ben));
+        self::assertStringStartsWith('Missed: 1 week Snow night: ', $ben->filter('[data-league-row-missed]')->text());
+        self::assertMatchesRegularExpression('/^\d+:\d{2} behind first place$/', $ben->filter('[data-league-row-behind]')->text());
+        self::assertCount(0, $ben->filter('.lg-row-profile'));
     }
 
     public function testTheTieRuleIsExplainedOnlyWhereItDecided(): void
@@ -436,6 +491,22 @@ final class LeagueTablePartTest extends KernelTestCase
         }
 
         return $league;
+    }
+
+    private static function phoneRow(Crawler $panel, string $name): Crawler
+    {
+        $row = $panel->filter('[data-league-phone-row]')->reduce(static fn (Crawler $row): bool => $row->filter('[data-league-team]')->text() === $name);
+        self::assertCount(1, $row, $name);
+
+        return $row;
+    }
+
+    /**
+     * @return list<int> the rounds an unfolded phone row lists
+     */
+    private static function rounds(Crawler $row): array
+    {
+        return $row->filter('[data-league-row-list] > li')->each(static fn (Crawler $line): int => (int) $line->attr('data-league-row-week'));
     }
 
     private static function row(Crawler $panel, string $name): Crawler

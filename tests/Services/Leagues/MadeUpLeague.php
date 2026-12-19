@@ -59,6 +59,8 @@ final class MadeUpLeague
         private readonly string $firstDay = '2026-06-06',
         private readonly RoundCategory $category = RoundCategory::Solo,
         private readonly string $name = 'Made-up club championship',
+        /** @var array<int, string> the organiser's names of weeks, by number (from 1) */
+        private readonly array $weekNames = [],
     ) {
     }
 
@@ -123,7 +125,7 @@ final class MadeUpLeague
         foreach (range(1, $this->weeks) as $number) {
             $id = 'w' . $number;
             $startsAt = $first->modify('+' . (($number - 1) * 7) . ' days');
-            $weekInputs[] = new LeagueWeekInput($id, $number, null, true, $number <= $this->countedWeeks);
+            $weekInputs[] = new LeagueWeekInput($id, $number, $this->weekNames[$number] ?? null, true, $number <= $this->countedWeeks);
             $rounds = [];
 
             foreach ($divisionIds !== [] ? $divisionIds : [null] as $divisionId) {
@@ -142,7 +144,7 @@ final class MadeUpLeague
                 }
             }
 
-            $viewWeeks[] = new LeagueViewWeek($id, $number, null, null, true, $rounds);
+            $viewWeeks[] = new LeagueViewWeek($id, $number, $this->weekNames[$number] ?? null, null, true, $rounds);
         }
 
         $cells = [];

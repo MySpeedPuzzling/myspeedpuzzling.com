@@ -71,7 +71,7 @@ final class LeagueGridScriptTest extends TestCase
             'pairs and teams have 60 px for the weeks at 600 px' => [$league, '/@media \(max-width: 991\.98px\) \{\s*\.lg-grid-wrap--people/'],
             'the chips run out of a phone\'s page instead of scrolling' => [$league, '/\.lg-status \{[^}]*flex-wrap: nowrap;/'],
             'the points table of the dark embed is dark on dark' => [$league, '/\.standing-embed--dark \{.*\.lg-points \{\s*color: #e9ecf2;/s'],
-            'the whole name is nowhere on a phone' => [$league, '/\[open\] > \.lg-row-line \.lg-name,[^}]*-webkit-line-clamp: unset;/'],
+            'the whole name is nowhere on a phone' => [$league, '/\[open\] > \.lg-row-line \.lg-name \{[^}]*-webkit-line-clamp: unset;/'],
             ] as $without => [$styles, $rule]
         ) {
             self::assertMatchesRegularExpression($rule, $styles, 'Without it ' . $without);

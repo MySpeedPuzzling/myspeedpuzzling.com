@@ -1,0 +1,98 @@
+{#
+    One team of a public league table on a phone (league/_tables.html.twig; below sm, where the grid is hidden): a closed
+    line and, on a tap (a native <details>), its season as a plain list - 2026-12-19, "Phone rows" in
+    docs/features/leagues/README.md.
+
+    Closed: place, flag + name, under it the division it plays in most (the overall table), its side and "2 of 12 rounds
+    played"; right the total. While the season runs the latest counted week joins the second line, named ("Round 8: 47") -
+    never a missed one, and never in a final table.
+
+    Opened: the people of a pair or a team; a line per week with a result in the season's order - its name and day as in
+    the grid's header, the division's mark in a column of its own (the overall table: on every line, there is room), the
+    value; a result that does not count is struck and says so; a week waiting for its results or played in another division
+    keeps its line (league/_cell.html.twig's marks). The missed weeks are one line, with their values when the league's
+    rules give a missed week some. Then the gap to the first place in words and the profile. Nothing to tell = no fold.
+
+    Variables: row (LeagueRow), team (null|LeagueViewTeam), table (LeagueTable), state (null|LeaguePublicTableState), weeks
+    (list<LeaguePublicWeek>), running (bool), players (the ids "Jump to my row" looks for, '' = none), row_class, solo,
+    noun, side_names, marks (division id => {name, mark}, empty = none shown), usual_id (null|string), season_word.
+#}
+{%- macro week_name(week, season_word) -%}
+    {{- week.label ?? 'league_public.week'|league_trans({'%number%': week.position}) -}}
+{%- endmacro -%}
+{%- macro value(value, format) -%}
+    {{- include('league_manage/_value.html.twig', {value: value, format: format}, with_context = false)|trim -}}
+{%- endmacro -%}
+{%- set solo_person = solo and team is not null and team.people|length == 1 ? team.people|first : null -%}
+{%- set listed = [] -%}
+{%- set missed = [] -%}
+{%- set latest = null -%}
+{%- for week in weeks -%}
+    {%- set cell = row.cells[week.id] ?? null -%}
+    {%- if cell is not null and cell.status.value != 'not_counted' -%}
+        {%- set is_missed = cell.status.value in ['missed', 'missed_scored'] or (cell.dropped and cell.roundId is null and cell.status.value != 'played_elsewhere') -%}
+        {#- A missed week with a substitute who does not count is told on a line of its own -#}
+        {%- if is_missed and not cell.withSubstitute %}{% set missed = missed|merge([{week: week, cell: cell}]) %}{% else %}{% set listed = listed|merge([{week: week, cell: cell}]) %}{% endif -%}
+        {%- if week.counted %}{% set latest = cell.roundId is not null ? {week: week, cell: cell} : null %}{% endif -%}
+    {%- endif -%}
+{%- endfor -%}
+{%- set with_marks = marks is not empty and listed|filter(l => l.cell.divisionId is not null and l.cell.status.value != 'played_elsewhere') is not empty -%}
+{%- set behind = state ? state.behind[row.entrantId] ?? null : null -%}
+{%- set more -%}
+    {%- if team is not null and team.people is not empty and solo_person is null %}<div class="lg-row-people">{{ include('league/_people.html.twig', {people: team.people}, with_context = false) }}</div>{% endif -%}
+    {%- if listed is not empty -%}
+        <ul class="lg-row-list list-unstyled" role="list" data-league-row-list>
+            {% for line in listed %}
+                {% set struck = line.cell.roundId is not null and (line.cell.dropped or line.cell.status.value == 'dropped') %}
+                <li class="lg-row-item" role="listitem" data-league-row-week="{{ line.week.position }}">
+                    <span class="lg-row-item-week">{{ _self.week_name(line.week, season_word) }}{% if line.week.day %} <span class="lg-row-item-day">· {{ line.week.day|format_date(pattern: 'league_public.date.day'|trans, timezone: 'UTC') }}</span>{% endif %}</span>
+                    {% if with_marks %}<span class="lg-row-item-mark">{% if line.cell.divisionId is not null and line.cell.status.value != 'played_elsewhere' %}{{ include('league/_division_mark.html.twig', {season_word: season_word, division_id: line.cell.divisionId, divisions: marks}, with_context = false) }}{% endif %}</span>{% endif %}
+                    <span class="lg-row-item-value">
+                        {%- if struck %}<span class="lg-row-item-note" aria-hidden="true">{{ 'league_public.phone.not_counted'|trans }}</span> {% endif -%}
+                        {{ include('league/_cell.html.twig', {season_word: season_word, cell: line.cell, format: table.format, noun: noun, divisions: marks, with_mark: false}, with_context = false) }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {%- endif -%}
+    {%- if missed is not empty -%}
+        {#- 0 points are no value to tell; a penalty time is -#}
+        {%- set with_value = missed|filter(m => m.cell.value is not null and m.cell.value > 0) -%}
+        <p class="lg-row-missed" data-league-row-missed>{{ 'league_public.phone.missed'|league_trans({'%count%': missed|length}) }}
+            {%- if with_value is not empty %} <span class="lg-row-missed-values">
+                {%- for line in with_value %}<span class="text-nowrap">{{ _self.week_name(line.week, season_word) }}: {% if line.cell.dropped %}<span class="lg-struck">{{ _self.value(line.cell.value, table.format) }}</span> <span>{{ 'league_public.cell.dropped_short'|trans }}</span>{% else %}{{ _self.value(line.cell.value, table.format) }}{% endif %}</span>{{ not loop.last ? ', ' }}{% endfor -%}
+            </span>{% endif -%}
+        </p>
+    {%- endif -%}
+    {%- if behind is not null -%}
+        <p class="lg-row-gap" data-league-row-behind>
+            {{- table.format.value == 'points' ? 'league_public.phone.behind_points'|trans({'%count%': behind}) : 'league_public.phone.behind'|trans({'%value%': _self.value(behind, table.format)}) -}}
+        </p>
+    {%- endif -%}
+    {%- if solo_person and solo_person.linkProfile and solo_person.playerId is not null %}<a class="lg-row-profile" href="{{ path('player_profile', {playerId: solo_person.playerId}) }}" data-league-person-link>{{ 'league_public.view_profile'|trans }}</a>{% endif -%}
+{%- endset -%}
+{%- set line -%}
+    <span class="lg-row-rank">{{ include('league/_rank.html.twig', {row: row}, with_context = false) }}</span>
+    <span class="lg-row-team">
+        <span class="lg-name" title="{{ team.name ?? '' }}" data-league-team>{% if solo_person and solo_person.country %}<span class="shadow-custom fi fi-{{ solo_person.country }} me-1" aria-hidden="true"></span>{% endif %}{{ team.name ?? '' }}</span>
+        <span class="lg-row-sub">
+            {% if usual_id and marks[usual_id] is defined %}<abbr class="lg-usual" title="{{ marks[usual_id].name }}" data-league-usual-division><span aria-hidden="true">{{ marks[usual_id].mark }}</span><span class="visually-hidden">({{ marks[usual_id].name }})</span></abbr>{% endif %}
+            {% if team is not null and team.groupId is not null and side_names[team.groupId] is defined %}<span class="lg-side" data-league-side>{{ side_names[team.groupId] }}</span>{% endif %}
+            {% if table.weeksCounted > 0 %}<span data-league-row-played>{{ 'league_public.phone.played_of'|league_trans({'%played%': row.played, '%count%': table.weeksCounted}) }}</span>{% endif %}
+            {% if running and latest %}<span class="lg-row-latest" data-league-row-latest><span class="lg-row-latest-week">{{ _self.week_name(latest.week, season_word) }}:</span> {{ include('league/_cell.html.twig', {season_word: season_word, cell: latest.cell, format: table.format, noun: noun, divisions: marks, with_mark: false}, with_context = false) }}</span>{% endif %}
+        </span>
+    </span>
+    <span class="lg-row-total{{ row.rank is null ? ' text-muted' }}"><span class="visually-hidden">{{ 'league_public.total'|trans }}:</span> {{ _self.value(row.total, table.format) }}</span>
+{%- endset -%}
+<li class="{{ row_class }}" data-league-phone-row data-league-rank="{{ row.rank }}"{% if players %} data-league-players="{{ players }}"{% endif %}>
+    {% if more|trim is not empty %}
+        <details class="lg-row-fold" data-league-row-fold>
+            <summary class="lg-row-line">
+                {{ line }}
+                <i class="bi bi-chevron-down lg-row-chevron" aria-hidden="true"></i>
+            </summary>
+            <div class="lg-row-more">{{ more }}</div>
+        </details>
+    {% else %}
+        <div class="lg-row-line">{{ line }}</div>
+    {% endif %}
+</li>

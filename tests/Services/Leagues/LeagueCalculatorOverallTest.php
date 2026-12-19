@@ -332,11 +332,11 @@ final class LeagueCalculatorOverallTest extends TestCase
             return self::ranks(self::overall(self::compute($rules, $input))->table);
         };
 
-        $places = static fn (array $ranks): array => array_map(static fn (array $row): null|int => $row[0], array_intersect_key($ranks, $points));
-        self::assertSame(['ana' => 1, 'ben' => 1, 'cid' => 1, 'dee' => 1], $places($order([])), 'the same total');
-        self::assertSame(['ben' => 1, 'cid' => 1, 'dee' => 1, 'ana' => 4], $places($order([new FewestWeeksTieBreak()])));
-        self::assertSame(['ben' => 1, 'cid' => 1, 'dee' => 3, 'ana' => 4], $places($order([new FewestWeeksTieBreak(), new CountbackTieBreak()])));
-        self::assertSame(['cid' => 1, 'ben' => 2, 'dee' => 3, 'ana' => 4], $places($order([new FewestWeeksTieBreak(), new CountbackTieBreak(), new MedianTimeTieBreak()])));
+        $places = static fn (array $ranks): string => implode(' ', array_map(static fn (string $player): string => $player . ($ranks[$player][0] ?? '-'), ['ana', 'ben', 'cid', 'dee']));
+        self::assertSame('ana1 ben1 cid1 dee1', $places($order([])), 'the same total');
+        self::assertSame('ana4 ben1 cid1 dee1', $places($order([new FewestWeeksTieBreak()])));
+        self::assertSame('ana4 ben1 cid1 dee3', $places($order([new FewestWeeksTieBreak(), new CountbackTieBreak()])));
+        self::assertSame('ana4 ben2 cid1 dee3', $places($order([new FewestWeeksTieBreak(), new CountbackTieBreak(), new MedianTimeTieBreak()])));
     }
 
     /**

@@ -64,9 +64,9 @@ final class LeagueOverallPagesTest extends WebTestCase
             self::assertNotNull($overall->attr('data-league-overall'), $url);
             self::assertCount(8, $overall->filter('[data-league-grid] [data-league-row]'), $url);
             self::assertCount(8, $overall->filter('[data-league-phone-rows] [data-league-phone-row]'), $url);
-// Nobody moved: each pair's usual division once after its name, no mark under the values
+            // Nobody moved: each pair's usual division once after its name, no mark under the grid's values
             self::assertSame(['Competitive', 'Relaxed'], array_values(array_unique($overall->filter('[data-league-grid] [data-league-usual-division] [aria-hidden]')->each(static fn (Crawler $mark): string => $mark->text()))), $url);
-            self::assertCount(0, $overall->filter('[data-league-division-mark]'), $url);
+            self::assertCount(0, $overall->filter('[data-league-grid] [data-league-division-mark]'), $url);
             self::assertCount(1, $overall->filter('[data-league-legend-line="usual"]'), $url);
             self::assertCount(0, $overall->filter('[data-league-legend-line="overall_mark"]'), $url);
             self::assertSame('Tables', $board->filter('[data-league-divisions-label]')->text(), $url);

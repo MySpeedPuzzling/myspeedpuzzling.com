@@ -164,11 +164,14 @@
                  notThis: 'scan.shared_code.not_this'|trans,
                  several: 'scan.shared_code.several'|trans,
                  none: 'scan.shared_code.none'|trans,
+                 showAll: 'scan.shared_code.show_all'|trans,
                  alsoOn: 'scan.shared_code.also_on'|trans,
+                 alsoOnSeveral: 'scan.shared_code.also_on_several'|trans,
                  keepMine: 'scan.shared_code.keep_mine'|trans,
                  kept: 'scan.shared_code.kept'|trans,
-                 typeName: 'scan.shared_code.type_name'|trans,
-                 undo: 'scan.shared_code.undo'|trans,
+                 searchName: 'scan.shared_code.search_name'|trans,
+                 chooseBrand: 'scan.shared_code.choose_brand'|trans,
+                 backTo: 'scan.shared_code.back_to'|trans,
              }|json_encode }}"
              {% endif %}
              {% endif %}>
@@ -222,6 +225,7 @@
                         {% endif %}
 
                         <div data-time-form-autocomplete-target="scannerMessage" class="alert alert-warning d-none small mb-3"></div>
+                        {% if any_puzzle %}<div data-time-form-autocomplete-target="sharedStatus" class="visually-hidden" role="status"></div>{% endif %}
 
                         {% if any_puzzle %}
                             <button type="button" class="btn btn-outline-primary btn-sm shadow w-100 mb-3"

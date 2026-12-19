@@ -21,6 +21,8 @@ const LIST_TOTAL_TIMEOUT_MS = 60000;
 // 2.5 s, the page after this - and shows "Looking it up…" only when the answer is not there quickly
 const ICECAT_TIMEOUT_MS = 3000;
 const ICECAT_SPINNER_DELAY_MS = 250;
+// A code on many puzzles (a multipack: up to 44) shows this many, the rest on a tap
+const SHARED_CODE_ROWS = 5;
 // A scanned code's lookup (puzzle_by_ean_search, docs/features/barcode-scanner/README.md "The add form after a read"):
 // the scanner sheet closes with the read, "Looking up …" shows when the answer is slow, and a lookup without an answer
 // after this long is given up and offered again - it stayed open and empty before, for good when the phone had no
@@ -33,7 +35,7 @@ const renderOption = (item, escape) => `<div>${isFromServer(item) ? item.text : 
 export default class extends Controller {
     // newPuzzleExtra: what belongs to a new puzzle outside its block - "+ name in another language" on the puzzle's
     // label line and the rows it adds
-    static targets = ['brand', 'puzzle', 'newPuzzle', 'newPuzzleExtra', 'scannerModal', 'scannerMessage', 'eanInput', 'eanClear', 'eanErrors', 'hideOptions', 'chosenCard', 'pickerCard'];
+    static targets = ['brand', 'puzzle', 'newPuzzle', 'newPuzzleExtra', 'scannerModal', 'scannerMessage', 'eanInput', 'eanClear', 'eanErrors', 'sharedStatus', 'hideOptions', 'chosenCard', 'pickerCard'];
 
     static values = {
         eanSearchUrl: String,
@@ -889,9 +891,14 @@ export default class extends Controller {
 
     updatePuzzleSelectValues(data, openDropdown) {
         const puzzleTomSelect = this.puzzleTarget.tomselect;
+        // Emptied for a moment by the list, not by the player
+        const shared = this._sharedCode;
+        this._sharedCode = null;
         puzzleTomSelect.clear();
+        this._sharedCode = shared;
         puzzleTomSelect.clearOptions();
         puzzleTomSelect.addOptions(data);
+        this._fitListToSharedCode();
         puzzleTomSelect.refreshOptions(openDropdown);
     }
 
@@ -945,6 +952,7 @@ export default class extends Controller {
                 .then((data) => {
                     if (data && this.brandTarget.value === brand) {
                         puzzleTom.addOptions(data.results);
+                        this._fitListToSharedCode();
                         puzzleTom.refreshOptions(puzzleTom.isOpen);
                     }
                 })
@@ -1352,15 +1360,18 @@ export default class extends Controller {
 
         try {
             // Handle response based on number of puzzles and brands found
+            // The code on the box, where the server repaired a misread
+            const code = data.correctedEan ?? ean;
+
             if (data.puzzles.length > 0 && this._sharedCodeOn() && this._isNamingNewPuzzle()) {
                 // A new puzzle is being typed: its name is never thrown away for what the code finds
-                this._keepNewPuzzleWithCode(ean, data.puzzles);
+                this._keepNewPuzzleWithCode(code, data.puzzles);
             } else if (data.puzzles.length > 1 && this._sharedCodeOn()) {
-                this._chooseFromSharedCode(ean, data.puzzles);
+                this._chooseFromSharedCode(code, data.puzzles);
             } else if (data.puzzles.length === 1) {
                 // Single puzzle found - auto-select
                 this._handlePuzzleFound(data.puzzles[0], data.brands[0])
-                    .then(() => current() && this._offerOtherPuzzle(ean, data.puzzles));
+                    .then(() => current() && this._offerOtherPuzzle(code, data.puzzles));
             } else if (data.puzzles.length > 1) {
                 // Multiple puzzles found - let user choose from dropdown
                 this._handleMultiplePuzzlesFound(data.puzzles, data.brands, ean);
@@ -1821,6 +1832,7 @@ export default class extends Controller {
 
     _clearSharedCode() {
         this._sharedCode = null;
+        this._saySharedCode('');
         this.element.querySelectorAll('[data-shared-code]').forEach((panel) => panel.remove());
     }
 
@@ -1830,22 +1842,53 @@ export default class extends Controller {
         panel.className = where === 'beforebegin' ? 'shared-code mb-2' : 'shared-code mt-2';
         panel.dataset.sharedCode = '';
         panel.dataset.testid = testid;
-        panel.setAttribute('role', 'status');
+        panel.setAttribute('role', 'group');
         anchor.insertAdjacentElement(where, panel);
 
         return panel;
     }
 
-    _sharedText(key, ean = '') {
-        return (this.sharedCodeTextsValue[key] ?? '').replace('%ean%', ean);
+    // A card asking which puzzle it is: the question, the puzzles (five, the rest behind one tap), the way out
+    _sharedCard(panel, title, puzzles, onPick, wayOut) {
+        panel.classList.add('shared-code--card', 'card', 'card-body', 'p-3', 'mb-3', 'shadow-sm');
+        panel.setAttribute('aria-label', title);
+        panel.append(this._sharedLine(title, 'fw-semibold mb-2'));
+        const list = document.createElement('div');
+        list.className = 'd-flex flex-column gap-2 mb-2';
+        const add = (some) => some.forEach((puzzle) => list.append(this._sharedRow(puzzle, () => onPick(puzzle))));
+        add(puzzles.slice(0, SHARED_CODE_ROWS));
+        panel.append(list);
+        if (puzzles.length > SHARED_CODE_ROWS) {
+            const more = this._sharedButton('showAll', 'btn btn-link shared-code__link', () => {
+                add(puzzles.slice(SHARED_CODE_ROWS));
+                more.remove();
+                list.children[SHARED_CODE_ROWS].focus();
+            });
+            more.textContent = this._sharedText('showAll', { count: puzzles.length });
+            panel.append(more);
+        }
+        panel.append(wayOut);
+        this._saySharedCode(title);
+        panel.scrollIntoView?.({ behavior: scrollBehavior(), block: 'nearest' });
     }
 
-    _sharedButton(key, className, onClick) {
+    // The always-present polite region: one filled only later is what a screen reader announces
+    _saySharedCode(text) {
+        if (this.hasSharedStatusTarget) {
+            this.sharedStatusTarget.textContent = text;
+        }
+    }
+
+    _sharedText(key, values = {}) {
+        return Object.entries(values).reduce((text, [name, value]) => text.replace(`%${name}%`, () => String(value)), this.sharedCodeTextsValue[key] ?? '');
+    }
+
+    _sharedButton(key, className, onClick, values = {}) {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = className;
         button.dataset.testid = `shared-code-${key}`;
-        button.textContent = this._sharedText(key);
+        button.textContent = this._sharedText(key, values);
         button.addEventListener('click', onClick);
 
         return button;
@@ -1860,68 +1903,101 @@ export default class extends Controller {
     }
 
     // `option.text` is the picker's own row: HTML escaped where the server builds it (PuzzleChoicesBuilder)
-    _sharedRow(puzzle, onClick = null) {
-        const row = document.createElement(onClick ? 'button' : 'div');
-        row.className = onClick ? 'btn btn-light btn-sm text-start w-100 py-1 shared-code__row' : 'shared-code__row';
+    _sharedRow(puzzle, onClick) {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'shared-code__row';
         row.dataset.puzzleId = puzzle.id;
-        row.innerHTML = puzzle.option.text;
-        if (onClick) {
-            row.type = 'button';
-            row.addEventListener('click', onClick);
-        }
+        const what = document.createElement('span');
+        what.className = 'shared-code__puzzle';
+        what.innerHTML = puzzle.option.text;
+        const action = document.createElement('span');
+        action.className = 'shared-code__action';
+        action.textContent = this._text('thisOne');
+        row.append(what, action);
+        row.addEventListener('click', onClick);
 
         return row;
     }
 
     // State 1 - one puzzle found and chosen: a quiet way out under it
-    _offerOtherPuzzle(ean, puzzles) {
-        if (!this._sharedCodeOn() || this.puzzleTarget.value !== puzzles[0].id) {
+    _offerOtherPuzzle(ean, puzzles, chosen = puzzles[0]) {
+        if (!this._sharedCodeOn() || this.puzzleTarget.value !== chosen.id) {
             return;
         }
 
-        this._sharedCode = { ean, puzzles, chosen: puzzles[0].id };
+        this._sharedCode = { ean, puzzles, chosen: chosen.id };
         const panel = this._sharedPanel(this.puzzleTarget.tomselect.wrapper, 'shared-code-found');
-        panel.append(this._sharedButton('notThis', 'btn btn-link btn-sm px-0 py-2 shared-code__link', () => this._rejectFound()));
+        panel.classList.add('shared-code--found');
+        panel.append(this._sharedButton('notThis', 'btn btn-link shared-code__link', () => this._rejectFound()));
     }
 
-    // State 2 - several puzzles carry the code: all of them with their pictures, and "None of these"
+    // State 2 - several puzzles carry the code: which one is it, or none of them
     _chooseFromSharedCode(ean, puzzles) {
+        const puzzleTom = this.puzzleTarget.tomselect;
+        // A puzzle chosen before this scan must not be saved under an open question
+        puzzleTom.clear();
         this._sharedCode = { ean, puzzles, chosen: null };
-        // Right under the scan button, before the pickers: they are empty until one is tapped
-        const panel = this._sharedPanel(this.scannerMessageTarget, 'shared-code-several');
-        panel.classList.add('card', 'card-body', 'p-3', 'mb-3', 'shadow-sm');
-        panel.append(this._sharedLine(this._sharedText('several', ean), 'fw-semibold small mb-2'));
-        const list = document.createElement('div');
-        list.className = 'shared-code__list d-flex flex-column gap-1 mb-2';
-        puzzles.forEach((puzzle) => list.append(this._sharedRow(puzzle, () => this._takeFound(puzzle))));
-        panel.append(list, this._sharedButton('none', 'btn btn-outline-secondary btn-sm w-100', () => this._rejectFound()));
-        panel.scrollIntoView?.({ behavior: scrollBehavior(), block: 'nearest' });
+        this._sharedCard(
+            // Right at the scan button, before the pickers: they are empty until one is tapped
+            this._sharedPanel(this.scannerMessageTarget, 'shared-code-several'),
+            this._sharedText('several', { count: puzzles.length }),
+            puzzles,
+            (puzzle) => this._takeFound(puzzle),
+            this._sharedButton('none', 'btn btn-outline-secondary w-100 shared-code__button', () => this._rejectFound()),
+        );
     }
 
     // State 3 - the player is adding a new puzzle: the code goes to its field, the name stays; the found puzzle is offered
     _keepNewPuzzleWithCode(ean, puzzles) {
+        const typed = this.puzzleTarget.tomselect.getValue();
+        // Its open list would lie over the question
+        this.puzzleTarget.tomselect.blur();
         this._sharedCode = { ean, puzzles, chosen: null, naming: true };
         this._fillCode(ean);
         const anchor = this.eanInputTarget.closest('.input-group') ?? this.eanInputTarget;
         const panel = this._sharedPanel(anchor, 'shared-code-new-puzzle');
-        panel.classList.add('card', 'card-body', 'p-3', 'mb-3', 'shadow-sm');
-        panel.append(this._sharedLine(this._sharedText('alsoOn'), 'fw-semibold small mb-2'));
-        const list = document.createElement('div');
-        list.className = 'shared-code__list d-flex flex-column gap-1 mb-2';
-        puzzles.forEach((puzzle) => list.append(this._sharedRow(puzzle, () => this._takeFound(puzzle))));
-        panel.append(list, this._sharedButton('keepMine', 'btn btn-outline-secondary btn-sm w-100', () => {
-            panel.classList.remove('card', 'card-body', 'p-3', 'mb-3', 'shadow-sm');
-            panel.replaceChildren(this._sharedLine(this._sharedText('kept', ean), 'small text-muted'));
-        }));
-        panel.scrollIntoView?.({ behavior: scrollBehavior(), block: 'nearest' });
+        this._sharedCard(
+            panel,
+            this._sharedText(puzzles.length === 1 ? 'alsoOn' : 'alsoOnSeveral'),
+            puzzles,
+            (puzzle) => this._takeFound(puzzle, { ean, puzzles, typed }),
+            this._sharedButton('keepMine', 'btn btn-outline-secondary w-100 shared-code__button', () => {
+                this._showCodeKept(anchor);
+                this.eanInputTarget.focus({ preventScroll: true });
+            }),
+        );
     }
 
-    async _takeFound(puzzle) {
+    _showCodeKept(anchor) {
+        this._sharedPanel(anchor, 'shared-code-kept').append(this._sharedLine(this._sharedText('kept'), 'small text-muted'));
+        this._saySharedCode(this._sharedText('kept'));
+    }
+
+    // `back`: the new puzzle the player was typing - one tap brings its name back
+    _takeFound(puzzle, back = null) {
+        const { ean, puzzles } = this._sharedCode;
         this._clearSharedCode();
-        await this._handlePuzzleFound(puzzle, { id: puzzle.brandId, name: puzzle.brandName ?? '' });
+        // At once, as "Find the puzzle" does it - the brand's list (seconds on a slow phone) is not waited for
+        this.pickFound({ detail: { option: { ...puzzle.option, brand: puzzle.brandId, brandName: puzzle.brandName ?? '' } } });
+
+        if (back === null) {
+            this._offerOtherPuzzle(ean, puzzles, puzzle);
+        } else if (this.puzzleTarget.value === puzzle.id) {
+            this._sharedCode = { ean, puzzles, chosen: puzzle.id };
+            const panel = this._sharedPanel(this.puzzleTarget.tomselect.wrapper, 'shared-code-taken');
+            panel.append(this._sharedButton('backTo', 'btn btn-link shared-code__link', () => {
+                this._clearSharedCode();
+                const puzzleTom = this.puzzleTarget.tomselect;
+                puzzleTom.addOption({ value: back.typed, text: escapeHtml(back.typed) });
+                puzzleTom.setValue(back.typed);
+                this._fillCode(ean);
+            }, { puzzle: back.typed }));
+        }
     }
 
-    // "Different puzzle": the found one goes, brand and code stay, and the puzzle picker opens for the name on the box
+    // "Not this one?" / the cross on the found puzzle / "None of these": the found one goes, brand and code stay, and the
+    // puzzle picker opens for the name on the box
     _rejectFound() {
         const { ean, puzzles } = this._sharedCode;
         const brandTom = this.brandTarget.tomselect;
@@ -1939,21 +2015,37 @@ export default class extends Controller {
         }
 
         puzzleTom.clear();
-        const dropRejected = () => puzzles.forEach((puzzle) => puzzleTom.removeOption(puzzle.id, true));
-        dropRejected();
-        // The brand's list still on its way would bring them back
-        const shared = this._sharedCode;
-        this._puzzleOptionsFetchPromise?.then(() => this._sharedCode === shared && dropRejected());
+        this._fitListToSharedCode();
 
-        // Above the field - the open list would cover it below
-        const panel = this._sharedPanel(puzzleTom.wrapper, 'shared-code-rejected', 'beforebegin');
-        panel.append(this._sharedLine(this._sharedText('typeName', ean), 'small text-muted'));
-        if (puzzles.length === 1) {
-            panel.append(this._sharedButton('undo', 'btn btn-link btn-sm px-0 py-2 shared-code__link', () => this._takeFound(puzzles[0])));
-        }
-
+        this._askForName();
         // Still inside the tap, so a phone opens its keyboard
         (brandTom.getValue() ? puzzleTom : brandTom).focus();
+    }
+
+    // The brand's list can come after the answer: what was turned down does not return with it, what was chosen stays
+    _fitListToSharedCode() {
+        const puzzleTom = this.puzzleTarget.tomselect;
+        this._sharedCode?.puzzles.forEach((puzzle) => {
+            if (this._sharedCode.rejected) {
+                puzzleTom.removeOption(puzzle.id, true);
+            } else if (puzzle.id === this._sharedCode.chosen && !puzzleTom.options[puzzle.id]) {
+                puzzleTom.addOption(puzzle.option);
+            }
+        });
+    }
+
+    _askForName() {
+        const { puzzles } = this._sharedCode;
+        const hasBrand = Boolean(this.brandTarget.value);
+        // Above the field - the open list would cover it below
+        const panel = this._sharedPanel((hasBrand ? this.puzzleTarget : this.brandTarget).tomselect.wrapper, 'shared-code-rejected', 'beforebegin');
+        const text = this._sharedText(hasBrand ? 'searchName' : 'chooseBrand');
+        panel.append(this._sharedLine(text, 'small text-muted'));
+        this._saySharedCode(text);
+
+        if (puzzles.length === 1) {
+            panel.append(this._sharedButton('backTo', 'btn btn-link shared-code__link', () => this._takeFound(puzzles[0]), { puzzle: puzzles[0].name }));
+        }
     }
 
     _fillCode(ean) {
@@ -1961,7 +2053,7 @@ export default class extends Controller {
         this.eanInputTarget.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
-    // Another puzzle chosen than the one the notice is about: it has nothing to say any more
+    // The puzzle changed under the notice: it follows, or has nothing to say any more
     _sharedCodePuzzleChanged(value) {
         const shared = this._sharedCode;
 
@@ -1969,13 +2061,16 @@ export default class extends Controller {
             return;
         }
 
-        if (shared.rejected && value && !this.uuidRegex.test(value)) {
-            const panel = this._sharedPanel(this.puzzleTarget.tomselect.wrapper, 'shared-code-kept');
-            panel.append(this._sharedLine(this._sharedText('kept', shared.ean), 'small text-muted'));
-            return;
-        }
+        const typedNew = value !== '' && !this.uuidRegex.test(value);
 
-        if (!(shared.naming && value && !this.uuidRegex.test(value))) {
+        if (shared.chosen && value === '' && shared.puzzles.some((puzzle) => puzzle.brandId === this.brandTarget.value)) {
+            // The cross on the found puzzle says the same as "Not this one?"
+            this._rejectFound();
+        } else if (shared.rejected && typedNew) {
+            shared.chosen = value;
+            shared.keptNew = true;
+            this._showCodeKept(this.puzzleTarget.tomselect.wrapper);
+        } else if (!(shared.naming && typedNew)) {
             this._clearSharedCode();
         }
     }

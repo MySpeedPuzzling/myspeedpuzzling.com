@@ -238,7 +238,7 @@ function attribute(value) {
 // `chosenPuzzle`: the add form's option of a refused save's picked puzzle (PuzzleAddController, chosen_puzzle_option)
 // `scanner`: the add form's barcode sheet (_solving_time_form.html.twig) - its button, the sheet, the message line and the EAN field
 const SCANNER_TEXTS = { eanLookingUp: 'Looking up %ean% …', eanLookupFailed: 'Could not look up %ean%.', tryAgain: 'Try again' };
-const SHARED_TEXTS = { notThis: 'Not this', several: 'Several %ean%', none: 'None', alsoOn: 'Also on', keepMine: 'Keep mine', kept: 'Kept %ean%', typeName: 'Type name %ean%', undo: 'Undo' };
+const SHARED_TEXTS = { notThis: 'Not this', several: 'Several %count%', none: 'None', showAll: 'Show all %count%', alsoOn: 'Also on', alsoOnSeveral: 'Also on these', keepMine: 'Keep mine', kept: 'Kept', searchName: 'Search name', chooseBrand: 'Choose brand', backTo: 'Back to %puzzle%' };
 function scannerParts(shared) {
     return {
         values: ` data-time-form-autocomplete-ean-search-url-value="/en/puzzle-by-ean-search/__EAN__" data-time-form-autocomplete-not-found-message-value="Puzzle with EAN %ean% not found." data-time-form-autocomplete-suggestion-texts-value="${attribute(SCANNER_TEXTS)}"${shared ? ` data-time-form-autocomplete-shared-code-texts-value="${attribute(SHARED_TEXTS)}"` : ''}`,
@@ -445,6 +445,8 @@ async function sharedCodeScenario(item, form, application) {
         }
         if (step.tap) { form.querySelector(`[data-testid="shared-code-${step.tap}"]`).click(); }
         if (step.row) { form.querySelector(`[data-shared-code] [data-puzzle-id="${step.row}"]`).click(); }
+        if (step.wait) { await wait(1500); }
+        if (step.clear) { tom(step.clear).clear(); }
         if (step.brand) { tom('brand').setValue(step.brand); }
         if (step.puzzle) { tom('puzzle').addOption({ value: step.puzzle, text: step.puzzle }); tom('puzzle').setValue(step.puzzle); }
         const focused = window.document.activeElement === tom('puzzle').control_input;
@@ -457,6 +459,7 @@ async function sharedCodeScenario(item, form, application) {
             panel: panel?.dataset.testid ?? null,
             panels: form.querySelectorAll('[data-shared-code]').length,
             panelText: panel?.textContent ?? null,
+            rows: panel?.querySelectorAll('[data-puzzle-id]').length ?? 0,
             newPuzzleShown: !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none'),
             options: Object.keys(tom('puzzle').options),
             puzzleFocused: focused,

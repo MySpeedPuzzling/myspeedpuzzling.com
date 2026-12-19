@@ -1,0 +1,74 @@
+// One barcode on several puzzles (time_form_autocomplete_controller.js) - docs/features/barcode-scanner/shared-barcodes.md
+
+.shared-code {
+  // Dark and underlined, not coral: coral text on white has too little contrast for the one way out of a wrong puzzle
+  &__link {
+    min-height: 48px;
+    padding: .5rem 0;
+    border: 0;
+    color: var(--cz-heading-color, #373f50);
+    font-size: .875rem;
+    font-weight: 500;
+    text-align: start;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: normal;
+  }
+
+  &__button {
+    min-height: 48px;
+    white-space: normal;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    width: 100%;
+    min-height: 48px;
+    padding: .35rem .75rem;
+    border: 1px solid var(--cz-border-color, #e3e9ef);
+    border-radius: .5rem;
+    background: #fff;
+    box-shadow: 0 .125rem .375rem rgba(43, 52, 69, .08);
+    color: inherit;
+    text-align: start;
+
+    &:hover,
+    &:focus-visible {
+      border-color: var(--cz-primary);
+    }
+  }
+
+  &__puzzle {
+    flex: 1 1 auto;
+    min-width: 0;
+
+    // Pictures of any shape leave the names in one column
+    .icon {
+      flex: 0 0 60px;
+      text-align: center;
+    }
+
+    // Every row has the code just scanned
+    .description > .text-muted {
+      display: none;
+    }
+  }
+
+  &__action {
+    flex: none;
+    font-size: .8125rem;
+    font-weight: 600;
+
+    &::after {
+      content: "\203A";
+      margin-inline-start: .35rem;
+    }
+  }
+
+  // The scanned puzzle is chosen: "search by name or add it" underneath would only distract
+  &--found ~ .form-text {
+    display: none;
+  }
+}

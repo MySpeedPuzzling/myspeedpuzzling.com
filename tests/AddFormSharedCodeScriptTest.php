@@ -55,10 +55,11 @@ final class AddFormSharedCodeScriptTest extends TestCase
 
     public function testTheWayOutCanBeTakenBack(): void
     {
-        [, , $back] = $this->steps([['scan' => self::CODE], ['tap' => 'notThis'], ['tap' => 'undo']]);
+        [, , $back] = $this->steps([['scan' => self::CODE], ['tap' => 'notThis'], ['tap' => 'backTo']]);
 
         self::assertSame(self::FOUND, $back['puzzle']);
         self::assertFalse($back['newPuzzleShown']);
+        self::assertSame('shared-code-found', $back['panel'], 'and can be turned down again');
     }
 
     public function testATypedNewPuzzleKeepsItsNameAndGetsTheCode(): void
@@ -71,11 +72,63 @@ final class AddFormSharedCodeScriptTest extends TestCase
         self::assertTrue($scanned['newPuzzleShown']);
         self::assertSame('shared-code-new-puzzle', $scanned['panel']);
         self::assertSame(self::TYPED, $kept['puzzle']);
-        self::assertSame('Kept ' . self::CODE, $kept['panelText']);
+        self::assertSame('Kept', $kept['panelText']);
 
         [, , , $taken] = $this->steps([...$start, ['row' => self::FOUND]]);
         self::assertSame(self::FOUND, $taken['puzzle']);
-        self::assertNull($taken['panel']);
+        self::assertSame('shared-code-taken', $taken['panel']);
+
+        [, , , , $back] = $this->steps([...$start, ['row' => self::FOUND], ['tap' => 'backTo']]);
+        self::assertSame(self::TYPED, $back['puzzle'], 'a wrong tap gives the typed name back');
+        self::assertSame(self::CODE, $back['ean']);
+    }
+
+    public function testTheCrossOnTheFoundPuzzleKeepsTheCodeToo(): void
+    {
+        [, $cleared, $typed, $clearedAgain] = $this->steps([['scan' => self::CODE], ['clear' => 'puzzle'], ['puzzle' => self::TYPED], ['clear' => 'puzzle']]);
+
+        self::assertSame(self::CODE, $cleared['ean']);
+        self::assertSame('shared-code-rejected', $cleared['panel']);
+        self::assertSame('shared-code-kept', $typed['panel']);
+        self::assertSame('shared-code-rejected', $clearedAgain['panel'], 'no promise about a puzzle that is gone');
+    }
+
+    public function testAPuzzleChosenBeforeIsNotSavedUnderAnOpenQuestion(): void
+    {
+        [, $scanned] = $this->steps([['brand' => self::BRAND], ['puzzle' => self::FOUND], ['scan' => self::CODE]], several: true, skip: 1);
+
+        self::assertSame('', $scanned['puzzle'] ?? '');
+        self::assertSame('shared-code-several', $scanned['panel']);
+    }
+
+    public function testTheRepairedCodeIsKeptNotTheMisread(): void
+    {
+        [, $turnedDown] = $this->steps([['scan' => '4005556142139'], ['tap' => 'notThis']], correctedEan: self::CODE);
+
+        self::assertSame(self::CODE, $turnedDown['ean']);
+    }
+
+    /**
+     * On a slow phone the brand's list comes seconds after the answer
+     */
+    public function testATapCountsBeforeTheBrandsListIsHere(): void
+    {
+        [, , , $taken] = $this->steps([['brand' => self::BRAND], ['puzzle' => self::TYPED], ['scan' => self::CODE], ['row' => self::FOUND]], listDelayMs: 1800);
+        self::assertSame(self::FOUND, $taken['puzzle']);
+        self::assertSame('shared-code-taken', $taken['panel']);
+
+        [, $picked, , $later] = $this->steps([['scan' => self::CODE], ['row' => self::FOUND], ['wait' => 'list'], ['wait' => 'list']], several: true, listDelayMs: 1800);
+        self::assertSame(self::FOUND, $picked['puzzle']);
+        self::assertSame(self::FOUND, $later['puzzle'], 'the list coming later changes nothing');
+        self::assertSame('shared-code-found', $later['panel']);
+    }
+
+    public function testACodeOnManyPuzzlesShowsTheFirstFive(): void
+    {
+        [$scanned, $all] = $this->steps([['scan' => self::CODE], ['tap' => 'showAll']], several: true, more: 10);
+
+        self::assertSame(5, $scanned['rows']);
+        self::assertSame(12, $all['rows']);
     }
 
     public function testSeveralPuzzlesAreShownWithAWayOut(): void
@@ -106,14 +159,19 @@ final class AddFormSharedCodeScriptTest extends TestCase
      * @param list<array<string, string>> $steps
      * @return list<array<string, mixed>>
      */
-    private function steps(array $steps, bool $several = false, bool $switchedOn = true): array
+    private function steps(array $steps, bool $several = false, bool $switchedOn = true, null|string $correctedEan = null, int $more = 0, int $skip = 0, int $listDelayMs = 0): array
     {
         $puzzle = static fn (string $id, string $name): array => [
             'id' => $id, 'name' => $name, 'brandId' => self::BRAND, 'brandName' => 'Ravensburger',
             'option' => ['value' => $id, 'text' => "<div>{$name}</div>", 'name' => $name, 'piecesCount' => 500],
         ];
         $puzzles = [$puzzle(self::FOUND, 'A License to Life'), ...($several ? [$puzzle(self::SECOND, 'Another')] : [])];
-        $answer = ['status' => 200, 'body' => ['puzzles' => $puzzles, 'brands' => [['id' => self::BRAND, 'name' => 'Ravensburger']]]];
+
+        for ($i = 0; $i < $more; $i++) {
+            $puzzles[] = $puzzle(sprintf('018d0003-0000-0000-0000-0000000001%02d', $i), "Puzzle {$i}");
+        }
+
+        $answer = ['status' => 200, 'body' => ['puzzles' => $puzzles, 'brands' => [['id' => self::BRAND, 'name' => 'Ravensburger']], 'correctedEan' => $correctedEan]];
 
         $facts = ScriptHarnessProcess::run(self::HARNESS, [
             'name' => 'shared code',
@@ -121,6 +179,7 @@ final class AddFormSharedCodeScriptTest extends TestCase
             'puzzleResults' => array_column($puzzles, 'option'),
             'eanAnswers' => [$answer, $answer],
             'steps' => $steps,
+            'puzzleDelayMs' => $listDelayMs,
         ]);
 
         self::assertIsArray($facts);
@@ -130,6 +189,6 @@ final class AddFormSharedCodeScriptTest extends TestCase
         /** @var list<array<string, mixed>> $result */
         $result = $facts['steps'];
 
-        return $result;
+        return array_slice($result, $skip);
     }
 }

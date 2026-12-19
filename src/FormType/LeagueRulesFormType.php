@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormType;
 
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use SpeedPuzzling\Web\Value\StandingOrder;
 use SpeedPuzzling\Web\Value\StandingRules;
 use Symfony\Component\Form\AbstractType;
@@ -42,6 +44,9 @@ use Symfony\Component\Validator\Constraints\Range;
  * The overall table (moving-divisions.md Part 3, `LeagueRuleFamilies::FROM_TWO_DIVISIONS`) is a family of the form only
  * from 2 divisions. A text param (LeagueRuleParam::TEXT) is a text field with its help `<prefix>.params_help.<name>`.
  *
+ * `seasonWord` (moving-divisions.md Part 4): what the league calls a date of its season, Week / Round. Every label says
+ * the league's word (option `season_word`, LeagueWords) - the twin of a key that says week.
+ *
  * Bounds are checked by the strategies themselves when the handler validates the rules (LeagueRulesValidator) - the
  * controller puts a refusal on the field it names (LeagueRulesFormData::fieldPath()).
  *
@@ -54,6 +59,7 @@ final class LeagueRulesFormType extends AbstractType
 
     public function __construct(
         private readonly LeagueRuleFamilies $families,
+        private readonly LeagueWords $leagueWords,
     ) {
     }
 
@@ -62,6 +68,16 @@ final class LeagueRulesFormType extends AbstractType
         /** @var array<string, string> $divisions */
         $divisions = $options['divisions'];
         $perDivision = count($divisions) >= 2;
+        /** @var LeagueSeasonWord $word */
+        $word = $options['season_word'];
+        $key = fn (string $id): string => $this->leagueWords->id($id, $word);
+
+        $builder->add(LeagueRules::SEASON_WORD, EnumType::class, [
+            'class' => LeagueSeasonWord::class,
+            'expanded' => true,
+            'label' => 'league_manage.rules.season_word.label',
+            'choice_label' => static fn (LeagueSeasonWord $choice): string => 'league_manage.rules.season_word.' . $choice->value,
+        ]);
 
         foreach (LeagueRuleFamilies::SINGLE as $family) {
             // The overall table needs 2 divisions (moving-divisions.md Part 3) - without the field the stored choice stays
@@ -77,17 +93,17 @@ final class LeagueRulesFormType extends AbstractType
                     array_map(static fn (LeagueRule $rule): string => $rule->key(), $strategies),
                     array_map(static fn (LeagueRule $rule): string => $rule->key(), $strategies),
                 ),
-                'choice_label' => fn (string $key): string => $this->families->registry($family)->get($key)->nameKey(),
+                'choice_label' => fn (string $strategy): string => $key($this->families->registry($family)->get($strategy)->nameKey()),
                 // The template shows each strategy's help under its choice
-                'choice_attr' => fn (string $key): array => ['data-rule-help' => $this->families->registry($family)->get($key)->helpKey()],
+                'choice_attr' => fn (string $strategy): array => ['data-rule-help' => $key($this->families->registry($family)->get($strategy)->helpKey())],
                 'expanded' => true,
-                'label' => 'league_manage.rules.family.' . $family,
+                'label' => $key('league_manage.rules.family.' . $family),
             ]);
 
             $paramsBuilder = $familyBuilder->create('params', FormType::class, ['label' => false]);
 
             foreach ($strategies as $strategy) {
-                $paramsBuilder->add(self::strategyParams($builder, $strategy));
+                $paramsBuilder->add(self::strategyParams($builder, $strategy, key: $key));
             }
 
             $familyBuilder->add($paramsBuilder);
@@ -106,7 +122,7 @@ final class LeagueRulesFormType extends AbstractType
 
                     foreach ($strategies as $strategy) {
                         if ($strategy->paramsSchema() !== []) {
-                            $divisionBuilder->add(self::strategyParams($builder, $strategy));
+                            $divisionBuilder->add(self::strategyParams($builder, $strategy, key: $key));
                         }
                     }
 
@@ -152,8 +168,8 @@ final class LeagueRulesFormType extends AbstractType
                 $strategyBuilder = $familyBuilder->create($strategy->key(), FormType::class, ['label' => false]);
                 $strategyBuilder->add('on', CheckboxType::class, [
                     'required' => false,
-                    'label' => $strategy->nameKey(),
-                    'help' => $strategy->helpKey(),
+                    'label' => $key($strategy->nameKey()),
+                    'help' => $key($strategy->helpKey()),
                 ]);
 
                 if ($family === LeagueRules::TIE_BREAKS) {
@@ -164,7 +180,7 @@ final class LeagueRulesFormType extends AbstractType
                     ]);
                 }
 
-                $strategyBuilder->add(self::strategyParams($builder, $strategy, 'params'));
+                $strategyBuilder->add(self::strategyParams($builder, $strategy, 'params', key: $key));
                 // A strategy switched off: its (hidden) fields are not read
                 $strategyBuilder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
                     $submitted = $event->getData();
@@ -181,7 +197,7 @@ final class LeagueRulesFormType extends AbstractType
 
         $builder->add('penaltySecondsPerPiece', IntegerType::class, [
             'label' => 'league_manage.rules.penalty_seconds_per_piece',
-            'help' => 'league_manage.rules.penalty_seconds_per_piece_help',
+            'help' => $key('league_manage.rules.penalty_seconds_per_piece_help'),
             'constraints' => [new Range(min: 0, max: StandingRules::PENALTY_MAX)],
             'attr' => ['min' => 0, 'max' => StandingRules::PENALTY_MAX, 'style' => 'max-width: 8rem;'],
         ]);
@@ -205,24 +221,30 @@ final class LeagueRulesFormType extends AbstractType
             'label' => false,
             // id => name, in their order - from 2 the scoring may differ per division
             'divisions' => [],
+            // What the league calls a date of its season (moving-divisions.md Part 4)
+            'season_word' => LeagueSeasonWord::Week,
         ]);
         $resolver->setAllowedTypes('divisions', 'array');
+        $resolver->setAllowedTypes('season_word', LeagueSeasonWord::class);
     }
 
     /**
      * One strategy's params as a compound field (named after the strategy key, or `$name`), a field per schema param.
+     * `$key` turns a label's key into the one to show (a league's round twin - LeagueWords).
      *
      * @param FormBuilderInterface<*> $root
+     * @param null|\Closure(string): string $key
      *
      * @return FormBuilderInterface<mixed>
      */
-    public static function strategyParams(FormBuilderInterface $root, LeagueRule $strategy, null|string $name = null, null|string $translationPrefix = null): FormBuilderInterface
+    public static function strategyParams(FormBuilderInterface $root, LeagueRule $strategy, null|string $name = null, null|string $translationPrefix = null, null|\Closure $key = null): FormBuilderInterface
     {
         $prefix = $translationPrefix ?? $strategy->translationPrefix();
+        $key ??= static fn (string $id): string => $id;
         $params = $root->create($name ?? $strategy->key(), FormType::class, ['label' => false]);
 
         foreach ($strategy->paramsSchema() as $param) {
-            $label = $prefix . '.params.' . $param->name;
+            $label = $key($prefix . '.params.' . $param->name);
 
             match ($param->type) {
                 LeagueRuleParam::BOOL => $params->add($param->name, CheckboxType::class, [
@@ -231,7 +253,7 @@ final class LeagueRulesFormType extends AbstractType
                 ]),
                 LeagueRuleParam::CHOICE => $params->add($param->name, ChoiceType::class, [
                     'choices' => array_combine($param->choices, $param->choices),
-                    'choice_label' => static fn (string $value): string => $prefix . '.choices.' . $param->name . '.' . $value,
+                    'choice_label' => static fn (string $value): string => $key($prefix . '.choices.' . $param->name . '.' . $value),
                     'expanded' => true,
                     'label' => $label,
                 ]),
@@ -239,7 +261,7 @@ final class LeagueRulesFormType extends AbstractType
                     $params->create($param->name, TextType::class, [
                         'required' => false,
                         'label' => $label,
-                        'help' => $prefix . '.params_help.' . $param->name,
+                        'help' => $key($prefix . '.params_help.' . $param->name),
                         // No maxlength in the browser: a hidden (not chosen) field never blocks the save - the strategy checks it
                         'attr' => ['style' => 'max-width: 24rem;'],
                     ])->addModelTransformer(new CallbackTransformer(

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\LeagueManage\LeagueNight;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\RoundWeekOf;
 use SpeedPuzzling\Web\Value\League\LeaguePlaceName;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -26,6 +27,7 @@ readonly final class LeagueWeeksChange
         private EventsPageDates $eventsPageDates,
         private TranslatorInterface $translator,
         private RoundWeekOf $roundWeekOf,
+        private LeagueWords $leagueWords,
     ) {
     }
 
@@ -34,10 +36,11 @@ readonly final class LeagueWeeksChange
      * @param list<PostedWeek> $after
      * @param list<LeagueWeekRound> $weekRounds the nights before and after
      * @param array<string, string> $renames the place's name before => after (empty: no place was renamed)
+     * @param LeagueSeasonWord $word what the league calls a date of its season (moving-divisions.md Part 4)
      *
      * @return array{message: string, target: string}
      */
-    public function of(array $before, array $after, array $weekRounds, array $renames): array
+    public function of(array $before, array $after, array $weekRounds, array $renames, LeagueSeasonWord $word): array
     {
         $labels = [];
         $days = [];
@@ -53,11 +56,11 @@ readonly final class LeagueWeeksChange
         $weeksAfter = self::byId($after);
 
         foreach (array_diff_key($weeksAfter, $weeksBefore) as $addedId => $week) {
-            $changes[] = ['week_added', ['%week%' => $this->nameOf($week)], 'week-' . $addedId];
+            $changes[] = ['week_added', ['%week%' => $this->nameOf($week, $word)], 'week-' . $addedId];
         }
 
         foreach (array_diff_key($weeksBefore, $weeksAfter) as $week) {
-            $changes[] = ['week_removed', ['%week%' => $this->nameOf($week)], self::weekAt($after, $week['number'])];
+            $changes[] = ['week_removed', ['%week%' => $this->nameOf($week, $word)], self::weekAt($after, $week['number'])];
         }
 
         $nightsBefore = self::nights($weeksBefore, $renames);
@@ -77,7 +80,7 @@ readonly final class LeagueWeeksChange
             $elsewhere = !$moved && count($night['places']) === 1 && $night['places'] !== $was['places'] && reset($night['places']) !== '';
             $changes[] = [
                 $moved ? 'night_in_week' : ($elsewhere ? 'night_at_place' : 'night_saved'),
-                ['%night%' => ($elsewhere ? $days[$roundId] ?? null : $labels[$roundId] ?? null) ?? '', '%place%' => reset($night['places']), '%week%' => implode(', ', array_map(fn (string $id): string => $left ? $this->renumberedNameOf($weeksAfter[$id], $weeksBefore[$id] ?? null) : $this->nameOf($weeksAfter[$id]), $night['weeks']))],
+                ['%night%' => ($elsewhere ? $days[$roundId] ?? null : $labels[$roundId] ?? null) ?? '', '%place%' => reset($night['places']), '%week%' => implode(', ', array_map(fn (string $id): string => $left ? $this->renumberedNameOf($weeksAfter[$id], $weeksBefore[$id] ?? null, $word) : $this->nameOf($weeksAfter[$id], $word), $night['weeks']))],
                 LeagueWeekRows::anchor($roundId),
             ];
         }
@@ -93,7 +96,7 @@ readonly final class LeagueWeeksChange
 
         foreach (array_intersect_key($weeksAfter, $weeksBefore) as $id => $week) {
             if ([$week['name'], $week['startsOn'], $week['counts']] !== [$weeksBefore[$id]['name'], $weeksBefore[$id]['startsOn'], $weeksBefore[$id]['counts']]) {
-                $changes[] = ['week_saved', ['%week%' => $this->nameOf($week)], 'week-' . $id];
+                $changes[] = ['week_saved', ['%week%' => $this->nameOf($week, $word)], 'week-' . $id];
             }
         }
 
@@ -112,21 +115,21 @@ readonly final class LeagueWeeksChange
         if (count($changes) === 1) {
             [$key, $parameters, $target] = $changes[0];
 
-            return ['message' => $this->translator->trans('league_manage.weeks.done.' . $key, $parameters), 'target' => $target];
+            return ['message' => $this->leagueWords->trans('league_manage.weeks.done.' . $key, $word, $parameters), 'target' => $target];
         }
 
         if ($outOfRemovedWeek > 0) {
             $told = array_filter($changes, static fn (array $change): bool => in_array($change[0], ['week_removed', 'night_in_week'], true));
-            $sentences = array_map(fn (array $change): string => $this->translator->trans('league_manage.weeks.done.' . $change[0], $change[1]), $told);
+            $sentences = array_map(fn (array $change): string => $this->leagueWords->trans('league_manage.weeks.done.' . $change[0], $word, $change[1]), $told);
 
             if (count($told) < count($changes)) {
-                $sentences[] = $this->translator->trans('league_manage.weeks.saved');
+                $sentences[] = $this->leagueWords->trans('league_manage.weeks.saved', $word);
             }
 
             return ['message' => implode(' ', $sentences), 'target' => $changes[0][2]];
         }
 
-        return ['message' => $this->translator->trans('league_manage.weeks.saved'), 'target' => $changes[0][2] ?? ''];
+        return ['message' => $this->leagueWords->trans('league_manage.weeks.saved', $word), 'target' => $changes[0][2] ?? ''];
     }
 
     /**
@@ -161,10 +164,10 @@ readonly final class LeagueWeeksChange
      *
      * @param list<PostedWeek> $weeks
      */
-    public function weeksOf(string $roundId, array $weeks): string
+    public function weeksOf(string $roundId, array $weeks, LeagueSeasonWord $word): string
     {
         return implode(', ', array_map(
-            $this->nameOf(...),
+            fn (array $week): string => $this->nameOf($week, $word),
             array_values(array_filter(self::byId($weeks), static fn (array $week): bool => in_array($roundId, array_column($week['rounds'], 'roundId'), true))),
         ));
     }
@@ -172,9 +175,9 @@ readonly final class LeagueWeeksChange
     /**
      * @param array{name: string, number: int, ...} $week
      */
-    private function nameOf(array $week): string
+    private function nameOf(array $week, LeagueSeasonWord $word): string
     {
-        return $week['name'] !== '' ? $week['name'] : $this->translator->trans('league_manage.week_label', ['%n%' => $week['number']]);
+        return $week['name'] !== '' ? $week['name'] : $this->leagueWords->trans('league_manage.week_label', $word, ['%n%' => $week['number']]);
     }
 
     /**
@@ -183,9 +186,9 @@ readonly final class LeagueWeeksChange
      * @param array{name: string, number: int, startsOn: string, ...} $week
      * @param null|array{number: int, ...} $before
      */
-    private function renumberedNameOf(array $week, null|array $before): string
+    private function renumberedNameOf(array $week, null|array $before, LeagueSeasonWord $word): string
     {
-        $name = $this->nameOf($week);
+        $name = $this->nameOf($week, $word);
 
         if ($week['name'] !== '' || $week['startsOn'] === '' || $before === null || $before['number'] === $week['number']) {
             return $name;

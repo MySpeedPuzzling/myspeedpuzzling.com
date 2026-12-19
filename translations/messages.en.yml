@@ -19541,6 +19541,11 @@ league_manage:
         round_score: "Unfinished puzzles"
         penalty_seconds_per_piece: "Seconds added for each piece not placed"
         penalty_seconds_per_piece_help: "When weeks are scored by time, an unfinished puzzle counts as the time limit plus this for each missing piece."
+        season_word:
+            label: "Each date of the season is called"
+            week: "Week"
+            round: "Round"
+            help: "“Round” suits a season on dates of its own - once a month, or whenever it fits. The pages and the rules then say “Round 3” instead of “Week 3”."
         penalise_finished_missing: "Also add them when a finished puzzle had pieces missing"
         order: "Finished and unfinished"
         order_choice:

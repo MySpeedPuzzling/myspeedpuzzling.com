@@ -25,7 +25,7 @@
             {% set new = lists[list]|filter(row => row.id is null) %}
             {% set refused = errors[list] or (list == 'divisions' and in_use) %}
             <section class="mng-section" id="list-{{ list }}">
-                {{ include('organizer/_section_head.html.twig', {title: ('league_manage.divisions.' ~ list ~ '_title')|trans, help: ('league_manage.divisions.' ~ list ~ '_help')|trans}, with_context: false) }}
+                {{ include('organizer/_section_head.html.twig', {title: ('league_manage.divisions.' ~ list ~ '_title')|league_trans, help: ('league_manage.divisions.' ~ list ~ '_help')|league_trans}, with_context: false) }}
                 <form method="post" action="{{ path('league_divisions_groups', {leagueId: league_id}) }}" data-league-list-form="{{ list }}" data-controller="organizer-edit-form"
                     data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-organizer-edit-form-moved-value="{{ 'league_manage.divisions.now_position'|trans({'%n%': '%n%'}) }}"
                     data-organizer-edit-form-order-value="{{ 'league_manage.divisions.new_order'|trans }}"{% if refused %} data-organizer-edit-form-refused-value="true"{% endif %}>
@@ -41,14 +41,14 @@
                         {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: first ? 'league_manage.divisions.add_first'|trans : 'league_manage.divisions.remove_question'|trans({'%name%': in_use.divisionNames|join(', ')}), attr: 'id="asked-divisions" data-league-divisions-in-use'} %}
                             {% block body %}
                                 {% if first %}
-                                    <p>{{ 'league_manage.divisions.in_use_unmapped_rounds'|trans({'%nights%': in_use.weekRoundCount}) }}</p>
+                                    <p>{{ 'league_manage.divisions.in_use_unmapped_rounds'|league_trans({'%nights%': in_use.weekRoundCount}) }}</p>
                                 {% else %}
                                     <ul class="mng-plain-list">
                                         {# Counted as the rows count them: without removed teams, a shared night once #}
                                         {% set teams = gone|reduce((sum, row) => sum + (counts[row.id].teams ?? 0), 0) %}
                                         {% set nights = gone|reduce((sum, row) => sum + (counts[row.id].nights ?? 0), 0) %}
                                         {% if teams > 0 %}<li>{{ 'league_manage.divisions.teams_stay'|trans({'%count%': teams}) }}{% if rows is not empty %} {{ 'league_manage.divisions.in_no_table'|trans({'%count%': teams}) }}{% endif %}</li>{% endif %}
-                                        {% if nights > 0 %}<li>{{ 'league_manage.divisions.nights_go'|trans({'%count%': nights}) }}</li>{% endif %}
+                                        {% if nights > 0 %}<li>{{ 'league_manage.divisions.nights_go'|league_trans({'%count%': nights}) }}</li>{% endif %}
                                     </ul>
                                 {% endif %}
                                 <div class="mng-edit-actions">
@@ -65,7 +65,7 @@
                             <input type="hidden" name="items[{{ n }}][id]" value="{{ row.id }}"><input type="hidden" name="items[{{ n }}][name]" value="">
                             {% set n = n + 1 %}
                         {% endfor %}
-                        {% if rows is empty %}<p class="mng-table-note">{{ ('league_manage.divisions.' ~ list ~ '_none')|trans }}</p>{% endif %}
+                        {% if rows is empty %}<p class="mng-table-note">{{ ('league_manage.divisions.' ~ list ~ '_none')|league_trans }}</p>{% endif %}
                         <ul class="mng-list">
                             {% for row in rows %}
                                 {% set count = counts[row.id] ?? {teams: 0, nights: 0} %}
@@ -85,14 +85,14 @@
                                     <details class="mng-edit" data-organizer-edit-form-panel{{ errors[list] and row.name != name ? ' open' }}>
                                         {{ include('organizer/_edit_summary.html.twig', {of: name}, with_context: false) }}
                                         <div class="mng-edit-panel">
-                                            <label class="d-block"><span class="form-label d-block">{{ ('league_manage.divisions.' ~ list ~ '_name')|trans }}</span>
+                                            <label class="d-block"><span class="form-label d-block">{{ ('league_manage.divisions.' ~ list ~ '_name')|league_trans }}</span>
                                                 <input type="text" class="form-control mng-field-narrow" name="items[{{ n }}][name]" value="{{ row.name }}" maxlength="60">
                                             </label>
                                             {% if list == 'divisions' %}
                                                 {% set short = row.shortName is defined and row.shortName is not same as(false) ? row.shortName : (short_names[row.id] ?? '') %}
                                                 <label class="d-block mt-2"><span class="form-label d-block">{{ 'league_manage.divisions.short_name'|trans }}</span>
                                                     <input type="text" class="form-control mng-field-narrow" name="items[{{ n }}][shortName]" value="{{ short }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\LeagueDivision::SHORT_NAME_MAX_LENGTH') }}" data-league-division-short-input>
-                                                    <span class="form-text d-block">{{ 'league_manage.divisions.short_name_help'|trans }}</span>
+                                                    <span class="form-text d-block">{{ 'league_manage.divisions.short_name_help'|league_trans }}</span>
                                                 </label>
                                             {% endif %}
                                             <div class="mng-edit-actions">
@@ -123,8 +123,8 @@
                                     <div class="mng-edit-panel">
                                         <div class="mng-fields">
                                             {% for row in new %}
-                                                <label><span class="form-label d-block">{{ ('league_manage.divisions.' ~ list ~ '_name')|trans }}</span>
-                                                    <input type="text" class="form-control" name="items[{{ n }}][name]" value="{{ row.name }}" maxlength="60" placeholder="{{ ('league_manage.divisions.' ~ list ~ '_placeholder' ~ (rows is empty and loop.index == 2 ? '_2' : ''))|trans }}">
+                                                <label><span class="form-label d-block">{{ ('league_manage.divisions.' ~ list ~ '_name')|league_trans }}</span>
+                                                    <input type="text" class="form-control" name="items[{{ n }}][name]" value="{{ row.name }}" maxlength="60" placeholder="{{ ('league_manage.divisions.' ~ list ~ '_placeholder' ~ (rows is empty and loop.index == 2 ? '_2' : ''))|league_trans }}">
                                                 </label>
                                                 {% set n = n + 1 %}
                                             {% endfor %}
@@ -160,7 +160,7 @@
                         <legend class="form-label">{{ 'league_manage.divisions.moving.question'|trans }}</legend>
                         {% for value, key in {team: 'stay', event: 'move'} %}
                             <label class="mng-check d-flex"><input type="radio" class="form-check-input" name="divisionsFrom" value="{{ value }}"{{ (value == 'event') == moving.fromEvent ? ' checked' }} data-league-moving-from="{{ value }}">
-                                <span><strong>{{ ('league_manage.divisions.moving.' ~ key)|trans }}</strong> <span class="text-muted">{{ ('league_manage.divisions.moving.' ~ key ~ '_help')|trans }}</span></span></label>
+                                <span><strong>{{ ('league_manage.divisions.moving.' ~ key)|league_trans }}</strong> <span class="text-muted">{{ ('league_manage.divisions.moving.' ~ key ~ '_help')|league_trans }}</span></span></label>
                         {% endfor %}
                     </fieldset>
                     <fieldset class="mt-3" data-league-moving-tables>

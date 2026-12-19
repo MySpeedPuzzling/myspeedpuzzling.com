@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueTeamRefusals;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItem;
 use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
 use SpeedPuzzling\Web\Message\SetLeagueDivisionSettings;
@@ -63,6 +64,7 @@ final class ManageLeagueDivisionsController extends AbstractController
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
         private readonly LeagueEventDivisionMapping $leagueEventDivisionMapping,
+        private readonly LeagueWords $leagueWords,
     ) {
     }
 
@@ -197,7 +199,7 @@ final class ManageLeagueDivisionsController extends AbstractController
                 $this->addFlash(ManageLeagueWeeksController::NOTICE_FLASH, [
                     'tone' => 'attention',
                     'title' => $message,
-                    'text' => $this->translator->trans('league_manage.divisions.nights_out', ['%count%' => count($nightsOut)]),
+                    'text' => $this->leagueWords->trans('league_manage.divisions.nights_out', $league->rules()->seasonWord, ['%count%' => count($nightsOut)]),
                     'url' => count($events) === 1
                         ? $this->generateUrl('league_add_rounds', ['leagueId' => $league->id->toString(), 'competition' => $events[0]])
                         : $this->generateUrl('league_weeks', ['leagueId' => $league->id->toString()]),

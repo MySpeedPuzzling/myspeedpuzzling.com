@@ -89,12 +89,12 @@
 
     {% if is_granted('LEAGUE_DELETE', league_id) %}
         <section class="mng-section" data-league-danger-zone>
-            {{ include('organizer/_section_head.html.twig', {title: 'league_manage.settings.danger_zone'|trans, help: 'league_manage.settings.delete_help'|trans}, with_context: false) }}
+            {{ include('organizer/_section_head.html.twig', {title: 'league_manage.settings.danger_zone'|trans, help: 'league_manage.settings.delete_help'|league_trans}, with_context: false) }}
             {% set goes = [] %}
-            {% if weeks_count > 0 %}{% set goes = goes|merge(['league_manage.list.weeks'|trans({'%count%': weeks_count})]) %}{% endif %}
+            {% if weeks_count > 0 %}{% set goes = goes|merge(['league_manage.list.weeks'|league_trans({'%count%': weeks_count})]) %}{% endif %}
             {% if teams_count > 0 %}{% set goes = goes|merge(['league_manage.list.teams'|trans({'%count%': teams_count})]) %}{% endif %}
             {% if has_puzzle_plan %}{% set goes = goes|merge(['league_manage.settings.the_puzzle_plan'|trans]) %}{% endif %}
-            {% set delete_what = goes is empty ? 'league_manage.settings.delete_help'|trans : 'league_manage.settings.delete_what'|trans({'%what%': goes|join(', ')}) %}
+            {% set delete_what = goes is empty ? 'league_manage.settings.delete_help'|league_trans : 'league_manage.settings.delete_what'|trans({'%what%': goes|join(', ')}) %}
             {# Two steps without JavaScript too #}
             <details class="mng-add" data-league-delete>
                 <summary class="mng-quiet mng-quiet--danger" data-action="click->organizer-confirm#instead"

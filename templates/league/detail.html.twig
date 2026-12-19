@@ -15,6 +15,8 @@
     (list<LeagueTeamPuzzle> of the signed-in player's own teams - as personal as can_manage).
 #}
 
+{% set season_word = head.seasonWord %}
+
 {% block title %}{{ 'league_public.meta.title'|trans({'%name%': head.name, '%home%': head.home.name}) }}{% endblock %}
 
 {% block meta_description %}
@@ -22,7 +24,7 @@
         {%- set about = head.description|split("\n")|map(line => line|trim)|filter(line => line is not empty)|join(' ') -%}
         {{- about|length > 160 ? about|slice(0, 157)|trim ~ '…' : about -}}
     {%- else -%}
-        {{- 'league_public.meta.description'|trans({'%name%': head.name, '%home%': head.home.name}) -}}
+        {{- 'league_public.meta.description'|league_trans({'%name%': head.name, '%home%': head.home.name}) -}}
     {%- endif -%}
 {% endblock %}
 
@@ -65,7 +67,7 @@
         {{ include('league/_facts.html.twig', {head: head, home_url: home_url}) }}
     </div>
 
-    {% if your_puzzles is not empty %}{{ include('league/_your_puzzle.html.twig', {puzzles: your_puzzles}, with_context: false) }}{% endif %}
+    {% if your_puzzles is not empty %}{{ include('league/_your_puzzle.html.twig', {season_word: season_word, puzzles: your_puzzles}, with_context: false) }}{% endif %}
 
     {% if preview %}
         <turbo-frame id="standing-table" target="_top">

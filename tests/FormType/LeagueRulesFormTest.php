@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\FormType;
 use SpeedPuzzling\Web\FormData\LeagueRulesFormData;
 use SpeedPuzzling\Web\FormType\LeagueRulesFormType;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwards;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicies;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicy;
@@ -17,6 +18,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueTieBreaks;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -26,6 +28,7 @@ use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormView;
 use Symfony\Component\Form\Forms;
+use Symfony\Component\Translation\IdentityTranslator;
 use Symfony\Component\Validator\Validation;
 use Symfony\Component\DomCrawler\Crawler;
 use Twig\Environment;
@@ -64,7 +67,7 @@ final class LeagueRulesFormTest extends KernelTestCase
         [$factory, $families] = $this->formWithTheMadeUpPolicy();
         $form = $factory->create(LeagueRulesFormType::class, LeagueRulesFormData::fromRules(new LeagueRules(), $families));
 
-        $html = self::getContainer()->get(Environment::class)->render('league_manage/_rules_form.html.twig', ['rules' => $form->createView()]);
+        $html = self::getContainer()->get(Environment::class)->render('league_manage/_rules_form.html.twig', ['rules' => $form->createView(), 'season_word' => LeagueSeasonWord::Week]);
         $page = new Crawler($html);
 
         self::assertCount(1, $page->filter(sprintf('[data-rule-family="count"] input[type="radio"][name$="[count][key]"][value="%s"]', MadeUpCountPolicy::KEY)));
@@ -135,6 +138,7 @@ final class LeagueRulesFormTest extends KernelTestCase
 
         // The page: the switch, the league's and every division's fields, the editor on the points list
         $html = self::getContainer()->get(Environment::class)->render('league_manage/_rules_form.html.twig', [
+            'season_word' => LeagueSeasonWord::Week,
             'rules' => $form->createView(),
             'points_lists' => ['points_table' => ['list' => 'table', 'later' => 'afterTable']],
         ]);
@@ -209,7 +213,7 @@ final class LeagueRulesFormTest extends KernelTestCase
 
         $factory = Forms::createFormFactoryBuilder()
             ->addExtension(new ValidatorExtension(Validation::createValidator()))
-            ->addType(new LeagueRulesFormType($families))
+            ->addType(new LeagueRulesFormType($families, new LeagueWords(new IdentityTranslator())))
             ->getFormFactory();
 
         return [$factory, $families];

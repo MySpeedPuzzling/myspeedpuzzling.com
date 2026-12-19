@@ -4,7 +4,7 @@
    box (8 to a sheet of US Letter or A4, cut along the dashed lines). Standalone, like the seating print. Organisers only;
    a puzzle still secret by its letter. Variables: plan, blocks, season, cards, paper ('letter'|'a4'), order
    ('puzzle'|'team'), all, week_id. #}
-{% set nights = [] %}
+{% set nights = [] %}{% set season_word = league_head(plan.leagueId).seasonWord %}
 {% if not season %}
     {% for week_id_of, week in plan.weeks %}
         {% for block in blocks %}
@@ -157,7 +157,7 @@
                     <table class="season">
                         <tr>
                             <th>{{ ('league_manage.puzzle_plan.noun.' ~ plan.category)|trans }}</th>
-                            {% for week in plan.weeks %}<th>{{ include('league_manage/puzzle_plan/_week_label.html.twig', {week: week}, with_context = false) }}</th>{% endfor %}
+                            {% for week in plan.weeks %}<th>{{ include('league_manage/puzzle_plan/_week_label.html.twig', {season_word: season_word, week: week}, with_context = false) }}</th>{% endfor %}
                         </tr>
                         {% for team in block.teams %}
                             <tr>
@@ -218,7 +218,7 @@
             {% set division = sheet.block.divisionId ? plan.divisions[sheet.block.divisionId] : '' %}
             <section class="sheet" data-league-plan-print="night">
                 <div class="league">{{ [plan.name, division]|filter(part => part != '')|join(' · ') }}</div>
-                <h1>{{ include('league_manage/puzzle_plan/_week_label.html.twig', {week: sheet.week}, with_context = false) }}</h1>
+                <h1>{{ include('league_manage/puzzle_plan/_week_label.html.twig', {season_word: season_word, week: sheet.week}, with_context = false) }}</h1>
                 <p class="when">{{ include('league_manage/puzzle_plan/_night_day.html.twig', {night: sheet.night, style: 'long'}, with_context = false) }}{% for part in [sheet.night.competitionName, sheet.night.place]|filter(part => part) %} · {{ part }}{% endfor %}</p>
                 <h2>{{ 'league_manage.puzzle_plan.print_page.to_bring'|trans }}</h2>
                 <div class="boxes">

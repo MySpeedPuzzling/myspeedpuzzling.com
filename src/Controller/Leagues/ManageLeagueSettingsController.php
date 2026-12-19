@@ -35,6 +35,7 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRulesInWords;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRulesResolver;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRulesValidator;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeaguePointsByPlace;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
@@ -83,6 +84,7 @@ final class ManageLeagueSettingsController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
+        private readonly LeagueWords $leagueWords,
     ) {
     }
 
@@ -137,6 +139,7 @@ final class ManageLeagueSettingsController extends AbstractController
             'rules' => true,
             'category_locked' => $categoryLocked,
             'divisions' => $divisionNames,
+            'season_word' => $storedRules->seasonWord,
             'action' => $this->generateUrl('league_settings', ['leagueId' => $leagueId]),
         ]);
         $form->handleRequest($request);
@@ -257,6 +260,7 @@ final class ManageLeagueSettingsController extends AbstractController
             $rules->tieBreaks != $before->tieBreaks => 'rule-' . LeagueRules::TIE_BREAKS,
             $rules->awards != $before->awards => 'rule-' . LeagueRules::AWARDS,
             $rules->overall != $before->overall => 'rule-' . LeagueRules::OVERALL,
+            $rules->seasonWord !== $before->seasonWord => 'rule-' . LeagueRules::SEASON_WORD,
             $rules != $before => 'rule-unfinished',
             default => null,
         };
@@ -303,7 +307,7 @@ final class ManageLeagueSettingsController extends AbstractController
             return $response;
         }
 
-        $lines = array_map(fn (TranslatableMessage $line): string => $line->trans($this->translator), $this->leagueRulesInWords->together($rules, $countingWeeks, $category, $withSides, $divisionNames));
+        $lines = array_map(fn (TranslatableMessage $line): string => $this->leagueWords->trans($line, $rules->seasonWord), $this->leagueRulesInWords->together($rules, $countingWeeks, $category, $withSides, $divisionNames));
 
         return $response->setData(['lines' => $lines])->setStatusCode(Response::HTTP_OK);
     }

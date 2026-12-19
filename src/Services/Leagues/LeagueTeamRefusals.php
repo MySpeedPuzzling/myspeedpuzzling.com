@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueExternalIdTaken;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueLinkRefused;
 use SpeedPuzzling\Web\Query\GetLeagueParticipantNames;
+use SpeedPuzzling\Web\Query\GetLeaguePublicHead;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -24,14 +25,19 @@ readonly final class LeagueTeamRefusals
         private GetLeagueParticipantNames $getLeagueParticipantNames,
         private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private LeagueHomeAccess $leagueHomeAccess,
+        private LeagueWords $leagueWords,
+        private GetLeaguePublicHead $getLeaguePublicHead,
     ) {
     }
 
-    public function message(LeagueInputRefused|LeagueExternalIdTaken|LeagueLinkRefused|LeagueEntrantNotFound $refused): string
+    /**
+     * @param string $leagueId whose word for a date of the season a refusal says (moving-divisions.md Part 4)
+     */
+    public function message(LeagueInputRefused|LeagueExternalIdTaken|LeagueLinkRefused|LeagueEntrantNotFound $refused, string $leagueId): string
     {
         return match (true) {
             $refused instanceof LeagueExternalIdTaken => $this->translator->trans('league_link.errors.ticket_taken', ['%ticket%' => $refused->externalId]),
-            $refused instanceof LeagueLinkRefused => $this->translator->trans('league_link.errors.' . $refused->reason, [
+            $refused instanceof LeagueLinkRefused => $this->leagueWords->trans('league_link.errors.' . $refused->reason, $this->getLeaguePublicHead->byId($leagueId)->seasonWord, [
                 '%names%' => $this->names($refused->participantIds),
             ]),
             $refused instanceof LeagueEntrantNotFound => $this->translator->trans('league_link.errors.team_not_found'),

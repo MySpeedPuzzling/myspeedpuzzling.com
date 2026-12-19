@@ -40,7 +40,7 @@
                                 <ul class="mng-facts mng-facts--small">
                                     <li>{{ (league.kind.value == 'rolling' ? 'league_ranking.kind.rolling' : 'league_manage.form.category_choice.' ~ league.category.value)|trans }}</li>
                                     <li>{{ league.homeName }}</li>
-                                    {% if league.weekCount > 0 %}<li>{{ 'league_manage.list.weeks'|trans({'%count%': league.weekCount}) }}</li>{% endif %}
+                                    {% if league.weekCount > 0 %}<li>{{ 'league_manage.list.weeks'|league_trans({'%count%': league.weekCount}, word: league.seasonWord) }}</li>{% endif %}
                                     {% if league.teamCount > 0 %}<li>{{ 'league_manage.list.teams'|trans({'%count%': league.teamCount}) }}</li>{% endif %}
                                 </ul>
                             </div>

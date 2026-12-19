@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueSnapshots;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use SpeedPuzzling\Web\Value\League\LeagueValueFormat;
 use Twig\Environment;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
@@ -527,6 +528,7 @@ final class LeaguePublicPagesTest extends WebTestCase
 
         foreach (LeagueCellStatus::cases() as $status) {
             $html = trim($twig->render('league/_cell.html.twig', [
+                'season_word' => LeagueSeasonWord::Week,
                 'cell' => new LeagueWeekCell($status, $status === LeagueCellStatus::Missed || $status === LeagueCellStatus::Waiting || $status === LeagueCellStatus::UnfinishedWithoutLimit ? null : 3600),
                 'format' => LeagueValueFormat::Seconds,
             ]));

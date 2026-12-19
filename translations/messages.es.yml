@@ -19290,6 +19290,11 @@ league_manage:
         round_score: "Puzzles sin terminar"
         penalty_seconds_per_piece: "Segundos añadidos por cada pieza sin colocar"
         penalty_seconds_per_piece_help: "Cuando las semanas cuentan por tiempo, un puzzle sin terminar cuenta como el límite de tiempo más esto por cada pieza que falta."
+        season_word:
+            label: "Cada fecha de la temporada se llama"
+            week: "Semana"
+            round: "Jornada"
+            help: "«Jornada» encaja con una temporada de fechas propias: una vez al mes o cuando mejor convenga. Las páginas y las reglas dirán entonces «Jornada 3» en lugar de «Semana 3»."
         penalise_finished_missing: "Añadirlos también cuando a un puzzle terminado le faltaban piezas"
         order: "Terminados y sin terminar"
         order_choice:

@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\FormData\LeagueSettingsFormData;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueHomeChoice;
 use SpeedPuzzling\Web\Value\League\LeagueKind;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -118,7 +119,7 @@ final class LeagueSettingsFormType extends AbstractType
         ]);
 
         if ($options['rules'] === true) {
-            $builder->add('rules', LeagueRulesFormType::class, ['divisions' => $options['divisions']]);
+            $builder->add('rules', LeagueRulesFormType::class, ['divisions' => $options['divisions'], 'season_word' => $options['season_word']]);
         }
     }
 
@@ -151,7 +152,10 @@ final class LeagueSettingsFormType extends AbstractType
             'kind' => false,
             // The league's divisions, id => name (the rules' points per division)
             'divisions' => [],
+            // What the league calls a date of its season - the rules' labels say it (moving-divisions.md Part 4)
+            'season_word' => LeagueSeasonWord::Week,
         ]);
+        $resolver->setAllowedTypes('season_word', LeagueSeasonWord::class);
         $resolver->setAllowedTypes('divisions', 'array');
         $resolver->setAllowedTypes('homes', 'array');
         $resolver->setAllowedTypes('slug', 'bool');

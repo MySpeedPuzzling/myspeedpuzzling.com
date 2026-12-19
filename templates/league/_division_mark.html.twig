@@ -5,5 +5,5 @@
 #}
 {%- set division = divisions[division_id] ?? null -%}
 {%- if division -%}
-    <span class="lg-division-mark text-muted small" title="{{ 'league_public.cell.played_in'|trans({'%division%': division.name}) }}" data-league-division-mark="{{ division_id }}">{{ division.mark }}</span>
+    <span class="lg-division-mark text-muted small" title="{{ 'league_public.cell.played_in'|league_trans({'%division%': division.name}) }}" data-league-division-mark="{{ division_id }}">{{ division.mark }}</span>
 {%- endif -%}

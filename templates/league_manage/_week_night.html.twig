@@ -51,7 +51,7 @@
                     {#- Its week's 7 days and its event's days: a date outside them is said before saving (league_night_day_controller.js) -#}
                     {% set week_from = (weeks[week_index].startsOn ?? '') ?: null %}
                     {% set week_to = week_from ? week_from|date_modify('+6 days')|date('Y-m-d') : null %}
-                    {% set week_name = (weeks[week_index].name ?? '') ?: 'league_manage.week_label'|trans({'%n%': week_index + 1}) %}
+                    {% set week_name = (weeks[week_index].name ?? '') ?: 'league_manage.week_label'|league_trans({'%n%': week_index + 1}) %}
                     <div data-controller="league-night-day"
                          data-league-night-day-week-from-value="{{ week_from }}" data-league-night-day-week-to-value="{{ week_to }}"
                          data-league-night-day-event-from-value="{{ fact.eventFrom }}" data-league-night-day-event-to-value="{{ fact.eventTo }}">
@@ -61,7 +61,7 @@
                                    data-datepicker-options="{{ ({dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control' ~ (field_error == 'day' ? ' is-invalid')}|merge(fact.dayKnown ? {} : {minDate: fact.day|date('Y-m-d', 'UTC'), maxDate: fact.day|date_modify('+6 days')|date('Y-m-d', 'UTC')}))|json_encode }}">
                         </label>
                         {% if field_error == 'day' %}<span class="invalid-feedback d-block" id="{{ night.anchor }}-day-error" data-league-week-round-error>{{ error }}</span>{% endif %}
-                        <span class="form-text d-block">{{ fact.dayKnown ? 'league_manage.weeks.night_day_help'|trans : 'league_manage.weeks.night_day_unknown_help'|trans({'%date%': week_first_day(fact.startsAt, fact.timezone, 'MMMd')}) }}</span>
+                        <span class="form-text d-block">{{ fact.dayKnown ? 'league_manage.weeks.night_day_help'|league_trans : 'league_manage.weeks.night_day_unknown_help'|trans({'%date%': week_first_day(fact.startsAt, fact.timezone, 'MMMd')}) }}</span>
                         {% set outside_week = shown.day and week_from and (shown.day < week_from or shown.day > week_to) %}
                         {% set outside_event = shown.day and fact.eventFrom and fact.eventTo and (shown.day < fact.eventFrom or shown.day > fact.eventTo) %}
                         <span class="mng-field-note" data-league-night-day-target="outsideWeek" data-league-night-outside="week"{% if not outside_week %} hidden{% endif %}>
@@ -135,15 +135,15 @@
                     <input type="hidden" name="{{ name }}[sideId]" value="{{ night.sideId }}">
                 {% endif %}
                 {% if weeks|length > 1 %}
-                    <label><span class="form-label d-block">{{ 'league_manage.weeks.week'|trans }}</span>
+                    <label><span class="form-label d-block">{{ 'league_manage.weeks.week'|league_trans }}</span>
                         <select class="form-select" name="{{ name }}[week]">
-                            {% for week in weeks %}<option value="{{ loop.index0 }}"{{ loop.index0 == week_index ? ' selected' }}>{{ week.name ?: 'league_manage.week_label'|trans({'%n%': loop.index}) }}</option>{% endfor %}
+                            {% for week in weeks %}<option value="{{ loop.index0 }}"{{ loop.index0 == week_index ? ' selected' }}>{{ week.name ?: 'league_manage.week_label'|league_trans({'%n%': loop.index}) }}</option>{% endfor %}
                         </select>
                     </label>
                 {% endif %}
                 <label class="mng-check mng-field--wide">
                     <input type="checkbox" class="form-check-input" name="{{ name }}[makeUp]" value="1"{{ night.makeUp ? ' checked' }}>
-                    <span>{{ 'league_manage.weeks.make_up_night'|trans }}<small>{{ 'league_manage.weeks.make_up_note'|trans }}</small></span>
+                    <span>{{ 'league_manage.weeks.make_up_night'|trans }}<small>{{ 'league_manage.weeks.make_up_note'|league_trans }}</small></span>
                 </label>
             </div>
             <div class="mng-edit-actions">

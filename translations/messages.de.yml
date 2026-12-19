@@ -19287,6 +19287,11 @@ league_manage:
         round_score: "Unfertige Puzzles"
         penalty_seconds_per_piece: "Sekunden pro nicht gelegtem Teil"
         penalty_seconds_per_piece_help: "Wenn die Wochen nach Zeit zählen, zählt ein unfertiges Puzzle als Zeitlimit plus so viel für jedes fehlende Teil."
+        season_word:
+            label: "Jeder Termin der Saison heißt"
+            week: "Woche"
+            round: "Spieltag"
+            help: "„Spieltag“ passt zu einer Saison mit eigenen Terminen - einmal im Monat oder wann immer es passt. Seiten und Regeln sagen dann „Spieltag 3“ statt „Woche 3“."
         penalise_finished_missing: "Auch hinzurechnen, wenn bei einem fertigen Puzzle Teile fehlten"
         order: "Fertig und unfertig"
         order_choice:

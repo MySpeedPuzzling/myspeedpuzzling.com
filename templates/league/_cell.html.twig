@@ -13,10 +13,10 @@
 {%- if cell is null or cell.status.value == 'not_counted' -%}
     <span class="text-muted">{{ cell is not null and cell.value is not null ? include('league_manage/_value.html.twig', {value: cell.value, format: format}, with_context = false) : '' }}</span>
 {%- elseif cell.status.value == 'played_elsewhere' -%}
-    {{- include('league/_division_mark.html.twig', {division_id: cell.divisionId, divisions: divisions}, with_context = false) -}}
+    {{- include('league/_division_mark.html.twig', {season_word: season_word, division_id: cell.divisionId, divisions: divisions}, with_context = false) -}}
 {%- elseif cell.status.value == 'missed' -%}
-    <span class="text-muted" title="{{ 'league_public.cell.missed'|trans }}" data-league-missed>–</span>
-    {%- if substitute_missed %}<span title="{{ 'league_public.cell.substitute_not_counted'|trans }}" data-league-substitute-missed>*</span>{% endif -%}
+    <span class="text-muted" title="{{ 'league_public.cell.missed'|league_trans }}" data-league-missed>–</span>
+    {%- if substitute_missed %}<span title="{{ 'league_public.cell.substitute_not_counted'|league_trans }}" data-league-substitute-missed>*</span>{% endif -%}
 {%- elseif cell.status.value == 'waiting' -%}
     <span class="text-muted" title="{{ 'league_public.cell.waiting'|trans }}">…</span>
 {%- elseif cell.status.value == 'unfinished_without_limit' -%}
@@ -24,13 +24,13 @@
 {%- else -%}
     {%- set struck = cell.dropped or cell.status.value == 'dropped' -%}
     <span class="{{ struck ? 'text-decoration-line-through text-muted' : '' }}{{ cell.status.value == 'missed_scored' ? ' fst-italic' : '' }}"
-        {%- if cell.status.value == 'missed_scored' %} title="{{ 'league_public.cell.missed_scored'|trans }}"{% elseif struck %} title="{{ 'league_public.cell.dropped'|trans }}"{% endif %}
+        {%- if cell.status.value == 'missed_scored' %} title="{{ 'league_public.cell.missed_scored'|league_trans }}"{% elseif struck %} title="{{ 'league_public.cell.dropped'|trans }}"{% endif %}
         {%- if struck %} data-league-dropped{% endif %}>
         {{- include('league_manage/_value.html.twig', {value: cell.value, format: format}, with_context = false) -}}
     </span>
-    {%- if substitute_missed %}<span title="{{ 'league_public.cell.substitute_not_counted'|trans }}" data-league-substitute-missed>*</span>
+    {%- if substitute_missed %}<span title="{{ 'league_public.cell.substitute_not_counted'|league_trans }}" data-league-substitute-missed>*</span>
     {%- elseif cell.withSubstitute %}<span title="{{ 'league_public.cell.with_substitute'|trans }}">*</span>{% endif -%}
     {%- if cell.oneMissing %}{{ include('league/_one_missing_mark.html.twig', {label: ('league_public.cell.one_missing_' ~ (noun == 'duo' ? 'pair' : 'team'))|trans}, with_context = false) }}{% endif -%}
     {%- if cell.makeUpForWeekId is not null %}<span title="{{ 'league_public.cell.make_up'|trans }}">↺</span>{% endif -%}
-    {%- if cell.divisionId is not null %} {{ include('league/_division_mark.html.twig', {division_id: cell.divisionId, divisions: divisions}, with_context = false) }}{% endif -%}
+    {%- if cell.divisionId is not null %} {{ include('league/_division_mark.html.twig', {season_word: season_word, division_id: cell.divisionId, divisions: divisions}, with_context = false) }}{% endif -%}
 {%- endif -%}

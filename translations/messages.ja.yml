@@ -19251,6 +19251,11 @@ league_manage:
         round_score: "未完成のパズル"
         penalty_seconds_per_piece: "置かれていないピース1つごとに加算する秒数"
         penalty_seconds_per_piece_help: "週をタイムで採点する場合、未完成のパズルは、制限時間に足りないピースごとのこの秒数を足したタイムとして扱われます。"
+        season_word:
+            label: "シーズンの各日程の呼び方"
+            week: "週"
+            round: "節"
+            help: "「節」は、月1回など自由な日程で行うシーズンに向いています。ページやルールの表示が「第3週」ではなく「第3節」になります。"
         penalise_finished_missing: "完成したパズルにピースが欠けていた場合も加算する"
         order: "完成と未完成"
         order_choice:

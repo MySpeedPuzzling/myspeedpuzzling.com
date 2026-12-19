@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueEventDivisionMapping;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueNightPlacement;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWeekRows;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionOfNight;
 use SpeedPuzzling\Web\Value\League\LeagueRoundToAdd;
@@ -74,6 +75,7 @@ final class ManageLeagueAddNightsController extends AbstractController
         private readonly EventsPageDates $eventsPageDates,
         private readonly TranslatorInterface $translator,
         private readonly LeagueNightPlacement $leagueNightPlacement,
+        private readonly LeagueWords $leagueWords,
         private readonly CompetitionRepository $competitionRepository,
         private readonly CompetitionRoundDivisionRepository $competitionRoundDivisionRepository,
         private readonly LeagueDivisionEventDivisionRepository $leagueDivisionEventDivisionRepository,
@@ -202,13 +204,13 @@ final class ManageLeagueAddNightsController extends AbstractController
 
         foreach ($this->leagueWeekRepository->ofLeague($league) as $week) {
             if (in_array($week->id->toString(), $weekOfNight, true)) {
-                $weeks[] = $week->name ?? $this->translator->trans('league_manage.week_label', ['%n%' => $week->position]);
+                $weeks[] = $week->name ?? $this->leagueWords->trans('league_manage.week_label', $league->rules()->seasonWord, ['%n%' => $week->position]);
             }
         }
 
         $this->addFlash(ManageLeagueWeeksController::NOTICE_FLASH, [
             'title' => $this->translator->trans('league_manage.add_nights.added', ['%count%' => $nights]),
-            'text' => $this->translator->trans('league_manage.add_nights.added_make_ups', ['%count%' => count($weekOfNight), '%weeks%' => implode(', ', $weeks)]),
+            'text' => $this->leagueWords->trans('league_manage.add_nights.added_make_ups', $league->rules()->seasonWord, ['%count%' => count($weekOfNight), '%weeks%' => implode(', ', $weeks)]),
             'url' => $this->generateUrl('league_weeks', ['leagueId' => $league->id->toString()]) . '#' . LeagueWeekRows::anchor($makeUps[0]['roundId']),
             'link' => $this->translator->trans('organizer.show'),
         ]);

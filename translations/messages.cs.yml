@@ -19286,6 +19286,11 @@ league_manage:
         round_score: "Nedokončená puzzle"
         penalty_seconds_per_piece: "Sekundy přičtené za každý nepoložený dílek"
         penalty_seconds_per_piece_help: "Když se týdny počítají na čas, nedokončené puzzle se počítá jako časový limit plus tolik za každý chybějící dílek."
+        season_word:
+            label: "Každý termín sezóny se jmenuje"
+            week: "Týden"
+            round: "Kolo"
+            help: "„Kolo“ se hodí pro sezónu s vlastními termíny - jednou za měsíc, nebo kdykoli se to hodí. Stránky i pravidla pak říkají „3. kolo“ místo „3. týden“."
         penalise_finished_missing: "Přičíst je i tehdy, když dokončenému puzzle chyběly dílky"
         order: "Dokončená a nedokončená"
         order_choice:

@@ -21,9 +21,9 @@
                 </label>
                 {% if weeks is not empty %}
                     {# A make-up night: the week it makes up for (a regular night always counts for its own week) #}
-                    <label><span class="form-label d-block">{{ 'league_link.entry.which_week'|trans }}</span>
+                    <label><span class="form-label d-block">{{ 'league_link.entry.which_week'|league_trans }}</span>
                         <select class="form-select" name="weekId" data-league-entry-week>
-                            <option value="">{{ 'league_link.entry.own_week'|trans }}</option>
+                            <option value="">{{ 'league_link.entry.own_week'|league_trans }}</option>
                             {% for week in weeks %}<option value="{{ week.id }}"{{ week.id == week_selected ? ' selected' }}>{{ week.label }}</option>{% endfor %}
                         </select>
                     </label>

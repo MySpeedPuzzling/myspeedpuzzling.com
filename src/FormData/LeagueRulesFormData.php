@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use SpeedPuzzling\Web\Value\StandingOrder;
 
 /**
@@ -94,6 +95,7 @@ final readonly class LeagueRulesFormData
             }
         }
 
+        $data[LeagueRules::SEASON_WORD] = $rules->seasonWord;
         $data['penaltySecondsPerPiece'] = $rules->penaltySecondsPerPiece;
         $data['penaliseFinishedMissing'] = $rules->penaliseFinishedMissing;
         $data['order'] = $rules->order;
@@ -170,6 +172,7 @@ final readonly class LeagueRulesFormData
         }
 
         $penalty = $data['penaltySecondsPerPiece'] ?? null;
+        $seasonWord = $data[LeagueRules::SEASON_WORD] ?? null;
         $order = $data['order'] ?? null;
 
         return new LeagueRules(
@@ -188,7 +191,7 @@ final readonly class LeagueRulesFormData
             divisionTables: $current->divisionTables,
             divisionScoring: $rules->divisionScoring,
             overall: $rules->overall,
-            seasonWord: $current->seasonWord,
+            seasonWord: $seasonWord instanceof LeagueSeasonWord ? $seasonWord : $current->seasonWord,
         );
     }
 
@@ -206,7 +209,7 @@ final readonly class LeagueRulesFormData
         $family = $parts[0];
         $param = $parts[1] ?? null;
 
-        if (in_array($family, ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'order'], true)) {
+        if (in_array($family, ['penaltySecondsPerPiece', 'penaliseFinishedMissing', 'order', LeagueRules::SEASON_WORD], true)) {
             return [$family];
         }
 

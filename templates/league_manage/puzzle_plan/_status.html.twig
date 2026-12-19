@@ -27,7 +27,7 @@
             {% if conflicts is not empty or gaps is not empty %}
                 <ul class="lpp-issues">
                     {% for issue in conflicts|merge(gaps) %}
-                        <li data-league-plan-issue="{{ issue.kind.value }}">{{ include('league_manage/puzzle_plan/_issue.html.twig', {issue: issue, plan: plan}, with_context = false) }}</li>
+                        <li data-league-plan-issue="{{ issue.kind.value }}">{{ include('league_manage/puzzle_plan/_issue.html.twig', {season_word: season_word, issue: issue, plan: plan}, with_context = false) }}</li>
                     {% endfor %}
                 </ul>
             {% endif %}

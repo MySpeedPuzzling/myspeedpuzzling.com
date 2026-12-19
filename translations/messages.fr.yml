@@ -19283,6 +19283,11 @@ league_manage:
         round_score: "Puzzles inachevés"
         penalty_seconds_per_piece: "Secondes ajoutées pour chaque pièce non posée"
         penalty_seconds_per_piece_help: "Quand les semaines comptent au temps, un puzzle inachevé compte comme la limite de temps plus ceci pour chaque pièce manquante."
+        season_word:
+            label: "Chaque date de la saison s'appelle"
+            week: "Semaine"
+            round: "Journée"
+            help: "« Journée » convient à une saison aux dates choisies librement - une fois par mois, ou quand cela convient. Les pages et les règles disent alors « Journée 3 » au lieu de « Semaine 3 »."
         penalise_finished_missing: "Les ajouter aussi quand un puzzle terminé avait des pièces manquantes"
         order: "Terminés et inachevés"
         order_choice:

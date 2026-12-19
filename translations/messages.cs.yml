@@ -896,6 +896,8 @@ comparison:
   500:
     "title": "Neznámá chyba"
     "message": "Něco se nepovedlo - přišla nám notifikace a opravíme co nejrychleji"
+  "code": "Kód chyby: %code%"
+  "code_hint": "Když nám kvůli tomu napíšeš, přidej tento kód a najdeme, co se stalo."
 "export":
   "page_title": "Export dat"
   "heading": "Export tvých dat"

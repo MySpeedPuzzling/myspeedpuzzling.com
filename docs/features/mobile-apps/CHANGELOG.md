@@ -13,7 +13,8 @@ What goes into which coming version, so every change to `ios/` or `android/` kno
 request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
 
 - **1.3.0 - today's release (Jan, 2026-12-19):** everything merged since 1.2.1 (the lines below) plus the iPhone widget
-  "Puzzlers I follow" (Android has it) and the iPhone keyboard staying up after posting a comment. Then both stores together
+  "Puzzlers I follow" (Android has it). Then both stores together. (The iPhone keyboard staying up after posting a comment
+  turned out web only - it reaches every installed version with the deploy, no app release needed.)
 - **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
   prompt after a happy moment (both), the iPhone microphone text naming the lounge and the microphone test (before the
   Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first)

@@ -19,16 +19,19 @@ use SpeedPuzzling\Web\Message\StopLoungeCamera;
 use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSolvingAgain;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineModerationActionType;
+use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
@@ -261,6 +264,28 @@ final class LoungeCamerasTest extends KernelTestCase
         self::assertSame([], $this->venue->forViewer($this->day, [], self::NORA)['cameras'], 'Nora has the same puzzle still ahead');
         self::assertNotContains('p:' . self::ARTHUR, $this->venue->forViewer($this->day, [], self::NORA)['seen']);
         self::assertSame([self::ARTHUR], array_column($this->venue->forViewer($this->day, [], self::OLIVIA)['cameras'], 'id'), 'Olivia solved it too');
+    }
+
+    /**
+     * Their page moved on to the day's next round by itself (another round id, another presence key in a pair, no entry at
+     * all): the person is still there, so is their camera - and their voice. Only a page silent in every round is gone
+     */
+    public function testTheCameraAndTheVoiceStayWhileTheirPageBeatsInAnyRoundOfTheEvent(): void
+    {
+        self::assertTrue($this->show(self::OLIVIA));
+        $this->dispatch(new AskToSpeak(self::COMPETITION, $this->day->scope, self::ROUND, self::OLIVIA, 'p:' . self::OLIVIA, self::OLIVIA, false));
+        self::assertInstanceOf(MockClock::class, $this->clock);
+        $presence = self::getContainer()->get(OnlinePresence::class);
+
+        // Two minutes on, nothing beats under the round and key they were turned on with - the link's page does
+        $this->clock->modify('+2 minutes');
+        $presence->seen(self::COMPETITION, self::OLIVIA, RoundClock::milliseconds($this->clock->now()));
+        self::assertSame([self::OLIVIA], array_column($this->shared()['cameras'], 'id'), 'the next round is on their page');
+        self::assertSame(['h:*', 'p:' . self::OLIVIA], self::getContainer()->get(LiveVideoVoices::class)->of(LiveVideoScope::fromValue($this->day->scope)));
+
+        $this->clock->modify('+' . (intdiv(LiveVideoVoices::GONE_AFTER_MS, 1000) + 1) . ' seconds');
+        self::assertSame([], $this->shared()['cameras'], 'silent everywhere: gone');
+        self::assertSame(['h:*'], self::getContainer()->get(LiveVideoVoices::class)->of(LiveVideoScope::fromValue($this->day->scope)));
     }
 
     /**

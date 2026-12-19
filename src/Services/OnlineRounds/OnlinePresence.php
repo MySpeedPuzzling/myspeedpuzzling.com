@@ -41,10 +41,17 @@ interface OnlinePresence
     public function lastSeenOfDevices(string $roundId, string $participantId): array;
 
     /**
-     * lastSeenOfDevices() of several entries of one round at once (one round trip - the lounge's cameras, F2)
+     * A page of the person's link beat - whichever round of the event it shows now, also one they are not entered in (no
+     * beat() then). What the lounge holds for a person (a camera, a voice - LiveVideoVoices) goes by this: the page moves
+     * from round to round by itself, the person stays.
+     */
+    public function seen(string $competitionId, string $participantId, int $nowMs): void;
+
+    /**
+     * When a page of each of these people was seen() last (one round trip) - nobody without one
      *
      * @param list<string> $participantIds
-     * @return array<string, array<string, int>> lower-case participant id => device id => the moment of its last heartbeat
+     * @return array<string, int> lower-case participant id => the moment
      */
-    public function lastSeenOfDevicesOfMany(string $roundId, array $participantIds): array;
+    public function lastSeenOfPeople(string $competitionId, array $participantIds): array;
 }

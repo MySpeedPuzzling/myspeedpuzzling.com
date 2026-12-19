@@ -22,8 +22,9 @@ use Ramsey\Uuid\UuidInterface;
  * person and lounge (`scope` = the day's hall):
  * - **shown** (`stoppedAt` null): the server lets the lounge see this camera - pages subscribe only to the cameras the
  *   venue answer lists (LoungeCameras), and the person's own page publishes it for the lounge only while a fresh venue
- *   read lists it. `customParticipantId` = their id in the day's video rooms, `presenceRoundId` / `presenceKey` where
- *   their page's heartbeat is recorded - a page gone for LiveVideoVoices::GONE_AFTER_MS is not shown any more;
+ *   read lists it. `customParticipantId` = their id in the day's video rooms, `presenceRoundId` / `presenceKey` the
+ *   page it was shown from. No page of the person beating in the event for LiveVideoVoices::GONE_AFTER_MS, in whatever
+ *   round their page is by now: not shown any more;
  * - **stopped by a host** (`stoppedAt` set): not shown, and the person's own "Camera" is refused (`camera_stopped`)
  *   until a host allows it again - then it is turned off (below): the person turns it on, never the host's Allow;
  * - **turned off by the person** (`turnedOffAt` set): not shown, and kept - their last choice, whichever of their devices

@@ -1,0 +1,149 @@
+/**
+ * What the RealtimeKit SDK (2.2.0) has no setting for (docs/features/online-competitions/venue.md §2.1 "Layers"): which of a
+ * camera's two layers (CAMERA_LAYERS in realtimekit_session.js: `q` small, `h` large) each subscription gets, what our own
+ * camera may send, and a subscription made anew. The build puts calls to the four functions below into the SDK
+ * (assets/build/realtimekit-navigator-loader.js - it stops when the SDK changed at one of those places):
+ *
+ * - **simulcastOf()** - the SDK asks for every new camera with a layer we do not have (`f`) and lets the server choose by
+ *   bandwidth, so a tile of 160 px got 1.5 Mbit/s. Here a small tile asks for `q` with `priorityOrdering: none` ("keep
+ *   sending the layer selected by preferredRid"): the server never climbs. A large one asks for `h` and the server may
+ *   step down when the viewer's line is too thin. Who never says a size (the studio, watching) gets what the SDK asks.
+ * - **simulcastLayer()** - the same when a subscription changes its layer: the SDK's own way sent a small tile back up.
+ * - **keepRoom()** - the SDK's controller of a room, to change a layer at once (wantLayer()) and to close a subscription for
+ *   good (newSubscription(): unsubscribe() keeps it for 10-15 s and gives the same one back).
+ * - **addSender()** - the sender of our camera, to hold its bitrate and the sizes of its layers (sendLayers()): a smaller
+ *   picture alone does not lower the bitrate, and the SDK reads its encodings once.
+ *
+ * No DOM at import; pinned by tests/online-realtimekit-harness.mjs and, inside the real SDK, by
+ * tests/online-realtimekit-sdk-harness.mjs.
+ */
+
+const AS_THE_SDK_ASKS = Object.freeze({ preferredRid: 'f', priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' });
+const LARGE = Object.freeze({ preferredRid: 'h', priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' });
+const SMALL = Object.freeze({ preferredRid: 'q', priorityOrdering: 'none', ridNotAvailable: 'asciibetical' });
+
+// Peer id (one connection of one person, never the same twice) → what our page wants / what the server was asked: small?
+const wantedSmall = new Map();
+const askedSmall = new Map();
+const rooms = new Set();
+const senders = new Set();
+const layersOfTracks = new WeakMap();
+
+const alive = (refs) => [...refs].map((ref) => {
+    const value = ref.deref();
+
+    if (value === undefined) {
+        refs.delete(ref);
+    }
+
+    return value;
+}).filter((value) => value !== undefined);
+
+const roomOf = (peerId) => alive(rooms).find((room) => room.participants?.joined?.get?.(peerId) !== undefined) ?? null;
+
+// ---- called by the SDK
+
+export function simulcastOf(producer) {
+    if (producer.kind !== 'video' || producer.screenShare) {
+        return { ...AS_THE_SDK_ASKS };
+    }
+
+    const small = wantedSmall.get(producer.producingPeerId);
+    // No size said (yet): the large one, as the SDK asks
+    askedSmall.set(producer.producingPeerId, small === true);
+
+    if (small === undefined) {
+        return { ...AS_THE_SDK_ASKS };
+    }
+
+    return small ? { ...SMALL } : { ...LARGE };
+}
+
+export function simulcastLayer(layer) {
+    return layer === 0 ? { ...SMALL } : { ...LARGE };
+}
+
+export function keepRoom(room) {
+    rooms.add(new WeakRef(room));
+}
+
+export function addSender(connection, track, init) {
+    const layers = typeof track === 'object' ? layersOfTracks.get(track) : undefined;
+    const transceiver = connection.addTransceiver(track, layers === undefined ? init : { ...init, sendEncodings: layers.map((layer) => ({ ...layer })) });
+
+    if (transceiver?.sender) {
+        senders.add(new WeakRef(transceiver.sender));
+    }
+
+    return transceiver;
+}
+
+// ---- called by realtimekit_session.js
+
+/**
+ * The layer a peer's camera is wanted in - the running subscription is changed at once; one that is just being made is
+ * caught up by the next call (the session calls again with every look at the room)
+ */
+export function wantLayer(peerId, small) {
+    wantedSmall.set(peerId, small);
+
+    if (!askedSmall.has(peerId) || askedSmall.get(peerId) === small) {
+        return;
+    }
+
+    const room = roomOf(peerId);
+    const consumer = room?.videoPeerConsumerMap?.get(peerId);
+
+    if (consumer === undefined) {
+        return;
+    }
+
+    askedSmall.set(peerId, small);
+
+    Promise.resolve(room.roomNodeClient.switchConsumersToLayer([consumer], small ? 0 : 1)).catch(() => {
+        askedSmall.set(peerId, !small);
+    });
+}
+
+export function forgetPeer(peerId) {
+    wantedSmall.delete(peerId);
+    askedSmall.delete(peerId);
+}
+
+/**
+ * The peer's camera subscribed to again from nothing
+ */
+export async function newSubscription(peerId) {
+    const room = roomOf(peerId);
+
+    if (room === null) {
+        return false;
+    }
+
+    const consumer = room.videoPeerConsumerMap?.get(peerId);
+
+    if (consumer !== undefined) {
+        await room.roomNodeClient.closeConsumersById([consumer]);
+    }
+
+    room.scheduleSyncConsumers({ source: 'NEW_SUBSCRIPTION' });
+
+    return true;
+}
+
+/**
+ * What goes out of one of our tracks: its sender now, and whichever the SDK makes for it later (a reconnect)
+ *
+ * @param {MediaStreamTrack} track
+ * @param {Array<{rid: string}>} layers  RTCRtpEncodingParameters
+ */
+export async function sendLayers(track, layers) {
+    layersOfTracks.set(track, layers);
+
+    for (const sender of alive(senders).filter((candidate) => candidate.track === track)) {
+        const parameters = sender.getParameters();
+        parameters.encodings = (parameters.encodings ?? []).map((encoding) => ({ ...encoding, ...layers.find((layer) => layer.rid === encoding.rid) }));
+
+        await sender.setParameters(parameters);
+    }
+}

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\OnlineLounge;
  * The lounge of one event day (docs/features/online-competitions/venue-parts.md §4 "Who gets in"): the day's online
  * rounds (by start) and when it is open - from the first round's start until CLOSES_AFTER past the last round's end;
  * a host may close it sooner, or keep it open (reopened) until the venue's window ends, KEPT_OPEN_UNTIL past it.
+ * `eventRoundIds` is every online round of the event, whatever the day - whose topics the open pages follow (LoungeSignal).
  * `scope` is the day's hall (LiveVideoScope::hall()): the voices, hands, chat and switches of the lounge are all keyed by it.
  */
 final readonly class LoungeDay
@@ -21,6 +22,7 @@ final readonly class LoungeDay
 
     /**
      * @param non-empty-list<CompetitionRound> $rounds the day's online rounds, by start
+     * @param list<string> $eventRoundIds
      */
     public function __construct(
         public string $scope,
@@ -29,6 +31,7 @@ final readonly class LoungeDay
         public DateTimeImmutable $opensAt,
         public DateTimeImmutable $lastEndsAt,
         public null|OnlineLounge $lounge,
+        public array $eventRoundIds = [],
     ) {
     }
 

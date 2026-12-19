@@ -23,8 +23,8 @@ use Ramsey\Uuid\UuidInterface;
  * without being on it is heard by nobody. `scope` is the room's (LiveVideoScope), also before its meeting exists.
  *
  * In a lounge (venue-parts.md §4 "Who may be heard") a row is an open microphone: `participant` is whose it is, and
- * `presenceRoundId` / `presenceKey` where their page's heartbeat is recorded (OnlinePresence) - a page gone for
- * LoungeVoices::GONE_AFTER_MS frees the place. Rows of the hall are written under LoungeLock only.
+ * `presenceRoundId` / `presenceKey` the page it was opened from. No page of the person beating in the event for
+ * LiveVideoVoices::GONE_AFTER_MS (OnlinePresence::lastSeenOfPeople()) frees the place. Rows of the hall are written under LoungeLock only.
  */
 #[Entity]
 #[UniqueConstraint(columns: ['scope', 'custom_participant_id'])]

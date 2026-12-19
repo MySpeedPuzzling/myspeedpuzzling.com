@@ -111,7 +111,7 @@ const { default: CompeteController } = await import('../assets/controllers/compe
 // Loaded by the page by import() - here before, so no scenario waits for the disk
 await import('../assets/online/compete_video_page.js');
 const { STORAGE_SECOND_SCREEN } = await import('../assets/online/compete_video_basics.js');
-const { CHANGE_READ_AFTER_MS, STALE_ANSWER_MS } = await import('../assets/online/paced_reader.js');
+const { CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, CHANGE_READ_AFTER_MS, STALE_ANSWER_MS } = await import('../assets/online/paced_reader.js');
 const { NET_MS, SPREAD_MS } = await import('../assets/online/people.js');
 
 const ID = (n) => `0190a000-0000-7000-8000-${String(n).padStart(12, '0')}`;
@@ -140,7 +140,7 @@ async function leave() {
 /**
  * The page open on a second screen (it watches, no camera of its own), waiting for its round
  */
-async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null } = {}) {
+async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown = false } = {}) {
     failures.length = 0;
     w.localStorage.clear();
     w.localStorage.setItem(STORAGE_SECOND_SCREEN + ME, '1');
@@ -157,7 +157,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null } = {}) 
         entry: { confirmedMomentMs: null, candidates: 0, taps: 0, reportedPieces: null, review: 'pending' },
         mercure: { url: 'https://msp.test/hub', topics: [`/round-stopwatch/${ROUND}`, `/round-stopwatch/${OTHER_ROUND}`], public: true },
     });
-    const page = { people: { people, hosts: [], self: ME, stripChangesAtMs }, trouble: null, reads: [], streams: [] };
+    const page = { people: { people, hosts: [], self: ME, stripChangesAtMs }, trouble: null, reads: [], streams: [], hubDown };
 
     // The room: everybody's camera goes out all the time - who is shown is the page's decision alone
     const camera = (id) => ({ source: 'camera', isMuted: false, isDesired: false, setSubscribed(on) { this.isDesired = on; }, setVideoDimensions() {} });
@@ -180,6 +180,10 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null } = {}) 
 
         switch (pathname) {
             case '/hub': {
+                if (page.hubDown) {
+                    throw new TypeError('Failed to fetch');
+                }
+
                 const stream = {};
                 page.streams.push(stream);
 
@@ -277,6 +281,65 @@ const scenarios = {
             page.shows(['Mate', 'Zoe'], `${trouble}: the good answer`);
             await page.close();
         }
+    },
+
+    async 'a round added while the page is open starts - its own topic is not followed: the event\'s `online.venue` signal of a moved clock has the people read again; one of a voice or a camera does not'() {
+        const page = await openPage();
+        const reads = page.reads.length;
+        await page.push({ type: 'online.venue', roundId: ROUND });
+        await pass(SPREAD_MS);
+        assert.equal(page.reads.length, reads, 'a voice, a hand, a camera: 150 pages read nothing here');
+
+        page.people = { ...page.people, people: [{ ...ZOE, strip: undefined }, MATE] };
+        await page.push({ type: 'online.venue', roundId: ROUND, clock: true });
+        await pass(SPREAD_MS);
+        assert.equal(page.reads.length, reads + 1, 'read for the signal - not by the minute\'s net');
+        page.shows(['Mate'], 'before GO');
+        await page.close();
+    },
+
+    async 'without a live stream (the hub is down) "Start in 10 s" is found by the page itself: the solver is gone before GO - also when that read fails or hangs'() {
+        const gap = CAMERAS_WITHOUT_STREAM_MS + CAMERAS_WITHOUT_STREAM_SPREAD_MS / 2;
+
+        for (const trouble of [null, 'fails', 'hangs']) {
+            const page = await openPage({ hubDown: true });
+            const from = page.reads.at(-1);
+            await pass(5 * gap - (now - from) + 1);
+            assert.deepEqual(page.reads.slice(-3).map((at) => Math.round(at - from)), [3, 4, 5].map((n) => n * gap), 'read every 7-8 s');
+
+            for (let i = 0; i < 20; i++) {
+                await pass(1000);
+                page.shows(['Mate', 'Zoe'], 'reads that answer blink nothing');
+            }
+
+            // Pressed a moment after a read
+            while (page.reads.at(-1) !== now) {
+                await pass(1);
+            }
+
+            await pass(1);
+            page.trouble = trouble;
+            page.people = { ...page.people, people: [{ ...ZOE, strip: undefined }, MATE] };
+            await pass(9_500);
+            page.shows(['Mate'], `${trouble ?? 'answers'}: gone before GO`);
+            await page.close();
+        }
+    },
+
+    async 'the stream drops: nothing blinks, the people are read by themselves from then on'() {
+        const page = await openPage();
+        await pass(100_000);
+        page.hubDown = true;
+        page.streams.at(-1).controller.close();
+        const reads = page.reads.length;
+
+        for (let i = 0; i < 40; i++) {
+            await pass(500);
+            page.shows(['Mate', 'Zoe'], `${(i + 1) / 2} s after the drop`);
+        }
+
+        assert.ok(page.reads.length >= reads + 2, `${page.reads.length - reads} reads`);
+        await page.close();
     },
 
     async 'a quiet page with nothing to read again keeps its strip'() {

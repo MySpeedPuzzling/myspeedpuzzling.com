@@ -25,7 +25,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * `people`) less the voices and hands of whom the link's player blocked (not heard either); `me` is the link's own: why they may not be in now (`still_solving`, `closed`, `taken_out`, null), whether
  * their microphone is open and their place in line (1 = first, null = no hand).
  *
- * Read on the data-free `online.venue` signal (spread over 2 s, at most once per 3 s) and every 20 s without a live
+ * Read on the data-free `online.venue` signal (spread over 2 s, at most once per 3 s) and every 7-8 s without a live
  * stream (assets/online/lounge_panel.js).
  */
 final class ApiVenueController extends AbstractController

@@ -60,49 +60,42 @@ final readonly class LiveVideoVoices
     {
         $nowMs = RoundClock::milliseconds($this->clock->now());
 
-        return array_values(array_filter(
-            $this->liveVideoVoiceRepository->allOf($scope),
-            fn (LiveVideoVoice $voice): bool => $this->isGone($voice, $nowMs) === false,
-        ));
+        $voices = $this->liveVideoVoiceRepository->allOf($scope);
+        $gone = $this->gone($voices, $nowMs);
+
+        return array_values(array_filter($voices, static fn (int $index): bool => $gone[$index] === false, ARRAY_FILTER_USE_KEY));
     }
 
     /**
-     * The page of the voice beat last more than GONE_AFTER_MS ago (and the voice is older than that) - a voice a host
-     * let speak before the lounge knew whose page it was (no presence) stays
+     * No page of the voice's person beat for GONE_AFTER_MS (and the voice is older than that) - a voice a host let speak
+     * before the lounge knew whose it was (no presence, no participant) stays
      */
     public function isGone(LiveVideoVoice $voice, int $nowMs): bool
     {
-        return $this->pageIsGone($voice->presenceRoundId, $voice->presenceKey, $voice->allowedAt, $nowMs);
+        return $this->gone([$voice], $nowMs)[0];
     }
 
     /**
-     * The same rule for anything of a lounge held by somebody's page (a voice, a camera - OnlineLoungeCamera): their page
-     * beat last more than GONE_AFTER_MS ago, and what it holds is older than that. Without a presence: never gone.
+     * @param list<LiveVideoVoice> $voices
+     * @return list<bool>
      */
-    public function pageIsGone(null|string $presenceRoundId, null|string $presenceKey, \DateTimeImmutable $since, int $nowMs): bool
+    private function gone(array $voices, int $nowMs): array
     {
-        if ($presenceRoundId === null || $presenceKey === null) {
-            return false;
-        }
-
-        if ($nowMs - RoundClock::milliseconds($since) < self::GONE_AFTER_MS) {
-            return false;
-        }
-
-        try {
-            $seen = $this->onlinePresence->lastSeenOfDevices($presenceRoundId, $presenceKey);
-        } catch (\Throwable) {
-            // Presence is telemetry: unknown is not gone
-            return false;
-        }
-
-        return $seen === [] || $nowMs - max($seen) > self::GONE_AFTER_MS;
+        return array_values($this->pagesAreGone(array_map(static fn (LiveVideoVoice $voice): array => [
+            'competition' => $voice->competition->id->toString(),
+            'participant' => $voice->presenceKey === null ? null : $voice->participant?->id->toString(),
+            'since' => $voice->allowedAt,
+        ], $voices), $nowMs));
     }
 
     /**
-     * pageIsGone() of many holders at once - one presence read per round (the lounge's cameras, F2: never one per camera)
+     * Whose pages are gone, of what a lounge holds for people (a voice, a camera - OnlineLoungeCamera): no page of the
+     * person's link beat for GONE_AFTER_MS, and what is held is older than that. **The person, never the round they were in
+     * when it was opened**: their page moves on to the day's next round by itself, also to one they are not entered in or
+     * where they are in a pair or team (venue-parts.md §4: a camera went off 45 s after the round changed). Without a
+     * person: never gone. One presence read per event, never one per camera.
      *
-     * @param array<array-key, array{round: null|string, key: null|string, since: \DateTimeImmutable}> $holders
+     * @param array<array-key, array{competition: string, participant: null|string, since: \DateTimeImmutable}> $holders
      * @return array<array-key, bool> the same keys - gone or not
      */
     public function pagesAreGone(array $holders, int $nowMs): array
@@ -113,22 +106,21 @@ final readonly class LiveVideoVoices
         foreach ($holders as $index => $holder) {
             $gone[$index] = false;
 
-            if ($holder['round'] !== null && $holder['key'] !== null && $nowMs - RoundClock::milliseconds($holder['since']) >= self::GONE_AFTER_MS) {
-                $toAsk[strtolower($holder['round'])][$index] = strtolower($holder['key']);
+            if ($holder['participant'] !== null && $nowMs - RoundClock::milliseconds($holder['since']) >= self::GONE_AFTER_MS) {
+                $toAsk[strtolower($holder['competition'])][$index] = strtolower($holder['participant']);
             }
         }
 
-        foreach ($toAsk as $roundId => $keys) {
+        foreach ($toAsk as $competitionId => $people) {
             try {
-                $seenOf = $this->onlinePresence->lastSeenOfDevicesOfMany((string) $roundId, array_values($keys));
+                $seen = $this->onlinePresence->lastSeenOfPeople((string) $competitionId, array_values($people));
             } catch (\Throwable) {
                 // Presence is telemetry: unknown is not gone
                 continue;
             }
 
-            foreach ($keys as $index => $key) {
-                $seen = $seenOf[$key] ?? [];
-                $gone[$index] = $seen === [] || $nowMs - max($seen) > self::GONE_AFTER_MS;
+            foreach ($people as $index => $participantId) {
+                $gone[$index] = $nowMs - ($seen[$participantId] ?? 0) > self::GONE_AFTER_MS;
             }
         }
 

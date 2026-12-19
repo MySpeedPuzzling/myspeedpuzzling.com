@@ -330,7 +330,7 @@ final class RoundStopwatchActionsTest extends WebTestCase
     }
 
     /**
-     * The stopwatch's own update - one. An online round's clock also tells its lounge (LoungeSignal::venueChanged(): who
+     * The stopwatch's own update - one. An online round's clock also tells its lounge (LoungeSignal::clockChanged(): who
      * may be in it changes with the clock), a data-free `online.venue` signal of its own
      */
     private function onlyUpdate(): Update

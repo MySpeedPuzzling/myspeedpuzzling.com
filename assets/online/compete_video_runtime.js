@@ -51,6 +51,24 @@ export const LOUNGE_CAMERA_SIZE = Object.freeze({ width: 640, height: 360 });
 // Leaving a room is waited for this long at most before the next one is joined
 export const LEAVE_WAIT_MS = 3000;
 
+// The lounge's tiles without a picture (watchPictures()): looked at this often, subscribed to again after this long without
+// a frame - 6, 9 and 13.5 s, 20 s after the last try the name stands alone; a picture that lasted starts the count over
+export const PICTURE_CHECK_MS = 1000;
+export const NO_PICTURE_MS = 6000;
+export const NO_PICTURE_GROWTH = 1.5;
+export const NO_PICTURE_TRIES = 3;
+export const PICTURE_LASTS_MS = 30_000;
+
+/**
+ * How many frames an element has shown - a number that moves while the picture does. Without the browser's count (or where
+ * it stays 0 under a picture that is there) its clock
+ */
+export function framesOf(element) {
+    const frames = element?.getVideoPlaybackQuality?.()?.totalVideoFrames ?? 0;
+
+    return frames > 0 || !(element?.videoWidth > 0) ? frames : element.currentTime ?? 0;
+}
+
 // LiveKit's events this module listens to on the room itself (RoomEvent values)
 const CONNECTION_QUALITY_CHANGED = 'connectionQualityChanged';
 const AUDIO_PLAYBACK_CHANGED = 'audioPlaybackChanged';
@@ -405,6 +423,7 @@ export class ParticipantVideo {
         timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) },
         now = () => Date.now(),
         random = Math.random,
+        isVisible = () => globalThis.document?.visibilityState !== 'hidden',
         onChange = () => {},
         onInvite = () => {},
         onStudio = () => {},
@@ -419,6 +438,7 @@ export class ParticipantVideo {
         this.timers = timers;
         this.now = now;
         this.random = random;
+        this.isVisible = isVisible;
         this.onChange = onChange;
         this.onInvite = onInvite;
         this.onStudio = onStudio;
@@ -499,6 +519,8 @@ export class ParticipantVideo {
             loungeTiles: new Map(),
             loungeCams: new Map(),
             tileStepTimer: null,
+            // The next look at the tiles' pictures (watchPictures())
+            pictureTimer: null,
             // The current step of new lounge subscriptions: when it began, how many it took (a time window - every
             // subscription that lands re-runs the sync, so a count per call would let the next 4 in at once)
             tileStepAtMs: null,
@@ -742,6 +764,11 @@ export class ParticipantVideo {
         if (room.tileStepTimer !== null && room.tileStepTimer !== undefined) {
             this.timers.clear(room.tileStepTimer);
             room.tileStepTimer = null;
+        }
+
+        if (room.pictureTimer !== null && room.pictureTimer !== undefined) {
+            this.timers.clear(room.pictureTimer);
+            room.pictureTimer = null;
         }
 
         room.tileStepAtMs = null;
@@ -993,8 +1020,8 @@ export class ParticipantVideo {
      * The lounge's tiles (F2, venue-parts.md §4 "As built: F2"): exactly the cameras of the tiles the lounge shows now are
      * received - each at the small layer (STRIP_LAYER, 320 × 180, ≤ 150 kbit/s), the spotlight (`high`) at the top one -
      * and played in the tile's own element; every other camera received for the lounge before is let go at once. A page
-     * turn subscribes at most LOUNGE_NEW_TILES_PER_STEP new cameras, the rest LOUNGE_TILE_STEP_MS later: every new
-     * subscription starts on the top layer (venue.md §2.1), so 16 at once would be a burst.
+     * turn subscribes at most LOUNGE_NEW_TILES_PER_STEP new cameras, the rest LOUNGE_TILE_STEP_MS later:
+     * 16 at once would be a burst (venue.md §2.1 "Layers").
      */
     syncLoungeTiles(hall, session, loungeWanted) {
         const available = new Map();
@@ -1063,6 +1090,8 @@ export class ParticipantVideo {
             }
         }
 
+        this.watchPictures(hall);
+
         if (waiting && hall.tileStepTimer === null) {
             // The rest when this step's window is over
             const waitMs = Math.max(0, hall.tileStepAtMs + LOUNGE_TILE_STEP_MS - nowMs);
@@ -1096,7 +1125,111 @@ export class ParticipantVideo {
             // Attached again with the next change
         }
 
-        hall.loungeTiles.set(tile.key, { element: tile.element, publication, detach });
+        hall.loungeTiles.set(tile.key, {
+            identity: tile.identity,
+            element: tile.element,
+            publication,
+            detach,
+            // watchPictures(): the frames counted last, since when nothing moved, since when it moves, how often it was
+            // subscribed to again, whether the page shows the name instead
+            frames: framesOf(tile.element),
+            stillSinceMs: this.now(),
+            movingSinceMs: null,
+            again: 0,
+            withoutPicture: false,
+        });
+    }
+
+    /**
+     * A tile whose camera goes out but whose picture does not come (the walk of #1053: 6 of ~200 tiles stayed empty for
+     * 36-261 s while others got the same person): subscribed to again after NO_PICTURE_MS without a frame, at most
+     * NO_PICTURE_TRIES times with a growing wait, then the panel shows the name without a picture (loungeStatus()
+     * `withoutPicture`) - until a frame comes. Nothing is counted while nobody could see one: the page hidden, the hall
+     * reconnecting, the camera paused by its person.
+     */
+    watchPictures(hall) {
+        if (hall.pictureTimer !== null || hall.loungeTiles.size === 0) {
+            return;
+        }
+
+        hall.pictureTimer = this.timers.set(() => {
+            hall.pictureTimer = null;
+
+            if (this.hall !== hall || hall.session === null) {
+                return;
+            }
+
+            const watching = this.isVisible() && hall.status === 'connected';
+            let told = false;
+
+            for (const tile of hall.loungeTiles.values()) {
+                told = this.checkPicture(tile, watching) || told;
+            }
+
+            this.watchPictures(hall);
+
+            if (told) {
+                this.changed();
+            }
+        }, PICTURE_CHECK_MS);
+    }
+
+    /** @returns {boolean} whether the panel shows it differently now */
+    checkPicture(tile, watching) {
+        const nowMs = this.now();
+        const frames = framesOf(tile.element);
+        const moved = frames !== tile.frames && frames !== 0;
+        tile.frames = frames;
+
+        if (moved) {
+            tile.stillSinceMs = nowMs;
+            tile.movingSinceMs ??= nowMs;
+
+            // One frame after every new subscription is no picture: the tries start over only when it lasts
+            if (nowMs - tile.movingSinceMs >= PICTURE_LASTS_MS) {
+                tile.again = 0;
+            }
+
+            const told = tile.withoutPicture;
+            tile.withoutPicture = false;
+
+            return told;
+        }
+
+        if (!watching || tile.publication.isMuted === true) {
+            tile.stillSinceMs = nowMs;
+
+            return false;
+        }
+
+        if (tile.withoutPicture || nowMs - tile.stillSinceMs < NO_PICTURE_MS * NO_PICTURE_GROWTH ** tile.again) {
+            return false;
+        }
+
+        tile.movingSinceMs = null;
+
+        if (tile.again >= NO_PICTURE_TRIES) {
+            tile.withoutPicture = true;
+
+            return true;
+        }
+
+        tile.again++;
+        tile.stillSinceMs = nowMs;
+
+        // A phone that saves power may not have started the element at all
+        if (tile.element.paused === true) {
+            tile.element.play?.()?.catch?.(() => {});
+        }
+
+        if (typeof tile.publication.resubscribe === 'function') {
+            Promise.resolve(tile.publication.resubscribe()).catch(() => {});
+        } else {
+            unsubscribe(tile.publication);
+            subscribe(tile.publication);
+        }
+
+        return false;
     }
 
     // The tile's element is the panel's: only the track goes
@@ -1280,6 +1413,8 @@ export class ParticipantVideo {
             publishing: this.hall.published !== null,
             canShowCamera: this.hall.role === 'camera' && this.hall.session !== null,
             cameraShown: this.showsCameraNow(this.hall) && this.hall.published !== null,
+            // Whose picture did not come (watchPictures()): their tiles show the name alone
+            withoutPicture: [...this.hall.loungeTiles.values()].filter((tile) => tile.withoutPicture).map((tile) => tile.identity),
             hearing: this.hall.loungeMics.size,
             audioBlocked: this.audioBlocked(),
         };

@@ -16,6 +16,27 @@ export const FAILED_READ_RETRY_MAX_MS = 20_000;
 // participants" (people.js onStrip()) let the cameras go. Below the 10 s of "Start in 10 s": a solver's camera is gone
 // before GO although the read at the click failed
 export const STALE_ANSWER_MS = 8000;
+// Without a live stream no signal says that somebody starts to solve: an answer about who may be seen is read again this
+// often (+ a spread, counted from the read before), and trusted at most STALE_WITHOUT_STREAM_MS from its own read - a read
+// that fails or hangs has the cameras gone before GO whenever "Start in 10 s" was pressed. The longest gap + a slow answer
+// (about a second) < STALE_WITHOUT_STREAM_MS < 10 s: change them together
+export const CAMERAS_WITHOUT_STREAM_MS = 7000;
+export const CAMERAS_WITHOUT_STREAM_SPREAD_MS = 800;
+export const STALE_WITHOUT_STREAM_MS = 9000;
+
+/**
+ * Until when an answer about who may be seen is trusted (ms of the caller's clock) - Infinity: nothing newer is wanted
+ *
+ * @param {{wantedSinceMs: number|null, streamLive: boolean, asOfMs: number|null}} facts  `asOfMs`: when the answer held was
+ *        read, or the live stream was last seen (it would have told of a change until then)
+ */
+export function trustedUntilMs({ wantedSinceMs, streamLive, asOfMs }) {
+    return Math.min(
+        wantedSinceMs === null ? Infinity : wantedSinceMs + STALE_ANSWER_MS,
+        streamLive || asOfMs === null ? Infinity : asOfMs + STALE_WITHOUT_STREAM_MS,
+    );
+}
+
 // An answer that changes by the clock alone is read again this long after the moment
 export const CHANGE_READ_AFTER_MS = 250;
 // A moment further ahead is armed again by a later answer
@@ -38,7 +59,8 @@ export function readDelayFor(atMs, serverNowMs) {
 /**
  * When a panel reads its answer (the board, the messages): at once, on a signal (spread), never closer than
  * MIN_BETWEEN_READS_MS, and every WITHOUT_STREAM_MS while the page has no live stream. Reads only between start() and
- * stop(). venue-parts.md §0 "pacing": a signal is data-free, so a hall of phones must not ask at one moment.
+ * stop(). `withoutStreamMs` / `withoutStreamSpreadMs`: another pace without a stream (the lounge's cameras,
+ * CAMERAS_WITHOUT_STREAM_MS), counted from the start of the read before. venue-parts.md §0 "pacing": a signal is data-free, so a hall of phones must not ask at one moment.
  *
  * Nothing missed stays missed:
  * - a failed read (load() gave null or threw) is tried again after FAILED_READ_RETRY_MS, doubling up to
@@ -56,6 +78,8 @@ export class PacedReader {
         now = () => Date.now(),
         random = Math.random,
         timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) },
+        withoutStreamMs = WITHOUT_STREAM_MS,
+        withoutStreamSpreadMs = 0,
     }) {
         this.load = load;
         this.onAnswer = onAnswer;
@@ -63,6 +87,8 @@ export class PacedReader {
         this.now = now;
         this.random = random;
         this.timers = timers;
+        this.withoutStreamMs = withoutStreamMs;
+        this.withoutStreamSpreadMs = withoutStreamSpreadMs;
         this.running = false;
         this.reading = false;
         this.again = false;
@@ -180,13 +206,15 @@ export class PacedReader {
             this.ask(Math.min(FAILED_READ_RETRY_MS * 2 ** (this.failures - 1), FAILED_READ_RETRY_MAX_MS) + this.random() * SPREAD_MS);
         }
 
-        this.poll();
+        // From the read's start: a slow answer does not stretch the gap
+        this.poll(this.now() - this.startedAt);
     }
 
-    // Without a live stream nothing tells the page - it asks every WITHOUT_STREAM_MS while it is on the screen; the stream
+    // Without a live stream nothing tells the page - it asks every `withoutStreamMs` while it is on the screen; the stream
     // open again after a read made without it - once, for the signals sent while it was down
-    poll() {
+    poll(goneMs = 0) {
         this.timers.clear(this.pollTimer);
+        const every = this.withoutStreamMs + this.random() * this.withoutStreamSpreadMs;
         this.pollTimer = this.timers.set(() => {
             this.pollTimer = null;
 
@@ -199,6 +227,6 @@ export class PacedReader {
             } else {
                 this.ask(0);
             }
-        }, WITHOUT_STREAM_MS);
+        }, Math.max(0, every - goneMs));
     }
 }

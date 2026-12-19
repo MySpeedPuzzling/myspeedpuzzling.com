@@ -56,7 +56,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  * @phpstan-type LoungeCached array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>}
  *
  * **One read of a viewer costs the same whatever the number of cameras** (LoungeVenueQueryCountTest): the shared part
- * reads the day's camera rows once (and the presence of their pages once per round, LiveVideoVoices::pagesAreGone()), and
+ * reads the day's camera rows once (and the presence of their people once, LiveVideoVoices::pagesAreGone()), and
  * keeps what the viewers' filters need beside it - the cameras a host stopped (`me.camera`), every camera's video id
  * (withoutCameras()), the day's rounds (cameraHidesASecret()).
  */
@@ -366,10 +366,10 @@ final readonly class LoungeVenue
     private function shownOf(array $rows): array
     {
         $rows = array_values(array_filter($rows, static fn (OnlineLoungeCamera $camera): bool => $camera->isShown()));
-        // One presence read per round, never one per camera
+        // One presence read, never one per camera
         $gone = $this->liveVideoVoices->pagesAreGone(array_map(static fn (OnlineLoungeCamera $camera): array => [
-            'round' => $camera->presenceRoundId,
-            'key' => $camera->presenceKey,
+            'competition' => $camera->competition->id->toString(),
+            'participant' => $camera->participant->id->toString(),
             'since' => $camera->shownAt,
         ], $rows), RoundClock::milliseconds($this->clock->now()));
 

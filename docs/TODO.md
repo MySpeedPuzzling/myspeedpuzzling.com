@@ -16,6 +16,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Hosts' page refreshes by reload only - a live refresh (another host's draw) if hosts ask
 - [ ] **Before 24 Feb 2027**: check the Apple 5.3 sentence on the iOS winner's card (`compete.winner.apple`) against the App Review Guidelines - Jan, 2026-12-19
 - [ ] Walk it in a browser and both apps: hosts' page at 390 px, the winner's card (light + dark), the welcome back line
+- [ ] Moderation page: its theme colours reach only 2.8-3.6:1 (walk 3 of #1053) - part of the brand colours decision in the line below
 - [ ] Hosts' page contrast: the mailto links and `btn-primary` reach 2.82:1 with the site's brand colours (browser walk of #1047) - needs a site-wide decision on the brand colours, not a giveaways fix
 
 ## Online venue - the result to the profile and player cards (`docs/features/online-competitions/venue-parts.md` §1 "As built: B", 2026-12-18)
@@ -49,7 +50,9 @@ that would otherwise be forgotten. Newest section on top.
 ## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1" / "As built: F2", 2026-12-18/19)
 - [x] F2: cameras in the lounge - Everyone, Puzzle wall, Speaker, pages of 16 / 4 tiles, only the shown page received (`venue-lounge-cameras`)
 - [ ] F2 left: the tile's time, "Paused" while iOS holds the camera in the background, the stage tile once Part E exists
-- [ ] F2: measure in §2.5 which layer 16 small tiles really get from RealtimeKit and the burst of a page turn (4 new per 400 ms today) - walk 2 of #1053 saw 1280-wide frames on strip tiles too; the page cannot pick the layer on RealtimeKit
+- [ ] F2: in §2.5 watch that 16 small tiles stay on the small layer (measured with 5: venue.md §2.1 "Layers") and the burst of a page turn (4 new per 400 ms)
+- [ ] The first joins of a new event get a burst of 503s from `video-token` while the room is made: create the room ahead of time (with the 300-connection test, §2.5)
+- [ ] `/join?round=` for somebody already in the event shows their old round instead of offering the new one
 - [ ] F2: on iOS Safari and the iOS / Android shells, check that `limitCamera()` (640 × 360 on the clone) leaves the page's own track at its size (`getSettings()`, the evidence's frames)
 - [ ] F2: walk it on two phones + a computer, both providers: Camera on/off, host Stop/Allow, block, a later round's secret
 - [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day
@@ -279,7 +282,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was). In the
       same walk read every request to `*.realtime.cloudflare.com`: no name, no personal link (venue.md §2.7).
 - [ ] Every new version of `@cloudflare/realtimekit`: check again that its log sender stays off and what its statistics carry
-      (venue.md §2.7; `OnlineRealtimeKitSdkScriptTest` fails until its version is changed on purpose).
+      (venue.md §2.7; `OnlineRealtimeKitSdkScriptTest` fails until its version is changed on purpose), and measure
+      the layers again (§2.1 "Layers": our calls inside the SDK; the build stops when they no longer fit).
 - [ ] lily.srv: a daily cron row for `myspeedpuzzling:prune-live-video-people` (venue.md §2.8) - before the first real room;
   does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
 - [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
@@ -290,7 +294,6 @@ that would otherwise be forgotten. Newest section on top.
       `LiveVideoKey::$hidden` / `hiding()`, `OnlinePeople::blockedIdentitiesOf()` and its test. Only pages opened before that
       deploy read it; every page since asks `people`.
 - [ ] One release after `venue-names`: drop `live_video_member.name_hash` (written with a constant, read by nobody).
-- [ ] Which layer a page of 16 small tiles really gets, from rented servers (§2.1, §2.5).
 - [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` + `LIVE_VIDEO_PROVIDER` only after the §2.5 go and the
   privacy texts (§7); then `myspeedpuzzling:live-video:roles` once per app.
 

@@ -25,7 +25,7 @@ use Symfony\Component\Mercure\Update;
  * (warning) and the pages catch up on their next state fetch. The phones of online rounds do not depend on the push
  * alone: their next heartbeat carries the new clock (OnlineAccessLight::roundClockChanged(), told first).
  *
- * The round's lounge is told too (LoungeSignal::venueChanged(): its shared answer forgotten, the pages read it again): who
+ * The round's lounge is told too (LoungeSignal::clockChanged(): its shared answer forgotten, the pages read it again): who
  * may be in it changes with the clock - a camera of somebody whose round just started leaves it at once, not after a
  * cached answer's second (venue-parts.md §4 "As built: F2").
  */
@@ -82,7 +82,7 @@ final readonly class RoundStopwatchLiveUpdates
             $day = $this->loungeDays->ofRound($round);
 
             if ($day !== null) {
-                $this->loungeSignal->venueChanged($day);
+                $this->loungeSignal->clockChanged($day);
             }
         } catch (\Throwable $exception) {
             // Never fails the write nor the push - the cached clock turns over by itself (ROUND_HASH_TTL_SECONDS)

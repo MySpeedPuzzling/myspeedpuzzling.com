@@ -160,4 +160,21 @@ final class RedisOnlinePresenceTest extends TestCase
 
         self::assertSame([strtolower(self::PARTICIPANT) => ['deviceId' => 'a', 'lastSeenMs' => 1_000]], $this->presence->forRound(self::ROUND));
     }
+
+    public function testAPersonIsSeenInTheEventWhicheverRoundTheirPageShows(): void
+    {
+        $presence = $this->presence;
+        $presence->seen('EVENT-1', 'PERSON-A', 1_000);
+        $presence->seen('event-1', 'person-a', 16_000);
+        $presence->seen('event-1', 'person-b', 5_000);
+        $presence->seen('event-2', 'person-c', 7_000);
+
+        self::assertEquals(['person-a' => 16_000, 'person-b' => 5_000], $presence->lastSeenOfPeople('Event-1', ['Person-A', 'person-b', 'person-c']));
+        self::assertSame([], $presence->lastSeenOfPeople('event-1', []));
+        self::assertSame([], $presence->lastSeenOfPeople('event-3', ['person-a']));
+        self::assertSame([], $presence->forRound('event-1'), 'no beat of a round');
+        $ttl = $this->redis->ttl($this->prefix . 'people:event-1');
+        self::assertIsInt($ttl);
+        self::assertGreaterThan(0, $ttl, 'redis-state never evicts: nothing without an expiry');
+    }
 }

@@ -135,7 +135,7 @@ import {
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { createPanelHost, PANEL_ATTRIBUTE, panelTexts, readPanelTexts } from '../online/panels.js';
-import { PEOPLE_MESSAGE, PeopleDirectory } from '../online/people.js';
+import { PEOPLE_MESSAGE, PeopleDirectory, VENUE_MESSAGE } from '../online/people.js';
 import { startBeepsHere } from '../online/round_settings.js';
 
 /**
@@ -1550,7 +1550,9 @@ export default class extends Controller {
         }
 
         // Somebody's name changed, a block, a private profile: the page's one directory reads again (people.js)
-        if (data?.type === PEOPLE_MESSAGE) {
+        // A round's clock moved somewhere in the event (LoungeSignal::clockChanged()) - also of a round added since this page
+        // was opened, whose own topic it does not follow: who solves there now is not on the strip
+        if (data?.type === PEOPLE_MESSAGE || (data?.type === VENUE_MESSAGE && data.clock === true)) {
             this.people?.changed();
         }
 
@@ -3943,7 +3945,11 @@ export default class extends Controller {
      * names both
      */
     peopleDirectory() {
-        this.people ??= new PeopleDirectory({ load: () => this.api.people(), serverNow: () => this.clock.serverNow() });
+        this.people ??= new PeopleDirectory({
+            load: () => this.api.people(),
+            serverNow: () => this.clock.serverNow(),
+            streamLive: () => this.stream?.isLive() === true,
+        });
 
         return this.people;
     }

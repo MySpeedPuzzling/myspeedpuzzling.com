@@ -39,7 +39,7 @@ export const STRIP_LAYER = { width: 320, height: 180 };
 // The lounge's enlarged tile (F2, the spotlight): the top layer - the small one is STRIP_LAYER, the same 320 × 180
 export const SPOTLIGHT_LAYER = { width: 1280, height: 720 };
 // A page turn of the lounge subscribes at most this many new cameras at once, the next ones LOUNGE_TILE_STEP_MS later:
-// every new subscription starts on the top layer (venue.md §2.1) - 16 at once would be a burst of 16 × 1.5 Mbit/s
+// 16 new subscriptions at once are a burst of requests and of first pictures (LiveKit: of the top layer)
 export const LOUNGE_NEW_TILES_PER_STEP = 4;
 export const LOUNGE_TILE_STEP_MS = 400;
 // At most this many tiles in the strip (it scrolls; LiveKit's adaptive stream sends only the tiles on screen)

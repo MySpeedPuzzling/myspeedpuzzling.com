@@ -37,12 +37,12 @@
  *   viewer already - shown at once, marked `listed` (F2: no wait for the next read of the people).
  * - **No names**: RealtimeKit calls everybody `Guest` - an entry's `name` is empty here, live_session.js fills it. Nor does
  *   the SDK learn the names of the person's devices, which its statistics would post: realtimekit_navigator.js.
- * - **Layers**: no option picks one; registerVideoElement() of a hidden element sized to what the page asked
- *   (setVideoDimensions()) is RealtimeKit's hint. The server also switches layers by itself (venue.md §2.1).
+ * - **Layers**: no option of the SDK picks one; what the page asks (setVideoDimensions()) is asked of the server through
+ *   realtimekit_layers.js (venue.md §2.1 "Layers").
  * - **limitCamera({width, height} | null)**: the camera's clone at most that size (applyConstraints on the clone only -
  *   the page's own track and its evidence keep their size): the lounge-only camera goes out at 640×360
  *   (compete_video_runtime.js LOUNGE_CAMERA_SIZE), the round's camera at its own size again with null. Kept for the
- *   next clone (a camera opened again); a browser that refuses it sends the camera as it is.
+ *   next clone (a camera opened again). The bitrate goes with it (cameraLayers(), sendLayers()).
  * - **No data messages**: the studio invitation reaches the phone through the heartbeat and a Mercure hint
  *   (StudioLiveUpdates) - onData() never fires.
  * - **Connection**: `roomLeft` `disconnected` is RealtimeKit reconnecting by itself (state `reconnecting`); still not
@@ -50,11 +50,12 @@
  *   expired lets a connected page stay, never reconnect). Deleted by the server (a ban, the host's "Thank you") =
  *   LiveKit's PARTICIPANT_REMOVED; there is no DUPLICATE_IDENTITY - two tabs of one moderator both stay in.
  *
- * Plain module, no DOM at import: the SDK, the window and the document are injected - pinned by
+ * Plain module, no DOM at import: the SDK and the window are injected - pinned by
  * tests/online-realtimekit-harness.mjs against a fake SDK.
  */
 
 import { unnamedTrack } from './realtimekit_navigator.js';
+import { forgetPeer, newSubscription, sendLayers, wantLayer } from './realtimekit_layers.js';
 import { onTrackRelease } from './track_copies.js';
 
 export const SOURCE_CAMERA = 'camera';
@@ -65,11 +66,28 @@ export const SOURCE_SCREEN_SHARE = 'screen_share';
 export const CLIENT_INITIATED = 1;
 export const PARTICIPANT_REMOVED = 4;
 
-// The puzzle camera's two layers: 320 x 180 for tiles, the camera's own picture for the spotlight (venue.md §2.1)
-export const CAMERA_LAYERS = [
-    { rid: 'q', scaleResolutionDownBy: 4, maxBitrate: 150_000, maxFramerate: 20 },
-    { rid: 'h', scaleResolutionDownBy: 1, maxBitrate: 1_500_000, maxFramerate: 24 },
-];
+// A camera's two layers: ~180 px for tiles, its own picture for the spotlight and the hosts (venue.md §2.1 "Layers")
+export const SMALL_TILE_PX = 180;
+const SMALL_BITRATE = 150_000;
+const LOUNGE_BITRATE = 450_000;
+const CAMERA_BITRATE = 900_000;
+
+/**
+ * What a camera of this size sends. `limit`: the size it is to be held to (limitCamera()) - where the browser did not
+ * make the track smaller, the encoder does
+ */
+export function cameraLayers(size, limit = null) {
+    const shorter = Math.min(Number(size?.width) || 1280, Number(size?.height) || 720);
+    const down = limit === null ? 1 : Math.max(1, shorter / Math.min(limit.width, limit.height));
+    const height = shorter / down;
+
+    return [
+        { rid: 'q', scaleResolutionDownBy: Math.max(down, shorter / SMALL_TILE_PX), maxBitrate: SMALL_BITRATE, maxFramerate: 20 },
+        { rid: 'h', scaleResolutionDownBy: down, maxBitrate: height <= 400 ? LOUNGE_BITRATE : CAMERA_BITRATE, maxFramerate: 24 },
+    ];
+}
+
+export const CAMERA_LAYERS = cameraLayers({ width: 1280, height: 720 });
 
 export const EVERYBODY = '*';
 export const EVERY_HOST = 'h:*';
@@ -245,7 +263,6 @@ export function startMeeting(module, token) {
  * @param {function(): Promise<object>} [options.loadClient]   @cloudflare/realtimekit - its own chunk
  * @param {number} [options.reconnectGiveUpMs]
  * @param {Window|null} [options.window]
- * @param {Document|null} [options.document]
  */
 export async function joinRoom({
     token,
@@ -258,7 +275,6 @@ export async function joinRoom({
     loadClient = loadSdk,
     reconnectGiveUpMs = DEFAULT_RECONNECT_GIVE_UP_MS,
     window: win = globalThis.window ?? null,
-    document: doc = globalThis.document ?? null,
 }) {
     const module = await loadClient();
     const meeting = await startMeeting(module, token);
@@ -288,9 +304,9 @@ export async function joinRoom({
     // Voices playing in the page's AudioContext: `${identity}|audio` → {sdkTrack, source, gain}
     const voiceNodes = new Map();
     const facades = new Map();
-    // The hint elements of the layer a page asked for: identity → {element, peer}
-    const hints = new Map();
-    let hintBox = null;
+    // The size a page said for a camera: identity → small? - and the peers told to realtimekit_layers.js
+    const sizes = new Map();
+    const sizedPeers = new Set();
     let lastSignature = null;
     let applying = null;
 
@@ -441,8 +457,20 @@ export async function joinRoom({
 
                 scheduleApply();
             },
+            // A tile (SMALL_TILE_PX high at most): the small layer, always; larger: the large one, smaller only when the
+            // viewer's line is too thin (realtimekit_layers.js)
             setVideoDimensions(dimensions) {
-                hint(identity, kind, dimensions);
+                if (kind === 'video') {
+                    sizes.set(identity, Math.min(Number(dimensions?.width) || 0, Number(dimensions?.height) || 0) <= SMALL_TILE_PX);
+                    followSizes();
+                }
+            },
+            // Received again from nothing (no picture came): off and on is not enough, RealtimeKit keeps a camera let go
+            // for 10-15 s and gives the same one back
+            async resubscribe() {
+                const peer = isWanted(identity, kind) ? pickPeer(peersByIdentity(peersNow()).get(identity) ?? [], kind) : null;
+
+                return peer !== null && kind === 'video' ? newSubscription(peer.id) : false;
             },
         };
 
@@ -544,62 +572,15 @@ export async function joinRoom({
         element.srcObject = null;
     };
 
-    const hint = (identity, kind, dimensions) => {
-        if (kind !== 'video' || !doc?.createElement) {
-            return;
-        }
+    // The layer of every camera whose size a page said sits with whichever peer of the person carries the camera now
+    const followSizes = () => {
+        for (const [identity, small] of sizes) {
+            const peer = isWanted(identity, 'video') ? pickPeer(peersByIdentity(peersNow()).get(identity) ?? [], 'video') : null;
 
-        const width = Math.max(1, Math.round(Number(dimensions?.width) || 0));
-        const height = Math.max(1, Math.round(Number(dimensions?.height) || 0));
-        let entry = hints.get(identity);
-
-        if (!entry) {
-            if (hintBox === null) {
-                hintBox = doc.createElement('div');
-                hintBox.setAttribute?.('aria-hidden', 'true');
-                hintBox.style.cssText = 'position:fixed;left:-20000px;top:0;opacity:0;pointer-events:none;overflow:hidden';
-                doc.body?.appendChild?.(hintBox);
+            if (peer !== null) {
+                sizedPeers.add(peer.id);
+                wantLayer(peer.id, small);
             }
-
-            const element = doc.createElement('video');
-            element.muted = true;
-            element.playsInline = true;
-            hintBox.appendChild?.(element);
-            entry = { element, peer: null };
-            hints.set(identity, entry);
-        }
-
-        entry.element.style.width = `${width}px`;
-        entry.element.style.height = `${height}px`;
-        followHint(identity);
-    };
-
-    // The hint element sits with whichever peer of the person carries the camera now
-    const followHint = (identity) => {
-        const entry = hints.get(identity);
-
-        if (!entry) {
-            return;
-        }
-
-        const peer = isWanted(identity, 'video') ? pickPeer(peersByIdentity(peersNow()).get(identity) ?? [], 'video') : null;
-
-        if (peer === entry.peer) {
-            return;
-        }
-
-        try {
-            entry.peer?.deregisterVideoElement?.(entry.element);
-        } catch (e) {
-            // The peer is gone
-        }
-
-        entry.peer = peer;
-
-        try {
-            peer?.registerVideoElement?.(entry.element);
-        } catch (e) {
-            entry.peer = null;
         }
     };
 
@@ -640,6 +621,9 @@ export async function joinRoom({
 
     // What RealtimeKit should send: per person and kind the peer that carries it, if the page wants it
     const applySubscriptions = async () => {
+        // First: a new subscription is asked for in the right layer at once
+        followSizes();
+
         const desired = new Map();
         const peers = peersNow();
         const joined = new Set(peers.map((peer) => peer.id));
@@ -692,9 +676,7 @@ export async function joinRoom({
             return;
         }
 
-        for (const identity of hints.keys()) {
-            followHint(identity);
-        }
+        followSizes();
 
         for (const [key, elements] of attached) {
             const [identity, kind] = key.split('|');
@@ -917,7 +899,20 @@ export async function joinRoom({
                 ? { ...(Number.isFinite(size.width) ? { width: { ideal: size.width } } : {}), ...(Number.isFinite(size.height) ? { height: { ideal: size.height } } : {}) }
                 : { width: { max: size.width }, height: { max: size.height } });
         } catch (e) {
-            // The browser keeps the size it has - the camera still goes out
+            // The browser keeps the size it has - the camera still goes out, made smaller by the encoder (cameraLayers())
+        }
+    };
+
+    // A smaller picture alone does not lower the bitrate, and the SDK keeps the encodings of its first camera
+    const sizeLayers = async (entry) => {
+        if (entry.clone === null || entry.source !== SOURCE_CAMERA) {
+            return;
+        }
+
+        try {
+            await sendLayers(entry.clone, cameraLayers(entry.clone.getSettings?.(), cameraLimit));
+        } catch (e) {
+            // The sender is being replaced: told again with its next track
         }
     };
 
@@ -950,10 +945,15 @@ export async function joinRoom({
             await limitClone(entry);
         }
 
+        // Before: a sender made for it; after: the one it was put into
+        await sizeLayers(entry);
+
         try {
             if (!(await sdkEnable(source, clone))) {
                 throw refused();
             }
+
+            await sizeLayers(entry);
         } catch (e) {
             clone.enabled = false;
             clone.stop();
@@ -1184,7 +1184,7 @@ export async function joinRoom({
             cameraLimit = next;
             const entry = owners.get(SOURCE_CAMERA);
 
-            return entry === undefined ? Promise.resolve() : limitClone(entry);
+            return entry === undefined ? Promise.resolve() : limitClone(entry).then(() => sizeLayers(entry));
         },
 
         // Whose camera may be seen (the lounge's `seen` and Puzzle wall) - null: everybody (every other page)
@@ -1281,16 +1281,8 @@ export async function joinRoom({
             });
             [...voiceNodes.keys()].forEach((key) => dropVoice(key));
 
-            for (const entry of hints.values()) {
-                try {
-                    entry.peer?.deregisterVideoElement?.(entry.element);
-                } catch (e) {
-                    // Leaving anyway
-                }
-            }
-
-            hints.clear();
-            hintBox?.remove?.();
+            sizes.clear();
+            sizedPeers.forEach((peerId) => forgetPeer(peerId));
             participantListeners.clear();
 
             try {

@@ -14,6 +14,9 @@ use RuntimeException;
  * the holder's; `{participantId}#devices` (DEVICES_SUFFIX) holds when each of the entry's last few devices beat
  * (`{deviceId: ms}`, at most MAX_DEVICES - bounded whatever sends). One Lua call per heartbeat (HSET + EXPIRE, one atomic round trip) - Postgres never sees a heartbeat.
  *
+ * seen() is a hash of its own per event, `{prefix}people:{competitionId}`: participant id => when a page of theirs beat
+ * last, whatever round it showed.
+ *
  * Every beat renews the hash's TTL_SECONDS: redis-state is capped at 64 MB with noeviction, so nothing may live there
  * without an expiry - a round's presence goes six hours after its last heartbeat. Stateless between requests apart from
  * the shared connection (FrankenPHP worker mode), like RedisApiUsageCounter.
@@ -129,7 +132,16 @@ LUA;
         return $lastSeen;
     }
 
-    public function lastSeenOfDevicesOfMany(string $roundId, array $participantIds): array
+    public function seen(string $competitionId, string $participantId, int $nowMs): void
+    {
+        $key = $this->peopleKey($competitionId);
+        $this->redis->multi(Redis::PIPELINE)
+            ->hSet($key, strtolower($participantId), (string) $nowMs)
+            ->expire($key, self::TTL_SECONDS)
+            ->exec();
+    }
+
+    public function lastSeenOfPeople(string $competitionId, array $participantIds): array
     {
         $ids = array_values(array_unique(array_map(strtolower(...), $participantIds)));
 
@@ -137,23 +149,19 @@ LUA;
             return [];
         }
 
-        // One HMGET for all of them
-        $values = $this->redis->hMGet($this->key($roundId), array_map(static fn (string $id): string => $id . self::DEVICES_SUFFIX, $ids));
-        $lastSeen = [];
+        $values = $this->redis->hMGet($this->peopleKey($competitionId), $ids);
 
-        foreach ($ids as $id) {
-            $value = is_array($values) ? ($values[$id . self::DEVICES_SUFFIX] ?? null) : null;
-            $devices = is_string($value) ? json_decode($value, true) : null;
-            $lastSeen[$id] = [];
-
-            foreach (is_array($devices) ? $devices : [] as $deviceId => $ms) {
-                if (is_numeric($ms)) {
-                    $lastSeen[$id][(string) $deviceId] = (int) $ms;
-                }
-            }
+        if (!is_array($values)) {
+            throw new RuntimeException('Reading who is on the pages of an event failed: ' . ($this->redis->getLastError() ?? 'unknown Redis error'));
         }
 
-        return $lastSeen;
+        return array_map(static fn (float|int|string $ms): int => (int) $ms, array_filter($values, is_numeric(...)));
+    }
+
+    // Beside the rounds' hashes: an id of an event is never one of a round
+    private function peopleKey(string $competitionId): string
+    {
+        return $this->keyPrefix . 'people:' . strtolower($competitionId);
     }
 
     private function key(string $roundId): string

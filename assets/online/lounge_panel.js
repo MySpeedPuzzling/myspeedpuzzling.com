@@ -9,7 +9,8 @@
  *   whom the link's player blocked is left out on the server already). Names come from `people` (context.people(),
  *   people.js): **a line whose writer is not in it is not drawn** (blocked, or not known yet - asked for a few times).
  * - **When**: at once when it mounts; on the data-free signals `online.venue` / `online.lounge` after a random 0-2 s,
- *   never closer than 3 s, every 20 s without a live stream (paced_reader.js); again in resumed().
+ *   never closer than 3 s; without a live stream the chat every 20 s, the venue every 7-8 s (a camera may be of somebody
+ *   who starts to solve, CAMERAS_WITHOUT_STREAM_MS); again in resumed() (paced_reader.js).
  * - **The server decides who is heard**: "Microphone" asks (`open`) - the answer is a place or a hand in line; the page
  *   publishes its microphone only while the venue answer lists it (CompeteVideoPage lounge({speak})), and plays only the
  *   voices the server lists (`heard` → the session's setVoices()), only while "Hear the talk" is on (round_settings.js
@@ -39,7 +40,7 @@
  * No DOM at import; storage and the reader's timers are injected (tests/online-lounge-panel-harness.mjs).
  */
 import { register } from './panels.js';
-import { PacedReader, readDelayFor, STALE_ANSWER_MS } from './paced_reader.js';
+import { CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, PacedReader, readDelayFor, STALE_ANSWER_MS, trustedUntilMs } from './paced_reader.js';
 import { uuidv7 } from '../uuid_v7.js';
 import { hearTheTalk, saveSetting } from './round_settings.js';
 import { puzzleCard } from './round_puzzle.js';
@@ -58,6 +59,8 @@ export const TILES_REFRESH_MS = 1000;
 // The venue must be read again (a signal, `changesAtMs`, a failed read) and no good answer came for this long: the old
 // list of cameras is not trusted any more - no tile, no subscription until one comes (camerasAreStale())
 export const STALE_CAMERAS_MS = STALE_ANSWER_MS;
+// While one's own camera or microphone is on, the venue is read again at least this often (checkOwn())
+export const OWN_CHECK_MS = 20_000;
 // The page said what the camera shows (once per device)
 export const CAMERA_TOLD_KEY = 'msp:compete:lounge-camera-told';
 
@@ -331,6 +334,8 @@ export function createLoungePanel({
     let lastWantedAtMs = null;
     let readStartedAtMs = null;
     let toldStale = false;
+    // When the live stream was last seen: it would have told of a change until then
+    let streamSeenMs = null;
     let messages = new Map();
     let last = null;
     let hear = true;
@@ -579,6 +584,8 @@ export function createLoungePanel({
         return status.inHall === true ? 'ok' : 'away';
     };
 
+    const streamIsLive = () => context?.streamLive?.() === true;
+
     const venueWanted = () => {
         lastWantedAtMs = now();
         wantedSinceMs ??= lastWantedAtMs;
@@ -590,7 +597,13 @@ export function createLoungePanel({
     };
 
     // Fail closed: what the answer lists may be somebody solving by now, and nothing newer comes
-    const camerasAreStale = () => wantedSinceMs !== null && now() - wantedSinceMs >= STALE_CAMERAS_MS;
+    // (without a live stream nothing says so: then an answer is trusted STALE_WITHOUT_STREAM_MS from its read)
+    const camerasTrustedUntilMs = () => trustedUntilMs({
+        wantedSinceMs,
+        streamLive: streamIsLive(),
+        asOfMs: answerAsOfMs === null ? null : Math.max(answerAsOfMs, streamSeenMs ?? answerAsOfMs),
+    });
+    const camerasAreStale = () => now() >= camerasTrustedUntilMs();
 
     // The video follows the server's answer: who may be heard, whether this page plays them, whether this person speaks
     const syncVideo = (leaving = false) => {
@@ -789,6 +802,7 @@ export function createLoungePanel({
         const lead = spotlight ?? (tab === 'speaker' && shown.items.length > 0 ? { kind: shown.items[0].kind, id: shown.items[0].id } : null);
         const card = puzzleCard(lastState);
         const ownRound = lastState?.round?.id ?? null;
+        const withoutPicture = new Set(context.video?.()?.loungeStatus?.()?.withoutPicture ?? []);
         const nodes = [];
         const tiles = [];
 
@@ -796,7 +810,8 @@ export function createLoungePanel({
             const node = tileNode(source);
             const high = lead !== null && lead.kind === source.kind && lead.id === source.id;
             const flag = flagOf(source.country);
-            node.item.className = high ? 'compete-lounge__tile is-spotlight' : 'compete-lounge__tile';
+            // Their picture did not come, tried again (compete_video_runtime.js watchPictures()): the name alone, in the middle
+            node.item.className = `compete-lounge__tile${high ? ' is-spotlight' : ''}${withoutPicture.has(source.identity) ? ' is-without-picture' : ''}`;
             node.button.setAttribute('aria-pressed', high ? 'true' : 'false');
             node.caption.textContent = flag === '' ? source.name : `${flag} ${source.name}`;
             node.button.setAttribute('aria-label', source.name);
@@ -1102,6 +1117,17 @@ export function createLoungePanel({
         syncVideo();
     };
 
+    // What this page says is on (its own camera, its own microphone) the server may have let go since - the page silent for a
+    // while, a host -, and nothing signals the first: asked again now and then while it is on, so that the button never
+    // says "Turn my camera off" over a camera nobody is shown
+    const checkOwn = () => {
+        const on = cameraView(answer) === 'on' || voiceView(answer).state === 'speaking';
+
+        if (on && wantedSinceMs === null && answerAsOfMs !== null && now() - answerAsOfMs >= OWN_CHECK_MS) {
+            askVenue();
+        }
+    };
+
     const refreshTiles = () => {
         if (element === null || parts === null) {
             return;
@@ -1216,14 +1242,13 @@ export function createLoungePanel({
                     armChangeRead();
                 } else {
                     failing = true;
-                    // Without the stream no signal says the answer is old: it is as old as its read
-                    const since = context.streamLive?.() === true ? readStartedAtMs : (answerAsOfMs ?? readStartedAtMs);
-                    wantedSinceMs = Math.min(wantedSinceMs ?? since, since);
                 }
 
                 draw();
             },
-            streamLive: () => context.streamLive?.() === true,
+            streamLive: streamIsLive,
+            withoutStreamMs: CAMERAS_WITHOUT_STREAM_MS,
+            withoutStreamSpreadMs: CAMERAS_WITHOUT_STREAM_SPREAD_MS,
             ...readerOptions,
         });
         chatReader = new PacedReader({
@@ -1244,10 +1269,17 @@ export function createLoungePanel({
         // The room's cameras come and go without a venue read (a camera published a moment after the signal)
         // (only the tiles - the chat list is never redrawn under a finger)
         const tick = () => {
+            // Never later than the moment the answer is not trusted any more
+            const trustedForMs = camerasTrustedUntilMs() - now();
             tilesTimer = tileTimers.set(() => {
+                if (streamIsLive()) {
+                    streamSeenMs = now();
+                }
+
+                checkOwn();
                 refreshTiles();
                 tick();
-            }, TILES_REFRESH_MS);
+            }, trustedForMs > 0 ? Math.min(TILES_REFRESH_MS, trustedForMs) : TILES_REFRESH_MS);
         };
         tick();
     };
@@ -1337,6 +1369,7 @@ export function createLoungePanel({
             lastWantedAtMs = null;
             readStartedAtMs = null;
             toldStale = false;
+            streamSeenMs = null;
             messages = new Map();
             last = null;
             said = '';

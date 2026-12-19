@@ -158,6 +158,14 @@ final class ApiHeartbeatControllerTest extends WebTestCase
         self::assertSame(OnlineRoundsFixture::ROUND_ONLINE_SOLO, $answer['roundId']);
         self::assertSame($this->roundStateHash(), $answer['stateHash']);
         self::assertSame([], $this->presence());
+        // The event still knows their page is open: a camera or a voice of theirs in the lounge stays
+        self::assertSame(
+            [OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN],
+            array_keys($this->browser->getContainer()->get(InMemoryOnlinePresence::class)->lastSeenOfPeople(
+                OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,
+                [OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN],
+            )),
+        );
     }
 
     /**

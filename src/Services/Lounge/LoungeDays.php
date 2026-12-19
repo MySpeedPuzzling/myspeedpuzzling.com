@@ -48,6 +48,7 @@ final readonly class LoungeDays
     public function allOf(string $competitionId): array
     {
         $byScope = [];
+        $eventRoundIds = [];
 
         foreach ($this->getRoundsWithOnlineTiming->ofCompetition($competitionId) as $roundId) {
             try {
@@ -57,6 +58,7 @@ final readonly class LoungeDays
             }
 
             $byScope[LiveVideoScope::hall($round)->value][] = $round;
+            $eventRoundIds[] = strtolower($round->id->toString());
         }
 
         $now = $this->clock->now();
@@ -80,6 +82,7 @@ final readonly class LoungeDays
                 opensAt: $opensAt,
                 lastEndsAt: $lastEndsAt,
                 lounge: $this->onlineLoungeRepository->ofScope($scope),
+                eventRoundIds: $eventRoundIds,
             );
         }
 

@@ -73,7 +73,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         self::assertIsArray($answer['lounge']['cameras'] ?? null);
         self::assertCount(21, $answer['lounge']['cameras'], 'every camera is there - no test otherwise');
         self::assertSame($one, $twenty, 'twenty cameras cost no statement more than one');
-        self::assertSame($presenceOfOne, $presenceOfTwenty, 'nor a presence read more - one per round, never one per camera');
+        self::assertSame($presenceOfOne, $presenceOfTwenty, 'nor a presence read more - one per event, never one per camera');
         self::assertSame(1, $cameraReadsOfTwenty);
 
         // The next viewer of the day reads the shared answer: not one statement on the cameras (`me.camera`'s stopped ids,
@@ -83,9 +83,32 @@ final class LoungeVenueQueryCountTest extends WebTestCase
     }
 
     /**
-     * The presence of the cameras' pages: one read per round, whatever the number of cameras
+     * Without a live stream every page reads `venue` and `people` every 7-8 s (assets/online/paced_reader.js) - 150 phones
+     * in a Mercure outage are some 20 reads a second of each. The shared answers are warm then: what a read still costs the
+     * database is pinned here (statements, the link's own ones included)
      */
-    public function testThePagesOfManyCamerasAreAskedForOncePerRound(): void
+    public function testAWarmReadOfVenueAndPeopleCostsAFewStatements(): void
+    {
+        $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $statements = [];
+
+        foreach (['venue', 'people'] as $path) {
+            for ($read = 0; $read < 2; $read++) {
+                self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+                self::getContainer()->get('doctrine.debug_data_holder')->reset();
+                $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $path);
+                self::assertResponseIsSuccessful();
+                $statements[$path] = array_column(self::getContainer()->get('doctrine.debug_data_holder')->getData()['default'] ?? [], 'sql');
+            }
+        }
+
+        self::assertSame(['venue' => 11, 'people' => 14], array_map(count(...), $statements), (string) json_encode($statements, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * The presence of the cameras' people: one read per event, whatever the number of cameras and of rounds
+     */
+    public function testThePagesOfManyCamerasAreAskedForOncePerEvent(): void
     {
         $presence = new class implements OnlinePresence {
             public int $single = 0;
@@ -107,11 +130,15 @@ final class LoungeVenueQueryCountTest extends WebTestCase
                 return [];
             }
 
-            public function lastSeenOfDevicesOfMany(string $roundId, array $participantIds): array
+            public function seen(string $competitionId, string $participantId, int $nowMs): void
+            {
+            }
+
+            public function lastSeenOfPeople(string $competitionId, array $participantIds): array
             {
                 $this->many++;
 
-                return ['alive' => ['device' => RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 12:00:00'))]];
+                return ['alive' => RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 12:00:00'))];
             }
         };
         $clock = self::getContainer()->get(ClockInterface::class);
@@ -120,18 +147,18 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         $holders = [];
 
         for ($index = 0; $index < 20; $index++) {
-            $holders[] = ['round' => $index < 15 ? 'round-a' : 'round-b', 'key' => 'gone-' . $index, 'since' => $long];
+            $holders[] = ['competition' => 'event', 'participant' => 'gone-' . $index, 'since' => $long];
         }
 
-        $holders[] = ['round' => 'round-a', 'key' => 'alive', 'since' => $long];
-        $holders[] = ['round' => null, 'key' => null, 'since' => $long];
+        $holders[] = ['competition' => 'Event', 'participant' => 'Alive', 'since' => $long];
+        $holders[] = ['competition' => 'event', 'participant' => null, 'since' => $long];
         $gone = $voices->pagesAreGone($holders, RoundClock::milliseconds($clock->now()));
 
-        self::assertSame(2, $presence->many, 'one read per round');
+        self::assertSame(1, $presence->many, 'one read per event');
         self::assertSame(0, $presence->single);
         self::assertSame(array_fill(0, 20, true), array_slice($gone, 0, 20));
         self::assertFalse($gone[20], 'its page beats');
-        self::assertFalse($gone[21], 'no presence: never gone');
+        self::assertFalse($gone[21], 'nobody known: never gone');
     }
 
     private function camera(string $participantId, string $roundId): void
@@ -150,7 +177,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
             ],
         );
         // Their pages beat a moment ago
-        self::getContainer()->get(OnlinePresence::class)->beat($roundId, $participantId, ['deviceId' => 'device'], RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 12:00:00')));
+        self::getContainer()->get(OnlinePresence::class)->seen(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $participantId, RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 12:00:00')));
     }
 
     /**
@@ -176,7 +203,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         $holder = self::getContainer()->get('doctrine.debug_data_holder');
         $holder->reset();
         $presence = self::getContainer()->get(InMemoryOnlinePresence::class);
-        $presence->deviceReads = 0;
+        $presence->peopleReads = 0;
 
         $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/venue');
         self::assertResponseIsSuccessful();
@@ -193,6 +220,6 @@ final class LoungeVenueQueryCountTest extends WebTestCase
             }
         }
 
-        return [count($queries), $presence->deviceReads, $cameraReads];
+        return [count($queries), $presence->peopleReads, $cameraReads];
     }
 }

@@ -90,7 +90,8 @@ drawn, and the places around it keep their numbers - the same rule as `OfficialE
 
 **Live updates** are data-free signals; the page then reads again. `online.people` (built: a name, a block, a private
 profile changed), `online.board`, `online.message` and `online.venue` go out on the round's public stopwatch topic, which every phone follows already (like `online.puzzle`). A page waits a
-random 0-2 s before it reads and reads each thing at most once per 3 s. Without a live stream it asks every 20 s, only
+random 0-2 s before it reads and reads each thing at most once per 3 s. Without a live stream it asks every 20 s (the venue, and `people`
+while the strip shows somebody who may have to leave it, every 7-8 s: §4 "As built: F2"), only
 for what is on the screen. **Nothing missed stays missed** (`paced_reader.js`, the board and the messages): a failed
 read is tried again after 3 s, 6 s, 12 s, then every 20 s (+ the 0-2 s spread, so a hall whose Wi-Fi came back does not
 ask at one moment) - with a live stream too; the page shown again or online again reads again (`resumed()`), and so does
@@ -1078,8 +1079,7 @@ as it was" comes back only within the same day and never turns on by itself on a
 row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accepted (docs/TODO.md).
 
 - **Data**: `online_lounge_camera` (per lounge day = hall scope + participant, unique): the video number the camera goes
-  out under (`custom_participant_id`), `shown_at`, the heartbeat it lives on (`presence_round_id` / `presence_key`, the
-  voices' rule: a page gone 45 s is not shown - `LiveVideoVoices::pageIsGone()`), and a host's stop (`stopped_at`,
+  out under (`custom_participant_id`), `shown_at`, the page it was shown from (`presence_round_id` / `presence_key`), and a host's stop (`stopped_at`,
   `stopped_by`), and the person's own Off (`turned_off_at`: kept, not deleted - their last choice for every device of
   theirs). Pruned with the chat after 30 days (`PruneOnlineMessagesHandler`).
 - **Shown only while its person may be in the lounge now - a rule of reading** (walk of #1053, 2026-12-19: "Camera as
@@ -1097,6 +1097,12 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   round's clock change tells the lounge (`RoundStopwatchLiveUpdates` → `LoungeSignal::venueChanged()`: the shared answer
   forgotten, the pages read it again), never a cached second late. Taken out / banned rows are deleted when that is
   written (`TakePersonOutOfVenue`). Pinned: `ApiLoungeControllerTest::testACameraTurnedOnWhileWaitingLeavesTheLoungeWhenTheRoundStarts`.
+- **Presence goes by person, over the whole event** (walk 3 of #1053: a camera dropped ~45 s after its page moved on to the
+  next round by itself). Every heartbeat writes the participant's last beat in the event (`OnlinePresence::seen()`, also of a
+  page without an entry); a camera or an open voice is gone once **no page of its person in any round** beat for 45 s
+  (`LiveVideoVoices::pagesAreGone()`, one HMGET for all). The button never disagrees with the server: a page with its own
+  camera or microphone on reads the venue again at least every `OWN_CHECK_MS` (20 s), and a camera the answer does not list
+  shows as off.
 - **A row follows the page that asks** (`OnlineLoungeCamera::shownAgainFrom()`): turned on from another page than the
   one it was shown from - a later round's link, a new page (presence key), a new video id - the row takes that page's
   ids; kept as it was, a row of a page that is gone would never be shown and keep the camera off for good.
@@ -1116,8 +1122,8 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   entry is refused `not_camera_device` (an entry without an active device: allowed).
 - **The venue answer** (`LoungeVenue`, cache key `online_lounge.v4`; **one read costs the same with 1 or 20 cameras** -
   `LoungeVenueQueryCountTest`: the camera rows read once into the shared answer, with the stopped ids and every row's
-  video id kept beside it for the viewers' filters, and the pages' presence asked once per round -
-  `LiveVideoVoices::pagesAreGone()`, `OnlinePresence::lastSeenOfDevicesOfMany()` = one HMGET): `lounge.cameras` = typed source references
+  video id kept beside it for the viewers' filters, and the pages' presence asked once for
+  all - `LiveVideoVoices::pagesAreGone()`, `OnlinePresence::lastSeenOfPeople()` = one HMGET): `lounge.cameras` = typed source references
   `{kind: 'participant', id, round, video}` (`round` = the round of the link it was shown from, `video` = its id in the
   day's rooms, so a page matches the tile without waiting for `people`), `lounge.seen` = `h:*` + their
   video numbers - the list the session may report. Per viewer (`forViewer()`): whom the viewer blocked is left out of
@@ -1144,14 +1150,27 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   there (walk 2: shot 27). **Who is solving another round of the day now is left out too**, entered in the viewer's round
   or not (`LoungeAccess::solvingRoundsAmong()`, the lounge's 60 s window), until they are done there - never somebody
   solving the link's own round, nor the own team. The page reads `people` again when another round's clock changes
-  (`compete_controller.js`, `fetch_newer`), when it is shown / online / its stream open again, and at the answer's
+  (`compete_controller.js`: the push of a round it knows, and **`online.venue` with `clock: true`**, below), when it is shown / online / its stream open again, and at the answer's
   `stripChangesAtMs` (a start comes within 60 s), else within its minute.
 - **The strip fails closed like the lounge** (`people.js` `onStrip()`): when `people` must be read again and no good answer
   came for 8 s (`STALE_ANSWER_MS`, shared with the lounge), only whom the answer marks `stripStays` stays - the own team and
   whoever solves the link's own round; the others' cameras are unsubscribed, not only hidden. The next good answer brings
-  them back; names and voices keep the last answer. Left, as in the lounge: a page without a live stream hears of "Start in
-  10 s" in another round only with its next poll (`people` 60 s, the venue 20 s). Pinned by
-  `tests/online-compete-page-harness.mjs`, which runs the whole page (real controller in jsdom).
+  them back; names and voices keep the last answer. Pinned by `tests/online-compete-page-harness.mjs`, which runs the whole page
+  (real controller in jsdom).
+- **A round added while pages are open** (walk 3: its solvers stayed on the strip until GO+26-34 s): its push went only to its
+  own stopwatch topic, which no open page follows, and `online.venue` only to the topic of the day's first round.
+  `LoungeSignal` now sends one update on the stopwatch topics of **every online round of the event** (a page following
+  several gets it once), so a page always has one of them. A clock change carries `clock: true`: only then is `people`
+  read again (spread), not at every hand and microphone.
+- **Without a live stream** (walk 3: solvers visible until GO+49 s) the venue is read every 7-8 s and `people` too while
+  somebody is on the strip who may leave it; an answer older than 9 s is not trusted. "Start in 10 s" gives 10 s, so nobody is
+  still shown at GO. Cost: 11 small statements per venue read and 14 per `people` read (pinned,
+  `LoungeVenueQueryCountTest`); 150 pages without a stream ≈ 20 reads/s each ≈ 500 small statements/s. Left: a stream
+  that went silent without an error counts as live for up to 100 s (`SILENCE_MS`).
+- **A tile without a picture** (walk 3: 6 of ~200 empty for 36-261 s): `watchPictures()` (compete_video_runtime.js) counts the
+  frames once a second; none for 6 s = subscribed to again (`resubscribe()`, venue.md §2.1 "Layers"), 3 times at most after
+  6, 9 and 13.5 s, then the name alone in the tile - until a frame comes. A paused camera, a hidden page and a reconnecting
+  room do not count; the tries start over only after a picture that lasted 30 s.
 - **The panel fails closed**: when the venue must be read again (a signal, `changesAtMs`, a page shown again, the poll
   without a stream) and no good answer came for `STALE_CAMERAS_MS` (8 s - a failing or a hanging read; with the 1 s tick
   still before GO of "Start in 10 s"), or a poll without the stream failed, the old list is not trusted: `tiles: []` and
@@ -1188,21 +1207,15 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   `textContent` only; the room is looked at again every 1 s for cameras that come without a venue read (tiles only, never
   the chat; the video hears of it only when the tiles changed). While the lounge shows cameras the round's
   strip steps aside (`CompeteVideoPage.lounge({owns})`), and the lounge's camera keeps the camera running.
-- **Layers and bandwidth at 150 people** (venue.md §2.1 "not settled" - the cheapest safe default, to measure in §2.5):
-  nothing is received but the tiles of the shown page. Every tile asks the small layer (`STRIP_LAYER` 320 × 180):
-  RealtimeKit `q` ≤ 150 kbit/s at 20 fps, LiveKit's 180p ≤ 160 kbit/s; the spotlight asks the top one
-  (`SPOTLIGHT_LAYER` 1280 × 720: ≤ 1.5 Mbit/s RealtimeKit, ≤ 1.7 Mbit/s LiveKit). So a phone receives 4 × 150 =
-  **0.6 Mbit/s** (3 tiles + a spotlight ≈ 1.95), a computer 16 × 150 = **2.4 Mbit/s** (15 + a spotlight ≈ 3.75), however
-  many cameras are on. A sender's upload does not change (its two layers, ≈ 1.65 Mbit/s). Every new subscription starts
-  on the top layer, so new subscriptions go in steps: at most `LOUNGE_NEW_TILES_PER_STEP` (4) per
-  `LOUNGE_TILE_STEP_MS` (400 ms) window - a window, not a count per call, because every subscription that lands
-  re-reports the room and re-runs the sync. A burst of at most 4 × 1.5 Mbit/s instead of 16, as long as the server
-  drops a tile to the small layer within the window (not measured yet - §2.5). **The lounge-only camera goes out at
-  most 640 × 360** (turned for an upright picture: 360 × 640; `LOUNGE_CAMERA_SIZE`, RealtimeKit adapter `limitCamera()`: `applyConstraints` on the clone only, so
-  the round's evidence keeps its size; the round's puzzle camera is not limited). Strip and lounge tiles ask their layer
-  the same way (a hidden element sized to the layer); walk 2 measured 1280-wide frames on strip tiles - RealtimeKit's
-  server picks the layer by itself and starts every subscription on the top one (venue.md §2.1), so the page cannot
-  force it: to measure in §2.5.
+- **Layers and bandwidth at 150 people** (venue.md §2.1 "Layers" - measured): nothing is received but the tiles of the shown
+  page. Small tiles ask the small layer and stay on it (`STRIP_LAYER` 320 × 180, ~150 kbit/s), the spotlight the large one
+  (`SPOTLIGHT_LAYER`: 450 kbit/s of a lounge camera, 900 of a round's). So a phone receives 4 × 150 = **0.6 Mbit/s**
+  (3 tiles + a spotlight ≈ 0.9), a computer 16 × 150 = **2.4 Mbit/s** (15 + a spotlight ≈ 2.7), however many cameras are
+  on (LiveKit: 160 kbit/s and ≤ 1.7 Mbit/s). A lounge camera uploads ≈ 0.6 Mbit/s, a round's ≈ 1.05. New subscriptions go
+  in steps: at most `LOUNGE_NEW_TILES_PER_STEP` (4) per `LOUNGE_TILE_STEP_MS` (400 ms) window - a window, not a count per
+  call, because every subscription that lands re-reports the room and re-runs the sync. **The lounge-only camera goes out
+  at most 640 × 360** (turned for an upright picture: 360 × 640; `LOUNGE_CAMERA_SIZE`, RealtimeKit adapter
+  `limitCamera()`: `applyConstraints` on the clone only, so the round's evidence keeps its size; the bitrate follows).
 - **LiveKit (production until the switch)**: its hall is a room per round (venue.md §2), so lounge cameras reach only
   people of the same round's room; across rounds they need RealtimeKit's day hall. Nothing breaks - fewer tiles. Who in
   that room may receive a lounge camera = the round's own rule (hosts; everybody with "Participants see each other") +

@@ -12,7 +12,7 @@
  *   known by id only - a row of the live board, who has no video (missedId()) - is asked for the same way, within 10-15 s;
  * - on the server's signal `{type: 'online.people', roundId}` (changed()): a name, a block, a private profile, a round's
  *   "Participants see each other" - whoever it gave up on is asked for again;
- * - every NET_MS, for a signal that got lost.
+ * - every NET_MS, for a signal that got lost (sooner without a live stream, below).
  * Never more often than once per MIN_BETWEEN_READS_MS, spread over SPREAD_MS so that a hall does not ask at one moment. A
  * read that fails (a struggling server, a 429, an expired login, no answer within REQUEST_TIMEOUT_MS here - 15 s through
  * compete_api.js on a participant's page) keeps the last
@@ -27,14 +27,18 @@
  * comes near); a read under way or failing - and no good one came for STALE_ANSWER_MS, only whom the answer marks
  * `stripStays` (the own team, whoever solves the link's own round) stays on it: anybody else may be solving another round
  * by now. The next good answer brings them back; a quiet page keeps its strip. Names and voices keep the last answer.
+ * **Without a live stream** (`streamLive`, a participant's page) nothing tells of a start: while somebody who may leave it
+ * is on the strip, the answer is read again every CAMERAS_WITHOUT_STREAM_MS and trusted STALE_WITHOUT_STREAM_MS at most.
  *
  * No DOM at import; the reading, the clock and the timers are injected - tests/online-people-harness.mjs.
  */
 
 import { retryAfterMs } from '../official_results_api.js';
-import { readDelayFor, STALE_ANSWER_MS } from './paced_reader.js';
+import { CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, readDelayFor, trustedUntilMs } from './paced_reader.js';
 
 export const PEOPLE_MESSAGE = 'online.people';
+// The lounge's signal (LoungeSignal) - with `clock: true` after a round's clock moved: who is on the strip may have changed
+export const VENUE_MESSAGE = 'online.venue';
 
 export const MIN_BETWEEN_READS_MS = 3000;
 export const SPREAD_MS = 2000;
@@ -88,12 +92,15 @@ export class PeopleDirectory {
         now = () => Date.now(),
         // The server's time (clock_sync.js), for `stripChangesAtMs`
         serverNow = now,
+        // Whether the server's signals arrive now - a page without a stream of its own says nothing (hosts, the watch page)
+        streamLive = () => true,
         random = Math.random,
         timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) },
     }) {
         this.load = load;
         this.now = now;
         this.serverNow = serverNow;
+        this.streamLive = streamLive;
         this.random = random;
         this.timers = timers;
 
@@ -124,6 +131,9 @@ export class PeopleDirectory {
         this.toldOld = false;
         // The read at the answer's `stripChangesAtMs`
         this.changeTimer = null;
+        // When the answer held was read, or the live stream was last seen (it would have told of a change until then)
+        this.currentAsOfMs = null;
+        this.streamTimer = null;
     }
 
     /**
@@ -134,7 +144,44 @@ export class PeopleDirectory {
     }
 
     isOld() {
-        return this.wantedSinceMs !== null && this.now() - this.wantedSinceMs >= STALE_ANSWER_MS;
+        return this.now() >= this.trustedUntil();
+    }
+
+    trustedUntil() {
+        return trustedUntilMs({ wantedSinceMs: this.wantedSinceMs, streamLive: this.streamLive(), asOfMs: this.currentAsOfMs });
+    }
+
+    someMayLeaveTheStrip() {
+        return [...this.byId.values()].some((person) => person.strip === true && person.stripStays !== true);
+    }
+
+    /**
+     * A look at the stream every CAMERAS_WITHOUT_STREAM_MS (+ a spread, from the start of the last read - `goneMs`): live =
+     * the answer is current, not live = read again (the end of that read looks on)
+     */
+    watchStream(goneMs = 0) {
+        this.timers.clear(this.streamTimer);
+        this.streamTimer = null;
+
+        if (this.listeners.size === 0) {
+            return;
+        }
+
+        const every = CAMERAS_WITHOUT_STREAM_MS + this.random() * CAMERAS_WITHOUT_STREAM_SPREAD_MS;
+        this.streamTimer = this.timers.set(() => {
+            this.streamTimer = null;
+
+            if (this.streamLive()) {
+                this.currentAsOfMs = this.now();
+            } else if (this.someMayLeaveTheStrip()) {
+                this.watchAge();
+                this.ask(0);
+
+                return;
+            }
+
+            this.watchStream();
+        }, Math.max(0, every - goneMs));
     }
 
     want() {
@@ -149,10 +196,13 @@ export class PeopleDirectory {
     }
 
     watchAge() {
-        if (this.listeners.size === 0 || this.ageTimer !== null || this.wantedSinceMs === null || this.toldOld) {
+        const until = this.trustedUntil();
+
+        if (this.listeners.size === 0 || until === Infinity || this.toldOld) {
             return;
         }
 
+        this.timers.clear(this.ageTimer);
         this.ageTimer = this.timers.set(() => {
             this.ageTimer = null;
 
@@ -164,10 +214,10 @@ export class PeopleDirectory {
 
             this.toldOld = true;
 
-            if ([...this.byId.values()].some((person) => person.strip === true && person.stripStays !== true)) {
+            if (this.someMayLeaveTheStrip()) {
                 [...this.listeners].forEach((listener) => listener());
             }
-        }, Math.max(0, this.wantedSinceMs + STALE_ANSWER_MS - this.now()));
+        }, Math.max(0, until - this.now()));
     }
 
     forgetAge() {
@@ -229,6 +279,10 @@ export class PeopleDirectory {
     onChange(fn) {
         this.listeners.add(fn);
 
+        if (this.streamTimer === null) {
+            this.watchStream();
+        }
+
         // A second listener of a directory that already reads on its own asks nothing more
         if (this.answer === null || (this.timer === null && !this.reading)) {
             // Nobody listened meanwhile: the answer held is from before
@@ -245,6 +299,7 @@ export class PeopleDirectory {
                 this.dueAt = null;
                 this.forgetAge();
                 this.armChangeRead(null);
+                this.watchStream();
             }
         };
     }
@@ -371,6 +426,7 @@ export class PeopleDirectory {
             this.failing = false;
             // Asked for again after this read began: a newer one is still wanted
             this.wantedSinceMs = this.wantedAgainAtMs;
+            this.currentAsOfMs = this.startedAt;
             const wasOld = this.toldOld;
             this.forgetAge();
             this.take(answer, wasOld);
@@ -385,6 +441,8 @@ export class PeopleDirectory {
                 [...this.listeners].forEach((listener) => listener());
             }
         }
+
+        this.watchStream(this.now() - this.startedAt);
 
         // Somebody asked for meanwhile may be in this answer - what is still open is asked for below
         this.timers.clear(this.timer);

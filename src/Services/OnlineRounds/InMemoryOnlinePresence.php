@@ -23,8 +23,11 @@ final class InMemoryOnlinePresence implements OnlinePresence
     /** @var array<string, array<string, array<string, int>>> round id => participant id => device id => its last beat */
     private array $devices = [];
 
-    /** How many reads of devices were asked (one per call, whatever it asks for) - what a test counts round trips by */
-    public int $deviceReads = 0;
+    /** @var array<string, array<string, int>> competition id => participant id => when a page of theirs beat last */
+    private array $people = [];
+
+    /** How many reads of people were asked (one per call, whatever it asks for) - what a test counts round trips by */
+    public int $peopleReads = 0;
 
     public function beat(string $roundId, string $participantId, array $data, int $nowMs, bool $holdsEntry = true): void
     {
@@ -52,20 +55,18 @@ final class InMemoryOnlinePresence implements OnlinePresence
 
     public function lastSeenOfDevices(string $roundId, string $participantId): array
     {
-        $this->deviceReads++;
-
         return $this->devices[strtolower($roundId)][strtolower($participantId)] ?? [];
     }
 
-    public function lastSeenOfDevicesOfMany(string $roundId, array $participantIds): array
+    public function seen(string $competitionId, string $participantId, int $nowMs): void
     {
-        $this->deviceReads++;
-        $lastSeen = [];
+        $this->people[strtolower($competitionId)][strtolower($participantId)] = $nowMs;
+    }
 
-        foreach ($participantIds as $participantId) {
-            $lastSeen[strtolower($participantId)] = $this->devices[strtolower($roundId)][strtolower($participantId)] ?? [];
-        }
+    public function lastSeenOfPeople(string $competitionId, array $participantIds): array
+    {
+        $this->peopleReads++;
 
-        return $lastSeen;
+        return array_intersect_key($this->people[strtolower($competitionId)] ?? [], array_flip(array_map(strtolower(...), $participantIds)));
     }
 }

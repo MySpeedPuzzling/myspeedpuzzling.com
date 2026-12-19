@@ -16,6 +16,7 @@ import {
     flagOf,
     HIDDEN_KEY,
     MAX_TEXT,
+    OWN_CHECK_MS,
     PAGE_TILES_NARROW,
     PAGE_TILES_WIDE,
     pageOf,
@@ -30,7 +31,10 @@ import { SETTINGS } from '../assets/online/round_settings.js';
 import { panelTexts, registeredPanels } from '../assets/online/panels.js';
 import { fill } from '../assets/online/compete_flow.js';
 import { chooseTranslation } from '../assets/translation_choice.js';
-import { CHANGE_READ_AFTER_MS, MIN_BETWEEN_READS_MS, WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
+import { CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, CHANGE_READ_AFTER_MS, MIN_BETWEEN_READS_MS, SPREAD_MS, WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
+
+// The venue's reads without a live stream, with the harness' random 0.5
+const PACE_WITHOUT_STREAM_MS = CAMERAS_WITHOUT_STREAM_MS + CAMERAS_WITHOUT_STREAM_SPREAD_MS / 2;
 
 // ---- fakes
 
@@ -291,6 +295,7 @@ function setUpPanel({
     const chatQueue = [...chats];
     const voiceQueue = [...voiceAnswers];
     const sendQueue = [...sendAnswers];
+    const stream = { live: streamLive };
     const take = (queue) => (queue.length > 1 ? queue.shift() : queue[0]);
     const panel = createLoungePanel({ storage, readerOptions: { now: timers.now, random: () => 0.5, timers }, now: timers.now, tileTimers: timers, wide: () => wide });
     const context = {
@@ -348,11 +353,11 @@ function setUpPanel({
         participantId: ME,
         device: () => ({ id: 'device-1', look: 'both', sound: true }),
         people: () => people,
-        streamLive: () => streamLive,
+        streamLive: () => stream.live,
         video: () => video,
     };
 
-    return { panel, element, context, timers, log, people, video, storage, doc };
+    return { panel, element, context, timers, log, people, video, storage, doc, stream };
 }
 
 const byClass = (name) => (node) => typeof node.className === 'string' && node.className.split(' ').includes(name);
@@ -889,12 +894,31 @@ const scenarios = {
         panel.unmount();
     },
 
-    'without a live stream both are read every 20 s': async () => {
+    'without a live stream the chat is read every 20 s, the venue every 7-8 s - a solver must be gone before "Start in 10 s" is over': async () => {
         const { panel, log, timers } = await mounted({ streamLive: false });
-        await timers.advance(WITHOUT_STREAM_MS);
-        assert.equal(log.venue.length, 2);
+        await timers.advance(3 * PACE_WITHOUT_STREAM_MS);
+        assert.deepEqual(log.venue, [0, 1, 2, 3].map((n) => n * PACE_WITHOUT_STREAM_MS));
         assert.equal(log.lounge.length, 2);
         panel.unmount();
+
+        // With the stream up nothing is read for nothing
+        const quiet = await mounted();
+        await quiet.timers.advance(60_000);
+        assert.equal(quiet.log.venue.length, 1);
+    },
+
+    'one\'s own camera or microphone, let go by the server without a signal (their page silent a while): the button says so within half a minute': async () => {
+        for (const own of [{ camera: 'on' }, { voice: true }]) {
+            const { element, log, timers, video } = await mounted({ venues: [venue(own), venue({ camera: 'off' })] });
+            const button = element.find(byClass(own.camera === 'on' ? 'compete-lounge__camera' : 'compete-lounge__mic'));
+            assert.equal(button.getAttribute('aria-pressed'), 'true', 'on - no test otherwise');
+            await timers.advance(OWN_CHECK_MS + SPREAD_MS + TILES_REFRESH_MS);
+            assert.equal(log.venue.length, 2, 'asked again although nothing was signalled');
+            assert.equal(button.getAttribute('aria-pressed'), 'false', 'the button and the server agree');
+            assert.equal(video.lastPlan().showCamera, false);
+            await timers.advance(60_000);
+            assert.equal(log.venue.length, 2, 'nothing of one\'s own on: nothing to ask for');
+        }
     },
 
     'resumed() reads both again': async () => {
@@ -1096,10 +1120,10 @@ const scenarios = {
 
         // Waiting for round 2 while round 1's start comes near: nothing is written then, so nothing signals it
         const { video, timers, log, panel } = await mounted({
-            venues: [venue({ camera: 'on', seen: ['h:*', ME], changesAtMs: 30_000 }), venue({ camera: 'off', refused: 'still_solving', cameraAsItWas: false })],
+            venues: [venue({ camera: 'on', seen: ['h:*', ME], changesAtMs: 15_000 }), venue({ camera: 'off', refused: 'still_solving', cameraAsItWas: false })],
         });
         assert.equal(log.venue.length, 1);
-        await timers.advance(29_000);
+        await timers.advance(14_000);
         assert.equal(log.venue.length, 1, 'not before the moment');
         await timers.advance(1_000 + CHANGE_READ_AFTER_MS + 2_000);
         assert.equal(log.venue.length, 2, 'read at the moment, spread like a signal');
@@ -1181,10 +1205,31 @@ const scenarios = {
         await byClock.timers.advance(CHANGE_READ_AFTER_MS + STALE_CAMERAS_MS + TILES_REFRESH_MS);
         assert.deepEqual([shown(byClock), byClock.video.lastPlan().cameras], [[], []]);
 
-        // Without the stream nothing says it is old: a poll that fails is enough (the answer is WITHOUT_STREAM_MS old)
-        const polling = await mounted({ venues: [listed(), 'offline'], video: room(), streamLive: false });
-        await polling.timers.advance(WITHOUT_STREAM_MS + TILES_REFRESH_MS);
-        assert.deepEqual([shown(polling), polling.video.lastPlan().cameras], [[], []]);
+        // Without the stream nothing says it is old. "Start in 10 s" pressed right after a read: the next one fails, hangs or
+        // answers - every time the solver is gone before GO
+        for (const next of ['offline', 'hangs', without]) {
+            const polling = await mounted({ venues: [listed(), listed(), next], video: room(), streamLive: false });
+            await polling.timers.advance(PACE_WITHOUT_STREAM_MS);
+            assert.equal(polling.log.venue.length, 2);
+            assert.equal(shown(polling).length, 2);
+            await polling.timers.advance(PACE_WITHOUT_STREAM_MS - 1);
+            assert.equal(shown(polling).length, 2, 'the gap between two reads blinks nothing');
+            await polling.timers.advance(10_000 - PACE_WITHOUT_STREAM_MS);
+            assert.ok(!shown(polling).includes(`v-${ID(2)}`), `${next === without ? 'answers' : next}: gone before GO`);
+            assert.equal(shown(polling).length, next === without ? 1 : 0);
+        }
+
+        // The stream drops long after the last read: it would have told until then - nothing blinks
+        const dropped = await mounted({ venues: [listed()], video: room() });
+        await dropped.timers.advance(60_000);
+        dropped.stream.live = false;
+
+        for (let at = 0; at < 20_000; at += 500) {
+            await dropped.timers.advance(500);
+            assert.equal(shown(dropped).length, 2, `${at} ms after the drop`);
+        }
+
+        assert.ok(dropped.log.venue.length > 2, 'and the reads go on by themselves');
     },
 
     'tiles (F2): a camera the answer lists shows at once by its video id - `people` names it (a lounge-only person: no video id there)': async () => {
@@ -1200,6 +1245,20 @@ const scenarios = {
         assert.deepEqual(tiles.map((tile) => tile.identity), [`v-${ID(4)}`], 'no wait for the people\'s next read');
         assert.ok(setup.element.findAll(byClass('compete-lounge__tile')).some((tile) => tile.textContent.includes('Dana')), 'named by `people`');
         assert.deepEqual(tileSources(venue({ cameras: [cameraRef(4)] }), 'everyone', [listedOnly]), [{ kind: 'participant', id: ID(4), identity: `v-${ID(4)}`, round: 'r1', name: '', country: null, avatar: null, speaking: false }], 'unnamed until `people` names them');
+    },
+
+    'tiles (F2): a picture that did not come (the runtime tried again) leaves the name alone in its tile, until it comes': async () => {
+        const video = fakeVideo({ cameras: [roomCamera(1), roomCamera(2)] });
+        const { element, timers } = await mounted({ venues: [venue({ cameras: [cameraRef(1), cameraRef(2)], seen: ['h:*', `v-${ID(1)}`, `v-${ID(2)}`] })], video });
+        const classes = () => element.findAll(byClass('compete-lounge__tile')).map((tile) => tile.className.includes('is-without-picture'));
+        assert.deepEqual(classes(), [false, false]);
+        video.status = { ...video.status, withoutPicture: [`v-${ID(2)}`] };
+        await timers.advance(TILES_REFRESH_MS);
+        assert.deepEqual(classes(), [false, true]);
+        assert.ok(element.findAll(byClass('compete-lounge__tile'))[1].textContent.includes('P2') || element.findAll(byClass('compete-lounge__tile-name'))[1].textContent !== '');
+        video.status = { ...video.status, withoutPicture: [] };
+        await timers.advance(TILES_REFRESH_MS);
+        assert.deepEqual(classes(), [false, false]);
     },
 
     'tiles (F2): only the server\'s cameras the room has, never one\'s own; 4 a page on a phone, 16 on a computer; the session sees `seen` + the wall': async () => {
@@ -1376,6 +1435,8 @@ const scenarios = {
         assert.match(rulesOf('.compete-lounge__tile'), /min-width:\s*0/);
         assert.match(rulesOf('.compete-lounge__tile-button'), /min-width:\s*0/);
         assert.match(rulesOf('.compete-lounge__tile-name'), /overflow-wrap:\s*anywhere/, 'a long name wraps');
+        assert.match(rulesOf('.compete-lounge__tile.is-without-picture .compete-lounge__tile-video'), /visibility:\s*hidden/, 'no picture came: the name alone');
+        assert.match(rulesOf('.compete-lounge__tile.is-without-picture .compete-lounge__tile-name'), /place-self:\s*center/);
         assert.match(rulesOf('.compete-lounge__tile.is-spotlight'), /grid-column:\s*1\s*\/\s*-1/);
         assert.match(rulesOf('.compete-lounge__tile-video'), /width:\s*100%/);
         assert.match(rulesOf('.compete-lounge__tabs'), /flex-wrap:\s*wrap/);

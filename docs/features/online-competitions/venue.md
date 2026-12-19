@@ -94,7 +94,7 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
 | Question | Answer |
 |---|---|
 | Does a role's `max_video_streams` limit `MANUAL`? | **No.** With `max_video_streams` 1 (phone and desktop) a host subscribed to two cameras and got both in full size. The value only sizes the SDK's own grid modes |
-| May a page ask for the small layer of one camera? | **No public option, and not settled.** The SDK has a hint: `participant.registerVideoElement(video)` asks for the small layer when the element is more than 1.2 times smaller than the received picture and for the larger one below 0.8. But on our (overloaded) computer the server switched between the layers every 10-20 s by itself, **with or without** the hint and whatever the element's size - its own bandwidth guess. Every new subscription also starts on the top layer. To measure in §2.5 from rented servers. Meanwhile our pages publish two layers (`overrides.simulcastConfig.encodings`: 320 × 180 and the full picture, at most 1.5 Mbit/s) and give the hint through a hidden element sized to the wanted layer (a visible tile of another size makes the hint flip back and forth) |
+| May a page ask for the small layer of one camera? | **No public option; we ask through the SDK's own request since 2026-12-19** - see "Layers" below. The SDK's hint (`participant.registerVideoElement(video)`) does not hold: it asks with `priorityOrdering: asciibetical`, so the server climbs back to the large layer by itself |
 | Does a voice stop after `unsubscribe([peer], ['audio', 'screenshareAudio'])`? | **Yes, but 14 s later**: the sound kept arriving and playing for 14 s, then the track ended and `audioEnabled` went false. Cameras: 10 s. So the page silences a voice itself at once (element muted), the unsubscribe only saves the data |
 | Does the key refresh take `expires_on`? | **Yes**: `POST …/participants/{id}/token {expires_on}` gave a key ending exactly then; without it 100 days. Creating the participant takes `token: {expires_on}` too. An expired key is refused at join (`ERR0004`, "expired"). **A connected page stays in after its key expires, but cannot reconnect** - so the key covers the whole round, and the page asks for a new key when a reconnect fails |
 | Do peer ids change on reconnect? | **Yes, always**: a reload, and also a lost and regained connection of the same page (new peer id, `peerIdBeforeReconnect` empty). After a reload the old peer stays listed for about 10 s beside the new one, same `customParticipantId`. Subscriptions follow `customParticipantId` and are made again on `participantJoined`; on a short connection loss the SDK kept the subscription by itself |
@@ -104,6 +104,32 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
 | Another camera while publishing | `enableVideo(newClone)` while one is on is ignored; `disableVideo()` + `enableVideo(newClone)` takes 2 ms, the watcher keeps the subscription |
 | Screen share of our own picture | `enableScreenShare()` calls `navigator.mediaDevices.getDisplayMedia`; handing it our own track worked |
 | Delete the participant while connected | The page is out at once (`roomLeft` `kicked`), its key refused afterwards (404). A REST kick of a participant that is not connected does nothing |
+
+### Layers (measured 2026-12-19 on the real service, SDK 2.2.0)
+
+6 cameras of a noisy 720p picture, one viewer with a spotlight and 5 small tiles:
+
+| | Before (the SDK's way) | After |
+|---|---|---|
+| Upload, lounge camera 640 × 360 | 1435-1553 kbit/s + small layer 160 × 90 (~150) | **445-450 kbit/s** + small layer 320 × 180 (~150) |
+| Upload, round's camera 1280 × 720 | ~1500 kbit/s + 320 × 180 (~150) | **890-911 kbit/s** + 320 × 180 (~150) |
+| Small tiles | flipped between 160 × 90 and the full picture, 643-760 kbit/s on 3 of 5 | 320 × 180 all the time, ~150 kbit/s each |
+| Spotlight | 160 × 90 in 14 of 31 samples | 640 × 360 in 21 of 31, else 320 × 180 (two spells of ~10 s in the first minute, then steady), never 160 × 90 |
+| Another tile becomes the spotlight | 160 × 90 in 6 of 11 samples, the old one small after 6.4 s | large after ~0.26 s (11 of 11 samples), the old one small after ~0.26 s |
+
+- **Why**: the SDK asks for every camera with `preferredRid: f` (no layer of ours has that name) and
+  `priorityOrdering: asciibetical` = "the server may pick by its own bandwidth guess". `none` = "keep what I asked for".
+- **What we do** (`assets/online/realtimekit_layers.js`): a small tile (asked height ≤ 180 px) asks for `q` with `none`,
+  the spotlight for `h` with `asciibetical` - on a thin line it steps down to 320 × 180 instead of freezing and taking the
+  voices' bandwidth. A camera nobody gave a size (console, studio, watch page) is asked for as the SDK does.
+- **Bitrate**: the SDK has a bitrate per layer only for the whole meeting (`overrides.simulcastConfig.encodings`), so the
+  running sender gets its own through `RTCRtpSender.setParameters()` (`cameraLayers()`): `q` 180 px / 150 kbit/s, `h`
+  450 kbit/s up to 400 px of height, else 900 kbit/s.
+- **Subscribing again**: `unsubscribe` keeps the subscription 10-15 s, so off and on gives the same (broken) one back.
+  `publication.resubscribe()` closes it first: a new picture after 1.7 s.
+- **How we get in**: none of this is public, so the build puts four calls into the SDK
+  (`assets/build/realtimekit-navigator-loader.js` `withOurCalls()`). **An SDK changed at any of these places stops the
+  build**; `OnlineRealtimeKitSdkScriptTest` runs the real one with them. Measure again after every SDK update.
 
 The SDK adds at most 35 tracks in one go and continues by itself. **Not measured yet:** a real iPhone and Android, more
 than 4 people.
@@ -179,7 +205,7 @@ month (December) together; read the used minutes from the provider's report.
 1. **Round**, 15 minutes: 150 puzzle cameras, 150 second devices, 5 hosts each watching pages of 16.
 2. **Lounge**, 10 minutes: 150 people watching 16 cameras each, 12 voices, people coming and going.
 
-Also watch which layer a page of 16 small tiles really receives (§2.1: not settled) and the burst when a page turns (every new subscription starts on the top layer).
+Also watch that 16 small tiles stay on the small layer (§2.1 "Layers": measured with 5) and the burst when a page turns.
 
 **Yes** when everybody joins within 60 s, 99 % stay connected, a page of 16 cameras fills within 5 s, 20 people can drop
 and rejoin, and the server's list of people stays right. Otherwise: the cameras move to Cloudflare's Realtime SFU, which has
@@ -255,7 +281,7 @@ frames, a voice allowed then muted at once, the camera following a reload to the
 - voices play through the page's `AudioContext` with a gain each when the page hands one over
   (`roomOptions.webAudioMix`, as LiveKit's adapter takes it): iOS ignores an element's volume. The element stays
   attached and muted. Measured: 0.71 at full, 0.14 at volume 0.2, 0 when muted or taken off the list;
-- the puzzle camera goes out in two layers (320 × 180 and full); the layer hint is a hidden element of the asked size;
+- the puzzle camera goes out in two layers (320 × 180 and full), each subscription asks for its own (§2.1 "Layers");
 - `roomLeft: disconnected` = `reconnecting`, given up after 20 s (the page asks for a new key); deleted = LiveKit's
   `PARTICIPANT_REMOVED`; there is no `DUPLICATE_IDENTITY` (two tabs of one moderator both stay); `setSubscribers()` and
   `onData()` do nothing.
@@ -1158,7 +1184,7 @@ not change the key controllers. New texts go under a top-level key of the branch
 
 - [ ] 300 connections, round and lounge (§2.5) - by the orchestrator, not a branch
 - [x] Does a role's `max_video_streams` limit what `MANUAL` may load (pages of 16)? - no limit (§2.1)
-- [ ] May a page ask for the small layer? - only a hint by element size; the server switched layers by itself in our runs - measure in §2.5
+- [x] May a page ask for the small layer? - yes, through the SDK's own request (§2.1 "Layers"); 16 tiles still to watch in §2.5
 - [x] Does a voice really stop after `unsubscribe` (shown for cameras only)? - after 14 s; the page mutes it itself (§2.1)
 - [ ] Real iPhone and Android: own camera track, heat, battery, lost pictures, the app in the background
 - [ ] R2 upload with a real key

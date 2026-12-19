@@ -73,6 +73,32 @@ final class OnlineEventRoundsPushTest extends WebTestCase
         self::assertContains($this->pushedTopic(), $topics, 'Reset');
     }
 
+    /**
+     * A round added while the pages are open (the third walk of #1053): none of them follows its topic. The event's
+     * `online.venue` signal of its clock reaches them on the topics they do follow - also when it now is its day's first
+     * round, and when it is on another day (a lounge day of its own)
+     */
+    public function testTheClockOfARoundAddedSinceReachesEveryOpenPageByTheVenueSignal(): void
+    {
+        $topics = $this->topicsOfThePageOfPia();
+
+        foreach (['-2 hours' => 'the day\'s first round now', '+3 days' => 'a day of its own'] as $moved => $case) {
+            $added = $this->addRound($moved);
+            self::assertNotContains('/round-stopwatch/' . $added, $topics, 'not followed - no test otherwise');
+
+            $this->organiser('/en/round-stopwatch/' . $added . '/schedule', ['countdown' => '10']);
+            $signals = array_values(array_filter(
+                self::hub()->getPublishedUpdates(),
+                static fn (\Symfony\Component\Mercure\Update $update): bool => str_contains($update->getData(), '"online.venue"'),
+            ));
+            self::assertCount(1, $signals, $case . ': one update, whatever the number of rounds');
+            self::assertNotSame([], array_filter($signals[0]->getTopics(), static fn (mixed $topic): bool => in_array($topic, $topics, true)), $case . ': on a topic the page follows');
+            $data = json_decode($signals[0]->getData(), true);
+            self::assertIsArray($data);
+            self::assertTrue($data['clock'] ?? null, $case . ': the pages read `people` for it, not only the lounge');
+        }
+    }
+
     public function testTheStateFetchedAfterThePushIsAboutTheStartedRoundAndTheHeartbeatNamesItAtOnce(): void
     {
         [$afternoon, $pia] = $this->afternoonRoundAndPia();
@@ -157,6 +183,34 @@ final class OnlineEventRoundsPushTest extends WebTestCase
         return [$afternoon->id->toString(), $pia->id->toString()];
     }
 
+    /**
+     * @return array<mixed>
+     */
+    private function topicsOfThePageOfPia(): array
+    {
+        $entityManager = $this->entityManager();
+        $morning = $this->onlineRound();
+        $pia = new CompetitionParticipant(id: Uuid::uuid7(), name: 'Pia Pairs', country: null, competition: $morning->competition);
+        $pia->assignOnlineToken(self::TOKEN, $morning->startsAt->modify('-1 day'));
+        $entityManager->persist($pia);
+        $entityManager->flush();
+
+        return $this->topicsOfThePage(self::ROUND_1);
+    }
+
+    private function addRound(string $fromTheMorning): string
+    {
+        $entityManager = $this->entityManager();
+        $morning = $this->onlineRound();
+        $startsAt = $morning->startsAt->modify($fromTheMorning);
+        $round = new CompetitionRound(id: Uuid::uuid7(), competition: $morning->competition, name: 'Added ' . $fromTheMorning, minutesLimit: 60, startsAt: $startsAt);
+        $entityManager->persist($round);
+        $entityManager->persist(new OnlineRound(Uuid::uuid7(), $round, $startsAt->modify('-7 days'), null));
+        $entityManager->flush();
+
+        return $round->id->toString();
+    }
+
     private function enter(string $participantId, string $roundId): void
     {
         $entityManager = $this->entityManager();
@@ -215,7 +269,7 @@ final class OnlineEventRoundsPushTest extends WebTestCase
 
     /**
      * The topic of the stopwatch's own update - one. The clock also tells the event day's lounge
-     * (LoungeSignal::venueChanged(), a data-free `online.venue` signal of its own on the day's first round + the hosts)
+     * (LoungeSignal::clockChanged(), a data-free `online.venue` signal of its own on every round of the event + the hosts)
      */
     private function pushedTopic(): string
     {

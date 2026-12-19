@@ -44,7 +44,18 @@ import {
     VOICE_DUCKED,
     voiceVolume,
 } from '../assets/online/compete_video.js';
-import { LEAVE_WAIT_MS, LOUNGE_CAMERA_SIZE, ParticipantVideo, RoomLink } from '../assets/online/compete_video_runtime.js';
+import {
+    framesOf,
+    LEAVE_WAIT_MS,
+    LOUNGE_CAMERA_SIZE,
+    NO_PICTURE_GROWTH,
+    NO_PICTURE_MS,
+    NO_PICTURE_TRIES,
+    ParticipantVideo,
+    PICTURE_CHECK_MS,
+    PICTURE_LASTS_MS,
+    RoomLink,
+} from '../assets/online/compete_video_runtime.js';
 import { UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 import { CompeteVideoPage } from '../assets/online/compete_video_page.js';
 import { memoryStorage, SCREENS, screenFor } from '../assets/online/compete_flow.js';
@@ -352,7 +363,7 @@ function tokenServer(answers = {}) {
     return { requestToken, requests };
 }
 
-function runtime({ answers = {}, failFirst = 0, microphone = null, audioContext = null } = {}) {
+function runtime({ isVisible = () => true, answers = {}, failFirst = 0, microphone = null, audioContext = null } = {}) {
     const livekit = fakeLiveKit({ failFirst });
     const server = tokenServer(answers);
     const timers = fakeTimers();
@@ -378,6 +389,7 @@ function runtime({ answers = {}, failFirst = 0, microphone = null, audioContext 
         timers,
         now: timers.now,
         random: () => 0.5,
+        isVisible,
         onChange: () => {
             events.changes += 1;
         },
@@ -1649,6 +1661,99 @@ const scenarios = {
         video.lounge({});
         await settle();
         assert.ok(received().every((value) => value === false));
+    },
+
+    async 'a tile without a picture (the walk: 6 of ~200 empty for 36-261 s): subscribed to again after 6 s, 3 times with a growing wait, then the name alone - until a frame comes'() {
+        let visible = true;
+        const { video, livekit, timers, events } = runtime({ isVisible: () => visible });
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack(), publish: false });
+        await settle();
+        const [session] = livekit.sessions;
+        const ids = [OTHER, '018d0050-0000-0000-0000-000000000204'];
+        const people = ids.map((id, i) => participantCamera(id, `P${i}`));
+        const again = [];
+        // RealtimeKit's: a subscription from nothing. The other one has none (LiveKit): off and on
+        people[0].camera.resubscribe = async () => {
+            again.push(timers.now());
+        };
+        const elements = ids.map(() => Object.assign(new FakeElement('video'), { frames: 0, getVideoPlaybackQuality() { return { totalVideoFrames: this.frames }; } }));
+        session.setList([moderator(), ...people]);
+        await settle();
+        const tiles = ids.map((id, i) => ({ key: `participant:${id}`, identity: `p:${id}`, element: elements[i], high: false }));
+        video.lounge({ cameras: ['h:*', ...ids.map((id) => `p:${id}`)], tiles });
+        await settle();
+        const from = timers.now();
+        // The second one's picture comes, 20 frames a second; the first one's never
+        const pass = async (ms) => {
+            for (let i = 0; i < ms / PICTURE_CHECK_MS; i++) {
+                elements[1].frames += 20;
+                await timers.advance(PICTURE_CHECK_MS);
+                await settle();
+            }
+        };
+        await pass(NO_PICTURE_MS - PICTURE_CHECK_MS);
+        assert.deepEqual(again, [], 'a first frame may take a while');
+        await pass(120_000);
+        const waits = Array.from({ length: NO_PICTURE_TRIES }, (_, i) => NO_PICTURE_MS * NO_PICTURE_GROWTH ** i);
+        const gaps = again.map((at, i) => at - (i === 0 ? from : again[i - 1]));
+        assert.equal(again.length, NO_PICTURE_TRIES, 'never more');
+        gaps.forEach((gap, i) => assert.ok(gap >= waits[i] && gap <= waits[i] + PICTURE_CHECK_MS, `try ${i + 1} after ${gap} ms`));
+        assert.deepEqual(video.loungeStatus().withoutPicture, [`p:${OTHER}`], 'the name alone; the one with a picture is left alone');
+        assert.equal(people[1].camera.isDesired, true);
+
+        // It comes after all: the picture is back at once
+        const changes = events.changes;
+        elements[0].frames = 3;
+        await pass(PICTURE_CHECK_MS);
+        assert.deepEqual(video.loungeStatus().withoutPicture, []);
+        assert.ok(events.changes > changes, 'the panel is told');
+
+        // A frame or two, then still again: no endless row of new subscriptions - the tries start over only after a lasting picture
+        await pass(60_000);
+        assert.equal(again.length, NO_PICTURE_TRIES);
+        assert.deepEqual(video.loungeStatus().withoutPicture, [`p:${OTHER}`]);
+
+        for (let i = 0; i <= PICTURE_LASTS_MS / PICTURE_CHECK_MS; i++) {
+            elements[0].frames += 20;
+            await pass(PICTURE_CHECK_MS);
+        }
+
+        // Nobody could see one: the camera paused by its person, the page hidden - nothing is tried
+        people[0].camera.isMuted = true;
+        await pass(60_000);
+        people[0].camera.isMuted = false;
+        visible = false;
+        await pass(60_000);
+        visible = true;
+        assert.equal(again.length, NO_PICTURE_TRIES, 'nothing to try');
+        await pass(NO_PICTURE_MS);
+        assert.equal(again.length, NO_PICTURE_TRIES + 1, 'a picture that lasted and stopped: tried again');
+
+        // Without resubscribe(): off and on
+        const calls = [];
+        people[1].camera.setSubscribed = function (on) {
+            this.isDesired = on;
+            calls.push(on);
+        };
+        const stopped = elements[1].frames;
+
+        for (let i = 0; i < NO_PICTURE_MS / PICTURE_CHECK_MS + 1; i++) {
+            elements[1].frames = stopped;
+            await timers.advance(PICTURE_CHECK_MS);
+        }
+
+        assert.deepEqual(calls.slice(0, 2), [false, true]);
+
+        // Gone from the lounge: nothing is looked at any more
+        video.lounge({});
+        await settle();
+        const tried = again.length;
+        await timers.advance(60_000);
+        assert.equal(again.length, tried);
+
+        // A browser that counts nothing: the picture's own clock
+        assert.equal(framesOf({ videoWidth: 320, currentTime: 4.5, getVideoPlaybackQuality: () => ({ totalVideoFrames: 0 }) }), 4.5);
+        assert.equal(framesOf({ videoWidth: 0, currentTime: 4.5 }), 0, 'no picture at all');
     },
 
     'the page (F2): the lounge\'s camera holds the camera, and the strip steps aside while the lounge shows the cameras'() {

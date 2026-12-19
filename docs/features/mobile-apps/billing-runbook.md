@@ -162,6 +162,10 @@ the same in both stores; Apple gets its nearest price point. The US keeps $6 / $
   `preserveCurrentPrice`. Apple gives a *lower* price to its subscribers too, at their next renewal.
 - Apple starts a new price on a day (`start`, default in 2 days), Google at once.
 - `play-ci` needs the store presence permission for a `write` (in-app-discounts.md), off again afterwards.
+- The run never leaves a discounted membership above its price: Google gets the cheaper discounts first, then the standard
+  membership, then the dearer discounts; a repeated Apple run joins the start day of the first one.
+- Apple keeps one planned price per country. To correct an amount before its day, delete the planned price in App Store
+  Connect first; the run lists them and writes nothing.
 - A new country or a currency the JSON does not have stops the run: add it. Look at the dry run about twice a year.
 
 ### Then, per store, before it sells

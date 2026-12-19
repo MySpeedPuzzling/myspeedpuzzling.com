@@ -7,7 +7,7 @@ require "json"
 # Apple's sold a year in Australia for 48 EUR and in Switzerland for 43, Google's in Hungary for 77.
 module PriceTargets
   EURO = { "monthly" => 6, "yearly" => 60 }.freeze
-  # The US at USD 60 and what Apple's price points allow stay inside; more means a wrong amount or a currency that moved
+  # What Apple's price points allow stays inside (the US is not compared); more means a wrong amount or a currency that moved
   TOLERANCE = 8
 
   module_function

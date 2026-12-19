@@ -24,7 +24,8 @@ module PriceReport
         .each do |(product, plan, currency, now, after), list|
       countries = list.size > 6 ? "#{list.size} countries" : list.map { |row| row[2] }.join(", ")
       off = standard.include?(product) ? PriceTargets.percent_from_euro(plan, after, rates.fetch(currency)) : nil
-      wrong << "#{currency} #{after.to_f} (#{off} %)" if off && off.abs > PriceTargets::TOLERANCE
+      us = list.all? { |row| %w[US USA].include?(row[2]) } # the web's price, whatever the dollar does
+      wrong << "#{currency} #{after.to_f} (#{off} %)" if off && !us && off.abs > PriceTargets::TOLERANCE
       puts(format("%-46s %s %12s -> %12s %s %s  %s", product, currency, DiscountPrices.decimal(now), DiscountPrices.decimal(after),
                   off ? format("%+5.1f %%", off) : "       ", now == after ? "same  " : "CHANGE", countries))
     end
@@ -45,12 +46,14 @@ class ApplePrices < Apple
     by_product = list("/v1/apps/#{APPLE_APP_ID}/subscriptionGroups?limit=50")
                  .flat_map { |g| list("/v1/subscriptionGroups/#{g["id"]}/subscriptions?limit=50") }
                  .to_h { |s| [s["attributes"]["productId"], s["id"]] }
+    @scheduled = {}
+    @start_days = []
     changes = {}
     rows = []
     standard = {}
     APPLE_STANDARD.keys.sort.each do |plan| # monthly first: a year costs at most 10 months
       product = APPLE_STANDARD.fetch(plan)[:product]
-      prices = wanted(by_product.fetch(product))
+      prices = wanted(product, by_product.fetch(product))
       changes[product] = pick(by_product.fetch(product), prices) do |points, country|
         limit = plan == "yearly" ? standard["monthly"].fetch(country) * 10 : nil
         PriceTargets.nearest(points, PriceTargets.of(targets, prices[country][:currency], country).fetch(plan), limit: limit) { |p| amount(p) }
@@ -60,22 +63,41 @@ class ApplePrices < Apple
 
       by_product.keys.grep(/\A#{Regexp.escape(product)}\.d\d+\z/).sort.each do |discounted|
         percent = discounted[/\d+\z/].to_i
-        changes[discounted] = pick(by_product.fetch(discounted), wanted(by_product.fetch(discounted))) do |points, country|
+        changes[discounted] = pick(by_product.fetch(discounted), wanted(discounted, by_product.fetch(discounted))) do |points, country|
           DiscountPrices.highest_price_point(points, standard[plan].fetch(country), percent) { |p| amount(p) }
         end
         rows.concat(rows_of(discounted, plan, changes[discounted]))
       end
     end
     PriceReport.check(rows, APPLE_STANDARD.values.map { |info| info[:product] })
+    # Apple keeps one planned price per country and answers 409 to a second one: nothing is written then
+    clash = changes.flat_map do |product, list|
+      list.select { |country, change| (planned = @scheduled.dig(product, country)) && planned != change[:after] }
+          .map { |country, _| "#{product} #{country}" }
+    end
+    puts("planned before with another amount, delete in App Store Connect first: #{clash.join(", ")}") unless clash.empty?
     return puts("dry run: nothing was changed") unless @write
 
+    abort("nothing was changed") unless clash.empty?
+    # A repeated run joins the day of the first one, or the discounts would start on another day than the standard price
+    abort("Prices are planned for several days: #{@start_days.uniq.join(", ")}") if @start_days.uniq.size > 1
+    @start = @start_days.first || @start
     changes.each { |product, list| apply(product, by_product.fetch(product), list) }
   end
 
   private
 
-  def wanted(id)
-    prices = current_prices(id, scheduled: true)
+  # What a new subscriber pays today; a price planned for later is remembered aside
+  def wanted(product, id)
+    prices = current_prices(id)
+    unknown = @only - prices.keys
+    abort("#{product} is not sold in #{unknown.join(", ")}") unless unknown.empty?
+    today = Time.now.utc.strftime("%Y-%m-%d")
+    days = list("/v1/subscriptions/#{id}/prices?limit=200").reject { |p| p["attributes"]["preserved"] }
+                                                           .filter_map { |p| p["attributes"]["startDate"] }.select { |day| day > today }
+    @start_days.concat(days)
+    @scheduled[product] = days.empty? ? {} : current_prices(id, scheduled: true).reject { |c, p| p[:price] == prices.dig(c, :price) }
+                                                                              .transform_values { |p| p[:price] }
     @only.empty? ? prices : prices.slice(*@only)
   end
 
@@ -99,13 +121,11 @@ class ApplePrices < Apple
   end
 
   def apply(product, id, list)
-    changed = list.reject { |_, change| change[:now] == change[:after] }
-    changed.each do |country, change|
-      create(
-        "subscriptionPrices", { startDate: @start, preserveCurrentPrice: change[:after] > change[:now] },
-        subscription: ["subscriptions", id], territory: ["territories", country],
-        subscriptionPricePoint: ["subscriptionPricePoints", change[:point]]
-      )
+    changed = list.reject { |country, change| change[:now] == change[:after] || @scheduled.dig(product, country) }
+    changed.each_slice(50) do |slice|
+      set_prices(id, slice.map { |country, change| [country, { "id" => change[:point] }] }) do |country|
+        { startDate: @start, preserveCurrentPrice: list[country][:after] > list[country][:now] }
+      end
     end
     after = current_prices(id, scheduled: true)
     wrong = list.reject { |country, change| after.dig(country, :price) == change[:after] }.keys
@@ -122,25 +142,24 @@ class PlayPrices < Play
 
   def run
     targets = PriceTargets.load
-    subscriptions = @service.list_monetization_subscriptions(PACKAGE, page_size: 100).subscriptions
-    products = subscriptions.select { |s| s.product_id == PLAY_STANDARD || s.product_id.match?(/\A#{PLAY_STANDARD}\.d\d+\z/) }
+    page = @service.list_monetization_subscriptions(PACKAGE, page_size: 100)
+    abort("More than one page of subscriptions") unless page.next_page_token.to_s.empty?
+    products = page.subscriptions.select { |s| s.product_id == PLAY_STANDARD || s.product_id.match?(/\A#{PLAY_STANDARD}\.d\d+\z/) }
     rows = []
-    changed = products.select do |product|
-      before = rows.size
-      product.base_plans.each { |plan| reprice(product.product_id, plan, targets, rows) }
-      rows[before..].any? { |row| row[4] != row[5] }
-    end
+    products.each { |product| product.base_plans.each { |plan| reprice(product.product_id, plan, targets, rows) } }
+    unknown = @only - rows.map { |row| row[2] }
+    abort("Not sold in #{unknown.join(", ")}") unless unknown.empty?
     PriceReport.check(rows, [PLAY_STANDARD])
     return puts("dry run: nothing was changed") unless @write
 
     one = @api::Money.new(currency_code: "EUR", units: 1, nanos: 0)
     version = @service.convert_monetization_region_prices(PACKAGE, @api::ConvertRegionPricesRequest.new(price: one)).region_version.version
-    changed.each do |product|
-      @service.patch_monetization_subscription(
-        PACKAGE, product.product_id, product, update_mask: "basePlans", regions_version_version: version
-      )
-      verify(product, rows.select { |row| row[0] == product.product_id })
-    end
+    # Never a moment when a discounted membership costs more than it may: first every discount that gets cheaper, then the
+    # standard membership, then the discounts that get dearer
+    discounted, standard = products.partition { |product| product.product_id != PLAY_STANDARD }
+    discounted.each { |product| save(product, rows, version) { |row| [row[4], row[5]].min } }
+    standard.each { |product| save(product, rows, version) { |row| row[5] } }
+    discounted.each { |product| save(product, rows, version) { |row| row[5] } }
   rescue Google::Apis::Error => e
     abort("Google Play answered #{e.status_code}: #{e.message} #{e.body.to_s[0, 800]}")
   end
@@ -159,21 +178,52 @@ class PlayPrices < Play
 
       after = price.call(config.price.currency_code, config.region_code)
       rows << [product, plan.base_plan_id, config.region_code, after.currency_code, amount(config.price), amount(after)]
-      config.price = after
     end
     return unless plan.other_regions_config && @only.empty?
 
-    plan.other_regions_config.usd_price = price.call("USD", nil)
-    plan.other_regions_config.eur_price = price.call("EUR", nil)
+    # Countries Google Play may open later
+    { "USD" => plan.other_regions_config.usd_price, "EUR" => plan.other_regions_config.eur_price }.each do |currency, now|
+      rows << [product, plan.base_plan_id, "new #{currency}", currency, amount(now), amount(price.call(currency, nil))]
+    end
   end
 
-  def verify(product, rows)
-    live = @service.get_monetization_subscription(PACKAGE, product.product_id)
-    prices = live.base_plans.flat_map { |plan| plan.regional_configs.map { |c| [[plan.base_plan_id, c.region_code], c] } }.to_h
-    wrong = rows.reject { |row| amount(prices.fetch([row[1], row[2]]).price) == row[5] }
-    abort("#{product.product_id}: not the new price in #{wrong.map { |row| row[2] }.uniq.join(", ")}") unless wrong.empty?
-    states = live.base_plans.map { |plan| "#{plan.base_plan_id} #{plan.state}" }.join(", ")
-    puts("#{product.product_id}: all #{rows.size} prices read back (#{states})")
+  # The product as it is live, with only the prices changed; nothing is sent when they are right already
+  def save(product, rows, version)
+    id = product.product_id
+    wanted = rows.select { |row| row[0] == id }.to_h { |row| [[row[1], row[2]], yield(row)] }
+    live = @service.get_monetization_subscription(PACKAGE, id)
+    return if differing(live, wanted).empty?
+
+    prices_of(live).each do |key, (_, setter)|
+      setter.call(wanted[key]) if wanted.key?(key)
+    end
+    @service.patch_monetization_subscription(PACKAGE, id, live, update_mask: "basePlans", regions_version_version: version)
+    after = @service.get_monetization_subscription(PACKAGE, id)
+    wrong = differing(after, wanted)
+    abort("#{id}: not the new price in #{wrong.map(&:last).uniq.join(", ")}") unless wrong.empty?
+    puts("#{id}: #{wanted.size} prices read back (#{after.base_plans.map { |plan| "#{plan.base_plan_id} #{plan.state}" }.join(", ")})")
+  end
+
+  def differing(product, wanted)
+    prices = prices_of(product)
+    wanted.reject { |key, price| prices.fetch(key).first == price }.keys
+  end
+
+  # [plan, country] => [amount, setter]
+  def prices_of(product)
+    product.base_plans.flat_map do |plan|
+      places = plan.regional_configs.select(&:price).map { |config| [config.region_code, config, :price] }
+      other = plan.other_regions_config
+      places += [["new USD", other, :usd_price], ["new EUR", other, :eur_price]] if other
+      places.map do |country, holder, field|
+        money = holder.public_send(field)
+        setter = lambda do |price|
+          units, nanos = PriceTargets.money(price)
+          holder.public_send("#{field}=", @api::Money.new(currency_code: money.currency_code, units: units, nanos: nanos))
+        end
+        [[plan.base_plan_id, country], [amount(money), setter]]
+      end
+    end.to_h
   end
 end
 
@@ -184,7 +234,10 @@ if $PROGRAM_NAME == __FILE__
   start = (Date.today + 2).to_s
   OptionParser.new do |o|
     o.on("--write") { write = true }
-    o.on("--only LIST") { |list| only = list.split(/[ ,]+/) }
+    o.on("--only LIST") do |list|
+      only = list.split(/[ ,]+/).reject(&:empty?)
+      abort("--only without a country") if only.empty? # never all of them by mistake
+    end
     o.on("--start DATE") { |date| start = Date.iso8601(date).to_s }
   end.parse!(ARGV)
   abort("usage: membership_prices.rb apple|play [--write] [--only COUNTRIES] [--start DATE]") unless %w[apple play].include?(store)

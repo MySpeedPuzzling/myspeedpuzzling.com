@@ -50,6 +50,8 @@ class Apple
     end
 
     prices = standard.transform_values { |s| current_prices(s["id"]) }
+    planned = standard.reject { |plan, s| current_prices(s["id"], scheduled: true) == prices[plan] }.keys
+    abort("A new #{planned.join(" and ")} price starts soon (Store prices) - run this after it does") unless planned.empty?
     # Price points belong to one subscription: those of the standard one serve the dry run
     chosen = standard.to_h { |plan, s| [plan, choose(drafts[plan] || s, prices[plan])] }
     rows = chosen.flat_map do |plan, list|
@@ -108,10 +110,11 @@ class Apple
     puts("#{plan}: #{id}, #{territories.size} countries, #{changed.size} prices set, all #{after.size} read back and at least #{@percent} % lower")
   end
 
+  # The block gives the attributes of one country's price; without it the price has no start day (a draft)
   def set_prices(id, slice)
     included = slice.each_with_index.map do |(country, point), i|
       {
-        type: "subscriptionPrices", id: "${price#{i}}", attributes: { startDate: nil },
+        type: "subscriptionPrices", id: "${price#{i}}", attributes: block_given? ? yield(country) : { startDate: nil },
         relationships: {
           subscription: { data: { type: "subscriptions", id: id } },
           territory: { data: { type: "territories", id: country } },

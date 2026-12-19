@@ -1474,14 +1474,6 @@ export class ParticipantVideo {
     }
 }
 
-function sameStage(a, b) {
-    if (a === null || b === null) {
-        return a === b;
-    }
-
-    return sameList(a.cameras, b.cameras) && a.screen === b.screen && sameList(a.quiet, b.quiet);
-}
-
 function sameList(a, b) {
     if (a === b) {
         return true;
@@ -1492,6 +1484,14 @@ function sameList(a, b) {
     }
 
     return a.every((item, index) => item === b[index]);
+}
+
+function sameStage(a, b) {
+    if (a === null || b === null) {
+        return a === b;
+    }
+
+    return sameList(a.cameras, b.cameras) && a.screen === b.screen && sameList(a.quiet, b.quiet);
 }
 
 /**

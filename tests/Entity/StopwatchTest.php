@@ -8,7 +8,9 @@ use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\Stopwatch;
+use SpeedPuzzling\Web\Exceptions\StopwatchAlreadyFinished;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 
@@ -143,6 +145,36 @@ final class StopwatchTest extends TestCase
         $stopwatch->resume(new DateTimeImmutable('2024-01-01 10:00:20'));
 
         self::assertSame('2024-01-01 10:00:30', $stopwatch->laps[1]->start->format('Y-m-d H:i:s'));
+    }
+
+    public function testPuzzleCanBePickedChangedAndTakenOffWhileRunningOrStopped(): void
+    {
+        $stopwatch = $this->createStopwatch();
+        $first = self::createStub(Puzzle::class);
+        $second = self::createStub(Puzzle::class);
+
+        $stopwatch->start(new DateTimeImmutable('2024-01-01 10:00:00'));
+        $stopwatch->assignPuzzle($first);
+        self::assertSame($first, $stopwatch->puzzle);
+
+        $stopwatch->pause(new DateTimeImmutable('2024-01-01 10:30:00'));
+        $stopwatch->assignPuzzle($second);
+        self::assertSame($second, $stopwatch->puzzle);
+
+        $stopwatch->assignPuzzle(null);
+        self::assertNull($stopwatch->puzzle);
+    }
+
+    public function testFinishedStopwatchKeepsItsPuzzle(): void
+    {
+        $stopwatch = $this->createStopwatch();
+        $saved = self::createStub(Puzzle::class);
+        $stopwatch->start(new DateTimeImmutable('2024-01-01 10:00:00'));
+        $stopwatch->pause(new DateTimeImmutable('2024-01-01 10:30:00'));
+        $stopwatch->finish($saved);
+
+        $this->expectException(StopwatchAlreadyFinished::class);
+        $stopwatch->assignPuzzle(null);
     }
 
     private function createStopwatch(): Stopwatch

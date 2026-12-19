@@ -196,7 +196,8 @@ final class PuzzleAddController extends AbstractController
         }
 
         if ($stopwatchId !== null) {
-            $activeStopwatch = $this->getStopwatch->byId($stopwatchId);
+            // Only the player's own stopwatch fills the form - another player's id answers 404
+            $activeStopwatch = $this->getStopwatch->byId($stopwatchId, $userProfile->playerId);
 
             // Pre-fill time fields from stopwatch
             $totalSeconds = $activeStopwatch->totalSeconds;

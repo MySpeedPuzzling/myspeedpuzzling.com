@@ -20,32 +20,45 @@ readonly final class GetStopwatch
     }
 
     /**
+     * With $ofPlayerId: only that player's stopwatch - a page shows a stopwatch to its owner alone (its name, puzzle and
+     * time are theirs), anybody else's id answers as not found
+     *
      * @throws StopwatchNotFound
      */
-    public function byId(string $stopwatchId): StopwatchDetail
+    public function byId(string $stopwatchId, null|string $ofPlayerId = null): StopwatchDetail
     {
-        if (Uuid::isValid($stopwatchId) === false) {
+        if (Uuid::isValid($stopwatchId) === false || ($ofPlayerId !== null && Uuid::isValid($ofPlayerId) === false)) {
             throw new StopwatchNotFound();
         }
+
+        $ofPlayer = $ofPlayerId !== null ? 'AND stopwatch.player_id = :ofPlayerId' : '';
 
         $query = <<<SQL
 SELECT
   stopwatch.id AS stopwatch_id, status,
   stopwatch.puzzle_id AS puzzle_id,
   puzzle.name AS puzzle_name,
+  CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS puzzle_image,
+  puzzle.pieces_count AS puzzle_pieces_count,
+  manufacturer.name AS manufacturer_name,
   stopwatch.name AS stopwatch_name,
   SUM(
     (EXTRACT(EPOCH FROM (lap->>'end')::timestamp - (lap->>'start')::timestamp))
   ) AS total_seconds,
+  (laps->0->>'start')::timestamp AS first_start_time,
+  jsonb_array_length(laps::jsonb) AS lap_count,
   (laps->(jsonb_array_length(laps::jsonb) - 1)->>'start')::timestamp AS last_start_time,
   (laps->(jsonb_array_length(laps::jsonb) - 1)->>'end')::timestamp AS last_end_time
 FROM
-  stopwatch LEFT JOIN puzzle ON puzzle.id = stopwatch.puzzle_id,
+  stopwatch
+  LEFT JOIN puzzle ON puzzle.id = stopwatch.puzzle_id
+  LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id,
   JSONB_ARRAY_ELEMENTS(laps::jsonb) AS lap
 WHERE
     stopwatch.id = :stopwatchId
+    {$ofPlayer}
 GROUP BY
-  stopwatch.id, puzzle_id, puzzle_name
+  stopwatch.id, puzzle.id, manufacturer.id
 SQL;
 
         /**
@@ -57,13 +70,19 @@ SQL;
          *     status: string,
          *     puzzle_id: null|string,
          *     puzzle_name: null|string,
+         *     puzzle_image: null|string,
+         *     puzzle_pieces_count: null|int,
+         *     manufacturer_name: null|string,
+         *     first_start_time: null|string,
+         *     lap_count: int,
          *     stopwatch_name: null|string,
          * } $row
          */
         $row = $this->database
             ->executeQuery($query, [
                 'stopwatchId' => $stopwatchId,
-            ])
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+            ] + ($ofPlayerId !== null ? ['ofPlayerId' => $ofPlayerId] : []))
             ->fetchAssociative();
 
         if (is_array($row) === false) {
@@ -83,28 +102,42 @@ SELECT
   stopwatch.id AS stopwatch_id, status,
   stopwatch.puzzle_id AS puzzle_id,
   puzzle.name AS puzzle_name,
+  CASE WHEN puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp THEN NULL ELSE puzzle.image END AS puzzle_image,
+  puzzle.pieces_count AS puzzle_pieces_count,
+  manufacturer.name AS manufacturer_name,
   stopwatch.name AS stopwatch_name,
   SUM(
     (EXTRACT(EPOCH FROM (lap->>'end')::timestamp - (lap->>'start')::timestamp))
   ) AS total_seconds,
+  (laps->0->>'start')::timestamp AS first_start_time,
+  jsonb_array_length(laps::jsonb) AS lap_count,
   (laps->(jsonb_array_length(laps::jsonb) - 1)->>'start')::timestamp AS last_start_time,
   (laps->(jsonb_array_length(laps::jsonb) - 1)->>'end')::timestamp AS last_end_time
 FROM
-  stopwatch LEFT JOIN puzzle ON puzzle.id = stopwatch.puzzle_id,
+  stopwatch
+  LEFT JOIN puzzle ON puzzle.id = stopwatch.puzzle_id
+  LEFT JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id,
   JSONB_ARRAY_ELEMENTS(laps::jsonb) AS lap
 WHERE
     stopwatch.player_id = :playerId
     AND stopwatch.status != :finishedStatus
 GROUP BY
-  stopwatch.id, puzzle_id, puzzle_name
+  stopwatch.id, puzzle.id, manufacturer.id
 ORDER BY
-  last_start_time DESC
+  -- The one running first, then the puzzle worked on most recently
+  stopwatch.status = :runningStatus DESC,
+  COALESCE(
+    (stopwatch.laps->(jsonb_array_length(stopwatch.laps::jsonb) - 1)->>'end')::timestamp,
+    (stopwatch.laps->(jsonb_array_length(stopwatch.laps::jsonb) - 1)->>'start')::timestamp
+  ) DESC
 SQL;
 
         $data = $this->database
             ->executeQuery($query, [
                 'playerId' => $playerId,
                 'finishedStatus' => StopwatchStatus::Finished->value,
+                'runningStatus' => StopwatchStatus::Running->value,
+                'now' => $this->clock->now()->format('Y-m-d H:i:s'),
             ])
             ->fetchAllAssociative();
 
@@ -120,6 +153,17 @@ SQL;
              *     status: string,
              *     puzzle_id: null|string,
              *     puzzle_name: null|string,
+             *     puzzle_image: null|string,
+             *     puzzle_pieces_count: null|int,
+             *     manufacturer_name: null|string,
+             *     first_start_time: null|string,
+             *     lap_count: int,
+         *     lap_count: int,
+         *     puzzle_image: null|string,
+         *     puzzle_pieces_count: null|int,
+         *     manufacturer_name: null|string,
+         *     first_start_time: null|string,
+         *     lap_count: int,
              *     stopwatch_name: null|string,
              * } $row
              */

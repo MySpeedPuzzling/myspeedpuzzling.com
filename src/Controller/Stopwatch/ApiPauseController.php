@@ -41,6 +41,7 @@ final class ApiPauseController extends AbstractController
         $shownTotalMilliseconds = is_array($data) && is_int($data['shownTotalMs'] ?? null) && $data['shownTotalMs'] >= 0
             ? $data['shownTotalMs']
             : null;
+        $lap = is_array($data) && is_int($data['lap'] ?? null) && $data['lap'] >= 1 ? $data['lap'] : null;
 
         try {
             $this->messageBus->dispatch(
@@ -48,6 +49,7 @@ final class ApiPauseController extends AbstractController
                     Uuid::fromString($stopwatchId),
                     $user->getUserIdentifier(),
                     $shownTotalMilliseconds,
+                    $lap,
                 ),
             );
         } catch (HandlerFailedException $handlerFailedException) {

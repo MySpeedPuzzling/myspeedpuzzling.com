@@ -28,6 +28,16 @@ readonly final class ResumeStopwatchHandler
     {
         $stopwatch = $this->stopwatchRepository->get($message->stopwatchId->toString());
 
+        // Somebody else's stopwatch is not there for this player
+        if ($stopwatch->player->userId !== $message->userId) {
+            throw new StopwatchNotFound();
+        }
+
+        // Sent again (its answer was lost, another tab) after its lap began: already done
+        if ($message->lap !== null && $stopwatch->lapCount() !== $message->lap) {
+            return;
+        }
+
         $tappedAt = $this->clock->now()->modify(sprintf('-%d milliseconds', $message->tappedMillisecondsAgo));
 
         $stopwatch->resume($tappedAt);

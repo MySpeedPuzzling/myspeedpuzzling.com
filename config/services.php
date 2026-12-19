@@ -15,7 +15,7 @@ use Monolog\Processor\PsrLogMessageProcessor;
 use Sentry\Monolog\BreadcrumbHandler as SentryBreadcrumbHandler;
 use Sentry\Monolog\ExceptionToSentryIssueHandler;
 use Sentry\Monolog\LogToSentryIssueHandler;
-use Sentry\State\HubInterface;
+use Sentry\SentryBundle\Sentry;
 use SpeedPuzzling\Web\Doctrine\RegexSchemaAssetFilter;
 use SpeedPuzzling\Web\Services\Api\ApiDtoNormalizer;
 use SpeedPuzzling\Web\Services\ApiUsage\ApiUsageCounter;
@@ -518,7 +518,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->args([
             service('monolog.logger.object_storage'),
             null, // own transport - autowiring would hand it the framework http_client
-            service(HubInterface::class),
+            service(Sentry::class),
             service(ObjectStoragePatience::class),
         ]);
 
@@ -753,7 +753,6 @@ return static function (ContainerConfigurator $configurator): void {
     // carrying an 'exception' in its context...
     $services->set(LogToSentryIssueHandler::class)
         ->args([
-            service(HubInterface::class),
             Level::Warning,
             true, // bubble
             true, // fillExtraContext
@@ -765,7 +764,6 @@ return static function (ContainerConfigurator $configurator): void {
     // was added.
     $services->set(ExceptionToSentryIssueHandler::class)
         ->args([
-            service(HubInterface::class),
             Level::Warning,
             true, // bubble
         ]);
@@ -773,7 +771,6 @@ return static function (ContainerConfigurator $configurator): void {
     // Sentry Breadcrumb Handler for capturing logs as breadcrumbs
     $services->set(SentryBreadcrumbHandler::class)
         ->args([
-            service(HubInterface::class),
             Level::Info,
         ]);
 

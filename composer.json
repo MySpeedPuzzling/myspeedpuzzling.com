@@ -48,7 +48,7 @@
         "phpoffice/phpspreadsheet": "^5.0",
         "ramsey/uuid": "^4.2",
         "ramsey/uuid-doctrine": "^2.0",
-        "sentry/sentry-symfony": "^5.16",
+        "sentry/sentry-symfony": "^6.0",
         "stripe/stripe-php": "^24.0",
         "symfony/amazon-mailer": "^8.0",
         "symfony/asset": "^8.0",

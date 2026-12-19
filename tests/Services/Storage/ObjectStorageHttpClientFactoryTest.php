@@ -11,7 +11,7 @@ use PHPUnit\Framework\TestCase;
 use SpeedPuzzling\Web\Services\Storage\ObjectStorageHttpClientFactory;
 use SpeedPuzzling\Web\Services\Storage\ObjectStorageTracing;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
-use SpeedPuzzling\Web\Tests\TestDouble\TracedHub;
+use SpeedPuzzling\Web\Tests\TestDouble\TracedSentry;
 use SpeedPuzzling\Web\Value\ObjectStorageOperation;
 use Symfony\Component\HttpClient\DecoratorTrait;
 use Symfony\Component\HttpClient\HttpClient;
@@ -24,6 +24,12 @@ final class ObjectStorageHttpClientFactoryTest extends TestCase
 {
     /** @var list<string> method + request body of every request that reached the transport */
     private array $requests = [];
+
+    protected function tearDown(): void
+    {
+        TracedSentry::endAll();
+        parent::tearDown();
+    }
 
     public function testFailedAttemptIsRetriedOnce(): void
     {
@@ -94,12 +100,12 @@ final class ObjectStorageHttpClientFactoryTest extends TestCase
         $address = stream_socket_get_name($server, false);
         self::assertIsString($address);
 
-        $sentry = new TracedHub();
-        $tracing = new ObjectStorageTracing($sentry->hub);
+        $sentry = new TracedSentry();
+        $tracing = new ObjectStorageTracing($sentry->sentry);
         $client = new S3Client(
             self::configuration('http://' . $address),
             // With the attempt counter in the chain, as production has it
-            httpClient: ObjectStorageHttpClientFactory::create(new InMemoryLogger(), self::withIdleTimeout(HttpClient::create(), 0.6), $sentry->hub),
+            httpClient: ObjectStorageHttpClientFactory::create(new InMemoryLogger(), self::withIdleTimeout(HttpClient::create(), 0.6), $sentry->sentry),
         );
 
         // Real time on purpose: measures how long the call takes, not a moment of the app

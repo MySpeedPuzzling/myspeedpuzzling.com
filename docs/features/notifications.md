@@ -238,7 +238,7 @@ badge and oldest-unread alike. Push category `questions` (tab `home`); limiters 
 Since 2026-12-17 (Jan) `bellForPlayer()` → `Value\BellCount`: **the number counts only news about the reader**, new
 finishes (99.7 % of the table) are `EXISTS` - a small dot without a number, "Notifications, new finishes" for a screen
 reader. It runs on every page a signed-in player opens. The number is counted up to `GetNotifications::BADGE_CAP` (100)
-only, "99+" from there. The apps' top bar shows the same since 2026-12-19 (app 1.2.2): the number, else a small coral
+only, "99+" from there. The apps' top bar shows the same since 2026-12-19 (app 1.3.0): the number, else a small coral
 dot for new finishes only (`dot` / `dotLabel` of the Notifications button, mobile-apps/native-chrome.md "Top bar");
 older app builds draw the number alone.
 

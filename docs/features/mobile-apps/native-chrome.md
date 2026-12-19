@@ -269,7 +269,7 @@ minimum version compares `app.version` only; the minimum build compares the buil
     counted (notifications.md "The bell's count"; the notifications page says 0). Guests: no badges.
   - `badgeLabel` = the spoken label `native_chrome.buttons.messages_unread` ("Messages, unread: %count%") /
     `accessibility.notifications_about_you` ("Notifications, new for you: %count%"), plural-free, 6 locales; VoiceOver / TalkBack read it.
-  - **The bell's dot** (app 1.2.2, 2026-12-19 - a tester: "the red dot stopped appearing" after the 12-17 bell change):
+  - **The bell's dot** (app 1.3.0, 2026-12-19 - a tester: "the red dot stopped appearing" after the 12-17 bell change):
     Notifications also sends `dot` (new finishes of followed puzzlers only, `BellCount::finishes`; the badge target's
     `data-dot`, the live bell's stream and `/native/unread-counts` `newFinishes`) and `dotLabel`
     (`accessibility.notifications_finishes`, "Notifications, new finishes"). The number wins; with 0 and the dot on, the

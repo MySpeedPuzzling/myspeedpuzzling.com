@@ -1277,7 +1277,7 @@ drafts. **Built last:** the rolling names on the stage, pictures, choosing on th
   through `paced_reader.js`). One request at a time, offline = "Choosing needs the network", preview = nothing sent. "A giveaway by
   {organisation}" always; the Apple sentence only on the iOS app (`is_ios() and is_native_app()`). The venue's welcome
   back page says "You won N giveaways - choose" (`online_giveaway_choices_waiting()`). The apps' bundled path configuration copies
-  know the new API address (mobile-apps CHANGELOG 1.2.2; the server's rules reach every installed version anyway).
+  know the new API address (mobile-apps CHANGELOG 1.3.0; the server's rules reach every installed version anyway).
 - **Public**: `online_giveaways/_public.html.twig` on the event / edition page and every round results page of the event
   (`has_giveaways` rides on `GetCompetitionEvents::byId`, zero statements without any), `GetPublicOnlineGiveaways`:
   `IsCompetitionPubliclyVisible`, `HiddenPlayers` (a blocked winner left out), a private winner keeps the event's name

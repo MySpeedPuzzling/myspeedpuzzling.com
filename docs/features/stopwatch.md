@@ -34,6 +34,10 @@ start (from the puzzle's page) or at Finish.
   app Material's full-screen dialog (× then the title, system Back closes it through `native_overlay_controller.js`); a
   desktop the centred dialog. **Not walked inside the apps yet** (`docs/TODO.md`) - `stopwatch_puzzle_search_controller.js` on `puzzle_search_autocomplete`. After a pick the page reloads
   itself (Turbo replace) so the picture, rank and milestones are there; a running stopwatch goes on from the server's laps.
+- **Not in the database yet? Name the stopwatch** (under the search): the stopwatch goes on without a puzzle, called by
+  the player's own name, and the puzzle is added in the save form. One tap closes the picker and opens the name field
+  (`nameInstead()`: Bootstrap drops its focus trap at `hide()`, the picker was opened from code so no button takes the
+  focus back, and the focus inside the tap raises the iOS keyboard).
 - **The shelf** ("Your other stopwatches"): every other stopwatch not saved yet - picture (the placeholder for a puzzle
   without one, a piece for no puzzle), title (2 lines), time on its own line, "Running" as a green dot + dark green
   word or when last worked on; round 44px **Continue** in one tap, or **Stop** on a running row (item 02: stops at the

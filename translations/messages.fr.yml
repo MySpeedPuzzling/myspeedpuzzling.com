@@ -463,7 +463,9 @@
     "change": "Changer"
     "search_placeholder": "Nom du puzzle, code de la marque ou EAN"
     "no_results": "Aucun résultat"
-    "not_found_hint": "Pas encore dans la base ? Donne un nom au chronomètre et ajoute le puzzle en enregistrant le temps."
+    "not_found": "Pas encore dans la base ?"
+    "name_instead": "Nommer le chronomètre"
+    "not_found_later": "Tu ajoutes le puzzle en enregistrant le temps."
     "remove": "Retirer le puzzle"
     "failed": "Le puzzle n'a pas pu être enregistré. Réessaie."
   "shelf":

@@ -141,6 +141,10 @@ final class StopwatchControllerTest extends WebTestCase
         // The picker: a sheet on a phone's web (the Android app's full-screen dialog is is_android())
         self::assertCount(1, $crawler->filter('#stopwatch-puzzle-picker .modal-dialog.stopwatch-sheet-sm-down'));
 
+        // Not in the database: name the stopwatch instead, right from the picker
+        $nameInstead = $crawler->filter('#stopwatch-puzzle-picker [data-action="stopwatch#nameInstead"]');
+        self::assertSame('Name the stopwatch', trim($nameInstead->text()));
+
         // Running, no puzzle: only the small link while the clock runs, the row after Stop is there but hidden
         $crawler = $browser->request('GET', '/en/stopwatch/' . StopwatchFixture::STOPWATCH_RUNNING);
         $this->assertResponseIsSuccessful();

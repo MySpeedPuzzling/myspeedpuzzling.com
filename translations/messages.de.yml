@@ -430,7 +430,9 @@
     "change": "Ändern"
     "search_placeholder": "Puzzlename, Herstellernummer oder EAN"
     "no_results": "Nichts gefunden"
-    "not_found_hint": "Noch nicht in der Datenbank? Gib der Stoppuhr einen Namen und füge das Puzzle hinzu, wenn du die Zeit speicherst."
+    "not_found": "Noch nicht in der Datenbank?"
+    "name_instead": "Stoppuhr benennen"
+    "not_found_later": "Das Puzzle fügst du beim Speichern der Zeit hinzu."
     "remove": "Puzzle entfernen"
     "failed": "Das Puzzle konnte nicht gespeichert werden. Bitte versuche es noch einmal."
   "shelf":

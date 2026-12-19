@@ -624,6 +624,14 @@ export default class extends Controller {
         if (puzzleId) this._savePuzzle(puzzleId);
     }
 
+    // "Not in the database yet? Name the stopwatch": the picker goes, the name field opens - in this one tap, so the
+    // phone's keyboard comes up (iOS raises it only for a focus inside the tap). Bootstrap lets go of its focus trap at
+    // hide(), and the picker was opened from code, so nothing hands the focus back to its button when it is gone
+    nameInstead() {
+        Modal.getInstance(this.puzzlePickerTarget)?.hide();
+        this.editName();
+    }
+
     removePuzzle() {
         this._savePuzzle(null);
     }

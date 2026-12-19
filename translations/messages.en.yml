@@ -477,7 +477,9 @@ stopwatch:
         change: "Change"
         search_placeholder: "Puzzle name, brand code or EAN"
         no_results: "Nothing found"
-        not_found_hint: "Not in the database yet? Give the stopwatch a name and add the puzzle when you save the time."
+        not_found: "Not in the database yet?"
+        name_instead: "Name the stopwatch"
+        not_found_later: "Add the puzzle when you save the time."
         remove: "Take the puzzle off"
         failed: "The puzzle could not be saved. Please try again."
     shelf:

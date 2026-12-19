@@ -853,7 +853,7 @@ readonly class LeagueReader
                     $row->total,
                     $row->played,
                     $row->kept,
-                    array_map(static fn (LeagueWeekCell $cell): LeagueWeekCell => new LeagueWeekCell($cell->status, $cell->value, $cell->dropped, $cell->playedTwice, $cell->withSubstitute, $cell->roundId, null, $cell->makeUpForWeekId, $cell->oneMissing), $row->cells),
+                    array_map(static fn (LeagueWeekCell $cell): LeagueWeekCell => new LeagueWeekCell($cell->status, $cell->value, $cell->dropped, $cell->playedTwice, $cell->withSubstitute, $cell->roundId, null, $cell->makeUpForWeekId, $cell->oneMissing, $cell->divisionId), $row->cells),
                 ),
                 array_filter($table->rows, static fn (LeagueRow $row): bool => ($entrants[$row->entrantId] ?? null)?->hiddenFromViewer !== true),
             )),

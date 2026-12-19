@@ -146,7 +146,7 @@ the community.
 |---|---|---|
 | Community today (`community`) | the snapshot above, unchanged | Community tab → live feed (`/native/widget/open`) |
 | My stats (`me`) | this month's solves, level + progress to the next, MSP Rating (500 pieces) + rank | Me tab → own statistics page (`?show=me`) |
-| Puzzlers I follow (`following`) | the newest results of the followed puzzlers (1 / 2 / 4 rows by size); the large My stats widget adds 1, from 340 dp tall 2 | Home tab → the catch-up feed on its Following chip (`?show=following` → `/hub?chip=following`, since 2026-12-19; before: the chip Home was left on) |
+| Puzzlers I follow (`following`) | the newest results of the followed puzzlers (1 / 2 / 4 rows by size); the large My stats widget adds 1, from 340 dp tall 2 | Home tab → the catch-up feed on its Following chip (`?show=following` → `/hub?chip=following&tap=<ms>`, since 2026-12-19, until the player picks another chip; before: the chip Home was left on) |
 
 **Auth: a read-only widget token, never a session or a PAT.** The widget runs without the WebView's cookies, so the
 signed-in page hands the shell a token through the new bridge component `widget` (`native_widget_controller.js`, the
@@ -296,10 +296,16 @@ Kind `FollowingWidget` (permanent), `MySpeedPuzzlingWidget/FollowingWidget.swift
 - **States**: signed out ("Open the app and sign in…"), waiting (nothing came yet), nobody followed has a new result
   ("No new results from the puzzlers you follow yet.") - the texts of Android's widget where it has them.
 - **Tap**: `com.myspeedpuzzling.app:/widget/following/feed` → `/native/widget/open?show=following` in the Home tab, which
-  the server sends to Home's Following chip (`/hub?chip=following`, both apps); signed out `…/following/sign-in` → the Me tab. Any other name does nothing (`WidgetLink.following`).
+  the server sends to Home's Following chip (`/hub?chip=following&tap=<ms>`, both apps); signed out `…/following/sign-in` → the Me tab. Any other name does nothing (`WidgetLink.following`).
   **Home starts over with it** (`replace_root` for exactly this address, `NativePathConfiguration::FOLLOWING_WIDGET_TAP_PATTERN`,
   both shells): pushed, it was a second Home with a Back button - already before the chip, since the address itself is not
   Home's. A guest (a widget of before the sign-out, Android) gets a guest's Home for the same reason, not the live feed.
+- **The tap's chip** (`WidgetTapChip`, both apps, server only): the address a tap opened stays Home's own, and the shells load
+  it again on every pull to refresh - with a plain `?chip=following` a player who had then picked All was thrown back to
+  Following. So the address says when the tap was (`tap`, ms), saving a chip notes its time in the session, and the later
+  one wins: no pick since the tap = Following, else the remembered chip. No load uses anything up (the apps may load the
+  page twice). The tap never changes the remembered chip (`last_chip`): Home started anew opens on that one. A `?chip=`
+  without `tap` (the site's links) works as before. `NativeWidgetPersonalTest::testTheChipPickedAfterAWidgetTapWinsOnRefresh`.
 - **Look**: the brand ground of the other widgets, white cards per row, the time in the coral → indigo gradient on the small
   one; `widgetAccentable` + the desaturated logo on a tinted home screen; names and puzzles are `privacySensitive`.
 - XCTest: `FollowingWidgetTests` (rows as the server sends them, an odd row, no rows, offline, another account, 401, two

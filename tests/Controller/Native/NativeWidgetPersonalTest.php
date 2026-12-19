@@ -556,9 +556,53 @@ final class NativeWidgetPersonalTest extends WebTestCase
         $browser->request('GET', '/native/widget/open?show=me');
         self::assertResponseRedirects('/en/player-statistics/' . self::VIEWER);
         $browser->request('GET', '/native/widget/open?show=following');
-        self::assertResponseRedirects('/en/hub?chip=following');
+        self::assertStringStartsWith('/en/hub?chip=following&tap=', (string) $browser->getResponse()->headers->get('Location'));
         $browser->request('GET', '/native/widget/open');
         self::assertResponseRedirects('/en/recent-activity');
+    }
+
+    /**
+     * The apps keep the address a tap opened as Home's own and load it again on every pull to refresh: the tap's chip
+     * holds until the player picks one, then theirs does - and the tap itself never changes the chip Home remembers
+     */
+    public function testTheChipPickedAfterAWidgetTapWinsOnRefresh(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        TestingLogin::asPlayer($browser, self::VIEWER);
+        $clock = self::getContainer()->get(\Symfony\Component\Clock\ClockInterface::class);
+        $chipOf = static function (string $url) use ($browser): null|string {
+            $crawler = $browser->request('GET', $url);
+            self::assertResponseIsSuccessful();
+
+            return $crawler->filter('[data-home-feed-chip-value]')->attr('data-home-feed-chip-value');
+        };
+        $tap = static function () use ($browser, $clock): string {
+            $clock->sleep(5);
+            $browser->request('GET', '/native/widget/open?show=following');
+
+            return (string) $browser->getResponse()->headers->get('Location');
+        };
+        $pick = static function (string $chip) use ($browser, $clock): void {
+            $clock->sleep(5);
+            $browser->request('POST', '/en/hub/feed/settings/change', ['_token' => 'csrf-token', 'setting' => 'chip', 'value' => $chip, 'script' => '1'], server: ['HTTP_ORIGIN' => 'http://localhost']);
+            self::assertResponseStatusCodeSame(204);
+        };
+
+        $pick('photos');
+        $tapped = $tap();
+        self::assertSame('following', $chipOf($tapped), 'A tap wins over a chip picked before it');
+        self::assertSame('following', $chipOf($tapped), 'A refresh without a pick stays on it');
+        self::assertSame('photos', $chipOf('/en/hub'), 'The tap did not change the remembered chip');
+
+        $pick('all');
+        self::assertSame('all', $chipOf($tapped), 'A refresh after picking All stays on All');
+        self::assertSame('market', $chipOf('/en/hub?chip=market'), 'The site\'s own ?chip= links win as before');
+
+        $again = $tap();
+        self::assertNotSame($tapped, $again);
+        self::assertSame('following', $chipOf($again), 'The next tap is on Following again');
+        self::assertSame('following', $chipOf('/en/hub?chip=following&tap[]=1'), 'A made-up tap is an ordinary ?chip=');
     }
 
     /**
@@ -590,7 +634,7 @@ final class NativeWidgetPersonalTest extends WebTestCase
             self::assertResponseRedirects($page, message: $rest);
         }
         $browser->request('GET', '/native/widget/open?show=following&period=month');
-        self::assertResponseRedirects('/en/hub?chip=following');
+        self::assertStringStartsWith('/en/hub?chip=following&tap=', (string) $browser->getResponse()->headers->get('Location'));
 
         // The player's own month and year, never one the page does not know yet
         $browser->disableReboot();

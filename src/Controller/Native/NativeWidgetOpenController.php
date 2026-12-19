@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Native;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\PlayerProfile;
+use SpeedPuzzling\Web\Services\HomeFeed\WidgetTapChip;
 use SpeedPuzzling\Web\Services\Native\NativeWidgetPersonal;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\UserLocaleListener;
@@ -27,6 +28,7 @@ final class NativeWidgetOpenController extends AbstractController
     public function __construct(
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private ClockInterface $clock,
+        readonly private WidgetTapChip $widgetTapChip,
     ) {
     }
 
@@ -50,8 +52,9 @@ final class NativeWidgetOpenController extends AbstractController
                 'playerId' => $profile->playerId,
                 ...$this->period($request, $profile),
             ]),
-            // On the Following chip, whatever chip the player left Home on (Puzzlers I follow, both apps - 2026-12-19)
-            $profile !== null && $request->query->get('show') === 'following' => $this->generateUrl('hub', ['_locale' => $locale, 'chip' => FeedChip::Following->value]),
+            // On the Following chip, whatever chip the player left Home on (Puzzlers I follow, both apps - 2026-12-19),
+            // until they pick another one
+            $profile !== null && $request->query->get('show') === 'following' => $this->generateUrl('hub', ['_locale' => $locale, ...$this->widgetTapChip->addressParameters(FeedChip::Following)]),
             // Signed out it starts Home over too (NativePathConfiguration): a guest's Home, where they sign in
             $request->query->get('show') === 'following' => $this->generateUrl('native_welcome', ['_locale' => $locale]),
             default => $this->generateUrl('recent_activity', ['_locale' => $locale]),

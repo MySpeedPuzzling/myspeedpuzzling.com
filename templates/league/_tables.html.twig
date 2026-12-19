@@ -1,38 +1,50 @@
 {#
-    The table part of a public league (leagues PUB, design "Scoreboard"): included by the page (templates/league/detail.html.twig),
-    the `league_table` fragment the open page swaps in on a signal, and the embed. Nothing here may depend on the viewer
-    beyond what the LeagueView already says (a guest's answer is cached and shared): the reader dropped hidden teams after
-    ranking (places kept, never renumbered) and masked private players.
+    The table part of a public league (leagues PUB, design "Scoreboard", polish 2026-12-19): included by the page
+    (templates/league/detail.html.twig), the `league_table` fragment the open page swaps in on a signal, and the embed.
+    Nothing here may depend on the viewer beyond what the LeagueView already says (a guest's answer is cached and
+    shared): the reader dropped hidden teams after ranking (places kept, never renumbered) and masked private players.
+    "Find my row" is the page's (outside this part): a row carries the ids of its linked, unmasked people only
+    (`data-league-players` - the same ids its profile links already show), the page's own style marks the viewer's.
 
     Every number is formatted by its LeagueValueFormat only (league_manage/_value.html.twig) - never by a strategy key
     (J20); the chips, "How scoring works" and the "without a place" line come from the chosen strategies
     (LeaguePublicTablesBuilder → LeaguePublicTableState, one per table).
 
     Divisions are tabs without JavaScript (the embed has none): hidden radios before the tab labels and the panels, the
-    checked one shows its panel (assets/styles/_league.scss). The live swap keeps the chosen radio and the open
-    <details> (assets/standing_live.js keepChoices()). Ids are the division's position, never a database id. The names
-    are the organiser's ("Development"), so the tabs say they are divisions ("Divisions" before them) and every table
-    names its division ("Division: …" - a heading, its caption and region). One division = no tabs, its heading shown.
+    checked one shows its panel (assets/styles/_league.scss). The live swap keeps the chosen radio, the open <details>
+    and the scroll (assets/live_swap_choices.js). Ids are the division's position, never a database id. The names
+    are the organiser's ("Development"), so the tabs say what they are ("Divisions", or "Tables" with an overall tab)
+    and every table names its division ("Division: …" - a heading, its caption and region). One division = no tabs.
 
-    Every team is a row from day one. Wide (sm up) - and on phones for a season of more than PHONE_ROWS_MAX weeks - one
-    grid: place and team pinned left, the total pinned right, the weeks scroll. Phones with a short season: one line per
-    team (place, team, total) with a small week grid under it.
+    Every team is a row from day one. From sm up one grid: place and team pinned left, "Behind" and the total pinned
+    right, the weeks scroll (opened at the latest counted week - assets/league_grid.js); a table of more than
+    LONG_TABLE rows scrolls inside its own box so its header row stays. Phones: one line per team - a season of up to
+    PHONE_ROWS_MAX weeks with its small week grid always open, a longer one with the latest week's value and the whole
+    season unfolded on a tap (a native <details>, no sheet).
+
+    Winners strip (top): on a final season the winner of every table with the total; while the season runs, the latest
+    week in and the next night - from the tables and states already here (no statement more).
+
+    Divisions from the event with "played here" tables: somebody who never played in a division is folded away under
+    its table ("Also listed: N who never played here"), never a row saying "no week played yet".
 
     Under each division's table and key: "Puzzles this season" (league/_puzzles.html.twig) - only with `with_puzzles`
     (the page and the live fragment; the embed leaves it out).
 
     The overall table (moving-divisions.md Part 3, `league.result.overall`): one more tab and panel, before or after the
     divisions' (its `first`), named by the organiser (else "Overall"), with ids of its own (`…tab-overall`, `…overall`) so
-    the divisions' ids and anchors never shift and the live swap keeps the chosen tab. With `marks` each value has the
-    short mark of the division it was earned in, small and muted under it. No puzzles, sides or awards of its own. With
-    it the tab row scrolls sideways on phones (`lg-board--overall`).
+    the divisions' ids and anchors never shift and the live swap keeps the chosen tab. With `marks` a team's usual
+    division is a small pill after its name and only a value earned elsewhere carries a mark under it. No puzzles, sides
+    or awards of its own. With it the tab row scrolls sideways on phones (`lg-board--overall`).
 
     Variables: tables (LeaguePublicTables), division_anchor_prefix (string, optional), with_puzzles (bool, optional).
 #}
 {%- set league = tables.view -%}
 {%- set prefix = division_anchor_prefix|default('league-division-') -%}
 {%- set phone_rows_max = 8 -%}
+{%- set long_table = 20 -%}
 {%- set noun = league.category.value -%}
+{%- set solo = noun == 'solo' -%}
 {%- set division_names = {} -%}
 {%- for division in league.divisions %}{% set division_names = division_names|merge({(division.id): division.name}) %}{% endfor -%}
 {#- The marks of a week played in a division (divisions from the event): its short name, else its name -#}
@@ -42,6 +54,7 @@
 {%- for group in league.groups %}{% set side_names = side_names|merge({(group.id): group.name}) %}{% endfor -%}
 {%- set overall = league.result.overall -%}
 {%- set season_word = league.rules.seasonWord -%}
+{%- set from_event = league.rules.divisionsFromEvent() -%}
 {%- set overall_name = overall ? overall.name ?? 'league_public.overall.name'|trans : '' -%}
 {%- set panels = [] -%}
 {%- for table in league.result.tables %}{% set panels = panels|merge([{table: table, state: tables.states[loop.index0] ?? null, key: loop.index, overall: false}]) %}{% endfor -%}
@@ -55,31 +68,94 @@
     {{- week.label ?? 'league_public.week'|league_trans({'%number%': week.position}) -}}
 {%- endmacro -%}
 
+{#- The ids of a team's linked people (never a masked one - it has no link and no id) - "Find my row" -#}
+{%- macro players(team) -%}
+    {{- team is not null ? team.people|filter(p => p.linkProfile and p.playerId is not null)|map(p => p.playerId)|join(' ') : '' -}}
+{%- endmacro -%}
+
+{#- Somebody who never played in this division (divisions from the event, a division table): folded away -#}
+{%- set folds = {} -%}
+{%- for panel in panels -%}
+    {%- set folds = folds|merge({('t' ~ panel.key): not panel.overall and from_event and panel.table.divisionId is not null and panel.table.weeksCounted > 0 ? panel.table.rows|filter(r => r.played == 0 and r.rank is null) : []}) -%}
+{%- endfor -%}
+
 <div class="lg-board{{ with_tabs ? ' lg-board--tabs' }}{{ overall ? ' lg-board--overall' }}" data-league-board>
+    {#- Winners strip: the season's winners when every table is final, else where the season is -#}
+    {%- set lead = panels|first -%}
+    {#- The next night said up here is not said again in every table's progress line - only another one is -#}
+    {%- set next_said = null -%}
+    {%- set all_final = panels|filter(p => p.table.weeksCounting == 0 or p.table.weeksCounted < p.table.weeksCounting) is empty -%}
+    {%- if all_final and panels|filter(p => p.table.rows|filter(r => r.rank == 1) is not empty) is not empty %}
+        <ul class="lg-winners" aria-label="{{ 'league_public.winners.title'|trans }}" data-league-winners>
+            {% for panel in panels %}
+                {% set winners = panel.table.rows|filter(r => r.rank == 1) %}
+                {% if winners is not empty %}
+                    <li class="lg-winner{{ panel.overall ? ' lg-winner--overall' }}" data-league-winner>
+                        <i class="bi bi-trophy-fill lg-winner-icon" aria-hidden="true"></i>
+                        <span class="lg-winner-text">
+                            <span class="lg-winner-table">{{ panel.overall ? overall_name : (panel.table.divisionId is not null ? division_names[panel.table.divisionId] ?? '' : 'league_public.winners.champion'|trans) }}</span>
+                            <span class="lg-winner-name">{{ winners|map(r => league.teams[r.entrantId].name ?? '')|join(', ') }}</span>
+                        </span>
+                        <span class="lg-winner-total">{{ include('league_manage/_value.html.twig', {value: (winners|first).total, format: panel.table.format}, with_context = false) }}</span>
+                    </li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    {% elseif not all_final %}
+        {%- set latest = lead.state ? lead.state.weeks|filter(w => w.counted)|last : null -%}
+        {% if latest or (lead.state and lead.state.nextNight) %}
+            <p class="lg-season-now" data-league-season-now>
+                {% if latest %}<span data-league-latest-in><i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{{ 'league_public.winners.results_in'|trans({'%week%': _self.week_label(latest, season_word)}) }}</span>{% endif %}
+                {% if lead.state and lead.state.nextNight %}
+                    {%- set next_said = lead.state.nextNight -%}
+                    <span data-league-next-night><i class="bi bi-calendar-event me-1" aria-hidden="true"></i>
+                        {%- if lead.state.nextNightDayKnown -%}
+                            {{ 'league_public.progress.next_night'|trans({'%date%': lead.state.nextNight|format_date(pattern: 'league_public.date.night'|trans, timezone: false)}) }}
+                        {%- else -%}
+                            {{ 'league_public.progress.next_night_week'|league_trans({'%date%': lead.state.nextNight|events_date('MMMd')}) }}
+                        {%- endif -%}
+                    </span>
+                {% endif %}
+            </p>
+        {% endif %}
+    {% endif %}
+
     {% if with_tabs %}
         {% for panel in panels %}
             <input type="radio" class="lg-tab-input" name="{{ prefix }}tab" id="{{ prefix }}tab-{{ panel.key }}" aria-label="{{ panel.overall ? overall_name : division_label[panel.table.divisionId] ?? '' }}" data-league-tab-input{{ loop.first ? ' checked' }}{{ panel.overall ? ' data-league-overall-tab' }}>
         {% endfor %}
         <div class="lg-tabs" role="group" aria-labelledby="{{ prefix }}tabs-label" data-league-divisions>
-            <span class="lg-tabs-label" id="{{ prefix }}tabs-label" data-league-divisions-label>{{ 'league_public.divisions'|trans }}</span>
+            <span class="lg-tabs-label" id="{{ prefix }}tabs-label" data-league-divisions-label>{{ (overall ? 'league_public.tables' : 'league_public.divisions')|trans }}</span>
             {% for panel in panels %}
+                {%- set counted_rows = panel.table.rows|length - folds['t' ~ panel.key]|length -%}
+                {%- set count_words = (panel.overall or not from_event ? 'league_public.facts.' ~ noun : 'league_public.tab_count.played_here.' ~ noun)|league_trans({'%count%': counted_rows}) -%}
                 <label class="lg-tab" for="{{ prefix }}tab-{{ panel.key }}" data-league-tab>
                     <span class="text-break">{{ panel.overall ? overall_name : division_names[panel.table.divisionId] ?? '' }}</span>
-                    <span class="lg-tab-count" title="{{ ('league_public.facts.' ~ noun)|league_trans({'%count%': panel.table.rows|length}) }}" data-league-tab-count>{{ panel.table.rows|length }}</span>
+                    <span class="lg-tab-count" title="{{ count_words }}" data-league-tab-count><span aria-hidden="true">{{ counted_rows }}</span><span class="visually-hidden">{{ count_words }}</span></span>
                 </label>
             {% endfor %}
+            <button type="button" class="lg-jump" data-action="league-table#jump" data-league-jump><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'league_public.jump'|trans }}</button>
         </div>
     {% endif %}
+    {#- Beside the tabs from 992 px, else on a line of its own - one of the two shows, and only for somebody with a row -#}
+    <div class="lg-jump-bar"><button type="button" class="lg-jump" data-action="league-table#jump" data-league-jump><i class="bi bi-person-check me-1" aria-hidden="true"></i>{{ 'league_public.jump'|trans }}</button></div>
 
     {% for panel in panels %}
         {%- set table = panel.table -%}
         {%- set state = panel.state -%}
         {%- set label = panel.overall ? overall_name : (table.divisionId is not null ? division_label[table.divisionId] ?? league.name : league.name) -%}
-        {#- The overall shows each value's division mark only with `marks` -#}
+        {#- The overall shows a value's division mark only with `marks` -#}
         {%- set cell_marks = panel.overall and not overall.marks ? {} : division_marks -%}
+        {%- set usual = panel.overall and overall.marks and state ? state.usualDivision : {} -%}
         {%- set weeks = state ? state.weeks : [] -%}
         {%- set phone_rows = weeks|length <= phone_rows_max -%}
-        {%- set placed_rows = table.rows|filter(r => r.rank is not null) -%}
+        {%- set folded = folds['t' ~ panel.key] -%}
+        {%- set rows = folded is empty ? table.rows : table.rows|filter(r => not (r.played == 0 and r.rank is null)) -%}
+        {%- set placed_rows = rows|filter(r => r.rank is not null) -%}
+        {%- set final = table.weeksCounting > 0 and table.weeksCounted >= table.weeksCounting -%}
+        {%- set latest_week = weeks|filter(w => w.counted)|last -%}
+        {#- The podium ends after the last row placed 1-3 (shared places included) -#}
+        {%- set podium_rows = rows|filter(r => r.rank is not null and r.rank <= 3)|length -%}
         <section class="lg-panel{{ panel.overall ? ' lg-panel--overall' }}" id="{{ prefix }}{{ panel.key }}" data-league-table{{ panel.overall ? ' data-league-overall' }}>
             {% if panel.overall %}
                 <h2 class="{{ with_tabs ? 'visually-hidden' : 'h5 mb-2' }}" data-league-division>{{ overall_name }}</h2>
@@ -88,19 +164,19 @@
             {% endif %}
 
             <div class="lg-status">
-                <div class="lg-progress" data-league-state="{{ table.weeksCounting > 0 and table.weeksCounted >= table.weeksCounting ? 'final' : 'running' }}">
+                <div class="lg-progress" data-league-state="{{ final ? 'final' : 'running' }}">
                     {% if weeks is not empty %}
                         <span class="lg-progress-bar" aria-hidden="true">
                             {%- for week in weeks %}<span class="lg-progress-step{{ week.counted ? ' is-counted' }}"></span>{% endfor -%}
                         </span>
                     {% endif %}
                     <span>
-                        {% if table.weeksCounting > 0 and table.weeksCounted >= table.weeksCounting %}
+                        {% if final %}
                             <strong data-league-final>{{ 'league_public.progress.final'|league_trans({'%count%': table.weeksCounting}) }}</strong>
                         {% else %}
                             <span data-league-progress>{{ 'league_public.progress.counted'|league_trans({'%counted%': table.weeksCounted, '%count%': table.weeksCounting})|raw }}</span>
                         {% endif %}
-                        {% if state and state.nextNight %}
+                        {% if state and state.nextNight and state.nextNight != next_said %}
                             <span data-league-next-night>{%- if state.nextNightDayKnown -%}
                                 {{ 'league_public.progress.next_night'|trans({'%date%': state.nextNight|format_date(pattern: 'league_public.date.night'|trans, timezone: false)}) }}
                             {%- else -%}
@@ -136,8 +212,8 @@
             {% if table.rows is empty %}
                 <p class="text-muted" data-league-empty>{{ ('league_public.empty.' ~ noun)|trans }}</p>
             {% else %}
-                {# The grid: from sm up always; on phones only for a long season (else the phone rows below) #}
-                <div class="lg-grid-wrap custom-table-wrapper mb-2{{ phone_rows ? ' d-none d-sm-block' }}" tabindex="0" role="region" aria-label="{{ label }}" data-league-grid>
+                {# The grid: from sm up; phones get the rows below #}
+                <div class="lg-grid-wrap custom-table-wrapper mb-2 d-none d-sm-block{{ rows|length > long_table ? ' lg-grid-wrap--long' }} lg-grid-wrap--{{ table.format.value|replace({'_': '-'}) }}" tabindex="0" role="region" aria-label="{{ label }}" data-league-grid data-league-table-target="grid"{% if latest_week %} data-league-latest="{{ latest_week.position }}"{% endif %}>
                     <table class="table custom-table lg-grid mb-0">
                         <caption class="visually-hidden">{{ label }}</caption>
                         <thead>
@@ -145,8 +221,12 @@
                             <th scope="col" class="lg-col-rank"><abbr title="{{ 'league_public.rank'|trans }}">#</abbr></th>
                             <th scope="col" class="lg-col-team">{{ ('league_public.column.' ~ noun)|trans }}</th>
                             {% for week in weeks %}
-                                <th scope="col" class="lg-col-week" data-league-week-head>
-                                    <span class="d-block">{{ _self.week_label(week, season_word) }}</span>
+                                <th scope="col" class="lg-col-week{{ week.counted ? ' is-counted' }}" data-league-week-head data-league-week="{{ week.position }}">
+                                    {%- if week.label -%}
+                                        <span class="d-block">{{ week.label }}</span>
+                                    {%- else -%}
+                                        <abbr class="d-block" title="{{ _self.week_label(week, season_word) }}">{{ 'league_public.week_short'|league_trans({'%number%': week.position}) }}</abbr>
+                                    {%- endif -%}
                                     {% if week.day %}<span class="lg-week-day">{{ week.day|format_date(pattern: 'league_public.date.day'|trans, timezone: 'UTC') }}</span>{% endif %}
                                 </th>
                             {% endfor %}
@@ -155,14 +235,16 @@
                         </tr>
                         </thead>
                         <tbody>
-                        {% for row in table.rows %}
+                        {% for row in rows %}
                             {% set team = league.teams[row.entrantId] ?? null %}
-                            <tr class="{{ row.rank is null and placed_rows is not empty and loop.index0 == placed_rows|length ? 'lg-first-unplaced' }}" data-league-row data-league-rank="{{ row.rank }}">
+                            {% set players = _self.players(team)|trim %}
+                            {% set usual_id = usual[row.entrantId] ?? null %}
+                            <tr class="{{ row.rank is null and placed_rows is not empty and loop.index0 == placed_rows|length ? 'lg-first-unplaced' }}{{ row.rank is not null and row.rank <= 3 ? ' lg-podium' }}{{ podium_rows > 0 and loop.index == podium_rows and rows|length > podium_rows ? ' lg-podium-end' }}" data-league-row data-league-rank="{{ row.rank }}"{% if players %} data-league-players="{{ players }}"{% endif %}>
                                 <td class="lg-col-rank">{{ include('league/_rank.html.twig', {row: row}, with_context = false) }}</td>
-                                <td class="lg-col-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names}, with_context = false) }}</td>
+                                <td class="lg-col-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null}, with_context = false) }}</td>
                                 {% for week in weeks %}
                                     {% set cell = row.cells[week.id] ?? null %}
-                                    <td class="lg-col-week" data-league-cell="{{ cell ? cell.status.value : '' }}">{{ include('league/_cell.html.twig', {season_word: season_word, cell: cell, format: table.format, noun: noun, divisions: cell_marks}, with_context = false) }}</td>
+                                    <td class="lg-col-week" data-league-cell="{{ cell ? cell.status.value : '' }}">{{ include('league/_cell.html.twig', {season_word: season_word, cell: cell, format: table.format, noun: noun, divisions: cell_marks, usual_division: usual_id}, with_context = false) }}</td>
                                 {% endfor %}
                                 <td class="lg-col-behind" data-league-behind>{% if state and state.behind[row.entrantId] is defined %}{{ state.behindSign }}{{ include('league_manage/_value.html.twig', {value: state.behind[row.entrantId], format: table.format}, with_context = false) }}{% endif %}</td>
                                 <td class="lg-col-total{{ row.rank is null ? ' text-muted' }}" data-league-total>{{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}, with_context = false) }}</td>
@@ -171,67 +253,135 @@
                         </tbody>
                     </table>
                 </div>
-                {% if not phone_rows %}<p class="small text-muted d-sm-none mb-2">{{ 'league_public.swipe'|league_trans }}</p>{% endif %}
 
-                {% if phone_rows %}
-                    {# Phones, a season of up to 8 weeks: one line per team, its weeks in a small grid under it #}
-                    <ol class="lg-rows d-sm-none list-unstyled mb-2" aria-label="{{ label }}" data-league-phone-rows>
-                        {% for row in table.rows %}
-                            {% set team = league.teams[row.entrantId] ?? null %}
-                            <li class="lg-row{{ row.rank is null and placed_rows is not empty and loop.index0 == placed_rows|length ? ' lg-first-unplaced' }}" data-league-phone-row>
+                {# Phones: one line per team. Up to 8 weeks: its week grid always shown; longer: the latest week, the rest on a tap #}
+                <ol class="lg-rows d-sm-none list-unstyled mb-2{{ phone_rows ? '' : ' lg-rows--fold' }}" aria-label="{{ label }}" data-league-phone-rows>
+                    {% for row in rows %}
+                        {% set team = league.teams[row.entrantId] ?? null %}
+                        {% set players = _self.players(team)|trim %}
+                        {% set usual_id = usual[row.entrantId] ?? null %}
+                        {% set row_class = 'lg-row' ~ (row.rank is null and placed_rows is not empty and loop.index0 == placed_rows|length ? ' lg-first-unplaced') ~ (row.rank is not null and row.rank <= 3 ? ' lg-podium') ~ (podium_rows > 0 and loop.index == podium_rows and rows|length > podium_rows ? ' lg-podium-end') %}
+                        {% set total_html %}
+                            <span class="lg-row-total">
+                                <span class="lg-row-total-value{{ row.rank is null ? ' text-muted' }}">{{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}, with_context = false) }}</span>
+                                {% if state and state.behind[row.entrantId] is defined %}<span class="lg-row-behind">{{ state.behindSign }}{{ include('league_manage/_value.html.twig', {value: state.behind[row.entrantId], format: table.format}, with_context = false) }}</span>{% endif %}
+                            </span>
+                        {% endset %}
+                        {% set weeks_html %}
+                            {% if weeks is not empty %}
+                                <ol class="lg-row-weeks list-unstyled" style="--lg-weeks: {{ phone_rows ? weeks|length : 6 }}">
+                                    {% for week in weeks %}
+                                        <li class="lg-row-week">
+                                            <span class="lg-row-week-value">{{ include('league/_cell.html.twig', {season_word: season_word, cell: row.cells[week.id] ?? null, format: table.format, noun: noun, divisions: cell_marks, usual_division: usual_id}, with_context = false) }}</span>
+                                            <span class="lg-row-week-label">{{ 'league_public.week_short'|league_trans({'%number%': week.position}) }}</span>
+                                        </li>
+                                    {% endfor %}
+                                </ol>
+                            {% endif %}
+                        {% endset %}
+                        {% if phone_rows %}
+                            <li class="{{ row_class }}" data-league-phone-row data-league-rank="{{ row.rank }}"{% if players %} data-league-players="{{ players }}"{% endif %}>
                                 <div class="lg-row-line">
                                     <span class="lg-row-rank">{{ include('league/_rank.html.twig', {row: row}, with_context = false) }}</span>
-                                    <span class="lg-row-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names}, with_context = false) }}</span>
-                                    <span class="lg-row-total">
-                                        <span class="d-block fw-semibold{{ row.rank is null ? ' text-muted' }}">{{ include('league_manage/_value.html.twig', {value: row.total, format: table.format}, with_context = false) }}</span>
-                                        {% if state and state.behind[row.entrantId] is defined %}<span class="lg-row-behind">{{ state.behindSign }}{{ include('league_manage/_value.html.twig', {value: state.behind[row.entrantId], format: table.format}, with_context = false) }}</span>{% endif %}
-                                    </span>
+                                    <span class="lg-row-team">{{ include('league/_team.html.twig', {team: team, side_names: side_names, solo: solo, usual_mark: usual_id ? division_marks[usual_id] ?? null : null}, with_context = false) }}</span>
+                                    {{ total_html }}
                                 </div>
-                                {% if weeks is not empty %}
-                                    <ol class="lg-row-weeks list-unstyled" style="--lg-weeks: {{ weeks|length }}">
-                                        {% for week in weeks %}
-                                            <li class="lg-row-week">
-                                                <span class="lg-row-week-value">{{ include('league/_cell.html.twig', {season_word: season_word, cell: row.cells[week.id] ?? null, format: table.format, noun: noun, divisions: cell_marks}, with_context = false) }}</span>
-                                                <span class="lg-row-week-label" title="{{ _self.week_label(week, season_word) }}">{{ 'league_public.week_short'|league_trans({'%number%': week.position}) }}</span>
-                                            </li>
-                                        {% endfor %}
-                                    </ol>
-                                {% endif %}
+                                {{ weeks_html }}
                             </li>
-                        {% endfor %}
-                    </ol>
-                {% endif %}
+                        {% else %}
+                            {#- A long season: the latest counted week beside the total, every week on a tap (a native <details>) -#}
+                            {%- set latest_cell = latest_week ? row.cells[latest_week.id] ?? null : null -%}
+                            <li class="{{ row_class }}" data-league-phone-row data-league-rank="{{ row.rank }}"{% if players %} data-league-players="{{ players }}"{% endif %}>
+                                <details class="lg-row-fold" data-league-row-fold>
+                                    <summary class="lg-row-line">
+                                        <span class="lg-row-rank">{{ include('league/_rank.html.twig', {row: row}, with_context = false) }}</span>
+                                        <span class="lg-row-team"><span class="lg-who"><span class="lg-name" title="{{ team.name ?? '' }}" data-league-team>{% if solo and team is not null and team.people|length == 1 and (team.people|first).country %}<span class="shadow-custom fi fi-{{ (team.people|first).country }} me-1" aria-hidden="true"></span>{% endif %}{{ team.name ?? '' }}</span>{% if usual_id and division_marks[usual_id] is defined %} <abbr class="lg-usual" title="{{ division_marks[usual_id].name }}" data-league-usual-division><span aria-hidden="true">{{ division_marks[usual_id].mark }}</span><span class="visually-hidden">({{ division_marks[usual_id].name }})</span></abbr>{% endif %}</span></span>
+                                        {% if latest_week %}
+                                            <span class="lg-row-latest" data-league-row-latest>
+                                                <span class="lg-row-latest-value">{{ include('league/_cell.html.twig', {season_word: season_word, cell: latest_cell, format: table.format, noun: noun, divisions: cell_marks, usual_division: usual_id}, with_context = false) }}</span>
+                                                <span class="lg-row-week-label">{{ 'league_public.week_short'|league_trans({'%number%': latest_week.position}) }}</span>
+                                            </span>
+                                        {% endif %}
+                                        {{ total_html }}
+                                        <i class="bi bi-chevron-down lg-row-chevron" aria-hidden="true"></i>
+                                    </summary>
+                                    <div class="lg-row-more">
+                                        {#- The profiles: a link inside the line above would fight with the tap that unfolds it -#}
+                                        {% if solo and players %}
+                                            {%- for person in team.people|filter(p => p.linkProfile and p.playerId is not null) %}<a class="lg-row-profile" href="{{ path('player_profile', {playerId: person.playerId}) }}" data-league-person-link>{{ 'comparison_similar.view_profile'|trans }}</a>{% endfor -%}
+                                        {% elseif team is not null and not solo and team.people is not empty %}{{ include('league/_people.html.twig', {people: team.people}, with_context = false) }}{% endif %}
+                                        {{ weeks_html }}
+                                    </div>
+                                </details>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                </ol>
 
-                {#- The key lists only the marks this table shows (J20) -#}
-                {%- set shows = {dropped: false, missed: false, missed_scored: false, substitute: false, substitute_not_counted: false, one_missing: false, make_up: false, unfinished: false, played_elsewhere: false, division_mark: false, overall_mark: false} -%}
-                {%- for row in table.rows -%}
+                {#- The key lists only the marks this table shows (J20), each with its symbol in front -#}
+                {%- set shows = {played_elsewhere: false, dropped: false, missed: false, missed_scored: false, substitute: false, substitute_not_counted: false, one_missing: false, make_up: false, unfinished: false, division_mark: false, overall_mark: false} -%}
+                {%- for row in rows -%}
                     {%- for week in weeks|filter(w => row.cells[w.id] is defined) -%}
                         {%- set cell = row.cells[week.id] -%}
-                        {%- if cell.dropped or cell.status.value == 'dropped' %}{% set shows = shows|merge({dropped: true}) %}{% endif -%}
+                        {%- set is_dropped = cell.dropped or cell.status.value == 'dropped' -%}
+                        {#- A missed week is a dash whether it counts or not (the struck one says it in its title) - one line -#}
+                        {%- if is_dropped and cell.roundId is null and cell.status.value != 'played_elsewhere' %}{% set shows = shows|merge({missed: true}) %}{% elseif is_dropped %}{% set shows = shows|merge({dropped: true}) %}{% endif -%}
                         {%- if cell.status.value == 'missed' %}{% set shows = shows|merge({missed: true}) %}{% endif -%}
                         {%- if cell.status.value == 'missed_scored' %}{% set shows = shows|merge({missed_scored: true}) %}{% endif -%}
                         {%- if cell.status.value == 'unfinished_without_limit' %}{% set shows = shows|merge({unfinished: true}) %}{% endif -%}
-                        {%- if cell.withSubstitute and cell.status.value in ['missed', 'missed_scored'] %}{% set shows = shows|merge({substitute_not_counted: true}) %}{% elseif cell.withSubstitute %}{% set shows = shows|merge({substitute: true}) %}{% endif -%}
+                        {%- if cell.withSubstitute and (cell.status.value in ['missed', 'missed_scored'] or (is_dropped and cell.roundId is null)) %}{% set shows = shows|merge({substitute_not_counted: true}) %}{% elseif cell.withSubstitute %}{% set shows = shows|merge({substitute: true}) %}{% endif -%}
                         {%- if cell.oneMissing %}{% set shows = shows|merge({one_missing: true}) %}{% endif -%}
                         {%- if cell.makeUpForWeekId is not null %}{% set shows = shows|merge({make_up: true}) %}{% endif -%}
-                        {%- if cell.status.value == 'played_elsewhere' %}{% set shows = shows|merge({played_elsewhere: true}) %}{% elseif cell.divisionId is not null and panel.overall %}{% set shows = shows|merge({overall_mark: overall.marks}) %}{% elseif cell.divisionId is not null %}{% set shows = shows|merge({division_mark: true}) %}{% endif -%}
+                        {%- if cell.status.value == 'played_elsewhere' %}{% set shows = shows|merge({played_elsewhere: true}) %}{% elseif cell.divisionId is not null and panel.overall and cell.divisionId != (usual[row.entrantId] ?? null) %}{% set shows = shows|merge({overall_mark: overall.marks}) %}{% elseif cell.divisionId is not null and not panel.overall %}{% set shows = shows|merge({division_mark: true}) %}{% endif -%}
                     {%- endfor -%}
                 {%- endfor -%}
-                {%- set no_place = table.weeksCounted > 0 and placed_rows|length < table.rows|length -%}
+                {%- set usual_shown = usual is not empty -%}
+                {#- The key's example mark: another division's (a Liga tab shows the others' marks) -#}
+                {%- set example_mark = (division_marks|filter((m, id) => id != table.divisionId)|first).mark ?? '' -%}
+                {%- set no_place = table.weeksCounted > 0 and placed_rows|length < rows|length -%}
                 {%- set shared = state and state.sharedPlaces -%}
-                {% if shows|filter(v => v) is not empty or no_place or shared %}
-                    <ul class="lg-key list-unstyled small text-muted mb-3" data-league-legend>
-                        {% for key in ['dropped', 'missed', 'missed_scored', 'substitute', 'substitute_not_counted', 'one_missing', 'make_up', 'unfinished', 'played_elsewhere', 'division_mark']|merge(panel.overall ? ['overall_mark'] : []) %}
-                            {% if shows[key] %}<li data-league-legend-line="{{ key }}">{% if key == 'one_missing' %}<i class="bi bi-person-dash lg-mark-missing" aria-hidden="true"></i> = {% endif %}{{ ('league_public.key.' ~ key ~ (key == 'one_missing' ? (noun == 'duo' ? '_pair' : '_team') : ''))|league_trans }}</li>{% endif %}
+                {%- set tie_rule = state and state.tieBreaks and placed_rows|length > 1 -%}
+                {% if shows|filter(v => v) is not empty or no_place or shared or tie_rule or usual_shown %}
+                    <ul class="lg-key list-unstyled small mb-3" data-league-legend>
+                        {% for key in ['played_elsewhere', 'dropped', 'missed', 'missed_scored', 'substitute', 'substitute_not_counted', 'one_missing', 'make_up', 'unfinished', 'division_mark']|merge(panel.overall ? ['overall_mark'] : []) %}
+                            {% if shows[key] %}
+                                <li data-league-legend-line="{{ key }}">
+                                    {%- if key == 'one_missing' -%}
+                                        <i class="bi bi-person-dash lg-mark-missing" aria-hidden="true"></i> = {{ ('league_public.key.one_missing_' ~ (noun == 'duo' ? 'pair' : 'team'))|league_trans }}
+                                    {%- elseif key == 'dropped' -%}
+                                        <span class="lg-key-symbol lg-struck" aria-hidden="true">43</span> = {{ 'league_public.key.dropped_line'|league_trans }}
+                                    {%- elseif key == 'missed' -%}
+                                        <span class="lg-key-symbol lg-missed" aria-hidden="true">–</span> = {{ 'league_public.key.missed_line'|league_trans }}
+                                    {%- elseif key == 'played_elsewhere' -%}
+                                        <span class="lg-key-symbol lg-elsewhere" aria-hidden="true">{{ 'league_public.cell.in_division'|trans({'%division%': example_mark}) }}</span> = {{ 'league_public.key.played_elsewhere_line'|league_trans }}
+                                    {%- elseif key == 'overall_mark' -%}
+                                        <span class="lg-key-symbol lg-division-mark" aria-hidden="true">{{ example_mark }}</span> {{ 'league_public.key.overall_mark_line'|league_trans }}
+                                    {%- else -%}
+                                        {{ ('league_public.key.' ~ key)|league_trans }}
+                                    {%- endif -%}
+                                </li>
+                            {% endif %}
                         {% endfor %}
+                        {% if usual_shown %}<li data-league-legend-line="usual"><span class="lg-key-symbol lg-usual" aria-hidden="true">{{ example_mark }}</span> {{ 'league_public.key.usual_division'|trans }}</li>{% endif %}
                         {% if shared %}<li data-league-legend-line="shared">{{ 'league_public.key.shared'|trans }}</li>{% endif %}
+                        {% if tie_rule %}<li data-league-legend-line="tie_rule">{{ 'league_public.key.tie_rule'|trans }}</li>{% endif %}
                         {% if no_place %}<li data-league-legend-line="no_place">{{ state.noPlace|league_trans }}</li>{% endif %}
                     </ul>
+                {% endif %}
+
+                {% if folded is not empty %}
+                    {#- Never played in this division (divisions from the event): folded away, never "no week played yet" -#}
+                    <details class="lg-folded" data-league-folded>
+                        <summary>{{ ((final ? 'league_public.folded.final.' : 'league_public.folded.running.') ~ noun)|trans({'%count%': folded|length}) }}</summary>
+                        <ul class="lg-folded-list list-unstyled small mb-0">
+                            {% for row in folded %}<li data-league-folded-row>{{ league.teams[row.entrantId].name ?? '' }}</li>{% endfor %}
+                        </ul>
+                    </details>
                 {% endif %}
             {% endif %}
 
             {% if with_puzzles|default(false) and not panel.overall %}
-                {{ include('league/_puzzles.html.twig', {league: league, division_id: table.divisionId, noun: noun}, with_context = false) }}
+                {{ include('league/_puzzles.html.twig', {league: league, division_id: table.divisionId, noun: noun, season_word: season_word}, with_context = false) }}
             {% endif %}
 
             {# J16: the sides of this division - their scores, then each side's own top 3 (once a week counts) #}

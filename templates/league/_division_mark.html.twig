@@ -1,9 +1,16 @@
 {#
     Divisions from the event (docs/features/leagues/moving-divisions.md Part 1): the short mark of the division a week was
-    played in - on a "played in another division" cell instead of a value, after a value from another division's table
-    (`divisionTables` now_all). Variables: division_id (string), divisions (map id => {name, mark}).
+    played in - on a "played in another division" cell instead of a value (`elsewhere`: a small grey pill "in L2", so it
+    never reads like a value), after a value from another division's table (`divisionTables` now_all) and under a value of
+    the overall table earned outside the team's usual division (a pill too). The mark is an <abbr> with the division's
+    name; screen readers get "(Liga 2)". Variables: division_id (string), divisions (map id => {name, mark}),
+    elsewhere (bool, optional).
 #}
 {%- set division = divisions[division_id] ?? null -%}
 {%- if division -%}
-    <span class="lg-division-mark text-muted small" title="{{ 'league_public.cell.played_in'|league_trans({'%division%': division.name}) }}" data-league-division-mark="{{ division_id }}">{{ division.mark }}</span>
+    {%- if elsewhere|default(false) -%}
+        <span class="lg-elsewhere" title="{{ 'league_public.cell.played_in'|league_trans({'%division%': division.name}) }}" data-league-division-mark="{{ division_id }}" data-league-elsewhere><span aria-hidden="true">{{ 'league_public.cell.in_division'|trans({'%division%': division.mark}) }}</span><span class="visually-hidden">{{ 'league_public.cell.played_in'|league_trans({'%division%': division.name}) }}</span></span>
+    {%- else -%}
+        <abbr class="lg-division-mark" title="{{ 'league_public.cell.played_in'|league_trans({'%division%': division.name}) }}" data-league-division-mark="{{ division_id }}"><span aria-hidden="true">{{ division.mark }}</span><span class="visually-hidden">({{ division.name }})</span></abbr>
+    {%- endif -%}
 {%- endif -%}

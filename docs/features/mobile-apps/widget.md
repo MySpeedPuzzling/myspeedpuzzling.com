@@ -146,7 +146,7 @@ the community.
 |---|---|---|
 | Community today (`community`) | the snapshot above, unchanged | Community tab → live feed (`/native/widget/open`) |
 | My stats (`me`) | this month's solves, level + progress to the next, MSP Rating (500 pieces) + rank | Me tab → own statistics page (`?show=me`) |
-| Puzzlers I follow (`following`) | the newest results of the followed puzzlers (1 / 2 / 4 rows by size); the large My stats widget adds 1, from 340 dp tall 2 | Home tab → the catch-up feed (`?show=following`) |
+| Puzzlers I follow (`following`) | the newest results of the followed puzzlers (1 / 2 / 4 rows by size); the large My stats widget adds 1, from 340 dp tall 2 | Home tab → the catch-up feed on its Following chip (`?show=following` → `/hub?chip=following`, since 2026-12-19; before: the chip Home was left on) |
 
 **Auth: a read-only widget token, never a session or a PAT.** The widget runs without the WebView's cookies, so the
 signed-in page hands the shell a token through the new bridge component `widget` (`native_widget_controller.js`, the
@@ -293,17 +293,18 @@ Kind `FollowingWidget` (permanent), `MySpeedPuzzlingWidget/FollowingWidget.swift
   numbers never depend on it.
 - **States**: signed out ("Open the app and sign in…"), waiting (nothing came yet), nobody followed has a new result
   ("No new results from the puzzlers you follow yet.") - the texts of Android's widget where it has them.
-- **Tap**: `com.myspeedpuzzling.app:/widget/following/feed` → `/native/widget/open?show=following` in the Home tab (the
-  catch-up feed, as Android); signed out `…/following/sign-in` → the Me tab. Any other name does nothing (`WidgetLink.following`).
+- **Tap**: `com.myspeedpuzzling.app:/widget/following/feed` → `/native/widget/open?show=following` in the Home tab, which
+  the server sends to Home's Following chip (`/hub?chip=following`, both apps); signed out `…/following/sign-in` → the Me tab. Any other name does nothing (`WidgetLink.following`).
 - **Look**: the brand ground of the other widgets, white cards per row, the time in the coral → indigo gradient on the small
   one; `widgetAccentable` + the desaturated logo on a tinted home screen; names and puzzles are `privacySensitive`.
 - XCTest: `FollowingWidgetTests` (rows as the server sends them, an odd row, no rows, offline, another account, 401, two
   widgets asking once, a server without `stats`, the tap).
 
-Walked 2026-12-19 (iPhone 18 Pro simulator, iOS 27.2, Debug build, local server, a dev account following 15 puzzlers,
-signed in with the e-mailed code in the app): the gallery's example; small, medium and large placed with the server's real
-rows next to My puzzling (one shared answer); Czech texts (the app's language). Not walked: a real iPhone, the lock screen
-size placed, the tap from a placed widget, dark/tinted placed (drawn in previews only).
+Walked 2026-12-19 (iPhone 18 Pro simulator, iOS 27.2, Debug build, local server, a dev account signed in with the e-mailed
+code in the app): the gallery's example; small, medium and large placed with the server's real rows, next to My puzzling;
+small and large in dark; signing out in the app turned all three into "sign in"; a tap signed in opened Home, signed out the
+Me tab; Czech texts (the app's language). Not walked: a real iPhone, the lock screen size, a tinted home screen, the empty and
+waiting texts, and the redirect to the Following chip on the device (the local server ran main; `NativeWidgetPersonalTest` pins it).
 
 ## Quick-add widget (both apps, 2026-12-15)
 

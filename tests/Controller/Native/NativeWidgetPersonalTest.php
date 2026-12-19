@@ -554,7 +554,7 @@ final class NativeWidgetPersonalTest extends WebTestCase
         $browser->request('GET', '/native/widget/open?show=me');
         self::assertResponseRedirects('/en/player-statistics/' . self::VIEWER);
         $browser->request('GET', '/native/widget/open?show=following');
-        self::assertResponseRedirects('/en/hub');
+        self::assertResponseRedirects('/en/hub?chip=following');
         $browser->request('GET', '/native/widget/open');
         self::assertResponseRedirects('/en/recent-activity');
     }
@@ -588,7 +588,7 @@ final class NativeWidgetPersonalTest extends WebTestCase
             self::assertResponseRedirects($page, message: $rest);
         }
         $browser->request('GET', '/native/widget/open?show=following&period=month');
-        self::assertResponseRedirects('/en/hub');
+        self::assertResponseRedirects('/en/hub?chip=following');
 
         // The player's own month and year, never one the page does not know yet
         $browser->disableReboot();

@@ -195,12 +195,13 @@ private struct FollowingMessage: View {
                 .foregroundStyle(WidgetBrand.numberGradient)
                 .widgetAccentable()
                 .accessibilityHidden(true)
-            Spacer(minLength: 6)
+            // Icon and words stay together in the middle of the tall one
+            if family == .systemLarge { Spacer().frame(height: 12) } else { Spacer(minLength: 6) }
             Text(words)
                 .font(.system(size: family == .systemSmall ? 13 : 15, weight: .medium, design: .rounded))
                 .foregroundStyle(WidgetBrand.ink(scheme))
                 .minimumScaleFactor(0.7)
-            if family == .systemLarge { Spacer(minLength: 0) }
+            if family == .systemLarge { Spacer(minLength: 8) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)

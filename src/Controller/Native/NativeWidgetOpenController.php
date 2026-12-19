@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\UserLocaleListener;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use SpeedPuzzling\Web\Value\FeedChip;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -49,7 +50,8 @@ final class NativeWidgetOpenController extends AbstractController
                 'playerId' => $profile->playerId,
                 ...$this->period($request, $profile),
             ]),
-            $profile !== null && $request->query->get('show') === 'following' => $this->generateUrl('hub', ['_locale' => $locale]),
+            // On the Following chip, whatever chip the player left Home on (Puzzlers I follow, both apps - 2026-12-19)
+            $profile !== null && $request->query->get('show') === 'following' => $this->generateUrl('hub', ['_locale' => $locale, 'chip' => FeedChip::Following->value]),
             default => $this->generateUrl('recent_activity', ['_locale' => $locale]),
         };
 

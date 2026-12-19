@@ -84,7 +84,7 @@ final class LeagueMovingDivisionsPagesTest extends WebTestCase
     {
         $roundId = $this->newNight();
         $this->eventDivisions($roundId, ['Competitive', 'Relaxed']);
-        $weeksBefore = (int) $this->database->fetchOne('SELECT COUNT(*) FROM league_week WHERE league_id = :league', ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        $weeksBefore = $this->weeks();
 
         $page = $this->browser->request('GET', self::PAIRS . '/add-nights?competition=' . LeagueFixture::VENUE_A);
         self::assertResponseIsSuccessful();
@@ -100,12 +100,19 @@ final class LeagueMovingDivisionsPagesTest extends WebTestCase
         $this->browser->submit($form);
 
         self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
-        self::assertSame($weeksBefore + 1, (int) $this->database->fetchOne('SELECT COUNT(*) FROM league_week WHERE league_id = :league', ['league' => LeagueFixture::LEAGUE_PAIRS]));
+        self::assertSame($weeksBefore + 1, $this->weeks());
         // One new week, the night in it for both divisions
-        self::assertSame(['1', '2'], array_map(strval(...), $this->database->fetchFirstColumn(
+        self::assertEquals([1, 2], $this->database->fetchFirstColumn(
             'SELECT COUNT(DISTINCT week_id) FROM league_week_round WHERE round_id = :round UNION ALL SELECT COUNT(*) FROM league_week_round WHERE round_id = :round',
             ['round' => $roundId],
-        )));
+        ));
+    }
+
+    private function weeks(): int
+    {
+        $count = $this->database->fetchOne('SELECT COUNT(*) FROM league_week WHERE league_id = :league', ['league' => LeagueFixture::LEAGUE_PAIRS]);
+
+        return is_numeric($count) ? (int) $count : 0;
     }
 
     public function testAWeekPlayedInAnotherDivisionShowsItsMarkOnThePublicPageAndTheOverview(): void

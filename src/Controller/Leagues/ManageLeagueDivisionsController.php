@@ -213,6 +213,8 @@ final class ManageLeagueDivisionsController extends AbstractController
         } catch (LeagueDivisionsInUse $refused) {
             $inUse = $refused;
         }
+
+        return [$lists, $errors, $inUse];
     }
 
     /**

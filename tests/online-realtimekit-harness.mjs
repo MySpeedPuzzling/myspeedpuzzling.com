@@ -59,7 +59,11 @@ class FakeMediaStreamTrack {
     }
 
     getSettings() {
-        return { width: 1280, deviceId: 'device-of-anna', groupId: 'group-of-anna' };
+        return { width: 1280, height: 720, deviceId: 'device-of-anna', groupId: 'group-of-anna' };
+    }
+
+    async applyConstraints(constraints) {
+        (this.constrained ??= []).push(constraints);
     }
 
     clone() {
@@ -527,7 +531,7 @@ const scenarios = {
         assert.notEqual(clone, camera);
         assert.equal(clone.cloneOf, camera);
         // The SDK never learns what the device is called (realtimekit_navigator.js); the page still does
-        assert.deepEqual([clone.label, clone.getSettings()], ['camera', { width: 1280 }]);
+        assert.deepEqual([clone.label, clone.getSettings()], ['camera', { width: 1280, height: 720 }]);
         assert.deepEqual([camera.label, camera.getSettings().deviceId], ["Anna's AirPods", 'device-of-anna']);
 
         await session.unpublish(camera);
@@ -542,6 +546,30 @@ const scenarios = {
 
         await session.leave();
         assert.equal(camera.stops, 0);
+    },
+
+    async 'limitCamera() (F2): the lounge-only camera\'s clone at most 640x360, the page\'s track untouched; null = its own size again; kept for the next clone'() {
+        const camera = new FakeMediaStreamTrack('video');
+        const { meeting, session } = await joined({ publishTrack: camera });
+        const clone = meeting.self.given[0];
+        assert.equal(clone.constrained, undefined, 'the round\'s camera goes out as it is');
+
+        await session.limitCamera({ width: 640, height: 360 });
+        assert.deepEqual(clone.constrained, [{ width: { max: 640 }, height: { max: 360 } }]);
+        assert.equal(camera.constrained, undefined, 'never the page\'s own track - the evidence keeps its size');
+        await session.limitCamera({ width: 640, height: 360 });
+        assert.equal(clone.constrained.length, 1, 'the same limit: nothing asked again');
+
+        // The camera opened again (a new clone): limited before the SDK has it
+        await session.unpublish(camera);
+        await session.publish(camera);
+        const second = meeting.self.given.at(-1);
+        assert.notEqual(second, clone);
+        assert.deepEqual(second.constrained, [{ width: { max: 640 }, height: { max: 360 } }]);
+
+        await session.limitCamera(null);
+        assert.deepEqual(second.constrained.at(-1), { width: { ideal: 1280 }, height: { ideal: 720 } }, 'back to the page\'s size');
+        await session.leave();
     },
 
     async 'a refused publish throws and keeps nothing'() {

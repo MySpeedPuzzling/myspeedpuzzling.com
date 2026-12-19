@@ -45,6 +45,9 @@ export const MICROPHONE_CONSTRAINTS = { echoCancellation: true, noiseSuppression
 
 // A camera publication that failed is tried again after this long (not on every frame)
 export const PUBLISH_RETRY_MS = 5000;
+// A camera that goes out for the lounge only (F2, not the round's puzzle camera) is held to this size - 150 people's
+// tiles, the server's top layer of a lounge camera needs no more (session.limitCamera(), RealtimeKit)
+export const LOUNGE_CAMERA_SIZE = Object.freeze({ width: 640, height: 360 });
 // Leaving a room is waited for this long at most before the next one is joined
 export const LEAVE_WAIT_MS = 3000;
 
@@ -491,6 +494,8 @@ export class ParticipantVideo {
             // The lounge's cameras (F2): the list sent to setCameras(), the tiles attached (key → {element, publication,
             // detach}), the camera publications received for them (identity → publication), a staggered next step
             cameras: null,
+            // The size limit sent to session.limitCamera() (LOUNGE_CAMERA_SIZE or null)
+            cameraLimit: null,
             loungeTiles: new Map(),
             loungeCams: new Map(),
             tileStepTimer: null,
@@ -655,6 +660,7 @@ export class ParticipantVideo {
         hall.subscribers = this.plan.subscribers;
         hall.voices = null;
         hall.cameras = null;
+        hall.cameraLimit = null;
         hall.offs.push(session.onParticipants((list) => {
             hall.people = hallPeople(list);
             this.syncHallSubscriptions(hall);
@@ -741,6 +747,7 @@ export class ParticipantVideo {
         room.tileStepAtMs = null;
         room.tileStepAdded = 0;
         room.cameras = null;
+        room.cameraLimit = null;
         room.session = null;
         room.published = null;
         room.busy = false;
@@ -811,6 +818,14 @@ export class ParticipantVideo {
 
         // The round's puzzle camera (plan.publish), or the lounge's (F2: the server shows it, as of a read after the join)
         const camera = hall.role === 'camera' && (this.plan.publish || this.showsCameraNow(hall)) && isLive(this.plan.camera) ? this.plan.camera : null;
+        // Out for the lounge only: at most LOUNGE_CAMERA_SIZE; the round's own camera keeps its size
+        const limit = camera !== null && !this.plan.publish ? LOUNGE_CAMERA_SIZE : null;
+
+        if (hall.cameraLimit !== limit && typeof session.limitCamera === 'function') {
+            hall.cameraLimit = limit;
+            Promise.resolve(session.limitCamera(limit)).catch(() => {});
+        }
+
         this.syncPublication(hall, camera);
         this.syncHallSubscriptions(hall);
         this.syncVolume(hall);

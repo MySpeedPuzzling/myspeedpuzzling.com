@@ -39,6 +39,10 @@
  *   the SDK learn the names of the person's devices, which its statistics would post: realtimekit_navigator.js.
  * - **Layers**: no option picks one; registerVideoElement() of a hidden element sized to what the page asked
  *   (setVideoDimensions()) is RealtimeKit's hint. The server also switches layers by itself (venue.md §2.1).
+ * - **limitCamera({width, height} | null)**: the camera's clone at most that size (applyConstraints on the clone only -
+ *   the page's own track and its evidence keep their size): the lounge-only camera goes out at 640×360
+ *   (compete_video_runtime.js LOUNGE_CAMERA_SIZE), the round's camera at its own size again with null. Kept for the
+ *   next clone (a camera opened again); a browser that refuses it sends the camera as it is.
  * - **No data messages**: the studio invitation reaches the phone through the heartbeat and a Mercure hint
  *   (StudioLiveUpdates) - onData() never fires.
  * - **Connection**: `roomLeft` `disconnected` is RealtimeKit reconnecting by itself (state `reconnecting`); still not
@@ -885,6 +889,28 @@ export async function joinRoom({
 
     const refused = () => Object.assign(new Error('RealtimeKit refused the track'), { name: 'PublishRefused' });
 
+    // The size the camera's clone is held to (limitCamera()) - null: as the page's track
+    let cameraLimit = null;
+
+    const limitClone = async (entry) => {
+        const clone = entry.clone;
+
+        if (clone === null || entry.source !== SOURCE_CAMERA || typeof clone.applyConstraints !== 'function') {
+            return;
+        }
+
+        const own = entry.track.getSettings?.() ?? {};
+        const size = cameraLimit ?? { width: own.width, height: own.height };
+
+        try {
+            await clone.applyConstraints(cameraLimit === null
+                ? { ...(Number.isFinite(size.width) ? { width: { ideal: size.width } } : {}), ...(Number.isFinite(size.height) ? { height: { ideal: size.height } } : {}) }
+                : { width: { max: size.width }, height: { max: size.height } });
+        } catch (e) {
+            // The browser keeps the size it has - the camera still goes out
+        }
+    };
+
     const turnOn = (entry) => inOrder(entry.source, async () => {
         const { source } = entry;
 
@@ -909,6 +935,10 @@ export async function joinRoom({
         owners.set(source, entry);
         const clone = unnamedTrack(entry.track.clone());
         entry.clone = clone;
+
+        if (cameraLimit !== null) {
+            await limitClone(entry);
+        }
 
         try {
             if (!(await sdkEnable(source, clone))) {
@@ -1129,6 +1159,22 @@ export async function joinRoom({
             voices = Array.isArray(list) ? [...list] : [];
             silenceTheUnheard();
             peersChanged();
+        },
+
+        // The camera's clone at most this size ({width, height}), null: the page's own size again (the header)
+        limitCamera(size) {
+            const next = size !== null && typeof size === 'object' && Number.isFinite(size.width) && Number.isFinite(size.height)
+                ? { width: size.width, height: size.height }
+                : null;
+
+            if (JSON.stringify(next) === JSON.stringify(cameraLimit)) {
+                return Promise.resolve();
+            }
+
+            cameraLimit = next;
+            const entry = owners.get(SOURCE_CAMERA);
+
+            return entry === undefined ? Promise.resolve() : limitClone(entry);
         },
 
         // Whose camera may be seen (the lounge's `seen` and Puzzle wall) - null: everybody (every other page)

@@ -44,7 +44,7 @@ import {
     VOICE_DUCKED,
     voiceVolume,
 } from '../assets/online/compete_video.js';
-import { LEAVE_WAIT_MS, ParticipantVideo, RoomLink } from '../assets/online/compete_video_runtime.js';
+import { LEAVE_WAIT_MS, LOUNGE_CAMERA_SIZE, ParticipantVideo, RoomLink } from '../assets/online/compete_video_runtime.js';
 import { UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 import { CompeteVideoPage } from '../assets/online/compete_video_page.js';
 import { memoryStorage, SCREENS, screenFor } from '../assets/online/compete_flow.js';
@@ -251,6 +251,9 @@ function fakeLiveKit({ failFirst = 0 } = {}) {
             },
             setCameras(list) {
                 this.calls.push(['setCameras', list]);
+            },
+            limitCamera(size) {
+                this.calls.push(['limitCamera', size]);
             },
             lookAgain() {
                 this.calls.push(['lookAgain']);
@@ -1550,6 +1553,52 @@ const scenarios = {
         video.lounge({});
         await settle();
         assert.deepEqual(again.calls.filter(([name]) => name === 'setCameras').at(-1), ['setCameras', null]);
+    },
+
+    async 'the lounge-only camera goes out at most 640x360 (LOUNGE_CAMERA_SIZE); the round\'s puzzle camera at its own size'() {
+        const { video, livekit, timers } = runtime();
+        const camera = new FakeTrack();
+        video.apply({ ...HALL_CAMERA, camera, publish: false });
+        await settle();
+        const [session] = livekit.sessions;
+        const limit = () => session.calls.filter(([name]) => name === 'limitCamera').at(-1)?.[1];
+        assert.equal(limit(), undefined, 'nothing out: nothing asked');
+
+        await timers.advance(1_000);
+        video.lounge({ cameras: ['h:*'], showCamera: true, cameraAsOfMs: timers.now() });
+        await settle();
+        assert.deepEqual(limit(), { width: 640, height: 360 });
+        assert.deepEqual(LOUNGE_CAMERA_SIZE, { width: 640, height: 360 });
+
+        // The round's camera (publish): its own size, also while the lounge shows it
+        video.apply({ ...HALL_CAMERA, camera, publish: true });
+        video.lounge({ cameras: ['h:*'], showCamera: true, cameraAsOfMs: timers.now() });
+        await settle();
+        assert.equal(limit(), null);
+        assert.equal(session.calls.filter(([name]) => name === 'limitCamera').length, 2, 'asked only when it changes');
+    },
+
+    async 'a reload with the venue held back (#1053 walk, ~4.5 s): what goes out is the round\'s puzzle camera to the hosts (plan.publish on finished / after), never the lounge\'s'() {
+        // The finished screen and the after screen inside AFTER_ROUND_CAMERA_MS publish the puzzle camera by the round's
+        // rules (hallPlan) - to the hosts only; no venue answer is needed for it, and it is not the lounge's camera
+        const ended = state({ startedAtMs: START, stoppedAtMs: START + 10 * MINUTE, entry: { finishedAtMs: START + 9 * MINUTE } });
+        const endAt = START + 10 * MINUTE;
+        assert.equal(plan({ state: ended, screen: 'finished', serverNowMs: endAt + MINUTE }).publish, true, 'finished: the puzzle camera');
+        assert.equal(plan({ state: ended, screen: 'after', serverNowMs: endAt + MINUTE }).publish, true, 'after, inside the window: the puzzle camera');
+
+        for (const publish of [true, false]) {
+            const { video, livekit, timers } = runtime();
+            const camera = new FakeTrack();
+            video.apply({ ...HALL_CAMERA, camera, publish });
+            await settle();
+            await timers.advance(4_500);
+            await settle();
+            const [session] = livekit.sessions;
+            const out = session.calls.filter(([name, track]) => (name === 'publish' || name === 'unpublish') && track === camera).at(-1)?.[0] === 'publish';
+            assert.equal(out, publish, publish ? 'the puzzle camera goes out at once after the join - no venue read needed' : 'no venue read yet: nothing of the lounge goes out');
+            assert.equal(session.calls.filter(([name]) => name === 'setSubscribers').at(-1)?.[1] ?? 'moderators', 'moderators', 'to the hosts only - the lounge receives nothing it does not list');
+            assert.equal(video.loungeStatus().cameraShown, false, 'not the lounge\'s camera');
+        }
     },
 
     async 'the lounge\'s tiles (F2): only the cameras shown are received - small layer, the spotlight the top one, a page turn spread, gone = let go'() {

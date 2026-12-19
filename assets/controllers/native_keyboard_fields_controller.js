@@ -65,7 +65,7 @@ export default class extends Controller {
         // A posted comment: the field keeps the focus (result_comments_controller.js) and the stream puts the comment
         // above it - no focus, input or resize tells about the composer moving down, so look again
         this.onSubmitEnd = () => {
-            if (this.keeps(document.activeElement)) this.scheduleKeep();
+            this.afterPost();
         };
         // The stream's comment lands after submit-end (Turbo renders it on a later frame, a slow answer later still):
         // look again once each stream action is in (device re-walk 2026-12-12 - the composer stayed 25 pt under the bar)
@@ -75,7 +75,7 @@ export default class extends Controller {
             const render = event.detail.render;
             event.detail.render = async (streamElement) => {
                 await render(streamElement);
-                if (this.keeps(document.activeElement)) this.scheduleKeep();
+                this.afterPost();
             };
         };
 
@@ -108,6 +108,13 @@ export default class extends Controller {
         this.revealTimers = [];
         this.releaseRoom();
         this.markKeyboard(false);
+    }
+
+    // The page's composer is scrolled by `keep`; one in a web modal (the result detail is a modal in the iOS app) by its
+    // sheet - `reveal` - or the new comment pushes it under the keyboard while the field keeps the focus (PR #1076 review)
+    afterPost() {
+        if (this.keeps(document.activeElement)) this.scheduleKeep();
+        if (this.keepValue && sheetOfField(document.activeElement) !== null) this.scheduleReveal();
     }
 
     keeps(element) {

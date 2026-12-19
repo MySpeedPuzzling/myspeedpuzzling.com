@@ -239,6 +239,32 @@ if (input.scenario === 'composer') {
     await keyboard(true);
     window.document.dispatchEvent(new window.Event('turbo:before-cache'));
     facts.cached = up();
+} else if (input.scenario === 'sheet-posted') {
+    // The result detail as a web modal in the iOS app: the keyboard up, the field kept focused on Post, the streamed
+    // comment pushes the composer under the sheet's end - nothing but the stream tells about it
+    const sheet = window.document.getElementById('sheet');
+    const sheetScrolls = [];
+    let sheetScroll = 0;
+    let fieldTop = 300;
+    sheet.style.overflowY = 'auto';
+    Object.defineProperty(sheet, 'scrollHeight', { value: 900 });
+    Object.defineProperty(sheet, 'clientHeight', { value: 362 });
+    sheet.scrollBy = ({ top }) => { sheetScrolls.push(top); sheetScroll += top; };
+    const box = (top, bottom) => ({ top, bottom, left: 0, right: 100, width: 100, height: bottom - top });
+    sheet.getBoundingClientRect = () => box(0, 362);
+    const field = window.document.getElementById('modal-field');
+    field.getBoundingClientRect = () => box(fieldTop - sheetScroll, fieldTop + 42 - sheetScroll);
+    await focus('modal-field');
+    await keyboard(true);
+    facts.onFocus = [...sheetScrolls];
+    window.document.dispatchEvent(new window.CustomEvent('turbo:submit-end', { detail: { success: true } }));
+    await wait(700);
+    const detail = { render: async () => { fieldTop = 380; } };
+    window.document.dispatchEvent(new window.CustomEvent('turbo:before-stream-render', { detail }));
+    await detail.render(window.document.createElement('turbo-stream'));
+    await wait(600);
+    facts.sheetScrolls = [...sheetScrolls];
+    facts.pageScrolls = [...scrolls];
 } else if (input.scenario === 'cache') {
     await focus('rc-field-t');
     await keyboard(true);

@@ -87,6 +87,15 @@ final class NativeKeyboardKeepScriptTest extends TestCase
         self::assertFalse($facts['cached'], 'never in a copy kept for Back');
     }
 
+    public function testAPostedCommentInAWebModalIsFollowedInsideTheSheet(): void
+    {
+        $facts = $this->scenario('sheet-posted');
+
+        self::assertSame([], $facts['onFocus'], 'the composer starts in view');
+        self::assertSame([68], $facts['sheetScrolls'], 'the stream pushed the composer 60 px under the sheet\'s end: the sheet scrolls it 8 px above it');
+        self::assertSame([], $facts['pageScrolls'], 'never the page behind the sheet');
+    }
+
     public function testAndroidSheetsAreLeftAlone(): void
     {
         $facts = $this->scenario('sheet', keep: false);

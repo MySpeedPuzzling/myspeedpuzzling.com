@@ -257,6 +257,12 @@ no keep-focus on any platform (its keyboard closes on Post as before); only the 
 same as before until iOS has panned. `fit()` (the add form's pickers) still uses `offsetTop` - likely the same cause as
 the open TODO "the puzzle picker's list ends under the keyboard once iOS has panned"; not changed here.
 
+**The same composer in the web modal** (a result opened from a card; review of #1076): `keep()` leaves fields inside
+`.modal` alone, and the sheet's `reveal()` ran only on a keyboard change or a focus - with the field kept focused on Post
+nothing followed the new comment there. `afterPost()` (on `turbo:submit-end` and after each stream action's render) now
+schedules `reveal()` for a focused field in a sheet: the sheet scrolls, never the page behind it. Pinned by
+`testAPostedCommentInAWebModalIsFollowedInsideTheSheet`; walked on iOS 27.2 with real key taps, three posts in a row.
+
 ### Autofocus does not raise the keyboard (both apps) - a platform limit
 
 The ask / tip form's textarea carries `autofocus`; in both apps the field is focused when the native modal opens, but

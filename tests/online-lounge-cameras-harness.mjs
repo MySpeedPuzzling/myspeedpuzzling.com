@@ -133,7 +133,7 @@ class Meeting {
     }
 }
 
-async function world({ lounge = true, ownCamera = false, strip = true, wall = false } = {}) {
+async function world({ lounge = true, ownCamera = false, strip = true, wall = false, synced = true } = {}) {
     timers.clear();
     const meeting = new Meeting();
     // What the server says now: whose lounge camera it shows ({video: since when}), who is on the strip
@@ -187,6 +187,7 @@ async function world({ lounge = true, ownCamera = false, strip = true, wall = fa
             participantId: ME.id,
             device: () => ({ id: 'mine', look: 'both', sound: true }),
             people: () => people,
+            clock: { serverNow: () => now, quality: () => ({ synced }) },
             streamLive: () => true,
             camerasStream: () => ({ live: true, silentAtMs: null, heardUntilMs: now }),
             video: () => video,
@@ -333,8 +334,9 @@ const scenarios = {
     },
 
     async 'a camera just turned on comes a moment after the read that lists it: shown at once, the hall is not read twice - a late one is'() {
-        for (const [laterMs, reads] of [[4000, 0], [15_000, 1]]) {
-            const setup = await world();
+        // Not synced with the server's time yet: `since` says nothing to this page, one more read
+        for (const [laterMs, reads, synced] of [[4000, 0, true], [15_000, 1, true], [4000, 1, false]]) {
+            const setup = await world({ synced });
             await pass(8000);
             setup.server.shown[EVE.video] = now;
             setup.panel.received({ type: 'online.venue' });

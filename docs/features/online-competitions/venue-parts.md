@@ -1120,7 +1120,8 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   - In the lounge only a venue read **started after** the camera came vouches for it. The panel asks for that read by itself
     (`confirmCameras()`, spread over 2 s, one for all that came); a camera back within its time is shown again in 1-5 s.
     One exception: a camera that comes within 10 s of its "Camera on" (`TURNED_ON_MS`, the reference's `since`) is the
-    one listed - none lapses that fast, and otherwise every "Camera on" would have the hall read twice.
+    one listed - none lapses that fast, and otherwise every "Camera on" would have the hall read twice (a page whose
+    clock is not synced with the server's yet reads once more instead).
   - On the strip the same for a camera that came **back** (`people.js` `vouchesForCamera()`, `camerasBack()`), except
     `stripStays`. A first arrival needs no read: 150 people arriving must not make 150 pages read 150 times, and whoever
     leaves the strip is signalled, never lapsed. After the page's own new connection to the hall everybody is a first arrival there.
@@ -1128,7 +1129,10 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
     turning on (the shared cache remembers it). Nothing on the heartbeat: it stays without a statement.
   - **A net**: while cameras are listed, or the own camera or microphone is on, a page reads again 30-35 s after its last read
     (`checkAnswer()`, `CHECK_MS` + `CHECK_SPREAD_MS`), whether its own camera is on or off. 150 pages = **4.6 reads/s** (46
-    small statements/s); right after a signal that had them all read together at most 21/s for a few seconds.
+    small statements/s); right after a signal that had them all read together at most 21/s for a few seconds. A camera that
+    comes back (a reload, a reconnect, a lens flip) costs one read per page more, however many come at once; one that flaps all the time is held by a page's
+    one read per 3 s, 50 reads/s at 150 pages. A page that shows only the strip (solving, waiting) has no such net:
+    whoever is on it is of the viewer's own round and does not lapse.
   - A page whose connection to RealtimeKit stays up while its heartbeats fail for a minute lapses too: its camera goes with
     the signal above, and when it beats again nothing of it comes back. This one is bounded by the reads, not by the rule above.
   - Pinned by `tests/online-lounge-cameras-harness.mjs`: panel, runtime, `people.js` and adapter together, the viewer's own

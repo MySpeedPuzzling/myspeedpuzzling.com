@@ -636,8 +636,13 @@ export function createLoungePanel({
     };
 
     // Cameras turned on a moment before the answer was read come a moment after it: until when the list speaks for them too
-    // ([[video id, ms of this page's clock]]) - else every "Camera on" would have the hall read twice
+    // ([[video id, ms of this page's clock]]) - else every "Camera on" would have the hall read twice. `since` is the
+    // server's time: a page that does not know it yet compares nothing and reads once more
     const justTurnedOn = () => {
+        if (context?.clock?.quality?.().synced !== true) {
+            return [];
+        }
+
         const aheadMs = serverNow() - now();
 
         return (answer?.lounge?.cameras ?? [])

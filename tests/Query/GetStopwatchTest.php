@@ -31,6 +31,21 @@ final class GetStopwatchTest extends KernelTestCase
         self::assertSame(PuzzleFixture::PUZZLE_500_01, $detail->puzzleId);
     }
 
+    public function testByIdCarriesThePuzzleForTheShelf(): void
+    {
+        $detail = $this->query->byId(StopwatchFixture::STOPWATCH_PAUSED);
+
+        self::assertNotNull($detail->manufacturerName);
+        self::assertNotNull($detail->puzzlePiecesCount);
+        self::assertNotNull($detail->firstStart);
+        self::assertEquals($detail->lastEnd, $detail->lastActivity());
+
+        $running = $this->query->byId(StopwatchFixture::STOPWATCH_RUNNING);
+        self::assertNull($running->manufacturerName);
+        self::assertNull($running->puzzleImage);
+        self::assertEquals($running->lastStart, $running->lastActivity());
+    }
+
     public function testByIdThrowsForNonExistentStopwatch(): void
     {
         $this->expectException(StopwatchNotFound::class);

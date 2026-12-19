@@ -42,6 +42,7 @@ final class ApiResumeController extends AbstractController
         $tappedMillisecondsAgo = is_array($data) && is_int($data['tappedMsAgo'] ?? null)
             ? max(0, min($data['tappedMsAgo'], self::MAX_TAPPED_MILLISECONDS_AGO))
             : 0;
+        $lap = is_array($data) && is_int($data['lap'] ?? null) && $data['lap'] >= 1 ? $data['lap'] : null;
 
         try {
             $this->messageBus->dispatch(
@@ -49,6 +50,7 @@ final class ApiResumeController extends AbstractController
                     Uuid::fromString($stopwatchId),
                     $user->getUserIdentifier(),
                     $tappedMillisecondsAgo,
+                    $lap,
                 ),
             );
         } catch (HandlerFailedException $handlerFailedException) {

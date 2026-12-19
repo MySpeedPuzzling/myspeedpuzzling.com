@@ -24,29 +24,36 @@
         data-stopwatch-label-solved-times-value="{{ (solo_times|length == 1 ? 'stopwatch.solved_time' : 'stopwatch.solved_times')|trans({'%count%': solo_times|length}) }}"
         data-stopwatch-label-current-ranking-value="{{ 'stopwatch.current_ranking'|trans({'%rank%': '%rank%', '%total%': '%total%'}) }}"
         data-stopwatch-label-delete-confirm-value="{{ 'stopwatch.delete_confirm'|trans }}"
+        data-stopwatch-lap-count-value="{{ active_stopwatch is not null ? active_stopwatch.lapCount : 0 }}"
+        data-stopwatch-label-running-value="{{ 'stopwatch.status.running'|trans }}"
+        data-stopwatch-label-sync-offline-value="{{ (is_native_app() ? 'stopwatch.sync.offline' : 'stopwatch.sync.offline_device')|trans }}"
+        data-stopwatch-label-sync-offline-idle-value="{{ 'stopwatch.sync.offline_idle'|trans }}"
+        data-stopwatch-label-sync-waiting-value="{{ 'stopwatch.sync.waiting'|trans({'%seconds%': '%seconds%'}) }}"
+        data-stopwatch-label-sync-sending-value="{{ 'stopwatch.sync.sending'|trans }}"
+        data-stopwatch-label-sync-saved-value="{{ 'stopwatch.sync.saved'|trans }}"
+        data-stopwatch-label-sync-dropped-value="{{ 'stopwatch.sync.dropped'|trans }}"
+        data-stopwatch-label-sync-finish-waits-value="{{ (is_native_app() ? 'stopwatch.sync.finish_waits' : 'stopwatch.sync.finish_waits_device')|trans }}"
+        data-stopwatch-label-sync-not-sent-value="{{ 'stopwatch.sync.not_sent'|trans }}"
+        data-stopwatch-label-needs-connection-value="{{ 'stopwatch.sync.needs_connection'|trans }}"
+        data-stopwatch-page-url-template-value="{{ path('stopwatch', {stopwatchId: '__STOPWATCH_ID__'}) }}"
+        data-stopwatch-fallback-title-value="{{ active_puzzle is not null ? active_puzzle.puzzleName : 'stopwatch.untitled'|trans({'%date%': (active_stopwatch is not null ? (active_stopwatch.firstStart ?? active_stopwatch.lastStart) : now())|format_date('medium')}) }}"
+        data-stopwatch-label-paused-value="{{ 'stopwatch.status.paused'|trans }}"
+        data-stopwatch-label-switch-one-value="{{ 'stopwatch.switch.title'|trans({'%title%': '%title%'}) }}"
+        data-stopwatch-label-switch-many-value="{{ 'stopwatch.switch.title_many'|trans({'%count%': '%count%'}) }}"
+        data-stopwatch-label-switch-text-continue-value="{{ 'stopwatch.switch.text_continue'|trans({'%title%': '%title%'}) }}"
+        data-stopwatch-label-switch-text-continue-many-value="{{ 'stopwatch.switch.text_continue_many'|trans({'%title%': '%title%'}) }}"
+        data-stopwatch-label-switch-text-start-value="{{ 'stopwatch.switch.text_start'|trans }}"
+        data-stopwatch-label-switch-text-start-many-value="{{ 'stopwatch.switch.text_start_many'|trans }}"
+        data-stopwatch-label-switch-pause-continue-value="{{ 'stopwatch.switch.pause_continue'|trans }}"
+        data-stopwatch-label-switch-pause-start-value="{{ 'stopwatch.switch.pause_start'|trans }}"
+        data-stopwatch-label-switch-keep-value="{{ 'stopwatch.switch.keep'|trans }}"
+        data-stopwatch-label-switch-keep-many-value="{{ 'stopwatch.switch.keep_many'|trans }}"
     >
         {# Toolbar row #}
         <div class="stopwatch-toolbar d-flex align-items-center justify-content-between px-3 py-2">
             <div class="form-check form-switch mb-0" data-stopwatch-target="wakeLockToggle">
                 <input class="form-check-input" type="checkbox" id="stopwatch-wake-lock" data-stopwatch-target="wakeLockCheckbox" data-action="stopwatch#toggleWakeLock">
                 <label class="form-check-label small" for="stopwatch-wake-lock">{{ 'stopwatch.display_always_on'|trans }}</label>
-            </div>
-
-            <div class="stopwatch-name-area text-end">
-                {% if active_stopwatch is not null %}
-                    <span class="stopwatch-name-display" data-stopwatch-target="nameDisplay" data-action="click->stopwatch#editName" role="button">{{ active_stopwatch.name ?? '' }}</span>
-                    <input type="text"
-                        class="form-control form-control-sm d-none stopwatch-name-input"
-                        data-stopwatch-target="nameInput"
-                        data-action="blur->stopwatch#saveName keydown->stopwatch#saveNameOnEnter"
-                        value="{{ active_stopwatch.name ?? '' }}"
-                        placeholder="{{ 'stopwatch.meta.title'|trans }}"
-                        maxlength="100"
-                    >
-                    <button type="button" class="btn btn-sm btn-link p-0 ms-1" data-action="stopwatch#editName" title="Rename">
-                        <i class="ci-edit"></i>
-                    </button>
-                {% endif %}
             </div>
         </div>
 
@@ -55,20 +62,62 @@
             <div class="alert alert-warning mb-2" role="status" data-secret-puzzle-notice>{{ secret_puzzle_notice }}</div>
         {% endif %}
 
-        {% if active_puzzle is not null %}
-            <a href="{{ path('puzzle_detail', {puzzleId: active_puzzle.puzzleId, return: app.request.uri, return_title: 'stopwatch.meta.title'|trans}) }}" class="stopwatch-puzzle-banner d-flex align-items-center gap-3 px-3 py-2 text-decoration-none text-body">
-                {% if active_puzzle.puzzleImage is not null %}
+        {# The stopwatch's title (docs/features/stopwatch.md): its own name, else its puzzle's, else the day it started - a tap renames it #}
+        {% set stopwatch_status = active_stopwatch is not null ? active_stopwatch.status.value : '' %}
+        {% set stopwatch_started_on = active_stopwatch is not null ? (active_stopwatch.firstStart ?? active_stopwatch.lastStart) : now() %}
+        {% set stopwatch_title = active_stopwatch is not null and active_stopwatch.name is not null
+            ? active_stopwatch.name
+            : (active_puzzle is not null ? active_puzzle.puzzleName : 'stopwatch.untitled'|trans({'%date%': stopwatch_started_on|format_date('medium')})) %}
+
+        {#
+            One block above the clock, always there and always the same height (4rem): Start, Stop, Continue and renaming
+            change only what is inside it, so the clock and its button never move under the thumb. Before Start it shows
+            the title the stopwatch will have (no pencil until it exists); the second line is which puzzle - a small link
+            while the clock runs, an accent line after Stop.
+        #}
+        <div class="stopwatch-header d-flex align-items-center gap-3 px-3 py-2{{ active_stopwatch is null ? ' is-fresh' : '' }}" data-stopwatch-target="header">
+            {% if active_puzzle is not null %}
+                <a href="{{ path('puzzle_detail', {puzzleId: active_puzzle.puzzleId, return: app.request.uri, return_title: 'stopwatch.meta.title'|trans}) }}" class="flex-shrink-0">
                     <img class="rounded-2 stopwatch-puzzle-thumb"
                          alt="{{ 'puzzle_img_alt'|trans({'%puzzle%': active_puzzle.manufacturerName ~ ' ' ~ active_puzzle.puzzleName}) }}"
-                         src="{{ active_puzzle.puzzleImage|thumbnail('puzzle_small') }}"
+                         src="{{ active_puzzle.puzzleImage is not null ? active_puzzle.puzzleImage|thumbnail('puzzle_small') : asset('img/placeholder-puzzle.jpg') }}"
                     >
-                {% endif %}
-                <div>
-                    <strong>{{ active_puzzle.puzzleName }}</strong><br>
-                    <small class="text-muted">{{ active_puzzle.manufacturerName|upper }} &middot; {{ 'pieces_count'|trans({ '%count%': active_puzzle.piecesCount })|raw }}</small>
+                </a>
+            {% endif %}
+            <div class="flex-grow-1 min-width-0">
+                <h2 class="stopwatch-title-heading" data-stopwatch-target="nameDisplay">
+                    <button type="button" class="stopwatch-title" data-action="stopwatch#editName"{% if active_stopwatch is null %} tabindex="-1"{% endif %}>
+                        <span class="stopwatch-title-text" data-stopwatch-target="titleText">{{ stopwatch_title }}</span>
+                        <i class="ci-edit stopwatch-title-icon" aria-hidden="true"></i>
+                        <span class="visually-hidden">{{ 'stopwatch.rename_suffix'|trans }}</span>
+                    </button>
+                </h2>
+                <input type="text"
+                    class="form-control d-none stopwatch-name-input"
+                    data-stopwatch-target="nameInput"
+                    data-action="blur->stopwatch#saveName keydown->stopwatch#saveNameOnEnter"
+                    value="{{ active_stopwatch is not null ? active_stopwatch.name ?? '' : '' }}"
+                    placeholder="{{ active_puzzle is not null ? active_puzzle.puzzleName : 'stopwatch.untitled'|trans({'%date%': stopwatch_started_on|format_date('medium')}) }}"
+                    aria-label="{{ 'stopwatch.rename'|trans }}"
+                    maxlength="100"
+                    enterkeyhint="done"
+                >
+                <div class="stopwatch-subline">
+                    {% if active_puzzle is not null %}
+                        {# The puzzle's words shorten, "· Change" always stays whole #}
+                        <span class="text-truncate">{% if active_stopwatch is not null and active_stopwatch.name is not null %}{{ active_puzzle.puzzleName }} &middot; {% endif %}{{ active_puzzle.manufacturerName }} &middot; {{ 'pieces_count'|trans({ '%count%': active_puzzle.piecesCount })|raw }}</span>
+                        <span class="flex-shrink-0{{ active_stopwatch is null ? ' d-none' : '' }}" data-stopwatch-target="puzzleChange">&nbsp;&middot; <button type="button" class="btn btn-link btn-sm p-0 align-baseline stopwatch-puzzle-change stopwatch-hit" data-action="stopwatch#openPuzzlePicker">{{ 'stopwatch.puzzle.change'|trans }}</button></span>
+                    {% else %}
+                        <button type="button" class="btn btn-link btn-sm p-0 text-muted stopwatch-pick-compact stopwatch-hit{{ stopwatch_status != 'running' ? ' d-none' : '' }}" data-stopwatch-target="pickCompact" data-action="stopwatch#openPuzzlePicker">
+                            {{ include('_puzzle_icon.html.twig', {class: 'me-1'}) }}{{ 'stopwatch.puzzle.pick_short'|trans }}
+                        </button>
+                        <button type="button" class="stopwatch-puzzle-ask stopwatch-hit{{ stopwatch_status != 'paused' ? ' d-none' : '' }}" data-stopwatch-target="puzzleAsk" data-action="stopwatch#openPuzzlePicker">
+                            {{ include('_puzzle_icon.html.twig') }}<span>{{ 'stopwatch.puzzle.ask'|trans }}</span><i class="ci-arrow-right" aria-hidden="true"></i>
+                        </button>
+                    {% endif %}
                 </div>
-            </a>
-        {% endif %}
+            </div>
+        </div>
 
         {# Card wraps timer + buttons #}
         <div class="card shadow mt-2">
@@ -103,7 +152,7 @@
                     {# After Stop (R4-7, polish.md "Night 2026-12-04" - the apps first, the web since 2026-12-06): saving the time
                        is the big first action, Continue the second, Reset a quiet text button - in the apps it asks first #}
                     <div class="stopwatch-paused-actions {{ active_stopwatch is null or active_stopwatch.status.value != 'paused' ? 'd-none' : '' }}" data-stopwatch-target="finishBtn">
-                        <a href="{{ active_stopwatch is not null ? path('finish_stopwatch', {stopwatchId: active_stopwatch.stopwatchId}) : '#' }}" class="btn btn-primary btn-lg" data-stopwatch-target="finishLink" data-turbo-prefetch="false">
+                        <a href="{{ active_stopwatch is not null ? path('finish_stopwatch', {stopwatchId: active_stopwatch.stopwatchId}) : '#' }}" class="btn btn-primary btn-lg" data-stopwatch-target="finishLink" data-action="stopwatch#finish" data-turbo-prefetch="false">
                             <i class="ci-check me-1"></i> {{ 'stopwatch.finish'|trans }}
                         </a>
                         <button type="button"
@@ -124,6 +173,19 @@
                         </button>
                     </div>
                 </div>
+
+                {#
+                    Whether the taps reached the server (stopwatch_sync.js): nothing while they do; offline, not sent yet
+                    (next try in N s, Try now), "Saved" once a delayed tap went through. Shown only after a second's delay
+                    or a failure - never a blip for a tap that is sent at once.
+                #}
+                <div class="stopwatch-sync small d-none" data-stopwatch-target="syncStatus">
+                    <span class="stopwatch-sync-dot" aria-hidden="true"></span>
+                    <span data-stopwatch-target="syncText"></span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm stopwatch-sync-retry d-none" data-stopwatch-target="syncRetry" data-action="stopwatch#syncNow">{{ 'stopwatch.sync.try_now'|trans }}</button>
+                </div>
+                {# Screen readers hear each change once - never the countdown ticking every second #}
+                <div class="visually-hidden" role="status" aria-live="polite" data-stopwatch-target="syncAnnounce"></div>
 
                 {# Only where a keyboard is likely (mouse/trackpad), see _stopwatch.scss #}
                 <p class="stopwatch-keyboard-hint small text-muted mb-0 mt-2">
@@ -169,41 +231,168 @@
             </div>
         {% endif %}
 
-        {# Other stopwatches #}
-        {% if stopwatches|length > 1 or (stopwatches|length is same as 1 and active_stopwatch is null) %}
-            <div class="mt-5" data-stopwatch-target="otherStopwatches">
-                <h5 class="mb-3">{{ 'stopwatch.more_my_stopwatches'|trans }}</h5>
-                <div class="card shadow-sm">
-                    <div class="list-group list-group-flush">
-                        {% set row_index = 0 %}
-                        {% for stopwatch in stopwatches %}
-                            {% if active_stopwatch is null or stopwatch.stopwatchId is not same as active_stopwatch.stopwatchId %}
-                                <div class="list-group-item d-flex align-items-center gap-3 py-3 {{ row_index is odd ? 'stopwatch-other-row-odd' : '' }}">
-                                    <a href="{{ path('stopwatch', {stopwatchId: stopwatch.stopwatchId}) }}" class="d-flex align-items-center gap-3 flex-grow-1 text-decoration-none text-body min-width-0">
-                                        <div>
-                                            <span class="stopwatch-other-time">{{ stopwatch.interval|puzzlingTime }}</span>
-                                            <div class="text-muted small">{{ stopwatch.lastStart|ago }}</div>
-                                        </div>
-                                        <span class="flex-grow-1 text-truncate">
-                                            {% if stopwatch.name is not null %}{{ stopwatch.name }}{% elseif stopwatch.puzzleId is not null and hidden_puzzle_ids[stopwatch.puzzleId] is not defined %}{{ stopwatch.puzzleName }}{% endif %}
-                                        </span>
-                                        <span class="badge bg-{{ stopwatch.status.value == 'running' ? 'success' : 'secondary' }}">{{ ('stopwatch.status.' ~ stopwatch.status.value)|trans }}</span>
+        {#
+            The shelf: every other stopwatch not saved yet - puzzlers time several puzzles side by side. Each row says which
+            puzzle (picture, title), how long and when last worked on; Continue starts it in one tap. Running first, then
+            the one worked on most recently; untouched for 30 days folds under "Older".
+            Continue or Start while another stopwatch runs asks first (stopwatch_controller.js #askSwitch).
+        #}
+        {% set other_stopwatches = stopwatches|filter(sw => active_stopwatch is null or sw.stopwatchId is not same as active_stopwatch.stopwatchId) %}
+        {% set older_than = now().modify('-30 days') %}
+        {% set recent_stopwatches = other_stopwatches|filter(sw => sw.status.value == 'running' or sw.lastActivity() >= older_than) %}
+        {% set older_stopwatches = other_stopwatches|filter(sw => sw.status.value != 'running' and sw.lastActivity() < older_than) %}
+
+        {% if other_stopwatches|length > 0 or active_stopwatch is not null %}
+            <section class="stopwatch-shelf mt-5" data-stopwatch-target="otherStopwatches" aria-labelledby="stopwatch-shelf-title">
+                <h2 class="h5 mb-3" id="stopwatch-shelf-title">{{ (other_stopwatches|length > 0 ? 'stopwatch.shelf.title' : 'stopwatch.shelf.title_empty')|trans }}</h2>
+
+                {% if recent_stopwatches|length > 0 or active_stopwatch is not null %}
+                    <div class="card shadow-sm">
+                        <ul class="list-group list-group-flush">
+                            {% for stopwatch in recent_stopwatches %}
+                                {{ _self.shelf_row(stopwatch, hidden_puzzle_ids) }}
+                            {% endfor %}
+                            {% if active_stopwatch is not null %}
+                                {# One more puzzle side by side: the list's last row #}
+                                <li class="list-group-item p-0">
+                                    <a href="{{ path('stopwatch', {new: 1}) }}" class="stopwatch-shelf-new">
+                                        <span class="stopwatch-shelf-new-icon" aria-hidden="true"><i class="ci-add"></i></span>{{ 'stopwatch.shelf.new'|trans }}
                                     </a>
-                                    <button type="button"
-                                        class="btn btn-sm btn-outline-danger flex-shrink-0"
-                                        data-action="stopwatch#deleteOther"
-                                        data-stopwatch-stopwatch-id-param="{{ stopwatch.stopwatchId }}"
-                                        title="{{ 'stopwatch.reset'|trans }}"
-                                    >
-                                        <i class="ci-trash"></i>
-                                    </button>
-                                </div>
-                                {% set row_index = row_index + 1 %}
+                                </li>
                             {% endif %}
-                        {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                {% if older_stopwatches|length > 0 %}
+                    <details class="stopwatch-shelf-older mt-3">
+                        <summary>{{ 'stopwatch.shelf.older'|trans({'%count%': older_stopwatches|length}) }}</summary>
+                        <div class="card shadow-sm mt-2">
+                            <ul class="list-group list-group-flush">
+                                {% for stopwatch in older_stopwatches %}
+                                    {{ _self.shelf_row(stopwatch, hidden_puzzle_ids) }}
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </details>
+                {% endif %}
+            </section>
+        {% endif %}
+
+        {#
+            "Which puzzle is this?" - the site's puzzle search (name, brand code, barcode), the results in the dialog right
+            under the field. A phone's web: a tall sheet (a strip of the page stays above it), so the first results fit
+            above the keyboard; the iOS app: the app's own bottom sheet, which sits on the keyboard (_native-app.scss
+            "Sheets above the keyboard") - no class of ours over it; the Android app: Material's full-screen dialog (× and
+            the title in its bar, the system Back closes it - native_overlay_controller.js); a desktop: the centred dialog.
+        #}
+        <div class="modal fade stopwatch-puzzle-picker" id="stopwatch-puzzle-picker" tabindex="-1" aria-labelledby="stopwatch-puzzle-picker-title" aria-hidden="true" data-stopwatch-target="puzzlePicker">
+            <div class="modal-dialog {{ is_android() ? 'modal-fullscreen' : (is_ios() ? '' : 'modal-dialog-centered stopwatch-sheet-sm-down') }}">
+                <div class="modal-content">
+                    {% if is_android() %}
+                        <div class="modal-header stopwatch-m3-bar">
+                            <button type="button" class="stopwatch-m3-close" data-bs-dismiss="modal" aria-label="{{ 'forms.cancel'|trans }}"><i class="ci-close" aria-hidden="true"></i></button>
+                            <h2 class="modal-title h5 mb-0" id="stopwatch-puzzle-picker-title">{{ 'stopwatch.puzzle.ask'|trans }}</h2>
+                        </div>
+                    {% else %}
+                        <div class="modal-header border-0 pb-0">
+                            <h2 class="modal-title h5" id="stopwatch-puzzle-picker-title">{{ 'stopwatch.puzzle.ask'|trans }}</h2>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ 'forms.cancel'|trans }}"></button>
+                        </div>
+                    {% endif %}
+                    <div class="modal-body">
+                        <p class="small text-muted mb-3">{{ 'stopwatch.puzzle.ask_hint'|trans }}</p>
+                        <div data-controller="stopwatch-puzzle-search"
+                             data-stopwatch-puzzle-search-url-value="{{ path('puzzle_search_autocomplete') }}"
+                             data-stopwatch-puzzle-search-no-results-label-value="{{ 'stopwatch.puzzle.no_results'|trans }}"
+                             data-action="stopwatch-puzzle-search:picked->stopwatch#assignPuzzle"
+                        >
+                            <input type="text" data-stopwatch-puzzle-search-target="input" placeholder="{{ 'stopwatch.puzzle.search_placeholder'|trans }}" aria-label="{{ 'stopwatch.puzzle.search_placeholder'|trans }}" autocomplete="off" enterkeyhint="search">
+                        </div>
+                        <p class="small text-danger mt-2 mb-0 d-none" role="alert" data-stopwatch-target="puzzleError">{{ 'stopwatch.puzzle.failed'|trans }}</p>
+                        <p class="small text-muted mt-3 mb-0">{{ 'stopwatch.puzzle.not_found_hint'|trans }}</p>
+                        {% if active_puzzle is not null and active_stopwatch is not null %}
+                            <button type="button" class="btn btn-link text-danger px-0 mt-2" data-action="stopwatch#removePuzzle">{{ 'stopwatch.puzzle.remove'|trans }}</button>
+                        {% endif %}
                     </div>
                 </div>
             </div>
-        {% endif %}
+        </div>
+
+        {# Continue or Start while another stopwatch runs: pause it, or keep both running #}
+        <div class="modal fade" id="stopwatch-switch" tabindex="-1" role="alertdialog" aria-labelledby="stopwatch-switch-title" aria-describedby="stopwatch-switch-text" aria-hidden="true" data-stopwatch-target="switchDialog">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-body">
+                        <h2 class="h5" id="stopwatch-switch-title" data-stopwatch-target="switchTitle"></h2>
+                        <p id="stopwatch-switch-text" data-stopwatch-target="switchText"></p>
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-primary" data-action="stopwatch#switchPause" data-stopwatch-target="switchPauseBtn"></button>
+                            <button type="button" class="btn btn-outline-secondary" data-action="stopwatch#switchKeep" data-stopwatch-target="switchKeepBtn">{{ 'stopwatch.switch.keep'|trans }}</button>
+                            <button type="button" class="btn btn-link text-muted" data-bs-dismiss="modal">{{ 'forms.cancel'|trans }}</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 {% endblock %}
+
+{% macro shelf_row(stopwatch, hidden_puzzle_ids) %}
+    {% set shows_puzzle = stopwatch.puzzleId is not null and hidden_puzzle_ids[stopwatch.puzzleId] is not defined %}
+    {% set row_title = stopwatch.name ?? (shows_puzzle ? stopwatch.puzzleName : 'stopwatch.untitled'|trans({'%date%': (stopwatch.firstStart ?? stopwatch.lastStart)|format_date('medium')})) %}
+    {% set running = stopwatch.status.value == 'running' %}
+    <li class="list-group-item stopwatch-shelf-row d-flex align-items-center gap-3 py-3 pe-2"
+        data-stopwatch-shelf-id="{{ stopwatch.stopwatchId }}"
+        data-stopwatch-shelf-title="{{ row_title }}"
+        data-stopwatch-shelf-running="{{ running ? '1' : '0' }}"
+        data-stopwatch-shelf-lap-count="{{ stopwatch.lapCount }}"
+        data-stopwatch-shelf-total-ms="{{ stopwatch.totalMilliseconds }}"
+        data-stopwatch-shelf-last-start="{{ stopwatch.lastStart|date('Y-m-d\\TH:i:s.vP') }}"
+    >
+        <a href="{{ path('stopwatch', {stopwatchId: stopwatch.stopwatchId}) }}" class="d-flex align-items-center gap-3 flex-grow-1 text-decoration-none text-body min-width-0">
+            {% if shows_puzzle %}
+                {# A puzzle without a picture: the placeholder, as in the header #}
+                <img class="rounded-2 stopwatch-puzzle-thumb" src="{{ stopwatch.puzzleImage is not null ? stopwatch.puzzleImage|thumbnail('puzzle_small') : asset('img/placeholder-puzzle.jpg') }}" alt="" loading="lazy" decoding="async">
+            {% else %}
+                <span class="rounded-2 stopwatch-puzzle-thumb stopwatch-puzzle-thumb-empty" aria-hidden="true">{{ include('_puzzle_icon.html.twig') }}</span>
+            {% endif %}
+            <span class="min-width-0 flex-grow-1">
+                <span class="stopwatch-shelf-title">{{ row_title }}</span>
+                <span class="stopwatch-other-time">{{ stopwatch.interval|puzzlingTime }}</span>
+                <span class="stopwatch-shelf-status{{ running ? ' is-running' : '' }}" data-stopwatch-shelf-status>{{ running ? 'stopwatch.status.running'|trans : stopwatch.lastActivity()|ago }}</span>
+            </span>
+        </a>
+        <span class="d-flex align-items-center flex-shrink-0">
+            {# Both rendered: the one that fits shows, and swaps when the row is stopped or continued from this page #}
+            <button type="button"
+                class="btn btn-outline-accent stopwatch-round-btn{{ running ? ' d-none' : '' }}"
+                data-stopwatch-shelf-continue
+                data-action="stopwatch#continueOther"
+                data-stopwatch-stopwatch-id-param="{{ stopwatch.stopwatchId }}"
+                data-stopwatch-url-param="{{ path('stopwatch', {stopwatchId: stopwatch.stopwatchId}) }}"
+                aria-label="{{ 'stopwatch.shelf.continue_label'|trans({'%title%': row_title}) }}"
+            >
+                <i class="ci-play" aria-hidden="true"></i>
+            </button>
+            <button type="button"
+                class="btn btn-outline-danger stopwatch-round-btn{{ running ? '' : ' d-none' }}"
+                data-stopwatch-shelf-stop
+                data-action="stopwatch#stopOther"
+                data-stopwatch-stopwatch-id-param="{{ stopwatch.stopwatchId }}"
+                aria-label="{{ 'stopwatch.shelf.stop_label'|trans({'%title%': row_title}) }}"
+            >
+                <i class="ci-time" aria-hidden="true"></i>
+            </button>
+            <button type="button"
+                class="btn stopwatch-round-btn stopwatch-shelf-delete"
+                data-action="stopwatch#deleteOther"
+                data-stopwatch-stopwatch-id-param="{{ stopwatch.stopwatchId }}"
+                aria-label="{{ 'stopwatch.shelf.delete_label'|trans({'%title%': row_title}) }}"
+                title="{{ 'stopwatch.shelf.delete_label'|trans({'%title%': row_title}) }}"
+            >
+                <i class="ci-trash" aria-hidden="true"></i>
+            </button>
+        </span>
+    </li>
+{% endmacro %}

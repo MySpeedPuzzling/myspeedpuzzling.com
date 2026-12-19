@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetStopwatchMilestones;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\StopwatchStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -55,7 +56,7 @@ final class StopwatchController extends AbstractController
         ],
         name: 'stopwatch_puzzle',
     )]
-    public function __invoke(#[CurrentUser] UserInterface $user, null|string $stopwatchId = null, null|string $puzzleId = null): Response
+    public function __invoke(Request $request, #[CurrentUser] UserInterface $user, null|string $stopwatchId = null, null|string $puzzleId = null): Response
     {
         // A puzzle a competition keeps secret answers 404 to everybody but its organisers (SecretPuzzleAccess)
         if ($puzzleId !== null) {
@@ -109,12 +110,15 @@ final class StopwatchController extends AbstractController
             array_map(static fn ($stopwatch): null|string => $stopwatch->puzzleId, $stopwatches),
         )));
 
-        // If user has any running stopwatch, redirect to them
-        foreach ($stopwatches as $stopwatch) {
-            if ($stopwatchId === null && $stopwatch->status === StopwatchStatus::Running) {
-                return $this->redirectToRoute('stopwatch', [
-                    'stopwatchId' => $stopwatch->stopwatchId,
-                ]);
+        // The Stopwatch tab opens the running stopwatch, a puzzle's stopwatch the one running for that puzzle. "New
+        // stopwatch" (?new=1) and another puzzle's Start show a fresh one: puzzlers time several puzzles side by side
+        if ($stopwatchId === null && $request->query->has('new') === false) {
+            foreach ($stopwatches as $stopwatch) {
+                if ($stopwatch->status === StopwatchStatus::Running && ($puzzleId === null || $stopwatch->puzzleId === $puzzleId)) {
+                    return $this->redirectToRoute('stopwatch', [
+                        'stopwatchId' => $stopwatch->stopwatchId,
+                    ]);
+                }
             }
         }
 

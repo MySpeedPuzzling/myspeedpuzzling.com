@@ -11385,6 +11385,7 @@ compete:
         camera_as_it_was: "Deine Kamera bleibt in der Lounge an, wie sie war - sie zeigt dein fertiges Puzzle. Du kannst sie jederzeit ausschalten."
         refused_camera_stopped: "Ein Host hat deine Kamera ausgeschaltet - sie bleibt heute in der Lounge aus."
         refused_hands_only: "Die Hosts lassen die Leute einzeln dran - melde dich zuerst."
+        refused_not_camera_device: "Deine Kamera ist auf deinem anderen Gerät - schalte sie dort ein oder aus."
         cameras_title: "Kameras"
         tab_speaker: "Sprecher"
         tab_everyone: "Alle"

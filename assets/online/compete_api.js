@@ -358,7 +358,7 @@ export function createCompeteApi({
             return json('loungeVoice', urls.lounge ? `${urls.lounge}/voice` : null, body);
         },
 
-        /** The person's camera for the lounge `{action: on|off}` (F2) - the server decides, as for the microphone */
+        /** The person's camera for the lounge `{action: on|off, deviceId}` (F2) - the server decides, as for the microphone (the camera device only) */
         loungeCamera(body) {
             return json('loungeCamera', urls.lounge ? `${urls.lounge}/camera` : null, body);
         },

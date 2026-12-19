@@ -29,10 +29,16 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * `fresh` (a handler under the lounge's lock) reads the board past its 2 s cache.
  *
  * **The rule holds when the lounge is read, not only when something is written** (stillSolvingAmong()): a camera turned
- * on while its person still waited for their round is left out of the lounge the moment that round's clock runs.
+ * on while its person still waited for their round is left out of the lounge from the moment that round's start is
+ * near (SOLVING_BEFORE_START_MS before a scheduled start - "Start in 10 s" at once) - their puzzle will be on it at GO.
+ * nextChangeAt() says when the answer of that rule changes by the clock alone (no write, no signal), so a page reads then.
  */
 final readonly class LoungeAccess
 {
+    // A scheduled start this near counts as running for the cameras of its entrants (stillSolvingAmong()): every "Start in
+    // N s" at once, a start at a moment from this long before it (ScheduledStartKind::Moment may be hours ahead)
+    public const int SOLVING_BEFORE_START_MS = 60_000;
+
     public function __construct(
         private LoungeDays $loungeDays,
         private OnlineBoard $onlineBoard,
@@ -44,9 +50,10 @@ final readonly class LoungeAccess
 
     /**
      * Of these participants, who is still solving now - isStillSolving() for many at once, over every round of the day
-     * whose clock runs (not only the round a link is about): entered there (the event's directory) and not on its live
-     * board. One board read per running round, nothing without one. Somebody the directory does not know is not
-     * counted here (the viewers' filter leaves their camera out anyway - LoungeVenue::withoutSecrets()).
+     * whose clock runs or whose scheduled start is at most SOLVING_BEFORE_START_MS away (not only the round a link is
+     * about): entered there (the event's directory) and not on its live board. One board read per such round, nothing
+     * without one. Somebody the directory does not know is not counted here (the viewers' filter leaves their camera out
+     * anyway - LoungeVenue::withoutSecrets()).
      *
      * @param list<string> $participantIds
      * @return array<string, true> participant id (lowercase) => still solving
@@ -57,14 +64,7 @@ final readonly class LoungeAccess
             return [];
         }
 
-        $now = $this->clock->now();
-        $running = [];
-
-        foreach ($day->rounds as $round) {
-            if (RoundClock::fromRound($round, $now)->status === RoundClock::RUNNING) {
-                $running[] = strtolower($round->id->toString());
-            }
-        }
+        $running = $this->solvingRoundsOf($day);
 
         if ($running === []) {
             return [];
@@ -97,6 +97,58 @@ final readonly class LoungeAccess
         }
 
         return $solving;
+    }
+
+    /**
+     * The rounds of the day whose entrants count as solving now (by id, lowercase): the clock runs, or its scheduled start
+     * is at most SOLVING_BEFORE_START_MS away
+     *
+     * @return list<string>
+     */
+    public function solvingRoundsOf(LoungeDay $day): array
+    {
+        $nowMs = RoundClock::milliseconds($this->clock->now());
+        $rounds = [];
+
+        foreach ($day->rounds as $round) {
+            $clock = RoundClock::fromRound($round, $this->clock->now());
+
+            if (
+                $clock->status === RoundClock::RUNNING
+                || ($clock->status === RoundClock::SCHEDULED && $clock->startedAtMs !== null && $clock->startedAtMs - $nowMs <= self::SOLVING_BEFORE_START_MS)
+            ) {
+                $rounds[] = strtolower($round->id->toString());
+            }
+        }
+
+        return $rounds;
+    }
+
+    /**
+     * The next moment (epoch ms) at which who may be in the lounge changes by the clock alone - no write and no signal
+     * marks it: the lounge opens or closes, a scheduled start comes SOLVING_BEFORE_START_MS near, a running round's time
+     * runs out. Null: none ahead. A start itself is none (its entrants count as solving already before it).
+     */
+    public function nextChangeAt(LoungeDay $day): null|int
+    {
+        $nowMs = RoundClock::milliseconds($this->clock->now());
+        $moments = [RoundClock::milliseconds($day->opensAt), RoundClock::milliseconds($day->closesAt())];
+
+        foreach ($day->rounds as $round) {
+            $clock = RoundClock::fromRound($round, $this->clock->now());
+
+            if ($clock->status === RoundClock::SCHEDULED && $clock->startedAtMs !== null) {
+                $moments[] = $clock->startedAtMs - self::SOLVING_BEFORE_START_MS;
+            }
+
+            if ($clock->status === RoundClock::RUNNING && $clock->endsAtMs !== null) {
+                $moments[] = $clock->endsAtMs;
+            }
+        }
+
+        $ahead = array_filter($moments, static fn (int $moment): bool => $moment > $nowMs);
+
+        return $ahead === [] ? null : min($ahead);
     }
 
     /**

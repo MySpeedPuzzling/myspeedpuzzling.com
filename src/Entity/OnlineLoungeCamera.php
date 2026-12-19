@@ -25,7 +25,10 @@ use Ramsey\Uuid\UuidInterface;
  *   read lists it. `customParticipantId` = their id in the day's video rooms, `presenceRoundId` / `presenceKey` where
  *   their page's heartbeat is recorded - a page gone for LiveVideoVoices::GONE_AFTER_MS is not shown any more;
  * - **stopped by a host** (`stoppedAt` set): not shown, and the person's own "Camera" is refused (`camera_stopped`)
- *   until a host allows it again (the row goes) - so "camera as it was" never turns it back on by itself.
+ *   until a host allows it again - then it is turned off (below): the person turns it on, never the host's Allow;
+ * - **turned off by the person** (`turnedOffAt` set): not shown, and kept - their last choice, whichever of their devices
+ *   made it, so "camera as it was" never turns it back on by itself (ApiVenueController `me.cameraAsItWas`). Their own
+ *   "Camera" shows it again.
  *
  * The round's own puzzle camera to the hosts is not this: it goes on by the round's rules whatever this row says.
  * Written under LoungeLock only.
@@ -68,7 +71,39 @@ class OnlineLoungeCamera
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|Player $stoppedBy = null,
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+        public null|DateTimeImmutable $turnedOffAt = null,
     ) {
+    }
+
+    /**
+     * The person's own "Turn my camera off": not shown, and remembered as their choice
+     */
+    public function turnOff(DateTimeImmutable $at): void
+    {
+        $this->turnedOffAt = $at;
+    }
+
+    /**
+     * A host's "Allow camera" after their stop: the person may show it again - turned off until they do (an Allow never
+     * switches anybody's camera on)
+     */
+    public function allowAgain(DateTimeImmutable $at): void
+    {
+        $this->stoppedAt = null;
+        $this->stoppedBy = null;
+        $this->turnedOffAt = $at;
+    }
+
+    public function isStopped(): bool
+    {
+        return $this->stoppedAt !== null;
+    }
+
+    public function isTurnedOff(): bool
+    {
+        return $this->stoppedAt === null && $this->turnedOffAt !== null;
     }
 
     /**
@@ -84,10 +119,12 @@ class OnlineLoungeCamera
      * Shown again from another page than the one it was shown from - the person's link of a later round of the day, a new
      * page (a new presence key), a new video id: the row is one per person and lounge, so it follows the page that asks
      * now. Without this a row of a page that is gone (LoungeVenue::shownOf() leaves it out) would keep the camera off
-     * for good. Not for a host's stop: that one is refused before (ShowLoungeCameraHandler).
+     * for good. A camera the person turned off is shown again the same way. Not for a host's stop: that one is refused
+     * before (ShowLoungeCameraHandler).
      */
     public function shownAgainFrom(string $customParticipantId, string $presenceRoundId, string $presenceKey, DateTimeImmutable $at): void
     {
+        $this->turnedOffAt = null;
         $this->customParticipantId = $customParticipantId;
         $this->presenceRoundId = $presenceRoundId;
         $this->presenceKey = $presenceKey;
@@ -106,6 +143,6 @@ class OnlineLoungeCamera
 
     public function isShown(): bool
     {
-        return $this->stoppedAt === null;
+        return $this->stoppedAt === null && $this->turnedOffAt === null;
     }
 }

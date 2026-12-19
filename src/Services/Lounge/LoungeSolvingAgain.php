@@ -46,6 +46,7 @@ final readonly class LoungeSolvingAgain
                     $access->competition->id->toString(),
                     $day->scope,
                     $access->participant->id->toString(),
+                    byPerson: false,
                 ));
             }
 

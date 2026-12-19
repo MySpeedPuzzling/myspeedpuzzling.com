@@ -11631,6 +11631,7 @@ compete:
         camera_as_it_was: "Your camera stays on in the lounge as it was - it shows your finished puzzle. Turn it off any time."
         refused_camera_stopped: "A host turned your camera off - it stays off in the lounge today."
         refused_hands_only: "The hosts let people in one by one - raise your hand first."
+        refused_not_camera_device: "Your camera is on your other device - turn it on or off there."
         cameras_title: "Cameras"
         tab_speaker: "Speaker"
         tab_everyone: "Everyone"

@@ -608,6 +608,7 @@ export function saveStripHidden(storage, hidden) {
 export function hallPeople(list) {
     const moderators = [];
     const cameras = [];
+    const all = [];
     // The lounge's voices (venue-parts.md §4): participants whose microphone the session reports - it reports only the
     // ones the server's voices list (setVoices())
     const voices = [];
@@ -617,7 +618,13 @@ export function hallPeople(list) {
             moderators.push(entry);
         } else if (entry?.kind === 'participant' && entry.own !== true) {
             if (entry.camera) {
-                cameras.push(entry);
+                all.push(entry);
+
+                // The strip: only whom the people answer marks for it (OnlinePeople::stripPeopleOf()) - never a camera
+                // met by a voice or in the lounge (another round's puzzle may be on it)
+                if (entry.strip === true) {
+                    cameras.push(entry);
+                }
             }
 
             if (entry.microphone) {
@@ -633,7 +640,8 @@ export function hallPeople(list) {
         .filter((name, index, all) => all.indexOf(name) === index);
 
     cameras.sort(byName);
+    all.sort(byName);
 
     // `allCameras`: the lounge's tiles pick from every camera (F2, lounge_panel.js pages them) - the strip keeps its 24
-    return { moderators: moderators.sort(byName), cameras: cameras.slice(0, STRIP_MAX), allCameras: cameras, speaking, voices };
+    return { moderators: moderators.sort(byName), cameras: cameras.slice(0, STRIP_MAX), allCameras: all, speaking, voices };
 }

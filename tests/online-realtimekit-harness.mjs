@@ -855,6 +855,36 @@ const scenarios = {
         await session.leave();
     },
 
+    async 'setCameras() (F2): a camera the lounge lists is shown before `people` knows the person (`listed`), and goes with the list'() {
+        // Nobody known yet (`people` gives a lounge-only person no video id)
+        const { meeting, session } = await joined({ voices: ['h:*'], isKnown: () => false });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        meeting.add(new FakePeer('peer-1', OTHER).produce('video').produce('audio'));
+        meeting.add(new FakePeer('peer-2', 'p:9999eeee9999eeee').produce('video'));
+        await settle();
+        const entryOf = (identity) => list.find((entry) => entry.identity === identity) ?? null;
+        assert.equal(entryOf(OTHER)?.camera ?? null, null, 'unknown and nothing listed: hidden - no test otherwise');
+
+        session.setCameras(['h:*', OTHER]);
+        await settle();
+        assert.notEqual(entryOf(OTHER).camera, null, 'the lounge lists it: shown at once');
+        assert.equal(entryOf(OTHER).listed, true);
+        assert.equal(entryOf(OTHER).microphone, null, 'never its voice by that');
+        entryOf(OTHER).camera.setSubscribed(true);
+        await settle();
+        assert.ok(meeting.subscribed().some(([peer]) => peer === 'peer-1'), 'received');
+        assert.equal(entryOf('p:9999eeee9999eeee')?.camera ?? null, null, 'not listed: still hidden');
+
+        session.setCameras(['h:*']);
+        await settle();
+        assert.equal(entryOf(OTHER)?.camera ?? null, null, 'off the list: gone');
+        assert.deepEqual(meeting.unsubscribed().filter(([peer]) => peer === 'peer-1').at(-1)?.[0], 'peer-1', 'and its subscription dropped');
+        await session.leave();
+    },
+
     async 'voices play in the page\'s AudioContext: lowered, silenced and moved to a new peer there'() {
         const audioContext = new FakeAudioContext();
         const { meeting, session } = await joined({ voices: ['h:*', OTHER], roomOptions: { webAudioMix: { audioContext } } });
@@ -1069,6 +1099,16 @@ const scenarios = {
         const known = { person: () => ({ id: 'ME-1', name: 'Me' }), host: () => null, self: 'me-1' };
         assert.equal(withPeople([camera], known)[0].own, true);
         assert.equal(withPeople([camera], { ...known, self: 'other' })[0].own, undefined);
+
+        // The strip's mark comes from the answer (OnlinePeople::stripPeopleOf()), never by default
+        assert.equal(withPeople([camera], { ...known, self: 'other' })[0].strip, undefined);
+        assert.equal(withPeople([camera], { ...known, person: () => ({ id: 'X-1', name: 'X', strip: true }), self: 'other' })[0].strip, true);
+
+        // A camera on the lounge's list (`listed`): shown without a person - no id, no name, nobody asked for - never on the strip
+        const missed = [];
+        const listed = withPeople([{ ...camera, identity: 'p:7731', listed: true }], unknown, (entry) => missed.push(entry));
+        assert.deepEqual(listed.map(({ identity, id, name, strip }) => [identity, id, name, strip]), [['p:7731', null, '', undefined]]);
+        assert.deepEqual(missed, []);
     },
 
     async 'live_session: who the page would show or hear is looked up at once, everybody else later, a strip that opens looks again'() {

@@ -11376,6 +11376,7 @@ compete:
         camera_as_it_was: "カメラはそのままラウンジでオンになっています。完成したパズルが映っています。いつでもオフにできます。"
         refused_camera_stopped: "主催者があなたのカメラをオフにしました。今日はラウンジでオフのままです。"
         refused_hands_only: "主催者が一人ずつ順番に入れています。まず手を挙げてください。"
+        refused_not_camera_device: "カメラはもう一方の端末にあります。そちらでオン・オフしてください。"
         cameras_title: "カメラ"
         tab_speaker: "話している人"
         tab_everyone: "全員"

@@ -6,9 +6,11 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 
 use SpeedPuzzling\Web\Message\HideLoungeCamera;
 use SpeedPuzzling\Web\Message\ShowLoungeCamera;
+use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\Lounge\LoungeParticipantApi;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
+use SpeedPuzzling\Web\Value\OnlineHeartbeat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,9 +18,12 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The person's camera in the lounge (venue-parts.md §4 "As built: F2") - `POST /api/compete/{token}/lounge/camera`
- * `{action: on|off}` → `{done: true, status: on|off}` or `{done: false, refused}` (200): `closed`, `taken_out`,
+ * `{action: on|off, deviceId}` → `{done: true, status: on|off}` or `{done: false, refused}` (200): `closed`, `taken_out`,
  * `still_solving`, `not_in_room` (no video for them - a simple timer: the same refusal for both providers),
- * `camera_stopped` (a host stopped it), `hands_only`. **The server decides** (ShowLoungeCameraHandler under the lounge's
+ * `camera_stopped` (a host stopped it), `hands_only`, `not_camera_device` (an entry's device that does not hold its
+ * camera - the clock of two paired devices: only the device the hall's camera key goes to, OnlineEntry::$activeDeviceId,
+ * turns the lounge's camera on or off; its "off" is kept on the server, so the other device's "camera as it was" never
+ * undoes it). **The server decides** (ShowLoungeCameraHandler under the lounge's
  * lock); the page publishes the camera for the lounge only while a fresh `venue` read lists it, and every page receives
  * only the cameras it lists. Every change signals `online.venue` after the commit.
  */
@@ -28,6 +33,7 @@ final class ApiLoungeCameraController extends AbstractController
         private readonly LoungeParticipantApi $lounge,
         private readonly LiveVideoKeys $liveVideoKeys,
         private readonly LoungeSignal $signal,
+        private readonly OnlineEntryRepository $onlineEntryRepository,
     ) {
     }
 
@@ -45,6 +51,15 @@ final class ApiLoungeCameraController extends AbstractController
 
         if (!in_array($action, ['on', 'off'], true)) {
             return $this->lounge->error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // Only the device that holds the entry's camera (the one the hall's camera key goes to - ApiVideoTokenController)
+        if ($access->entry !== null) {
+            $cameraDevice = $this->onlineEntryRepository->ofEntry($access->entry->id->toString())?->activeDeviceId;
+
+            if ($cameraDevice !== null && OnlineHeartbeat::deviceId($body['deviceId'] ?? null) !== $cameraDevice) {
+                return $this->lounge->json(['done' => false, 'refused' => 'not_camera_device']);
+            }
         }
 
         $competitionId = $access->competition->id->toString();

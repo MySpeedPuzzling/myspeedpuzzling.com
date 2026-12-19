@@ -8,8 +8,9 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import {
-    CAMERA_OFF_KEY,
     CAMERA_TOLD_KEY,
+    CHANGE_READ_AFTER_MS,
+    changeReadDelayMs,
     cameraView,
     chatView,
     createLoungePanel,
@@ -214,10 +215,10 @@ function directory(names, { state = 'ready' } = {}) {
 
 function venue({
     voice = false, hand = null, refused = null, handsForced = false, voices = [], heard = ['h:*'], chat = 'open', open = true, video = true,
-    cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraViewers = null, cameraAsItWas = true,
+    cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraViewers = null, cameraAsItWas = true, changesAtMs = null,
 } = {}) {
     return {
-        lounge: { open, opensAtMs: 0, closesAtMs: 1, chat, handsForced, maxVoices: 12, voices, hands: [], heard, cameras, seen },
+        lounge: { open, opensAtMs: 0, closesAtMs: 1, changesAtMs, chat, handsForced, maxVoices: 12, voices, hands: [], heard, cameras, seen },
         me: { id: ME, refused, voice, hand, video, camera, cameraViewers, cameraAsItWas },
         wall,
     };
@@ -225,7 +226,7 @@ function venue({
 
 // The cameras the room has (the runtime's loungeCameras(), already filtered by the session's list)
 const roomCamera = (n, extra = {}) => ({ identity: `v-${ID(n)}`, kind: 'participant', id: ID(n), name: `P${n}`, country: 'cz', avatar: null, ...extra });
-const cameraRef = (n, round = 'r1') => ({ kind: 'participant', id: ID(n), round });
+const cameraRef = (n, round = 'r1') => ({ kind: 'participant', id: ID(n), round, video: `v-${ID(n)}` });
 
 function fakeVideo({ status = { inHall: true, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: false, canShowCamera: true }, cameras = [] } = {}) {
     const calls = [];
@@ -282,7 +283,7 @@ function setUpPanel({
     const element = fakeElement(doc, 'div');
     // The page puts the token of "Block" only for the link's own signed-in player
     element.dataset = blockToken === null ? {} : { competeLoungeBlockToken: blockToken };
-    const log = { venue: [], lounge: [], voice: [], send: [], deleted: [], reported: [], blocked: [], camera: [] };
+    const log = { venue: [], lounge: [], voice: [], send: [], deleted: [], reported: [], blocked: [], camera: [], cameraDevices: [] };
     const cameraQueue = [...cameraAnswers];
     const reportQueue = [...reportAnswers];
     const blockQueue = [...blockAnswers];
@@ -330,8 +331,9 @@ function setUpPanel({
 
                 return { kind: 'ok', data: take(blockQueue) };
             },
-            loungeCamera: async ({ action }) => {
+            loungeCamera: async ({ action, deviceId }) => {
                 log.camera.push(action);
+                log.cameraDevices.push(deviceId);
                 const next = take(cameraQueue);
 
                 return next === 'offline' ? { kind: 'offline' } : { kind: 'ok', data: next };
@@ -340,6 +342,7 @@ function setUpPanel({
         t: (key) => key,
         tc: (key, count) => `${key}:${count}`,
         participantId: ME,
+        device: () => ({ id: 'device-1', look: 'both', sound: true }),
         people: () => people,
         streamLive: () => streamLive,
         video: () => video,
@@ -973,12 +976,14 @@ const scenarios = {
         assert.deepEqual(video.lastPlan().tiles, []);
     },
 
-    'cameras (F2): turning it off asks `off` and is remembered on the device (no "as it was" next time)': async () => {
+    'cameras (F2): turning it off asks `off` with the device\'s id - the server keeps the choice, nothing on the device': async () => {
         const { element, log, timers, storage } = await mounted({ venues: [venue({ camera: 'on' })], cameraAnswers: [{ done: true, status: 'off' }] });
+        const before = new Map(storage.data);
         element.find(byClass('compete-lounge__camera')).click();
         await timers.advance(0);
         assert.deepEqual(log.camera, ['off']);
-        assert.equal(storage.data.get(CAMERA_OFF_KEY), '1');
+        assert.deepEqual(log.cameraDevices, ['device-1'], 'the server checks it is the camera device');
+        assert.deepEqual(new Map(storage.data), before, 'no "off" of this device\'s own: a paired device would not know it');
     },
 
     'cameras (F2): a host\'s stop - no button, one calm line; a refusal says why; no video (simple timer) - no camera at all': async () => {
@@ -997,7 +1002,12 @@ const scenarios = {
         const clockOnly = await mounted({ video: fakeVideo({ status: holder }) });
         assert.equal(clockOnly.element.find(byClass('compete-lounge__camera')).hidden, true);
         const clockOnlyOn = await mounted({ video: fakeVideo({ status: holder }), venues: [venue({ camera: 'on' })] });
-        assert.equal(clockOnlyOn.element.find(byClass('compete-lounge__camera')).hidden, false, 'shown elsewhere: may still turn it off');
+        assert.equal(clockOnlyOn.element.find(byClass('compete-lounge__camera')).hidden, true, 'on from the camera device: turned off there too (the server refuses this one)');
+
+        const otherDevice = await mounted({ cameraAnswers: [{ done: false, refused: 'not_camera_device' }] });
+        otherDevice.element.find(byClass('compete-lounge__camera')).click();
+        await otherDevice.timers.advance(0);
+        assert.match(otherDevice.element.find(byClass('compete-lounge__line')).textContent, /lounge_refused_not_camera_device/);
 
         const none = await mounted({ venues: [venue({ video: false })] });
         assert.equal(none.element.find(byClass('compete-lounge__camera')).hidden, true, 'chat only: no camera control');
@@ -1022,8 +1032,11 @@ const scenarios = {
         assert.deepEqual(told.log.camera, ['on']);
         assert.equal(told.element.find(byClass('compete-lounge__camera-line')).textContent, '', 'said once per device');
 
-        const off = await mounted({ video: fakeVideo({ status }), storage: memoryStorage({ [CAMERA_OFF_KEY]: '1' }) });
-        assert.deepEqual(off.log.camera, [], 'the device said off');
+        // Their own last "off" (any device) or a host's Allow after a stop: the server says no (`me.cameraAsItWas`)
+        const off = await mounted({ video: fakeVideo({ status }), storage: memoryStorage({ 'msp:compete:lounge-camera-off': '1' }), venues: [venue({ cameraAsItWas: false })] });
+        assert.deepEqual(off.log.camera, [], 'the server keeps their off');
+        const oldKey = await mounted({ video: fakeVideo({ status }), storage: memoryStorage({ 'msp:compete:lounge-camera-off': '1' }), venues: [venue(), venue({ camera: 'on' })] });
+        assert.deepEqual(oldKey.log.camera, ['on'], 'a device\'s old "off" key counts for nothing: the server decides');
 
         const stopped = await mounted({ video: fakeVideo({ status }), venues: [venue({ camera: 'stopped' })] });
         assert.deepEqual(stopped.log.camera, [], 'never over a host\'s stop');
@@ -1047,6 +1060,69 @@ const scenarios = {
         await timers.advance(MIN_BETWEEN_READS_MS);
         assert.equal(log.venue.length, 2, 'read again - no test otherwise');
         assert.equal(video.lastPlan().showCamera, false, 'still solving: not one more frame for the lounge');
+    },
+
+    'the clock alone changes the answer (a start comes near, the lounge opens): read at `changesAtMs`, spread, with the stream up': async () => {
+        assert.equal(changeReadDelayMs(venue({ changesAtMs: 30_000 }), 10_000), 20_000 + CHANGE_READ_AFTER_MS);
+        assert.equal(changeReadDelayMs(venue({ changesAtMs: 5_000 }), 10_000), CHANGE_READ_AFTER_MS, 'passed meanwhile: at once');
+        assert.equal(changeReadDelayMs(venue(), 10_000), null);
+        assert.equal(changeReadDelayMs(venue({ changesAtMs: 10_000 + 7 * 3600_000 }), 10_000), null, 'a later answer arms it');
+
+        // Waiting for round 2 while round 1's start comes near: nothing is written then, so nothing signals it
+        const { video, timers, log, panel } = await mounted({
+            venues: [venue({ camera: 'on', seen: ['h:*', ME], changesAtMs: 30_000 }), venue({ camera: 'off', refused: 'still_solving', cameraAsItWas: false })],
+        });
+        assert.equal(log.venue.length, 1);
+        await timers.advance(29_000);
+        assert.equal(log.venue.length, 1, 'not before the moment');
+        await timers.advance(1_000 + CHANGE_READ_AFTER_MS + 2_000);
+        assert.equal(log.venue.length, 2, 'read at the moment, spread like a signal');
+        assert.equal(video.lastPlan().showCamera, false);
+
+        // Unmounted: no read left armed
+        const gone = await mounted({ venues: [venue({ changesAtMs: 30_000 })] });
+        gone.panel.unmount();
+        await gone.timers.advance(60_000);
+        assert.equal(gone.log.venue.length, 1);
+        assert.ok(panel);
+    },
+
+    'tiles (F2): the answer drives them - a camera it stops listing goes at once (tile and the session\'s list), "Participants see each other" on or off, `people` unchanged': async () => {
+        for (const seeEachOther of [false, true]) {
+            const wall = seeEachOther ? [cameraRef(3)] : [];
+            const listed = venue({ cameras: [cameraRef(1), cameraRef(2)], seen: ['h:*', `v-${ID(1)}`, `v-${ID(2)}`], wall });
+            // Ben (2) is solving now: the next answer leaves him out (a scheduled start, read at the signal or `changesAtMs`)
+            const without = venue({ cameras: [cameraRef(1)], seen: ['h:*', `v-${ID(1)}`], wall });
+            const names = { [ID(1)]: 'Anna', [ID(2)]: 'Ben', [ID(3)]: 'Cleo' };
+            const people = directory(names);
+            const setup = await mounted({ venues: [listed, without], people, video: fakeVideo({ cameras: [roomCamera(1), roomCamera(2), roomCamera(3)] }) });
+            const shown = () => setup.video.lastPlan().tiles.map((tile) => tile.identity);
+            assert.deepEqual(shown(), [`v-${ID(1)}`, `v-${ID(2)}`], `listed: both (see each other ${seeEachOther}) - no test otherwise`);
+            assert.ok(setup.video.lastPlan().cameras.includes(`v-${ID(2)}`));
+
+            setup.panel.received({ type: 'online.venue', roundId: 'r1' });
+            await setup.timers.advance(MIN_BETWEEN_READS_MS);
+            assert.equal(setup.log.venue.length, 2);
+            // The room still has Ben's camera and `people` still names him with his video id: the answer alone decides
+            assert.deepEqual(shown(), [`v-${ID(1)}`], `see each other ${seeEachOther}: his tile goes with the answer`);
+            assert.ok(!setup.video.lastPlan().cameras.includes(`v-${ID(2)}`), 'and the session lets his camera go (setCameras())');
+            assert.equal(people.changes.count, 0, 'without any read of the people');
+        }
+    },
+
+    'tiles (F2): a camera the answer lists shows at once by its video id - `people` names it (a lounge-only person: no video id there)': async () => {
+        // The room's entry of a camera only the lounge's list lets through (live_session.js `listed`): no id, no name
+        const listedOnly = { identity: `v-${ID(4)}`, kind: 'participant', id: null, name: '', country: null, avatar: null, listed: true };
+        const people = directory({ [ID(4)]: 'Dana' });
+        const setup = await mounted({
+            venues: [venue({ cameras: [cameraRef(4)], seen: ['h:*', `v-${ID(4)}`] })],
+            people,
+            video: fakeVideo({ cameras: [listedOnly] }),
+        });
+        const tiles = setup.video.lastPlan().tiles;
+        assert.deepEqual(tiles.map((tile) => tile.identity), [`v-${ID(4)}`], 'no wait for the people\'s next read');
+        assert.ok(setup.element.findAll(byClass('compete-lounge__tile')).some((tile) => tile.textContent.includes('Dana')), 'named by `people`');
+        assert.deepEqual(tileSources(venue({ cameras: [cameraRef(4)] }), 'everyone', [listedOnly]), [{ kind: 'participant', id: ID(4), identity: `v-${ID(4)}`, round: 'r1', name: '', country: null, avatar: null, speaking: false }], 'unnamed until `people` names them');
     },
 
     'tiles (F2): only the server\'s cameras the room has, never one\'s own; 4 a page on a phone, 16 on a computer; the session sees `seen` + the wall': async () => {

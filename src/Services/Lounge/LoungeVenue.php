@@ -29,26 +29,31 @@ use Symfony\Contracts\Cache\ItemInterface;
  * cache with a generation (forget() after every write - LoungeSignal - so an answer computed before a commit is not
  * believed after it):
  *
- * `{open, opensAtMs, closesAtMs, chat, handsForced, maxVoices, voices, hands, heard, cameras, seen}`:
+ * `{open, opensAtMs, closesAtMs, changesAtMs, chat, handsForced, maxVoices, voices, hands, heard, cameras, seen}`:
+ * - `changesAtMs`: when this answer changes by the clock alone (LoungeAccess::nextChangeAt(): the lounge opens or closes,
+ *   a scheduled start comes near, a round's time runs out) - no write and so no signal marks it: a page reads again then
+ *   (spread), null when nothing is ahead;
  * - `voices`: the participant ids whose microphone is open, the first opened first; `hands`: those in line, the first
  *   raised first - **participant ids only, never a name** (names come from each viewer's `people`, which leaves out whom
  *   the viewer blocked);
  * - `heard`: the hall's voices list for the video (LiveVideoVoices::of(): `h:*` and the numbers of the open voices) -
  *   the page hands it to its session's setVoices(), the server's decision of who may be heard;
  * - `cameras` (F2): whose camera the lounge may see, the first shown first - **typed source references**
- *   `{kind: "participant", id, round}` (venue-parts.md §3 "Keep the door open": never bare ids in a "who is shown" list;
- *   `round` = the round of their link when they turned it on - the page shows that round's puzzle picture only when it is
- *   its own round); `seen`: the same as ids of the day's video rooms (`h:*` first - hosts' cameras) for the session's
- *   setCameras(): a camera not on it is neither subscribed nor drawn.
+ *   `{kind: "participant", id, round, video}` (venue-parts.md §3 "Keep the door open": never bare ids in a "who is shown"
+ *   list; `round` = the round of their link when they turned it on - the page shows that round's puzzle picture only when
+ *   it is its own round; `video` their id in the day's video rooms - the page knows the camera by it, the person by `id`
+ *   (its `people` names them), so a camera shows as soon as this answer lists it and goes the moment it does not);
+ *   `seen`: the same video ids (`h:*` first - hosts' cameras) for the session's setCameras(): a camera not on it is
+ *   neither subscribed nor drawn.
  * Tables (F3) and the stage (E) come here too.
  *
  * **Per viewer** (forViewer()): whom they blocked is left out of everything, and a camera that might show a puzzle the
  * viewer has still to solve today is left out of `cameras` and `seen` (cameraHidesASecret()).
  *
- * @phpstan-type LoungeCameraRef array{kind: string, id: string, round: null|string}
- * @phpstan-type LoungeVenueAnswer array{open: bool, opensAtMs: int, closesAtMs: int, chat: string, handsForced: bool, maxVoices: int, voices: list<string>, hands: list<string>, heard: list<string>, cameras: list<LoungeCameraRef>, seen: list<string>}
+ * @phpstan-type LoungeCameraRef array{kind: string, id: string, round: null|string, video: null|string}
+ * @phpstan-type LoungeVenueAnswer array{open: bool, opensAtMs: int, closesAtMs: int, changesAtMs: null|int, chat: string, handsForced: bool, maxVoices: int, voices: list<string>, hands: list<string>, heard: list<string>, cameras: list<LoungeCameraRef>, seen: list<string>}
  * @phpstan-type LoungeRoundFacts array<string, array{started: bool, puzzles: list<string>}>
- * @phpstan-type LoungeCached array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, identities: array<string, string>}
+ * @phpstan-type LoungeCached array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>}
  *
  * **One read of a viewer costs the same whatever the number of cameras** (LoungeVenueQueryCountTest): the shared part
  * reads the day's camera rows once (and the presence of their pages once per round, LiveVideoVoices::pagesAreGone()), and
@@ -57,8 +62,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  */
 final readonly class LoungeVenue
 {
-    // v3: cameras (F2) with what the viewers' filters need - never read an answer of a release before
-    public const string KEY_PREFIX = 'online_lounge.v3.';
+    // v4: cameras (F2) with their video ids and the next change - never read an answer of a release before
+    public const string KEY_PREFIX = 'online_lounge.v4.';
     public const string GENERATION_KEY_PREFIX = 'online_lounge_generation.';
     public const int TTL_SECONDS = 1;
     public const int GENERATION_TTL_SECONDS = 60;
@@ -92,6 +97,17 @@ final readonly class LoungeVenue
     public function stoppedOf(LoungeDay $day): array
     {
         return $this->cached($day)['stopped'];
+    }
+
+    /**
+     * The participant ids who turned their camera off themselves (or a host allowed it again after a stop) - their last
+     * choice, so "camera as it was" never asks for it (`me.cameraAsItWas`)
+     *
+     * @return list<string>
+     */
+    public function turnedOffOf(LoungeDay $day): array
+    {
+        return $this->cached($day)['turnedOff'];
     }
 
     /**
@@ -379,7 +395,7 @@ final readonly class LoungeVenue
         $stopped = [];
 
         foreach ($rows as $camera) {
-            if ($camera->isShown() === false) {
+            if ($camera->isStopped()) {
                 $stopped[] = strtolower($camera->participant->id->toString());
             }
         }
@@ -417,7 +433,7 @@ final readonly class LoungeVenue
     /**
      * The shared answer, with the cameras a host stopped and every camera row's video id - from one read of the rows
      *
-     * @return array{venue: LoungeVenueAnswer, stopped: list<string>, identities: array<string, string>}
+     * @return array{venue: LoungeVenueAnswer, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>}
      */
     private function build(LoungeDay $day): array
     {
@@ -448,7 +464,12 @@ final readonly class LoungeVenue
                 continue;
             }
 
-            $cameras[] = ['kind' => 'participant', 'id' => strtolower($camera->participant->id->toString()), 'round' => $camera->presenceRoundId];
+            $cameras[] = [
+                'kind' => 'participant',
+                'id' => strtolower($camera->participant->id->toString()),
+                'round' => $camera->presenceRoundId,
+                'video' => $camera->customParticipantId,
+            ];
 
             if ($camera->customParticipantId !== null) {
                 $seen[] = $camera->customParticipantId;
@@ -468,6 +489,7 @@ final readonly class LoungeVenue
             'open' => $open,
             'opensAtMs' => RoundClock::milliseconds($day->opensAt),
             'closesAtMs' => RoundClock::milliseconds($day->closesAt()),
+            'changesAtMs' => $this->loungeAccess->nextChangeAt($day),
             'chat' => $day->chat()->value,
             'handsForced' => $day->handsForced(),
             'maxVoices' => LoungeVoices::MAX_OPEN,
@@ -481,7 +503,15 @@ final readonly class LoungeVenue
             'seen' => [LiveVideoVoices::EVERY_HOST, ...$seen],
         ];
 
-        return ['venue' => $venue, 'stopped' => self::stoppedIn($rows), 'identities' => $identities];
+        $turnedOff = [];
+
+        foreach ($rows as $row) {
+            if ($row->isTurnedOff()) {
+                $turnedOff[] = strtolower($row->participant->id->toString());
+            }
+        }
+
+        return ['venue' => $venue, 'stopped' => self::stoppedIn($rows), 'turnedOff' => $turnedOff, 'identities' => $identities];
     }
 
     public function forget(string $scope): void

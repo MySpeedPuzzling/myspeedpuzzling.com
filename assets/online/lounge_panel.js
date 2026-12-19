@@ -23,15 +23,18 @@
  *   (taken out, banned, the lounge closed) the Send box goes: the lines read so far stay, one calm line says why.
  *
  * - **Cameras (F2, venue-parts.md §4 "As built: F2")**: the server decides whose camera the lounge may see, as for voices -
- *   `lounge.cameras` (typed source references `{kind, id, round}`, `seen` their ids in the video rooms) and `wall` (the
+ *   `lounge.cameras` (typed source references `{kind, id, round, video}`, `seen` their ids in the video rooms: a tile
+ *   comes and goes with the answer that lists it, `people` only names it) and `wall` (the
  *   Puzzle wall: those of one's own round still solving, only with "Participants see each other"). The session reports
  *   no other camera (setCameras()), the tiles receive only what the page shows: three views - Speaker (hosts' cameras and
  *   whoever may be heard), Everyone (the lounge's cameras), Puzzle wall -, pages of PAGE_TILES_WIDE tiles on a computer,
  *   PAGE_TILES_NARROW on a phone, "Next"; a tile tapped is the spotlight (the top layer), every other tile the small one.
  *   "Camera" asks the server (`on` / `off`); the camera goes out for the lounge only while a fresh venue read lists it
  *   (compete_video_runtime.js showsCameraNow()). **Camera as it was**: somebody whose puzzle camera still goes out when
- *   they come in asks for it once by itself (unless this device turned it off - CAMERA_OFF_KEY), and the page says once
- *   that it shows the finished puzzle (CAMERA_TOLD_KEY). A host's "Stop camera" is never asked over.
+ *   they come in asks for it once by itself, and the page says once that it shows the finished puzzle (CAMERA_TOLD_KEY).
+ *   Never over their own last "off" nor a host's stop: the server keeps both (`me.cameraAsItWas`, whichever device said
+ *   it). Only the device that holds the camera in the hall has the control (`canShowCamera`) - the server refuses the
+ *   others (`not_camera_device`, the request carries the device id).
  *
  * No DOM at import; storage and the reader's timers are injected (tests/online-lounge-panel-harness.mjs).
  */
@@ -52,8 +55,12 @@ export const PAGE_TILES_WIDE = 16;
 export const PAGE_TILES_NARROW = 4;
 export const WIDE_QUERY = '(min-width: 768px)';
 export const TILES_REFRESH_MS = 1000;
-// This device turned its lounge camera off (no "camera as it was" here then); the page said what the camera shows
-export const CAMERA_OFF_KEY = 'msp:compete:lounge-camera-off';
+// A read at the answer's `changesAtMs` (the lounge opens, a scheduled start comes near, a round's time runs out - nothing
+// signals those): this long after it, so the server's clock has surely passed it; the reader's signal() spreads it
+export const CHANGE_READ_AFTER_MS = 250;
+// A moment further ahead is armed again by a later answer (setTimeout's own limit is 24.8 days)
+const CHANGE_READ_MAX_MS = 6 * 60 * 60 * 1000;
+// The page said what the camera shows (once per device)
 export const CAMERA_TOLD_KEY = 'msp:compete:lounge-camera-told';
 
 function loadHidden(storage) {
@@ -188,7 +195,7 @@ export function cameraView(answer) {
  * Each `{kind: 'participant'|'host', id, identity, round, name, country, avatar, speaking}` - `kind` + `id` the typed
  * source reference (venue-parts.md §3).
  */
-export function tileSources(answer, tab, available, self = null) {
+export function tileSources(answer, tab, available, self = null, personOf = () => null) {
     const lounge = answer?.lounge ?? null;
 
     if (lounge === null || !Array.isArray(available)) {
@@ -196,20 +203,41 @@ export function tileSources(answer, tab, available, self = null) {
     }
 
     const me = typeof self === 'string' ? self.toLowerCase() : null;
-    const byId = new Map(available.filter((entry) => entry.kind === 'participant' && typeof entry.id === 'string').map((entry) => [entry.id.toLowerCase(), entry]));
+    const participants = available.filter((entry) => entry.kind === 'participant');
+    const byId = new Map(participants.filter((entry) => typeof entry.id === 'string').map((entry) => [entry.id.toLowerCase(), entry]));
+    const byIdentity = new Map(participants.filter((entry) => typeof entry.identity === 'string').map((entry) => [entry.identity, entry]));
     const voices = new Set(Array.isArray(lounge.voices) ? lounge.voices : []);
+    // A camera of the lounge's list by its video id (`video` - shown as soon as the answer lists it, whatever `people`
+    // knows yet), else - the Puzzle wall's references - by the person; the name from the room's entry or `people`
     const participant = (ref) => {
         const id = typeof ref?.id === 'string' ? ref.id.toLowerCase() : null;
-        const entry = id === null || id === me ? null : byId.get(id) ?? null;
 
-        return entry === null ? null : {
+        if (id === null || id === me) {
+            return null;
+        }
+
+        const entry = (typeof ref.video === 'string' && ref.video !== '' ? byIdentity.get(ref.video) : undefined) ?? byId.get(id) ?? null;
+
+        if (entry === null) {
+            return null;
+        }
+
+        let person = null;
+
+        try {
+            person = personOf(id) ?? null;
+        } catch (e) {
+            // Named as the room's entry is
+        }
+
+        return {
             kind: 'participant',
             id,
             identity: entry.identity,
             round: typeof ref.round === 'string' ? ref.round : null,
-            name: entry.name ?? '',
-            country: entry.country ?? null,
-            avatar: entry.avatar ?? null,
+            name: entry.name || person?.name || '',
+            country: entry.country ?? person?.country ?? null,
+            avatar: entry.avatar ?? person?.avatar ?? null,
             speaking: voices.has(id),
         };
     };
@@ -256,6 +284,22 @@ export function sessionCameras(answer, videoOf) {
         .filter((id) => typeof id === 'string' && id !== '');
 
     return [...new Set([...seen, ...wall])];
+}
+
+/**
+ * When to read the venue again because its answer changes by the clock alone (`lounge.changesAtMs`, the server's
+ * LoungeAccess::nextChangeAt()): ms from now, or null - nothing ahead, or too far ahead to wait for in one go
+ */
+export function changeReadDelayMs(answer, serverNowMs) {
+    const at = answer?.lounge?.changesAtMs;
+
+    if (!Number.isFinite(at) || !Number.isFinite(serverNowMs)) {
+        return null;
+    }
+
+    const delay = Math.max(0, at - serverNowMs) + CHANGE_READ_AFTER_MS;
+
+    return delay > CHANGE_READ_MAX_MS ? null : delay;
 }
 
 /** A flag of a two-letter country code (regional indicators) - nothing for anything else */
@@ -308,6 +352,8 @@ export function createLoungePanel({
     let cameraLine = '';
     let lastState = null;
     let tilesTimer = null;
+    // The read at the answer's `changesAtMs` (changeReadDelayMs())
+    let changeTimer = null;
 
     // Every text by its literal key (CompeteTextsTest checks each one against the panel's texts and every locale)
     const refusalText = (reason) => {
@@ -328,6 +374,7 @@ export function createLoungePanel({
             case 'guest': return context.t('lounge_refused_guest');
             case 'camera_stopped': return context.t('lounge_refused_camera_stopped');
             case 'hands_only': return context.t('lounge_refused_hands_only');
+            case 'not_camera_device': return context.t('lounge_refused_not_camera_device');
             default: return context.t('lounge_refused');
         }
     };
@@ -597,7 +644,7 @@ export function createLoungePanel({
         busy = true;
         said = '';
         draw();
-        const read = await context.api.loungeCamera({ action });
+        const read = await context.api.loungeCamera({ action, deviceId: context.device?.()?.id ?? null });
         busy = false;
         const data = read?.kind === 'ok' ? read.data : null;
 
@@ -622,26 +669,16 @@ export function createLoungePanel({
 
     const cameraPressed = () => {
         const on = cameraView(answer) !== 'on';
-
-        try {
-            if (on) {
-                storage?.removeItem?.(CAMERA_OFF_KEY);
-            } else {
-                storage?.setItem?.(CAMERA_OFF_KEY, '1');
-            }
-        } catch (e) {
-            // A private window: holds for this page
-        }
-
         cameraLine = '';
         camera(on ? 'on' : 'off');
     };
 
     // "Camera as it was": their puzzle camera still goes out as they come in - it stays on for the lounge, once per mount,
-    // never over a host's stop or this device's own "off", and only once their round ran (`me.cameraAsItWas`: after their
-    // Done or the round's end - never while they wait for it, their puzzle would be on it at GO)
+    // never over a host's stop or their own "off" (kept by the server, any device's), and only once their round ran
+    // (`me.cameraAsItWas`: after their Done or the round's end - never while they wait for it, their puzzle would be on it
+    // at GO)
     const cameraAsItWas = () => {
-        if (autoCameraAsked || answer?.me?.cameraAsItWas !== true || cameraView(answer) !== 'off' || storage?.getItem?.(CAMERA_OFF_KEY) === '1') {
+        if (autoCameraAsked || answer?.me?.cameraAsItWas !== true || cameraView(answer) !== 'off') {
             return;
         }
 
@@ -695,7 +732,8 @@ export function createLoungePanel({
 
     const drawTiles = (inside) => {
         const available = inside ? (context.video?.()?.loungeCameras?.() ?? []) : [];
-        const wall = tileSources(answer, 'wall', available, context.participantId ?? null);
+        const personOf = (id) => people?.personById?.(id) ?? null;
+        const wall = tileSources(answer, 'wall', available, context.participantId ?? null, personOf);
 
         // No Puzzle wall to show: its view goes (and whoever looked at it is back on Everyone)
         if (tab === 'wall' && (!Array.isArray(answer?.wall) || answer.wall.length === 0)) {
@@ -703,10 +741,11 @@ export function createLoungePanel({
         }
 
         // "Hide this person" (this device) hides their tile too
-        const sources = (tab === 'wall' ? wall : tileSources(answer, tab, available, context.participantId ?? null))
+        const sources = (tab === 'wall' ? wall : tileSources(answer, tab, available, context.participantId ?? null, personOf))
             .filter((source) => source.kind !== 'participant' || !hidden.has(source.id));
 
-        // A camera the server lists whose person `people` does not name yet: asked for (the chat's way) - no tile before
+        // A camera the server lists whose person `people` does not name yet: asked for (the chat's way) - its tile shows
+        // meanwhile (by its video id), the name comes with that read
         if (inside && people !== null && typeof people.missedId === 'function' && typeof people.state === 'function' && people.state() !== 'loading') {
             [...(answer?.lounge?.cameras ?? []), ...(Array.isArray(answer?.wall) ? answer.wall : [])]
                 .map((ref) => (typeof ref?.id === 'string' ? ref.id.toLowerCase() : null))
@@ -1025,10 +1064,10 @@ export function createLoungePanel({
 
         // F2: the camera - a calm line instead of the button after a host's stop; nothing of it without video (chat only)
         const camera = cameraView(answer);
-        // Only the device that holds the camera in the hall shows it (a phone that only has the clock, not entered: no
-        // button) - one that shows it may always turn it off
+        // Only the device that holds the camera in the hall has the control (a phone that only has the clock, not
+        // entered: no button, on or off - the server refuses it: `not_camera_device`)
         const holdsCamera = context.video?.()?.loungeStatus?.()?.canShowCamera === true;
-        parts.camera.hidden = camera === 'none' || camera === 'stopped' || (camera === 'off' && !holdsCamera);
+        parts.camera.hidden = camera === 'none' || camera === 'stopped' || !holdsCamera;
         parts.camera.textContent = camera === 'on' ? context.t('lounge_camera_off') : context.t('lounge_camera_on');
         parts.camera.setAttribute('aria-pressed', camera === 'on' ? 'true' : 'false');
         parts.camera.disabled = busy || down;
@@ -1090,6 +1129,34 @@ export function createLoungePanel({
         return true;
     };
 
+    // The answer changes by the clock alone at `changesAtMs` (the lounge opens, a scheduled start comes near): read then -
+    // through the reader's signal(), spread like a signal from the server, whatever the live stream does
+    const armChangeRead = () => {
+        if (changeTimer !== null) {
+            tileTimers.clear(changeTimer);
+            changeTimer = null;
+        }
+
+        let serverNowMs = now();
+
+        try {
+            serverNowMs = context?.clock?.serverNow?.() ?? serverNowMs;
+        } catch (e) {
+            // The page's clock - else this device's
+        }
+
+        const delay = changeReadDelayMs(answer, serverNowMs);
+
+        if (delay === null) {
+            return;
+        }
+
+        changeTimer = tileTimers.set(() => {
+            changeTimer = null;
+            venueReader?.signal();
+        }, delay);
+    };
+
     const start = () => {
         listenToPeople();
         venueReader = new PacedReader({
@@ -1115,6 +1182,7 @@ export function createLoungePanel({
                     }
 
                     cameraAsItWas();
+                    armChangeRead();
                 } else {
                     failing = true;
                 }
@@ -1162,6 +1230,11 @@ export function createLoungePanel({
         if (tilesTimer !== null) {
             tileTimers.clear(tilesTimer);
             tilesTimer = null;
+        }
+
+        if (changeTimer !== null) {
+            tileTimers.clear(changeTimer);
+            changeTimer = null;
         }
     };
 

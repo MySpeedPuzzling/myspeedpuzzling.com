@@ -33,6 +33,8 @@
  * - **`isKnown`** (our server's people, live_session.js): somebody it does not know - blocked by the viewer, or not read
  *   yet - is listed without a camera or a voice, never asked for, never heard; a host among them keeps the voice
  *   (instructions of the round) and the screen. peopleChanged() looks again: a block counts at once, without a new key.
+ *   One exception: a participant's camera the lounge's own list names (setCameras()) is the server's decision for this
+ *   viewer already - shown at once, marked `listed` (F2: no wait for the next read of the people).
  * - **No names**: RealtimeKit calls everybody `Guest` - an entry's `name` is empty here, live_session.js fills it. Nor does
  *   the SDK learn the names of the person's devices, which its statistics would post: realtimekit_navigator.js.
  * - **Layers**: no option picks one; registerVideoElement() of a hidden element sized to what the page asked
@@ -293,8 +295,11 @@ export async function joinRoom({
     // Another device of this page's own person is in the room under the same identity: never its voice (an echo)
     const isHidden = (identity) => !isKnown(identity) && parseIdentity(identity).kind !== 'moderator';
     const mayHear = (identity) => identity !== ownIdentity && !isHidden(identity) && voiceAllowed(identity, voices);
+    // A participant's camera the lounge's list names by itself (setCameras(), F2): the server decided this viewer sees it -
+    // shown before `people` knows the person (it names them by the venue answer), and gone with the list
+    const listedCamera = (identity) => cameras !== null && parseIdentity(identity).kind === 'participant' && voiceAllowed(identity, cameras);
     const maySee = (identity, kind) => (kind !== 'video' || cameras === null || voiceAllowed(identity, cameras))
-        && (isKnown(identity) || (kind === 'screen' && !isHidden(identity)));
+        && (isKnown(identity) || (kind === 'screen' && !isHidden(identity)) || (kind === 'video' && listedCamera(identity)));
     const isWanted = (identity, kind) => {
         if (kind === 'audio' ? !mayHear(identity) : !maySee(identity, kind)) {
             return false;
@@ -616,6 +621,8 @@ export async function joinRoom({
                 microphone: published.audio,
                 screen: published.screen,
                 participant: peers[peers.length - 1],
+                // Unknown to `people` but on the lounge's list: its camera is shown all the same (live_session.js)
+                ...(!isKnown(identity) && listedCamera(identity) ? { listed: true } : {}),
                 // What somebody the page does not know yet would show or say: it asks for them by this (live_session.js)
                 heldBack: isKnown(identity) ? null : {
                     camera: pickPeer(peers, 'video') !== null,

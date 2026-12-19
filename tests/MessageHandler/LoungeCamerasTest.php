@@ -84,7 +84,7 @@ final class LoungeCamerasTest extends KernelTestCase
     public function testACameraIsShownOnlyAsTheServerAllowsAndOffTakesItAway(): void
     {
         self::assertTrue($this->show(self::NORA));
-        self::assertSame([['kind' => 'participant', 'id' => self::NORA, 'round' => self::ROUND]], $this->shared()['cameras']);
+        self::assertSame([['kind' => 'participant', 'id' => self::NORA, 'round' => self::ROUND, 'video' => 'p:' . self::NORA]], $this->shared()['cameras'], 'the camera with its id in the video rooms');
         self::assertSame(['h:*', 'p:' . self::NORA], $this->shared()['seen'], 'the session may receive the hosts and Nora');
         self::assertTrue($this->show(self::NORA), 'asked again: stays, one row');
         self::assertSame(1, $this->rows());
@@ -92,6 +92,8 @@ final class LoungeCamerasTest extends KernelTestCase
         self::assertTrue($this->dispatch(new HideLoungeCamera(self::COMPETITION, $this->day->scope, self::NORA)));
         self::assertSame([], $this->shared()['cameras']);
         self::assertSame(['h:*'], $this->shared()['seen']);
+        self::assertSame([self::NORA], $this->venue->turnedOffOf($this->day), 'her off is kept - her choice for every device');
+        self::assertSame([], $this->venue->stoppedCameras($this->day->scope), 'never a host\'s stop');
         self::assertFalse($this->dispatch(new HideLoungeCamera(self::COMPETITION, $this->day->scope, self::NORA)), 'nothing to hide');
 
         // No number in the day's rooms (no video for them): nobody could see it
@@ -132,6 +134,7 @@ final class LoungeCamerasTest extends KernelTestCase
         $access = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
         self::getContainer()->get(LoungeSolvingAgain::class)->check($access);
         self::assertSame(0, $this->rows(), 'solving again: the lounge no longer shows her');
+        self::assertSame([], $this->venue->turnedOffOf($this->day), 'not her choice: "Camera as it was" may ask again after her Done');
     }
 
     public function testHandsOnlyAndAHostsStopCoverCameras(): void
@@ -161,7 +164,10 @@ final class LoungeCamerasTest extends KernelTestCase
         $this->dispatch(new AllowLoungeCamera(self::COMPETITION, $this->day->scope, self::OLIVIA, self::HOST));
         self::assertSame([self::ARTHUR], $this->venue->stoppedCameras($this->day->scope));
         self::assertSame([self::NORA], array_column($this->shared()['cameras'], 'id'), 'allowed is not shown');
+        self::assertSame([self::OLIVIA], $this->venue->turnedOffOf($this->day), 'turned off: "Camera as it was" never turns it on after an Allow');
         self::assertTrue($this->show(self::OLIVIA));
+        $this->venue->forget($this->day->scope);
+        self::assertSame([], $this->venue->turnedOffOf($this->day));
         self::assertSame(
             ['hands_only', 'stop_camera', 'stop_camera', 'hands_free', 'allow_camera'],
             $this->connection->fetchFirstColumn('SELECT action FROM online_moderation_action ORDER BY happened_at, id'),
@@ -313,11 +319,12 @@ final class LoungeCamerasTest extends KernelTestCase
         self::assertTrue($this->show(self::NORA));
         $this->dispatch(new StopLoungeCamera(self::COMPETITION, $this->day->scope, self::ARTHUR, self::HOST));
         $this->dispatch(new PruneOnlineMessages());
-        self::assertSame(2, $this->rows(), 'today\'s stay');
+        self::assertTrue($this->dispatch(new HideLoungeCamera(self::COMPETITION, $this->day->scope, self::NORA)));
+        self::assertSame(2, $this->allRows(), 'today\'s stay');
         self::assertInstanceOf(MockClock::class, $this->clock);
         $this->clock->modify('+31 days');
         $this->dispatch(new PruneOnlineMessages());
-        self::assertSame(0, $this->rows(), 'a past day\'s cameras and stops go, as its log and chat do');
+        self::assertSame(0, $this->allRows(), 'a past day\'s cameras, offs and stops go, as its log and chat do');
     }
 
     private function show(string $participantId, null|string $identity = 'default', null|string $presenceKey = null): bool
@@ -336,7 +343,7 @@ final class LoungeCamerasTest extends KernelTestCase
     }
 
     /**
-     * @return array{cameras: list<array{kind: string, id: string, round: null|string}>, seen: list<string>}
+     * @return array{cameras: list<array{kind: string, id: string, round: null|string, video: null|string}>, seen: list<string>}
      */
     private function shared(): array
     {
@@ -368,9 +375,19 @@ final class LoungeCamerasTest extends KernelTestCase
         }
     }
 
-    private function rows(): int
+    private function allRows(): int
     {
         $count = $this->connection->fetchOne('SELECT COUNT(*) FROM online_lounge_camera');
+
+        return is_numeric($count) ? (int) $count : -1;
+    }
+
+    /**
+     * The cameras shown (a turned-off row stays - the person's choice - and a stopped one is a host's)
+     */
+    private function rows(): int
+    {
+        $count = $this->connection->fetchOne('SELECT COUNT(*) FROM online_lounge_camera WHERE stopped_at IS NULL AND turned_off_at IS NULL');
 
         return is_numeric($count) ? (int) $count : -1;
     }

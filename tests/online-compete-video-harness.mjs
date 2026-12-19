@@ -198,8 +198,9 @@ function moderator({ microphone = remotePublication('mic-host', { muted: true })
     return { identity: `m:${HOST}`, name: 'Hannah Host', kind: 'moderator', id: HOST, camera, microphone, screen: null };
 }
 
-function participantCamera(id, name) {
-    return { identity: `p:${id}`, name, kind: 'participant', id, camera: remotePublication(`cam-${id}`), microphone: null, screen: null };
+// A participant the people answer marks for the strip (`strip`: their round with "Participants see each other", their team)
+function participantCamera(id, name, { strip = true } = {}) {
+    return { identity: `p:${id}`, name, kind: 'participant', id, camera: remotePublication(`cam-${id}`), microphone: null, screen: null, ...(strip ? { strip: true } : {}) };
 }
 
 /**
@@ -755,6 +756,15 @@ const scenarios = {
         assert.equal(crowd.allCameras.length, STRIP_MAX + 6);
         // A second screen: the player's own camera is not one of the others
         assert.deepEqual(hallPeople([{ ...participantCamera(PARTICIPANT, 'Me'), own: true }, participantCamera(OTHER, 'Zoe')]).cameras.map((entry) => entry.name), ['Zoe']);
+        // Met only by a voice or a lounge camera - maybe solving another round: never on the strip, the lounge may pick it
+        // (its own answer decides, read by read); a camera only the lounge's list names (no id yet) neither
+        const met = hallPeople([
+            participantCamera(OTHER, 'Zoe'),
+            participantCamera('018d0050-0000-0000-0000-000000000204', 'Eve of another round', { strip: false }),
+            { identity: '7731', name: '', kind: 'participant', id: null, listed: true, camera: remotePublication('cam-7731'), microphone: null, screen: null },
+        ]);
+        assert.deepEqual(met.cameras.map((entry) => entry.name), ['Zoe']);
+        assert.deepEqual(met.allCameras.map((entry) => entry.identity).sort(), ['7731', `p:${OTHER}`, 'p:018d0050-0000-0000-0000-000000000204'].sort());
     },
 
     async 'no names yet or the read fails with none known: "Names are loading", never "0 other participants"'() {

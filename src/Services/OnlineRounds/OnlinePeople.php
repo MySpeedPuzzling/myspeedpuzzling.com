@@ -36,7 +36,10 @@ use Symfony\Contracts\Service\ResetInterface;
  *   own pair or team, the guests on air in the round's studio, whoever a host let speak in the hall, whose camera the
  *   lounge of the day shows to this viewer while they may be in it (LoungeVenue::forViewer() `cameras`, F2), and - when the round's "Participants see each other" is on
  *   - the participants of the rounds the link's participant is entered in. `self` names the link's participant, so a
- *   second screen does not count its own camera among the others. Besides them, with `video` null, everybody entered in
+ *   second screen does not count its own camera among the others. `strip: true` marks whom the compete page's strip of
+ *   "other participants" may show (stripPeopleOf()): their own pair or team, and - "Participants see each other" - the
+ *   others entered in the link's round; nobody met only by a voice or a lounge camera (their camera may show another
+ *   round's puzzle - the lounge's own answer decides those, read by read). Besides them, with `video` null, everybody entered in
  *   the link's round, marked `boardOnly`: the live board names them (venue-parts.md §2) - a page shows or plays nobody by that.
  *   And, marked `loungeOnly` with `video` null, the people of the lounge of the link's day (venue-parts.md §4): everybody
  *   entered in one of the day's online rounds and whoever wrote in its chat - the chat, the hands and the voices carry ids
@@ -63,7 +66,7 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
  * @phpstan-import-type OnlineDirectory from GetOnlinePeople
- * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, following: bool, card: bool, boardOnly?: true, loungeOnly?: true}
+ * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, following: bool, card: bool, boardOnly?: true, loungeOnly?: true, strip?: true}
  * @phpstan-type OnlineCard array{id: string, name: string, country: null|string, avatar: null|string, profileUrl: string, level: null|int, rating: null|array{pieces: int, rating: int, rank: int, total: int}}
  * @phpstan-type OnlineHost array{video: string, name: null|string}
  * @phpstan-type OnlinePeopleAnswer array{people: list<OnlinePerson>, hosts: list<OnlineHost>}
@@ -188,13 +191,14 @@ final class OnlinePeople implements ResetInterface
         $self = strtolower($access->participant->id->toString());
         $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
         $met = $this->metBy($self, $access);
+        $strip = $this->stripPeopleOf($self, $access);
         $onTheBoard = $this->onTheBoardOf($access);
         $inTheLounge = $this->inTheLoungeOf($access);
         $people = [];
 
         foreach ($answer['people'] as $person) {
             if (isset($met[$person['id']])) {
-                $people[] = $person;
+                $people[] = isset($strip[$person['id']]) ? [...$person, 'strip' => true] : $person;
             } elseif (isset($onTheBoard[$person['id']])) {
                 // Named on the live board only - no video id: the page neither shows nor plays them (live_session.js)
                 $people[] = [...$person, 'video' => null, 'boardOnly' => true];
@@ -326,6 +330,50 @@ final class OnlinePeople implements ResetInterface
         }
 
         return $met;
+    }
+
+    /**
+     * Whom the strip of "other participants" on the link's page may show (compete_video.js hallPeople()): the rest of
+     * their pair or team in the link's round and - only while its "Participants see each other" is on - whoever is entered
+     * in the link's round. Never by a voice or a lounge camera: the strip shows a camera without asking the lounge, so a
+     * solver of another round met in the lounge must not be on it (venue-parts.md §4 "As built: F2")
+     *
+     * @return array<string, true> by participant id
+     */
+    private function stripPeopleOf(string $self, OnlineAccessContext $access): array
+    {
+        $round = $access->round;
+
+        if ($round === null) {
+            return [];
+        }
+
+        $roundId = strtolower($round->id->toString());
+        $people = $this->directory->of($access->competition->id->toString())['people'];
+        $ownTeam = null;
+
+        foreach ($people as $row) {
+            if ($row['id'] === $self) {
+                $ownTeam = $row['teams'][$roundId] ?? null;
+            }
+        }
+
+        $seeEachOther = $access->onlineRound?->participantsSeeEachOther === true;
+        $strip = [];
+
+        foreach ($people as $row) {
+            if (
+                $row['id'] !== $self
+                && (
+                    ($ownTeam !== null && ($row['teams'][$roundId] ?? null) === $ownTeam)
+                    || ($seeEachOther && in_array($roundId, $row['rounds'], true))
+                )
+            ) {
+                $strip[$row['id']] = true;
+            }
+        }
+
+        return $strip;
     }
 
     /**

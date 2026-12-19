@@ -97,6 +97,8 @@ final class OnlinePeopleTest extends WebTestCase
             // Part B (venue-parts.md §1): his card opens, Olivia does not follow him
             'following' => false,
             'card' => true,
+            // On the compete page's strip: they see each other in the link's round (OnlinePeople::stripPeopleOf())
+            'strip' => true,
         ], $people[self::ARTHUR]);
         self::assertStringEndsWith('/preset:puzzle_small/plain/' . self::AVATAR, self::string($people[self::ARTHUR]['avatar']));
         self::assertNull($people[self::NORA]['avatar']);
@@ -126,7 +128,7 @@ final class OnlinePeopleTest extends WebTestCase
         $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
 
         $masked = $this->asOlivia();
-        self::assertSame(['id' => self::ARTHUR, 'name' => 'Arthur Anonymous', 'country' => 'gb', 'avatar' => null, 'video' => 'p:' . self::ARTHUR, 'following' => false, 'card' => false], self::people($masked)[self::ARTHUR]);
+        self::assertSame(['id' => self::ARTHUR, 'name' => 'Arthur Anonymous', 'country' => 'gb', 'avatar' => null, 'video' => 'p:' . self::ARTHUR, 'following' => false, 'card' => false, 'strip' => true], self::people($masked)[self::ARTHUR]);
         self::assertStringNotContainsStringIgnoringCase(self::ARTHURS_PLAYER, (string) json_encode($masked));
 
         // The flag of the profile is the profile's too
@@ -395,6 +397,35 @@ final class OnlinePeopleTest extends WebTestCase
         self::assertNull(self::people($this->asOlivia())[self::ARTHUR]['avatar']);
 
         self::assertCount($asked, RealtimeKitHttpMock::requests(), 'nothing of it is the video provider\'s business');
+    }
+
+    /**
+     * A block or an unblock changes the lounge's answer for the blocked one too (the blocker's camera left out): its
+     * pages read the venue at once (`online.venue`, the cached answer forgotten) - a name change does not
+     */
+    public function testABlockAndAnUnblockTellTheLoungeToo(): void
+    {
+        $this->start();
+        $venueSignals = function (): array {
+            $hub = self::getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+            self::assertInstanceOf(NullMercureHub::class, $hub);
+
+            return array_values(array_filter(
+                array_map(static fn (\Symfony\Component\Mercure\Update $update): mixed => json_decode($update->getData(), true), $hub->getPublishedUpdates()),
+                static fn (mixed $data): bool => is_array($data) && ($data['type'] ?? null) === 'online.venue',
+            ));
+        };
+
+        $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
+        self::assertSame([], $venueSignals(), 'a name or a profile: the people only');
+
+        $this->edit(new BlockUser(blockerId: PlayerFixture::PLAYER_REGULAR, blockedId: self::ARTHURS_PLAYER));
+        self::assertSame([['type' => 'online.venue', 'roundId' => self::ROUND]], $venueSignals());
+
+        $blockId = $this->database->fetchOne('SELECT id FROM user_block WHERE blocker_id = ? AND blocked_id = ?', [PlayerFixture::PLAYER_REGULAR, self::ARTHURS_PLAYER]);
+        self::assertIsString($blockId);
+        $this->edit(new UnblockUser(blockId: $blockId, blockerId: PlayerFixture::PLAYER_REGULAR));
+        self::assertCount(2, $venueSignals());
     }
 
     public function testTheBlockedOnesPairGoesTooButNeverTheViewersOwn(): void

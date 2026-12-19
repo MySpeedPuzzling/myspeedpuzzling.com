@@ -21,7 +21,10 @@
  * **Host pages** (`showUnnamed`: the control room, the studio) see everybody anyway, so they never lose a camera or a
  * voice because the names are late or the read fails: such an entry comes with `name: null` and `nameLoading: true` (and,
  * with LiveKit, the participant id its identity carries). A participant's page keeps the last names it had (people.js).
- * The entry of the viewer's own participant - their other device - carries `own: true`.
+ * The entry of the viewer's own participant - their other device - carries `own: true`, an entry the strip of "other
+ * participants" may show `strip: true` (the answer's own mark). A camera the lounge's list names (setCameras(); the
+ * adapter marks it `listed`) is shown even when the answer has no video id for it: `id` null, no name - the lounge pairs
+ * it with its person by the venue answer (lounge_panel.js), the strip never shows it.
  */
 
 import { joinRoom as joinLiveKit } from './livekit_session.js';
@@ -99,6 +102,14 @@ export function withPeople(list, people, missed = () => {}, { showUnnamed = fals
             const person = people.person(entry.identity);
 
             if (person === null) {
+                if (entry.listed === true && entry.kind === 'participant') {
+                    // A camera on the server's list of the lounge (setCameras(), F2): the lounge knows it by its video id
+                    // and names it by its own answer - shown at once, nobody asked; never on the strip
+                    shown.push({ ...entry, id: null, name: '', country: null, avatar: null });
+
+                    continue;
+                }
+
                 missed(entry);
 
                 if (showUnnamed) {
@@ -106,7 +117,16 @@ export function withPeople(list, people, missed = () => {}, { showUnnamed = fals
                 }
             } else {
                 const own = people.self !== null && people.self !== undefined && person.id.toLowerCase() === people.self;
-                shown.push({ ...entry, id: person.id, name: person.name, country: person.country ?? null, avatar: person.avatar ?? null, ...(own ? { own: true } : {}) });
+                shown.push({
+                    ...entry,
+                    id: person.id,
+                    name: person.name,
+                    country: person.country ?? null,
+                    avatar: person.avatar ?? null,
+                    ...(own ? { own: true } : {}),
+                    // The strip of "other participants" shows only these (people.js `strip`, OnlinePeople::stripPeopleOf())
+                    ...(person.strip === true ? { strip: true } : {}),
+                });
             }
         } else if (entry.kind === 'moderator') {
             const host = people.host(entry.identity);

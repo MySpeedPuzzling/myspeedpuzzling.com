@@ -11380,6 +11380,7 @@ compete:
         camera_as_it_was: "Ta caméra reste allumée dans le salon comme avant : elle montre ton puzzle terminé. Tu peux la couper à tout moment."
         refused_camera_stopped: "Un hôte a coupé ta caméra : elle reste coupée dans le salon aujourd'hui."
         refused_hands_only: "Les hôtes donnent la parole un par un : lève d'abord la main."
+        refused_not_camera_device: "Ta caméra est sur ton autre appareil : allume-la ou éteins-la là-bas."
         cameras_title: "Caméras"
         tab_speaker: "Qui parle"
         tab_everyone: "Tout le monde"

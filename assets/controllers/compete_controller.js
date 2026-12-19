@@ -3919,8 +3919,9 @@ export default class extends Controller {
             // and its undo (undoFinish(), with the guard against the Finished tap's own click)
             result: () => this.resultFacts ?? null,
             undo: () => this.undoFinish(),
-            // What this device is in a pairing (compete_flow.js deviceLook()) and whether it has the sound
-            device: () => ({ look: this.look().look, sound: this.soundsHere() }),
+            // What this device is in a pairing (compete_flow.js deviceLook()), whether it has the sound, and its id (the
+            // lounge's camera control is the camera device's only - the server checks it)
+            device: () => ({ id: this.deviceId, look: this.look().look, sound: this.soundsHere() }),
             // The practice (practice_panel.js): the page's own practice and its two taps - nothing of it is sent
             practice: () => (this.practice === null ? null : { startedAtMs: this.practice.startedAtMs, finishMs: this.practice.finishMs }),
             undoPractice: () => this.undoPractice(),

@@ -11384,6 +11384,7 @@ compete:
         camera_as_it_was: "Kamera ti v salonku zůstává zapnutá, jak byla - ukazuje tvoje dokončené puzzle. Vypnout ji můžeš kdykoli."
         refused_camera_stopped: "Pořadatel ti vypnul kameru - v salonku zůstane dnes vypnutá."
         refused_hands_only: "Pořadatelé pouštějí lidi jednoho po druhém - nejdřív se přihlas rukou."
+        refused_not_camera_device: "Kameru máš na druhém zařízení - zapni nebo vypni ji tam."
         cameras_title: "Kamery"
         tab_speaker: "Mluvčí"
         tab_everyone: "Všichni"

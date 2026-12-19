@@ -170,13 +170,13 @@ final class ApiLoungeControllerTest extends WebTestCase
         $venue = $this->venue();
         self::assertIsArray($venue['lounge'] ?? null);
         self::assertSame(
-            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]],
+            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'video' => 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED]],
             $venue['lounge']['cameras'] ?? null,
         );
         self::assertSame(['h:*', 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED], $venue['lounge']['seen'] ?? null);
         self::assertTrue($this->camera('off')['done'] ?? null);
         self::assertSame('off', $this->venueMe()['camera'] ?? null);
-        self::assertSame([], $this->connection->fetchFirstColumn('SELECT id FROM online_lounge_camera'));
+        self::assertSame([1], $this->connection->fetchFirstColumn('SELECT COUNT(*) FROM online_lounge_camera WHERE turned_off_at IS NOT NULL'), 'her off is kept on the server');
 
         // Still solving: never
         $this->connection->executeStatement(
@@ -253,6 +253,12 @@ final class ApiLoungeControllerTest extends WebTestCase
             ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $this->scope(), 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'identity' => 'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS],
         );
         self::assertSame('p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS));
+        // Met in the lounge only: never on the compete page's strip of "other participants" (it asks no lounge answer -
+        // a solver of another round met here would be on it)
+        self::assertArrayNotHasKey('strip', $this->personOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS));
+        $this->connection->executeStatement('UPDATE online_round SET participants_see_each_other = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertTrue($this->personOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS)['strip'] ?? null, 'the same round, "Participants see each other": the strip');
+        $this->connection->executeStatement('UPDATE online_round SET participants_see_each_other = false WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
 
         $this->connection->executeStatement(
             "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
@@ -262,6 +268,14 @@ final class ApiLoungeControllerTest extends WebTestCase
     }
 
     private function videoOf(string $participantId): mixed
+    {
+        return $this->personOf($participantId)['video'] ?? null;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function personOf(string $participantId): array
     {
         self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
         self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($this->scope());
@@ -275,11 +289,11 @@ final class ApiLoungeControllerTest extends WebTestCase
 
         foreach ($json['people'] as $row) {
             if (is_array($row) && ($row['id'] ?? null) === $participantId) {
-                return $row['video'] ?? null;
+                return $row;
             }
         }
 
-        return null;
+        return [];
     }
 
     /**
@@ -389,6 +403,105 @@ final class ApiLoungeControllerTest extends WebTestCase
     }
 
     /**
+     * Two devices of one entry (the walk of #1053): only the camera device (OnlineEntry::$activeDeviceId) turns the lounge's
+     * camera on or off - the clock device's tap is refused; the person's "off" is kept on the server, so "Camera as it was"
+     * of any of their devices never turns it back on; their own "on" does
+     */
+    public function testOnlyTheCameraDeviceTurnsTheLoungeCameraAndItsOffIsKept(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        // Her Done stands: in the lounge, "Camera as it was" may ask
+        $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1800 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:30:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->forgetBoard();
+        self::assertTrue($this->venueMe()['cameraAsItWas'] ?? null, 'no test otherwise');
+
+        self::assertSame(['done' => false, 'refused' => 'not_camera_device'], self::refusalOf($this->camera('on', 'the-clock-phone')));
+        self::assertSame(['done' => false, 'refused' => 'not_camera_device'], self::refusalOf($this->camera('on', null)));
+        self::assertSame('off', $this->venueMe()['camera'] ?? null);
+        self::assertTrue($this->camera('on')['done'] ?? null, 'the camera device');
+        self::assertSame(['done' => false, 'refused' => 'not_camera_device'], self::refusalOf($this->camera('off', 'the-clock-phone')));
+        self::assertSame('on', $this->venueMe()['camera'] ?? null);
+
+        // Her "off": kept - no device's "Camera as it was" asks again
+        self::assertTrue($this->camera('off')['done'] ?? null);
+        $me = $this->venueMe();
+        self::assertSame('off', $me['camera'] ?? null);
+        self::assertFalse($me['cameraAsItWas'] ?? null, 'her own off undone by "Camera as it was"');
+
+        // Her own "on": shown again, and the choice is "on" again
+        self::assertTrue($this->camera('on')['done'] ?? null);
+        $me = $this->venueMe();
+        self::assertSame('on', $me['camera'] ?? null);
+        self::assertTrue($me['cameraAsItWas'] ?? null);
+    }
+
+    /**
+     * "Start in 10 s" is a scheduled start - the cameras of the round's entrants leave the lounge at the click, before GO
+     * (their puzzle is on them at GO); a start at a moment far ahead takes them out SOLVING_BEFORE_START_MS before it,
+     * and the answer says when (`changesAtMs`) - nothing else would make a page read then
+     */
+    public function testAScheduledStartTakesTheEntrantsCamerasOutBeforeGo(): void
+    {
+        $olivia = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 1900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
+        // A round earlier that day keeps the lounge open while this one waits for its start (the day's first start opens it)
+        $warmUp = '018d0050-0000-0000-0000-0000000009c1';
+        $this->connection->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category) SELECT :id, competition_id, 'Warm-up', 20, '2026-10-14 11:00:00', 'warm-up', category FROM competition_round WHERE id = :round",
+            ['id' => $warmUp, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+             VALUES (gen_uuid_v7(), :round, '2026-10-14 10:00:00', 'off', true, false, false, false, 'left', 'complete_required')",
+            ['round' => $warmUp],
+        );
+        $this->forgetBoard();
+        self::assertTrue($this->camera('on')['done'] ?? null);
+        self::assertStringContainsString($olivia, $this->camerasSeenBy(OnlineRoundsFixture::TOKEN_ANONYMOUS), 'shown while she waits - no test otherwise');
+
+        // A start at 12:10 (TestClock 12:00): still shown, and the answer names 12:09 - a minute before it, when the
+        // entrants' cameras go
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'scheduled', stopwatch_started_at = '2026-10-14 12:10:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates::class)->stopwatchChanged(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::assertStringContainsString($olivia, $this->camerasSeenBy(OnlineRoundsFixture::TOKEN_ANONYMOUS), 'a start ten minutes ahead hides nothing yet');
+        $lounge = $this->venue()['lounge'] ?? null;
+        self::assertIsArray($lounge);
+        self::assertSame((new \DateTimeImmutable('2026-10-14 12:09:00 UTC'))->getTimestamp() * 1000, $lounge['changesAtMs'] ?? null);
+        $day = self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope());
+        self::assertNotNull($day);
+        $access = self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeAccess::class);
+        self::assertSame([], $access->solvingRoundsOf($day), 'ten minutes ahead: nobody solves yet');
+
+        // "Start in 10 s": out at the click, through the stopwatch's own path - GO itself writes and signals nothing
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'scheduled', stopwatch_started_at = '2026-10-14 12:00:10' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates::class)->stopwatchChanged(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $lounge = $this->venue()['lounge'] ?? null;
+        self::assertIsArray($lounge);
+        self::assertTrue($lounge['open'] ?? null, 'the lounge stays open - no test otherwise');
+        self::assertStringNotContainsString($olivia, $this->camerasSeenBy(OnlineRoundsFixture::TOKEN_ANONYMOUS), 'the countdown runs - her puzzle will be on it at GO');
+        $day = self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope());
+        self::assertNotNull($day);
+        self::assertSame([OnlineRoundsFixture::ROUND_ONLINE_SOLO], $access->solvingRoundsOf($day));
+    }
+
+    /**
      * The participant ids of the cameras a link's venue answer lists, and the video ids its session may report
      */
     private function camerasSeenBy(string $token): string
@@ -448,16 +561,25 @@ final class ApiLoungeControllerTest extends WebTestCase
     /**
      * @return array<mixed>
      */
-    private function camera(string $action): array
+    private function camera(string $action, null|string $deviceId = OnlineRoundsFixture::DEVICE_CONNECTED): array
     {
         self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
         self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
-        $this->browser->request('POST', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge/camera', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode(['action' => $action], JSON_THROW_ON_ERROR));
+        $this->browser->request('POST', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge/camera', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode(['action' => $action, 'deviceId' => $deviceId], JSON_THROW_ON_ERROR));
         self::assertResponseIsSuccessful();
         $json = json_decode((string) $this->browser->getResponse()->getContent(), true);
         self::assertIsArray($json);
 
         return $json;
+    }
+
+    /**
+     * @param array<mixed> $answer
+     * @return array<mixed>
+     */
+    private static function refusalOf(array $answer): array
+    {
+        return array_intersect_key($answer, ['done' => true, 'refused' => true]);
     }
 
     private function scope(): string

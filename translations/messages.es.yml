@@ -11385,6 +11385,7 @@ compete:
         camera_as_it_was: "Tu cámara sigue encendida en el salón como estaba: muestra tu puzzle terminado. Apágala cuando quieras."
         refused_camera_stopped: "Un anfitrión apagó tu cámara: hoy sigue apagada en el salón."
         refused_hands_only: "Los anfitriones dan paso de uno en uno: primero levanta la mano."
+        refused_not_camera_device: "Tu cámara está en tu otro dispositivo: enciéndela o apágala allí."
         cameras_title: "Cámaras"
         tab_speaker: "Quien habla"
         tab_everyone: "Todos"

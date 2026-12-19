@@ -40,8 +40,11 @@
                 {% if table.provisional %}<span class="mng-pill mng-pill--plain">{{ 'league_manage.overview.provisional'|trans }}</span>{% endif %}
             </div>
             {# A team with no week played yet is not a row of the table - it is named in the muted group below it #}
-            {% set played_rows = table.rows|filter(r => not r.neverPlayed) %}
-            {% set not_played = table.rows|filter(r => r.neverPlayed) %}
+            {# Who is in the division now but played elsewhere has played: a row with the marks of those divisions #}
+            {% set teams_now = league.rules.divisionsFromEvent() and league.rules.divisionTables.rowsAreTeamsNow %}
+            {% set not_played = table.rows|filter(r => r.neverPlayed and not (teams_now and r.cells|filter(c => c.status.value == 'played_elsewhere') is not empty)) %}
+            {% set not_played_ids = not_played|map(r => r.entrantId) %}
+            {% set played_rows = table.rows|filter(r => r.entrantId not in not_played_ids) %}
             {% if played_rows is empty %}
                 <p class="mng-table-note" data-league-table-empty>{{ 'league_manage.overview.table_empty'|trans }}</p>
             {% else %}
@@ -127,7 +130,7 @@
 
             {% if not_played is not empty %}
                 {# Divisions from the event: somebody who never played in this one is said so, never "not played yet" #}
-                {% set never_here = not entry.overall and table.divisionId and league.rules.divisionsFromEvent() and not league.rules.divisionTables.rowsAreTeamsNow and table.weeksCounted > 0 %}
+                {% set never_here = not entry.overall and table.divisionId and league.rules.divisionsFromEvent() and not teams_now and table.weeksCounted > 0 %}
                 <p class="mng-table-note" data-league-not-played><span class="fw-medium">{{ never_here ? ('league_public.folded.running.' ~ league.category.value)|trans({'%count%': not_played|length}) : 'league_manage.overview.not_played'|trans }}:</span> {% for row in not_played %}<span data-league-not-played-team="{{ row.entrantId }}">{{ league.teams[row.entrantId].name ?? '' }}</span>{{ not loop.last ? ', ' }}{% endfor %}</p>
             {% endif %}
 

@@ -54,9 +54,12 @@ export function latestScroll(grid) {
         return 0;
     }
 
-    // "Behind" is pinned only where there is room for it; after the season's last week it is shown anyway
+    // "Behind" is pinned only where there is room for it (a cell of the body says so - the head's is sticky to the top
+    // either way); after the season's last week it is shown anyway
+    const behind = grid.querySelector('tbody .lg-col-behind');
+    const behindIsPinned = behind !== null && getComputedStyle(behind).position === 'sticky';
     const pinned = [...grid.querySelectorAll('thead .lg-col-behind, thead .lg-col-total')]
-        .filter((cell) => cell.classList.contains('lg-col-total') || cell === head.nextElementSibling || getComputedStyle(cell).position === 'sticky')
+        .filter((cell) => cell.classList.contains('lg-col-total') || cell === head.nextElementSibling || behindIsPinned)
         .reduce((width, cell) => width + cell.offsetWidth, 0);
 
     return Math.max(0, head.offsetLeft + head.offsetWidth + pinned - grid.clientWidth);

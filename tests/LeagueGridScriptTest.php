@@ -60,7 +60,8 @@ final class LeagueGridScriptTest extends TestCase
         $league = (string) file_get_contents(dirname(__DIR__) . '/assets/styles/_league.scss');
         $organizer = (string) file_get_contents(dirname(__DIR__) . '/assets/styles/_organizer.scss');
 
-        foreach ([
+        foreach (
+            [
             'the hidden texts of the cells make the page longer (up to 1,760 px under the footer)' => [$league, '/\.lg-grid-wrap\.custom-table-wrapper \{[^}]*position: relative;/'],
             'the same in the organiser\'s overview' => [$organizer, '/\.mng-table-scroll \{[^}]*position: relative;/'],
             'a finger finds nothing but the box to scroll' => [$league, '/@media \(pointer: coarse\) \{\s*max-height: 60vh;/'],
@@ -69,7 +70,8 @@ final class LeagueGridScriptTest extends TestCase
             'the chips run out of a phone\'s page instead of scrolling' => [$league, '/\.lg-status \{[^}]*flex-wrap: nowrap;/'],
             'the points table of the dark embed is dark on dark' => [$league, '/\.standing-embed--dark \{.*\.lg-points \{\s*color: #e9ecf2;/s'],
             'the whole name is nowhere on a phone' => [$league, '/\[open\] > \.lg-row-line \.lg-name,[^}]*-webkit-line-clamp: unset;/'],
-        ] as $without => [$styles, $rule]) {
+            ] as $without => [$styles, $rule]
+        ) {
             self::assertMatchesRegularExpression($rule, $styles, 'Without it ' . $without);
         }
     }

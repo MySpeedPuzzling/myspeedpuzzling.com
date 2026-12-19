@@ -12,14 +12,14 @@ const { JSDOM } = require('jsdom');
 const row = (name) => `<li><details data-league-row-fold=""><summary><span data-league-team="">${name}</span></summary></details></li>`;
 const part = (names, total) => `<div><input type="radio" name="t" id="t-1" checked=""><input type="radio" name="t" id="t-2">`
     + `<section id="p-1" data-league-table=""><div class="lg-grid-wrap mb-2" data-league-grid="" data-league-latest="7"><table><thead><tr>`
-    + `<th data-league-week="7"></th><th data-league-week="8"></th><th class="lg-col-behind"></th><th class="lg-col-total"></th></tr></thead></table></div>`
+    + `<th data-league-week="7"></th><th data-league-week="8"></th><th class="lg-col-behind"></th><th class="lg-col-total"></th></tr></thead><tbody><tr><td class="lg-col-behind"></td></tr></tbody></table></div>`
     + `<ol>${names.map(row).join('')}</ol><details data-league-how=""><summary>How</summary>${total}</details></section></div>`;
 
 const dom = new JSDOM('<!DOCTYPE html><html><body></body></html>', { pretendToBeVisual: true });
 const { document } = dom.window;
 globalThis.CSS = { escape: (value) => String(value) };
-// No stylesheet: "Behind" is pinned unless the grid says it has no room for it
-globalThis.getComputedStyle = (element) => ({ position: element.closest('[data-narrow]') ? 'relative' : 'sticky', scrollMarginTop: '100px' });
+// No stylesheet: "Behind" is pinned unless the grid says it has no room for it - its head is sticky to the top even then
+globalThis.getComputedStyle = (element) => ({ position: element.closest('[data-narrow] tbody') ? 'relative' : 'sticky', scrollMarginTop: '100px' });
 const observers = [];
 globalThis.ResizeObserver = class {
     constructor(callback) {

@@ -180,7 +180,8 @@ final class LeagueTablePartTest extends KernelTestCase
             self::assertSame(['3', '3 players'], [$count->text(), $count->attr('title')], $choice);
 
             $overview = self::overview(self::championship(rules: ['divisionTables' => $choice]))->filter('[data-league-table=one]');
-            self::assertStringNotContainsString('never played here', $overview->text(), $choice);
+            self::assertCount(0, $overview->filter('[data-league-not-played]'), $choice . ': Eve played - in another division');
+            self::assertCount(1, $overview->filter('[data-league-row=eve]'), $choice);
         }
 
         self::assertStringContainsString('never played here', self::overview(self::championship())->filter('[data-league-table=one] [data-league-not-played]')->text());

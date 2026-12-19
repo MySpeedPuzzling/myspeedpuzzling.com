@@ -23,9 +23,9 @@ on:
                 type: string
                 default: ''
             mode:
-                description: 'dry-run = print every price, change nothing; write = change the live prices'
+                description: 'dry-run = print every price now and after, change nothing; list = every live and planned price, raw; write = change the live prices'
                 type: choice
-                options: [dry-run, write]
+                options: [dry-run, list, write]
                 default: dry-run
 
 concurrency:
@@ -66,7 +66,9 @@ jobs:
                         > "$RUNNER_TEMP/asc-api-key.json"
                     echo "ASC_API_KEY_JSON=$RUNNER_TEMP/asc-api-key.json" >> "$GITHUB_ENV"
             -   name: Membership prices
-                run: bundle exec ruby membership_prices.rb apple ${ONLY:+--only "$ONLY"} ${START:+--start "$START"} $([ "$MODE" = write ] && echo --write)
+                run: |
+                    if [ "$MODE" = list ]; then exec bundle exec ruby price_list.rb apple; fi
+                    bundle exec ruby membership_prices.rb apple ${ONLY:+--only "$ONLY"} ${START:+--start "$START"} $([ "$MODE" = write ] && echo --write)
             -   if: always()
                 run: rm -f "$RUNNER_TEMP/asc-api-key.json"
 
@@ -86,4 +88,6 @@ jobs:
             -   name: Membership prices
                 env:
                     SUPPLY_JSON_KEY_DATA: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-                run: bundle exec ruby membership_prices.rb play ${ONLY:+--only "$ONLY"} $([ "$MODE" = write ] && echo --write)
+                run: |
+                    if [ "$MODE" = list ]; then exec bundle exec ruby price_list.rb play; fi
+                    bundle exec ruby membership_prices.rb play ${ONLY:+--only "$ONLY"} $([ "$MODE" = write ] && echo --write)

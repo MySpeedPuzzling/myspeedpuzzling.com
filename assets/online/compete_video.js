@@ -48,6 +48,8 @@ export const DUCK_ALARM_MS = 2300;
 
 // What the page remembers on the device: the strip hidden ("Hide") - the second screen: compete_video_basics.js
 export const STORAGE_STRIP_HIDDEN = 'msp-compete-video-strip-hidden';
+// The invitation whose guest turned the microphone off
+export const STORAGE_STUDIO_MUTED = 'msp-compete-studio-muted';
 
 // LiveKit's DisconnectReason values that decide what comes next
 export const CLIENT_INITIATED = 1;
@@ -266,7 +268,8 @@ export function videoStatus({ link, quality = 'unknown' }) {
 /**
  * @typedef {object} Studio   the page's invitation, null when there is none
  * @property {string} inviteId
- * @property {'invited'|'answering'|'declining'|'joining'|'on_air'|'leaving'|'over'} phase
+ * @property {'invited'|'answering'|'declining'|'joining'|'on_air'|'leaving'|'away'|'over'} phase
+ *           away: on air before this page loaded (a reload) - nothing goes out until "Go back to the studio"
  * @property {number} learnedAtMs      when the page first heard of it (server time)
  * @property {number} expiresAtMs      learnedAtMs + INVITE_ANSWER_MS - the server decides, this is what the page shows
  * @property {string|null} outcome     phase 'over': thanks | left | moved_on | expired | withdrawn | declined | unavailable
@@ -312,6 +315,7 @@ function invited(inviteId, atMs) {
  * - join / decline - the participant's taps; answered {status} / refused {code} - the answer's outcome;
  * - connected - on air in the studio; refused_studio {code} - no studio token; left {reason} - the studio connection
  *   closed (LiveKit's DisconnectReason: PARTICIPANT_REMOVED = "Thank you", CLIENT_INITIATED = this page left);
+ * - return - "Go back to the studio" after a reload;
  * - leave - "Leave the studio"; stop {outcome} - video switched off, another device took the link;
  * - dismiss - the outcome was shown long enough.
  *
@@ -401,7 +405,13 @@ export function studioReducer(studio, event, handled = new Set()) {
             }
 
             return studio;
+        case 'return':
+            return studio?.phase === 'away' ? { ...studio, phase: 'joining' } : studio;
         case 'leave':
+            if (studio?.phase === 'away') {
+                return finish('left');
+            }
+
             return studio?.phase === 'on_air' || studio?.phase === 'joining' ? { ...studio, phase: 'leaving' } : studio;
         case 'stop':
             if (studio === null || studio.phase === 'over') {
@@ -466,12 +476,18 @@ function learned(studio, event, atMs, handled) {
             return over(studio, 'thanks', atMs);
         }
 
+        if (studio.phase === 'away' && status === 'ended') {
+            handled.add(inviteId);
+
+            return over(studio, 'moved_on', atMs);
+        }
+
         return studio;
     }
 
     // Another invitation while one is being answered or on air: the server keeps one open per participant - the one
     // in hand goes on
-    if (studio !== null && studio.phase !== 'invited' && studio.phase !== 'over') {
+    if (studio !== null && !['invited', 'away', 'over'].includes(studio.phase)) {
         return studio;
     }
 
@@ -479,9 +495,9 @@ function learned(studio, event, atMs, handled) {
         return invited(inviteId, atMs);
     }
 
-    // Joined before this page loaded (a reload on air): back into the studio - the server says whether it still is
+    // Joined before this page loaded (a reload on air): nobody goes on air without a tap - "Go back to the studio"
     if (status === 'joined' && event.source === 'state') {
-        return { ...invited(inviteId, atMs), phase: 'joining' };
+        return { ...invited(inviteId, atMs), phase: 'away' };
     }
 
     // Answered, ended or expired before this page heard of it - nothing to offer
@@ -493,17 +509,18 @@ function learned(studio, event, atMs, handled) {
 /**
  * What the page shows of the invitation: the prompt ("You're invited to the studio" - Join / Not now, seconds left),
  * the studio panel (joining / on air / leaving) or an outcome line. A device that is not the camera device (a second
- * screen, a phone not ready or taken over) only says that the camera phone was invited.
+ * screen, a phone not ready or taken over) only says that the camera phone was invited. `back`: "Go back to the studio"
+ * after a reload - on the camera device only.
  *
  * @param {Studio|null} studio
  * @param {object} input
  * @param {boolean} input.cameraDevice      hallPlan().room === 'camera', or the phone is in the studio
  * @param {string} input.screen
  * @param {number} input.serverNowMs
- * @returns {{prompt: boolean, secondsLeft: number, busy: boolean, panel: string|null, outcome: string|null, elsewhere: boolean, error: string|null}}
+ * @returns {{prompt: boolean, back: boolean, secondsLeft: number, busy: boolean, panel: string|null, outcome: string|null, elsewhere: boolean, error: string|null}}
  */
 export function studioView(studio, { cameraDevice, screen, serverNowMs }) {
-    const view = { prompt: false, secondsLeft: 0, busy: false, panel: null, outcome: null, elsewhere: false, error: null };
+    const view = { prompt: false, back: false, secondsLeft: 0, busy: false, panel: null, outcome: null, elsewhere: false, error: null };
 
     if (studio === null || studio === undefined) {
         return view;
@@ -515,6 +532,10 @@ export function studioView(studio, { cameraDevice, screen, serverNowMs }) {
 
     if (studioHoldsPhone(studio)) {
         return { ...view, panel: studio.phase };
+    }
+
+    if (studio.phase === 'away') {
+        return { ...view, back: cameraDevice && INVITE_SCREENS.includes(screen) };
     }
 
     // invited / answering / declining
@@ -571,6 +592,29 @@ export function loadStripHidden(storage) {
         return storage?.getItem(STORAGE_STRIP_HIDDEN) === '1';
     } catch (e) {
         return false;
+    }
+}
+
+/**
+ * The guest's microphone, off or on, for one invitation: a reload on air starts it as it was
+ */
+export function loadStudioMuted(storage, inviteId) {
+    try {
+        return typeof inviteId === 'string' && storage?.getItem(STORAGE_STUDIO_MUTED) === inviteId;
+    } catch (e) {
+        return false;
+    }
+}
+
+export function saveStudioMuted(storage, inviteId, muted) {
+    try {
+        if (muted) {
+            storage?.setItem(STORAGE_STUDIO_MUTED, inviteId);
+        } else {
+            storage?.removeItem(STORAGE_STUDIO_MUTED);
+        }
+    } catch (e) {
+        // Only the reload forgets it
     }
 }
 

@@ -841,6 +841,43 @@ const scenarios = {
         cleanup();
     },
 
+    'result: the window never covers the studio - closed when it comes, not opened by itself, "My result" back after it': async () => {
+        const { element, panel, dialog, setResult, setStudio, timers, cleanup } = resultWindow();
+        const entry = element.querySelector('.compete-result-entry');
+        setResult({ seconds: 90, limitMs: null, undoLeftMs: 0, caption: 'recorded', forPictures: false, pictures: false, decided: false });
+        panel.update({}, { screen: 'finished' });
+        assert.equal(dialog().open, true);
+
+        // The invitation: out of its way once, the person may open the window over it
+        setStudio('offer');
+        await timers.advance(250);
+        assert.deepEqual([dialog().open, entry.hidden], [false, false]);
+        entry.querySelector('button').click();
+        await timers.advance(250);
+        assert.equal(dialog().open, true);
+
+        // On air: nothing over the controls
+        setStudio('on');
+        await timers.advance(250);
+        assert.deepEqual([dialog().open, entry.hidden], [false, true]);
+        entry.querySelector('button').click();
+        assert.equal(dialog().open, false);
+
+        setStudio(null);
+        await timers.advance(500);
+        assert.deepEqual([dialog().open, entry.hidden], [false, false], 'not opened by itself afterwards');
+        cleanup();
+
+        // The finish while "Go back to the studio" is on screen
+        const reloaded = resultWindow();
+        reloaded.setStudio('offer');
+        reloaded.setResult({ seconds: 90, limitMs: null, undoLeftMs: 0, caption: 'recorded', forPictures: false, pictures: false, decided: false });
+        reloaded.panel.update({}, { screen: 'finished' });
+        await reloaded.timers.advance(250);
+        assert.equal(reloaded.dialog().open, false);
+        reloaded.cleanup();
+    },
+
     'result: nothing without a time; the window is not on time-up (the pieces question stays as it is)': async () => {
         const { panel, element, dialog, setResult, cleanup } = resultWindow();
         setResult(null);
@@ -1275,12 +1312,14 @@ function resultWindow(attributes = {}, locale = 'en') {
     PAGE().append(after);
 
     let result = null;
+    let studio = null;
     const calls = { undo: 0 };
     const panel = createResultPanel({ timers, now: timers.now, share });
     const { context } = contextFor(locale, 'result', {
         context: {
             result: () => result,
             undo: () => calls.undo++,
+            studio: () => studio,
         },
     });
     panel.mount(element, context);
@@ -1294,6 +1333,9 @@ function resultWindow(attributes = {}, locale = 'en') {
         calls,
         context,
         dialog: () => element.querySelector('dialog'),
+        setStudio: (next) => {
+            studio = next;
+        },
         setResult: (next) => {
             result = next;
         },

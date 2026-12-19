@@ -483,14 +483,14 @@ message to the hosts.
 ### As built: live results and publishing (2026-12-18, branch `venue-round-board`)
 
 - **The answer**: `GET /api/compete/{token}/board` (`ApiBoardController`, the compete API's limits, `private, no-store`) →
-  `OnlineBoard::of()` over `GetOnlineBoardRows` (2 statements cold, 0 warm; Redis 2 s under `online_board.v1.<round>`
+  `OnlineBoard::of()` over `GetOnlineBoardRows` (2 statements cold, 0 warm; Redis 2 s under `online_board.v2.<round>`
   with a generation, so an answer computed before a write's commit is not believed after it). `{roundId, asOfMs,
-  status, review, counts: {total, ready, finished, unfinished, puzzling}, rows: [{ids, state, place, seconds, pieces}]}`
+  status, review, counts: {total, ready, finished, unfinished, puzzling}, rows: [{ids, state, place, seconds, pieces}], didNotStart: [ids]}`
   - participant ids only, no name, no puzzle; the same for everybody in the round. States `official`, `just_now`,
   `waiting` (review mode, or `OnlineWaitsForHost`: late, no pictures around the finish, or a tap ahead of its own
   arrival - `OnlineReviewAssessment::isClockAhead()`, the `clock_ahead` flag the automatic confirmation stops at; the
-  puzzler's state says `waitsForHost` for the first two only, its page has no words for a wrong clock yet), `unfinished` (pieces at time-up, only once the round ended). A did-not-start entry has no row
-  and is not counted as puzzling. A pair/team is one row (its going members' ids). Places = `OfficialResultsRanking`
+  puzzler's state says `waitsForHost` for the first two only, its page has no words for a wrong clock yet), `unfinished` (pieces at time-up, only once the round ended). A did-not-start entry has no row,
+  is not counted as puzzling and is only named by its ids in `didNotStart` (no page draws it). A pair/team is one row (its going members' ids). Places = `OfficialResultsRanking`
   over the rows with a place, across the whole round - **divisions are not ranked apart yet**.
 - **Names**: `OnlinePeople::forParticipant()` adds everybody entered in the link's round with `video: null,
   boardOnly: true` (blocked missing, private masked as everywhere); whom a page may *meet* is unchanged. The page always
@@ -891,6 +891,18 @@ and pages show the slide or the logo with the video-down line.
     link, nor the watch page's waits the server asked for (studio full, video off, Retry-After).
   - **A result entered at the desk reaches somebody still solving**: the board shows their own row on the running screen
     -> their page alone reads the state at once, once more 1.5 s later if it still solves (`tellOwnResult()`).
+  - **...and so does every other change of it** (corrected, pieces, did not start, taken back; every member's page of a
+    pair or team): `boardDiffers()` compares the board's word on the own entry (`ownResult()`, `didNotStart`) with the
+    decision the page shows (`entry.decidedByPerson`), on `finished` and `after` too. Taken back = solving again with the
+    right clock, or what the server says once the round ended. Nobody's Done is touched: it stays in the page's progress
+    and outbox and stands again, by its own moment, when the decision goes. Under the board a slow check of the state
+    (`deskPollMs()`): while a decision stands in a running round every 60 s, every 20 s with "Live results" off.
+  - **Nobody goes on air without a tap.** "Leave the studio" is stored (`LeaveStudio`, told again until the server has it),
+    so the hosts see the guest among the earlier ones and may invite again. A page opened again while on air (a reload, the
+    link taken over by another device) shows "Go back to the studio" (phase `away`; not while solving): nothing of the studio
+    is sent before it, the microphone then starts as it was (`msp-compete-studio-muted`, per invitation). A dropped
+    connection without a reload still comes back by itself. The result window closes when the studio comes and "My result"
+    is not offered on air (`context.studio()`).
   - **A mute is told to the room before our clone of the track stops** (`letGo()`): the SDK's `audioEnabled` /
     `videoEnabled` are "the given track is live and enabled", so its disable does nothing once the clone is dead - the
     others kept "Talking to the participants" for a muted host. A microphone started silent is published muted and the

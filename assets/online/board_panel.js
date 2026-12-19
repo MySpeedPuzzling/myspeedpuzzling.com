@@ -18,9 +18,10 @@
  *   keeps its own Hide / Show for the running screen.
  * - **Its newest answer** is lent to the window after Done (`boardShare`, result_panel.js: "3rd place so far") - the
  *   window never reads the board itself.
- * - **The own result entered by a host** (results desk) while the page still solves: no push says so to one person, the
- *   board does - the own row on the running screen = the state is read at once (context.refresh(); tellOwnResult()).
- *   Only that person's page asks. With the switch off nothing is read and the page learns it at its next state.
+ * - **A host entered, corrected or took back the own result** (results desk): no push says so to one person, the board
+ *   does - where it differs from what the page shows (boardDiffers()), the state is read at once (context.refresh();
+ *   tellOwnResult()). Only that person's page asks. With the switch off nothing is read here: the page's own slow check
+ *   does it (compete_flow.js deskPollMs()).
  * - **Where**: the running screen shows the last LAST_FINISHERS finishers (the longest times are the latest finishes -
  *   everybody started together) with place and time, "12 finished, 138 still puzzling" and the own row marked; the screen
  *   after Done (and the one after the round) shows everybody. Below the screen and its Finished button, the rows of the
@@ -29,6 +30,7 @@
  *   (tests/online-board-harness.mjs).
  */
 
+import { personDecision } from './compete_flow.js';
 import { register } from './panels.js';
 import { formatClock } from './round_state.js';
 import { MIN_BETWEEN_READS_MS, PacedReader, SPREAD_MS, WITHOUT_STREAM_MS } from './paced_reader.js';
@@ -43,15 +45,18 @@ export const SWITCH_KEY = SETTINGS.liveResults.key;
 // The pacing every panel shares (paced_reader.js) - exported here as before
 export { MIN_BETWEEN_READS_MS, SPREAD_MS, WITHOUT_STREAM_MS };
 export const LAST_FINISHERS = 5;
-// The own result is on the board and the page still solves after a read of the state: read once more this much later
+// The board and the page still differ on the own result after a read of the state: read once more this much later
 export const LOOK_AGAIN_MS = 1500;
 export const SCREENS = Object.freeze(['running', 'finished', 'after']);
 // The screens that show everybody - the window after Done (and the one after the round)
 const FULL_SCREENS = ['finished', 'after'];
 
+const OFFICIAL = 'official';
 const JUST_NOW = 'just_now';
 const WAITING = 'waiting';
 const UNFINISHED = 'unfinished';
+// No row: named in the answer's `didNotStart`
+const DID_NOT_START = 'did_not_start';
 
 /**
  * The switch as the device keeps it - on unless it was turned off
@@ -105,15 +110,46 @@ export function ownPlace(answer, self) {
 }
 
 /**
- * What the board says of the own result, as a key to compare - null without one (still solving)
+ * What the board says of the own result - null without one (still solving)
+ *
+ * @returns {{state: string, seconds?: number|null, pieces?: number|null}|null}
  */
-export function ownResultKey(answer, self) {
+export function ownResult(answer, self) {
     const me = typeof self === 'string' ? self.toLowerCase() : null;
-    const row = !Array.isArray(answer?.rows) || me === null
-        ? null
-        : answer.rows.find((candidate) => Array.isArray(candidate?.ids) && candidate.ids.some((id) => typeof id === 'string' && id.toLowerCase() === me)) ?? null;
+    const mine = (ids) => Array.isArray(ids) && ids.some((id) => typeof id === 'string' && id.toLowerCase() === me);
 
-    return row === null ? null : JSON.stringify([row.state ?? null, row.seconds ?? null, row.pieces ?? null]);
+    if (me === null || !Array.isArray(answer?.rows)) {
+        return null;
+    }
+
+    const row = answer.rows.find((candidate) => mine(candidate?.ids));
+
+    if (row !== undefined) {
+        return { state: row.state ?? '', seconds: row.seconds ?? null, pieces: row.pieces ?? null };
+    }
+
+    return mine(answer.didNotStart) ? { state: DID_NOT_START } : null;
+}
+
+/**
+ * Whether the board says another thing of the own result than the page shows - then the page's state is out of date:
+ * - the page solves, the board has a result of theirs (a host entered it);
+ * - the page shows a person's decision (`decision`, compete_flow.js personDecision()), the board another one or none
+ *   (taken back, corrected).
+ * A Done of their own with nobody's decision is the page's own word - never compared.
+ */
+export function boardDiffers(own, { screen, decision }) {
+    if (decision === null) {
+        return screen === 'running' && own !== null;
+    }
+
+    if (decision.didNotStart === true) {
+        return own?.state !== DID_NOT_START;
+    }
+
+    return own?.state !== OFFICIAL
+        || own.seconds !== (decision.seconds ?? null)
+        || own.pieces !== (decision.piecesPlaced ?? null);
 }
 
 /**
@@ -277,26 +313,32 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
     let roundStatus = null;
     let on = true;
     let parts = null;
-    // The own result the state was already read for (ownResultKey())
-    let toldResult = null;
+    let decision = null;
+    // What the state was already read for: the board's word against the page's
+    let toldFor = null;
     let lookAgain = null;
     const timers = readerOptions.timers ?? { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) };
 
-    // The board has a result of this person and their page still solves: a host entered it - the state says it all. Read
-    // once per result; one that failed again with the next board (read now), one that was on its way before the result
-    // once more a moment later
-    const tellOwnResult = async () => {
-        const key = ownResultKey(answer, context?.participantId);
+    const difference = () => {
+        const own = ownResult(answer, context?.participantId);
 
-        if (key === null || screen !== 'running' || key === toldResult) {
-            toldResult = key === null ? null : toldResult;
+        return boardDiffers(own, { screen, decision }) ? JSON.stringify([own, decision]) : null;
+    };
+
+    // A host entered, corrected or took back this person's result: the state says it all. Read once per difference; one
+    // that failed again with the next board (read now), one that was on its way before the change once more a moment later
+    const tellOwnResult = async () => {
+        const key = difference();
+
+        if (key === null || key === toldFor) {
+            toldFor = key;
 
             return;
         }
 
-        toldResult = key;
+        toldFor = key;
         const readIn = reader;
-        const stillSolves = () => reader !== null && reader === readIn && screen === 'running' && toldResult === key;
+        const stillDiffers = () => reader !== null && reader === readIn && toldFor === key && difference() === key;
         let read = null;
 
         try {
@@ -305,12 +347,12 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
             // As one that failed
         }
 
-        if (!stillSolves()) {
+        if (!stillDiffers()) {
             return;
         }
 
         if (read !== 'ok') {
-            toldResult = null;
+            toldFor = null;
             reader.signal();
 
             return;
@@ -318,7 +360,7 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
 
         timers.clear(lookAgain);
         lookAgain = timers.set(() => {
-            if (stillSolves()) {
+            if (stillDiffers()) {
                 context.refresh?.()?.catch?.(() => {});
             }
         }, LOOK_AGAIN_MS);
@@ -475,6 +517,7 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
             const changedScreen = shown !== screen;
             const previousScreen = screen;
             screen = shown;
+            decision = personDecision(state);
             const round = state?.round ?? null;
             const nextRoundId = typeof round?.id === 'string' ? round.id.toLowerCase() : null;
             const nextStatus = typeof round?.status === 'string' ? round.status : null;
@@ -482,7 +525,7 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
             // Another round, or the round ended: what the board says moved without a signal
             if (reader !== null && roundId !== null && (nextRoundId !== roundId || nextStatus !== roundStatus)) {
                 if (nextRoundId !== roundId) {
-                    toldResult = null;
+                    toldFor = null;
                     answer = null;
                     share.set(null);
                 }
@@ -522,7 +565,8 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
             parts = null;
             answer = null;
             failing = false;
-            toldResult = null;
+            toldFor = null;
+            decision = null;
             screen = null;
             roundId = null;
             roundStatus = null;

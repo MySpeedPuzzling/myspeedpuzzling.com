@@ -19,8 +19,8 @@ use SpeedPuzzling\Web\Value\StudioInviteStatus;
 /**
  * An invitation to the studio of an online round (docs/features/online-competitions/README.md §5.12 "The studio flow",
  * contract phase-1b.md §4): the host asks a finisher to come on air (InviteToStudio), the participant joins or declines
- * (AnswerStudioInvite), the host thanks them (EndStudioGuest) - or the guest leaves the studio (the LiveKit webhook,
- * RecordStudioGuestPresence).
+ * (AnswerStudioInvite), the host thanks them (EndStudioGuest) - or the guest leaves the studio ("Leave the studio",
+ * LeaveStudio; the LiveKit webhook, RecordStudioGuestPresence).
  *
  * - One open invitation per participant and round: `invited` (not expired yet) or `joined`.
  * - Unanswered for EXPIRES_AFTER_SECONDS it is expired - checked on read (statusAt()); the stored status says

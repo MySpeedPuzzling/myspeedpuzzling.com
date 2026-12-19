@@ -45,7 +45,7 @@ import {
 import { LEAVE_WAIT_MS, ParticipantVideo, RoomLink } from '../assets/online/compete_video_runtime.js';
 import { UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 import { REJOIN_NEEDED } from '../assets/online/realtimekit_session.js';
-import { CompeteVideoPage } from '../assets/online/compete_video_page.js';
+import { CompeteVideoPage, LEFT_RETRY_MS } from '../assets/online/compete_video_page.js';
 import { memoryStorage, SCREENS, screenFor } from '../assets/online/compete_flow.js';
 import { createCompeteApi, STUDIO_INVITE_PLACEHOLDER } from '../assets/online/compete_api.js';
 import { deriveView } from '../assets/online/round_state.js';
@@ -638,14 +638,23 @@ const scenarios = {
         assert.equal(studioReducer(studio, { type: 'learned', inviteId: INVITE, status: 'expired', source: 'state', atMs: 11_000 }, new Set()).outcome, 'expired');
     },
 
-    'a reload on air goes back into the studio - or hears that the studio moved on'() {
+    'a reload on air waits for "Go back to the studio" - or hears that the studio moved on'() {
         const handled = new Set();
-        let studio = studioReducer(null, { type: 'learned', inviteId: INVITE, status: 'joined', source: 'state', atMs: 0 }, handled);
-        assert.equal(studio.phase, 'joining');
+        const away = studioReducer(null, { type: 'learned', inviteId: INVITE, status: 'joined', source: 'state', atMs: 0 }, handled);
+        assert.equal(away.phase, 'away');
+        assert.equal(studioHoldsPhone(away), false);
+        assert.equal(studioWanted(away), false, 'nothing goes out');
+        assert.equal(studioReducer(away, { type: 'learned', inviteId: INVITE, status: 'joined', source: 'state', atMs: 9 }, handled), away);
+        assert.equal(studioReducer(away, { type: 'cleared', sentAtMs: 99_999, atMs: 99_999 }, handled), away, 'no open invitation is normal then');
 
-        // The webhook ended it when the old page left
+        // The webhook or a host ended it
+        let studio = studioReducer(away, { type: 'return', atMs: 1 }, handled);
+        assert.equal(studio.phase, 'joining');
         studio = studioReducer(studio, { type: 'refused_studio', code: 'studio_not_joined', atMs: 1 }, handled);
         assert.equal(studio.outcome, 'moved_on');
+        assert.equal(studioReducer(away, { type: 'learned', inviteId: INVITE, status: 'ended', source: 'state', atMs: 2 }, new Set()).outcome, 'moved_on');
+        assert.equal(studioReducer(away, { type: 'leave', atMs: 2 }, new Set()).outcome, 'left');
+        assert.equal(studioReducer(away, { type: 'learned', inviteId: OTHER_INVITE, source: 'heartbeat', atMs: 3 }, new Set()).phase, 'invited', 'a newer one is offered');
 
         // A joined invitation the heartbeat mentions is no reason to join (only the state's word is)
         assert.equal(studioReducer(null, { type: 'learned', inviteId: OTHER_INVITE, status: 'joined', source: 'heartbeat', atMs: 0 }, new Set()), null);
@@ -679,18 +688,21 @@ const scenarios = {
         const studio = studioReducer(null, { type: 'learned', inviteId: INVITE, source: 'data', atMs: 0 }, new Set());
         const shown = (screen, cameraDevice = true, at = 15_000, s = studio) => studioView(s, { cameraDevice, screen, serverNowMs: at });
 
-        assert.deepEqual(shown('finished'), { prompt: true, secondsLeft: 105, busy: false, panel: null, outcome: null, elsewhere: false, error: null });
+        assert.deepEqual(shown('finished'), { prompt: true, back: false, secondsLeft: 105, busy: false, panel: null, outcome: null, elsewhere: false, error: null });
         assert.equal(shown('after').prompt, true);
         assert.equal(shown('waiting').prompt, true);
         assert.equal(shown('timeup').prompt, true);
         assert.equal(shown('running').prompt, false, 'never during the solve - it waits for the finish');
         assert.equal(shown('countdown').prompt, false);
-        assert.deepEqual(shown('second_screen', false), { prompt: false, secondsLeft: 0, busy: false, panel: null, outcome: null, elsewhere: true, error: null });
+        assert.deepEqual(shown('second_screen', false), { prompt: false, back: false, secondsLeft: 0, busy: false, panel: null, outcome: null, elsewhere: true, error: null });
         assert.equal(shown('finished', true, 15_000, { ...studio, phase: 'answering' }).busy, true);
         assert.equal(shown('finished', true, 15_000, { ...studio, phase: 'joining' }).panel, 'joining');
         assert.equal(shown('finished', true, 15_000, { ...studio, phase: 'on_air' }).panel, 'on_air');
         assert.equal(shown('finished', true, 15_000, { ...studio, phase: 'over', outcome: 'thanks' }).outcome, 'thanks');
         assert.equal(shown('finished', true, INVITE_ANSWER_MS + 5000).secondsLeft, 0);
+        const away = { ...studio, phase: 'away' };
+        assert.deepEqual(['finished', 'waiting', 'after', 'running'].map((screen) => shown(screen, true, 15_000, away).back), [true, true, true, false]);
+        assert.equal(shown('finished', false, 15_000, away).back, false, 'the camera device only');
         assert.equal(studioView(null, { cameraDevice: true, screen: 'finished', serverNowMs: 0 }).prompt, false);
         assert.equal(formatSecondsLeft(105), '1:45');
         assert.equal(formatSecondsLeft(9), '0:09');
@@ -1629,6 +1641,92 @@ const scenarios = {
         assert.equal(camera.readyState, 'live');
     },
 
+    async 'the page: a reload on air sends nothing before "Go back to the studio", the microphone then as it was; Leave stays left'() {
+        const storage = memoryStorage();
+        const reload = () => {
+            const page = videoPage({ storage });
+            const finished = { ...pageInput(), screen: 'finished' };
+            const step = () => {
+                page.page.plan(finished);
+                page.page.tick();
+
+                return page.applied.at(-1);
+            };
+
+            return { page, step };
+        };
+        const onAir = (status = 'joined') => ({ inviteId: INVITE, status });
+        // On air by an answer of this page, then the microphone off
+        const first = reload();
+        first.step();
+        first.page.page.heartbeat({ studioInviteId: INVITE }, first.page.now());
+        first.step();
+        assert.equal(first.page.page.studioOnScreen, 'offer');
+        await first.page.page.join();
+        first.page.events.onStudio({ type: 'connected' });
+        first.step();
+        assert.equal(first.page.page.studioOnScreen, 'on');
+        assert.deepEqual(first.page.startsMuted, [false]);
+        first.page.page.mute();
+
+        const muted = reload();
+        muted.page.page.stateStudio(onAir());
+        let plan = muted.step();
+        assert.deepEqual([plan.studio, plan.hall], [false, 'camera']);
+        assert.equal(muted.page.shown.get('videoStudioBack'), true);
+        assert.equal(muted.page.shown.get('videoStudio'), false);
+        assert.equal(muted.page.page.studioOnScreen, 'offer');
+        muted.page.page.back();
+        plan = muted.step();
+        assert.deepEqual([plan.studio, plan.hall], [true, null]);
+        assert.equal(muted.page.shown.get('videoStudioBack'), false);
+        assert.deepEqual(muted.page.startsMuted, [true], 'the microphone starts off');
+        muted.page.page.mute();
+
+        const open = reload();
+        open.page.page.stateStudio(onAir());
+        open.step();
+        open.page.page.back();
+        assert.deepEqual(open.page.startsMuted, [false], 'turned on again before the reload');
+        assert.deepEqual(open.page.answers, [], 'going back is no answer');
+
+        // Leave: told until the server has it, once per try
+        open.page.kinds.push('offline', 'server');
+        open.page.page.leave();
+        open.page.page.leave();
+        await settle();
+        assert.deepEqual(open.page.answers, [{ inviteId: INVITE, answer: 'leave' }]);
+        assert.deepEqual(open.page.waits.map((wait) => wait.ms), [LEFT_RETRY_MS[0]]);
+        open.page.page.networkIsBack();
+        await settle();
+        assert.equal(open.page.answers.length, 2, 'online again: at once');
+        open.page.waits.at(-1).task();
+        await settle();
+        assert.equal(open.page.answers.length, 3);
+        open.page.page.networkIsBack();
+        await settle();
+        assert.equal(open.page.answers.length, 3, 'the server has it');
+
+        const left = reload();
+        left.page.page.stateStudio(onAir('ended'));
+        plan = left.step();
+        assert.equal(plan.studio, false);
+        assert.equal(left.page.shown.get('videoStudioBack'), false);
+        assert.equal(left.page.page.studioOnScreen, null);
+    },
+
+    async 'the runtime: a studio joined again starts with the microphone as it was'() {
+        for (const muted of [true, false]) {
+            const { video, livekit } = runtime();
+            video.startStudioMuted(muted);
+            video.apply({ ...HALL_CAMERA, hall: null, publish: false, camera: new FakeTrack('video'), studio: true });
+            await settle();
+            assert.equal(video.snapshot().micMuted, muted);
+            const microphone = livekit.sessions[0].published().find(({ source }) => source === 'microphone');
+            assert.equal(microphone.track.enabled, !muted);
+        }
+    },
+
     'the page: an invitation never shown (the participant was solving) ends without a word'() {
         const page = videoPage();
         const running = { ...pageInput(), screen: 'running' };
@@ -1692,10 +1790,14 @@ const scenarios = {
 /**
  * compete_video_page.js with a fake runtime and painters that remember the last value
  */
-function videoPage() {
+function videoPage({ storage = memoryStorage() } = {}) {
     const result = {
         applied: [],
         answers: [],
+        // Kinds of the next answers, then 'ok'
+        kinds: [],
+        waits: [],
+        startsMuted: [],
         notices: [],
         fields: new Map(),
         shown: new Map(),
@@ -1717,12 +1819,21 @@ function videoPage() {
             videoToken: async () => ({ kind: 'ok', data: {} }),
             studioAnswer: async (answer) => {
                 result.answers.push(answer);
+                const kind = result.kinds.shift() ?? 'ok';
+
+                if (kind !== 'ok') {
+                    return { kind };
+                }
 
                 return { kind: 'ok', data: { studio: { inviteId: answer.inviteId, status: answer.answer === 'join' ? 'joined' : 'declined' } } };
             },
         },
         deviceId: 'device',
-        storage: memoryStorage(),
+        storage,
+        timers: {
+            set: (task, ms) => result.waits.push({ task, ms }),
+            clear: () => {},
+        },
         parts: new Map(),
         paint: {
             field: (name, text) => result.fields.set(name, text),
@@ -1740,7 +1851,12 @@ function videoPage() {
             return {
                 apply: (plan) => result.applied.push(plan),
                 snapshot: () => snapshot,
-                toggleMicrophone: () => {},
+                startStudioMuted: (muted) => result.startsMuted.push(muted),
+                toggleMicrophone: () => {
+                    result.micMuted = !(result.micMuted ?? result.startsMuted.at(-1));
+
+                    return result.micMuted;
+                },
                 unlockAudio: () => {},
                 audioBlocked: () => false,
                 close: async () => {},

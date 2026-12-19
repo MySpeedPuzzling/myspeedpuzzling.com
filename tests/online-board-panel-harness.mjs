@@ -420,6 +420,74 @@ const scenarios = {
         assert.deepEqual((await run([others, mine], ['ok'])).slice(1), [[3000, 3000 + LOOK_AGAIN_MS], 2]);
     },
 
+    'a host corrects, takes back or changes the own result: the page reads the state where the board says another thing than it shows': async () => {
+        const row = (state, seconds, pieces = null) => ({ ids: [ID(7), ME.toUpperCase()], state, place: null, seconds, pieces });
+        const board = (own, didNotStart = []) => ({ ...ANSWER, rows: [...ANSWER.rows.filter((r) => !r.ids.includes(ME)), ...(own === null ? [] : [own])], didNotStart });
+        // The server, a host's change after the first board: `now` = {board, decided, screen} - the page knows it only by reading
+        const run = async ({ shown, now, lateReads = 0, streamLive = true, ended = false }) => {
+            const timers = fakeTimers();
+            const asked = [];
+            let late = lateReads;
+            const status = ended ? 'finished' : 'running';
+            const adopt = (panel, { decided, screen }) => panel.update({ round: { id: 'r-1', status }, entry: decided === null ? {} : { decidedByPerson: decided } }, { screen });
+            const page = setUpPanel({
+                answers: [shown.board, now.board],
+                timers,
+                streamLive,
+                refresh: async () => {
+                    asked.push(timers.now());
+
+                    if (late > 0) {
+                        late -= 1;
+                    } else {
+                        adopt(page.panel, now);
+                    }
+
+                    return 'ok';
+                },
+            });
+            page.panel.mount(page.element, page.context);
+            adopt(page.panel, shown);
+            await timers.advance(0);
+            assert.deepEqual(asked, [], 'the page shows what the board says');
+            await timers.advance(9999);
+
+            if (streamLive) {
+                page.panel.received({ type: 'online.board', roundId: 'r-1' });
+            }
+
+            await timers.advance(60_000);
+            page.panel.unmount();
+
+            return asked;
+        };
+        const final = { board: board(row('official', 160)), decided: { seconds: 160 }, screen: 'finished' };
+        const solving = { board: board(null), decided: null, screen: 'running' };
+        const at = 9999 + SPREAD_MS * 0.5;
+
+        assert.deepEqual(await run({ shown: final, now: solving }), [at], 'taken back: at once with the signal, once');
+        assert.deepEqual(await run({ shown: final, now: solving, streamLive: false }), [WITHOUT_STREAM_MS], 'without a stream: with the ordinary read');
+        assert.deepEqual(await run({ shown: final, now: solving, lateReads: 1 }), [at, at + LOOK_AGAIN_MS], 'a read that was too early: once more');
+        assert.deepEqual(await run({ shown: final, now: { board: board(row('just_now', 150)), decided: null, screen: 'finished' } }), [at], 'taken back, their own Done stands');
+        assert.deepEqual(await run({ shown: final, now: { board: board(row('just_now', 160)), decided: null, screen: 'finished' } }), [at], '...of the very same time');
+        assert.deepEqual(await run({ shown: { ...final, screen: 'after' }, now: { ...solving, screen: 'timeup' }, ended: true }), [at], 'after the end: the server says what is shown');
+
+        const states = {
+            corrected: { board: board(row('official', 175)), decided: { seconds: 175 }, screen: 'finished' },
+            unfinished: { board: board(row('official', null, 412)), decided: { piecesPlaced: 412 }, screen: 'finished' },
+            'more pieces': { board: board(row('official', null, 430)), decided: { piecesPlaced: 430 }, screen: 'finished' },
+            'did not start': { board: board(null, [ME]), decided: { didNotStart: true }, screen: 'finished' },
+            solving,
+            final,
+        };
+
+        for (const [from, shown] of Object.entries(states)) {
+            for (const [to, now] of Object.entries(states)) {
+                assert.deepEqual(await run({ shown, now }), from === to ? [] : [at], `${from} -> ${to}`);
+            }
+        }
+    },
+
     'a failed read keeps the last rows and says the time is saved': async () => {
         const { panel, element, context, timers } = setUpPanel({ answers: [ANSWER, 'offline'], streamLive: false });
         panel.mount(element, context);

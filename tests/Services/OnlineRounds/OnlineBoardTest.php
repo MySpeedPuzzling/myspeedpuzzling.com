@@ -165,7 +165,7 @@ final class OnlineBoardTest extends KernelTestCase
             self::assertStringNotContainsStringIgnoringCase($never, $json);
         }
 
-        self::assertSame(['roundId', 'asOfMs', 'status', 'review', 'counts', 'rows'], array_keys($board));
+        self::assertSame(['roundId', 'asOfMs', 'status', 'review', 'counts', 'rows', 'didNotStart'], array_keys($board));
 
         foreach ($board['rows'] as $row) {
             self::assertSame(['ids', 'state', 'place', 'seconds', 'pieces'], array_keys($row));

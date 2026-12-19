@@ -95,6 +95,7 @@ import {
     mergeFinishTaps,
     ownTapMoment,
     resultSettled,
+    deskPollMs,
     personDecision,
     controlsOffer,
     deviceLook,
@@ -623,6 +624,13 @@ export default class extends Controller {
 
     studioDecline() {
         this.videoPage?.decline();
+    }
+
+    /** "Go back to the studio" after a reload on air: nothing goes out before this tap */
+    studioBack() {
+        this.touched = true;
+        this.voiceUnlock();
+        this.videoPage?.back();
     }
 
     studioLeave() {
@@ -1781,13 +1789,7 @@ export default class extends Controller {
             partnerSilence: partnerSilenceMs({ mode: plan.mode, state: this.state, deviceId: this.deviceId }),
             waitsForCamera: this.isCameraMissing(),
             waitsForHost: this.isWaitingForHost(serverNow),
-            confirmIn: !this.progress.ready || this.isWaitingForHost(serverNow) ? null : confirmationPollMs({
-                state: this.state,
-                report: resultReport(this.shownFinish(), this.progress),
-                settled: this.isSettled(),
-                serverNowMs: serverNow,
-                decided: personDecision(this.state) !== null,
-            }),
+            confirmIn: !this.progress.ready || this.isWaitingForHost(serverNow) ? null : this.resultCheckMs(serverNow),
         });
         // A hall that reports its pieces at once asks spread over two seconds
         const poll = every !== null && every >= CONFIRM_POLL_MS ? every + Math.random() * 2000 : every;
@@ -1822,6 +1824,17 @@ export default class extends Controller {
 
             this.scheduleStateCheck();
         }, Math.max(0, Math.min(delay, MAX_TIMER_MS)));
+    }
+
+    /**
+     * In how long the page asks about its result: its own one being recorded, or a host's word on it - null: nothing to ask
+     */
+    resultCheckMs(serverNowMs) {
+        const report = resultReport(this.shownFinish(), this.progress);
+        const decided = personDecision(this.state) !== null;
+
+        return confirmationPollMs({ state: this.state, report, settled: this.isSettled(), serverNowMs, decided })
+            ?? deskPollMs({ decided, report, view: this.view, serverNowMs, boardRead: liveResultsOn(this.storage) });
     }
 
     afterClockJump() {
@@ -3925,6 +3938,9 @@ export default class extends Controller {
             // and its undo (undoFinish(), with the guard against the Finished tap's own click)
             result: () => this.resultFacts ?? null,
             undo: () => this.undoFinish(),
+            // What of the studio is on screen: 'on' = its controls, 'offer' = the invitation or "Go back", null - the
+            // window after Done never covers it
+            studio: () => this.videoPage?.studioOnScreen ?? null,
             // What this device is in a pairing (compete_flow.js deviceLook()) and whether it has the sound
             device: () => ({ look: this.look().look, sound: this.soundsHere() }),
             // The practice (practice_panel.js): the page's own practice and its two taps - nothing of it is sent

@@ -421,6 +421,7 @@ export class ParticipantVideo {
         this.now = now;
         this.random = random;
         this.onChange = onChange;
+        this.studioStartsMuted = false;
         this.onInvite = onInvite;
         this.onStudio = onStudio;
 
@@ -1104,12 +1105,17 @@ export class ParticipantVideo {
         }
     }
 
+    /** Before the studio is joined: whether the microphone starts off (a reload on air, it was off) */
+    startStudioMuted(muted) {
+        this.studioStartsMuted = muted === true;
+    }
+
     startStudio() {
         const studio = {
             room: this.emptyRoom('studio'),
             mic: null,
             micPublished: null,
-            micMuted: false,
+            micMuted: this.studioStartsMuted,
             micError: null,
             asking: false,
             stopped: false,

@@ -21,7 +21,12 @@ import {
     currentFinish,
     deviceIdFrom,
     DEVICE_KEY,
+    DECISION_POLL_MS,
+    DECISION_WATCH_MS,
+    DESK_POLL_MS,
+    deskPollMs,
     emptyProgress,
+    pageFinish,
     fill,
     browserStorage,
     CONFIRM_LONG_MS,
@@ -672,6 +677,47 @@ const scenarios = {
         saveProgress(storage, PARTICIPANT, ROUND, second, secondStart);
         assert.deepEqual(loadProgress(storage, PARTICIPANT, ROUND, secondStart).finishes.map((finish) => finish.eventId), ['e2']);
         assert.deepEqual(loadProgress(storage, PARTICIPANT, ROUND, START).finishes.map((finish) => finish.eventId), ['e1']);
+    },
+
+    'a host\'s result taken back: solving again with the right clock - their own Done, wherever it is, always stands'() {
+        const decided = { decidedByPerson: { seconds: 160 }, confirmedMomentMs: START + 160_000 };
+        const at = START + 5 * MINUTE;
+        const tap = (momentMs, extra = {}) => ({ eventId: `t-${momentMs}`, momentMs, undone: false, continued: false, ...extra });
+        const running = (entry) => state({ startedAtMs: START, minutesLimit: 30, entry });
+
+        assert.equal(screenAt(running(decided), at), 'finished');
+        assert.equal(screenAt(running({}), at), 'running');
+        assert.equal(deriveView(running({}), at).elapsedMs, 5 * MINUTE);
+
+        // Done kept on this device only (the outbox offline, tapped while the change was on its way): shown under the
+        // decision, and theirs once it is gone
+        const mine = [tap(START + 4 * MINUTE)];
+        assert.equal(screenAt(running(decided), at, { finishes: mine }), 'finished');
+        assert.equal(screenAt(running({}), at, { finishes: mine }), 'finished');
+        assert.equal(pageFinish(running({}), progress({ finishes: mine }), 'device').momentMs, START + 4 * MINUTE);
+        // ...the other device's tap a moment later arrived first: the first moment still counts
+        const theirs = { runTaps: [{ ...tap(START + 4 * MINUTE + 5000), deviceId: 'other', receivedAtMs: START + 4 * MINUTE + 5200 }] };
+        assert.equal(pageFinish(running(theirs), progress({ finishes: mine }), 'device').momentMs, START + 4 * MINUTE);
+
+        // The round ended meanwhile: never a running clock
+        assert.notEqual(screenAt(running({}), START + 31 * MINUTE), 'running');
+        assert.equal(screenAt(running(decided), START + 31 * MINUTE), 'after');
+    },
+
+    'the slow check under the live board: a result a host may take back, or still enter'() {
+        const round = state({ startedAtMs: START, minutesLimit: 30 });
+        const ask = (atMs, input) => deskPollMs({ decided: false, report: null, boardRead: true, view: deriveView(round, atMs), serverNowMs: atMs, ...input });
+        const solving = START + MINUTE;
+        const ended = START + 31 * MINUTE;
+
+        assert.equal(ask(solving, {}), null, 'solving: the board tells it');
+        assert.equal(ask(solving, { decided: true }), DECISION_POLL_MS);
+        assert.equal(ask(solving, { decided: true, boardRead: false }), DESK_POLL_MS, '"Live results" off: this is all there is');
+        assert.equal(ask(ended, {}), DECISION_POLL_MS);
+        assert.equal(ask(ended, { report: { momentMs: ended } }), null, 'their own: confirmationPollMs()');
+        assert.equal(ask(ended, { decided: true, boardRead: false }), DECISION_POLL_MS);
+        assert.equal(ask(ended, { decided: true }), null);
+        assert.equal(ask(ended + DECISION_WATCH_MS, {}), null, 'not for ever');
     },
 
     async 'progress an older page kept with the round: the run keeps only the taps from its own start on'() {

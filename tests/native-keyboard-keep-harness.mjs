@@ -58,6 +58,7 @@ window.visualViewport = viewport;
 
 // Where each element sits on the page (document coordinates); the box = that minus the window's scroll
 let scrollY = 0;
+Object.defineProperty(window, 'scrollY', { configurable: true, get: () => scrollY });
 const scrolls = [];
 window.scrollBy = (options) => {
     scrolls.push(options.top);
@@ -124,6 +125,23 @@ if (input.scenario === 'composer') {
     window.document.dispatchEvent(new window.CustomEvent('turbo:submit-end', { detail: { success: true } }));
     await wait(500);
     facts.scrolls = [...scrolls];
+} else if (input.scenario === 'posted-panned') {
+    // What WKWebView reports once iOS has panned the page for the keyboard (simulator, iOS 27.2, 2026-12-19): the boxes
+    // are measured from the window's scroll and the scroll IS the visual viewport's top (pageTop === scrollY), while
+    // offsetTop still says how far the page was panned. Added on top, the composer looked visible 246 px too low
+    Object.defineProperty(viewport, 'pageTop', { configurable: true, get: () => scrollY });
+    await focus('rc-field-t');
+    viewport.offsetTop = 246;
+    await keyboard(true);
+    facts.scrollsOnFocus = [...scrolls];
+    // The posted comment pushes the composer 80 px down (the walk: field 308 -> 388, its end 80 px under the bar)
+    placed['rc-field-t'] = [640, 680];
+    placed['rc-post'] = [645, 677];
+    window.document.dispatchEvent(new window.CustomEvent('turbo:submit-end', { detail: { success: true } }));
+    await wait(500);
+    facts.scrolls = [...scrolls];
+    viewport.offsetTop = 0;
+    delete viewport.pageTop;
 } else if (input.scenario === 'posted-late') {
     await focus('rc-field-t');
     await keyboard(true);
@@ -221,6 +239,32 @@ if (input.scenario === 'composer') {
     await keyboard(true);
     window.document.dispatchEvent(new window.Event('turbo:before-cache'));
     facts.cached = up();
+} else if (input.scenario === 'sheet-posted') {
+    // The result detail as a web modal in the iOS app: the keyboard up, the field kept focused on Post, the streamed
+    // comment pushes the composer under the sheet's end - nothing but the stream tells about it
+    const sheet = window.document.getElementById('sheet');
+    const sheetScrolls = [];
+    let sheetScroll = 0;
+    let fieldTop = 300;
+    sheet.style.overflowY = 'auto';
+    Object.defineProperty(sheet, 'scrollHeight', { value: 900 });
+    Object.defineProperty(sheet, 'clientHeight', { value: 362 });
+    sheet.scrollBy = ({ top }) => { sheetScrolls.push(top); sheetScroll += top; };
+    const box = (top, bottom) => ({ top, bottom, left: 0, right: 100, width: 100, height: bottom - top });
+    sheet.getBoundingClientRect = () => box(0, 362);
+    const field = window.document.getElementById('modal-field');
+    field.getBoundingClientRect = () => box(fieldTop - sheetScroll, fieldTop + 42 - sheetScroll);
+    await focus('modal-field');
+    await keyboard(true);
+    facts.onFocus = [...sheetScrolls];
+    window.document.dispatchEvent(new window.CustomEvent('turbo:submit-end', { detail: { success: true } }));
+    await wait(700);
+    const detail = { render: async () => { fieldTop = 380; } };
+    window.document.dispatchEvent(new window.CustomEvent('turbo:before-stream-render', { detail }));
+    await detail.render(window.document.createElement('turbo-stream'));
+    await wait(600);
+    facts.sheetScrolls = [...sheetScrolls];
+    facts.pageScrolls = [...scrolls];
 } else if (input.scenario === 'cache') {
     await focus('rc-field-t');
     await keyboard(true);

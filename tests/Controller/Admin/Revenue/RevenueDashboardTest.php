@@ -6,7 +6,11 @@ namespace SpeedPuzzling\Web\Tests\Controller\Admin\Revenue;
 
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Message\RecordExchangeRates;
+use SpeedPuzzling\Web\Message\RecordRevenuePayments;
+use SpeedPuzzling\Web\Message\RecordStripeSubscriptions;
 use SpeedPuzzling\Web\Message\SyncRevenue;
+use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\CnbHttpMock;
 use SpeedPuzzling\Web\Tests\TestDouble\FakeStripeRevenueReader;
@@ -141,6 +145,16 @@ final class RevenueDashboardTest extends WebTestCase
         $bus->dispatch(SyncRevenue::afterStripeEvent(null), [new TransportNamesStamp(['sync'])]);
         self::assertSame(['subscription:sub_x', 'payments', 'payments'], FakeStripeRevenueReader::$calls, 'a webhook never lists every subscription');
         self::assertSame([], CnbHttpMock::$askedDays, 'nor asks the bank');
+    }
+
+    public function testASyncNeverHoldsUpAWebhookAndItsWritesTakeTurns(): void
+    {
+        // A SerializedByLock message takes its lock at the dispatch, before it is queued: the webhook would wait
+        self::assertNotContains(SerializedByLock::class, class_implements(SyncRevenue::class));
+
+        foreach ([RecordRevenuePayments::class, RecordStripeSubscriptions::class, RecordExchangeRates::class] as $write) {
+            self::assertContains(SerializedByLock::class, class_implements($write), $write);
+        }
     }
 
     public function testOnlyAdminsSeeIt(): void

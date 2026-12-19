@@ -10289,6 +10289,8 @@ participants_sheet_people:
   "next_round": "次のラウンド："
   "show_earlier": "以前のラウンドを表示（%count%件）"
   "hide_earlier": "以前のラウンドを隠す"
+  "coming_up": "今後の予定"
+  "past": "過去"
   "minutes": "%count%分"
   "not_announced": "パズルはまだ発表されていません"
   "picture_hidden": "画像はラウンド開始時に公開されます"

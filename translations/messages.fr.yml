@@ -10371,6 +10371,8 @@ participants_sheet_people:
   "next_round": "Prochaine manche :"
   "show_earlier": "Afficher %count% manche précédente|Afficher %count% manches précédentes"
   "hide_earlier": "Masquer les manches précédentes"
+  "coming_up": "À venir"
+  "past": "Passées"
   "minutes": "%count% min"
   "not_announced": "Puzzles pas encore annoncés"
   "picture_hidden": "Image révélée au début de la manche"

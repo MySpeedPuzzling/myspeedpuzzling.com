@@ -26,8 +26,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The rounds timeline of the edition and one-time event pages (docs/features/events-page/detail-pages.md "Rounds
- * timeline", detail-pages-plan.md 1.3): one row per round in schedule order, past / live / next / later, earlier rounds
- * folded, the links each round offers (results, its analytics studio, add a time, watch its studio live) - and the page's dates, from the same
+ * timeline", detail-pages-plan.md 1.3): one row per round (schedule order; rounds on separate dates show "Coming up"
+ * then "Past" newest first - RoundsTimeline::byDates()), past / live / next / later, earlier rounds folded, the links each round offers (results, its analytics studio, add a time, watch its studio live) - and the page's dates, from the same
  * sessions rule as the events page (OccurrenceDates::sessions()). Pure apart from the URL generator and whether a media
  * server is configured; each rule has a test in RoundsTimelineBuilderTest.
  */

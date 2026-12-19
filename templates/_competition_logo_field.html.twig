@@ -34,7 +34,7 @@
                 <input type="checkbox" id="{{ remove_field.vars.id }}" name="{{ remove_field.vars.full_name }}" value="1" class="form-check-input flex-shrink-0 mt-0 ms-0"{{ remove_field.vars.checked ? ' checked' }}>
                 {%- do remove_field.setRendered -%}
                 <label class="form-check-label d-flex align-items-center gap-2" for="{{ remove_field.vars.id }}">
-                    <img src="{{ inherited.logo.path|thumbnail('puzzle_small') }}" alt="" width="28" height="28" class="rounded border flex-shrink-0" style="object-fit: contain;" loading="lazy">
+                    <img src="{{ inherited.logo.path|thumbnail('puzzle_small') }}" alt="" width="28" height="28" class="rounded border flex-shrink-0 bg-white" style="width: 28px; height: 28px; object-fit: contain;" loading="lazy">
                     <span>{{ 'competition.form.logo_use_inherited'|trans({'%name%': inherited.fromName}) }}</span>
                 </label>
             </div>

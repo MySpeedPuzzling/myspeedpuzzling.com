@@ -164,16 +164,19 @@
                     </div>
                     <div class="wz-q-body">
                         {% for home in organization_homes %}
-                            <div class="d-flex align-items-center gap-2" data-organizer-form-target="part" data-show-field="home" data-show-values="{{ home.value }}"{{ chosen_home != home.value ? ' hidden' }} data-league-wizard-logo-organization-of="{{ home.id }}">
-                                {% if home.logo %}
-                                    <img src="{{ home.logo|thumbnail('puzzle_small') }}" alt="" width="32" height="32" class="rounded border flex-shrink-0" style="object-fit: contain;" loading="lazy">
-                                {% endif %}
-                                <span>
-                                    <span class="fw-semibold">{{ home.name }}</span>{% if not home.logo %} · {{ 'league_manage.settings.logo_none'|trans }}{% endif %}
-                                    {% if is_granted('ORGANIZATION_EDIT', home.id) %}
-                                        <br><a href="{{ path('edit_organization', {organizationId: home.id}) }}" class="small" data-turbo-frame="_top">{{ 'league_wizard.basics.logo_organization_change'|trans }}</a>
+                            {#- the part a plain div: .d-flex's !important would beat [hidden] -#}
+                            <div data-organizer-form-target="part" data-show-field="home" data-show-values="{{ home.value }}"{{ chosen_home != home.value ? ' hidden' }} data-league-wizard-logo-organization-of="{{ home.id }}">
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if home.logo %}
+                                        <img src="{{ home.logo|thumbnail('puzzle_small') }}" alt="" width="32" height="32" class="rounded border flex-shrink-0 bg-white" style="width: 32px; height: 32px; object-fit: contain;" loading="lazy">
                                     {% endif %}
-                                </span>
+                                    <span>
+                                        <span class="fw-semibold">{{ home.name }}</span>{% if not home.logo %} · {{ 'league_manage.settings.logo_none'|trans }}{% endif %}
+                                        {% if is_granted('ORGANIZATION_EDIT', home.id) %}
+                                            <br><a href="{{ path('edit_organization', {organizationId: home.id}) }}" class="small" data-turbo-frame="_top">{{ 'league_wizard.basics.logo_organization_change'|trans }}</a>
+                                        {% endif %}
+                                    </span>
+                                </div>
                             </div>
                         {% endfor %}
                     </div>

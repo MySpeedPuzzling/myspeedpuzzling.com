@@ -64,6 +64,17 @@ import { installPushOpenMarkerCleanup } from './push_open_marker.js';
 import { installChartTooltipDismiss } from './chart_tooltip_dismiss.js';
 
 document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
+// Stopwatch taps the server has not heard of yet (stopped offline, then the app went elsewhere): sent from whatever page
+// is open - one localStorage read, the module only when something waits (stopwatch_sync.js)
+document.addEventListener('turbo:load', () => {
+    try {
+        if (window.localStorage.getItem('stopwatch-outbox') !== null || window.localStorage.getItem('stopwatch-queue') !== null) {
+            import('./stopwatch_sync.js').then(({ stopwatchOutbox }) => stopwatchOutbox().drain());
+        }
+    } catch {
+        // No storage: nothing can be waiting
+    }
+});
 
 // A push's page drops its `?pushed=` marker from the address once loaded (push_open_marker.js)
 installPushOpenMarkerCleanup(document, window);

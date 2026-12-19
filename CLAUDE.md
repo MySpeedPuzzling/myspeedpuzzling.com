@@ -33,7 +33,7 @@ Override env vars (default in parentheses): `WEB_PORT` (8080), `POSTGRES_PORT` (
 POSTGRES_PORT=55432 WEB_PORT=8090 GARAGE_PORT=29000 docker compose up -d
 ```
 
-To just run the quality gates / tests without publishing any host port, use a one-off container (only needs `postgres` reachable on the network):
+Gates / tests without a published host port - a one-off container (needs only `postgres` on the network):
 
 ```bash
 POSTGRES_PORT=55432 docker compose up -d --no-deps postgres   # only if postgres isn't already up
@@ -41,7 +41,7 @@ docker compose run --rm --no-deps web composer run phpstan
 docker compose run --rm --no-deps web vendor/bin/paratest --testsuite "Project Test Suite"
 ```
 
-If a service was created but ended up detached from the network (e.g. an aborted `up`), reconnecting can fail on the same host-port bind — recreate it with a free port instead: `POSTGRES_PORT=55432 docker compose up -d --no-deps --force-recreate postgres`.
+A service detached by an aborted `up` may fail to rebind its host port — recreate it on a free port: `POSTGRES_PORT=55432 docker compose up -d --no-deps --force-recreate postgres`.
 
 ### Testing & Quality
 - `vendor/bin/paratest --testsuite "Project Test Suite"` - Run PHP tests (excluding slow Panther browser tests) in parallel, one worker per CPU, each on its own clone of the test database (`speedpuzzling_test_<N>`, see `tests/bootstrap.php`) - what CI runs
@@ -152,6 +152,7 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Hidden results | `.claude/rules/features/hidden-results.md` | "Don't show this result yet": the `hidden_result` row, save before any dispatch, delayed release + 15-min safety net, owner block, canary + coverage tests |
 | Result page | `.claude/rules/features/result-page.md` | the page after a saved result: first screen complete in the first answer, board and month frames, words, who sees what |
 | Result picture | `.claude/rules/features/result-picture.md` | "Share your result": the browser-drawn editor, a photo joining the result, the apps' temporary picture address |
+| Stopwatch | `.claude/rules/features/stopwatch.md` | own stopwatch: names, puzzle, offline taps |
 | Result badges | `.claude/rules/features/result-badges.md` | the shared pill for a result's attributes (1st try, Unboxed, Relax, attempts, team, photos, verification) and the facts as text after it, their order, colours and icons |
 | My data | `.claude/rules/features/my-data.md` | custom fields ("My fields"), spreadsheet / Google Sheets data import, My data pages |
 | Events | `.claude/rules/features/events.md` | events page, series/editions, organizations + drafts, competition management, participants sheet, round results, online competitions, partner finder, results import, events via internal API |

@@ -18,6 +18,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] An event made public after its round: nothing queues the add until the results are published (publishing catches up)
 - [ ] Walk it on real phones: Get ready switch, the window's first try + photo, a card from the board (web, iOS, Android)
 
+## Stopwatch: names, the puzzle, several at once (`docs/features/stopwatch.md`, 2026-12-18)
+
+- [ ] Walk "Which puzzle is this?" inside both apps with the keyboard up (iOS: the app's own bottom sheet; Android: the
+      full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
+      desktop Chrome.
+- [ ] The picker's "Not in the database yet?" could offer "Name the stopwatch" (closes the picker, opens the rename
+      field) - in the review mockup, not built.
+
 ## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
 
 - [ ] The live-video console's grid the problems-first way: with live video the control room keeps its card grid in

@@ -158,6 +158,7 @@ the same in both stores; Apple gets its nearest price point. The US keeps $6 / $
 - **Change or check:** GitHub Actions → **Store prices**, mode `dry-run`: every price now and after, with its distance from
   €60 at today's rate; `write` changes the live prices, the discounted memberships (`.d5` - `.d20`) with them. First with
   `only` one country. It refuses a price more than 8 % away: correct the amount in the JSON.
+- **Check after a write:** mode `list` prints every live and planned price as the store holds it.
 - **Subscribers keep their price.** Google does that by itself (never *end the legacy price cohort*), Apple by
   `preserveCurrentPrice`. Apple gives a *lower* price to its subscribers too, at their next renewal.
 - Apple starts a new price on a day (`start`, default in 2 days), Google at once.

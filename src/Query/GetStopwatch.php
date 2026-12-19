@@ -20,13 +20,18 @@ readonly final class GetStopwatch
     }
 
     /**
+     * With $ofPlayerId: only that player's stopwatch - a page shows a stopwatch to its owner alone (its name, puzzle and
+     * time are theirs), anybody else's id answers as not found
+     *
      * @throws StopwatchNotFound
      */
-    public function byId(string $stopwatchId): StopwatchDetail
+    public function byId(string $stopwatchId, null|string $ofPlayerId = null): StopwatchDetail
     {
-        if (Uuid::isValid($stopwatchId) === false) {
+        if (Uuid::isValid($stopwatchId) === false || ($ofPlayerId !== null && Uuid::isValid($ofPlayerId) === false)) {
             throw new StopwatchNotFound();
         }
+
+        $ofPlayer = $ofPlayerId !== null ? 'AND stopwatch.player_id = :ofPlayerId' : '';
 
         $query = <<<SQL
 SELECT
@@ -51,6 +56,7 @@ FROM
   JSONB_ARRAY_ELEMENTS(laps::jsonb) AS lap
 WHERE
     stopwatch.id = :stopwatchId
+    {$ofPlayer}
 GROUP BY
   stopwatch.id, puzzle.id, manufacturer.id
 SQL;
@@ -76,7 +82,7 @@ SQL;
             ->executeQuery($query, [
                 'stopwatchId' => $stopwatchId,
                 'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-            ])
+            ] + ($ofPlayerId !== null ? ['ofPlayerId' => $ofPlayerId] : []))
             ->fetchAssociative();
 
         if (is_array($row) === false) {

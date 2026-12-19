@@ -76,7 +76,7 @@ final class StopwatchController extends AbstractController
 
         if ($stopwatchId !== null) {
             try {
-                $activeStopwatch = $this->getStopwatch->byId($stopwatchId);
+                $activeStopwatch = $this->getStopwatch->byId($stopwatchId, $player->playerId);
                 $puzzleId = $activeStopwatch->puzzleId;
 
                 // A stopwatch on a puzzle a competition keeps secret from this player shows no puzzle

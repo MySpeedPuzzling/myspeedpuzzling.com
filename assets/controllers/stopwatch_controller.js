@@ -537,13 +537,13 @@ export default class extends Controller {
         // Names both: the one still running (title) and the one that goes on (text, button)
         const one = others.length === 1;
         this.switchTitleTarget.textContent = one
-            ? this.labelSwitchOneValue.replace('%title%', others[0].title)
+            ? this.labelSwitchOneValue.replace('%title%', () => others[0].title)
             : this.labelSwitchManyValue.replace('%count%', String(others.length));
         if (this.hasSwitchTextTarget) {
             const text = next.title === null
                 ? (one ? this.labelSwitchTextStartValue : this.labelSwitchTextStartManyValue)
                 : (one ? this.labelSwitchTextContinueValue : this.labelSwitchTextContinueManyValue);
-            this.switchTextTarget.textContent = text.replace('%title%', next.title ?? '');
+            this.switchTextTarget.textContent = text.replace('%title%', () => next.title ?? '');
         }
         if (this.hasSwitchPauseBtnTarget) {
             this.switchPauseBtnTarget.textContent = next.title === null ? this.labelSwitchPauseStartValue : this.labelSwitchPauseContinueValue;

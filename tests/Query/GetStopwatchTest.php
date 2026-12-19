@@ -92,4 +92,12 @@ final class GetStopwatchTest extends KernelTestCase
 
         self::assertEmpty($stopwatches);
     }
+
+    public function testOtherPlayersStopwatchIsNotFound(): void
+    {
+        self::assertSame(StopwatchFixture::STOPWATCH_PAUSED, $this->query->byId(StopwatchFixture::STOPWATCH_PAUSED, PlayerFixture::PLAYER_REGULAR)->stopwatchId);
+
+        $this->expectException(StopwatchNotFound::class);
+        $this->query->byId(StopwatchFixture::STOPWATCH_PAUSED, PlayerFixture::PLAYER_ADMIN);
+    }
 }

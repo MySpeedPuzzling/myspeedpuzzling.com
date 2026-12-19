@@ -46,6 +46,20 @@ final class StopwatchControllerTest extends WebTestCase
         $this->assertResponseRedirects('/en/stopwatch');
     }
 
+    public function testAnotherPlayersStopwatchIsNotShown(): void
+    {
+        $browser = self::createClient();
+        // PLAYER_ADMIN has no stopwatch of their own; STOPWATCH_PAUSED (named, with a puzzle) is PLAYER_REGULAR's
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', '/en/stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED);
+        $this->assertResponseRedirects('/en/stopwatch');
+
+        // Nor pre-filled into the save form
+        $browser->request('GET', '/en/save-stopwatch/' . StopwatchFixture::STOPWATCH_PAUSED);
+        $this->assertResponseStatusCodeSame(404);
+    }
+
     public function testExistingStopwatchReturns200(): void
     {
         $browser = self::createClient();

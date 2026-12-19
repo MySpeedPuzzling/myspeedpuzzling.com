@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Controller\Admin;
 
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Message\SyncStoreSubscription;
 use SpeedPuzzling\Web\Query\GetPlayerMembership;
@@ -63,8 +64,18 @@ final class StoreSubscriptionsControllerTest extends WebTestCase
         $bus->dispatch(new SyncStoreSubscription(StoreKind::AppStore, '2000000000000002'));
         $bus->dispatch(new SyncStoreSubscription(StoreKind::GooglePlay, 'google-trial-token'));
 
+        // The Google trial was bought earlier but synced last: the list goes by the purchase, never the last sync
+        $container->get(Connection::class)->executeStatement(
+            "UPDATE store_subscription SET created_at = created_at - INTERVAL '2 hours', updated_at = updated_at + INTERVAL '1 hour' WHERE store_key = 'google-trial-token'",
+        );
+
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
         $crawler = $this->browser->request('GET', '/admin/store-subscriptions');
+        $listed = $crawler->filter('[data-testid="store-subscription-rows"] [data-row]');
+        self::assertSame(['active', 'active'], $listed->each(static fn ($row): string => (string) $row->attr('data-state')));
+        self::assertCount(1, $listed->eq(0)->filter('.bi-apple'), 'the newest purchase first');
+        self::assertCount(1, $listed->eq(1)->filter('.bi-android2'));
+        self::assertStringContainsString('bought ', $listed->eq(0)->filter('[data-purchased]')->text());
 
         $this->assertResponseIsSuccessful();
         $paying = $crawler->filter('[data-testid="store-subscription-summary"] [data-tile="paying"]');

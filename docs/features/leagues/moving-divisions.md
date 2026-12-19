@@ -363,7 +363,7 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
   (score once). Season / counted weeks as designed above. Per team and week: the value of the team's division now first,
   else the first other division holding a value (its `divisionId` = the mark; a second value = `playedTwice`); else
   waiting when any division waits for that week; a week never played = missed without value; otherwise the missed-week
-  rule over the field and limits of the **reference division** (division now, else the latest earlier result's, else
+  rule over the field and limits of the **reference division** (a week outside its season: not counted - review fixes) (division now, else the latest earlier result's, else
   the earliest later one's), no mark. Format, totals and tie-breaks of the league's scoring mode; ranked by the shared
   `ranked()`; the table's `divisionId` null. Fewer than 2 divisions = warning `overall_needs_divisions` (family
   `overall`), no table. Steps 4-5 of `table()` moved into `built()`, shared by both (the 333 older tests unchanged).
@@ -443,6 +443,11 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
   a league division without one only when divisions come from the event - with a new mapping, and over every mapping
   made earlier when the mode is switched on (`switchingOn`, the league's rules still say team mode then). A plain
   league's divisions never change on a divisions save or add nights; its mapping rows are still made ready.
+- **Overall: a week outside the team's division's season is not counted for it** (decision): a week its reference
+  division has no night in and it played nowhere is `NotCounted` for that team - neither missed nor required; its count
+  rule asks for the weeks of that division's season (+ weeks it played elsewhere), so with "every week counts" and a
+  time mode a team of a shorter division is ranked. A week its division has but it played nowhere stays missed.
+  Checked before Waiting (the team's own division has nothing to wait for that week). `LeagueCalculatorOverallTest`.
 
 ## Later (docs/TODO.md "Leagues")
 

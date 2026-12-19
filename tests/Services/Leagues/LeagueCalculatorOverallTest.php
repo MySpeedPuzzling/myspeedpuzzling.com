@@ -108,30 +108,65 @@ final class LeagueCalculatorOverallTest extends TestCase
     public function testAWeekWithoutANightOfADivisionCountsOnceTheOthersCountIt(): void
     {
         // Division three's season ends after date 10 (no night of its own in weeks 11 and 12, so not counted for it):
-        // the overall counts those weeks once one and two count them
-        $input = self::season();
-        $shorter = new LeagueInput(
-            weeks: $input->weeks,
-            divisions: $input->divisions,
-            groups: $input->groups,
-            entrants: $input->entrants,
-            cells: array_values(array_filter($input->cells, static fn (LeagueRoundCell $cell): bool => $cell->divisionId !== 'three' || !in_array($cell->weekId, ['w11', 'w12'], true))),
-            outsideSeasonByWeekDivision: [LeagueInput::weekDivisionKey('w11', 'three') => true, LeagueInput::weekDivisionKey('w12', 'three') => true],
-            countedByWeekDivision: [LeagueInput::weekDivisionKey('w11', 'three') => false, LeagueInput::weekDivisionKey('w12', 'three') => false],
-        );
-        $result = self::compute(self::overallRules(['n' => 10]), $shorter);
+        // the overall counts those weeks once one and two count them - by the league's count (all 12 dates)
+        $result = self::compute(self::overallRules([]), self::shorterThree());
         $overall = self::overall($result);
 
         self::assertSame([10, 10], [self::table($result, 'three')->weeksCounted, self::table($result, 'three')->weeksCounting]);
         self::assertSame([12, 12], [$overall->table->weeksCounted, $overall->table->weeksCounting], 'the season is over for the overall too');
-        // The season's end drops (at_end): ben keeps his best 10 of 12
-        $ben = self::row($overall->table, 'ben');
-        self::assertSame(10, $ben->kept);
-        self::assertCount(2, array_filter($ben->cells, static fn ($cell): bool => $cell->dropped));
-        // eve's weeks 11 and 12: no night of her division - missed in the overall, 0 points, nothing dropped of her 10
+
+        // eve's weeks 11 and 12: her division has no night - not counted for her (neither missed nor asked for), so all
+        // 10 of her division's dates are hers to keep
         $eve = self::row($overall->table, 'eve');
-        self::assertSame(10, $eve->played);
-        self::assertSame(0, $eve->cells['w11']->value ?? 0);
+        self::assertSame(LeagueCellStatus::NotCounted, $eve->cells['w11']->status);
+        self::assertSame(LeagueCellStatus::NotCounted, $eve->cells['w12']->status);
+        self::assertNull($eve->cells['w12']->value);
+        self::assertSame([10, 10, 140], [$eve->played, $eve->kept, $eve->total]);
+        self::assertTrue($eve->complete);
+
+        // ana's date 12: her division has it, she played nowhere - missed as before (0 points, counted against her)
+        $ana = self::row($overall->table, 'ana');
+        self::assertSame(LeagueCellStatus::Missed, $ana->cells['w12']->status);
+        self::assertSame(0, $ana->cells['w12']->value);
+        self::assertSame([11, 12], [$ana->played, $ana->kept]);
+    }
+
+    public function testATimeModeRanksATeamWhoseDivisionHasFewerWeeks(): void
+    {
+        // Total time, every date counts, a missed date has no time (not ranked until complete): eve's division has 10
+        // dates, the overall 12 - her two dates without a night of her division must not keep her unranked
+        $base = self::rules();
+        $overallRule = new AllResultsOverall();
+        $rules = new LeagueResolvedRules(
+            scoring: $base->scoring,
+            count: $base->count,
+            missedWeek: $base->missedWeek,
+            tieBreaks: $base->tieBreaks,
+            sides: $base->sides,
+            awards: $base->awards,
+            roundRules: $base->roundRules,
+            divisionsFrom: LeagueDivisionsFrom::Event,
+            divisionTables: LeagueDivisionTables::PlayedHere,
+            overall: new LeagueResolvedRule($overallRule, $overallRule->validate([])),
+        );
+        $overall = self::overall(self::compute($rules, self::shorterThree()));
+
+        $eve = self::row($overall->table, 'eve');
+        self::assertSame(LeagueCellStatus::NotCounted, $eve->cells['w11']->status);
+        self::assertTrue($eve->complete);
+        self::assertNotNull($eve->rank);
+        self::assertSame(10 * 3000, $eve->total);
+
+        // ana missed date 12 of her division: not complete, not ranked - a missed week stays missed
+        $ana = self::row($overall->table, 'ana');
+        self::assertSame(LeagueCellStatus::Missed, $ana->cells['w12']->status);
+        self::assertFalse($ana->complete);
+        self::assertNull($ana->rank);
+
+        // Everybody else played every date of their division: ranked
+        foreach (['ben', 'cid', 'dee', 'fox'] as $team) {
+            self::assertNotNull(self::row($overall->table, $team)->rank, $team);
+        }
     }
 
     public function testTeamModeTakesEachTeamsValuesFromItsOwnDivision(): void
@@ -235,6 +270,24 @@ final class LeagueCalculatorOverallTest extends TestCase
         self::assertNotNull($result->overall);
 
         return $result->overall;
+    }
+
+    /**
+     * The season with division three ending after date 10: no night of its own in weeks 11 and 12.
+     */
+    private static function shorterThree(): LeagueInput
+    {
+        $input = self::season();
+
+        return new LeagueInput(
+            weeks: $input->weeks,
+            divisions: $input->divisions,
+            groups: $input->groups,
+            entrants: $input->entrants,
+            cells: array_values(array_filter($input->cells, static fn (LeagueRoundCell $cell): bool => $cell->divisionId !== 'three' || !in_array($cell->weekId, ['w11', 'w12'], true))),
+            outsideSeasonByWeekDivision: [LeagueInput::weekDivisionKey('w11', 'three') => true, LeagueInput::weekDivisionKey('w12', 'three') => true],
+            countedByWeekDivision: [LeagueInput::weekDivisionKey('w11', 'three') => false, LeagueInput::weekDivisionKey('w12', 'three') => false],
+        );
     }
 
     private static function season(): LeagueInput

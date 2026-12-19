@@ -86,7 +86,7 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
 - **Overall table (P3)**: rule family `overall` (`none` | `all_results`: `name` text ≤ 40 via `LeagueRuleParam::text()`,
   `n`, `position`, `marks`), stored only when not `none`, offered from 2 divisions (`LeagueRuleFamilies::FROM_TWO_DIVISIONS`;
   one division = warning `overall_needs_divisions`). `LeagueCalculator::overall()` picks the already scored week values
-  (division now first; missed = the reference division's field), `LeagueResult::$overall` beside `$tables` (never in
+  (division now first; missed = the reference division's field; a week outside that division's season and played nowhere = `NotCounted` for the team, its count asks only its division's weeks), `LeagueResult::$overall` beside `$tables` (never in
   it); public view drops hidden rows. Page/fragment/embed: a tab first/last with ids `…tab-overall` / `…overall` (the
   divisions keep theirs), marks under values, phones scroll the tab row. JSON / API v1 / internal API add `overall` only
   when set. Another scoring mode on the settings page clears `divisionScoring` (as the internal API).

@@ -622,9 +622,11 @@ final readonly class LeagueCalculator
     /**
      * The overall table (moving-divisions.md Part 3): every team; per week counted for the overall the value the team got
      * in the division it played in that week - its division now first when it played in two - marked with that division;
-     * a week it waits for (organiser view: a night of the week not recorded yet in some division) is waiting; a week it
-     * played nowhere is a missed week in the field of its reference division (referenceDivision()). Kept by the overall's
-     * count rule, totalled by the league's scoring mode, ranked by the league's tie-breaks.
+     * a week its reference division (referenceDivision()) has no night in and it played nowhere is not counted for it -
+     * its count rule asks only the weeks of that division's season (and the weeks it played elsewhere); a week it waits
+     * for (organiser view: a night of the week not recorded yet in some division) is waiting; a week it played nowhere is
+     * a missed week in the field of its reference division. Kept by the overall's count rule, totalled by the league's
+     * scoring mode, ranked by the league's tie-breaks.
      *
      * @param array<string, LeagueScoredDivision> $scored division id => what score() made of it
      */
@@ -684,12 +686,33 @@ final readonly class LeagueCalculator
                 $substituteOnly += $scored[$divisionId]['substituteOnly'][$entrantId] ?? [];
             }
 
+            // A week its reference division has no night in (outside that division's season) and it played nowhere is
+            // not counted for the team - neither missed nor required; a week its division has but it played nowhere
+            // stays missed
+            $outside = [];
+
+            foreach ($input->weeks as $week) {
+                if (!in_array($week->id, $seasonWeekIds, true) || isset($playedIn[$week->id])) {
+                    continue;
+                }
+
+                $reference = self::referenceDivision($entrant, $week, $input, $playedIn, $divisionIds);
+
+                if ($reference !== null && !in_array($week->id, $scored[$reference]['seasonWeekIds'], true)) {
+                    $outside[$week->id] = true;
+                }
+            }
+
+            $teamWeeksCounting = $weeksCounting - count($outside);
+            $teamWeeksCounted = $weeksCounted - count(array_intersect_key($outside, $countedWeeks));
+            $teamRequired = $outside === [] ? $required : $count->rule->required($teamWeeksCounted, $teamWeeksCounting, $count->params);
+
             /** @var array<string, LeagueShownWeek> $weekValues */
             $weekValues = [];
             $played = 0;
 
             foreach ($input->weeks as $week) {
-                if (!isset($countedWeeks[$week->id])) {
+                if (!isset($countedWeeks[$week->id]) || isset($outside[$week->id])) {
                     continue;
                 }
 
@@ -734,7 +757,7 @@ final readonly class LeagueCalculator
                 ];
             }
 
-            $built[] = self::built($entrant, $weekValues, $substituteOnly, $played, $input, $mode, $required, $minWeeks, $weeksCounted, $weeksCounting, $selectorOrder);
+            $built[] = self::built($entrant, $weekValues, $substituteOnly, $played, $input, $mode, $teamRequired, $minWeeks, $teamWeeksCounted, $teamWeeksCounting, $selectorOrder);
         }
 
         $table = new LeagueTable(

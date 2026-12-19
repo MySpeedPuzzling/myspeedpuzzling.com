@@ -96,6 +96,8 @@ the doc and this file when behaviour changes.
   (`puzzled.card.community_head`, `headOf()`) where a name stands, the bare site below. Unsigned (aggregate data):
   `{version}` = the card version, anything else 404; never "From my puzzles"; gate `isCommunityCardServed()`;
   `puzzled_community_card_urls(year)` in Twig; `cardUrls.community` hides the public switch. In `DOWNLOAD_ROUTES`.
+  Not to be mixed up with `puzzled_community_card_shown()`: that is the guest's Home entry card ("The guest's card"),
+  this one the share image.
 - **No solve of the year yet = the community tier** (Jan 2026-12-19, for the App Store's in-app event - it had no
   story before): intro → community → invite ("There's still time: every puzzle you add by 15 January…", "Add a puzzle")
   → share with the community's card. `PuzzledStoryAvailability::isStoryFor()` = the gate only; `hasYear()` (`HasYearInPuzzles`,

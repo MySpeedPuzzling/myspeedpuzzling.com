@@ -517,6 +517,7 @@ drawing per 2 minutes while somebody looks, without telling a 404 from an outage
 
 Jan 2026-12-19 (for the App Store's in-app event, which sends guests and players without a solve to the story): the
 share step of **a guest and of a year without a solve yet** offers the community's card, the same for everybody.
+(Not the guest's Home entry card behind `puzzled_community_card_shown()` - this is the share image.)
 
 - **Nobody's.** `PuzzledCardFacts::community()` - the snapshot's totals (puzzlers, puzzles, pieces) and its podium of
   puzzles (`GetYearRecap::forCommunity()`: secret puzzles left out, `PODIUM_MINIMUM_PLAYERS`), no name, no code, no own
@@ -540,7 +541,11 @@ share step of **a guest and of a year without a solve yet** offers the community
   The public page never shows it (a year without a solve has no public page).
 - Guard tests: `PuzzledGateTest` (route cases), `PuzzledStoryControllerTest` (guest + no-solve share step, the card
   fetched cookieless), `PuzzledCardRendererTest::testTheCommunityCardNamesNobody()` (every locale, both variants),
-  `PrivateProfileCanaryTest` (a private player without a solve shares the guest's very URL), the image matrices.
+  `PrivateProfileCanaryTest` (a private player without a solve shares the guest's very URL),
+  `PuzzledCommunityCardControllerTest` (a podium picture or puzzle turned secret leaves the card at once), the image
+  matrices.
+- The card's URL follows the snapshot (recomputed about daily until the freeze): a share step left open across a
+  recompute gets a 404 for its image, as a player's card does after their recap changes.
 
 ### The share slide
 

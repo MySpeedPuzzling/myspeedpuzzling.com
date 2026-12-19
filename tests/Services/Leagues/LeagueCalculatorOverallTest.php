@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\AllResultsOverall;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\NoOverall;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsTableScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\TieBreak\CountbackTieBreak;
+use SpeedPuzzling\Web\Services\Leagues\Rules\TieBreak\FewestWeeksTieBreak;
 use SpeedPuzzling\Web\Services\Leagues\Rules\TieBreak\MedianTimeTieBreak;
 use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
@@ -238,6 +239,104 @@ final class LeagueCalculatorOverallTest extends TestCase
         // Then the median time: fox (3100 + 2900) / 2 = 3000 before eve (3000 + 3100) / 2 = 3050
         $median = self::overall(self::compute(self::overallRules([], tieBreaks: [new CountbackTieBreak(), new MedianTimeTieBreak()]), $input));
         self::assertSame(['ana' => [1, 200], 'fox' => [2, 54], 'eve' => [3, 54]], self::ranks($median->table));
+    }
+
+    /**
+     * A club's "half of the rounds": gus played 3 dates in one and 4 in two, hal 5 in three - of 12, 6 are asked for.
+     */
+    public function testItsOwnMinimumCountsTheDatesOfEveryDivisionAndLeavesTheDivisionTablesAlone(): void
+    {
+        $season = self::season();
+        $cells = $season->cells;
+
+        foreach (['gus' => ['one' => [1, 2, 3], 'two' => [7, 8, 9, 10]], 'hal' => ['three' => [1, 2, 3, 4, 5]]] as $player => $divisions) {
+            foreach ($divisions as $division => $dates) {
+                foreach ($dates as $date) {
+                    $cells[] = self::done('w' . $date, $player, 3500, round: 'w' . $date . '-' . $division, division: $division);
+                }
+            }
+        }
+
+        $input = self::input(self::weeks(12), [...array_values($season->entrants), self::team('gus', 'two'), self::team('hal', 'three')], $cells, ['one', 'two', 'three']);
+
+        foreach ([['minWeeks' => 6], ['minWeeks' => 6, 'n' => 10]] as $params) {
+            $result = self::compute(self::overallRules($params), $input);
+            $overall = self::overall($result)->table;
+
+            self::assertSame(7, self::row($overall, 'gus')->played);
+            self::assertNotNull(self::row($overall, 'gus')->rank);
+            self::assertSame(5, self::row($overall, 'hal')->played);
+            self::assertNull(self::row($overall, 'hal')->rank);
+            self::assertSame('hal', $overall->rows[count($overall->rows) - 1]->entrantId);
+            self::assertSame(range(1, 7), array_map(static fn ($row): null|int => $row->rank, array_slice($overall->rows, 0, 7)));
+
+            // 3, 4 and 5 dates: ranked in the division tables as without it, to the last cell
+            foreach (['one' => 'gus', 'two' => 'gus', 'three' => 'hal'] as $division => $player) {
+                self::assertNotNull(self::row(self::table($result, $division), $player)->rank, $division);
+            }
+
+            self::assertEquals(self::compute(self::overallRules([]), $input)->tables, $result->tables);
+        }
+    }
+
+    /**
+     * Equal totals: fewer dates played, then the better results one by one, then the median time - the club's order.
+     */
+    public function testTheWholeTieOrder(): void
+    {
+        // Best 3 count. Everybody has 10 + 8 + 6 = 24 or 8 + 8 + 8 = 24 points:
+        //   cid  10 8 6      3 dates                                           ana  10 8 6 + 4   4 dates
+        //   dee  8 8 8       3 dates, its best result is worse than cid's      ben  10 8 6       3 dates, slower than cid
+        $points = ['ana' => [10, 8, 6, 4], 'ben' => [10, 8, 6], 'cid' => [10, 8, 6], 'dee' => [8, 8, 8]];
+        $mode = new PointsTableScoring();
+        $cells = [];
+        $date = 0;
+
+        // Each result is a night of its own: the place (so the points) comes from faster guests in front
+        foreach ($points as $player => $values) {
+            foreach ($values as $index => $value) {
+                $week = 'w' . ($index + 1);
+                $round = $week . '-' . $player;
+                $seconds = ['ana' => 2000, 'ben' => 3100, 'cid' => 3000, 'dee' => 1000][$player];
+                $cells[] = self::done($week, $player, $seconds, round: $round, division: $player);
+
+                for ($guest = 0; $guest < (10 - $value) / 2; $guest++) {
+                    $cells[] = self::done($week, 'guest' . $date++, 100 + $guest, round: $round, division: $player);
+                }
+            }
+        }
+
+        $teams = array_map(static fn (string $player): LeagueEntrantInput => self::team($player, $player), array_keys($points));
+
+        for ($guest = 0; $guest < $date; $guest++) {
+            $teams[] = self::team('guest' . $guest, 'ana');
+        }
+
+        $input = self::input(self::weeks(4), $teams, $cells, array_keys($points));
+        $order = static function (array $tieBreaks) use ($input, $mode): array {
+            $base = self::overallRules(['n' => 3, 'minWeeks' => 3], tieBreaks: $tieBreaks);
+            $rules = new LeagueResolvedRules(
+                scoring: new LeagueResolvedRule($mode, $mode->validate(['table' => [10, 8, 6, 4]])),
+                count: $base->count,
+                missedWeek: $base->missedWeek,
+                tieBreaks: $base->tieBreaks,
+                sides: $base->sides,
+                awards: $base->awards,
+                roundRules: $base->roundRules,
+                divisionsFrom: $base->divisionsFrom,
+                divisionTables: $base->divisionTables,
+                overall: $base->overall,
+                overallCount: $base->overallCount,
+            );
+
+            return self::ranks(self::overall(self::compute($rules, $input))->table);
+        };
+
+        $places = static fn (array $ranks): string => implode(' ', array_map(static fn (string $player): string => $player . ($ranks[$player][0] ?? '-'), ['ana', 'ben', 'cid', 'dee']));
+        self::assertSame('ana1 ben1 cid1 dee1', $places($order([])), 'the same total');
+        self::assertSame('ana4 ben1 cid1 dee1', $places($order([new FewestWeeksTieBreak()])));
+        self::assertSame('ana4 ben1 cid1 dee3', $places($order([new FewestWeeksTieBreak(), new CountbackTieBreak()])));
+        self::assertSame('ana4 ben2 cid1 dee3', $places($order([new FewestWeeksTieBreak(), new CountbackTieBreak(), new MedianTimeTieBreak()])));
     }
 
     /**

@@ -42,7 +42,7 @@ use Symfony\Component\Validator\Constraints\Range;
  * strategy with params again per division, only the chosen one's read and only when `own`.
  *
  * The overall table (moving-divisions.md Part 3, `LeagueRuleFamilies::FROM_TWO_DIVISIONS`) is a family of the form only
- * from 2 divisions. A text param (LeagueRuleParam::TEXT) is a text field with its help `<prefix>.params_help.<name>`.
+ * from 2 divisions. A param with a help text (LeagueRuleParam::$withHelp, every text param) shows `<prefix>.params_help.<name>`.
  *
  * `seasonWord` (moving-divisions.md Part 4): what the league calls a date of its season, Week / Round. Every label says
  * the league's word (option `season_word`, LeagueWords) - the twin of a key that says week.
@@ -247,6 +247,11 @@ final class LeagueRulesFormType extends AbstractType
 
         foreach ($strategy->paramsSchema() as $param) {
             $label = $key($prefix . '.params.' . $param->name);
+            $help = match (true) {
+                $param->withHelp => $key($prefix . '.params_help.' . $param->name),
+                $param->type === LeagueRuleParam::SECONDS => 'league_manage.rules.seconds_help',
+                default => null,
+            };
 
             match ($param->type) {
                 LeagueRuleParam::BOOL => $params->add($param->name, CheckboxType::class, [
@@ -263,7 +268,7 @@ final class LeagueRulesFormType extends AbstractType
                     $params->create($param->name, TextType::class, [
                         'required' => false,
                         'label' => $label,
-                        'help' => $key($prefix . '.params_help.' . $param->name),
+                        'help' => $help,
                         // No maxlength in the browser: a hidden (not chosen) field never blocks the save - the strategy checks it
                         'attr' => ['style' => 'max-width: 24rem;'],
                     ])->addModelTransformer(new CallbackTransformer(
@@ -323,7 +328,7 @@ final class LeagueRulesFormType extends AbstractType
                 default => $params->add($param->name, IntegerType::class, [
                     'required' => false,
                     'label' => $label,
-                    'help' => $param->type === LeagueRuleParam::SECONDS ? 'league_manage.rules.seconds_help' : null,
+                    'help' => $help,
                     // No min/max in the browser: a hidden (not chosen) field would block the save without a word - the
                     // strategy checks the bounds and the refusal lands on the field
                     'attr' => ['style' => 'max-width: 8rem;'],

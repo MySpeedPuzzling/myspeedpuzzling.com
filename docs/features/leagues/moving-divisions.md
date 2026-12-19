@@ -108,7 +108,8 @@ The club's table, as they would enter it:
 
 - Keys: `none` (default) | `all_results` ("One table of every result from every division"). Params (Jan: all four):
   `name` (text ≤ 40, empty = "Overall" - needs the new `LeagueRuleParam::text()` type, generic form + internal API),
-  `n` (best N that count here, empty = the league's count rule; drop timing and minimum as the count rule),
+  `n` (best N that count here, empty = the league's count rule; drop timing as the count rule),
+  `minWeeks` (dates needed for a place here, over all divisions; empty = the league's own minimum; since 2026-12-19),
   `position` (`first` | `last` tab), `marks` (bool, default on: the division's short mark under each result).
 - No division column (Jan).
 - Offered from 2 divisions, in both modes (a combined ranking of fixed divisions is also a use); one division =
@@ -374,7 +375,7 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
   or last); the overall's radio / panel ids `…tab-overall` / `…overall` (the divisions keep `…tab-N` / `…N`, so anchors
   and the live swap's chosen tab survive - `live_swap_choices.js` matches radios by id, no change). Its tab label =
   the organiser's name, else `league_public.overall.name`; escaped text. `lg-board--overall`: the tab row scrolls
-  sideways on phones (Material 3 scrollable tabs); marks first under, since 2026-12-19 beside the value and only outside the usual division, key line `overall_mark`; no puzzles, sides or awards there. "How scoring works" + chips:
+  sideways on phones (Material 3 scrollable tabs); marks first under, then beside the value, since 2026-12-19 under it again (README "Overall") and only outside the usual division, key line `overall_mark`; no puzzles, sides or awards there. "How scoring works" + chips:
   `LeagueRulesInWords::overall()` first, then the scoring (each division's when they have their own points,
   chip `league_public.overall.chip_own_points`). Up to 12 divisions + the overall (`$lg-tabs-max: 13`).
 - **JSON / APIs**: public JSON `overall` = `{name, position, marks}` + the table's shape without `division` (cells with
@@ -392,6 +393,21 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
   cases; `LeaguePagesQueryBudgetTest` unchanged (nothing is read for it).
 - **Since 2026-12-19** the organiser overview (`league_manage/_overview_tables.html.twig`) has the overall table too (README "The table part, polished");
   awards on the overall stay "Later".
+
+## As built: a club's yearly table (2026-12-19)
+
+"Play at least half of the rounds to be in the yearly results; equal totals: fewer rounds first, then the most best
+results, then the median time." All options - no league's defaults or answers change.
+
+- **`overall.params.minWeeks`** (1-60, empty = the league's own): `AllResultsOverall::count()` swaps it, like `n`, into the
+  league's count rule for this table only - 3 + 4 rounds in two divisions are 7 here, and both division tables keep ranking.
+  Stored only when set. `LeagueOverallRule::minWeeks()` tells the page: a chip "At least 6 rounds played", said once in
+  "How scoring works". `LeagueRuleParam::int(..., withHelp: true)` = a help text under a number field (`params_help.<name>`).
+- **Tie-break `fewest_weeks`**: `LeagueRow::$played`, the lower one first; every mode, division and overall tables.
+- **Rules as sent** (`PATCH /internal-api/leagues/{id}`):
+  `{"rules": {"overall": {"key": "all_results", "params": {"n": 10, "minWeeks": 6}}, "tieBreaks": [{"key": "fewest_weeks"}, {"key": "countback"}, {"key": "median_time"}]}}`
+  (API v1 says `min_weeks`; `overall` is replaced whole, every other family stays: send `name`, `position`, `marks` again when they are not the defaults).
+- Who misses it, the phone rows and the marks: README "The table part, polished".
 
 ## As built: P4 (2026-12-19)
 

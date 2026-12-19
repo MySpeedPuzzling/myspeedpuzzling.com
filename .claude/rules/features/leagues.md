@@ -146,7 +146,7 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   settings + wizard review too; `LeagueRulesInWordsTest` holds every combination against the calculator), the "Not ranked yet" line
   from `required()` / `minWeeksToRank()` / `ranksOnlyComplete()`. Every team is a row from day one (place only when
   `LeagueRow::$rank` is set); grid with place + team pinned left; phones get one line per team, its
-  week grid open for seasons of ≤ 8 weeks (`_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
+  season a list on a tap (`league/_phone_row.html.twig`, `_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
   by category; weeks that do not count are "dropped" (never "set aside" - organisers read it as "kept for a make-up",
   2026-12-18), "not ranked" (never "no place" - a place is a venue) in every league rules text; who missed a week is
   "a pair" / "a team" / "anyone" by the league's category (`missedWeek(…, RoundCategory)`, keys `….solo|duo|team`);
@@ -160,7 +160,7 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   guest view = raw setting, no blocklist. Canaries: "Fresh Starters" + `LeagueFixture::addRosterPerson()`.
 - **The table part, polished (2026-12-19, README section of that name):** missed = "–", a struck number = a real result only
   (a dropped cell with `roundId` null came from a missed week - no new cell field); "Behind" + total pinned right; > 20 rows
-  scroll in their own box; opens at the latest week (`assets/league_grid.js`); phones: > 8 weeks = a `<details>` per team, no
+  scroll in their own box; opens at the latest week (`assets/league_grid.js`); phones: a `<details>` per team, no
   grid; "First place after all N" strip only when nothing is ahead (`$allCounted`), never "winner" / "final"; never played in a division (event mode, `played_here` tables only, `LeagueRow::neverPlayed()`) = folded, not counted. **"Find my row" = a `<style>` of the
   page keyed on `data-league-players`** (linked people only, masked rows have no id) - never viewer markup in the table part.
   What a script writes into the table part is copied in `carryChoices()`, else every live signal looks like a change.

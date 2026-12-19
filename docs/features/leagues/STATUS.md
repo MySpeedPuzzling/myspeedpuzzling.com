@@ -67,7 +67,8 @@ when it lands.
   scoring `average_time`, `points_field_size`, `points_table` (both with `participationPoints`), `percent_of_best`,
   `percent_of_median`; missed week `worst_of_week` (+ `extraSeconds`), `time_limit`, `fixed_penalty`; tie-breaks
   `best_week`, `most_week_wins`, `latest_week`, `countback` (played weeks' values, dropped too, compared one by one from the best,
-  more played weeks first when one list runs out; a missed week's value never in it; 2026-12-19), `median_time` (lower median of the finished solving times; 2026-12-19); sides `avg_top_k`, `weeks_won`, `points_sum`; awards `vs_expected`
+  more played weeks first when one list runs out; a missed week's value never in it; 2026-12-19), `median_time` (lower median of the finished solving times; 2026-12-19),
+  `fewest_weeks` (fewer weeks played first; 2026-12-19); sides `avg_top_k`, `weeks_won`, `points_sum`; awards `vs_expected`
   (marker `LeagueAwardNeedsExpectations` - the reader loads usual times only then), `most_improved`,
   `best_single_week`, `perfect_attendance`. Minimum weeks stays `best_n`'s `minWeeks` (no own class).
 - `LeagueReader` (signatures kept): `GetLeagueStructure` (1 statement) + `GetLeagueParticipantEntrants` (1 statement:

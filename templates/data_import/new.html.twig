@@ -71,7 +71,7 @@
 
             <label for="data-import-file" class="form-label">{{ 'data_import.new.file_label'|trans }}</label>
             <input type="file" id="data-import-file" name="file" class="form-control" style="font-size: 16px; min-height: 44px;"
-                   accept="{{ accept }}" required data-data-import-upload-target="input" aria-describedby="data-import-file-help">
+                   {% if accept %}accept="{{ accept }}" {% endif %}required data-data-import-upload-target="input" aria-describedby="data-import-file-help">
             <div id="data-import-file-help" class="form-text">{{ 'data_import.new.file_help'|trans({'%megabytes%': max_megabytes}) }}</div>
 
             <div class="alert alert-danger fs-sm mt-3 mb-0" role="alert" data-data-import-upload-target="error" data-testid="import-refusal"{{ refusal is null ? ' hidden' }}>{{ refusal }}</div>

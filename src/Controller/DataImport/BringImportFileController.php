@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\DataImportRepository;
 use SpeedPuzzling\Web\Services\DataImport\ImportSlots;
 use SpeedPuzzling\Web\Services\DataImport\ImportUpload;
 use SpeedPuzzling\Web\Services\DataImport\ImportUploadRefusalMessage;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\DataImportFileKind;
 use SpeedPuzzling\Web\Value\DataImportLimits;
@@ -51,6 +52,7 @@ final class BringImportFileController extends AbstractController
         readonly private MessageBusInterface $messageBus,
         readonly private DataImportRepository $dataImportRepository,
         readonly private LoggerInterface $logger,
+        readonly private PlatformDetector $platformDetector,
     ) {
     }
 
@@ -100,7 +102,7 @@ final class BringImportFileController extends AbstractController
             'google_import_id' => Uuid::uuid7()->toString(),
             'link_refusal' => $linkRefusal !== null ? $this->refusalMessage->of($linkRefusal) : null,
             'refusal_messages' => $this->refusalMessage->all(),
-            'accept' => DataImportFileKind::acceptAttribute(),
+            'accept' => $this->platformDetector->acceptExtensions(DataImportFileKind::extensions()),
             'max_bytes' => DataImportLimits::MAX_FILE_BYTES,
             'max_megabytes' => intdiv(DataImportLimits::MAX_FILE_BYTES, 1024 * 1024),
             'keep_days' => DataImportLimits::KEEP_FILE_DAYS,

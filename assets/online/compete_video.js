@@ -619,6 +619,7 @@ export function hallPeople(list) {
         if (entry?.kind === 'moderator') {
             moderators.push(entry);
         } else if (entry?.kind === 'participant' && entry.own !== true) {
+            // (Infinity: a camera no read ever speaks for)
             if (Number.isFinite(entry.unvouchedSinceMs)) {
                 unvouched.push({ identity: entry.identity, sinceMs: entry.unvouchedSinceMs });
             }

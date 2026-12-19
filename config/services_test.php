@@ -35,6 +35,7 @@ return static function (ContainerConfigurator $configurator): void {
             param('test.client.parameters'),
             service('test.client.history'),
             service('test.client.cookiejar'),
+            service('debug.log_processor')->nullOnInvalid(),
         ])
         ->share(false)
         ->public();

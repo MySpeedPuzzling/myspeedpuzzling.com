@@ -317,7 +317,8 @@ sizes) and signed out; light, dark and tinted; signing in as somebody else swapp
 pushed page, from the Community tab, with the app closed and from the lock screen: each time Home on Following, no Back.
 iPhone SE (iOS 26.1): the gallery's large one holds five rows. Android (emulator, an older debug app with the server's path
 configuration, the widget's intent sent by adb): warm, from a pushed page, from another tab and cold - the same, Back leaves
-the app. Not walked: a real phone, iOS 17 (no runtime here; the server's "+00:00" is covered by a unit test on iOS 27.2), the
+the app. Both phones, for "The tap's chip": tap with Home already open → Following, pull to refresh → Following, All, pull to
+refresh → All, tap again (Home on All) → Following. Not walked: a real phone, iOS 17 (no runtime here; the server's "+00:00" is covered by a unit test on iOS 27.2), the
 waiting text, and the lock screen's German and Japanese texts (measured: three lines on the narrowest iPhone). The text
 sizes are fixed as in the other widgets, so a larger Dynamic Type does not change them.
 

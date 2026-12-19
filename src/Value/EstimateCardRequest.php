@@ -4,12 +4,24 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use DateTimeImmutable;
+
 /**
  * What a link or form asks the estimate card for (docs/features/pair-team-predictions/README.md): the people of a
  * "Choose people…" line-up travel as their codes - "#ANNA,#TOM" or "ANNA,TOM" - never as player ids.
  */
 final readonly class EstimateCardRequest
 {
+    /**
+     * A tab was chosen on the card after the link was made: the address stays the page's own, and a reload or the apps'
+     * pull to refresh loads it again - it must not undo the choice. `estimates_at` = the viewer's last choice when the link
+     * was made (seconds, 0 = none; EstimateCardTwigExtension::estimatesAt()). A link without it never ends.
+     */
+    public static function isOver(mixed $knownChoice, null|DateTimeImmutable $chosenAt): bool
+    {
+        return is_string($knownChoice) && ctype_digit($knownChoice) && $chosenAt !== null && $chosenAt->getTimestamp() > (int) $knownChoice;
+    }
+
     /**
      * @param string|list<string> $value
      *

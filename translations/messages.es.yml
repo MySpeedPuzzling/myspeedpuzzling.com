@@ -964,6 +964,8 @@
     "default_label": "Mostrar fotos nuevas"
     "older_confirm": "¿Mostrar 1 foto anterior a los demás? Puedes volver a desactivarlo en su resultado.|¿Mostrar las %count% fotos anteriores a los demás? Puedes volver a desactivarlo en cada resultado."
     "older_shown": "Las fotos de 1 resultado ahora las ven también los demás.|Las fotos de %count% resultados ahora las ven también los demás."
+  notify_followed_times: "Nuevos tiempos de los puzzleros que sigo"
+  notify_followed_times_help: "Aparecen en la campana. Desactivado = tampoco llegan al teléfono. Siempre están en Inicio, en «Siguiendo»."
   notify_reactions: "Reacciones a mis resultados"
   notify_reactions_help: "Aplausos en tus resultados"
   notify_faster: "Alguien fue más rápido que yo"
@@ -2477,6 +2479,19 @@ badges:
     "add_it": "Añadirlo"
     "credit": "Datos del producto: Icecat"
     "pieces": "%count% piezas"
+  "shared_code":
+    "not_this": "¿No es este?"
+    "several": "%count% puzzles tienen este código de barras. ¿Cuál tienes?"
+    "none": "Ninguno de estos, buscar por nombre"
+    "show_all": "Mostrar los %count%"
+    "also_on": "Este código de barras ya está en otro puzzle. ¿Es el tuyo?"
+    "also_on_several": "Este código de barras ya está en estos puzzles. ¿Es alguno el tuyo?"
+    "keep_mine": "No, añadir el mío como nuevo"
+    "kept": "Guardaremos el código de barras con tu nuevo puzzle."
+    "search_name": "Busca el nombre que aparece en la caja. Si no está, añádelo como puzzle nuevo y conservaremos el código de barras."
+    "choose_brand": "Elige primero la marca de la caja."
+    "back_to": "Volver a %puzzle%"
+    "proposed": "También propondremos este código de barras para este puzzle. Un moderador lo revisará."
 "wjpc2024":
   "meta":
     "title": "WJPC 2024"
@@ -18873,8 +18888,8 @@ native_app:
                 label: "Catálogo de puzzles"
                 help: "Tus cambios sugeridos, avisos de duplicados y novedades para moderadores"
             followed:
-                label: "Puzzleros que sigues"
-                help: "Cada resultado que añade un puzzlero que sigues - pueden ser muchos"
+                label: "Nuevos tiempos de los puzzleros que sigues"
+                help: "Una notificación en el teléfono por cada tiempo que añaden - pueden ser muchas"
             reactions:
                 label: "Reacciones"
                 help: "Aplausos en tus resultados"
@@ -19124,6 +19139,10 @@ league:
                 name: "Mejor tiempo intermedio de la temporada"
                 help: "Equipos con la misma suma: va primero el que tiene el tiempo intermedio (mediana) más bajo de todos sus resultados de la temporada, también con puntos. Solo cuentan los puzles terminados: una noche perdida, un puzle sin terminar o un resultado sin tiempo quedan fuera. Un equipo sin ningún tiempo va detrás."
                 explain: "Misma suma: va primero el tiempo intermedio más bajo de sus puzles terminados (los no terminados quedan fuera)"
+            fewest_weeks:
+                name: "Menos semanas jugadas"
+                help: "Equipos con la misma suma: va primero el que necesitó menos semanas."
+                explain: "Misma suma: van primero menos semanas jugadas"
         awards:
             vs_expected:
                 name: "Más rápido de lo habitual"
@@ -19164,12 +19183,15 @@ league:
                     n: "Semanas que cuentan en ella (vacío = como en las tablas de las divisiones)"
                     position: "Su pestaña"
                     marks: "Mostrar bajo cada resultado la división en la que se jugó"
+                    minWeeks: "Semanas necesarias para clasificar"
                 params_help:
                     name: "Vacío = «General» en el idioma de quien lee."
+                    minWeeks: "Por ejemplo la mitad: 6 de 12. Vacío = como en las tablas de las divisiones."
                 choices:
                     position:
                         first: "Antes de las divisiones"
                         last: "Después de las divisiones"
+                explain_min: "{1}%rule%. Para clasificar en ella: al menos %count% semana jugada|[0,Inf[%rule%. Para clasificar en ella: al menos %count% semanas jugadas"
 league_manage:
     enter_times: "Introducir tiempos"
     week_label: "Semana %n%"
@@ -19840,6 +19862,7 @@ league_public:
     chip:
         substitute_not_counted: "Las noches con suplente no cuentan"
         points_range: "Puntos %first% → %last%"
+        min_weeks: "{1}Al menos %count% semana jugada|[0,Inf[Al menos %count% semanas jugadas"
     key:
         missed_scored: "Cursiva = semana perdida, puntuada según las reglas de la liga"
         substitute: "* = con un sustituto"
@@ -19855,7 +19878,7 @@ league_public:
         missed_line: "sin resultado esa semana"
         played_elsewhere_line: "jugado en esa división esa semana"
         overall_mark_line: "junto a un valor = conseguido en esa división, no en la habitual"
-        usual_division: "tras un nombre = la división donde más se jugó"
+        usual_division: "junto a un nombre = la división donde más se jugó"
         tie_rule: "Mismo total, otro puesto = lo decide la regla de desempate - ver Cómo se puntúa"
     how:
         title: "Cómo se puntúa"
@@ -19942,6 +19965,17 @@ league_public:
             duo: "{1}Sin clasificar: %count% pareja que nunca jugó en esta división|[0,Inf[Sin clasificar: %count% parejas que nunca jugaron en esta división"
             team: "{1}Sin clasificar: %count% equipo que nunca jugó en esta división|[0,Inf[Sin clasificar: %count% equipos que nunca jugaron en esta división"
     view_profile: "Ver perfil"
+    unplaced:
+        fewer: "{1}Sin clasificar: ninguna semana jugada|[0,Inf[Sin clasificar: menos de %count% semanas jugadas"
+        fewer_here: "{1}Sin clasificar: ninguna semana jugada en esta división|[0,Inf[Sin clasificar: menos de %count% semanas jugadas en esta división"
+        not_enough: "Sin clasificar: muy pocas semanas jugadas"
+        played: "{1}%count% semana jugada|[0,Inf[%count% semanas jugadas"
+    phone:
+        played_of: "{1}%played% de %count% semana jugada|[0,Inf[%played% de %count% semanas jugadas"
+        missed: "{1}Sin jugar: %count% semana|[0,Inf[Sin jugar: %count% semanas"
+        not_counted: "no cuenta"
+        behind_points: "{1}A %count% punto del primer puesto|[0,Inf[A %count% puntos del primer puesto"
+        behind: "A %value% del primer puesto"
 league_link:
     teams:
         title: "Equipos (%count%)"
@@ -22654,9 +22688,9 @@ notification_settings:
         saved: "Tus ajustes de notificaciones en la app están guardados."
         title: "En la app"
         bell: "La campana y su número"
-        bell_help: "Aquí llega cada notificación, y la campana muestra cuántas son nuevas."
+        bell_help: "Aquí llegan tus notificaciones, y la campana muestra cuántas son nuevas."
         always_on: "Siempre activo"
-        footer: "Los mensajes, las solicitudes, los eventos y los puzzleros que sigues siempre llegan a la campana. Con estos interruptores eliges qué más llega."
+        footer: "Los mensajes, las solicitudes y los eventos siempre llegan a la campana. Con estos interruptores eliges qué más llega."
     phone:
         title: "En este teléfono"
         title_web: "En tu teléfono"
@@ -22664,7 +22698,8 @@ notification_settings:
         allowed: "Permitidas"
         turn_on: "Activar"
         open_settings: "Abrir ajustes del teléfono"
-        granted_note: "Elige abajo de qué te avisa este teléfono. En la campana lo tendrás todo de todos modos."
+        granted_note: "Elige abajo de qué te avisa este teléfono. No cambia lo que aparece en la campana."
+        off_in_bell: "Desactivado arriba para la campana, así que tampoco llega al teléfono."
         undetermined_note: "No están activadas. Igualmente lo verás todo en la campana, con el número encima."
         denied_note: "Las notificaciones del teléfono están desactivadas. Igualmente lo verás todo en la campana, con el número encima."
         web_text: "Las notificaciones del teléfono vienen de la app MySpeedPuzzling para iPhone y Android: actívalas en la app."
@@ -24462,6 +24497,10 @@ league_round:
                     name: "Mejores resultados comparados uno a uno"
                     help: "Equipos con la misma suma: los resultados de las jornadas que jugó cada equipo se ordenan de mejor a peor y se comparan uno a uno; decide la primera diferencia, así que dos mejores jornadas ganan a una. También entran las jornadas que no cuentan para la suma; una jornada perdida, nunca. Si a un equipo se le acaban las jornadas con todo igual hasta ahí, va primero el equipo que jugó más jornadas."
                     explain: "Misma suma: jornadas comparadas una a una desde la mejor; decide la primera diferencia"
+                fewest_weeks:
+                    name: "Menos jornadas jugadas"
+                    help: "Equipos con la misma suma: va primero el que necesitó menos jornadas."
+                    explain: "Misma suma: van primero menos jornadas jugadas"
             awards:
                 most_improved:
                     help: "Compara la velocidad de cada equipo en piezas por minuto en su primera y su última jornada terminada (necesita dos). Muestra los equipos que más progresaron. Si el puzle cambia cada jornada, las dos jornadas pueden ser de puzles distintos."
@@ -24478,6 +24517,8 @@ league_round:
                     explain_n: "{1}%name%: una tabla más con cada resultado de cada división; cuenta la mejor jornada|[0,Inf[%name%: una tabla más con cada resultado de cada división; cuentan las %n% mejores jornadas"
                     params:
                         n: "Jornadas que cuentan en ella (vacío = como en las tablas de las divisiones)"
+                        minWeeks: "Jornadas necesarias para clasificar"
+                    explain_min: "{1}%rule%. Para clasificar en ella: al menos %count% jornada jugada|[0,Inf[%rule%. Para clasificar en ella: al menos %count% jornadas jugadas"
     league_manage:
         week_label: "Jornada %n%"
         tabs:
@@ -24605,6 +24646,16 @@ league_round:
         winners:
             first_places: "{1}Primer puesto tras 1 jornada|[0,Inf[Primer puesto tras las %count% jornadas"
             first_places_counted: "Primer puesto tras las jornadas contadas"
+        chip:
+            min_weeks: "{1}Al menos %count% jornada jugada|[0,Inf[Al menos %count% jornadas jugadas"
+        unplaced:
+            fewer: "{1}Sin clasificar: ninguna jornada jugada|[0,Inf[Sin clasificar: menos de %count% jornadas jugadas"
+            fewer_here: "{1}Sin clasificar: ninguna jornada jugada en esta división|[0,Inf[Sin clasificar: menos de %count% jornadas jugadas en esta división"
+            not_enough: "Sin clasificar: muy pocas jornadas jugadas"
+            played: "{1}%count% jornada jugada|[0,Inf[%count% jornadas jugadas"
+        phone:
+            played_of: "{1}%played% de %count% jornada jugada|[0,Inf[%played% de %count% jornadas jugadas"
+            missed: "{1}Sin jugar: %count% jornada|[0,Inf[Sin jugar: %count% jornadas"
     league_link:
         teams:
             help: "Quién juega en la liga. Sus resultados cuentan de cualquier noche de la jornada."

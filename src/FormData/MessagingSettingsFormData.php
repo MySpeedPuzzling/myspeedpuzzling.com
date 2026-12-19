@@ -32,6 +32,8 @@ final class MessagingSettingsFormData
     // "Questions for you", the kind `questions`) and "Answers to my questions" - filled by the controller
     public bool $askMeQuestions = true;
     public bool $notifyQuestionAnswers = true;
+    // New times from puzzlers the player follows (docs/features/notifications.md "Settings") - filled from feed_settings
+    public bool $notifyFollowedTimes = true;
 
     public static function fromPlayerProfile(PlayerProfile $playerProfile): self
     {

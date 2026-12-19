@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Value\FreeTrial;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
 use SpeedPuzzling\Web\Value\LevelTable;
 use SpeedPuzzling\Web\Value\LineUp;
+use SpeedPuzzling\Web\Value\LineUpKind;
 use SpeedPuzzling\Web\Value\LineUpMember;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\SellSwapListSettings;
@@ -92,6 +93,8 @@ use SpeedPuzzling\Web\Value\SkillTier;
  *     comparison_view?: null|string,
  *     comparison_line_up?: null|string,
  *     estimates_line_up?: null|string,
+ *     estimate_card_tab?: null|string,
+ *     estimate_card_tab_chosen_at?: null|string,
  *     has_line_ups?: bool,
  *     has_solving_time?: bool,
  *     xp_total?: int|string,
@@ -230,6 +233,9 @@ readonly final class PlayerProfile
          */
         public null|LineUp $estimatesLineUp = null,
         public bool $hasLineUps = false,
+        /** The signed-in player's own profile only: the tab they chose on the puzzle page's estimate card (null = never) */
+        public null|LineUpKind $estimateCardTab = null,
+        public null|DateTimeImmutable $estimateCardTabChosenAt = null,
         /**
          * The signed-in player's own profile only: they logged at least one counted (not suspicious) solving time - the
          * audience of the XP launch announcement modal (XpLaunchRevealRule). One index probe on the viewer's own row.
@@ -556,6 +562,8 @@ readonly final class PlayerProfile
                 $revealedPrivatePlayerIds,
             ),
             hasLineUps: $row['has_line_ups'] ?? false,
+            estimateCardTab: LineUpKind::tryFrom($row['estimate_card_tab'] ?? ''),
+            estimateCardTabChosenAt: isset($row['estimate_card_tab_chosen_at']) ? new DateTimeImmutable($row['estimate_card_tab_chosen_at']) : null,
             hasSolvingTime: $row['has_solving_time'] ?? false,
             karma: (int) ($row['karma'] ?? 0),
             karmaOptedOut: (bool) ($row['karma_opted_out'] ?? false),

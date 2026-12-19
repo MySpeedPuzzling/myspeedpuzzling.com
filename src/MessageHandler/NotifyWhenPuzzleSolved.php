@@ -79,6 +79,13 @@ readonly final class NotifyWhenPuzzleSolved
             $solvingTime->player === null ? [] : [$solvingTime->player->id->toString()],
         ));
 
+        // "New times from puzzlers I follow" switched off: no bell row, and so no push - but a member of the group is still
+        // told, as above: their own result is no news about somebody else
+        $subscribedPlayerIds = array_values(array_diff(
+            $subscribedPlayerIds,
+            array_diff($this->getSubscribedPlayers->withFollowedTimesOff($subscribedPlayerIds), $solvingTime->memberPlayerIds()),
+        ));
+
         if ($subscribedPlayerIds === []) {
             return;
         }

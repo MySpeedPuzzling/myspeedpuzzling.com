@@ -41,9 +41,11 @@ final class LeagueGridScriptTest extends TestCase
             // "Behind" (84 wide) the latest week stands right before the total
             'beforeThePaint' => [[260, true, true, true], [176, true, true, true]],
             'closedTab' => [[90, 40], [260, 0]],
-            'openParts' => ['rows' => [false, true, false], 'folded' => false, 'how' => [true, false]],
+            'openParts' => ['rows' => [false, true, false], 'folded' => false, 'unplaced' => false, 'how' => [true, false]],
+            'openBlock' => [true, false],
             'tabThereAndBack' => [true, 't-1'],
             'jump' => ['tab' => 1, 'scrolled' => [['mine', 'center']]],
+            'jumpToAFoldedRow' => ['open' => true, 'tab' => 0, 'scrolled' => [['folded', 'center']]],
             'jumpInAGrid' => [
                 'box' => [['inside', 445], ['box', 'start']],
                 'near' => [['box', 'start']],
@@ -69,7 +71,7 @@ final class LeagueGridScriptTest extends TestCase
             'pairs and teams have 60 px for the weeks at 600 px' => [$league, '/@media \(max-width: 991\.98px\) \{\s*\.lg-grid-wrap--people/'],
             'the chips run out of a phone\'s page instead of scrolling' => [$league, '/\.lg-status \{[^}]*flex-wrap: nowrap;/'],
             'the points table of the dark embed is dark on dark' => [$league, '/\.standing-embed--dark \{.*\.lg-points \{\s*color: #e9ecf2;/s'],
-            'the whole name is nowhere on a phone' => [$league, '/\[open\] > \.lg-row-line \.lg-name,[^}]*-webkit-line-clamp: unset;/'],
+            'the whole name is nowhere on a phone' => [$league, '/\[open\] > \.lg-row-line \.lg-name \{[^}]*-webkit-line-clamp: unset;/'],
             ] as $without => [$styles, $rule]
         ) {
             self::assertMatchesRegularExpression($rule, $styles, 'Without it ' . $without);

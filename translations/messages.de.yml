@@ -1249,6 +1249,8 @@ competition_referees:
     "default_label": "Neue Fotos anderen zeigen"
     "older_confirm": "1 älteres Foto anderen zeigen? Du kannst es bei seinem Ergebnis wieder ausschalten.|Alle %count% älteren Fotos anderen zeigen? Du kannst sie bei jedem Ergebnis wieder ausschalten."
     "older_shown": "Die Fotos von 1 Ergebnis sehen jetzt auch andere.|Die Fotos von %count% Ergebnissen sehen jetzt auch andere."
+  notify_followed_times: "Neue Zeiten von Puzzlern, denen ich folge"
+  notify_followed_times_help: "Erscheinen bei der Glocke. Aus = auch nicht auf dem Handy. Du findest sie immer auf Start unter „Folge ich“."
   notify_reactions: "Reaktionen auf meine Ergebnisse"
   notify_reactions_help: "Applaus für deine Ergebnisse"
   notify_faster: "Jemand war schneller als ich"
@@ -2467,6 +2469,19 @@ badges:
     "add_it": "Hinzufügen"
     "credit": "Produktdaten: Icecat"
     "pieces": "%count% Teile"
+  "shared_code":
+    "not_this": "Nicht dieses?"
+    "several": "%count% Puzzles haben diesen Barcode. Welches haben Sie?"
+    "none": "Keines davon, nach Namen suchen"
+    "show_all": "Alle %count% anzeigen"
+    "also_on": "Dieser Barcode gehört schon zu einem anderen Puzzle. Ist es Ihres?"
+    "also_on_several": "Dieser Barcode gehört schon zu diesen Puzzles. Ist Ihres dabei?"
+    "keep_mine": "Nein, meines als neues hinzufügen"
+    "kept": "Wir speichern den Barcode mit Ihrem neuen Puzzle."
+    "search_name": "Suchen Sie nach dem Namen auf der Schachtel. Wenn es nicht dabei ist, fügen Sie es als neues Puzzle hinzu. Der Barcode bleibt erhalten."
+    "choose_brand": "Wählen Sie zuerst die Marke auf der Schachtel."
+    "back_to": "Zurück zu %puzzle%"
+    "proposed": "Wir schlagen diesen Barcode auch für dieses Puzzle vor. Ein Moderator prüft ihn."
 "wjpc2024":
   "meta":
     "title": "WJPC 2024"
@@ -18870,8 +18885,8 @@ native_app:
                 label: "Puzzle-Katalog"
                 help: "Deine Änderungsvorschläge, Duplikatmeldungen und Neuigkeiten für Moderatoren"
             followed:
-                label: "Puzzler, denen du folgst"
-                help: "Jedes Ergebnis eines Puzzlers, dem du folgst - das können viele sein"
+                label: "Neue Zeiten von Puzzlern, denen du folgst"
+                help: "Eine Handy-Benachrichtigung für jede Zeit, die sie eintragen - das können viele sein"
             reactions:
                 label: "Reaktionen"
                 help: "Applaus für deine Ergebnisse"
@@ -19121,6 +19136,10 @@ league:
                 name: "Bessere mittlere Zeit der Saison"
                 help: "Teams mit gleicher Summe: Das Team mit der niedrigeren mittleren Zeit (Median) über alle seine Ergebnisse der Saison steht vorn - auch bei Punkten. Nur fertige Puzzles zählen: ein verpasster Abend, ein nicht fertiges Puzzle oder ein Ergebnis ohne Zeit bleibt außen vor. Ein Team ganz ohne Zeit steht dahinter."
                 explain: "Gleiche Summe: die niedrigere mittlere Zeit der fertigen Puzzles steht vorn (nicht fertige bleiben außen vor)"
+            fewest_weeks:
+                name: "Weniger gespielte Wochen"
+                help: "Teams mit gleicher Summe: Das Team, das dafür weniger Wochen gebraucht hat, steht vorn."
+                explain: "Gleiche Summe: weniger gespielte Wochen stehen vorn"
         awards:
             vs_expected:
                 name: "Schneller als üblich"
@@ -19161,12 +19180,15 @@ league:
                     n: "Zählende Wochen darin (leer = wie in den Tabellen der Divisionen)"
                     position: "Ihr Reiter"
                     marks: "Unter jedem Ergebnis die Division zeigen, in der es gespielt wurde"
+                    minWeeks: "Wochen nötig für eine Platzierung"
                 params_help:
                     name: "Leer = „Gesamt“ in der Sprache der Lesenden."
+                    minWeeks: "Zum Beispiel die Hälfte: 6 von 12. Leer = wie in den Tabellen der Divisionen."
                 choices:
                     position:
                         first: "Vor den Divisionen"
                         last: "Nach den Divisionen"
+                explain_min: "{1}%rule%. Für eine Platzierung darin: mindestens %count% gespielte Woche|[0,Inf[%rule%. Für eine Platzierung darin: mindestens %count% gespielte Wochen"
 league_manage:
     enter_times: "Zeiten eintragen"
     week_label: "Woche %n%"
@@ -19837,6 +19859,7 @@ league_public:
     chip:
         substitute_not_counted: "Abende mit Ersatz zählen nicht"
         points_range: "Punkte %first% → %last%"
+        min_weeks: "{1}Mindestens %count% gespielte Woche|[0,Inf[Mindestens %count% gespielte Wochen"
     key:
         missed_scored: "Kursiv = verpasste Woche, nach den Regeln der Liga gewertet"
         substitute: "* = mit Ersatz"
@@ -19847,12 +19870,12 @@ league_public:
         substitute_not_counted: "* bei einer verpassten Woche = mit Ersatz gespielt, zählt nicht"
         one_missing_pair: "einer des Paares hat gefehlt"
         one_missing_team: "jemand aus dem Team hat gefehlt"
-        division_mark: "Kurzzeichen einer Division neben einem Wert = die Division, in der die Woche gespielt wurde"
+        division_mark: "Kurzzeichen einer Division bei einem Wert = die Division, in der die Woche gespielt wurde"
         dropped_line: "zählt nicht (%rule%)"
         missed_line: "in dieser Woche kein Ergebnis"
         played_elsewhere_line: "in dieser Woche in jener Division gespielt"
-        overall_mark_line: "neben einem Wert = in jener Division geholt, nicht in der üblichen"
-        usual_division: "hinter einem Namen = die Division, in der am häufigsten gespielt wurde"
+        overall_mark_line: "bei einem Wert = in jener Division geholt, nicht in der üblichen"
+        usual_division: "bei einem Namen = die Division, in der am häufigsten gespielt wurde"
         tie_rule: "Gleiche Summe, anderer Platz = von der Regel bei Gleichstand entschieden - siehe So wird gewertet"
     how:
         title: "So wird gewertet"
@@ -19939,6 +19962,17 @@ league_public:
             duo: "{1}Nicht gewertet: %count% Paar, das in dieser Division nie gespielt hat|[0,Inf[Nicht gewertet: %count% Paare, die in dieser Division nie gespielt haben"
             team: "{1}Nicht gewertet: %count% Team, das in dieser Division nie gespielt hat|[0,Inf[Nicht gewertet: %count% Teams, die in dieser Division nie gespielt haben"
     view_profile: "Profil ansehen"
+    unplaced:
+        fewer: "{1}Nicht gewertet: keine Woche gespielt|[0,Inf[Nicht gewertet: weniger als %count% Wochen gespielt"
+        fewer_here: "{1}Nicht gewertet: keine Woche in dieser Division gespielt|[0,Inf[Nicht gewertet: weniger als %count% Wochen in dieser Division gespielt"
+        not_enough: "Nicht gewertet: zu wenige Wochen gespielt"
+        played: "{1}%count% Woche gespielt|[0,Inf[%count% Wochen gespielt"
+    phone:
+        played_of: "{1}%played% von %count% Woche gespielt|[0,Inf[%played% von %count% Wochen gespielt"
+        missed: "{1}Verpasst: %count% Woche|[0,Inf[Verpasst: %count% Wochen"
+        not_counted: "zählt nicht"
+        behind_points: "{1}%count% Punkt hinter dem ersten Platz|[0,Inf[%count% Punkte hinter dem ersten Platz"
+        behind: "%value% hinter dem ersten Platz"
 league_link:
     teams:
         title: "Teams (%count%)"
@@ -22651,9 +22685,9 @@ notification_settings:
         saved: "Deine Einstellungen für Benachrichtigungen in der App sind gespeichert."
         title: "In der App"
         bell: "Die Glocke und ihre Zahl"
-        bell_help: "Hier landet jede Benachrichtigung, und die Glocke zeigt, wie viele neu sind."
+        bell_help: "Hier landen deine Benachrichtigungen, und die Glocke zeigt, wie viele neu sind."
         always_on: "Immer an"
-        footer: "Nachrichten, Anfragen, Events und die Puzzler, denen du folgst, erscheinen immer bei der Glocke. Mit diesen Schaltern wählst du, was noch dazukommt."
+        footer: "Nachrichten, Anfragen und Events erscheinen immer bei der Glocke. Mit diesen Schaltern wählst du, was noch dazukommt."
     phone:
         title: "Auf diesem Handy"
         title_web: "Auf deinem Handy"
@@ -22661,7 +22695,8 @@ notification_settings:
         allowed: "Erlaubt"
         turn_on: "Einschalten"
         open_settings: "Handy-Einstellungen öffnen"
-        granted_note: "Wähle unten, worüber dich dieses Handy informiert. Bei der Glocke bleibt ohnehin alles."
+        granted_note: "Wähle unten, worüber dich dieses Handy informiert. An der Glocke ändert das nichts."
+        off_in_bell: "Oben für die Glocke ausgeschaltet, deshalb kommt auch auf dem Handy nichts an."
         undetermined_note: "Nicht eingeschaltet. Du siehst trotzdem alles bei der Glocke, mit der Zahl daran."
         denied_note: "Handy-Benachrichtigungen sind aus. Du siehst trotzdem alles bei der Glocke, mit der Zahl daran."
         web_text: "Handy-Benachrichtigungen kommen von der MySpeedPuzzling-App für iPhone und Android - schalte sie in der App ein."
@@ -24459,6 +24494,10 @@ league_round:
                     name: "Bessere Ergebnisse einzeln verglichen"
                     help: "Teams mit gleicher Summe: Die Ergebnisse der Spieltage, die jedes Team gespielt hat, werden vom besten zum schlechtesten geordnet und einzeln verglichen - der erste Unterschied entscheidet, zwei beste Spieltage schlagen also einen. Spieltage, die nicht zur Summe zählen, sind auch dabei; ein verpasster Spieltag nie. Gehen einem Team die Spieltage aus und war bis dahin alles gleich, steht das Team vorn, das mehr Spieltage gespielt hat."
                     explain: "Gleiche Summe: Spieltage einzeln verglichen, vom besten an - der erste Unterschied entscheidet"
+                fewest_weeks:
+                    name: "Weniger gespielte Spieltage"
+                    help: "Teams mit gleicher Summe: Das Team, das dafür weniger Spieltage gebraucht hat, steht vorn."
+                    explain: "Gleiche Summe: weniger gespielte Spieltage stehen vorn"
             awards:
                 most_improved:
                     help: "Vergleicht das Tempo jedes Teams in Teilen pro Minute an seinem ersten und letzten fertigen Spieltag (es braucht zwei). Zeigt die Teams, die sich am meisten gesteigert haben. Wechselt das Puzzle von Spieltag zu Spieltag, können die beiden Spieltage verschiedene Puzzles sein."
@@ -24475,6 +24514,8 @@ league_round:
                     explain_n: "{1}%name%: eine weitere Tabelle mit jedem Ergebnis aus jeder Division - der beste Spieltag zählt|[0,Inf[%name%: eine weitere Tabelle mit jedem Ergebnis aus jeder Division - die besten %n% Spieltage zählen"
                     params:
                         n: "Zählende Spieltage darin (leer = wie in den Tabellen der Divisionen)"
+                        minWeeks: "Spieltage nötig für eine Platzierung"
+                    explain_min: "{1}%rule%. Für eine Platzierung darin: mindestens %count% gespielter Spieltag|[0,Inf[%rule%. Für eine Platzierung darin: mindestens %count% gespielte Spieltage"
     league_manage:
         week_label: "Spieltag %n%"
         tabs:
@@ -24577,7 +24618,7 @@ league_round:
             missed_scored: "Kursiv = verpasster Spieltag, nach den Regeln der Liga gewertet"
             no_place: "{1}Noch nicht gewertet: noch kein Spieltag gespielt|[0,Inf[Noch nicht gewertet: bisher weniger als %count% Spieltage gespielt"
             substitute_not_counted: "* bei einem verpassten Spieltag = mit Ersatz gespielt, zählt nicht"
-            division_mark: "Kurzzeichen einer Division neben einem Wert = die Division, in der der Spieltag gespielt wurde"
+            division_mark: "Kurzzeichen einer Division bei einem Wert = die Division, in der der Spieltag gespielt wurde"
             missed_line: "an diesem Spieltag kein Ergebnis"
             played_elsewhere_line: "an diesem Spieltag in jener Division gespielt"
         how:
@@ -24602,6 +24643,16 @@ league_round:
         winners:
             first_places: "{1}Platz 1 nach 1 Spieltag|[0,Inf[Platz 1 nach allen %count% Spieltagen"
             first_places_counted: "Platz 1 nach den gewerteten Spieltagen"
+        chip:
+            min_weeks: "{1}Mindestens %count% gespielter Spieltag|[0,Inf[Mindestens %count% gespielte Spieltage"
+        unplaced:
+            fewer: "{1}Nicht gewertet: kein Spieltag gespielt|[0,Inf[Nicht gewertet: weniger als %count% Spieltage gespielt"
+            fewer_here: "{1}Nicht gewertet: kein Spieltag in dieser Division gespielt|[0,Inf[Nicht gewertet: weniger als %count% Spieltage in dieser Division gespielt"
+            not_enough: "Nicht gewertet: zu wenige Spieltage gespielt"
+            played: "{1}%count% Spieltag gespielt|[0,Inf[%count% Spieltage gespielt"
+        phone:
+            played_of: "{1}%played% von %count% Spieltag gespielt|[0,Inf[%played% von %count% Spieltagen gespielt"
+            missed: "{1}Verpasst: %count% Spieltag|[0,Inf[Verpasst: %count% Spieltage"
     league_link:
         teams:
             help: "Wer in der Liga spielt. Ihre Ergebnisse zählen von jedem Abend des Spieltags."

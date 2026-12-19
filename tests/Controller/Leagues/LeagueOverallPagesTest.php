@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 
 /**
  * The overall table (docs/features/leagues/moving-divisions.md Part 3) on the pages: one more tab before or after the
@@ -63,9 +64,9 @@ final class LeagueOverallPagesTest extends WebTestCase
             self::assertNotNull($overall->attr('data-league-overall'), $url);
             self::assertCount(8, $overall->filter('[data-league-grid] [data-league-row]'), $url);
             self::assertCount(8, $overall->filter('[data-league-phone-rows] [data-league-phone-row]'), $url);
-// Nobody moved: each pair's usual division once after its name, no mark under the values
+            // Nobody moved: each pair's usual division once after its name, no mark under the grid's values
             self::assertSame(['Competitive', 'Relaxed'], array_values(array_unique($overall->filter('[data-league-grid] [data-league-usual-division] [aria-hidden]')->each(static fn (Crawler $mark): string => $mark->text()))), $url);
-            self::assertCount(0, $overall->filter('[data-league-division-mark]'), $url);
+            self::assertCount(0, $overall->filter('[data-league-grid] [data-league-division-mark]'), $url);
             self::assertCount(1, $overall->filter('[data-league-legend-line="usual"]'), $url);
             self::assertCount(0, $overall->filter('[data-league-legend-line="overall_mark"]'), $url);
             self::assertSame('Tables', $board->filter('[data-league-divisions-label]')->text(), $url);
@@ -168,6 +169,42 @@ final class LeagueOverallPagesTest extends WebTestCase
         self::assertArrayNotHasKey('overall', $this->decode());
     }
 
+    /**
+     * The club's rules as they are sent: half of the rounds for the overall, fewer rounds first, then the best results, then
+     * the median time.
+     */
+    public function testTheInternalApiTakesTheMinimumAndTheTieOrder(): void
+    {
+        $url = '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS;
+        $rules = [
+            'overall' => ['key' => 'all_results', 'params' => ['n' => 4, 'minWeeks' => 3]],
+            'tieBreaks' => [['key' => 'fewest_weeks'], ['key' => 'countback'], ['key' => 'median_time']],
+        ];
+        $before = self::array(self::callInternalApi($this->browser, 'PATCH', $url, ['rules' => ['overall' => ['key' => 'all_results', 'params' => ['name' => 'Club table', 'position' => 'last', 'marks' => false]]]])['rules'] ?? null);
+        $stored = self::array(self::callInternalApi($this->browser, 'PATCH', $url, ['rules' => $rules])['rules'] ?? null);
+        self::assertResponseIsSuccessful();
+        // Every other family stays; `overall` is replaced whole - a name or position not sent again is gone
+        self::assertNotSame([], array_diff_key($before, $rules));
+        self::assertSame(array_diff_key($before, $rules), array_diff_key($stored, $rules));
+        self::assertSame(['name' => '', 'n' => 4, 'minWeeks' => 3, 'position' => 'first', 'marks' => true], self::array($stored['overall'] ?? null)['params'] ?? null);
+        OAuth2TestHelper::addBearerToken($this->browser, OAuth2TestHelper::createAccessToken($this->browser, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID));
+        $this->browser->request('GET', '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertSame(3, self::array(self::array(self::array(self::array($this->decode()['rules'] ?? null)['overall'] ?? null))['params'] ?? null)['min_weeks'] ?? null);
+        self::assertSame(3, self::array(self::array($stored['overall'] ?? null)['params'] ?? null)['minWeeks'] ?? null);
+        self::assertSame(['fewest_weeks', 'countback', 'median_time'], array_column(self::array($stored['tieBreaks'] ?? null), 'key'));
+
+        $refused = self::callInternalApi($this->browser, 'PATCH', $url, ['rules' => ['overall' => ['key' => 'all_results', 'params' => ['minWeeks' => 0]]]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('overall.minWeeks', json_encode($refused, JSON_THROW_ON_ERROR));
+
+        // Emptied = gone from every answer
+        $rules['overall']['params']['minWeeks'] = null;
+        self::callInternalApi($this->browser, 'PATCH', $url, ['rules' => $rules]);
+        self::assertResponseIsSuccessful();
+        $this->browser->request('GET', '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertArrayNotHasKey('minWeeks', self::array(self::array(self::array(self::array($this->decode()['league'] ?? null)['rules'] ?? null)['overall'] ?? null)['params'] ?? null));
+    }
+
     public function testTheSettingsOfferTheOverallTableFromTwoDivisions(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
@@ -184,6 +221,31 @@ final class LeagueOverallPagesTest extends WebTestCase
         $this->browser->submit($form);
         self::assertResponseStatusCodeSame(303);
         self::assertEquals(['key' => 'all_results', 'params' => ['name' => 'Club ranking', 'n' => 3, 'position' => 'first', 'marks' => true]], $this->rules()['overall'] ?? null);
+
+        // Its own minimum with its help, stored once it is set; emptied it is not stored any more - and the club's tie-breaks
+        $page = $this->browser->request('GET', self::SETTINGS);
+        self::assertStringContainsString('For example half of them: 6 of 12.', $page->filter('[data-rule-param="minWeeks"]')->reduce(static fn (Crawler $row): bool => $row->closest('[data-rule-params="all_results"]') !== null)->text());
+        $form = $page->filter('[data-league-settings-save]')->form();
+        $form[$name . '[rules][overall][params][all_results][minWeeks]'] = '4';
+
+        foreach (['fewest_weeks', 'countback', 'median_time'] as $position => $tieBreak) {
+            $checkbox = $form[$name . '[rules][tieBreaks][' . $tieBreak . '][on]'];
+            self::assertInstanceOf(ChoiceFormField::class, $checkbox);
+            $checkbox->tick();
+            $form[$name . '[rules][tieBreaks][' . $tieBreak . '][position]'] = (string) ($position + 1);
+        }
+
+        $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(4, self::array(self::array($this->rules()['overall'] ?? null)['params'] ?? null)['minWeeks'] ?? null);
+        self::assertSame(['fewest_weeks', 'countback', 'median_time'], array_column(self::array($this->rules()['tieBreaks'] ?? null), 'key'));
+        $page = $this->browser->request('GET', self::SETTINGS);
+        self::assertStringContainsString('For a place in it: at least 4 weeks played', $page->filter('[data-league-rules-together]')->text());
+        $form = $page->filter('[data-league-settings-save]')->form();
+        $form[$name . '[rules][overall][params][all_results][minWeeks]'] = '';
+        $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(303);
+        self::assertArrayNotHasKey('minWeeks', self::array(self::array($this->rules()['overall'] ?? null)['params'] ?? null));
 
         // Too long: refused at its field, nothing saved
         $form = $this->browser->request('GET', self::SETTINGS)->filter('[data-league-settings-save]')->form();

@@ -100,6 +100,11 @@ final class NotificationSettingsTest extends WebTestCase
             // Greyed while not allowed - never disabled (a disabled checkbox is missing from the POST = saved as off)
             self::assertCount(0, $crawler->filter('[data-testid="push-settings-form"] input[disabled]'));
             self::assertGreaterThan(0, $crawler->filter('[data-testid="push-settings-form"] input[type="checkbox"]')->count());
+            // Off in the bell = no push: the phone's row of the same kind can say so, by the bell switch's name (CSS :has())
+            foreach (['followed' => 'notifyFollowedTimes', 'reactions' => 'notifyReactions', 'faster' => 'notifyFaster'] as $kind => $field) {
+                self::assertCount(1, $crawler->filter('[data-ns-bell-kind="' . $kind . '"] .ns-off-in-bell'), $kind);
+                self::assertCount(1, $crawler->filter('.ns [name="notification_settings_in_app[' . $field . ']"]'), $field);
+            }
             self::assertCount(1, $crawler->filter('[data-testid="push-phones"]'));
             self::assertCount(3, $crawler->filter('form[data-controller="settings-autosave"]'));
             // The notifications page's offer is never here, and the layout's sync stands down for the state row
@@ -221,6 +226,7 @@ final class NotificationSettingsTest extends WebTestCase
             newsletterEnabled: false,
             resultEmailsEnabled: false,
             notifyComments: false,
+            notifyFollowedTimes: false,
         ));
         $categories = array_fill_keys(array_map(static fn (PushCategory $category): string => $category->value, PushCategory::cases()), true);
         $categories[PushCategory::Marketplace->value] = false;
@@ -251,6 +257,7 @@ final class NotificationSettingsTest extends WebTestCase
         $settings = self::getContainer()->get(FeedSettingsRepository::class)->find(PlayerFixture::PLAYER_REGULAR);
         self::assertNotNull($settings);
         self::assertFalse($settings->notifyComments, 'the bell\'s stored "off" stays through its own section\'s save');
+        self::assertFalse($settings->notifyFollowedTimes, 'shown as off, so its own section saves it as off');
 
         // The push categories are another message (EditPushSettings): the stored "off" stays through both saves
         $stored = self::getContainer()->get(Connection::class)->fetchOne('SELECT categories FROM push_settings WHERE player_id = :id', ['id' => PlayerFixture::PLAYER_REGULAR]);

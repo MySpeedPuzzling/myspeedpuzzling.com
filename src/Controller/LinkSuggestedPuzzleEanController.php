@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\InvalidEan;
 use SpeedPuzzling\Web\Exceptions\PuzzleNotFound;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
 use SpeedPuzzling\Web\Query\FindPuzzlesByBrandCodeInEan;
+use SpeedPuzzling\Web\Query\FindPuzzlesByExactEan;
 use SpeedPuzzling\Web\Query\FindPuzzlesLikeIcecatProduct;
 use SpeedPuzzling\Web\Results\PuzzleOverview;
 use SpeedPuzzling\Web\Services\Icecat\IcecatLookup;
@@ -37,6 +38,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  *
  * Only a puzzle the server itself suggests for the code is linked - the same suggestion is computed again (brand code
  * in the code, else Open Icecat's cached answer), so the endpoint cannot put an arbitrary code on an arbitrary puzzle.
+ * `alsoOnOtherPuzzles` (docs/features/barcode-scanner/shared-barcodes.md): the player turned down the puzzle the code
+ * finds and picked this one - only for a code another puzzle carries, and only ever a proposal a moderator decides.
  * JSON + the `X-CSRF-Token` header (stateless id `scan_suggestion_link`).
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
@@ -50,6 +53,7 @@ final class LinkSuggestedPuzzleEanController extends AbstractController
         readonly private CsrfTokenManagerInterface $csrfTokenManager,
         readonly private FindPuzzlesByBrandCodeInEan $findPuzzlesByBrandCodeInEan,
         readonly private FindPuzzlesLikeIcecatProduct $findPuzzlesLikeIcecatProduct,
+        readonly private FindPuzzlesByExactEan $findPuzzlesByExactEan,
         readonly private IcecatLookup $icecatLookup,
         #[Autowire(service: 'monolog.logger.barcode_scanner')]
         readonly private LoggerInterface $logger,
@@ -82,12 +86,14 @@ final class LinkSuggestedPuzzleEanController extends AbstractController
 
         $puzzleId = strtolower($puzzleId);
 
-        if ($this->isSuggested($ean->normalized(), $puzzleId) === false) {
+        $alsoOnOtherPuzzles = ($body['alsoOnOtherPuzzles'] ?? false) === true;
+
+        if ($alsoOnOtherPuzzles ? $this->findPuzzlesByExactEan->ids($ean) === [] : $this->isSuggested($ean->normalized(), $puzzleId) === false) {
             return self::refuse('not_suggested', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         try {
-            $this->messageBus->dispatch(new LinkEanToPuzzle($puzzleId, $profile->playerId, $ean->normalized()));
+            $this->messageBus->dispatch(new LinkEanToPuzzle($puzzleId, $profile->playerId, $ean->normalized(), $alsoOnOtherPuzzles));
         } catch (HandlerFailedException $e) {
             $reason = match (true) {
                 $e->getPrevious() instanceof EanAlreadyAssigned => 'already_assigned',

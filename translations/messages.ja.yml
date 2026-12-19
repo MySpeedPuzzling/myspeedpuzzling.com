@@ -1631,6 +1631,8 @@ competition_referees:
     "default_label": "新しい写真を他の人に表示"
     "older_confirm": "以前の写真%count%枚を他の人に表示しますか？各結果でいつでもオフに戻せます。"
     "older_shown": "%count%件の結果の写真が他の人にも表示されるようになりました。"
+  notify_followed_times: "フォロー中のパズラーの新しいタイム"
+  notify_followed_times_help: "ベルに表示されます。オフにすると、スマートフォンにも届きません。ホームの「フォロー中」ではいつでも見られます。"
   notify_reactions: "自分の結果へのリアクション"
   notify_reactions_help: "あなたの結果への拍手"
   notify_faster: "自分より速いパズラー"
@@ -2742,6 +2744,19 @@ badges:
     "add_it": "追加する"
     "credit": "商品データ：Icecat"
     "pieces": "%count%ピース"
+  "shared_code":
+    "not_this": "これではない？"
+    "several": "このバーコードのパズルは%count%件あります。お持ちのものはどれですか？"
+    "none": "どれでもない、名前で探す"
+    "show_all": "%count%件すべて表示"
+    "also_on": "このバーコードはすでに別のパズルに登録されています。お持ちのパズルですか？"
+    "also_on_several": "このバーコードはすでに次のパズルに登録されています。お持ちのものはありますか？"
+    "keep_mine": "いいえ、新しく追加する"
+    "kept": "バーコードは新しいパズルと一緒に保存されます。"
+    "search_name": "箱に書かれた名前で検索してください。見つからない場合は新しいパズルとして追加してください。バーコードはそのまま残ります。"
+    "choose_brand": "まず箱に書かれたブランドを選んでください。"
+    "back_to": "%puzzle%に戻る"
+    "proposed": "このバーコードをこのパズルにも提案します。モデレーターが確認します。"
 "wjpc2024":
   "meta":
     "title": "WJPC 2024"
@@ -18834,8 +18849,8 @@ native_app:
                 label: "パズルカタログ"
                 help: "あなたの変更提案、重複報告、モデレーター向けのお知らせ"
             followed:
-                label: "フォロー中のパズラー"
-                help: "フォロー中のパズラーが追加するすべての結果 - 多くなることがあります"
+                label: "フォロー中のパズラーの新しいタイム"
+                help: "タイムが追加されるたびにスマートフォンに通知します - 多くなることがあります"
             reactions:
                 label: "リアクション"
                 help: "あなたの結果への拍手"
@@ -19085,6 +19100,10 @@ league:
                 name: "シーズンの中央値タイムが良い方"
                 help: "合計が同じチームでは、シーズンのすべての結果の完成タイムの中央値が短い方が上になります（ポイント制でも使えます）。完成したパズルだけを数え、欠席した夜、未完成のパズル、タイムのない結果は除きます。タイムが一つもないチームは下になります。"
                 explain: "合計が同じ場合は完成したパズルの中央値タイムが短い方が上（未完成は除外）"
+            fewest_weeks:
+                name: "プレイした週が少ない方"
+                help: "合計が同じチームでは、より少ない週でその合計に届いた方が上になります。"
+                explain: "合計が同じ場合はプレイした週が少ない方が上"
         awards:
             vs_expected:
                 name: "いつもより速い"
@@ -19125,12 +19144,15 @@ league:
                     n: "この表で数える週（空欄 = ディビジョンの表と同じ）"
                     position: "タブの位置"
                     marks: "各結果の下に、プレイしたディビジョンを表示する"
+                    minWeeks: "順位に必要な週の数"
                 params_help:
                     name: "空欄 = 読む人の言語で「総合」。"
+                    minWeeks: "例えば半分：12のうち6。空欄 = ディビジョンの表と同じ。"
                 choices:
                     position:
                         first: "ディビジョンの前"
                         last: "ディビジョンの後"
+                explain_min: "%rule%。この表で順位がつくのは%count%週以上プレイした場合です"
 league_manage:
     enter_times: "タイムを入力"
     week_label: "第%n%週"
@@ -19801,6 +19823,7 @@ league_public:
     chip:
         substitute_not_counted: "代理ありの夜は数えません"
         points_range: "ポイント %first% → %last%"
+        min_weeks: "%count%週以上プレイ"
     key:
         missed_scored: "斜体 = 欠席した週(リーグのルールで計算)"
         substitute: "* = 交代メンバーあり"
@@ -19811,12 +19834,12 @@ league_public:
         substitute_not_counted: "欠場週の * = 代理で出場、カウントされません"
         one_missing_pair: "ペアの1人が欠席"
         one_missing_team: "チームの誰かが欠席"
-        division_mark: "値の横のディビジョンの短い表示 = その週をプレイしたディビジョン"
+        division_mark: "値に付いたディビジョンの短い表示 = その週をプレイしたディビジョン"
         dropped_line: "数えません(%rule%)"
         missed_line: "その週は結果なし"
         played_elsewhere_line: "その週はそのディビジョンでプレイ"
-        overall_mark_line: "数値の横 = いつもとは違う、そのディビジョンで獲得"
-        usual_division: "名前の後 = いちばん多くプレイしたディビジョン"
+        overall_mark_line: "数値に付いた表示 = いつもとは違う、そのディビジョンで獲得"
+        usual_division: "名前に付いた表示 = いちばん多くプレイしたディビジョン"
         tie_rule: "合計が同じで順位が違う = 同点時のルールで決定 - 「採点の仕組み」を参照"
     how:
         title: "採点の仕組み"
@@ -19903,6 +19926,17 @@ league_public:
             duo: "順位なし：このディビジョンで一度もプレイしていない%count%組"
             team: "順位なし：このディビジョンで一度もプレイしていない%count%チーム"
     view_profile: "プロフィールを見る"
+    unplaced:
+        fewer: "{1}順位なし：1週もプレイしていません|[0,Inf[順位なし：プレイが%count%週未満"
+        fewer_here: "{1}順位なし：このディビジョンで1週もプレイしていません|[0,Inf[順位なし：このディビジョンでのプレイが%count%週未満"
+        not_enough: "順位なし：プレイした週が足りません"
+        played: "%count%週プレイ"
+    phone:
+        played_of: "%count%週中%played%週プレイ"
+        missed: "欠席：%count%週"
+        not_counted: "対象外"
+        behind_points: "1位まで%count%ポイント差"
+        behind: "1位まで%value%差"
 league_link:
     teams:
         title: "チーム（%count%）"
@@ -22615,9 +22649,9 @@ notification_settings:
         saved: "アプリ内の通知設定を保存しました。"
         title: "アプリ内"
         bell: "ベルと件数"
-        bell_help: "すべての通知がここに届き、ベルに新着の件数が表示されます。"
+        bell_help: "通知はここに届き、ベルに新着の件数が表示されます。"
         always_on: "常にオン"
-        footer: "メッセージ、リクエスト、イベント、フォロー中のパズラーの通知は必ずベルに届きます。ほかに何を届けるかは、これらのスイッチで選べます。"
+        footer: "メッセージ、リクエスト、イベントの通知は必ずベルに届きます。ほかに何を届けるかは、これらのスイッチで選べます。"
     phone:
         title: "このスマートフォン"
         title_web: "スマートフォン"
@@ -22625,7 +22659,8 @@ notification_settings:
         allowed: "許可済み"
         turn_on: "オンにする"
         open_settings: "スマートフォンの設定を開く"
-        granted_note: "このスマートフォンに知らせる内容を下で選んでください。ベルにはどちらにしてもすべて残ります。"
+        granted_note: "このスマートフォンに知らせる内容を下で選んでください。ベルに届く内容は変わりません。"
+        off_in_bell: "上のベルの設定がオフのため、スマートフォンにも届きません。"
         undetermined_note: "オンになっていません。すべての通知はベルで件数とともに確認できます。"
         denied_note: "スマートフォンの通知はオフです。すべての通知はベルで件数とともに確認できます。"
         web_text: "スマートフォンの通知は、iPhone・Android用のMySpeedPuzzlingアプリから届きます。アプリでオンにしてください。"
@@ -24423,6 +24458,10 @@ league_round:
                     name: "良い結果から順に比較"
                     help: "合計が同じチームでは、各チームが参加した節の結果を良い順に並べて一つずつ比べ、最初に差が出たところで決めます。つまり最高の節が2回ある方が1回の方より上です。合計に入らない節も含みますが、欠席した節は含みません。それまですべて同じまま一方の節がなくなった場合は、参加した節の多いチームが上です。"
                     explain: "合計が同じ場合は節の結果を良い順に一つずつ比べ、最初の差で決定"
+                fewest_weeks:
+                    name: "プレイした節が少ない方"
+                    help: "合計が同じチームでは、より少ない節でその合計に届いた方が上になります。"
+                    explain: "合計が同じ場合はプレイした節が少ない方が上"
             awards:
                 most_improved:
                     help: "最初と最後に完成した節（2節必要）の1分あたりのピース数で各チームの速さを比べます。最も成長したチームを表示します。節ごとにパズルが変わる場合、2つの節は異なるパズルのことがあります。"
@@ -24439,6 +24478,8 @@ league_round:
                     explain_n: "%name%：すべてのディビジョンのすべての結果を載せたもう一つの表。ベスト%n%節を数えます"
                     params:
                         n: "この表で数える節（空欄 = ディビジョンの表と同じ）"
+                        minWeeks: "順位に必要な節の数"
+                    explain_min: "%rule%。この表で順位がつくのは%count%節以上プレイした場合です"
     league_manage:
         week_label: "第%n%節"
         tabs:
@@ -24541,7 +24582,7 @@ league_round:
             missed_scored: "斜体 = 欠席した節(リーグのルールで計算)"
             no_place: "{1}まだ順位なし: まだ1節もプレイしていません|[0,Inf[まだ順位なし: これまでのプレイが%count%節未満"
             substitute_not_counted: "欠場した節の * = 代理で出場、カウントされません"
-            division_mark: "値の横のディビジョンの短い表示 = その節をプレイしたディビジョン"
+            division_mark: "値に付いたディビジョンの短い表示 = その節をプレイしたディビジョン"
             missed_line: "その節は結果なし"
             played_elsewhere_line: "その節はそのディビジョンでプレイ"
         how:
@@ -24566,6 +24607,16 @@ league_round:
         winners:
             first_places: "{1}全%count%節終了時点の1位|[0,Inf[全%count%節終了時点の1位"
             first_places_counted: "集計済みの節までの1位"
+        chip:
+            min_weeks: "%count%節以上プレイ"
+        unplaced:
+            fewer: "{1}順位なし：1節もプレイしていません|[0,Inf[順位なし：プレイが%count%節未満"
+            fewer_here: "{1}順位なし：このディビジョンで1節もプレイしていません|[0,Inf[順位なし：このディビジョンでのプレイが%count%節未満"
+            not_enough: "順位なし：プレイした節が足りません"
+            played: "%count%節プレイ"
+        phone:
+            played_of: "%count%節中%played%節プレイ"
+            missed: "欠席：%count%節"
     league_link:
         teams:
             help: "リーグに参加するチームです。その節のどの夜の結果も対象になります。"

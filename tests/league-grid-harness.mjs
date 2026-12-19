@@ -153,13 +153,20 @@ facts.beforeThePaint = [false, true].map((narrow) => {
     const before = parsed(part(['Ana', 'Ana', 'Ben'], '1') + '<section id="p-9" data-league-table=""><details data-league-how="">x</details></section>');
     before.querySelectorAll('[data-league-row-fold]')[1].open = true;
     before.querySelector('[data-league-how]').open = true;
-    const after = parsed(part(['Ana', 'Ana', 'Ben'], '1').replace('<details data-league-how', '<details data-league-folded="">1 more</details><details data-league-how') + '<section id="p-9" data-league-table=""><details data-league-how="">x</details></section>');
+    const after = parsed(part(['Ana', 'Ana', 'Ben'], '1').replace('<details data-league-how', '<details data-league-unplaced="">2 more</details><details data-league-folded="">1 more</details><details data-league-how') + '<section id="p-9" data-league-table=""><details data-league-how="">x</details></section>');
     carryChoices(before, after);
     facts.openParts = {
         rows: [...after.querySelectorAll('[data-league-row-fold]')].map((details) => details.open),
         folded: after.querySelector('[data-league-folded]').open,
+        unplaced: after.querySelector('[data-league-unplaced]').open,
         how: [...after.querySelectorAll('[data-league-how]')].map((details) => details.open),
     };
+    // The opened "Not ranked" block stays open over the next swap, the one beside it closed
+    after.querySelector('[data-league-unplaced]').open = true;
+    const later = parsed(after.innerHTML.replace('<details data-league-unplaced="" open="">', '<details data-league-unplaced="">').replace('2 more', '3 more'));
+    later.querySelector('[data-league-unplaced]').open = false;
+    carryChoices(after, later);
+    facts.openBlock = [later.querySelector('[data-league-unplaced]').open, later.querySelector('[data-league-folded]').open];
 }
 
 // Another tab over a swap, then back to the first: the attribute's place in the tag is no change
@@ -202,6 +209,25 @@ application.register('league-table', LeagueTable);
 await application.start();
 document.querySelector('button').click();
 facts.jump = { tab: tabs.findIndex((tab) => tab.checked), scrolled: [...scrolled] };
+
+// Without a place in a final table: my row is in the folded block of the open tab - it is opened, no other tab
+{
+    scrolled.length = 0;
+    document.body.innerHTML = '<div data-controller="league-table" data-league-table-player-value="me"><input type="radio" name="f" data-league-tab-input="" checked=""><input type="radio" name="f" data-league-tab-input=""><button data-action="league-table#jump"></button>'
+        + '<section data-league-table=""><details data-league-unplaced=""><summary>2</summary><ul><li id="folded" data-league-players="me"></li></ul></details></section><section data-league-table=""><p id="elsewhere" data-league-players="me"></p></section></div>';
+    tabs.splice(0, tabs.length, ...document.querySelectorAll('[data-league-tab-input]'));
+    const rects = dom.window.Element.prototype.getClientRects;
+    // What is inside a closed <details> has no box
+    dom.window.Element.prototype.getClientRects = function () {
+        const block = this.closest('details');
+
+        return block !== null && block !== this && !block.open ? [] : rects.call(this);
+    };
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    document.querySelector('button').click();
+    facts.jumpToAFoldedRow = { open: document.querySelector('details').open, tab: tabs.findIndex((tab) => tab.checked), scrolled: [...scrolled] };
+    dom.window.Element.prototype.getClientRects = rects;
+}
 
 // In a grid: its box goes under the site's header and the row to the middle of what its own header leaves; a short table's
 // row too far down for that goes to the middle of the screen

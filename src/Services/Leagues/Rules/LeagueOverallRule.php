@@ -25,8 +25,8 @@ interface LeagueOverallRule extends LeagueRule
     public function makesTable(array $params): bool;
 
     /**
-     * The count rule of the overall table, from the league's (e.g. its own best N; the drop timing and the minimum weeks
-     * stay the league's). Never a key: the league's count policy validates whatever is changed.
+     * The count rule of the overall table, from the league's (e.g. its own best N and minimum weeks; the drop timing
+     * stays the league's). Never a key: the league's count policy validates whatever is changed.
      *
      * @param LeagueResolvedRule<LeagueCountPolicy> $count the league's
      * @param array<string, mixed> $params
@@ -34,6 +34,13 @@ interface LeagueOverallRule extends LeagueRule
      * @return LeagueResolvedRule<LeagueCountPolicy>
      */
     public function count(LeagueResolvedRule $count, array $params): LeagueResolvedRule;
+
+    /**
+     * The weeks a team needs for a place in this table when it asks for its own number - null = the league's.
+     *
+     * @param array<string, mixed> $params
+     */
+    public function minWeeks(array $params): null|int;
 
     /**
      * The organiser's name of the table - null = the translated "Overall".

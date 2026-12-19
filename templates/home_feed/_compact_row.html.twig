@@ -30,13 +30,13 @@
 {% endset %}
 <li class="hf-compact{{ show_puzzle ? ' hf-compact-with-thumb' }}">
     {% if show_puzzle %}
-        <a class="hf-compact-thumb" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}" tabindex="-1" aria-hidden="true">
+        <a class="hf-compact-thumb" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}" tabindex="-1" aria-hidden="true">
             {{- lazy_puzzle_image(row.puzzleImage, 'puzzle_small', '', 999, 40, 'rounded-2', 40, row.puzzleImageRatio) -}}
             {{- include('home_feed/_tier_corner.html.twig', {puzzle_id: row.puzzleId, size: 'sm'}) -}}
         </a>
         <span class="hf-compact-main">
             <span class="hf-compact-title">
-                <a class="hf-compact-puzzle" href="{{ path('puzzle_detail', {puzzleId: row.puzzleId}) }}">{{ row.puzzleName }}</a>
+                <a class="hf-compact-puzzle" href="{{ puzzle_path_from_result(row.puzzleId, row.puzzlingType) }}">{{ row.puzzleName }}</a>
                 {%- if same is not empty %} <span class="hf-compact-times-count">×{{ same|length }}</span>{% endif -%}
             </span>
             <span class="hf-compact-sub">

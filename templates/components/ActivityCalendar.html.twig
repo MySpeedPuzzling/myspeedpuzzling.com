@@ -133,7 +133,7 @@
                             <ul class="list-unstyled mb-0">
                                 {% for solve in this.selectedDaySolvings %}
                                     <li class="d-flex align-items-start gap-3 py-2 border-bottom">
-                                        <a href="{{ path('puzzle_detail', {puzzleId: solve.puzzleId}) }}" class="flex-shrink-0 diff-corner-host">
+                                        <a href="{{ puzzle_path_from_result(solve.puzzleId, solve.players is null ? 1 : solve.players|length) }}" class="flex-shrink-0 diff-corner-host">
                                             {{ lazy_puzzle_image(
                                                 solve.puzzleImage,
                                                 'puzzle_small',
@@ -151,7 +151,7 @@
                                         </a>
                                         <div class="flex-grow-1">
                                             <div class="small fw-semibold">
-                                                <a href="{{ path('puzzle_detail', {puzzleId: solve.puzzleId}) }}" class="text-decoration-none">{{ solve.puzzleName }}</a>
+                                                <a href="{{ puzzle_path_from_result(solve.puzzleId, solve.players is null ? 1 : solve.players|length) }}" class="text-decoration-none">{{ solve.puzzleName }}</a>
                                             </div>
                                             <div class="small text-muted">
                                                 {{ solve.manufacturerName }} &middot; {{ 'pieces_count'|trans({ '%count%': solve.piecesCount })|raw }}

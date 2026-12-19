@@ -100,7 +100,7 @@ params as they are, and gives a missing family its default - a new setting needs
 | `scoring` | `LeagueScoringMode` | `LeagueScoringModes` | `total_time` | `total_time`, `average_time`, `points_field_size`, `points_table` (both with `participationPoints`), `percent_of_best`, `percent_of_median` |
 | `count` | `LeagueCountPolicy` | `LeagueCountPolicies` | `best_n` | `best_n` (params `n` 1..60/null = all, `dropTiming` at_end/every_week, `minWeeks` 0..60, `substituteNights` counts/not_counted - "Who played") |
 | `missedWeek` | `LeagueMissedWeekRule` | `LeagueMissedWeekRules` | `not_counted` | `not_counted`, `worst_of_week` (+ `extraSeconds`), `time_limit`, `fixed_penalty` (`seconds`) |
-| `tieBreaks` (ordered list, ≤ 5) | `LeagueTieBreak` | `LeagueTieBreaks` | none | `best_week`, `most_week_wins`, `latest_week`, `countback`, `median_time` |
+| `tieBreaks` (ordered list, ≤ 5) | `LeagueTieBreak` | `LeagueTieBreaks` | none | `best_week`, `most_week_wins`, `latest_week`, `countback`, `median_time`, `fewest_weeks` (equal totals: fewer weeks played goes first) |
 | `sides` | `LeagueSideRule` | `LeagueSideRules` | `sum_top_equal` | `sum_top_equal` (param `k` 1..50/null = automatic), `avg_top_k`, `weeks_won`, `points_sum` |
 | `awards` (list, ≤ 10) | `LeagueAward` | `LeagueAwards` | none | `vs_expected`, `most_improved`, `best_single_week`, `perfect_attendance` |
 | (seam) | `LeagueResultSource` | - | official round results | interface only, not stored |
@@ -337,12 +337,11 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
   (`/leagues/{id}` + the member events' standings topics, `assets/standing_live.js`); links from event, series and
   organization pages; the sitemap lists a league once a week counts publicly. Each division shows "Puzzles this
   season" (above). The page (design "Scoreboard", 2026-12):
-  crumb, title + category, clamped description, season facts box (dates, weekday + time when shared, places, teams in
+  crumb, title + category, clamped description, season facts box (dates, "Every Saturday from 12:30" only for a season that really is weekly - `LeagueSeasonFacts::isWeekly()` -, places, teams in
   divisions, home - public nights only), CSS-only division tabs, progress line ("X of N weeks counted. Next night …"),
   rule chips, a notice for a week played but not published yet, the grid from day one (every team a row, set-aside
   weeks struck, gap to the leader, ties share a place, teams without a place last), a key of the marks shown and
-  "How scoring works" in plain words from the rules; phones: one line per team with a small week grid (≤ 8 weeks),
-  else the pinned grid. The table part is one partial for the page, the live fragment and the no-JS embed.
+  "How scoring works" in plain words from the rules; phones: one line per team, its season as a list on a tap. The table part is one partial for the page, the live fragment and the no-JS embed.
 - **API**: internal API `/internal-api/leagues/*` (create, edit, home, divisions, sides, weeks, rounds, teams, links,
   entry links, roster upload + confirm, standings, rules list - `docs/features/internal-api.md`) and public API v1
   `GET /api/v1/leagues` + `/api/v1/leagues/{id}` (the token's player is the viewer, like the rest of v1).
@@ -482,11 +481,25 @@ the page up to 1,760 px longer. More than 20 rows scroll in a box of their own, 
 with a mouse, 60 % of it for a finger (the page must stay within reach), no box on a phone held sideways; the embed keeps its
 natural height (its frame scrolls). Pairs and teams under 992 px: a narrower name column and "Behind" scrolls with the weeks.
 
-**Phones.** One line per team. Up to 8 weeks: the week grid under it, as before. Longer: the latest week beside the total,
-all weeks and the whole name on a tap (native `<details>`; the line has no link, the profile is inside).
+**Phone rows** (`league/_phone_row.html.twig`, since 2026-12-19 the same for every season length). Closed: place, flag + name,
+under it the division played in most (overall table), the side and "2 of 12 rounds played"; right the total. While the season
+runs the latest counted week joins that second line, named ("7. Iulie: 47"), only when the team played it; never in a final
+table. Opened (native `<details>`; the line has no link): the people of a pair or team, then a line per week with a result in
+the season's order - name + day as in the grid's header, the division's mark in its own column (overall table with marks:
+every line), the value; a result over the best N is struck and says "not counted"; waiting and "in L2" weeks keep their line.
+Missed weeks are one line ("Missed: 10 rounds"), with their values when the rules give some. Then the gap in words ("435
+points behind first place") and "View profile". The list is a CSS table, so marks and values stand in columns.
+
+**Who has no place.** While the season runs: rows with "–" and the key line "Not ranked yet: fewer than 6 weeks played so
+far". Once the table is final (`$allCounted`) they are folded away under it - "Not ranked: fewer than 6 rounds played (3
+players)", with weeks played and totals (`data-league-unplaced`; "Jump to my row" opens it, the live swap keeps it open) - and
+left out of the tab's count. Never when nobody is ranked: then they stay the table. The number said is the one the rows bear
+out (`LeaguePublicTablesBuilder::missedTheMinimum()`), else "not enough rounds played"; divisions from the event say "… played
+in this division". The organiser overview keeps the rows, with the same words under the table.
 
 **Overall.** A team's usual division (`LeagueOverall::usualDivisions()`: most values, a tie = its own division) is a pill after
-its name; only values earned elsewhere are marked, before the number so the column stays in one line. Its tab makes the label "Tables".
+its name; only values earned elsewhere are marked,
+on a line of their own under the number (`.lg-cell-mark`, 0 wide for the column: marks neither move nor widen it). Its tab makes the label "Tables".
 
 **Never played here.** Divisions from the event: a row of a division table with nothing played there is folded away under
 it and left out of the tab's count, which says "N players played here". Only with `divisionTables` `played_here`: the two

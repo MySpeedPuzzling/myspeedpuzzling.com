@@ -122,17 +122,23 @@ final class PuzzleDetailController extends AbstractController
         }
 
         // The card's Solo · Pair · Team switch (docs/features/pair-team-predictions/README.md): a choice made in the
-        // apps' native chooser comes back as a visit of this page (`estimates`, `estimates_team`, `estimates_with`)
+        // apps' native chooser comes back as a visit of this page (`estimates`, `estimates_team`, `estimates_with`), a
+        // result's link says its kind (`estimates_result`) - until the viewer taps another tab (`estimates_at`)
+        $asked = $loggedPlayer !== null && EstimateCardRequest::isOver($request->query->all()['estimates_at'] ?? null, $loggedPlayer->estimateCardTabChosenAt)
+            ? []
+            : $request->query->all();
+        $askedTeamId = $asked['estimates_team'] ?? null;
         $estimateCard = $estimates !== null && $loggedPlayer !== null
             ? $this->estimateCardBuilder->build(
                 $loggedPlayer,
                 $puzzleId,
                 $puzzle->piecesCount,
                 $estimates,
-                LineUpKind::fromQuery($request->query->get('estimates')),
-                $request->query->getString('estimates_team') ?: null,
-                EstimateCardRequest::fromQuery($request->query->all()['estimates_with'] ?? null),
+                LineUpKind::fromQuery($asked['estimates'] ?? null),
+                is_string($askedTeamId) && $askedTeamId !== '' ? $askedTeamId : null,
+                EstimateCardRequest::fromQuery($asked['estimates_with'] ?? null),
                 $collectionContext,
+                LineUpKind::fromQuery($asked['estimates_result'] ?? null),
             )
             : null;
 

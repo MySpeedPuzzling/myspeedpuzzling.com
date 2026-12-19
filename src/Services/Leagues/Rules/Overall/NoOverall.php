@@ -49,6 +49,11 @@ final readonly class NoOverall implements LeagueOverallRule
         return $count;
     }
 
+    public function minWeeks(array $params): null|int
+    {
+        return null;
+    }
+
     public function name(array $params): null|string
     {
         return null;

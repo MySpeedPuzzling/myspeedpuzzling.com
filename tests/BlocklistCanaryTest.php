@@ -2153,6 +2153,35 @@ final class BlocklistCanaryTest extends WebTestCase
     }
 
     /**
+     * The block of who has no place in a final table: a guest finds the team there, who blocked its member neither its
+     * name nor a count that gives it away.
+     */
+    public function testATeamWithABlockedMemberIsNotInTheNotRankedBlock(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        // A final season (the week not published yet does not count) whose overall table asks for all four weeks - the team missed one
+        foreach (['DELETE FROM competition_participant_round WHERE team_id IN (SELECT id FROM competition_team WHERE round_id = :round AND id <> :walkIn)', 'DELETE FROM competition_team WHERE round_id = :round AND id <> :walkIn'] as $statement) {
+            $database->executeStatement($statement, ['round' => LeagueFixture::round('a', 'relaxed', 1), 'walkIn' => LeagueFixture::TEAM_A_WALK_IN_1]);
+        }
+        $database->executeStatement('UPDATE league_week SET counts = false WHERE league_id = :league AND position > 4', ['league' => LeagueFixture::LEAGUE_PAIRS]);
+        $database->executeStatement("UPDATE league SET rules = jsonb_set(rules, '{overall}', '{\"key\": \"all_results\", \"params\": {\"minWeeks\": 4}}') WHERE id = :league", ['league' => LeagueFixture::LEAGUE_PAIRS]);
+
+        foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
+            $browser->restart();
+            $block = $browser->request('GET', $url)->filter('[data-league-overall] [data-league-unplaced]');
+            self::assertStringContainsString('Tea & Tiles', $block->text(), 'No canary: ' . $url);
+            $shown = $block->filter('[data-league-unplaced-row]')->count();
+
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $block = $browser->request('GET', $url)->filter('[data-league-overall] [data-league-unplaced]');
+            self::assertStringNotContainsString('Tea &amp; Tiles', (string) $browser->getResponse()->getContent(), $url);
+            self::assertCount($shown - 1, $block->filter('[data-league-unplaced-row]'), $url);
+            self::assertStringContainsString('(' . ($shown - 1) . ' ', $block->filter('summary')->text(), $url);
+        }
+    }
+
+    /**
      * "Your puzzle" of the league's plan (leagues/puzzle-plan.md "Who sees the plan"): the viewer's own team, so its puzzle is
      * there - but with a teammate they blocked the team is not named: a pair is often called by its people. LeagueFixture:
      * PLAYER_REGULAR blocks PLAYER_PRIVATE of Tea & Tiles.

@@ -56,6 +56,7 @@ readonly final class MessagingSettingsForms
         $data->askMeQuestions = $feedSettings?->isKindOn(FeedCardKind::Questions, $player->rankingOptedOut)
             ?? FeedCardKind::Questions->enabledByDefault($player->rankingOptedOut);
         $data->notifyQuestionAnswers = $feedSettings->notifyQuestionAnswers ?? true;
+        $data->notifyFollowedTimes = $feedSettings->notifyFollowedTimes ?? true;
 
         return $this->formFactory->createNamed($name, MessagingSettingsFormType::class, $data, [
             'section' => $section,
@@ -96,6 +97,7 @@ readonly final class MessagingSettingsForms
                 $shown('notifyCommentReplies') ? $data->notifyCommentReplies : null,
                 $shown('askMeQuestions') ? $data->askMeQuestions : null,
                 $shown('notifyQuestionAnswers') ? $data->notifyQuestionAnswers : null,
+                $shown('notifyFollowedTimes') ? $data->notifyFollowedTimes : null,
             ),
         );
     }

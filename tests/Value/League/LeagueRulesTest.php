@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Value\League\LeagueDivisionTables;
 use SpeedPuzzling\Web\Value\League\LeagueRuleChoice;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use SpeedPuzzling\Web\Value\StandingOrder;
 
 /**
@@ -74,6 +75,32 @@ final class LeagueRulesTest extends TestCase
             $read = LeagueRules::fromArray(['divisionScoring' => $wrong]);
             self::assertSame([], $read->divisionScoring);
             self::assertSame([LeagueRules::DIVISION_SCORING], $read->unreadSettings);
+        }
+    }
+
+    /**
+     * "Week or Round" (moving-divisions.md Part 4): stored only when round, so a week league's rules stay as they were.
+     */
+    public function testTheSeasonWordIsStoredOnlyWhenRoundAndReadLeniently(): void
+    {
+        self::assertSame(LeagueSeasonWord::Week, (new LeagueRules())->seasonWord);
+        self::assertArrayNotHasKey(LeagueRules::SEASON_WORD, (new LeagueRules())->withSeasonWord(LeagueSeasonWord::Week)->toArray());
+
+        $rules = LeagueRules::fromArray([LeagueRules::SEASON_WORD => 'round']);
+        self::assertSame(LeagueSeasonWord::Round, $rules->seasonWord);
+        self::assertSame('round', $rules->toArray()[LeagueRules::SEASON_WORD] ?? null);
+        self::assertSame([], $rules->unreadSettings);
+        // Kept by every other change of the rules
+        self::assertSame(LeagueSeasonWord::Round, $rules->withDivisionSettings(LeagueDivisionsFrom::Event, LeagueDivisionTables::NowAll)->seasonWord);
+        self::assertSame(LeagueSeasonWord::Round, $rules->withDivisionScoring([])->seasonWord);
+        self::assertSame(LeagueSeasonWord::Round, $rules->withList(LeagueRules::AWARDS, [])->seasonWord);
+        self::assertSame(LeagueSeasonWord::Round, $rules->withChoice(LeagueRules::COUNT, new LeagueRuleChoice('best_n'))->seasonWord);
+        self::assertSame(LeagueSeasonWord::Week, $rules->withSeasonWord(LeagueSeasonWord::Week)->seasonWord);
+
+        foreach (['month', 3, ['round']] as $wrong) {
+            $read = LeagueRules::fromArray([LeagueRules::SEASON_WORD => $wrong]);
+            self::assertSame(LeagueSeasonWord::Week, $read->seasonWord);
+            self::assertSame([LeagueRules::SEASON_WORD], $read->unreadSettings);
         }
     }
 

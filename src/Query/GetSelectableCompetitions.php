@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\SelectableCompetition;
 use SpeedPuzzling\Web\Value\CompetitionPick;
 use SpeedPuzzling\Web\Value\CompetitionPickKind;
+use SpeedPuzzling\Web\Value\EventLogo;
 
 /**
  * What the "Competition / event" picker on the add-time and edit-time forms offers
@@ -55,6 +56,12 @@ readonly final class GetSelectableCompetitions
         $seriesVisible = IsSeriesPubliclyVisible::SQL_CONDITION;
         $organizationVisible = IsOrganizationPubliclyVisible::SQL_CONDITION;
         $seriesDays = SeriesEditionDays::sqlJoin('sed', ':today');
+        // The logo each card shows (EventLogo: own, series', a publicly visible organization's) - the list is the same for
+        // everybody, so only a publicly visible organization lends its logo
+        $eventLogo = EventLogo::sql('c', 'cs', 'logo_o');
+        $seriesLogo = EventLogo::sqlOfSeries('cs', 'logo_o');
+        $eventLogoOrganization = EventLogo::sqlJoinOrganization('logo_o', 'c', 'cs');
+        $seriesLogoOrganization = EventLogo::sqlJoinOrganizationOfSeries('logo_o', 'cs');
 
         $effectiveFrom = 'COALESCE(c.date_from, c.date_to, r.first_round_at)';
         $eventStatus = <<<SQL
@@ -80,7 +87,7 @@ FROM (
         c.id,
         c.name,
         c.shortcut,
-        c.logo,
+        {$eventLogo} AS logo,
         CAST(NULL AS VARCHAR) AS series_logo,
         c.location,
         c.location_country_code,
@@ -109,6 +116,7 @@ FROM (
         0 AS sort_kind
     FROM competition c
     LEFT JOIN competition_series cs ON cs.id = c.series_id
+    {$eventLogoOrganization}
     {$firstRound}
     WHERE c.series_id IS NULL
         AND ({$visible} OR c.id = :includeEventId)
@@ -119,8 +127,8 @@ FROM (
         cs.id,
         cs.name,
         cs.shortcut,
-        cs.logo,
-        cs.logo AS series_logo,
+        {$seriesLogo},
+        {$seriesLogo} AS series_logo,
         cs.location,
         cs.location_country_code,
         NULL AS date_from,
@@ -144,6 +152,7 @@ FROM (
     FROM competition_series cs
     {$seriesDays}
     LEFT JOIN organization o ON o.id = cs.organization_id AND {$organizationVisible}
+    {$seriesLogoOrganization}
     WHERE {$seriesVisible} OR cs.id = :includeSeriesId
 
     UNION ALL
@@ -152,8 +161,8 @@ FROM (
         c.id,
         c.name,
         c.shortcut,
-        COALESCE(c.logo, cs.logo),
-        cs.logo AS series_logo,
+        {$eventLogo},
+        {$seriesLogo} AS series_logo,
         COALESCE(c.location, cs.location),
         COALESCE(c.location_country_code, cs.location_country_code),
         c.date_from,
@@ -176,6 +185,7 @@ FROM (
         1 AS sort_kind
     FROM competition c
     INNER JOIN competition_series cs ON cs.id = c.series_id
+    {$eventLogoOrganization}
     {$firstRound}
     {$seriesDays}
     WHERE c.id = :includeEditionId

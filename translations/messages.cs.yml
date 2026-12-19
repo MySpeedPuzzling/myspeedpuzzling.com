@@ -5345,6 +5345,11 @@ qr_code:
     "logo_current": "Současné logo"
     "logo_keep_help": "Ponech prázdné, pokud chceš zachovat současné logo."
     "logo_replaces_current": "Tvoje nové logo tu zůstalo, nemusíš ho vybírat znovu. Po uložení nahradí současné logo."
+    "logo_inherited_series": "Používá logo série."
+    "logo_inherited_organization": "Používá logo %name%."
+    "logo_use_series": "Místo toho použít logo série"
+    "logo_use_organization": "Místo toho použít logo %name%"
+    "logo_upload_other": "Nahrát jiné logo"
     "maintainers": "Tým"
     "maintainers_help": "Začni psát jméno hráče pro vyhledávání. Vybraní uživatelé budou moci spravovat tuto událost."
   round_puzzles:
@@ -19230,6 +19235,8 @@ league_manage:
         delete_owner_only: "Tuto ligu může smazat jen vlastník „%home%“."
         row_name: "Název a adresa"
         no_description: "Zatím bez popisu"
+        logo_own: "Vlastní logo"
+        logo_none: "Bez loga"
     rules:
         family:
             scoring: "Jak se hodnotí týden"
@@ -20483,6 +20490,9 @@ league_wizard:
         home_rest: "Všechny ostatní stránky (%count%)"
         home_find: "Najdi podle názvu"
         home_not_found: "Žádná tvoje stránka se tak nejmenuje."
+        logo: "Logo"
+        logo_help: "Ukáže se u události každého večera, pokud událost nemá vlastní logo."
+        logo_organization: "Liga v organizaci ukazuje logo organizace. Změníš ho na stránce organizace."
     places:
         title: "Kde a kdy se hraje?"
         where: "Místa"

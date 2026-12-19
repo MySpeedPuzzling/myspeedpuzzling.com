@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Results\Organizations\OrganizationSeriesCard;
 use SpeedPuzzling\Web\Services\EventsPage\EventRowFactory;
 use SpeedPuzzling\Web\Services\EventsPage\EventUrls;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\EventLogoSource;
 use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\EventsScope;
@@ -83,7 +84,8 @@ readonly final class OrganizationPageBuilder
                 $scope,
                 $now,
                 $locale,
-                $item['occurrence']->logo,
+                // The logo it shows (EventLogo) - its own or its series', never the organization's own again on its page
+                $item['occurrence']->effectiveLogo?->source === EventLogoSource::Organization ? null : $item['occurrence']->effectiveLogo?->path,
                 RowContext::OrganizationPage,
                 $partnerListingCounts,
             );

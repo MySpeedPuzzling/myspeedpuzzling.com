@@ -20,7 +20,8 @@ use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
                     . 'Send its id as series_id when adding or editing a solving time: MySpeedPuzzling finds the edition the time belongs to. '
                     . 'editions_count counts its publicly visible editions; next_date / last_date (days, YYYY-MM-DD) are the first day of '
                     . 'the soonest edition starting after today and of the latest edition that is over - an edition held today is in neither. '
-                    . 'organization_name is set only for a publicly visible organization.',
+                    . 'organization_name is set only for a publicly visible organization. logo is the series\' own; effective_logo is the one '
+                    . 'the website shows - its own, else its publicly visible organization\'s (null for none).',
             ),
             security: "is_granted('IS_AUTHENTICATED_FULLY')",
             provider: SeriesListResponseProvider::class,

@@ -5269,6 +5269,11 @@ qr_code:
     "logo_current": "現在のロゴ"
     "logo_keep_help": "現在のロゴをそのまま使う場合は空欄のままにしてください。"
     "logo_replaces_current": "新しいロゴはそのまま残っています。選び直す必要はありません。保存すると現在のロゴと置き換わります。"
+    "logo_inherited_series": "シリーズのロゴを使っています。"
+    "logo_inherited_organization": "%name% のロゴを使っています。"
+    "logo_use_series": "代わりにシリーズのロゴを使う"
+    "logo_use_organization": "代わりに %name% のロゴを使う"
+    "logo_upload_other": "別のロゴをアップロード"
     "maintainers": "チーム"
     "maintainers_help": "プレイヤー名を入力して検索してください。選択されたユーザーがこのイベントを管理できるようになります。"
   round_puzzles:
@@ -19195,6 +19200,8 @@ league_manage:
         delete_owner_only: "このリーグを削除できるのは %home% のオーナーだけです。"
         row_name: "名前とアドレス"
         no_description: "説明はまだありません"
+        logo_own: "独自のロゴ"
+        logo_none: "ロゴなし"
     rules:
         family:
             scoring: "週の採点方法"
@@ -20448,6 +20455,9 @@ league_wizard:
         home_rest: "そのほかのページ（%count%）"
         home_find: "名前で探す"
         home_not_found: "その名前のページはありません。"
+        logo: "ロゴ"
+        logo_help: "毎晩のイベントに表示されます（イベントに独自のロゴがある場合を除く）。"
+        logo_organization: "組織のリーグには組織のロゴが表示されます。組織のページで変更できます。"
     places:
         title: "どこで、いつ開催しますか？"
         where: "場所"

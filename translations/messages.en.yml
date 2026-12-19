@@ -5830,6 +5830,11 @@ competition:
         logo_current: "Current logo"
         logo_keep_help: "Leave empty to keep the current logo."
         logo_replaces_current: "Your new logo is still here, no need to choose it again. It replaces the current logo when you save."
+        logo_inherited_series: "Uses the series' logo."
+        logo_inherited_organization: "Uses the logo of %name%."
+        logo_use_series: "Use the series' logo instead"
+        logo_use_organization: "Use the logo of %name% instead"
+        logo_upload_other: "Upload a different logo"
         maintainers: "Team"
         maintainers_help: "Start typing a player name to search. Selected users will be able to manage this event."
     round_puzzles:
@@ -19485,6 +19490,8 @@ league_manage:
         delete_owner_only: "Only the owner of %home% can delete this league."
         row_name: "Name and address"
         no_description: "No description yet"
+        logo_own: "Its own logo"
+        logo_none: "No logo"
     rules:
         family:
             scoring: "How a week is scored"
@@ -20738,6 +20745,9 @@ league_wizard:
         home_rest: "All other pages (%count%)"
         home_find: "Find it by name"
         home_not_found: "No page of yours has this name."
+        logo: "Logo"
+        logo_help: "Every night's event shows it, unless the event has a logo of its own."
+        logo_organization: "A league in an organization shows the organization's logo. You change it on the organization's page."
     places:
         title: "Where and when do you play?"
         where: "Places"

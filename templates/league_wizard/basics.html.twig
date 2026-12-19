@@ -115,6 +115,38 @@
             </section>
         {% endif %}
 
+        {#- The league's logo, stored on its series (docs/features/leagues/README.md "Logo"): every night's event without
+            its own shows it. A new league: for a new or an existing series as its home; an organization as its home has no
+            series - its organization's logo shows (the card says so instead) -#}
+        {% if form.logo is defined %}
+            {%- set series_homes = ['new']|merge(homes|filter(home => home.kind == 'series')|map(home => home.value)) -%}
+            {%- set organization_homes = homes|filter(home => home.kind != 'series')|map(home => home.value) -%}
+            <section class="mng-card wz-q"{% if form.home is defined %} data-organizer-form-target="part" data-show-field="home" data-show-values="{{ series_homes|join(' ') }}"{% endif %} data-league-wizard-logo>
+                <div class="wz-q-head">
+                    <h2 class="wz-q-title">{{ 'league_wizard.basics.logo'|trans }}</h2>
+                    <p class="wz-q-help">{{ 'league_wizard.basics.logo_help'|trans }}</p>
+                </div>
+                <div class="wz-q-body">
+                    {{ include('_competition_logo_field.html.twig', {
+                        field: form.logo,
+                        current_logo: current_logo|default(null),
+                        kept_photo: (kept_photos|default({})).logo ?? null,
+                        inherited: inherited_logo|default(null),
+                        remove_field: form.removeLogo ?? null,
+                        label: false,
+                    }, with_context = false) }}
+                </div>
+            </section>
+            {% if form.home is defined and organization_homes is not empty %}
+                <section class="mng-card wz-q" data-organizer-form-target="part" data-show-field="home" data-show-values="{{ organization_homes|join(' ') }}" hidden data-league-wizard-logo-organization>
+                    <div class="wz-q-head">
+                        <h2 class="wz-q-title">{{ 'league_wizard.basics.logo'|trans }}</h2>
+                        <p class="wz-q-help mb-0">{{ 'league_wizard.basics.logo_organization'|trans }}</p>
+                    </div>
+                </section>
+            {% endif %}
+        {% endif %}
+
         {{ include('event_wizard/_bar.html.twig', {back: state is null ? path('event_wizard') : null, review: state is null ? null : path('league_wizard_review', {leagueId: state.leagueId})}, with_context = false) }}
     {{ form_end(form) }}
 {% endblock %}

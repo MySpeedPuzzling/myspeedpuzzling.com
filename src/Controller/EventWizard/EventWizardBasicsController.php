@@ -34,6 +34,7 @@ use SpeedPuzzling\Web\Results\OrganizationChoice;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
+use SpeedPuzzling\Web\Services\EventLogos\EventLogoInheritance;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardDefaults;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
@@ -106,6 +107,7 @@ final class EventWizardBasicsController extends AbstractController
         private readonly GetEventWizardState $getEventWizardState,
         private readonly GetManagedSeries $getManagedSeries,
         private readonly WizardAnswers $wizardAnswers,
+        private readonly EventLogoInheritance $eventLogoInheritance,
     ) {
     }
 
@@ -412,6 +414,14 @@ final class EventWizardBasicsController extends AbstractController
     private function page(FormInterface $form, EventWizardProgress $progress, array $restoredPhotos, string $playerId, null|string $organizationName, null|string $currentLogo, null|CompetitionRound $round = null, null|Competition $competition = null): Response
     {
         $countryCode = $form->getData()->locationCountryCode;
+        // The logo it shows without its own (EventLogo): the draft's series' or organization's, or - a new event under the
+        // organization the address names - that organization's; a select that may still change says nothing
+        $organizationId = $form->getData()->organizationId;
+        $inheritedLogo = match (true) {
+            $competition !== null => $this->eventLogoInheritance->ofCompetition($competition),
+            $organizationName !== null && $organizationId !== null => $this->eventLogoInheritance->ofOrganization($this->organizationRepository->get($organizationId)),
+            default => null,
+        };
 
         return $this->render('event_wizard/basics.html.twig', [
             'form' => $form,
@@ -419,6 +429,7 @@ final class EventWizardBasicsController extends AbstractController
             'step' => EventWizardStep::Basics,
             'organization_name' => $organizationName,
             'current_logo' => $currentLogo,
+            'inherited_logo' => $inheritedLogo,
             'kept_photos' => $this->formPhotoStash->keep($form, $restoredPhotos, $playerId),
             // The zone the start time is saved in, named under it (templates/competition/_start_time_hint.html.twig)
             'start_zone' => $form->has('startTime') ? self::startZone($form, $countryCode, $round, $competition) : null,

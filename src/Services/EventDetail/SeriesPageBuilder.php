@@ -283,7 +283,8 @@ readonly final class SeriesPageBuilder
                 path: $path,
                 startDate: $occurrence->startDate,
                 endDate: $occurrence->endDate,
-                image: $occurrence->logo,
+                // The logo it shows (EventLogo) - the edition's own, else the series' or its organization's
+                image: $occurrence->effectiveLogo?->path,
                 isOnline: $occurrence->isOnline,
             );
 

@@ -53,6 +53,7 @@ final readonly class CompetitionListResponseProvider implements ProviderInterfac
                 link: $event->link,
                 registrationLink: $event->registrationLink,
                 resultsLink: $event->resultsLink,
+                effectiveLogo: $event->effectiveLogo?->path,
             ),
             $events,
         );

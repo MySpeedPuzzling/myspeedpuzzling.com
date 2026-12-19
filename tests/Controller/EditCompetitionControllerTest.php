@@ -561,6 +561,31 @@ final class EditCompetitionControllerTest extends WebTestCase
     }
 
     /**
+     * An event without its own logo shows its organization's (EventLogo); with one, "Use the logo of … instead" removes
+     * its own - the column only, an upload in the same save would win
+     */
+    public function testAnOwnLogoGivesWayToTheOrganizations(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::connection($browser)->executeStatement("UPDATE organization SET logo = 'organizations/riverbend-logo.png' WHERE id = :id", ['id' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+        self::connection($browser)->executeStatement("UPDATE competition SET logo = 'competitions/open-logo.png' WHERE id = :id", ['id' => OrganizationFixture::COMPETITION_RIVERBEND_OPEN]);
+
+        $browser->request('GET', '/en/edit-event/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-logo-use-inherited]', 'Use the logo of ' . OrganizationFixture::ORGANIZATION_RIVERBEND_NAME . ' instead');
+        self::assertSelectorNotExists('[data-logo-inherited]');
+
+        $browser->submitForm('Save changes', ['competition_form[removeLogo]' => true]);
+        $this->assertResponseRedirects();
+        self::assertNull(self::competitionRow(OrganizationFixture::COMPETITION_RIVERBEND_OPEN)['logo']);
+
+        $browser->request('GET', '/en/edit-event/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN);
+        self::assertSelectorTextContains('[data-logo-inherited]', 'Uses the logo of ' . OrganizationFixture::ORGANIZATION_RIVERBEND_NAME . '.');
+        self::assertSelectorNotExists('[data-logo-use-inherited]');
+    }
+
+    /**
      * The day of a stored date - the form works with days, so a time of day in a fixture row does not survive a save
      */
     private static function day(mixed $value): string

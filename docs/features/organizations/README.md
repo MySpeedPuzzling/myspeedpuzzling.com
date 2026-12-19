@@ -286,6 +286,35 @@ series') · on the series page "When it happens: Second Thursday of the month, 7
 byline (public, or the viewer is on the organization's team). No extra statement: the organization rides on the
 statement each page runs anyway; the voter is asked only for a non-public organization.
 
+### Logos (inherited, 2026-12-19)
+
+An event shows **its own logo, else its series' logo, else its organization's logo**. Nothing is copied: a new logo
+on the series or the organization changes every event that has none of its own. A series shows its own logo, else its
+organization's. One rule in one place, `Value\EventLogo` (PHP `of()` / `ofSeries()` / `ofCompetition()`, SQL
+`sql()` / `sqlSource()` / `sqlOfSeries()` + `sqlJoinOrganization()`, Twig `event_logo()`), with the source (own /
+series / organization).
+
+- **Visibility**: an organization's state never hides an event, so a public event can sit under a draft or pending
+  organization. Its logo is inherited only from a **publicly visible** organization (`IsOrganizationPubliclyVisible`)
+  on every list, cache, API answer, JSON-LD, display and timelapse; the series, edition and event pages follow the
+  byline's rule (its team also sees a non-public organization's logo). A public edition always has a public series, so
+  the series' logo needs no check. `DraftCanaryTest` "logo of a draft organization" pins the page headers and the add
+  form's picker.
+- **Where**: event, edition and series page headers + JSON-LD `image`, the events page (rows, "Your events", search),
+  the add-time picker (events, series cards, editions), the partner finder, hidden-until rounds, the puzzle page's
+  "Popular" strips, displays (the preset "Event logo" = `GetCompetitionDisplayState` `logoUrl`; the series' and the
+  organization's own logo URLs stay raw), the competitor tags page, online timelapses, API v1 (`logo` stays the item's
+  own, `effective_logo` added - api docs). The organization page's rows show an event's own or series' logo, never the
+  organization's again; the series page's rows show only an edition's own.
+- **Edit forms** (`_competition_logo_field.html.twig` + `EventLogoInheritance`): with no own logo the inherited one
+  shows with "Uses the series' logo." / "Uses the logo of X." and the upload stays ("Upload a different logo"); with
+  an own logo while the series or organization has one, "Use the series' logo instead" / "Use the logo of X instead"
+  (`removeLogo` on `EditCompetition` / `EditCompetitionSeries`) clears the column - never the file, whose path may be
+  shared (duplicates, an organization made from a series); a new upload in the same save wins. The event, edition and
+  series edit forms have both; the wizard's Basics shows the inherited line for an existing draft or an organization
+  fixed by the address, without the switch.
+- **Leagues**: a league's logo is stored on its series (`ChangeSeriesLogo`) - leagues/README.md "Logo".
+
 ### Events page
 
 - The search index folds in the organization's name and short name (`x`), so "riverbend" finds its events.

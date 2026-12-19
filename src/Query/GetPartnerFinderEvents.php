@@ -8,11 +8,12 @@ use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Results\MarketplaceEvent;
 use SpeedPuzzling\Web\Results\PartnerFinderEvent;
 use SpeedPuzzling\Web\Results\PartnerFinderGate;
+use SpeedPuzzling\Web\Value\EventLogo;
 
 /**
  * Every event that has a partner finder right now (PartnerFinderEligibility::SQL_QUALIFIES: one-time events and series
  * editions, in person, publicly visible - drafts never -, dated, not over, offering a pair or a team) with its open
- * listings counted and its logo (an edition without its own shows its series'), nearest first - ONE statement for the
+ * listings counted and its logo (EventLogo: its own, else its series', else its publicly visible organization's), nearest first - ONE statement for the
  * whole gate page (docs/features/partner-finder.md "Part D as built"). Only events with a page: a one-time event needs its slug, an edition its own and its series' slug.
  * The counts are aggregates over open listings (`custom_partner_listing_open_by_event`), nobody's identity.
  *
@@ -29,6 +30,8 @@ readonly final class GetPartnerFinderEvents
     public function all(): PartnerFinderGate
     {
         $qualifies = PartnerFinderEligibility::SQL_QUALIFIES;
+        $logo = EventLogo::sql('c', 'cs', 'logo_o');
+        $logoOrganization = EventLogo::sqlJoinOrganization('logo_o', 'c', 'cs');
 
         $query = <<<SQL
 SELECT c.id,
@@ -41,7 +44,7 @@ SELECT c.id,
     COALESCE(c.location_country_code, cs.location_country_code) AS location_country_code,
     cs.name AS series_name,
     cs.slug AS series_slug,
-    COALESCE(c.logo, cs.logo) AS logo,
+    {$logo} AS logo,
     (
         SELECT COUNT(*)
         FROM partner_listing pl
@@ -50,6 +53,7 @@ SELECT c.id,
     ) AS listing_count
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
+{$logoOrganization}
 WHERE {$qualifies}
     AND c.slug IS NOT NULL
     AND (c.series_id IS NULL OR cs.slug IS NOT NULL)

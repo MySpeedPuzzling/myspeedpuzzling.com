@@ -281,7 +281,7 @@
                             {% if with_boxes %}<div class="tent-main">{% endif %}
                             <div class="tent-text">
                                 <div class="tent-event">
-                                    {% if competition.logo %}<img src="{{ competition.logo|thumbnail('puzzle_small') }}" alt="">{% endif %}
+                                    {% if competition.effectiveLogo %}<img src="{{ competition.effectiveLogo.path|thumbnail('puzzle_small') }}" alt="">{% endif %}
                                     <span>{{ competition.name }}{% if round is not null and not item.table %} · {{ round.name }}{% endif %}</span>
                                 </div>
                                 {% if item.table %}

@@ -18,8 +18,10 @@ use SpeedPuzzling\Web\Query\GetEventWizardSeries;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Repository\OrganizationRepository;
 use SpeedPuzzling\Web\Results\EventWizardProgress;
+use SpeedPuzzling\Web\Results\InheritedLogo;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
+use SpeedPuzzling\Web\Services\EventLogos\EventLogoInheritance;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardRefusal;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardSeriesAccess;
@@ -69,6 +71,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
         private readonly OrganizationSelectChoices $organizationSelectChoices,
         private readonly OrganizationRepository $organizationRepository,
         private readonly CompetitionSeriesRepository $seriesRepository,
+        private readonly EventLogoInheritance $eventLogoInheritance,
         private readonly GetEventWizardSeries $getEventWizardSeries,
     ) {
     }
@@ -127,6 +130,13 @@ final class EventWizardSeriesBasicsController extends AbstractController
         $currentOrganizationId = $formData->organizationId;
 
         $currentLogo = $series?->logo;
+        // The logo it shows without its own (EventLogo): its organization's - a new series only under the organization the
+        // address names (a select that may still change says nothing)
+        $inheritedLogo = match (true) {
+            $series !== null => $this->eventLogoInheritance->ofSeries($series),
+            $organizationName !== null && $formData->organizationId !== null => $this->eventLogoInheritance->ofOrganization($this->organizationRepository->get($formData->organizationId)),
+            default => null,
+        };
         $form = $this->createForm(EventWizardSeriesBasicsFormType::class, $formData, [
             'action' => $request->getRequestUri(),
             'organization_choices' => $organizationChoices !== [] ? $organizationChoices : null,
@@ -203,7 +213,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
                 // Left the organization's team since the entry screen
                 $form->addError(new FormError($this->translator->trans('organizer_tools.form.organization_not_managed')));
 
-                return $this->page($form, $progress, $restoredPhotos, $player->playerId, $organizationName, $currentLogo);
+                return $this->page($form, $progress, $restoredPhotos, $player->playerId, $organizationName, $currentLogo, $inheritedLogo);
             }
 
             $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
@@ -222,7 +232,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
             return $this->redirectToRoute((ReviewReturn::isAsked($request) ? EventWizardStep::SeriesReview : EventWizardStep::Dates)->route(), ['seriesId' => $seriesId], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->page($form, $progress, $restoredPhotos, $player->playerId, $organizationName, $currentLogo);
+        return $this->page($form, $progress, $restoredPhotos, $player->playerId, $organizationName, $currentLogo, $inheritedLogo);
     }
 
     private function addSeries(string $seriesId, string $playerId, CompetitionFormData $data): void
@@ -289,7 +299,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
      * @param FormInterface<CompetitionFormData> $form
      * @param array<string, null|string> $restoredPhotos
      */
-    private function page(FormInterface $form, EventWizardProgress $progress, array $restoredPhotos, string $playerId, null|string $organizationName, null|string $currentLogo): Response
+    private function page(FormInterface $form, EventWizardProgress $progress, array $restoredPhotos, string $playerId, null|string $organizationName, null|string $currentLogo, null|InheritedLogo $inheritedLogo = null): Response
     {
         return $this->render('event_wizard/series_basics.html.twig', [
             'form' => $form,
@@ -297,6 +307,7 @@ final class EventWizardSeriesBasicsController extends AbstractController
             'step' => EventWizardStep::SeriesBasics,
             'organization_name' => $organizationName,
             'current_logo' => $currentLogo,
+            'inherited_logo' => $inheritedLogo,
             'kept_photos' => $this->formPhotoStash->keep($form, $restoredPhotos, $playerId),
         ]);
     }

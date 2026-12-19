@@ -97,6 +97,7 @@ final class SeriesListEndpointTest extends WebTestCase
             'editions_count' => 6,
             'next_date' => $today->modify('+5 days')->format('Y-m-d'),
             'last_date' => $today->modify('-12 days')->format('Y-m-d'),
+            'effective_logo' => null,
         ], $listed[$jam]);
 
         // An undated edition is dated by its first round; an in-person series carries its place
@@ -192,7 +193,7 @@ final class SeriesListEndpointTest extends WebTestCase
         $schemas = $components['schemas'];
         self::assertSame(['series', 'count'], array_keys($schemas['SeriesList']['properties']));
         self::assertSame(
-            ['id', 'name', 'shortcut', 'slug', 'logo', 'is_online', 'location', 'country_code', 'link', 'organization_name', 'editions_count', 'next_date', 'last_date'],
+            ['id', 'name', 'shortcut', 'slug', 'logo', 'is_online', 'location', 'country_code', 'link', 'organization_name', 'editions_count', 'next_date', 'last_date', 'effective_logo'],
             array_keys($schemas['SeriesListItemResponse']['properties']),
         );
     }

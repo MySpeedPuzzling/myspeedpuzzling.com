@@ -1,6 +1,7 @@
 {#
     What an event or a series rarely needs when it is created: closed, saying what is filled in - open when something in it
-    was refused. Variables: form (the Basics form's view), current_logo, kept_photos, types (false = asked elsewhere)
+    was refused. Variables: form (the Basics form's view), current_logo, inherited_logo (InheritedLogo|null - what it shows
+    without its own), kept_photos, types (false = asked elsewhere)
 #}
 {%- set fields = [form.description, form.link, form.logo, form.shortcut, form.maintainers, form.eligibility] -%}
 {%- if types -%}{%- set fields = fields|merge([form.eventTypes]) -%}{%- endif -%}
@@ -26,6 +27,7 @@
             field: form.logo,
             current_logo: current_logo,
             kept_photo: (kept_photos|default({})).logo ?? null,
+            inherited: inherited_logo|default(null),
         }, with_context = false) }}
         <div data-controller="player-search-autocomplete" data-player-search-autocomplete-url-value="{{ path('player_search_autocomplete') }}">
             {{ form_row(form.maintainers) }}

@@ -226,6 +226,14 @@ class CompetitionSeries implements EntityWithEvents
         return $this->rejectedAt !== null;
     }
 
+    /**
+     * Only the logo (the league's logo - ChangeSeriesLogo); null = none of its own, its organization's shows (EventLogo)
+     */
+    public function changeLogo(null|string $logo): void
+    {
+        $this->logo = $logo;
+    }
+
     public function edit(
         string $name,
         null|string $slug,

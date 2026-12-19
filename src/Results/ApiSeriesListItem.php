@@ -32,6 +32,8 @@ readonly final class ApiSeriesListItem
         // an edition held today is in neither
         public null|string $nextDate,
         public null|string $lastDate,
+        // The logo it shows: its own, else its publicly visible organization's (EventLogo)
+        public null|string $effectiveLogo = null,
     ) {
         $this->link = $link !== null
             ? $link . (str_contains($link, '?') ? '&' : '?') . 'utm_source=myspeedpuzzling'
@@ -53,6 +55,7 @@ readonly final class ApiSeriesListItem
      *     editions_count: int,
      *     next_date: null|string,
      *     last_date: null|string,
+     *     effective_logo: null|string,
      * } $row
      */
     public static function fromDatabaseRow(array $row): self
@@ -71,6 +74,7 @@ readonly final class ApiSeriesListItem
             editionsCount: $row['editions_count'],
             nextDate: $row['next_date'],
             lastDate: $row['last_date'],
+            effectiveLogo: $row['effective_logo'],
         );
     }
 }

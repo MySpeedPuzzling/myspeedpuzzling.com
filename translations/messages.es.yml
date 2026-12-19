@@ -5280,6 +5280,11 @@ fair_use_policy:
     "logo_current": "Logo actual"
     "logo_keep_help": "Déjalo vacío para conservar el logo actual."
     "logo_replaces_current": "Tu nuevo logo sigue aquí, no hace falta elegirlo de nuevo. Sustituirá al logo actual al guardar."
+    "logo_inherited_series": "Usa el logo de la serie."
+    "logo_inherited_organization": "Usa el logo de %name%."
+    "logo_use_series": "Usar el logo de la serie"
+    "logo_use_organization": "Usar el logo de %name%"
+    "logo_upload_other": "Subir otro logo"
     "maintainers": "Equipo"
     "maintainers_help": "Empieza a escribir un nombre de jugador para buscar. Los usuarios seleccionados podrán gestionar este evento."
   round_puzzles:
@@ -19234,6 +19239,8 @@ league_manage:
         delete_owner_only: "Solo el propietario de %home% puede eliminar esta liga."
         row_name: "Nombre y dirección"
         no_description: "Todavía sin descripción"
+        logo_own: "Logo propio"
+        logo_none: "Sin logo"
     rules:
         family:
             scoring: "Cómo se puntúa una semana"
@@ -20487,6 +20494,9 @@ league_wizard:
         home_rest: "Todas las demás páginas (%count%)"
         home_find: "Buscar por nombre"
         home_not_found: "Ninguna de tus páginas tiene ese nombre."
+        logo: "Logo"
+        logo_help: "Lo muestra el evento de cada noche, salvo que tenga un logo propio."
+        logo_organization: "Una liga dentro de una organización muestra el logo de la organización. Se cambia en la página de la organización."
     places:
         title: "¿Dónde y cuándo jugáis?"
         where: "Lugares"

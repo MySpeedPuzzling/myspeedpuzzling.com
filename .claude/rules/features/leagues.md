@@ -102,6 +102,10 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   `LeagueCellStatus` (enums only for closed facts).
 - **Words people read:** team, player, week, night, league, division, side - never "rival", "edition", "leg",
   "entrant", "standing". Each lane writes translations only inside its own `league*` block, in all 6 locales.
+- **Logo** (README "Logo"): a league's logo = its series' (`CompetitionSeries::$logo`, written by `ChangeSeriesLogo` or a
+  new series' `AddCompetitionSeries`); its nights inherit it through `Value\EventLogo`. Wizard Basics card + settings row
+  `setting-logo` (`FormPhotoStash`); a league in an organization without a series has none (its organization's shows,
+  locked row). The rules-in-words ask strips files from its FormData.
 - **Public repo:** made-up names only; "the ticketing export", never a vendor name.
 - **Permissions:** `LeagueEditVoter::LEAGUE_EDIT` (subject = league id) = admin or edit rights on the home.
   `LEAGUE_DELETE` (same voter) = admin or the home's owner (`canDeleteSeries` / `canDeleteOrganization`, as deleting the

@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
@@ -323,6 +324,39 @@ final class ManageLeaguePagesTest extends WebTestCase
         $this->browser->request('POST', self::RIVERBEND . '/delete', ['_token' => 'wrong']);
         self::assertResponseStatusCodeSame(403);
         self::assertSame(1, $this->number('SELECT COUNT(*) FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    /**
+     * The league's logo lives on its series (docs/features/leagues/README.md "Logo"); a league in an organization has
+     * none of its own - a locked row says its organization's shows
+     */
+    public function testTheSettingsChangeTheLogoOfTheLeaguesSeries(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+
+        $page = $this->browser->request('GET', self::RIVERBEND . '/settings');
+        self::assertCount(0, $page->filter('[data-league-settings-logo] input[type=file]'));
+        self::assertSelectorExists('[data-league-settings-logo]');
+
+        $page = $this->browser->request('GET', self::PAIRS . '/settings');
+        self::assertCount(1, $page->filter('[data-league-settings-logo] input[type=file]'));
+
+        $form = $page->filter('[data-league-settings-save]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $path = sys_get_temp_dir() . '/' . uniqid('league-logo-', true) . '.png';
+        $image = imagecreatetruecolor(120, 120);
+        assert($image !== false);
+        imagepng($image, $path);
+        $field = $form[$name . '[logo]'];
+        self::assertInstanceOf(FileFormField::class, $field);
+        $field->upload($path);
+        $this->browser->submit($form);
+        @unlink($path);
+
+        self::assertResponseStatusCodeSame(303);
+        $logo = $this->database->fetchOne('SELECT logo FROM competition_series WHERE id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]);
+        self::assertIsString($logo);
+        self::assertStringStartsWith('competitions/' . LeagueFixture::SERIES_BROOKFIELD . '-', $logo);
     }
 
     public function testTheSettingsSaveTheRulesOfEveryFamily(): void

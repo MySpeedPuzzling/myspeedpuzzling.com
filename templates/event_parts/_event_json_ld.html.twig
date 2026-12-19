@@ -21,10 +21,11 @@
     : url('event_detail', {'slug': event.slug}) %}
 {% set jsonld_name = is_edition ? event_title.name : event.name %}
 {% set jsonld_online = is_edition ? series.isOnline : event.isOnline %}
-{% set jsonld_image = is_edition ? (event.logo ?? series.logo) : event.logo %}
 {% set attendance_mode = jsonld_online ? 'https://schema.org/OnlineEventAttendanceMode' : 'https://schema.org/OfflineEventAttendanceMode' %}
 {% set virtual_url = event.registrationLink ?? event.resultsLink ?? page_url %}
 {% set jsonld_organization = organization|default(null) is not null and organization.isPublic ? organization : null %}
+{# The logo the page shows (EventLogo: own, series', a publicly visible organization's) #}
+{% set jsonld_image = event_logo(event.logo, is_edition ? series.logo : null, jsonld_organization ? jsonld_organization.logo : null).path ?? null %}
 <script type="application/ld+json">
 {
     "@context": "https://schema.org",

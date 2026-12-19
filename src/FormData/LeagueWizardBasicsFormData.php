@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\FormData;
 
 use SpeedPuzzling\Web\Value\RoundCategory;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
  * The league wizard's first step, "What's your league called, and who plays?" (LeagueWizardBasicsFormType): the name,
@@ -27,4 +28,11 @@ final class LeagueWizardBasicsFormData
     public null|string $leagueId = null;
 
     public null|string $seriesId = null;
+
+    // The league's logo, stored on its series (ChangeSeriesLogo / a new series' own) - every night's event without its own
+    // shows it (EventLogo); a league in an organization without a series has none (its organization's shows)
+    public null|UploadedFile $logo = null;
+
+    // "Use the logo of … instead": the series' own logo goes, its organization's shows
+    public bool $removeLogo = false;
 }

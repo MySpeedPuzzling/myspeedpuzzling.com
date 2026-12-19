@@ -792,7 +792,7 @@ next slide or a held-back one. Draft events: hosts only. Browser walk with two h
 **Built last:** side by side, winner, "Next" preview, the puzzle wall, the PDF conversion (pictures only, the page tells
 how to export). **Never:** slides, screen sharing from a computer, the host's camera and voice before the start.
 
-### As built: E (2026-12-19, branch `worktree-agent-aac3b7d14c4689d1d`, RealtimeKit only)
+### As built: E (2026-12-19, branch `venue-studio`, RealtimeKit only)
 
 Live video is RealtimeKit only (Jan, 2026-12-19): the stage's video works with `LIVE_VIDEO_PROVIDER=realtimekit`; with
 LiveKit the answer carries no host video (`OnlineStageView::hostVideo()`, marked "LiveKit: removed with the provider")
@@ -842,7 +842,8 @@ and pages show the slide or the logo with the video-down line.
   with `label`, no round; 3 `stage_layout.js` pure and tested directly, no program page; 4 nothing new in
   `LIVE_VIDEO_PROVIDER`; 5 no new "nothing is recorded" text (the slides' help says they are deleted 30 days after the
   event).
-- **Tests**: `StageOnAirTest`, `OnlineStageHandlersTest`, `ApiStageControllerTest`, `OnlineStageEndpointsTest`,
+- **Tests**: `StageOnAirTest`, `OnlineStageHandlersTest`, `ApiStageControllerTest`, `OnlineStageEndpointsTest` (also
+  the pixel cap),
   `SecretPuzzleRoutesTest::testTheStageNeverCarriesAHeldBackOrTheNextSlide`, the Blocklist / PrivateProfile / Draft
   canaries (`tests/OnlineStage/OnlineStageScene.php`), `tests/online-stage-harness.mjs` (layout, panel, look: AA light +
   dark) and a stage scenario in `tests/online-compete-video-harness.mjs`.

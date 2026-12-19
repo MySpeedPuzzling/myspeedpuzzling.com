@@ -110,6 +110,14 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSame('slide_unreadable', $this->json($browser)['error'] ?? null);
 
+        // Over the pixel cap (8000 x 8000 = 64 Mpx, a few hundred bytes): refused by its header, never decoded
+        $huge = tempnam(sys_get_temp_dir(), 'slide_') . '.png';
+        file_put_contents($huge, self::hugePng(8000));
+        $browser->request('POST', self::BASE . '/slides', ['slideId' => Uuid::uuid7()->toString()], ['file' => new UploadedFile($huge, 'huge.png', 'image/png', null, true)], self::UPLOAD_HEADERS);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('slide_unreadable', $this->json($browser)['error'] ?? null);
+        self::assertSame(0, $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM online_slide'));
+
         $browser->request('POST', self::BASE . '/slides', ['slideId' => $slideId], ['file' => $this->picture()], array_diff_key(self::UPLOAD_HEADERS, ['HTTP_X_CSRF_TOKEN' => true]));
         self::assertResponseStatusCodeSame(403, 'the upload carries the header token too');
         self::assertSame('invalid_csrf_token', $this->json($browser)['error'] ?? null);
@@ -172,5 +180,19 @@ final class OnlineStageEndpointsTest extends WebTestCase
         imagejpeg($image, $path);
 
         return new UploadedFile($path, 'slide.jpg', 'image/jpeg', null, true);
+    }
+
+    /**
+     * A real PNG of $side x $side black-and-white pixels - tiny, since every row is the same
+     */
+    private static function hugePng(int $side): string
+    {
+        $chunk = static fn (string $type, string $data): string => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
+        $row = "\0" . str_repeat("\0", intdiv($side + 7, 8));
+
+        return "\x89PNG\r\n\x1a\n"
+            . $chunk('IHDR', pack('NNCCCCC', $side, $side, 1, 0, 0, 0, 0))
+            . $chunk('IDAT', (string) gzcompress(str_repeat($row, $side), 9))
+            . $chunk('IEND', '');
     }
 }

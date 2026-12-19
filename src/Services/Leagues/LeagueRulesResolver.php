@@ -65,6 +65,11 @@ readonly final class LeagueRulesResolver
             }
         }
 
+        // A plain setting with a value this code does not know is read as its default - said like an unknown rule
+        foreach ($rules->unreadSettings as $setting) {
+            $unknown[$setting] = true;
+        }
+
         return new LeagueResolvedRules(
             scoring: self::resolveOrDefault($this->scoringModes, $rules->scoring, LeagueRules::DEFAULT_SCORING, $unknown, $dropped, LeagueRules::SCORING),
             count: self::resolveOrDefault($this->countPolicies, $rules->count, LeagueRules::DEFAULT_COUNT, $unknown, $dropped, LeagueRules::COUNT),
@@ -76,6 +81,8 @@ readonly final class LeagueRulesResolver
             unknownFamilies: array_map(strval(...), array_keys($unknown)),
             droppedParams: $dropped,
             newerVersion: $rules->version > LeagueRules::VERSION,
+            divisionsFrom: $rules->divisionsFrom,
+            divisionTables: $rules->divisionTables,
         );
     }
 

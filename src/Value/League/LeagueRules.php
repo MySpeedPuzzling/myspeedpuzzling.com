@@ -25,6 +25,11 @@ use SpeedPuzzling\Web\Value\StandingRules;
  * The round score is the event standings' (StandingRules - a closed fact): `penaltySecondsPerPiece`,
  * `penaliseFinishedMissing`, `order`.
  *
+ * Plain settings of divisions (moving-divisions.md Part 1, closed facts): `divisionsFrom` (LeagueDivisionsFrom) and
+ * `divisionTables` (LeagueDivisionTables) - stored only when not the default, so a league that sets nothing stores and
+ * renders exactly as before. Read leniently: an unknown stored value is the default, named in `unreadSettings`
+ * (LeagueRulesResolver warns `unknown_rule`, LeagueRulesValidator refuses to store it).
+ *
  * Pure: fromArray() checks the shape only and keeps keys and params as stored (a strategy removed since is read as the
  * family default by LeagueRulesResolver, with an organiser warning); LeagueRulesValidator checks them against the
  * registered strategies in the handlers that write them.
@@ -41,6 +46,8 @@ final readonly class LeagueRules
     public const string TIE_BREAKS = 'tieBreaks';
     public const string SIDES = 'sides';
     public const string AWARDS = 'awards';
+    public const string DIVISIONS_FROM = 'divisionsFrom';
+    public const string DIVISION_TABLES = 'divisionTables';
 
     public const string DEFAULT_SCORING = 'total_time';
     public const string DEFAULT_COUNT = 'best_n';
@@ -50,6 +57,7 @@ final readonly class LeagueRules
     /**
      * @param list<LeagueRuleChoice> $tieBreaks in order
      * @param list<LeagueRuleChoice> $awards
+     * @param list<string> $unreadSettings plain settings whose stored value this code does not know (read as the default)
      *
      * @throws InvalidLeagueRules
      */
@@ -66,6 +74,9 @@ final readonly class LeagueRules
         // The stored document's `v` (missing = 1). A newer one than VERSION (a later deploy wrote it) is read as far as
         // this code understands it - LeagueRulesResolver warns, LeagueRulesValidator refuses to store it.
         public int $version = self::VERSION,
+        public LeagueDivisionsFrom $divisionsFrom = LeagueDivisionsFrom::Team,
+        public LeagueDivisionTables $divisionTables = LeagueDivisionTables::PlayedHere,
+        public array $unreadSettings = [],
     ) {
         if ($version < 1) {
             throw new InvalidLeagueRules('v', 'v is a whole number from 1.');
@@ -107,6 +118,21 @@ final readonly class LeagueRules
             throw new InvalidLeagueRules('penaliseFinishedMissing', 'penaliseFinishedMissing is true or false.');
         }
 
+        // Plain settings of divisions: never a refusal on read - an unknown value is the default, and said
+        $unread = [];
+        $divisionsFrom = $data[self::DIVISIONS_FROM] ?? null;
+        $divisionTables = $data[self::DIVISION_TABLES] ?? null;
+        $divisionsFromValue = is_string($divisionsFrom) ? LeagueDivisionsFrom::tryFrom($divisionsFrom) : null;
+        $divisionTablesValue = is_string($divisionTables) ? LeagueDivisionTables::tryFrom($divisionTables) : null;
+
+        if ($divisionsFrom !== null && $divisionsFromValue === null) {
+            $unread[] = self::DIVISIONS_FROM;
+        }
+
+        if ($divisionTables !== null && $divisionTablesValue === null) {
+            $unread[] = self::DIVISION_TABLES;
+        }
+
         return new self(
             scoring: array_key_exists(self::SCORING, $data) ? LeagueRuleChoice::fromArray($data[self::SCORING], self::SCORING) : $defaults->scoring,
             count: array_key_exists(self::COUNT, $data) ? LeagueRuleChoice::fromArray($data[self::COUNT], self::COUNT) : $defaults->count,
@@ -118,15 +144,18 @@ final readonly class LeagueRules
             penaliseFinishedMissing: $penaliseFinishedMissing,
             order: $order === null ? $defaults->order : (is_string($order) ? StandingOrder::tryFrom($order) : null) ?? throw new InvalidLeagueRules('order', 'Unknown value of order.'),
             version: $version,
+            divisionsFrom: $divisionsFromValue ?? $defaults->divisionsFrom,
+            divisionTables: $divisionTablesValue ?? $defaults->divisionTables,
+            unreadSettings: $unread,
         );
     }
 
     /**
-     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string}
+     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, divisionsFrom?: string, divisionTables?: string}
      */
     public function toArray(): array
     {
-        return [
+        $stored = [
             'v' => $this->version,
             self::SCORING => $this->scoring->toArray(),
             self::COUNT => $this->count->toArray(),
@@ -138,6 +167,46 @@ final readonly class LeagueRules
             'penaliseFinishedMissing' => $this->penaliseFinishedMissing,
             'order' => $this->order->value,
         ];
+
+        // Only what is not the default - a league that sets nothing stores exactly what it did
+        if ($this->divisionsFrom !== LeagueDivisionsFrom::Team) {
+            $stored[self::DIVISIONS_FROM] = $this->divisionsFrom->value;
+        }
+
+        if ($this->divisionTables !== LeagueDivisionTables::PlayedHere) {
+            $stored[self::DIVISION_TABLES] = $this->divisionTables->value;
+        }
+
+        return $stored;
+    }
+
+    /**
+     * The same rules with the plain settings of divisions swapped (moving-divisions.md Part 1).
+     */
+    public function withDivisionSettings(LeagueDivisionsFrom $divisionsFrom, LeagueDivisionTables $divisionTables): self
+    {
+        return new self(
+            scoring: $this->scoring,
+            count: $this->count,
+            missedWeek: $this->missedWeek,
+            tieBreaks: $this->tieBreaks,
+            sides: $this->sides,
+            awards: $this->awards,
+            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
+            penaliseFinishedMissing: $this->penaliseFinishedMissing,
+            order: $this->order,
+            version: $this->version,
+            divisionsFrom: $divisionsFrom,
+            divisionTables: $divisionTables,
+        );
+    }
+
+    /**
+     * Whether a result's division is the one its entry had at the event (moving-divisions.md Part 1).
+     */
+    public function divisionsFromEvent(): bool
+    {
+        return $this->divisionsFrom === LeagueDivisionsFrom::Event;
     }
 
     /**
@@ -157,6 +226,9 @@ final readonly class LeagueRules
             penaliseFinishedMissing: $this->penaliseFinishedMissing,
             order: $this->order,
             version: $this->version,
+            divisionsFrom: $this->divisionsFrom,
+            divisionTables: $this->divisionTables,
+            unreadSettings: $this->unreadSettings,
         );
     }
 
@@ -178,6 +250,9 @@ final readonly class LeagueRules
             penaliseFinishedMissing: $this->penaliseFinishedMissing,
             order: $this->order,
             version: $this->version,
+            divisionsFrom: $this->divisionsFrom,
+            divisionTables: $this->divisionTables,
+            unreadSettings: $this->unreadSettings,
         );
     }
 

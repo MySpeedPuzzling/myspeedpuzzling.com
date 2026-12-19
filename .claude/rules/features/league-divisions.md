@@ -97,5 +97,5 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
   `|league_trans` (word from `season_word` in the context or `word:`; missing = error in debug). Every include
   `with_context: false` / macro that translates passes `season_word`. A week league renders byte-identically (the twin
   is picked only for round). New text saying week = add its twin; `LeagueSeasonWordTest` (twins + placeholders + plural
-  forms per locale, no template `|trans` of a twinned key, a round league's pages in 6 locales never say week).
+  forms per locale, every `league*` text saying week twinned, no template `|trans` of a twinned key, a round league's pages in 6 locales never say week).
 - Not built yet (P5): event page order; the overall on the organiser overview.

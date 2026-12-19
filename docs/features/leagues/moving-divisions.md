@@ -424,9 +424,9 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
 - **Byte-identical week leagues**: three fixture leagues × 6 locales (public page guest/owner, fragment, embed, every
   organiser page, JSON, internal API) dumped before and after - only the list intro and the new settings row differ.
 - **Tests**: `LeagueSeasonWordTest` (twins in every locale with the same placeholders and plural intervals and no
-  week stem; no template `|trans` of a twinned key, literal, concatenated prefix or ternary; the Brookfield pairs
+  week stem; every `league*` text saying week in any locale has its twin (allow-list `WEEK_WITHOUT_TWIN`); no template `|trans` of a twinned key, literal, concatenated prefix or ternary; the Brookfield pairs
   league switched to round: page, fragment, embed, JSON, every organiser page in English and the busiest ones in the
-  other 5 locales never say week, the organisers' typed names aside; settings back to Week + the API's 422),
+  other 5 locales never say week - text, title, labels, script sentences in `data-*` - the organisers' typed names aside; settings back to Week + the API's 422),
   `LeagueRulesTest` (stored/read/kept). Existing tests changed: `LeagueWizardTest` expects the new card text; three
   direct renders (`LeagueRulesFormTest`, `LeaguePublicPagesTest::testEveryCellStatusRenders`) pass `season_word`.
 - **Left**: "(as a missed week)" on event pages (`line_up.not_counted_in` - may name several leagues), `LeagueNightName`

@@ -45,14 +45,29 @@ final class LeagueSeasonWordTest extends WebTestCase
     ];
 
     /**
+     * Texts that say week in some league block and need no twin: no single league is there to say its word (a new
+     * league's rules, the choice itself), or the week is the calendar's (a night whose day is not known yet).
+     */
+    private const array WEEK_WITHOUT_TWIN = [
+        'league_manage.new.rules_later',
+        'league_manage.rules.season_word.help',
+        'league_manage.rules.season_word.week',
+        'league_manage.weeks.night_day_unknown_help',
+    ];
+
+    /**
+     * Blocks never about one season's dates: the wizard makes week leagues, a ranking over time has no weeks.
+     */
+    private const array BLOCKS_WITHOUT_TWINS = ['league_wizard.', 'league_ranking.', LeagueWords::ROUND_ROOT . '.'];
+
+    /**
      * Every twin has its source text and is there in every locale, with the same placeholders and plural intervals; no
      * twin still says week.
      */
     public function testEveryTwinIsThereInEveryLocaleWithTheSamePlaceholders(): void
     {
         self::bootKernel();
-        $translator = self::getContainer()->get(TranslatorInterface::class);
-        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
+        $translator = self::translator();
         $twins = self::twins($translator);
         self::assertGreaterThan(150, count($twins));
 
@@ -73,13 +88,46 @@ final class LeagueSeasonWordTest extends WebTestCase
     }
 
     /**
+     * The other way round: a league text that says week in any locale (its placeholders aside) has its twin - a new
+     * text saying week gets one, or a round league would say week.
+     */
+    public function testEveryLeagueTextSayingWeekHasItsTwin(): void
+    {
+        self::bootKernel();
+        $translator = self::translator();
+        $twins = self::twins($translator);
+        $missing = [];
+
+        foreach (self::LOCALES as $locale) {
+            foreach ($translator->getCatalogue($locale)->all('messages') as $id => $text) {
+                $id = (string) $id;
+
+                if (!str_starts_with($id, 'league') || in_array($id, $twins, true) || in_array($id, self::WEEK_WITHOUT_TWIN, true)) {
+                    continue;
+                }
+
+                foreach (self::BLOCKS_WITHOUT_TWINS as $block) {
+                    if (str_starts_with($id, $block)) {
+                        continue 2;
+                    }
+                }
+
+                if (is_string($text) && preg_match(self::WEEK_STEMS[$locale], (string) preg_replace('/%[a-z_]+%/i', '', $text)) === 1) {
+                    $missing[] = $locale . ': ' . $id;
+                }
+            }
+        }
+
+        self::assertSame([], $missing, 'League texts that say week without a round twin (league_round.<key>)');
+    }
+
+    /**
      * A template never translates a text that has a round twin directly - only `league_trans` picks the league's word.
      */
     public function testNoTemplateTranslatesATwinnedTextDirectly(): void
     {
         self::bootKernel();
-        $translator = self::getContainer()->get(TranslatorInterface::class);
-        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
+        $translator = self::translator();
         $twins = self::twins($translator);
         $direct = [];
 
@@ -126,6 +174,7 @@ final class LeagueSeasonWordTest extends WebTestCase
     {
         $browser = self::createClient();
         $patched = self::callInternalApi($browser, 'PATCH', '/internal-api/leagues/' . LeagueFixture::LEAGUE_PAIRS, ['rules' => [LeagueRules::SEASON_WORD => LeagueSeasonWord::Round->value]]);
+        self::assertIsArray($patched['rules'] ?? null);
         self::assertSame(LeagueSeasonWord::Round->value, $patched['rules'][LeagueRules::SEASON_WORD] ?? null);
 
         $league = LeagueFixture::LEAGUE_PAIRS;
@@ -216,11 +265,11 @@ final class LeagueSeasonWordTest extends WebTestCase
         $found = [];
 
         // The choice itself names both words
-        foreach ($root->filter('script, style, template, noscript, [data-league-season-word]') as $node) {
+        foreach ($root->filter('script, style, noscript, [data-league-season-word]') as $node) {
             $node->parentNode?->removeChild($node);
         }
 
-        $texts = [$root->text('', true)];
+        $texts = [$root->text('', true), $crawler->filter('head > title')->text('')];
 
         foreach (['title', 'aria-label', 'placeholder', 'alt', 'value'] as $attribute) {
             $root->filter('[' . $attribute . ']')->each(static function (Crawler $node) use (&$texts, $attribute): void {
@@ -235,7 +284,8 @@ final class LeagueSeasonWordTest extends WebTestCase
 
             if ($element instanceof \DOMElement) {
                 foreach ($element->attributes as $attribute) {
-                    if (str_starts_with($attribute->name, 'data-') && str_contains($attribute->name, 'confirm')) {
+                    // Sentences a script shows (confirmations, texts handed to a controller) - never ids
+                    if (str_starts_with($attribute->name, 'data-') && (str_contains($attribute->name, 'confirm') || str_contains($attribute->value, ' '))) {
                         $texts[] = $attribute->value;
                     }
                 }
@@ -267,6 +317,11 @@ final class LeagueSeasonWordTest extends WebTestCase
         );
 
         return $typed;
+    }
+
+    private static function translator(): TranslatorInterface&TranslatorBagInterface
+    {
+        return self::getContainer()->get(TranslatorInterface::class);
     }
 
     /**

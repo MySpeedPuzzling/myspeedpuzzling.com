@@ -776,7 +776,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] League team names typed by organisers are shown as typed (often built from members' last names) - decide whether to offer a hint on the league teams page.
 - [ ] Live video (LiveKit) participant names follow the setting.
 - [ ] JSON surfaces (competitor state, standings JSON, studio) carry the shortened name but not the linked profile's name - add it if a client asks.
-- [ ] **Privacy, older than this feature:** the event page's who's-going list (`GetCompetitionParticipants::getConnectedParticipants()`, `templates/components/CompetitionParticipants.html.twig`) shows a linked private player's profile name and link to everybody - only her numbers are masked, while `docs/features/private-profile-allow-list.md` §2.3 lists "competition participant lists" among what only friends see. Decide with Jan; `ParticipantNamesCanaryTest` exempts that page from its "Jane Smith" check until then.
 
 ## Home feed ordering (`docs/features/home-feed/ranking.md`, 2026-12-09)
 

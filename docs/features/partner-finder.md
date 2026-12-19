@@ -8,6 +8,13 @@ group. Others browse the listings of that event, filter them (kind, country, "go
 you". The listed puzzler gets an in-app notification and an e-mail naming who it is; nobody's e-mail address is ever
 shared, a reply opens a chat. **Free for everyone**; members see more about speed.
 
+## Summary (as built)
+
+The whole feature in one paragraph (moved here from `.claude/rules/features/events.md`, 2026-12-19); the sections below
+hold the details.
+
+free for everyone: puzzlers going to an in-person event list themselves (`partner_listing`: on my own / a group of N, looking for a pair and/or a team or "need M more", preset "Good at" chips `PartnerStrength` ≤ 4 + ≤ 5 custom chips (a custom chip folding equal to a preset label in any locale becomes the preset, `PartnerStrengthNormalizer`), languages, goal, note ≤ 200). Eligibility = one rule `PartnerFinderEligibility::SQL_QUALIFIES` (the marketplace rule + has a slug + a duo/team round or no rounds; PHP pre-check `mightQualify()` pinned against it). Listing marks you going on plain events (`PartnerFinderAttendance` = the shared self-join `CompetitionSelfJoin`, never takes anyone off the organiser's list; managed registration: no spot needed). Pages `event_partners` / `edition_partners` (one listings statement, guests a teaser only, `noindex`), gate `partner_finder` (`/en/partner-finder`, footer link, 1 statement), event page card `_partner_card.html.twig` (4 states, `HintType::PartnerFinderCard`, signed-in +1 statement) + "Find a partner (N)" button, `/en/events` tag rides on `GetEventGoingCounts`. "I'd like to puzzle with you" = `partner_request` → notification + async e-mail naming the sender (`player.partner_finder_emails`, one-click unsubscribe), the owner's Reply opens an accepted chat (`StartConversation::$partnerRequestId`, checked in the handler); blocks hide listings both ways and a block is silent. Auto-close on leaving + cron `myspeedpuzzling:close-partner-listings` (event over, entered in a pair/team entry). Phase 2: "Found my partner" may name who (`PartnerTeamUpCandidates` = exchanged a request, still listed) → `PartnerTeamedUp` asks them to close theirs (never closed for them), co-member picker (`partner_co_members_controller.js`, newly added told once - `PartnerGroupMember`), "N found a partner here" (event CTE), daily `myspeedpuzzling:remind-partner-listings` = "Still looking?" once per listing, event in 2-14 days and listing ≥ 5 days old (`reminded_at`)
+
 ## Jan's decisions (2026-10-22, don't re-litigate)
 
 | # | Decision |

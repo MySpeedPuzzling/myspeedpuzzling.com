@@ -440,6 +440,48 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * Who's going on the event page (and the edition page - the same CompetitionParticipants component;
+     * docs/features/competitions-management/participant-names-privacy.md): she is "Secret Player" on the WJPC 2024 list.
+     * A guest and strangers see that name from the event's list only - no profile name, code, id or profile link, on the
+     * page and in the component's re-render (the round chips and filters). She herself and the friend she allowed see
+     * her profile as before.
+     */
+    public function testWhosGoingOnTheEventPageNamesHerForTheFriendAndHerselfOnly(): void
+    {
+        $browser = self::createClient();
+        $url = '/en/events/wjpc-2024';
+        $profileUrl = '/en/player-profile/' . self::OWNER;
+        $render = fn (): string => $this->createLiveComponent('CompetitionParticipants', ['competitionId' => CompetitionFixture::COMPETITION_WJPC_2024], $browser)->render()->toString();
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewerId) {
+            $browser->getCookieJar()->clear();
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+            $label = $viewerId ?? 'guest';
+
+            foreach (['page' => $this->get($browser, $url), 'component' => $render()] as $surface => $html) {
+                self::assertStringContainsString('Secret Player', $html, "No canary: the {$surface} for {$label} does not list her.");
+                self::assertStringNotContainsString(self::OWNER_NAME, $html, "The who's-going {$surface} names her for {$label}.");
+                self::assertStringNotContainsString(self::OWNER, $html, "The who's-going {$surface} carries her id for {$label}.");
+                self::assertStringNotContainsString($profileUrl, $html, "The who's-going {$surface} links her profile for {$label}.");
+                self::assertStringNotContainsStringIgnoringCase('#PLAYER2', $html, "The who's-going {$surface} shows her code for {$label}.");
+                self::assertStringNotContainsStringIgnoringCase('/@player2', $html, "The who's-going {$surface} links her short profile address for {$label}.");
+            }
+        }
+
+        foreach (['friend' => self::FRIEND, 'herself' => self::OWNER] as $who => $viewerId) {
+            $browser->getCookieJar()->clear();
+            TestingLogin::asPlayer($browser, $viewerId);
+
+            foreach (['page' => $this->get($browser, $url), 'component' => $render()] as $surface => $html) {
+                self::assertStringContainsString(self::OWNER_NAME, $html, "The {$surface} does not name her for {$who}.");
+                self::assertStringContainsString($profileUrl, $html, "The {$surface} does not link her profile for {$who}.");
+            }
+        }
+    }
+
+    /**
      * Artist pages (docs/features/artists/README.md "P6"): she looks after Clara Brushwood's page - "On MySpeedPuzzling:"
      * names her for the friend only, and her profile's "Artist" link is there for the friend only
      */

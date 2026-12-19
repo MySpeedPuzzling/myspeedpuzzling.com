@@ -354,26 +354,15 @@ final class AddFormPickerListsTest extends WebTestCase
     }
 
     /**
-     * The kill switch ADD_FORM_SHARED_BARCODE (docs/features/barcode-scanner/shared-barcodes.md): without its texts the
-     * form's script scans as it did before
+     * Without these texts the form's script replaces the typed puzzle with the scanned one
+     * (docs/features/barcode-scanner/shared-barcodes.md)
      */
-    public function testTheSharedBarcodeCanBeSwitchedOff(): void
+    public function testTheFormCarriesTheSharedBarcodeTexts(): void
     {
-        $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $crawler = $this->signedIn()->request('GET', '/en/puzzle-add');
+        $this->assertResponseIsSuccessful();
 
-        $browser->request('GET', '/en/puzzle-add');
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString('shared-code-texts-value', (string) $browser->getResponse()->getContent());
-
-        self::ensureKernelShutdown();
-        $this->overrideFeatureFlagEnv('ADD_FORM_SHARED_BARCODE', false);
-        $browser = self::createClient();
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
-
-        $browser->request('GET', '/en/puzzle-add');
-        self::assertResponseIsSuccessful();
-        self::assertStringNotContainsString('shared-code', (string) $browser->getResponse()->getContent());
-        self::assertSelectorNotExists('[data-time-form-autocomplete-target="sharedStatus"]');
+        self::assertCount(1, $crawler->filter('[data-time-form-autocomplete-shared-code-texts-value]'));
+        self::assertCount(1, $crawler->filter('[data-time-form-autocomplete-target="sharedStatus"]'));
     }
 }

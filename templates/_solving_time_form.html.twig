@@ -160,7 +160,6 @@
                  tryAgain: 'scan.puzzle_form.try_again'|trans,
              }|json_encode }}"
              {# One barcode on several puzzles (docs/features/barcode-scanner/shared-barcodes.md) #}
-             {% if shared_barcode_enabled() %}
              data-time-form-autocomplete-shared-code-texts-value="{{ {
                  notThis: 'scan.shared_code.not_this'|trans,
                  several: 'scan.shared_code.several'|trans,
@@ -175,7 +174,6 @@
                  backTo: 'scan.shared_code.back_to'|trans,
                  proposed: 'scan.shared_code.proposed'|trans,
              }|json_encode }}"
-             {% endif %}
              {% endif %}
              {% endif %}>
             <div class="col-lg-6 order-lg-1" {% if puzzle_change %}data-controller="toggle"{% endif %}>
@@ -228,7 +226,7 @@
                         {% endif %}
 
                         <div data-time-form-autocomplete-target="scannerMessage" class="alert alert-warning d-none small mb-3"></div>
-                        {% if any_puzzle and shared_barcode_enabled() %}<div data-time-form-autocomplete-target="sharedStatus" class="visually-hidden" role="status"></div>{% endif %}
+                        {% if any_puzzle %}<div data-time-form-autocomplete-target="sharedStatus" class="visually-hidden" role="status"></div>{% endif %}
 
                         {% if any_puzzle %}
                             <button type="button" class="btn btn-outline-primary btn-sm shadow w-100 mb-3"

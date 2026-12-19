@@ -1,6 +1,6 @@
 # One barcode on several puzzles - the add form
 
-**Status: built 2026-12-19** (Jan's decisions of that day). Kill switch `ADD_FORM_SHARED_BARCODE`.
+**Status: built 2026-12-19** (Jan's decisions of that day). No kill switch (Jan, the same day).
 
 Brands reuse EANs: production has 978 of 31,167 codes on more than one puzzle (Ravensburger 317 of 5,382). The
 catalogue allows it and so does the server (`AddPuzzle` checks only that a code is valid); the add form's script did not:

@@ -151,6 +151,7 @@ final class ManageLeagueDivisionsController extends AbstractController
     /**
      * A list saved whole (divisions or sides): the answer, or what the page shows again.
      *
+     * @param 'divisions'|'sides' $list
      * @param array{divisions: array<string, string>, sides: array<string, string>} $saved
      * @param array{divisions: list<array{id: null|string, name: string, shortName?: false|null|string}>, sides: list<array{id: null|string, name: string, shortName?: false|null|string}>} $lists
      * @param array{divisions: null|string, sides: null|string, settings: null|string} $errors
@@ -161,10 +162,17 @@ final class ManageLeagueDivisionsController extends AbstractController
     {
         $inUse = null;
         $known = array_fill_keys(array_column($lists[$list], 'id'), true);
-        $lists[$list] = self::submitted($request, $known);
+        $submitted = self::submitted($request, $known);
+
+        if ($list === 'divisions') {
+            $lists['divisions'] = $submitted;
+        } else {
+            $lists['sides'] = $submitted;
+        }
+
         $items = array_values(array_map(
             static fn (array $row): LeagueNamedItem => new LeagueNamedItem($row['id'], $row['name'], $list === 'divisions' && $row['shortName'] !== false ? $row['shortName'] : false),
-            array_filter($lists[$list], static fn (array $row): bool => trim($row['name']) !== ''),
+            array_filter($submitted, static fn (array $row): bool => trim($row['name']) !== ''),
         ));
 
         $eventOfNight = $this->eventOfNight($league);

@@ -111,7 +111,7 @@ final class LeaguePublicJson
         $cells = [];
 
         foreach ($row->cells as $weekId => $cell) {
-            $cells[] = [
+            $one = [
                 'week' => $weekPositions[(string) $weekId] ?? 0,
                 'status' => $cell->status->value,
                 'value' => $cell->value,
@@ -123,8 +123,10 @@ final class LeaguePublicJson
             ];
 
             if ($cell->divisionId !== null) {
-                $cells[array_key_last($cells)]['division'] = $divisionNames[$cell->divisionId] ?? null;
+                $one['division'] = $divisionNames[$cell->divisionId] ?? null;
             }
+
+            $cells[] = $one;
         }
 
         return $cells;

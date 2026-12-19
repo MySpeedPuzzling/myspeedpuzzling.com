@@ -1,6 +1,6 @@
 # One barcode on several puzzles - the add form
 
-**Status: prototype, not merged (2026-12-19).** English texts only, no kill switch yet.
+**Status: built 2026-12-19** (Jan's decisions of that day). Kill switch `ADD_FORM_SHARED_BARCODE`.
 
 Brands reuse EANs: production has 978 of 31,167 codes on more than one puzzle (Ravensburger 317 of 5,382). The
 catalogue allows it and so does the server (`AddPuzzle` checks only that a code is valid); the add form's script did not:
@@ -23,15 +23,20 @@ A tap chooses at once (`pickFound()`), never after the brand's list; a list that
 puzzle back nor drops the chosen one (`_fitListToSharedCode()`). The code kept is `correctedEan` when the server repaired a
 misread.
 
-Tests: `AddFormSharedCodeScriptTest`, `PuzzleAddControllerTest::testANewPuzzleMayCarryACodeOfAnotherPuzzle`.
+A name typed into the search but not yet added when the player scans comes back into the search after "Not this one?".
 
-## Before it can be merged
+**Another existing puzzle picked instead:** the code is proposed for it, beside the save and never blocking it
+(`link_suggested_puzzle_ean` with `alsoOnOtherPuzzles`): only for a code another puzzle carries, always a pending change
+request a moderator decides (`LinkEanToPuzzle`).
 
-- Kill switch + `feature_flags.md`, texts in cs, de, es, fr, ja
-- An existing puzzle picked after "Not this one?" does not get the code: propose it for review as multiscan does
-  (`LinkEanToPuzzle`, `alsoOnOtherPuzzles: true`)
-- Approval page: "Same EAN - very likely the same puzzle" is wrong for a reused code (`PuzzleDuplicateCandidate`)
-- A code whose puzzles have several brands (72 codes): the brand on each row, and a browser walk of "Choose the brand on
-  your box first"; "Show all" was tested in the script harness only
-- A refused save: the open question returns, and "puzzle is required" points at the card asking which one
-- The picker with the keyboard up in the iOS and Android apps; the other forms on this controller (add to round, wizards)
+**Saving without an answer** to "Is this the one you have?" saves the typed puzzle as new: the name is an answer already,
+and moderators see every new puzzle.
+
+**Moderators:** the same barcode under a name that shares next to nothing (trigram similarity < 0.3) reads "Same barcode,
+different name - compare the pictures", not "very likely the same puzzle" (`PuzzleDuplicateCandidate::sameEanOtherName()`).
+
+Known limit: after a refused save (422) the notice is gone; a typed name and its code stay, a found existing puzzle has to
+be scanned again to be turned down. The edit form, add to round and the event wizards do not have this (no texts = as before).
+
+Tests: `AddFormSharedCodeScriptTest`, `ScanSuggestionsControllerTest`, `GetPuzzleApprovalsTest`,
+`PuzzleAddControllerTest::testANewPuzzleMayCarryACodeOfAnotherPuzzle`.

@@ -2511,6 +2511,19 @@ badges:
     "add_it": "Přidat"
     "credit": "Údaje o výrobku: Icecat"
     "pieces": "%count% dílků"
+  "shared_code":
+    "not_this": "Není to ono?"
+    "several": "Tento čárový kód má více puzzlí (%count%). Které máte?"
+    "none": "Žádné z nich, hledat podle názvu"
+    "show_all": "Zobrazit všechna (%count%)"
+    "also_on": "Tento čárový kód už má jiné puzzle. Je to to vaše?"
+    "also_on_several": "Tento čárový kód už mají tato puzzle. Je některé z nich vaše?"
+    "keep_mine": "Ne, přidat moje jako nové"
+    "kept": "Čárový kód uložíme k vašemu novému puzzle."
+    "search_name": "Vyhledejte název z krabice. Pokud tu není, přidejte ho jako nové puzzle a čárový kód zachováme."
+    "choose_brand": "Nejdřív vyberte značku z krabice."
+    "back_to": "Zpět na %puzzle%"
+    "proposed": "Navrhneme tento čárový kód i k tomuto puzzle. Moderátor ho zkontroluje."
 "wjpc2024":
   "meta":
     "title": "WJPC 2024"

@@ -2505,6 +2505,19 @@ competition_referees:
     "add_it": "L'ajouter"
     "credit": "Données produit : Icecat"
     "pieces": "%count% pièces"
+  "shared_code":
+    "not_this": "Pas celui-ci ?"
+    "several": "%count% puzzles portent ce code-barres. Lequel avez-vous ?"
+    "none": "Aucun, chercher par nom"
+    "show_all": "Afficher les %count%"
+    "also_on": "Ce code-barres est déjà sur un autre puzzle. Est-ce le vôtre ?"
+    "also_on_several": "Ce code-barres est déjà sur ces puzzles. L'un d'eux est-il le vôtre ?"
+    "keep_mine": "Non, ajouter le mien"
+    "kept": "Nous enregistrerons le code-barres avec votre nouveau puzzle."
+    "search_name": "Cherchez le nom inscrit sur la boîte. S'il n'y est pas, ajoutez-le comme nouveau puzzle et nous garderons le code-barres."
+    "choose_brand": "Choisissez d'abord la marque inscrite sur la boîte."
+    "back_to": "Revenir à %puzzle%"
+    "proposed": "Nous proposerons aussi ce code-barres pour ce puzzle. Un modérateur le vérifiera."
 "wjpc2024":
   "meta":
     "title": "WJPC 2024"

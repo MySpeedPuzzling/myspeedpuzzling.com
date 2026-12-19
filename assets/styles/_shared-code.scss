@@ -84,6 +84,12 @@
     }
   }
 
+  &__brand {
+    display: block;
+    font-size: .8125rem;
+    font-weight: 600;
+  }
+
   &__action {
     flex: none;
     font-size: .8125rem;

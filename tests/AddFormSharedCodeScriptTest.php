@@ -112,6 +112,49 @@ final class AddFormSharedCodeScriptTest extends TestCase
         }
     }
 
+    /**
+     * Not found by name, then scanned before "Add as a new puzzle" was tapped
+     */
+    public function testATextStillInTheSearchComesBack(): void
+    {
+        [, , , $turnedDown] = $this->steps([['brand' => self::BRAND], ['type' => self::TYPED], ['scan' => self::CODE], ['tap' => 'notThis']]);
+
+        self::assertSame(self::TYPED, $turnedDown['search']);
+        self::assertSame(self::CODE, $turnedDown['ean']);
+    }
+
+    public function testAnotherExistingPuzzleGetsTheCodeProposed(): void
+    {
+        $other = '018d0003-0000-0000-0000-0000000000aa';
+        [, , $picked, $cleared] = $this->steps([['scan' => self::CODE], ['tap' => 'notThis'], ['puzzle' => $other], ['clear' => 'puzzle']]);
+
+        self::assertSame($other, $picked['puzzle']);
+        self::assertSame('shared-code-proposed', $picked['panel']);
+        self::assertSame('shared-code-rejected', $cleared['panel'], 'and can be changed again');
+    }
+
+    /**
+     * The question left open, the player picks in the form itself
+     */
+    public function testTheQuestionLeftOpenStillKeepsTheCode(): void
+    {
+        [, , $typed] = $this->steps([['scan' => self::CODE], ['brand' => self::BRAND], ['puzzle' => self::TYPED]], several: true);
+
+        self::assertSame(self::TYPED, $typed['puzzle']);
+        self::assertSame(self::CODE, $typed['ean']);
+        self::assertSame('shared-code-kept', $typed['panel']);
+    }
+
+    public function testAnotherBrandKeepsTheCodeToo(): void
+    {
+        [, $noBrand, $typed] = $this->steps([['scan' => self::CODE], ['clear' => 'brand'], ['puzzle' => self::TYPED]]);
+
+        self::assertSame(self::CODE, $noBrand['ean']);
+        self::assertIsString($noBrand['panelText']);
+        self::assertStringStartsWith('Choose brand', $noBrand['panelText']);
+        self::assertSame(self::CODE, $typed['ean']);
+    }
+
     public function testAPuzzleChosenBeforeIsNotSavedUnderAnOpenQuestion(): void
     {
         [, $scanned] = $this->steps([['brand' => self::BRAND], ['puzzle' => self::FOUND], ['scan' => self::CODE]], several: true, skip: 1);

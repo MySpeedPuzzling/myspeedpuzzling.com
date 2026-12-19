@@ -212,6 +212,10 @@ return static function (ContainerConfigurator $configurator): void {
     // The add/edit form's "When was it?" day suggestion (docs/features/event-day-hint.md) - 0 = the form suggests nothing
     $parameters->set('env(EVENT_DAY_HINT)', '1');
     $parameters->set('eventDayHint', '%env(bool:EVENT_DAY_HINT)%');
+    // The add form on a barcode several puzzles carry (docs/features/barcode-scanner/shared-barcodes.md) - 0 = a scan
+    // replaces the typed puzzle with the found one again
+    $parameters->set('env(ADD_FORM_SHARED_BARCODE)', '1');
+    $parameters->set('addFormSharedBarcode', '%env(bool:ADD_FORM_SHARED_BARCODE)%');
 
     // The day each app became public in its store (docs/features/feature_flags.md): Y-m-d, empty = not yet - nothing links
     // to that store; with both empty the app statistics show the test period. Defaults here: the footer reads it on every page

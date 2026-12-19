@@ -90,6 +90,9 @@ export default class extends Controller {
     // player picked - {puzzleId, ean}, linked when the form is sent with it still chosen
     _missGeneration = 0;
     _pendingLink = null;
+    _typedQuery = ''; // Text typed into the puzzle picker and not chosen - Tom Select drops it when the field is left
+    _queryBeforeScan = '';
+    _brandChanging = false;
     // The last scan whose code the catalogue knows - {ean, puzzles, rejected}: the player can say the box is another one
     _sharedCode = null;
 
@@ -725,6 +728,10 @@ export default class extends Controller {
             this.onPuzzleValueChanged(value);
         };
 
+        event.detail.options.onType = (query) => {
+            this._typedQuery = query;
+        };
+
         event.detail.options.onInitialize = () => {
             this.handleInitialValues();
         };
@@ -741,8 +748,14 @@ export default class extends Controller {
         }
 
         if (value !== this.initialBrandValue) {
+            this._brandChanging = true;
             this.puzzleTarget.tomselect.clear();
+            this._brandChanging = false;
             this.initialBrandValue = value;
+        }
+
+        if (this._sharedCode?.rejected && !this._sharedCode.chosen) {
+            this._askForName();
         }
 
         if (value) {
@@ -759,6 +772,8 @@ export default class extends Controller {
     }
 
     onPuzzleValueChanged(value) {
+        this._typedQuery = '';
+
         if (value) {
             this._clearPuzzleRequiredError();
 
@@ -1262,6 +1277,7 @@ export default class extends Controller {
 
     openScanner(event) {
         event.preventDefault();
+        this._queryBeforeScan = this._typedQuery;
 
         if (!this.hasScannerModalTarget) {
             console.error('Scanner modal target not found');
@@ -1916,6 +1932,15 @@ export default class extends Controller {
         const what = document.createElement('span');
         what.className = 'shared-code__puzzle';
         what.innerHTML = puzzle.option.text;
+
+        // Two brands can share a code too
+        if (this._sharedCode.puzzles.some((other) => other.brandId !== puzzle.brandId)) {
+            const brand = document.createElement('span');
+            brand.className = 'shared-code__brand';
+            brand.textContent = puzzle.brandName ?? '';
+            what.prepend(brand);
+        }
+
         const action = document.createElement('span');
         action.className = 'shared-code__action';
         action.textContent = this._text('thisOne');
@@ -2030,6 +2055,11 @@ export default class extends Controller {
         this._askForName();
         // Still inside the tap, so a phone opens its keyboard
         (brandTom.getValue() ? puzzleTom : brandTom).focus();
+
+        if (this._queryBeforeScan && brandTom.getValue()) {
+            puzzleTom.setTextboxValue(this._queryBeforeScan);
+            puzzleTom.refreshOptions(true);
+        }
     }
 
     // The brand's list can come after the answer: what was turned down does not return with it, what was chosen stays
@@ -2063,7 +2093,8 @@ export default class extends Controller {
         this.eanInputTarget.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
-    // The puzzle changed under the notice: it follows, or has nothing to say any more
+    // The puzzle changed under the notice: it follows. Whatever happens, "the code is right, the puzzle is not" stays
+    // possible: the code is kept for a new puzzle, or proposed for the existing one picked instead
     _sharedCodePuzzleChanged(value) {
         const shared = this._sharedCode;
 
@@ -2071,17 +2102,34 @@ export default class extends Controller {
             return;
         }
 
-        const typedNew = value !== '' && !this.uuidRegex.test(value);
+        this._pendingLink = null;
 
-        if (shared.chosen && value === '' && shared.puzzles.some((puzzle) => puzzle.brandId === this.brandTarget.value)) {
-            // The cross on the found (or the typed) puzzle says the same as "Not this one?": another one or a new one, same code
-            this._rejectFound();
-        } else if (shared.rejected && typedNew) {
+        if (value === '') {
+            if (this._brandChanging) {
+                // Another brand empties the puzzle: the notice asks again, the player stays at the brand
+                this._sharedCode = { ean: shared.ean, puzzles: shared.puzzles, chosen: null, rejected: true };
+                this._fillCode(shared.ean);
+            } else {
+                // The cross says the same as "Not this one?"
+                this._rejectFound();
+            }
+        } else if (!this.uuidRegex.test(value)) {
             shared.chosen = value;
-            shared.keptNew = true;
-            this._showCodeKept(this.puzzleTarget.tomselect.wrapper);
-        } else if (!(shared.naming && typedNew)) {
+
+            if (!shared.naming) {
+                this._fillCode(shared.ean);
+                this._showCodeKept(this.puzzleTarget.tomselect.wrapper);
+            }
+        } else if (shared.puzzles.some((puzzle) => puzzle.id === value)) {
             this._clearSharedCode();
+            this._offerOtherPuzzle(shared.ean, shared.puzzles, shared.puzzles.find((puzzle) => puzzle.id === value));
+        } else {
+            // An existing puzzle without this code: sent beside the save, a moderator decides (LinkEanToPuzzle)
+            this._sharedCode = { ean: shared.ean, puzzles: shared.puzzles, chosen: value };
+            this._pendingLink = { puzzleId: value, ean: shared.ean, alsoOnOtherPuzzles: true };
+            this._sharedPanel(this.puzzleTarget.tomselect.wrapper, 'shared-code-proposed')
+                .append(this._sharedLine(this._sharedText('proposed'), 'small text-muted'));
+            this._saySharedCode(this._sharedText('proposed'));
         }
     }
 
@@ -2104,7 +2152,7 @@ export default class extends Controller {
                 Accept: 'application/json',
                 'X-CSRF-Token': this.suggestionLinkTokenValue,
             },
-            body: JSON.stringify({ ean: pending.ean }),
+            body: JSON.stringify({ ean: pending.ean, ...(pending.alsoOnOtherPuzzles ? { alsoOnOtherPuzzles: true } : {}) }),
         }).catch(() => {});
     }
 

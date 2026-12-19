@@ -2477,6 +2477,19 @@ badges:
     "add_it": "Añadirlo"
     "credit": "Datos del producto: Icecat"
     "pieces": "%count% piezas"
+  "shared_code":
+    "not_this": "¿No es este?"
+    "several": "%count% puzzles tienen este código de barras. ¿Cuál tienes?"
+    "none": "Ninguno de estos, buscar por nombre"
+    "show_all": "Mostrar los %count%"
+    "also_on": "Este código de barras ya está en otro puzzle. ¿Es el tuyo?"
+    "also_on_several": "Este código de barras ya está en estos puzzles. ¿Es alguno el tuyo?"
+    "keep_mine": "No, añadir el mío como nuevo"
+    "kept": "Guardaremos el código de barras con tu nuevo puzzle."
+    "search_name": "Busca el nombre que aparece en la caja. Si no está, añádelo como puzzle nuevo y conservaremos el código de barras."
+    "choose_brand": "Elige primero la marca de la caja."
+    "back_to": "Volver a %puzzle%"
+    "proposed": "También propondremos este código de barras para este puzzle. Un moderador lo revisará."
 "wjpc2024":
   "meta":
     "title": "WJPC 2024"

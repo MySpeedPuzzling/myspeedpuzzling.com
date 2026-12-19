@@ -2992,6 +2992,7 @@ scan:
         search_name: "Search for the name on your box. If it isn't listed, add it as a new puzzle and we'll keep the barcode."
         choose_brand: "Choose the brand on your box first."
         back_to: "Go back to %puzzle%"
+        proposed: "We'll suggest this barcode for the puzzle too. A moderator will check it."
 
 wjpc2024:
     meta:

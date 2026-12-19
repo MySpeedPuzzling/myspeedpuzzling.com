@@ -2467,6 +2467,19 @@ badges:
     "add_it": "Hinzufügen"
     "credit": "Produktdaten: Icecat"
     "pieces": "%count% Teile"
+  "shared_code":
+    "not_this": "Nicht dieses?"
+    "several": "%count% Puzzles haben diesen Barcode. Welches haben Sie?"
+    "none": "Keines davon, nach Namen suchen"
+    "show_all": "Alle %count% anzeigen"
+    "also_on": "Dieser Barcode gehört schon zu einem anderen Puzzle. Ist es Ihres?"
+    "also_on_several": "Dieser Barcode gehört schon zu diesen Puzzles. Ist Ihres dabei?"
+    "keep_mine": "Nein, meines als neues hinzufügen"
+    "kept": "Wir speichern den Barcode mit Ihrem neuen Puzzle."
+    "search_name": "Suchen Sie nach dem Namen auf der Schachtel. Wenn es nicht dabei ist, fügen Sie es als neues Puzzle hinzu. Der Barcode bleibt erhalten."
+    "choose_brand": "Wählen Sie zuerst die Marke auf der Schachtel."
+    "back_to": "Zurück zu %puzzle%"
+    "proposed": "Wir schlagen diesen Barcode auch für dieses Puzzle vor. Ein Moderator prüft ihn."
 "wjpc2024":
   "meta":
     "title": "WJPC 2024"

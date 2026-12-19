@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\FormData;
 
 use SpeedPuzzling\Web\Value\League\LeagueKind;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
  * A league's own settings (league_new, league_settings): name, address, description, who plays, its home
@@ -30,4 +31,10 @@ final class LeagueSettingsFormData
      * @var array<string, mixed>
      */
     public array $rules = [];
+
+    // The settings page: the league's logo, stored on its series (ChangeSeriesLogo) - a league with a series only
+    public null|UploadedFile $logo = null;
+
+    // "Use the logo of … instead": the series' own logo goes, its organization's shows
+    public bool $removeLogo = false;
 }

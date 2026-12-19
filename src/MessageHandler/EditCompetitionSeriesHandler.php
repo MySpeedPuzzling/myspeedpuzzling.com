@@ -65,7 +65,8 @@ readonly final class EditCompetitionSeriesHandler
             $slug = $message->slug;
         }
 
-        $logoPath = $series->logo;
+        // "Use the organization's logo instead": only the column - the stored-files clean-up decides about the file
+        $logoPath = $message->removeLogo ? null : $series->logo;
         if ($message->logo !== null) {
             $extension = $message->logo->guessExtension();
             $timestamp = $this->clock->now()->getTimestamp();

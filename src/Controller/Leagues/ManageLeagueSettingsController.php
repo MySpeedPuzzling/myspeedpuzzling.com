@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Exceptions\LeagueSlugTaken;
 use SpeedPuzzling\Web\FormData\LeagueRulesFormData;
 use SpeedPuzzling\Web\FormData\LeagueSettingsFormData;
 use SpeedPuzzling\Web\FormType\LeagueSettingsFormType;
+use SpeedPuzzling\Web\Message\ChangeSeriesLogo;
 use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Message\MoveLeagueHome;
 use SpeedPuzzling\Web\Query\GetLeagueHomeChoices;
@@ -29,11 +30,13 @@ use SpeedPuzzling\Web\Repository\LeagueWeekRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueHomeChoice;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
+use SpeedPuzzling\Web\Services\EventLogos\EventLogoInheritance;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRulesInWords;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRulesResolver;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRulesValidator;
+use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\League\LeagueCountingWeekDays;
@@ -80,6 +83,8 @@ final class ManageLeagueSettingsController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
+        private readonly FormPhotoStash $formPhotoStash,
+        private readonly EventLogoInheritance $eventLogoInheritance,
     ) {
     }
 
@@ -119,15 +124,24 @@ final class ManageLeagueSettingsController extends AbstractController
         $data->category = $league->category;
         $data->home = $currentHome;
         $data->rules = LeagueRulesFormData::fromRules($storedRules, $this->leagueRuleFamilies);
+        // The league's logo = its series' (docs/features/leagues/README.md "Logo"); a league in an organization has none -
+        // its organization's shows. Read before any message clears the entity manager
+        $currentLogo = $league->series?->logo;
+        $inheritedLogo = $league->series !== null ? $this->eventLogoInheritance->ofSeries($league->series) : $this->eventLogoInheritance->ofOrganization($league->organization);
 
         $form = $this->createForm(LeagueSettingsFormType::class, $data, [
+            'logo_field' => $currentSeriesId !== null,
+            'remove_logo_field' => $currentSeriesId !== null && $currentLogo !== null && $inheritedLogo !== null,
             'homes' => $this->getLeagueHomeChoices->forPlayer($playerId, $currentSeriesId, $currentOrganizationId),
             'slug' => true,
             'rules' => true,
             'category_locked' => $categoryLocked,
             'action' => $this->generateUrl('league_settings', ['leagueId' => $leagueId]),
         ]);
+        // A logo chosen for a refused submit comes back (FormPhotoStash) - never for the rules in words, which only read
+        $restoredPhotos = $request->headers->has(self::RULES_IN_WORDS_HEADER) ? [] : $this->formPhotoStash->restore($request, $form, $playerId);
         $form->handleRequest($request);
+        $this->formPhotoStash->reportLost($form, $restoredPhotos);
         $withSides = $this->leagueGroupRepository->ofLeague($league) !== [];
         $weeks = $this->leagueWeekRepository->ofLeague($league);
         $countingWeeks = count(array_filter($weeks, static fn (LeagueWeek $week): bool => $week->counts));
@@ -145,6 +159,7 @@ final class ManageLeagueSettingsController extends AbstractController
 
             $rules = LeagueRulesFormData::toRules($rulesData, $storedRules, $this->leagueRuleFamilies);
             $changed = $this->changed($league, $data, $currentHome, $storedRules, $rules);
+            $logoChanged = $currentSeriesId !== null && ($data->logo !== null || ($form->has('removeLogo') && $data->removeLogo));
 
             try {
                 $this->messageBus->dispatch(new EditLeague(
@@ -155,6 +170,13 @@ final class ManageLeagueSettingsController extends AbstractController
                     rules: $rules,
                     slug: trim((string) $data->slug) !== '' ? trim((string) $data->slug) : null,
                 ));
+
+                // On the series it lives in now - before a move of its home below
+                if ($logoChanged) {
+                    $this->messageBus->dispatch(new ChangeSeriesLogo(seriesId: $currentSeriesId, logo: $data->logo, remove: $data->removeLogo));
+                }
+
+                $this->formPhotoStash->forget($restoredPhotos, $playerId);
 
                 if ($data->home !== $currentHome) {
                     $this->messageBus->dispatch(new MoveLeagueHome(
@@ -168,8 +190,10 @@ final class ManageLeagueSettingsController extends AbstractController
                 $this->leagueLiveUpdates->changed($leagueId);
                 $this->addFlash('success', $this->translator->trans('league_manage.flash.saved'));
 
-                if ($changed !== null) {
-                    $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $changed);
+                $landing = $changed ?? ($logoChanged ? 'setting-logo' : null);
+
+                if ($landing !== null) {
+                    $this->addFlash(ManageLeagueWeeksController::LANDING_FLASH, $landing);
                 }
 
                 return $this->redirectToRoute('league_settings', ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
@@ -193,6 +217,9 @@ final class ManageLeagueSettingsController extends AbstractController
         $response = $this->render('league_manage/settings.html.twig', [
             'league' => $league,
             'form' => $form,
+            'kept_photos' => $this->formPhotoStash->keep($form, $restoredPhotos, $playerId),
+            'current_logo' => $currentLogo,
+            'inherited_logo' => $inheritedLogo,
             'resolved' => $this->leagueRulesResolver->resolve($storedRules),
             'families' => $this->leagueRuleFamilies,
             'choices' => $this->leagueRulesInWords->choices($storedRules, $countingWeeks),

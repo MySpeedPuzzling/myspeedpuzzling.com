@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use Doctrine\DBAL\Connection;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Results\ApiSeriesListItem;
+use SpeedPuzzling\Web\Value\EventLogo;
 
 /**
  * The series API v1 lists (GET /api/v1/series, docs/features/events-page/high-frequency-series.md "API v1", P16): every
@@ -30,6 +31,7 @@ readonly final class GetApiSeriesList
         $seriesVisible = IsSeriesPubliclyVisible::SQL_CONDITION;
         $organizationVisible = IsOrganizationPubliclyVisible::SQL_CONDITION;
         $editionDays = SeriesEditionDays::sqlJoin('sed', ':today');
+        $effectiveLogo = EventLogo::sqlOfSeries();
 
         $query = <<<SQL
 SELECT
@@ -45,7 +47,8 @@ SELECT
     CASE WHEN {$organizationVisible} THEN o.name END AS organization_name,
     sed.edition_count AS editions_count,
     sed.next_day AS next_date,
-    sed.last_past_day AS last_date
+    sed.last_past_day AS last_date,
+    {$effectiveLogo} AS effective_logo
 FROM competition_series cs
 LEFT JOIN organization o ON o.id = cs.organization_id
 {$editionDays}
@@ -73,6 +76,7 @@ SQL;
              *     editions_count: int,
              *     next_date: null|string,
              *     last_date: null|string,
+             *     effective_logo: null|string,
              * } $row
              */
             return ApiSeriesListItem::fromDatabaseRow($row);

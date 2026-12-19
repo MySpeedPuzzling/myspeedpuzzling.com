@@ -267,6 +267,15 @@ final class CompetitionFormType extends AbstractType
             ...LogoUpload::fieldOptions(),
         ]);
 
+        // Its own logo set while the series or the organization has one too (EventLogo): drop the own one - the template
+        // labels it with the name it falls back to (_competition_logo_field.html.twig)
+        if ($options['remove_logo_field'] === true) {
+            $builder->add('removeLogo', CheckboxType::class, [
+                'label' => false,
+                'required' => false,
+            ]);
+        }
+
         /** @var CompetitionFormData $data */
         $data = $builder->getData();
 
@@ -336,6 +345,7 @@ final class CompetitionFormType extends AbstractType
             'schedule_field' => false,
             'move_rounds_field' => false,
             'rename_with_date_field' => false,
+            'remove_logo_field' => false,
         ]);
 
         $resolver->setAllowedTypes('url_field', 'bool');
@@ -344,6 +354,7 @@ final class CompetitionFormType extends AbstractType
         $resolver->setAllowedTypes('schedule_field', 'bool');
         $resolver->setAllowedTypes('move_rounds_field', 'bool');
         $resolver->setAllowedTypes('rename_with_date_field', 'bool');
+        $resolver->setAllowedTypes('remove_logo_field', 'bool');
     }
 
     private function buildPlayerOptionHtml(

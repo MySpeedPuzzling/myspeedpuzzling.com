@@ -5830,6 +5830,11 @@ competition:
         logo_current: "Current logo"
         logo_keep_help: "Leave empty to keep the current logo."
         logo_replaces_current: "Your new logo is still here, no need to choose it again. It replaces the current logo when you save."
+        logo_inherited: "Uses the logo of %name%."
+        logo_use_inherited: "Use the logo of %name% instead"
+        logo_upload_other: "Upload a different logo"
+        logo_remove_help: "Saving removes this event's own logo. A new file you choose wins."
+        logo_remove_help_series: "Saving removes this series' own logo. A new file you choose wins."
         maintainers: "Team"
         maintainers_help: "Start typing a player name to search. Selected users will be able to manage this event."
     round_puzzles:
@@ -19485,6 +19490,9 @@ league_manage:
         delete_owner_only: "Only the owner of %home% can delete this league."
         row_name: "Name and address"
         no_description: "No description yet"
+        logo_of: "Logo of %name%"
+        logo_remove_help: "Saving removes the logo of %name%. A new file you choose wins."
+        logo_none: "No logo"
     rules:
         family:
             scoring: "How a week is scored"
@@ -20738,6 +20746,14 @@ league_wizard:
         home_rest: "All other pages (%count%)"
         home_find: "Find it by name"
         home_not_found: "No page of yours has this name."
+        logo: "Logo"
+        logo_help: "Every night's event shows it, unless the event has a logo of its own."
+        logo_organization: "A league in an organization shows the organization's logo, unless an event has a logo of its own."
+        logo_organization_change: "Change it on the organization's page"
+        logo_optional: "Logo (optional)"
+        logo_of_series: "This is the logo of %name% - every event in it without its own logo shows it."
+        logo_goes_on_series: "It becomes the logo of %name% - every event in it without its own logo shows it."
+        logo_replaces: "A file you choose replaces it."
     places:
         title: "Where and when do you play?"
         where: "Places"

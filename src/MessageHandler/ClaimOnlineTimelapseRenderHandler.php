@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Query\GetOnlineTimelapseRun;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineTimelapseVideoRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
+use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineTimelapseRenderJob;
 use SpeedPuzzling\Web\Value\OnlineTimelapseVideoStatus;
@@ -93,7 +94,8 @@ readonly final class ClaimOnlineTimelapseRenderHandler
             runStartedAtMs: $message->runStartedAtMs,
             finishedAtMs: $this->finishedAtMs($onlineEntry, $message->runStartedAtMs),
             caption: $competition->name . ' · ' . $onlineEntry->entry->round->name,
-            eventLogo: $competition->logo ?? $competition->series?->logo,
+            // The logo the event shows (EventLogo: own, series', a publicly visible organization's)
+            eventLogo: EventLogo::ofCompetition($competition)?->path,
             chunks: $chunks,
         );
     }

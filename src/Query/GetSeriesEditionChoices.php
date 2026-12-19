@@ -10,6 +10,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\SeriesEditionChoice;
 use SpeedPuzzling\Web\Services\SeriesEditions\SeriesEditionSearch;
+use SpeedPuzzling\Web\Value\EventLogo;
 
 /**
  * The editions a player picks explicitly on the add-time form (docs/features/events-page/high-frequency-series.md
@@ -89,6 +90,10 @@ readonly final class GetSeriesEditionChoices
         $scope = 'c.series_id IS NOT NULL AND ' . implode(' AND ', $conditions);
         $candidates = SeriesEditionMatch::sqlCandidates($scope);
         $distance = self::sqlDistance('CAST(:today AS DATE)');
+        // The logo each card shows (EventLogo) - shared lists: only a publicly visible organization lends its logo
+        $logo = EventLogo::sql('c', 'cs', 'logo_o');
+        $seriesLogo = EventLogo::sqlOfSeries('cs', 'logo_o');
+        $logoOrganization = EventLogo::sqlJoinOrganization('logo_o', 'c', 'cs');
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -98,8 +103,8 @@ SELECT c.id,
     cs.id AS series_id,
     cs.name AS series_name,
     cs.shortcut AS series_shortcut,
-    COALESCE(c.logo, cs.logo) AS logo,
-    cs.logo AS series_logo,
+    {$logo} AS logo,
+    {$seriesLogo} AS series_logo,
     COALESCE(c.location, cs.location) AS location,
     COALESCE(c.location_country_code, cs.location_country_code) AS location_country_code,
     e.span_from,
@@ -109,6 +114,7 @@ SELECT c.id,
 FROM series_match_edition e
 INNER JOIN competition c ON c.id = e.competition_id
 INNER JOIN competition_series cs ON cs.id = c.series_id
+{$logoOrganization}
 ORDER BY {$wholeTokens} DESC, e.span_from IS NULL, {$distance}, e.span_from DESC, c.id DESC
 LIMIT :limit
 SQL,
@@ -152,6 +158,10 @@ SQL,
         $searched = $query !== null && SeriesEditionSearch::words($query) !== [];
         $candidates = SeriesEditionMatch::sqlCandidates('c.series_id = CAST(:seriesId AS UUID)');
         $distance = self::sqlDistance('CAST(:day AS DATE)');
+        // The logo each card shows (EventLogo) - shared lists: only a publicly visible organization lends its logo
+        $logo = EventLogo::sql('c', 'cs', 'logo_o');
+        $seriesLogo = EventLogo::sqlOfSeries('cs', 'logo_o');
+        $logoOrganization = EventLogo::sqlJoinOrganization('logo_o', 'c', 'cs');
 
         // A search is applied below, in PHP, with the one fold of puzzle text - the whole series is read for it
         $cut = $searched ? '' : 'WHERE x.position <= :limit OR x.id = CAST(:includeId AS UUID)';
@@ -167,8 +177,8 @@ FROM (
         cs.id AS series_id,
         cs.name AS series_name,
         cs.shortcut AS series_shortcut,
-        COALESCE(c.logo, cs.logo) AS logo,
-        cs.logo AS series_logo,
+        {$logo} AS logo,
+        {$seriesLogo} AS series_logo,
         COALESCE(c.location, cs.location) AS location,
         COALESCE(c.location_country_code, cs.location_country_code) AS location_country_code,
         e.span_from,
@@ -179,6 +189,7 @@ FROM (
     FROM series_match_edition e
     INNER JOIN competition c ON c.id = e.competition_id
     INNER JOIN competition_series cs ON cs.id = c.series_id
+    {$logoOrganization}
     LEFT JOIN LATERAL (
         -- Revealed round puzzles only (the rule's own CTE)
         SELECT json_agg(DISTINCT p.name ORDER BY p.name) AS puzzle_names

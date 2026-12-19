@@ -46,6 +46,8 @@
                     current_logo: competition.logo,
                     kept_photo: (kept_photos|default({})).logo ?? null,
                     place_note: place_only,
+                    inherited: inherited_logo|default(null),
+                    remove_field: form.removeLogo ?? null,
                 }, with_context = false) }}
             </div>
         </section>

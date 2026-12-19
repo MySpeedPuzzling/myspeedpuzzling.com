@@ -4,7 +4,7 @@ import { Controller } from '@hotwired/stimulus';
 /**
  * The points editor of a league's settings (docs/features/leagues/moving-divisions.md Part 2): a points list (the points
  * for 1st, 2nd, 3rd … place) drawn as one box per place, a row per division - or one row while every division has the
- * same points - with "+ place" and a "Later places" select. The plain fields stay what the form sends: every box writes
+ * same points - with "+ place" and a "Later places" select (short words; on phones a line per division under the boxes). The plain fields stay what the form sends: every box writes
  * the list back into its text field ("50, 47, 45") and the select ticks the later-places radio, then the field's own
  * `input` / `change` event bubbles, so the live "in words" line (league_rules_controller.js) and the unsaved-changes
  * guard see the change as if it was typed there. Without JavaScript the text fields and radios are the form.
@@ -29,6 +29,9 @@ export default class extends Controller {
         paste: String,
         box: String,
         points: String,
+        // Short words of the "Later places" choices for the editor's select ({zero: "0", last: "Last again"}) - the
+        // radios' own labels are sentences that a phone's column cannot hold; the rules in words keep the sentence
+        short: { type: Object, default: {} },
     };
 
     connect() {
@@ -117,7 +120,7 @@ export default class extends Controller {
             grid.append(cell('mng-points-head mng-points-place', String(place)));
         }
 
-        grid.append(cell('mng-points-head', this.laterValue));
+        grid.append(cell('mng-points-head mng-points-head--later', this.laterValue));
 
         rows.forEach((row, index) => {
             grid.append(cell('mng-points-label', row.label));
@@ -135,7 +138,19 @@ export default class extends Controller {
                 grid.append(box);
             }
 
-            grid.append(this.laterSelect(row));
+            grid.append(this.laterSelect(row, index, block));
+        });
+
+        // Phones: a column per division is too narrow for a select - "Later places" goes under the boxes, a line per
+        // division (the grid's own selects are hidden there by CSS; both stay in step through the radio)
+        const laterList = document.createElement('div');
+        laterList.className = 'mng-points-later-list';
+        laterList.append(cell('mng-points-head', this.laterValue));
+        rows.forEach((row, index) => {
+            const item = document.createElement('label');
+            item.className = 'mng-points-later-item';
+            item.append(cell('mng-points-later-name', row.label), this.laterSelect(row, index, block));
+            laterList.append(item);
         });
 
         const add = document.createElement('button');
@@ -153,7 +168,7 @@ export default class extends Controller {
         help.className = 'mng-points-help form-text mb-0';
         help.textContent = this.pasteValue;
 
-        editor.append(grid, add, help);
+        editor.append(grid, laterList, add, help);
 
         // A refusal of a list said under the boxes (its own field is hidden)
         rows.forEach((row) => {
@@ -181,15 +196,18 @@ export default class extends Controller {
         block.prepend(editor);
     }
 
-    laterSelect(row) {
+    laterSelect(row, index, block) {
         const select = document.createElement('select');
         select.className = 'form-select form-select-sm mng-points-later';
+        select.dataset.row = String(index);
         select.setAttribute('aria-label', `${row.label}: ${this.laterValue}`);
 
         row.later.forEach((radio) => {
             const option = document.createElement('option');
             option.value = radio.value;
-            option.textContent = radio.closest('.form-check')?.querySelector('label')?.textContent.trim() ?? radio.value;
+            const label = radio.closest('.form-check')?.querySelector('label')?.textContent.trim() ?? radio.value;
+            option.textContent = this.shortValue[radio.value] ?? label;
+            option.title = label;
             option.selected = radio.checked;
             select.append(option);
         });
@@ -202,6 +220,11 @@ export default class extends Controller {
                 radio.checked = true;
                 radio.dispatchEvent(new Event('change', { bubbles: true }));
             }
+
+            // The row's other select (the phone line or the desktop column) shows the same choice
+            block.querySelectorAll(`[data-points-editor] select[data-row="${index}"]`).forEach((other) => {
+                other.value = select.value;
+            });
         });
 
         return select;

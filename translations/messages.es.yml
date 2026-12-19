@@ -19326,6 +19326,9 @@ league_manage:
             paste: "¿Copiaste una fila de tu hoja de cálculo? Pégala en la primera casilla y se rellena toda la fila."
             box: "%division%, puesto %place%"
             points: "Puntos"
+            later_short:
+                zero: "0"
+                last: "Repetir el último"
     warnings:
         overall_needs_divisions: "La tabla general necesita al menos 2 divisiones: no se muestra hasta que la liga las tenga."
         unlinked: "Un resultado de %week% aún no está en la liga."

@@ -19322,6 +19322,9 @@ league_manage:
             paste: "Zkopíroval/a jsi řádek z tabulky? Vlož ho do prvního políčka - vyplní se celý řádek."
             box: "%division%, %place%. místo"
             points: "Body"
+            later_short:
+                zero: "0"
+                last: "Znovu poslední"
     warnings:
         overall_needs_divisions: "Celková tabulka potřebuje aspoň 2 divize - neukáže se, dokud je liga nemá."
         unlinked: "Výsledek v týdnu %week% ještě není v lize."

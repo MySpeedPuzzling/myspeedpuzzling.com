@@ -19577,6 +19577,9 @@ league_manage:
             paste: "Copied a row from your spreadsheet? Paste it into the first box - the whole row fills in."
             box: "%division%, place %place%"
             points: "Points"
+            later_short:
+                zero: "0"
+                last: "Last again"
     warnings:
         overall_needs_divisions: "The overall table needs at least 2 divisions - it is not shown until the league has them."
         unlinked: "A result in %week% is not in the league yet."

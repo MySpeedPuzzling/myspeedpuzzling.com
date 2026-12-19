@@ -19287,6 +19287,9 @@ league_manage:
             paste: "スプレッドシートの行をコピーしましたか？最初の欄に貼り付けると、行全体が入ります。"
             box: "%division%、%place%位"
             points: "ポイント"
+            later_short:
+                zero: "0"
+                last: "最後と同じ"
     warnings:
         overall_needs_divisions: "総合表には2つ以上のディビジョンが必要です。リーグにディビジョンができるまで表示されません。"
         unlinked: "%week%の結果がまだリーグに入っていません。"

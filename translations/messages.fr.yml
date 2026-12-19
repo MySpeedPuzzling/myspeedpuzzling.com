@@ -19319,6 +19319,9 @@ league_manage:
             paste: "Vous avez copié une ligne de votre tableur ? Collez-la dans la première case : toute la ligne se remplit."
             box: "%division%, place %place%"
             points: "Points"
+            later_short:
+                zero: "0"
+                last: "Comme le dernier"
     warnings:
         overall_needs_divisions: "Le tableau général a besoin d'au moins 2 divisions : il n'est pas affiché tant que la ligue ne les a pas."
         unlinked: "Un résultat de %week% n'est pas encore dans la ligue."

@@ -44,7 +44,7 @@ async function mount(own) {
     document.body.innerHTML = `<form>
         <fieldset data-controller="league-points" data-league-points-place-value="Place" data-league-points-later-value="Later places"
             data-league-points-add-value="+ place" data-league-points-paste-value="Paste a row" data-league-points-box-value="%division%, place %place%"
-            data-league-points-points-value="Points">
+            data-league-points-points-value="Points" data-league-points-short-value='{"zero":"0","last":"Last again"}'>
             <div data-division-scoring-switch>
                 <input type="radio" name="per" value="same" ${own ? '' : 'checked'}><input type="radio" name="per" value="own" ${own ? 'checked' : ''}>
             </div>
@@ -168,10 +168,20 @@ await scenario('Later places ticks the radio, + place adds a column', async () =
     const block = await mount(true);
     const select = block.querySelectorAll('.mng-points-later')[1];
     assert.equal(select.value, 'zero');
-    assert.deepEqual([...select.options].map((option) => option.textContent), ['0 points', 'The last number again']);
+    // The short words in the select, the radios' sentences as each option's title
+    assert.deepEqual([...select.options].map((option) => option.textContent), ['0', 'Last again']);
+    assert.deepEqual([...select.options].map((option) => option.title), ['0 points', 'The last number again']);
     select.value = 'last';
     select.dispatchEvent(new window.Event('change', { bubbles: true }));
     assert.ok(document.querySelector('[data-points-scope="silver"] input[value="last"]').checked);
+    // The phones' line of the same division (under the boxes) follows, and works the same way back
+    const phoneLine = block.querySelectorAll('.mng-points-later-list .mng-points-later-item')[1];
+    assert.equal(phoneLine.querySelector('.mng-points-later-name').textContent, 'Silver');
+    assert.equal(phoneLine.querySelector('select').value, 'last');
+    phoneLine.querySelector('select').value = 'zero';
+    phoneLine.querySelector('select').dispatchEvent(new window.Event('change', { bubbles: true }));
+    assert.ok(document.querySelector('[data-points-scope="silver"] input[value="zero"]').checked);
+    assert.equal(select.value, 'zero');
 
     block.querySelector('.mng-points-add').dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
     assert.equal(boxes(block, 0).length, 3);

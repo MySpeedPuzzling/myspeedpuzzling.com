@@ -4852,8 +4852,53 @@ html:has(.has-bar) {
     @media (max-width: 575.98px) {
         grid-auto-flow: column;
         grid-template-columns: minmax(3rem, max-content) repeat(var(--rows, 1), minmax(0, 1fr));
-        grid-template-rows: auto repeat(var(--places, 10), auto) auto;
+        grid-template-rows: auto repeat(var(--places, 10), auto);
         overflow-x: visible;
+
+        // "Later places" is a line per division under the boxes there (.mng-points-later-list)
+        .mng-points-head--later,
+        .mng-points-later {
+            display: none;
+        }
+    }
+}
+
+// Phones only: under the boxes, "Later places" then a line per division - its name, its select
+.mng-points-later-list {
+    display: none;
+
+    @media (max-width: 575.98px) {
+        display: grid;
+        gap: .375rem;
+        margin-top: .5rem;
+
+        .mng-points-head {
+            text-align: start;
+        }
+    }
+}
+
+// The name and the select on one line; a name too long for that puts the select under it (never cut, never past the card)
+.mng-points-later-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem .5rem;
+    align-items: center;
+    margin: 0;
+
+    .mng-points-later-name {
+        flex: 1 1 5rem;
+        min-width: 0;
+        font-size: .875rem;
+        font-weight: 600;
+        overflow-wrap: break-word;
+    }
+
+    // As wide as its longest short word - never cut
+    .form-select {
+        flex: 0 0 auto;
+        width: auto;
+        max-width: 100%;
     }
 }
 
@@ -4875,6 +4920,12 @@ html:has(.has-bar) {
     font-size: .875rem;
     font-weight: 600;
     overflow-wrap: anywhere;
+
+    // Phones: a column per division - a long name breaks at a syllable where the language knows one
+    @media (max-width: 575.98px) {
+        font-size: .75rem;
+        hyphens: auto;
+    }
 }
 
 .mng-points-box {

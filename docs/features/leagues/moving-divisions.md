@@ -452,6 +452,12 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
   re-saved without touching "Later places" stores and answers (API v1, internal API) exactly what it did before; the
   resolved params lack the key too (`afterTableLast()` reads absent as zero, the form fills the default).
   `LeaguePointsPerDivisionPagesTest::testASettingsSaveOfAPlainPointsTableLeagueStoresNoLaterPlacesChoice`.
+- **"Later places" in short words** (`league_manage.rules.points_editor.later_short.zero|last`: en "0" / "Last again",
+  each locale its own; the option's title and the rules in words keep the sentence). Desktop: the last column, as wide
+  as its words. Phones (< 576 px): a column per division is ~42 px at 375 px with 3 divisions, too narrow for any
+  select, so the grid's selects hide there and "Later places" is a line per division under the boxes (name, select;
+  the select drops under a long name) - both selects follow the radio. Division names in the phone grid are smaller and
+  hyphenated. Walked at 375 px with 3 divisions and at 1280 px: nothing cut, the card's scroll width = its width.
 
 ## Later (docs/TODO.md "Leagues")
 

@@ -48,6 +48,8 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
         self::assertCount(2, $page->filter('[data-division-scoring-switch] input[type="radio"]'));
         self::assertCount(1, $page->filter('[data-rule-family="scoring"][data-controller="league-points"]'));
         self::assertCount(1, $page->filter('[data-league-points-target="block"][data-rule-params="points_table"]'));
+        // The editor's "Later places" select says short words (a phone's column cannot hold the radios' sentences)
+        self::assertSame(['zero' => '0', 'last' => 'Last again'], json_decode((string) $page->filter('[data-controller="league-points"]')->attr('data-league-points-short-value'), true, flags: JSON_THROW_ON_ERROR));
         self::assertSame('Competitive', $page->filter(sprintf('[data-points-division="%s"]', self::COMPETITIVE))->attr('data-points-label'));
         self::assertCount(1, $page->filter(sprintf('[data-points-division="%s"] [data-rule-param="table"] input', self::RELAXED)));
         // The division's name is shown as typed, its fields' labels, help and choices are translated (the editor's

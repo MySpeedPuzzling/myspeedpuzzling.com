@@ -60,7 +60,8 @@
                 data-league-points-add-value="{{ 'league_manage.rules.points_editor.add'|trans }}"
                 data-league-points-paste-value="{{ 'league_manage.rules.points_editor.paste'|trans }}"
                 data-league-points-box-value="{{ 'league_manage.rules.points_editor.box'|trans }}"
-                data-league-points-points-value="{{ 'league_manage.rules.points_editor.points'|trans }}"{% endif %}>
+                data-league-points-points-value="{{ 'league_manage.rules.points_editor.points'|trans }}"
+                data-league-points-short-value="{{ {zero: 'league_manage.rules.points_editor.later_short.zero'|trans, last: 'league_manage.rules.points_editor.later_short.last'|trans}|json_encode }}"{% endif %}>
                 <legend class="visually-hidden">{{ title }}</legend>
                 <p class="mng-panel-help">{{ ('league_manage.rules.family_help.' ~ family)|league_trans }}</p>
                 {{ form_errors(family_form.key) }}

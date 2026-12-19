@@ -19323,6 +19323,9 @@ league_manage:
             paste: "Eine Zeile aus deiner Tabelle kopiert? Füge sie ins erste Feld ein - die ganze Zeile wird ausgefüllt."
             box: "%division%, Platz %place%"
             points: "Punkte"
+            later_short:
+                zero: "0"
+                last: "Wie der letzte"
     warnings:
         overall_needs_divisions: "Die Gesamttabelle braucht mindestens 2 Divisionen - sie wird erst gezeigt, wenn die Liga sie hat."
         unlinked: "Ein Ergebnis in %week% ist noch nicht in der Liga."

@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\LeaguePointsByPlace;
 readonly final class LeaguePointsTable
 {
     /**
-     * @param non-empty-list<array{divisionId: null|string, name: string, points: list<int>, later: int}> $rows
+     * @param non-empty-list<array{divisionId: null|string, name: string, points: list<int>, later: int, playing: int}> $rows
      */
     public function __construct(
         public array $rows,
@@ -40,7 +40,7 @@ readonly final class LeaguePointsTable
                 return null;
             }
 
-            $rows[] = ['divisionId' => $division->id, 'name' => $division->name] + $scoring->rule->pointsByPlace($scoring->params);
+            $rows[] = ['divisionId' => $division->id, 'name' => $division->name] + $scoring->rule->pointsByPlace($scoring->params) + ['playing' => $scoring->rule->pointsForPlaying($scoring->params)];
         }
 
         return new self($rows);

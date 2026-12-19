@@ -147,10 +147,9 @@ class Apple
     prices = list("/v1/subscriptions/#{id}/prices?include=subscriptionPricePoint,territory&limit=200", included: included)
     known = included.to_h { |i| [[i["type"], i["id"]], i["attributes"]] }
     today = Time.now.utc.strftime("%Y-%m-%d")
-    # A preserved price is the old one of earlier subscribers, never what a new subscriber pays
-    prices.reject { |p| p["attributes"]["preserved"] }
-          .select { |p| p["attributes"]["startDate"].nil? || scheduled || p["attributes"]["startDate"] <= today }
-          .sort_by { |p| p["attributes"]["startDate"].to_s }
+    # Today's price is already "preserved" while a higher one is planned; once that starts, the later start day wins
+    prices.select { |p| p["attributes"]["startDate"].nil? || scheduled || p["attributes"]["startDate"] <= today }
+          .sort_by { |p| [p["attributes"]["startDate"].to_s, p["attributes"]["preserved"] ? 0 : 1] }
           .to_h do |p|
       country = p["relationships"]["territory"]["data"]["id"]
       point = known.fetch(["subscriptionPricePoints", p["relationships"]["subscriptionPricePoint"]["data"]["id"]])

@@ -67,7 +67,7 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
 - **Calculator: score once, show many times** - `LeagueCalculator` scores each (week, division) once
   (`score()`), tables pick rows and values by `divisionTables`. Team mode stays byte-identical (the old
   tests pass unchanged). `LeagueCellStatus::PlayedElsewhere` = a week the team played in another division: no value
-  (missed-week value), a muted short mark, its key line; rendered by every cell template (`league/_cell.html.twig`,
+  (missed-week value), a pill "in L2", its key line; rendered by every cell template (`league/_cell.html.twig`,
   organiser overview, embed, public JSON + API v1 `division` name, internal API `divisionId`). Two divisions in one week = each keeps its own,
   `played_twice` warning.
 - **Add nights**: `LeagueNightPlacement::plan()` is the one placement rule (page preview and `AddRoundsToLeagueHandler`);
@@ -89,7 +89,8 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
   one division = warning `overall_needs_divisions`). `LeagueCalculator::overall()` picks the already scored week values
   (division now first; missed = the reference division's field; a week outside that division's season and played nowhere = `NotCounted` for the team, its count asks only its division's weeks), `LeagueResult::$overall` beside `$tables` (never in
   it); public view drops hidden rows. Page/fragment/embed: a tab first/last with ids `…tab-overall` / `…overall` (the
-  divisions keep theirs), marks under values, phones scroll the tab row. JSON / API v1 / internal API add `overall` only
+  divisions keep theirs), the usual division after the name (`LeagueOverall::usualDivisions()`), marks only on values from
+  elsewhere, phones scroll the tab row; on the organiser overview too. JSON / API v1 / internal API add `overall` only
   when set. Another scoring mode on the settings page clears `divisionScoring` (as the internal API).
 - **Week or Round (P4)**: plain `league.rules` setting `seasonWord` (`LeagueSeasonWord`, stored only when `round`;
   settings row `rule-seasonWord`, internal API field; the wizard makes week leagues). Every league text that says week
@@ -99,4 +100,4 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
   `with_context: false` / macro that translates passes `season_word`. A week league renders byte-identically (the twin
   is picked only for round). New text saying week = add its twin; `LeagueSeasonWordTest` (twins + placeholders + plural
   forms per locale, every `league*` text saying week twinned, no template `|trans` of a twinned key, a round league's pages in 6 locales never say week).
-- Not built yet (P5): event page order; the overall on the organiser overview.
+- Not built yet (P5): event page order.

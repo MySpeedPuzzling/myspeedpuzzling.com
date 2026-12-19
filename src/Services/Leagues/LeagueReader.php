@@ -529,7 +529,7 @@ readonly class LeagueReader
         // by any round holding it is left out, its picture kept back when any round keeps it
         $hiddenSomewhere = [];
         $imageHiddenSomewhere = [];
-        /** @var array<string, array{name: string, pieces: int, brand: null|string, image: null|string}> $display */
+        /** @var array<string, array{name: string, pieces: int, brand: null|string, image: null|string, rounds: list<string>}> $display */
         $display = [];
 
         foreach ($structure['rounds'] as $round) {
@@ -541,8 +541,12 @@ readonly class LeagueReader
                 $hiddenSomewhere[$puzzleId] = ($hiddenSomewhere[$puzzleId] ?? false) || $puzzle['hidden'];
                 $imageHiddenSomewhere[$puzzleId] = ($imageHiddenSomewhere[$puzzleId] ?? false) || $puzzle['image_hidden'];
 
-                $display[$puzzleId] ??= ['name' => $puzzle['name'], 'pieces' => $puzzle['pieces'], 'brand' => $puzzle['brand'], 'image' => null];
+                $display[$puzzleId] ??= ['name' => $puzzle['name'], 'pieces' => $puzzle['pieces'], 'brand' => $puzzle['brand'], 'image' => null, 'rounds' => []];
                 $display[$puzzleId]['image'] ??= $puzzle['image'];
+
+                if (isset($roundsById[$roundId])) {
+                    $display[$puzzleId]['rounds'][] = $roundId;
+                }
             }
 
             if (!isset($roundsById[$roundId])) {
@@ -612,6 +616,7 @@ readonly class LeagueReader
                 $display[$puzzleId]['brand'] ?? null,
                 $imageHidden ? null : $display[$puzzleId]['image'] ?? null,
                 $imageHidden,
+                $display[$puzzleId]['rounds'] ?? [],
             );
         }
 

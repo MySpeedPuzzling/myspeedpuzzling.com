@@ -91,12 +91,12 @@
       "capture": "activity",
       "screen": "Recent activity, made-up people (sandbox)",
       "captions": {
-        "en": {"headline": "600,000+|puzzle times", "subline": "Real solve times on more than 45,000 puzzles"},
-        "cs": {"headline": "600 000+|časů skládání", "subline": "Skutečné časy u více než 45 000 puzzlí"},
-        "de": {"headline": "600.000+|Puzzlezeiten", "subline": "Echte Zeiten zu mehr als 45.000 Puzzles"},
-        "es": {"headline": "600.000+|tiempos de puzzles", "subline": "Tiempos reales de más de 45.000 puzzles"},
-        "fr": {"headline": "600 000+|temps de puzzle", "subline": "De vrais temps sur plus de 45 000 puzzles"},
-        "ja": {"headline": "600,000+|件の完成タイム", "subline": "45,000点以上のパズルの実際のタイム"}
+        "en": {"headline": "610,000+|puzzle times", "subline": "Real solve times on more than 49,000 puzzles"},
+        "cs": {"headline": "610 000+|časů skládání", "subline": "Skutečné časy u více než 49 000 puzzlí"},
+        "de": {"headline": "610.000+|Puzzlezeiten", "subline": "Echte Zeiten zu mehr als 49.000 Puzzles"},
+        "es": {"headline": "610.000+|tiempos de puzzles", "subline": "Tiempos reales de más de 49.000 puzzles"},
+        "fr": {"headline": "610 000+|temps de puzzle", "subline": "De vrais temps sur plus de 49 000 puzzles"},
+        "ja": {"headline": "610,000+|件の完成タイム", "subline": "49,000点以上のパズルの実際のタイム"}
       }
     },
     {

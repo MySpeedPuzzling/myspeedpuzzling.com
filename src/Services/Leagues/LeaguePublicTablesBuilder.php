@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Leagues;
 
+use SpeedPuzzling\Web\Value\RoundCategory;
 use DateTimeImmutable;
 use DateTimeZone;
 use Psr\Clock\ClockInterface;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Results\League\LeagueTable;
 use SpeedPuzzling\Web\Results\League\LeagueView;
 use SpeedPuzzling\Web\Results\League\LeagueViewRound;
 use SpeedPuzzling\Web\Results\League\LeagueViewWeek;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeaguePointsByPlace;
 use Symfony\Component\Translation\TranslatableMessage;
 
 /**
@@ -49,9 +51,10 @@ readonly final class LeaguePublicTablesBuilder
 
         $now = $this->clock->now();
         $states = [];
+        $pointsTable = LeaguePointsTable::of($resolved, $view->divisions);
 
         foreach ($view->result->tables as $table) {
-            $states[] = self::state($view, $table, $resolved, $now);
+            $states[] = self::state($view, $table, $resolved, $now, pointsTable: $pointsTable);
         }
 
         // The overall table (moving-divisions.md Part 3): its own count rule, every night of the league
@@ -62,16 +65,18 @@ readonly final class LeaguePublicTablesBuilder
             sidesRule: $view->result->groupTables !== [] ? $explain($resolved->sides) : null,
             awardRules: $awardRules,
             states: $states,
-            pointsTable: LeaguePointsTable::of($resolved, $view->divisions),
-            overallState: $overall !== null ? self::state($view, $overall->table, $resolved->forOverall(), $now, overall: true) : null,
+            pointsTable: $pointsTable,
+            overallState: $overall !== null ? self::state($view, $overall->table, $resolved->forOverall(), $now, overall: true, pointsTable: $pointsTable) : null,
         );
     }
 
     /**
      * @param bool $overall the table across the divisions: its values come from each division's own scoring, so its
      *     chips and "How scoring works" say each division's when they differ
+     * @param null|LeaguePointsTable $pointsTable the points by place per division, shown in "How scoring works": the
+     *     chip then says only the division's first and last number, and the bullets do not repeat the numbers
      */
-    private static function state(LeagueView $view, LeagueTable $table, LeagueResolvedRules $resolved, DateTimeImmutable $now, bool $overall = false): LeaguePublicTableState
+    private static function state(LeagueView $view, LeagueTable $table, LeagueResolvedRules $resolved, DateTimeImmutable $now, bool $overall = false, null|LeaguePointsTable $pointsTable = null): LeaguePublicTableState
     {
         $divisionId = $table->divisionId;
         $season = array_flip($table->seasonWeekIds);
@@ -120,6 +125,8 @@ readonly final class LeaguePublicTablesBuilder
         $leader = null;
         $behind = [];
         $ranks = [];
+        $rankOfTotal = [];
+        $tieBroken = false;
 
         foreach ($table->rows as $row) {
             if ($row->rank === null || $row->total === null) {
@@ -127,6 +134,8 @@ readonly final class LeaguePublicTablesBuilder
             }
 
             $ranks[] = $row->rank;
+            $rankOfTotal[$row->total] ??= $row->rank;
+            $tieBroken = $tieBroken || $rankOfTotal[$row->total] !== $row->rank;
             $leader ??= $row->total;
             $gap = $lowerIsBetter ? $row->total - $leader : $leader - $row->total;
 
@@ -156,6 +165,23 @@ readonly final class LeaguePublicTablesBuilder
             $scoringRules = LeagueRulesInWords::scoring($resolved, $divisionNames);
         }
 
+        // The points table says every number (moving-divisions.md Part 2): a short chip "Points 29 → 14" and one bullet
+        // pointing at the table instead of the same numbers again (2026-12-19)
+        if ($pointsTable !== null) {
+            foreach ($pointsTable->rows as $pointsRow) {
+                if ($divisionId !== null && $pointsRow['divisionId'] === $divisionId) {
+                    $scoringRule = self::pointsRange($pointsRow['points'], $pointsRow['later']) ?? $scoringRule;
+                }
+            }
+
+            $scoringRules = [new TranslatableMessage('league_public.how.points_in_table'), ...self::pointsForPlaying($pointsTable, $divisionId)];
+        } elseif ($scoring->rule instanceof LeaguePointsByPlace) {
+            // One list for everybody: the same short chip, "How scoring works" says every number
+            $points = $scoring->rule->pointsByPlace($scoring->params);
+            $scoringRule = self::pointsRange($points['points'], $points['later']) ?? $scoringRule;
+        }
+
+        $countSummary = $count->rule->summary($count->params, $table->weeksCounting);
         $missedWeek = LeagueRulesInWords::missedWeek($resolved, $table->weeksCounting, $view->category);
 
         return new LeaguePublicTableState(
@@ -168,14 +194,14 @@ readonly final class LeaguePublicTablesBuilder
             playedNotCounted: $playedNotCounted,
             chips: [
                 $scoringRule,
-                $count->rule->summary($count->params, $table->weeksCounting),
+                $countSummary,
                 $missedWeek[0],
                 // The "–*" cells come from it (README "Who played") - only when the league does not count such a night
                 ...(LeagueRulesInWords::substitute($resolved) !== [] ? [new TranslatableMessage('league_public.chip.substitute_not_counted')] : []),
             ],
             describe: $count->rule->describe($count->params, $table->weeksCounting),
             rules: [
-                ...$overall ? LeagueRulesInWords::overall($resolved) : [],
+                ...$overall ? self::overallInWords($resolved, $table, $view->category) : [],
                 ...$scoringRules,
                 ...$missedWeek,
                 ...LeagueRulesInWords::substitute($resolved),
@@ -183,7 +209,68 @@ readonly final class LeaguePublicTablesBuilder
             ],
             noPlace: new TranslatableMessage('league_public.key.no_place', ['%count%' => max(1, $needed)]),
             sharedPlaces: count($ranks) !== count(array_unique($ranks)),
+            usualDivision: $overall && $view->result->overall !== null ? $view->result->overall->usualDivisions($view->teams) : [],
+            tieBroken: $tieBroken,
+            allCounted: $table->weeksCounting > 0 && $table->weeksCounted >= $table->weeksCounting && $nextNight === null && $playedNotCounted === [],
+            countSummary: $countSummary,
         );
+    }
+
+    /**
+     * "Points 50 → 11": what the first place and the last ones get, never a list of twenty numbers.
+     *
+     * @param list<int> $points
+     */
+    private static function pointsRange(array $points, int $later): null|TranslatableMessage
+    {
+        return $points === [] ? null : new TranslatableMessage('league_public.chip.points_range', ['%first%' => $points[0], '%last%' => $later > 0 ? $later : $points[array_key_last($points)]]);
+    }
+
+    /**
+     * The overall table in words: with points of each division's own, what a week brings ("each week counts the points
+     * earned in the division played in that week") and how many count, from the league's own rules (2026-12-19);
+     * otherwise the overall rule's explain().
+     *
+     * @return list<TranslatableMessage>
+     */
+    private static function overallInWords(LeagueResolvedRules $resolved, LeagueTable $table, RoundCategory $category): array
+    {
+        $lines = LeagueRulesInWords::overall($resolved);
+
+        if ($lines === [] || $resolved->scoresPerDivision() === false || $resolved->overall === null) {
+            return $lines;
+        }
+
+        $name = $resolved->overall->params['name'] ?? null;
+
+        return [new TranslatableMessage('league_public.how.overall_points.' . $category->value, [
+            '%name%' => is_string($name) && $name !== '' ? $name : new TranslatableMessage('league.rules.overall.all_results.default_name'),
+            '%count_rule%' => $resolved->count->rule->explainSeason($resolved->count->params, $table->weeksCounting),
+        ])];
+    }
+
+    /**
+     * The points for playing at all, which the table of places does not show: the division's own - for the overall table
+     * each division's, named, unless they are the same everywhere.
+     *
+     * @return list<TranslatableMessage>
+     */
+    private static function pointsForPlaying(LeaguePointsTable $pointsTable, null|string $divisionId): array
+    {
+        $rows = array_values(array_filter($pointsTable->rows, static fn (array $row): bool => $divisionId === null || $row['divisionId'] === $divisionId));
+        $same = count(array_unique(array_column($rows, 'playing'))) === 1;
+        $lines = [];
+
+        foreach ($same ? array_slice($rows, 0, 1) : $rows as $row) {
+            if ($row['playing'] === 0) {
+                continue;
+            }
+
+            $line = new TranslatableMessage('league_public.how.points_for_playing', ['%points%' => $row['playing'], '%count%' => $row['playing']]);
+            $lines[] = $same ? $line : new TranslatableMessage('league.rules.together.division_scoring', ['%division%' => $row['name'], '%rule%' => $line]);
+        }
+
+        return $lines;
     }
 
     private static function forDivision(LeagueViewRound $round, null|string $divisionId): bool

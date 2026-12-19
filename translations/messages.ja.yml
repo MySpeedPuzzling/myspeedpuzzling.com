@@ -18957,7 +18957,7 @@ league:
         count:
             best_n:
                 name: "ベストの週"
-                help: "数える週の数を選びます。それ以外の週は、シーズンの最後に、またはシーズン中に毎週外されます。欠席した週が最初に外されます。"
+                help: "数える週の数を選びます。それ以外の週は、シーズンの最後に、またはシーズン中に毎週外されます。欠席した週は、出場した週より先に外されます。"
                 explain_all: "すべての週を数えます"
                 explain_at_end: "ベスト%n%週を数えます。それ以外はシーズンの最後に外されます"
                 explain_every_week: "ベスト%n%週を数えます。それ以外はシーズン中に外されます"
@@ -18983,8 +18983,8 @@ league:
         missed_week:
             not_counted:
                 name: "数えない"
-                help: "チームが欠席した週にはタイムがありません。ベストの週では最初に外されます。"
-                explain: "欠席した週が最初に外されます"
+                help: "チームが欠席した週にはタイムがありません。ベストの週では、欠席した週が出場した週より先に外されます。"
+                explain: "欠席した週は、出場した週より先に外されます"
             worst_of_week:
                 name: "その週の最も遅いタイム"
                 help: "欠場した週は、その週に同じディビジョンで最も遅かったタイムに、設定した追加タイムを足したものになります。休んで得をすることはありません。"
@@ -19002,7 +19002,7 @@ league:
                 params:
                     seconds: "欠場した週のタイム（秒）"
         together:
-            set_aside: "欠席した週が最初に外されます"
+            set_aside: "欠席した週は、出場した週より先に外されます"
             no_place:
                 solo: "1週でも欠席すると順位がつきません"
                 duo: "1週でも欠席したペアには順位がつきません"
@@ -19224,7 +19224,6 @@ league_manage:
         provisional: "未確定"
         table_empty: "まだ結果がありません。"
         not_played: "まだ未参加"
-        team: "チーム"
         total: "合計"
         played_of: "%required%週中%played%週"
         played_twice: "この週に複数回参加しました。最良の結果が採用されます。"
@@ -19773,7 +19772,6 @@ league_public:
     rank: "順位"
     total: "合計"
     behind: "差"
-    swipe: "表をスワイプするとすべての週が見られます。"
     more: "もっと見る"
     less: "閉じる"
     divisions: "ディビジョン"
@@ -19788,7 +19786,7 @@ league_public:
         team: "まだチームがいません。"
     progress:
         counted: "{1}<strong>%count%週中%counted%週</strong>を集計済み。|[0,Inf[<strong>%count%週中%counted%週</strong>を集計済み。"
-        final: "{1}全%count%週を集計済み - 最終結果です。|[0,Inf[全%count%週を集計済み - 最終結果です。"
+        final: "{1}全%count%週を集計済み。|[0,Inf[全%count%週を集計済み。"
         next_night: "次回: %date%"
         next_night_week: "次回: %date%からの週"
     date:
@@ -19802,10 +19800,8 @@ league_public:
     # The rule chips above a table: a league that does not count a night played with a substitute (README "Who played")
     chip:
         substitute_not_counted: "代理ありの夜は数えません"
+        points_range: "ポイント %first% → %last%"
     key:
-        overall_mark: "値の下のディビジョンの短い表示 = その週をプレイしたディビジョン"
-        dropped: "取り消し線 = リーグのルールにより除外"
-        missed: "– = その週は結果なし"
         missed_scored: "斜体 = 欠席した週(リーグのルールで計算)"
         substitute: "* = 交代メンバーあり"
         make_up: "↺ = 振替の夜"
@@ -19815,8 +19811,13 @@ league_public:
         substitute_not_counted: "欠場週の * = 代理で出場、カウントされません"
         one_missing_pair: "ペアの1人が欠席"
         one_missing_team: "チームの誰かが欠席"
-        played_elsewhere: "値の代わりのディビジョンの短い表示 = その週はそのディビジョンでプレイ"
-        division_mark: "値の後のディビジョンの短い表示 = その週をプレイしたディビジョン"
+        division_mark: "値の横のディビジョンの短い表示 = その週をプレイしたディビジョン"
+        dropped_line: "数えません(%rule%)"
+        missed_line: "その週は結果なし"
+        played_elsewhere_line: "その週はそのディビジョンでプレイ"
+        overall_mark_line: "数値の横 = いつもとは違う、そのディビジョンで獲得"
+        usual_division: "名前の後 = いちばん多くプレイしたディビジョン"
+        tie_rule: "合計が同じで順位が違う = 同点時のルールで決定 - 「採点の仕組み」を参照"
     how:
         title: "採点の仕組み"
         published: "週は、そのすべての夜の結果が公開されると集計されます。"
@@ -19825,6 +19826,12 @@ league_public:
             place: "順位"
             later: "以降"
             division: "ディビジョン"
+        points_in_table: "順位ごとのポイントは上の表のとおり。合計がいちばん高い人が勝ちです"
+        overall_points:
+            solo: "%name%：各週は、その週にプレイしたディビジョンで獲得したポイントを数えます。%count_rule%。"
+            duo: "%name%：各週は、その週にペアがプレイしたディビジョンで獲得したポイントを数えます。%count_rule%。"
+            team: "%name%：各週は、その週にチームがプレイしたディビジョンで獲得したポイントを数えます。%count_rule%。"
+        points_for_playing: "プレイした週ごとに%points%ポイントを加算"
     facts:
         weeks: "{1}%count%週|[0,Inf[%count%週"
         every: "毎週%weekday% %time%から"
@@ -19856,6 +19863,9 @@ league_public:
         one_missing_pair: "ペアの1人が欠席 - 結果はカウントされます"
         one_missing_team: "チームの誰かが欠席 - 結果はカウントされます"
         played_in: "今週は%division%でプレイ"
+        missed_dropped: "この週は結果なし - 数えません"
+        dropped_short: "（数えません）"
+        in_division: "%division%でプレイ"
     meta:
         title: "%name% - %home%"
         description: "%name%: %home%のリーグ順位表 - 各チームの週ごとの結果と合計。"
@@ -19872,6 +19882,27 @@ league_public:
     overall:
         name: "総合"
         chip_own_points: "各ディビジョンが与えるとおりのポイント"
+    tables: "順位表"
+    jump: "自分の行へ"
+    tab_count:
+        played_here:
+            solo: "ここでプレイした%count%人"
+            duo: "ここでプレイした%count%組"
+            team: "ここでプレイした%count%チーム"
+    winners:
+        results_in: "%week%の結果が出ました"
+        first_places: "{1}全%count%週終了時点の1位|[0,Inf[全%count%週終了時点の1位"
+        first_places_counted: "集計済みの週までの1位"
+    folded:
+        running:
+            solo: "ほかに一覧：ここで一度もプレイしていない%count%人"
+            duo: "ほかに一覧：ここで一度もプレイしていない%count%組"
+            team: "ほかに一覧：ここで一度もプレイしていない%count%チーム"
+        final:
+            solo: "順位なし：このディビジョンで一度もプレイしていない%count%人"
+            duo: "順位なし：このディビジョンで一度もプレイしていない%count%組"
+            team: "順位なし：このディビジョンで一度もプレイしていない%count%チーム"
+    view_profile: "プロフィールを見る"
 league_link:
     teams:
         title: "チーム（%count%）"
@@ -24301,7 +24332,7 @@ league_round:
             count:
                 best_n:
                     name: "ベストの節"
-                    help: "数える節の数を選びます。それ以外の節は、シーズンの最後に、またはシーズン中に各節のあとで外されます。欠席した節が最初に外されます。"
+                    help: "数える節の数を選びます。それ以外の節は、シーズンの最後に、またはシーズン中に各節のあとで外されます。欠席した節は、出場した節より先に外されます。"
                     explain_all: "すべての節を数えます"
                     explain_at_end: "ベスト%n%節を数えます。それ以外はシーズンの最後に外されます"
                     explain_every_week: "ベスト%n%節を数えます。それ以外はシーズン中に外されます"
@@ -24323,8 +24354,8 @@ league_round:
                     explain_every_week_of: "%total%節中ベスト%n%節を数えます。それ以外はシーズン中に外されます"
             missed_week:
                 not_counted:
-                    help: "チームが欠席した節にはタイムがありません。ベストの節では最初に外されます。"
-                    explain: "欠席した節が最初に外されます"
+                    help: "チームが欠席した節にはタイムがありません。ベストの節では、欠席した節が出場した節より先に外されます。"
+                    explain: "欠席した節は、出場した節より先に外されます"
                 worst_of_week:
                     name: "その節の最も遅いタイム"
                     help: "欠場した節は、その節に同じディビジョンで最も遅かったタイムに、設定した追加タイムを足したものになります。休んで得をすることはありません。"
@@ -24338,7 +24369,7 @@ league_round:
                     params:
                         seconds: "欠場した節のタイム（秒）"
             together:
-                set_aside: "欠席した節が最初に外されます"
+                set_aside: "欠席した節は、出場した節より先に外されます"
                 no_place:
                     solo: "1節でも欠席すると順位がつきません"
                     duo: "1節でも欠席したペアには順位がつきません"
@@ -24500,23 +24531,26 @@ league_round:
         put_nights_back: "夜を節に戻す"
     league_public:
         week: "第%number%節"
-        swipe: "表をスワイプするとすべての節が見られます。"
         progress:
             counted: "{1}<strong>%count%節中%counted%節</strong>を集計済み。|[0,Inf[<strong>%count%節中%counted%節</strong>を集計済み。"
-            final: "{1}全%count%節を集計済み - 最終結果です。|[0,Inf[全%count%節を集計済み - 最終結果です。"
+            final: "{1}全%count%節を集計済み。|[0,Inf[全%count%節を集計済み。"
             next_night_week: "次回: %date%から7日以内"
         pending:
             played_in_week: "%week%は%date%からの7日間に行われました。"
         key:
-            overall_mark: "値の下のディビジョンの短い表示 = その節をプレイしたディビジョン"
-            missed: "– = その節は結果なし"
             missed_scored: "斜体 = 欠席した節(リーグのルールで計算)"
             no_place: "{1}まだ順位なし: まだ1節もプレイしていません|[0,Inf[まだ順位なし: これまでのプレイが%count%節未満"
             substitute_not_counted: "欠場した節の * = 代理で出場、カウントされません"
-            played_elsewhere: "値の代わりのディビジョンの短い表示 = その節はそのディビジョンでプレイ"
-            division_mark: "値の後のディビジョンの短い表示 = その節をプレイしたディビジョン"
+            division_mark: "値の横のディビジョンの短い表示 = その節をプレイしたディビジョン"
+            missed_line: "その節は結果なし"
+            played_elsewhere_line: "その節はそのディビジョンでプレイ"
         how:
             published: "節は、そのすべての夜の結果が公開されると集計されます。"
+            overall_points:
+                solo: "%name%：各節は、その日にプレイしたディビジョンで獲得したポイントを数えます。%count_rule%。"
+                duo: "%name%：各節は、その日にペアがプレイしたディビジョンで獲得したポイントを数えます。%count_rule%。"
+                team: "%name%：各節は、その日にチームがプレイしたディビジョンで獲得したポイントを数えます。%count_rule%。"
+            points_for_playing: "プレイした節ごとに%points%ポイントを加算"
         facts:
             weeks: "{1}%count%節|[0,Inf[%count%節"
             every: "毎%weekday% %time%から"
@@ -24525,9 +24559,13 @@ league_round:
             missed_scored: "この節は結果なし - リーグのルールで採点"
             substitute_not_counted: "代理で出場 - カウントされません(この節は欠場扱い)"
             played_in: "この節は%division%でプレイ"
+            missed_dropped: "この節は結果なし - 数えません"
         meta:
             description: "%name%: %home%のリーグ順位表 - 各チームの節ごとの結果と合計。"
         week_short: "%number%節"
+        winners:
+            first_places: "{1}全%count%節終了時点の1位|[0,Inf[全%count%節終了時点の1位"
+            first_places_counted: "集計済みの節までの1位"
     league_link:
         teams:
             help: "リーグに参加するチームです。その節のどの夜の結果も対象になります。"

@@ -84,6 +84,8 @@ final class LeagueDetailController extends AbstractController
                 && ($viewer->isAdmin || $this->viewerOrganizing->leagues())
                 && $this->isGranted(LeagueEditVoter::LEAGUE_EDIT, $head->id),
             'your_puzzles' => $yourPuzzles,
+            // "Find my row": the page marks the viewer's row by this id - never the table part, which guests share
+            'viewer_player_id' => $viewer?->playerId,
         ]);
 
         if ($preview || $yourPuzzles !== []) {

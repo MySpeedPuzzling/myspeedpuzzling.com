@@ -28,4 +28,43 @@ readonly final class LeagueOverall
     {
         return new self($table, $this->name, $this->first, $this->marks);
     }
+
+    /**
+     * Each team's usual division - where most of its values were earned; a tie goes to the team's own division, then to
+     * the one played in last. The pages say it once after the name and mark only the values from elsewhere.
+     *
+     * @param array<string, LeagueViewTeam> $teams by id
+     *
+     * @return array<string, string> team id => division id
+     */
+    public function usualDivisions(array $teams): array
+    {
+        $usual = [];
+
+        foreach ($this->table->rows as $row) {
+            $counts = [];
+            $last = null;
+
+            foreach ($row->cells as $cell) {
+                if ($cell->divisionId !== null && $cell->roundId !== null) {
+                    $counts[$cell->divisionId] = ($counts[$cell->divisionId] ?? 0) + 1;
+                    $last = $cell->divisionId;
+                }
+            }
+
+            if ($counts === []) {
+                continue;
+            }
+
+            $most = max($counts);
+            $own = ($teams[$row->entrantId] ?? null)?->divisionId;
+            $usual[$row->entrantId] = match (true) {
+                $own !== null && ($counts[$own] ?? 0) === $most => $own,
+                $last !== null && $counts[$last] === $most => $last,
+                default => (string) array_search($most, $counts, true),
+            };
+        }
+
+        return $usual;
+    }
 }

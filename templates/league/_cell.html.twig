@@ -2,35 +2,48 @@
     One week of a team on the public league table - every LeagueCellStatus case (a closed list), the value formatted by
     the table's LeagueValueFormat only. Variables: cell (null|LeagueWeekCell), format (LeagueValueFormat), noun (the
     league's category: 'duo' / 'team' - the one-missing mark's words; optional), divisions (map division id => {name, mark}
-    for the division marks - league/_division_mark.html.twig; optional).
+    for the division marks - league/_division_mark.html.twig; optional), usual_division (the overall table: the division
+    the team plays in most - a value earned there carries no mark; optional). A division mark stands before the value, so
+    the numbers of a column still end in one line - on phones too.
     Marks: * = with a substitute (on a missed week: played with a substitute, which the league does not count),
     a person with a minus (_one_missing_mark) = one of the pair / somebody of the team was missing (it counts) - README
     "Who played".
+    Missed and dropped (2026-12-19): a missed week is "–" (light, its words for screen readers); a dropped missed week is a
+    struck "–" - never a struck 0, which read as θ / Ø; a struck NUMBER is only a real result that does not count. A
+    dropped cell came from a missed week when it has no round (`roundId` null - the calculator's cell of a week without a
+    result), so nothing new travels with the cell and the JSON / APIs stay as they are.
 #}
 {%- set noun = noun ?? 'team' -%}
 {%- set divisions = divisions ?? {} -%}
+{%- set usual_division = usual_division ?? null -%}
 {%- set substitute_missed = cell is not null and cell.withSubstitute and cell.status.value in ['missed', 'missed_scored'] -%}
 {%- if cell is null or cell.status.value == 'not_counted' -%}
     <span class="text-muted">{{ cell is not null and cell.value is not null ? include('league_manage/_value.html.twig', {value: cell.value, format: format}, with_context = false) : '' }}</span>
 {%- elseif cell.status.value == 'played_elsewhere' -%}
-    {{- include('league/_division_mark.html.twig', {season_word: season_word, division_id: cell.divisionId, divisions: divisions}, with_context = false) -}}
+    {{- include('league/_division_mark.html.twig', {season_word: season_word, division_id: cell.divisionId, divisions: divisions, elsewhere: true}, with_context = false) -}}
 {%- elseif cell.status.value == 'missed' -%}
-    <span class="text-muted" title="{{ 'league_public.cell.missed'|league_trans }}" data-league-missed>–</span>
+    <span class="lg-missed" title="{{ 'league_public.cell.missed'|league_trans }}" data-league-missed><span aria-hidden="true">–</span><span class="visually-hidden">{{ 'league_public.cell.missed'|league_trans }}</span></span>
     {%- if substitute_missed %}<span title="{{ 'league_public.cell.substitute_not_counted'|league_trans }}" data-league-substitute-missed>*</span>{% endif -%}
 {%- elseif cell.status.value == 'waiting' -%}
     <span class="text-muted" title="{{ 'league_public.cell.waiting'|trans }}">…</span>
 {%- elseif cell.status.value == 'unfinished_without_limit' -%}
     <span class="text-muted" title="{{ 'league_public.cell.unfinished_without_limit'|trans }}">{{ 'league_public.cell.unfinished_short'|trans }}</span>
+{%- elseif (cell.dropped or cell.status.value == 'dropped') and cell.roundId is null -%}
+    {#- A missed week that does not count: a struck dash, its words for screen readers -#}
+    <span class="lg-missed lg-struck" title="{{ 'league_public.cell.missed_dropped'|league_trans }}" data-league-missed data-league-dropped><span aria-hidden="true">–</span><span class="visually-hidden">{{ 'league_public.cell.missed_dropped'|league_trans }}</span></span>
+    {%- if substitute_missed or cell.withSubstitute %}<span title="{{ 'league_public.cell.substitute_not_counted'|league_trans }}" data-league-substitute-missed>*</span>{% endif -%}
 {%- else -%}
     {%- set struck = cell.dropped or cell.status.value == 'dropped' -%}
-    <span class="{{ struck ? 'text-decoration-line-through text-muted' : '' }}{{ cell.status.value == 'missed_scored' ? ' fst-italic' : '' }}"
+    {%- set mark = cell.divisionId is not null and cell.divisionId != usual_division ? include('league/_division_mark.html.twig', {season_word: season_word, division_id: cell.divisionId, divisions: divisions}, with_context = false) : '' -%}
+    {%- if mark %}{{ mark }} {% endif -%}
+    <span class="{{ struck ? 'lg-struck' : '' }}{{ cell.status.value == 'missed_scored' ? ' fst-italic' : '' }}"
         {%- if cell.status.value == 'missed_scored' %} title="{{ 'league_public.cell.missed_scored'|league_trans }}"{% elseif struck %} title="{{ 'league_public.cell.dropped'|trans }}"{% endif %}
         {%- if struck %} data-league-dropped{% endif %}>
         {{- include('league_manage/_value.html.twig', {value: cell.value, format: format}, with_context = false) -}}
+        {%- if struck %}<span class="visually-hidden"> {{ 'league_public.cell.dropped_short'|trans }}</span>{% endif -%}
     </span>
     {%- if substitute_missed %}<span title="{{ 'league_public.cell.substitute_not_counted'|league_trans }}" data-league-substitute-missed>*</span>
     {%- elseif cell.withSubstitute %}<span title="{{ 'league_public.cell.with_substitute'|trans }}">*</span>{% endif -%}
     {%- if cell.oneMissing %}{{ include('league/_one_missing_mark.html.twig', {label: ('league_public.cell.one_missing_' ~ (noun == 'duo' ? 'pair' : 'team'))|trans}, with_context = false) }}{% endif -%}
     {%- if cell.makeUpForWeekId is not null %}<span title="{{ 'league_public.cell.make_up'|trans }}">↺</span>{% endif -%}
-    {%- if cell.divisionId is not null %} {{ include('league/_division_mark.html.twig', {season_word: season_word, division_id: cell.divisionId, divisions: divisions}, with_context = false) }}{% endif -%}
 {%- endif -%}

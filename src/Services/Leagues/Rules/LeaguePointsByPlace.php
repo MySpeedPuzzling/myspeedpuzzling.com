@@ -29,4 +29,12 @@ interface LeaguePointsByPlace
      * @return array{points: list<int>, later: int}
      */
     public function pointsByPlace(array $params): array;
+
+    /**
+     * The points every week played brings on top of the place's - 0 = none. A table of places does not show them, so
+     * whoever shows the table instead of explain() says them beside it.
+     *
+     * @param array<string, mixed> $params validated
+     */
+    public function pointsForPlaying(array $params): int;
 }

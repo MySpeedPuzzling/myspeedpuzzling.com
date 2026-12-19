@@ -1,6 +1,6 @@
 // The public league page and its embed (templates/league/, docs/features/leagues/README.md "Public", design
 // "Scoreboard"): the head with its facts box, division tabs without JavaScript, the progress line, rule chips, the
-// grid (place and team pinned left, total pinned right, the weeks scroll), the phone rows of a short season, the key
+// grid (place and team pinned left, the gap and total pinned right, the weeks scroll), the phone rows, the key
 // and "How scoring works". Imported by app.scss AND standing_embed.scss - so only Bootstrap parts both have (tables,
 // badges, helpers, utilities). Every class is `lg-`. Text colours keep 4.5:1 on white; `?theme=dark` at the end.
 
@@ -13,6 +13,14 @@ $lg-coral-soft: #fff0f0;
 $lg-amber-ink: #6b4600;
 $lg-amber-soft: #fff6e0;
 $lg-rank-width: 2.5rem;
+$lg-total-soft: #f6f7f9;
+$lg-total-head: #b02f35;
+$lg-stripe: #fafbfc;
+$lg-hover: #f1f4f8;
+$lg-pill: #eef0f4;
+$lg-pill-ink: #4b5160;
+// The /puzzle cards' shadow (_popular-puzzles.scss): a hairline ring + a soft lift, literal so the embed compiles too
+$lg-card-shadow: 0 0 0 1px rgba(33, 37, 41, .07), 0 2px 6px -2px rgba(33, 37, 41, .08), 0 18px 36px -20px rgba(33, 37, 41, .3);
 // 12 divisions + the overall table (moving-divisions.md Part 3)
 $lg-tabs-max: 13;
 
@@ -112,6 +120,164 @@ $lg-tabs-max: 13;
     }
 }
 
+// No long text beside the facts: one quiet line of them under the title instead of a box next to empty space
+.lg-head--short {
+    flex-direction: column;
+    gap: .5rem;
+
+    .lg-head-main,
+    .lg-facts {
+        flex: 0 1 auto;
+        width: 100%;
+    }
+
+    .lg-facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .125rem 1.25rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+}
+
+// Who is first once everything is counted (or where a running season is) above the tables: one white card, a winner per table
+.lg-winners {
+    margin: 0 0 1.25rem;
+    padding: .875rem 1.125rem;
+    border-radius: 12px;
+    box-shadow: $lg-card-shadow;
+    background: #fff;
+}
+
+.lg-winners-title {
+    margin: 0 0 .625rem;
+    color: $lg-ink;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.lg-winners-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: .75rem 1.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.lg-winners-list > .lg-winner {
+    margin: 0;
+}
+
+.lg-winner {
+    display: flex;
+    gap: .75rem;
+    align-items: center;
+    min-width: 0;
+}
+
+.lg-winner-icon {
+    flex: 0 0 auto;
+    color: #c99a1b;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.lg-winner-text {
+    min-width: 0;
+}
+
+.lg-winner-table,
+.lg-winner-name {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.lg-winner-table {
+    color: $lg-muted;
+    font-size: .8125rem;
+}
+
+.lg-winner-name {
+    color: $gray-900;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.lg-winner-total {
+    flex: 0 0 auto;
+    align-self: flex-end;
+    line-height: 1.25;
+    color: $gray-900;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.lg-season-now {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+    margin: 0 0 .75rem;
+    color: $lg-ink;
+    font-size: .875rem;
+
+    .bi {
+        color: $lg-coral-ink;
+    }
+}
+
+// "Jump to my row": shown by the page's own style when the viewer has one (detail.html.twig) - never in the embed
+.lg-jump {
+    display: none;
+    flex: 0 0 auto;
+    align-items: center;
+    align-self: center;
+    margin-left: auto;
+    padding: .25rem .75rem;
+    border: 0;
+    border-radius: 1rem;
+    background: $lg-coral-soft;
+    color: $lg-coral-ink;
+    font-size: .8125rem;
+    font-weight: 600;
+
+    &:hover {
+        background: #ffe1e1;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $lg-coral-ink;
+        outline-offset: 2px;
+    }
+}
+
+.lg-jump-bar {
+    display: flex;
+}
+
+// Under 992 px the tabs need the whole row: the button gets a line of its own
+@media (max-width: 991.98px) {
+    .lg-tabs .lg-jump {
+        display: none !important;
+    }
+
+    .lg-tabs + .lg-jump-bar {
+        margin: 0;
+    }
+
+    .lg-tabs + .lg-jump-bar .lg-jump {
+        margin-bottom: .75rem;
+    }
+
+}
+
+@media (min-width: 992px) {
+    .lg-tabs + .lg-jump-bar {
+        display: none;
+    }
+}
+
 // Division tabs: hidden radios first, then the labels, then the panels - the checked radio shows its panel
 .lg-tab-input {
     position: absolute;
@@ -198,6 +364,15 @@ $lg-tabs-max: 13;
         }
     }
 
+    // The scrolling names say it themselves (still read out as the group's name)
+    .lg-board--overall .lg-tabs .lg-tabs-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
     .lg-board--overall .lg-tab,
     .lg-board--overall .lg-tabs-label {
         flex: 0 0 auto;
@@ -205,10 +380,52 @@ $lg-tabs-max: 13;
     }
 }
 
-.lg-panel--overall .lg-division-mark {
-    display: block;
+// Where a week was played: a small grey pill, so it never reads as a value - "in L2" instead of one, "L2" beside one
+// earned outside the team's usual division (which the overall table says once, after the name)
+.lg-elsewhere,
+.lg-division-mark,
+.lg-usual {
+    display: inline-block;
+    padding: .0625rem .375rem;
+    border-radius: .75rem;
+    background: $lg-pill;
+    color: $lg-pill-ink;
     font-size: .6875rem;
-    line-height: 1.1;
+    font-weight: 500;
+    line-height: 1.35;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+abbr.lg-division-mark,
+abbr.lg-usual {
+    text-decoration: none;
+    cursor: help;
+}
+
+.lg-side {
+    display: inline-block;
+    padding: 0 .5rem;
+    border-radius: .75rem;
+    background: $lg-pill;
+    color: $lg-pill-ink;
+    font-size: .75rem;
+}
+
+// A missed week is a light dash; a result that does not count is struck with a thin line, its digits stay readable
+.lg-missed {
+    color: $gray-500;
+}
+
+.lg-struck {
+    color: $lg-muted;
+    text-decoration: line-through;
+    text-decoration-color: #9aa1ad;
+    text-decoration-thickness: 1px;
+}
+
+.lg-missed.lg-struck {
+    color: $gray-500;
 }
 
 // Progress line + chips
@@ -262,6 +479,56 @@ $lg-tabs-max: 13;
     font-size: .8125rem;
 }
 
+.lg-chip--title {
+    display: inline-block;
+    font-weight: 400;
+    line-height: 1.4;
+    vertical-align: middle;
+}
+
+@media (max-width: 575.98px) {
+    .lg-winners-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .lg-winner-text {
+        flex: 1 1 auto;
+    }
+}
+
+// Phones: the bar over its words, the chips on one line that scrolls sideways
+@media (max-width: 575.98px) {
+    .lg-status {
+        // Never wrapping: a wrapping column is as wide as its widest line, so the chips ran out of the page instead of
+        // scrolling in their own row
+        flex-wrap: nowrap;
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .lg-progress {
+        flex-direction: column;
+        gap: .375rem;
+        align-items: flex-start;
+    }
+
+    .lg-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+
+        &::-webkit-scrollbar {
+            display: none;
+        }
+    }
+
+    .lg-chip:not(.lg-chip--title) {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+}
+
 .lg-notice {
     display: flex;
     gap: .5rem;
@@ -274,10 +541,17 @@ $lg-tabs-max: 13;
     font-size: .875rem;
 }
 
-// The grid: the weeks scroll, place + team stay on the left, the total on the right
+// The grid: the weeks scroll, place + team stay on the left, "Behind" and the total on the right
 .lg-grid-wrap.custom-table-wrapper {
+    // "Behind" is pinned right beside the total, so the total needs a width of its own: points are short, times long
+    --lg-total-width: 6.5rem;
+
+    // The cells' hidden texts for screen readers are absolutely placed: without a positioned box around them they are the
+    // page's, and it grows by as much as the box hides (1,760 px under the footer, sideways too)
+    position: relative;
     overflow-x: auto;
     overscroll-behavior-x: contain;
+    scroll-margin-top: calc(var(--lg-top) + .5rem);
 
     &:focus-visible {
         outline: 2px solid $lg-coral-ink;
@@ -285,24 +559,73 @@ $lg-tabs-max: 13;
     }
 }
 
+.lg-grid-wrap--points.custom-table-wrapper,
+.lg-grid-wrap--count.custom-table-wrapper {
+    --lg-total-width: 4.75rem;
+}
+
+// A long table scrolls in its own box under the site's header, so its header row stays (the apps have no web header)
+.lg-board {
+    --lg-top: var(--header-height, 97px);
+}
+
+html.native-app .lg-board {
+    --lg-top: 0px;
+}
+
+.lg-grid-wrap--long.custom-table-wrapper {
+    max-height: calc(100vh - var(--lg-top) - 1rem);
+    max-height: calc(100dvh - var(--lg-top) - 1rem);
+    overflow-y: auto;
+
+    // A finger needs page around the box to get past it
+    @media (pointer: coarse) {
+        max-height: 60vh;
+        max-height: 60dvh;
+    }
+
+    // No room for a box in the page (a phone on its side): the page scrolls
+    @media (max-height: 479.98px) {
+        max-height: none;
+    }
+}
+
 .lg-grid {
     width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
     font-size: .875rem;
     font-variant-numeric: tabular-nums;
 
     > :not(caption) > * > * {
-        padding-top: .5rem;
-        padding-bottom: .5rem;
+        padding-top: .375rem;
+        padding-bottom: .375rem;
         background-color: #fff;
         vertical-align: middle;
     }
 
+    // Every cell is opaque (the pinned ones cover the weeks under them), so the stripe and the hover are theirs too
+    > tbody > tr:nth-of-type(even) > * {
+        background-color: $lg-stripe;
+    }
+
+    > tbody > tr:hover > * {
+        background-color: $lg-hover;
+    }
+
     > thead > tr > th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
         background: $lg-coral-ink !important;
         font-size: .8125rem;
         font-weight: 600;
         line-height: 1.25;
         white-space: nowrap;
+
+        abbr {
+            text-decoration: none;
+        }
     }
 
     .lg-col-rank {
@@ -318,8 +641,9 @@ $lg-tabs-max: 13;
         position: sticky;
         left: $lg-rank-width;
         z-index: 1;
-        min-width: 9rem;
+        min-width: 10rem;
         max-width: 18rem;
+        padding-right: 1rem;
         box-shadow: inset -1px 0 0 $lg-line;
     }
 
@@ -327,17 +651,24 @@ $lg-tabs-max: 13;
     .lg-col-week,
     .lg-col-behind {
         width: 1%;
-        padding-right: .75rem;
-        padding-left: .75rem;
+        padding-right: .625rem;
+        padding-left: .625rem;
         text-align: right;
         white-space: nowrap;
     }
 
     .lg-col-week {
-        min-width: 4.25rem;
+        min-width: 3.75rem;
     }
 
     .lg-col-behind {
+        position: sticky;
+        right: var(--lg-total-width);
+        z-index: 1;
+        box-shadow: inset 1px 0 0 $lg-line;
+    }
+
+    td.lg-col-behind {
         color: $lg-muted;
         font-size: .8125rem;
     }
@@ -346,12 +677,38 @@ $lg-tabs-max: 13;
         position: sticky;
         right: 0;
         z-index: 1;
-        width: 1%;
-        padding-left: .75rem;
-        font-weight: 600;
+        width: var(--lg-total-width);
+        min-width: var(--lg-total-width);
+        padding-right: .75rem;
+        padding-left: .5rem;
         text-align: right;
         white-space: nowrap;
-        box-shadow: inset 1px 0 0 $lg-line;
+    }
+
+    > tbody > tr > .lg-col-total {
+        background-color: $lg-total-soft;
+        font-size: 1rem;
+        font-weight: 700;
+
+        &:not(.text-muted) {
+            color: $gray-900 !important;
+        }
+    }
+
+    > tbody > tr:hover > .lg-col-total {
+        background-color: #e9edf3;
+    }
+
+    > thead > tr > .lg-col-total {
+        background: $lg-total-head !important;
+    }
+
+    // The corners over both the header row and the pinned columns
+    > thead > tr > .lg-col-rank,
+    > thead > tr > .lg-col-team,
+    > thead > tr > .lg-col-behind,
+    > thead > tr > .lg-col-total {
+        z-index: 3;
     }
 
     .lg-week-day {
@@ -359,8 +716,87 @@ $lg-tabs-max: 13;
         font-weight: 400;
     }
 
+    .lg-podium-end > * {
+        border-bottom: 2px solid $gray-400;
+    }
+
     .lg-first-unplaced > * {
         border-top: 2px solid $lg-line;
+    }
+}
+
+// Pairs and teams have their people under the name: under 992 px the weeks need the room of the gap's column (it scrolls
+// with them, the edge is the total's) and of a narrower team column
+@media (max-width: 991.98px) {
+    .lg-grid-wrap--people .lg-grid {
+        .lg-col-team {
+            width: 13rem;
+            max-width: 13rem;
+        }
+
+        .lg-col-behind {
+            position: relative;
+            right: auto;
+            z-index: auto;
+
+            &::before {
+                content: none;
+            }
+        }
+
+        > thead > tr > .lg-col-behind {
+            position: sticky;
+            z-index: 2;
+        }
+
+        .lg-col-total {
+            box-shadow: inset 1px 0 0 $lg-line;
+        }
+    }
+}
+
+@media (max-width: 767.98px) {
+    .lg-grid-wrap .lg-grid .lg-col-team {
+        width: 9.5rem;
+        min-width: 9.5rem;
+        max-width: 9.5rem;
+        padding-right: .5rem;
+    }
+}
+
+// More weeks under a pinned column: a soft edge on it (league_grid.js sets the classes)
+.lg-col-team::after,
+.lg-col-total::before,
+.lg-col-behind::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: .75rem;
+    opacity: 0;
+    transition: opacity .15s ease-out;
+    pointer-events: none;
+    content: '';
+}
+
+.lg-col-team::after {
+    left: 100%;
+    background: linear-gradient(to right, rgba(33, 37, 41, .14), rgba(33, 37, 41, 0));
+}
+
+.lg-col-total::before,
+.lg-col-behind::before {
+    right: 100%;
+    background: linear-gradient(to left, rgba(33, 37, 41, .14), rgba(33, 37, 41, 0));
+}
+
+.is-under-start .lg-col-team::after,
+.is-under-end .lg-col-behind::before {
+    opacity: 1;
+}
+
+@media (max-width: 991.98px) {
+    .lg-grid-wrap--people.is-under-end .lg-col-total::before {
+        opacity: 1;
     }
 }
 
@@ -371,16 +807,91 @@ $lg-tabs-max: 13;
     padding-left: 0;
 }
 
-.lg-people a {
-    color: $lg-muted;
+.lg-grid-wrap .lg-grid > :not(caption) > tr > .lg-col-week,
+.lg-grid-wrap .lg-grid > :not(caption) > tr > .lg-col-behind {
+    padding-right: .625rem;
 }
 
-// Phones, a season of up to 8 weeks: one line per team, its weeks in a small grid under it
+.lg-grid-wrap .lg-grid > :not(caption) > tr > .lg-col-total {
+    padding-right: .75rem;
+}
+
+// Names: two lines at most (the whole name in its title); a solo player's is the link. As specific as it takes to win
+// over the site's and the embed's grey table links (`.custom-table-wrapper .table a`)
+.lg-name {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    line-height: 1.3;
+}
+
+.lg-grid .lg-name,
+.lg-row .lg-name {
+    color: $gray-900;
+}
+
+// On a phone nothing shows the title: the whole name in an unfolded row, and where rows do not unfold
+[open] > .lg-row-line .lg-name,
+.lg-rows:not(.lg-rows--fold) .lg-name {
+    display: block;
+    -webkit-line-clamp: unset;
+}
+
+// The name and the pills beside it (the usual division, the side)
+.lg-who {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .125rem .375rem;
+    align-items: center;
+    min-width: 0;
+
+    > .lg-name {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    > :not(.lg-name) {
+        flex: 0 0 auto;
+    }
+}
+
+.lg-name .fw-semibold,
+.lg-row-team .lg-name {
+    font-weight: 500 !important;
+}
+
+.lg-podium .lg-name,
+.lg-podium .lg-name .fw-semibold {
+    font-weight: 700 !important;
+}
+
+.lg-board .lg-name a {
+    color: $gray-900 !important;
+    text-decoration: none;
+
+    &:hover {
+        text-decoration: underline;
+    }
+}
+
+.lg-people,
+.lg-board .lg-people a {
+    color: $lg-muted !important;
+}
+
+// Phones: one line per team. A season of up to 8 weeks has its weeks in a small grid under it, a longer one unfolds them
+// on a tap
 .lg-rows {
     margin-right: calc(50% - 50vw);
     margin-left: calc(50% - 50vw);
     border-top: 1px solid $lg-line;
     font-variant-numeric: tabular-nums;
+}
+
+.lg-rows > .lg-row {
+    margin: 0;
 }
 
 .lg-row {
@@ -391,6 +902,78 @@ $lg-tabs-max: 13;
     &.lg-first-unplaced {
         border-top: 2px solid $lg-line;
     }
+
+    &.lg-podium-end {
+        border-bottom: 2px solid $gray-400;
+    }
+}
+
+.lg-row-total-value {
+    display: block;
+    color: $gray-900;
+    font-weight: 700;
+}
+
+.lg-rows--fold {
+    .lg-row {
+        padding: 0;
+    }
+
+    .lg-row-line {
+        gap: .625rem;
+        align-items: center;
+        min-height: 3rem;
+        padding: .5rem 15px;
+        cursor: pointer;
+        list-style: none;
+        -webkit-tap-highlight-color: transparent;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &:active {
+            background: $lg-hover;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $lg-coral-ink;
+            outline-offset: -2px;
+        }
+    }
+
+    .lg-row-total {
+        min-width: 2.75rem;
+    }
+
+    .lg-row-weeks {
+        gap: .5rem .25rem;
+        margin: 0;
+    }
+}
+
+.lg-row-latest {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-end;
+    min-width: 2.25rem;
+    font-size: .875rem;
+    line-height: 1.3;
+}
+
+.lg-row-chevron {
+    flex: 0 0 auto;
+    color: $lg-muted;
+    font-size: .75rem;
+
+    [open] > .lg-row-line > & {
+        transform: rotate(180deg);
+    }
+}
+
+.lg-row-more {
+    padding: .25rem 15px .875rem calc(15px + 2.375rem);
 }
 
 .lg-row-line {
@@ -427,8 +1010,9 @@ $lg-tabs-max: 13;
     margin: .375rem 0 0 2.375rem;
 }
 
-.lg-row-week {
+.lg-rows .lg-row-week {
     display: flex;
+    margin: 0;
     flex-direction: column;
     align-items: center;
     min-width: 0;
@@ -461,6 +1045,34 @@ $lg-tabs-max: 13;
     display: flex;
     flex-wrap: wrap;
     gap: .25rem 1.25rem;
+    color: $lg-muted;
+}
+
+.lg-key-symbol {
+    font-variant-numeric: tabular-nums;
+}
+
+// Divisions from the event: who never played in this one
+.lg-folded {
+    margin-bottom: 1rem;
+    color: $lg-muted;
+    font-size: .875rem;
+
+    summary {
+        cursor: pointer;
+    }
+}
+
+.lg-folded-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.25rem;
+    padding: .5rem 0 0 1rem;
+}
+
+.lg-key > li,
+.lg-folded-list > li {
+    margin: 0;
 }
 
 .lg-how {
@@ -504,8 +1116,7 @@ $lg-tabs-max: 13;
     min-width: 0;
     padding: .5rem;
     border-radius: 8px;
-    // the /puzzle cards' shadow (_popular-puzzles.scss): a hairline ring + a soft lift, literal so the embed compiles too
-    box-shadow: 0 0 0 1px rgba(33, 37, 41, .07), 0 2px 6px -2px rgba(33, 37, 41, .08), 0 18px 36px -20px rgba(33, 37, 41, .3);
+    box-shadow: $lg-card-shadow;
     background: #fff;
     font-size: .875rem;
 }
@@ -542,7 +1153,8 @@ $lg-tabs-max: 13;
     overflow-wrap: break-word;
 }
 
-.lg-puzzle-meta {
+.lg-puzzle-meta,
+.lg-puzzle-when {
     display: block;
     color: $lg-muted;
     font-size: .8125rem;
@@ -577,7 +1189,7 @@ $lg-tabs-max: 13;
     min-width: 0;
     padding: .625rem;
     border-radius: 8px;
-    box-shadow: 0 0 0 1px rgba(33, 37, 41, .07), 0 2px 6px -2px rgba(33, 37, 41, .08), 0 18px 36px -20px rgba(33, 37, 41, .3);
+    box-shadow: $lg-card-shadow;
     background: #fff;
     font-size: .875rem;
 
@@ -705,7 +1317,11 @@ $lg-tabs-max: 13;
     }
 
     .lg-tab-count,
-    .lg-chip {
+    .lg-chip,
+    .lg-elsewhere,
+    .lg-division-mark,
+    .lg-usual,
+    .lg-side {
         background: #2c313a;
         color: #e9ecf2;
     }
@@ -730,19 +1346,43 @@ $lg-tabs-max: 13;
             border-color: rgba(255, 255, 255, .14);
         }
 
+        > tbody > tr:nth-of-type(even) > * {
+            background: #232830;
+        }
+
+        > tbody > tr:hover > * {
+            background: #2c323c;
+        }
+
         > thead > tr > th {
             background: $lg-coral-ink !important;
         }
 
-        .lg-col-behind {
+        > thead > tr > .lg-col-total {
+            background: $lg-total-head !important;
+        }
+
+        > tbody > tr > .lg-col-total {
+            background: #2a2f38;
+
+            &:not(.text-muted) {
+                color: #fff !important;
+            }
+        }
+
+        td.lg-col-behind {
             color: #aab1bf;
+        }
+
+        .lg-podium-end > * {
+            border-bottom-color: rgba(255, 255, 255, .3);
         }
 
         .lg-col-team {
             box-shadow: inset -1px 0 0 rgba(255, 255, 255, .14);
         }
 
-        .lg-col-total {
+        .lg-col-behind {
             box-shadow: inset 1px 0 0 rgba(255, 255, 255, .14);
         }
 
@@ -759,12 +1399,81 @@ $lg-tabs-max: 13;
 
     .lg-row-behind,
     .lg-row-week-label,
-    .lg-people a {
+    .lg-row-chevron,
+    .lg-key,
+    .lg-folded,
+    .lg-struck,
+    .lg-winner-table {
         color: #aab1bf;
+    }
+
+    .lg-people,
+    .lg-people a {
+        color: #aab1bf !important;
+    }
+
+    .lg-missed,
+    .lg-missed.lg-struck {
+        color: #7f8796;
+    }
+
+    .lg-grid .lg-name,
+    .lg-row .lg-name,
+    .lg-row-total-value,
+    .lg-winner-name,
+    .lg-winner-total,
+    .lg-winners-title,
+    .lg-season-now {
+        color: #e9ecf2;
+    }
+
+    .lg-name a {
+        color: #e9ecf2 !important;
+    }
+
+    .lg-winners {
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, .14);
+        background: #1d2128;
+    }
+
+    .lg-rows--fold .lg-row-line:active {
+        background: #2c323c;
+    }
+
+    .lg-col-team::after {
+        background: linear-gradient(to right, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0));
+    }
+
+    .lg-col-total::before,
+    .lg-col-behind::before {
+        background: linear-gradient(to left, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0));
+    }
+
+    .lg-points {
+        color: #e9ecf2;
+
+        table,
+        th,
+        td {
+            border-color: rgba(255, 255, 255, .14);
+            background-color: transparent;
+            color: #e9ecf2;
+        }
+
+        .is-current,
+        .is-current > * {
+            background-color: #4a2a2e;
+            color: #fff;
+        }
     }
 }
 
-// The embed sits in the organiser's column: no full bleed for the phone rows
+// The embed sits in the organiser's column: its frame scrolls, not a box of its own inside it
+.standing-embed .lg-grid-wrap--long.custom-table-wrapper {
+    max-height: none;
+}
+
+// No full bleed for the phone rows
 .standing-embed .lg-rows {
     margin-right: 0;
     margin-left: 0;
@@ -773,6 +1482,7 @@ $lg-tabs-max: 13;
 // "How scoring works" with points per division (moving-divisions.md Part 2, league/_points_table.html.twig): a row
 // per division on wide screens, places down on phones - two small read-only tables, one shown at a time
 .lg-points {
+    max-width: 44rem;
     margin: 0 0 .75rem;
     overflow-x: auto;
 
@@ -793,7 +1503,9 @@ $lg-tabs-max: 13;
         text-align: start;
     }
 
-    .is-current {
+    .is-current,
+    .is-current > * {
+        background-color: $lg-coral-soft;
         font-weight: 700;
     }
 }
@@ -810,4 +1522,17 @@ $lg-tabs-max: 13;
     .lg-points-down {
         display: table;
     }
+}
+
+// An unfolded phone row of a player: the way to the profile (the line itself unfolds)
+.lg-row-profile {
+    display: inline-block;
+    padding: .25rem 0 .5rem;
+    color: $lg-coral-ink;
+    font-size: .8125rem;
+    font-weight: 500;
+}
+
+.standing-embed--dark .lg-row-profile {
+    color: #ff8a8b;
 }

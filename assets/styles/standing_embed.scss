@@ -73,7 +73,7 @@ html.standing-embed-root,
     // A league's grid scrolls sideways as on the page (_league.scss) - `hidden` above, later and as specific, cut a
     // season wider than the frame (12 rounds: only Round 1 on a phone) with no way to reach the other dates
     &.lg-grid-wrap {
-        overflow-x: auto;
+        overflow: auto;
     }
 
     .table {
@@ -82,7 +82,8 @@ html.standing-embed-root,
         background: #fff;
 
         thead th {
-            background: #fe696a;
+            // The site's #fe696a under white text is 2.9:1 - the league page's deeper coral
+            background: #c9393f;
             color: #fff !important;
             border-bottom: 0;
 
@@ -124,7 +125,7 @@ html.standing-embed-root,
 
 .standing-embed__brand {
     margin-left: auto;
-    color: #fe696a;
+    color: #c9393f;
     font-weight: 500;
     text-decoration: none;
 

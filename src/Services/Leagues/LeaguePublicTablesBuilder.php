@@ -17,6 +17,8 @@ use SpeedPuzzling\Web\Results\League\LeagueResolvedRule;
 use SpeedPuzzling\Web\Results\League\LeagueResolvedRules;
 use SpeedPuzzling\Web\Results\League\LeagueRow;
 use SpeedPuzzling\Web\Results\League\LeagueTable;
+use SpeedPuzzling\Web\Results\League\LeagueWeekCell;
+use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
 use SpeedPuzzling\Web\Results\League\LeagueView;
 use SpeedPuzzling\Web\Results\League\LeagueViewRound;
 use SpeedPuzzling\Web\Results\League\LeagueViewWeek;
@@ -184,7 +186,9 @@ readonly final class LeaguePublicTablesBuilder
 
         $countSummary = $count->rule->summary($count->params, $table->weeksCounting);
         $missedWeek = LeagueRulesInWords::missedWeek($resolved, $table->weeksCounting, $view->category);
-        $allCounted = $table->weeksCounting > 0 && $table->weeksCounted >= $table->weeksCounting && $nextNight === null && $playedNotCounted === [];
+        // A counted week with a night not recorded yet (the organiser's preview): its teams' results may still come
+        $waiting = array_any($table->rows, static fn (LeagueRow $row): bool => array_any($row->cells, static fn (LeagueWeekCell $cell): bool => $cell->status === LeagueCellStatus::Waiting));
+        $allCounted = $table->weeksCounting > 0 && $table->weeksCounted >= $table->weeksCounting && $nextNight === null && $playedNotCounted === [] && $waiting === false;
         // The overall's own minimum is a chip; "How scoring works" says it once - in the overall's own sentence when there
         // is one, else as every table's "It takes … to be ranked"
         $ownMinimum = $overall && $resolved->overall !== null ? $resolved->overall->rule->minWeeks($resolved->overall->params) : null;

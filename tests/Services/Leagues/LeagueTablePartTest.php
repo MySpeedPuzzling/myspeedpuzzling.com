@@ -298,6 +298,14 @@ final class LeagueTablePartTest extends KernelTestCase
         self::assertStringStartsWith('Missed: 1 week Snow night: ', $ben->filter('[data-league-row-missed]')->text());
         self::assertMatchesRegularExpression('/^\d+:\d{2} behind first place$/', $ben->filter('[data-league-row-behind]')->text());
         self::assertCount(0, $ben->filter('.lg-row-profile'));
+
+        // A night not recorded yet is neither missed nor a bare "…": a phone shows no title
+        $page = self::render($league->waiting(2, null));
+        self::assertCount(0, $page->filter('[data-league-unplaced], [data-league-winners]'), 'not final: his result may still come');
+        $waiting = self::phoneRow($page, 'Ben Frost');
+        self::assertSame([1, 2, 3], self::rounds($waiting));
+        self::assertStringContainsString('This night is not recorded yet', $waiting->filter('[data-league-row-week="2"] .lg-row-item-why')->text());
+        self::assertCount(0, $waiting->filter('[data-league-row-missed]'));
     }
 
     public function testTheTieRuleIsExplainedOnlyWhereItDecided(): void
@@ -310,6 +318,16 @@ final class LeagueTablePartTest extends KernelTestCase
         // 10 + 8 each, the last week decides; 20 and 16 need no rule
         self::assertContains('tie_rule', self::legend(self::render($league(2900))));
         self::assertNotContains('tie_rule', self::legend(self::render($league(3100))));
+
+        // 10 in one week, or 6 + 4 in two: fewer weeks played goes first
+        $fewer = (new MadeUpLeague(['scoring' => ['key' => 'points_table', 'params' => ['table' => [10, 6, 4]]], 'tieBreaks' => [['key' => 'fewest_weeks', 'params' => []]]], 2, 2))
+            ->team('ana', 'Ana Hill')->team('ben', 'Ben Frost')->team('cid', 'Cid Vale')->team('dee', 'Dee Stone')
+            ->result(1, null, 'cid', 2900)->result(1, null, 'ana', 3000)
+            ->result(2, null, 'ben', 2800)->result(2, null, 'dee', 2900)->result(2, null, 'ana', 3000);
+        $table = self::render($fewer);
+        self::assertContains('tie_rule', self::legend($table));
+        self::assertSame(['1', '1', '3', '4'], $table->filter('[data-league-grid] [data-league-row]')->each(static fn (Crawler $row): string => (string) $row->attr('data-league-rank')));
+        self::assertSame('3', self::row($table, 'Ana Hill')->attr('data-league-rank'), 'the same 10 points in two weeks');
     }
 
     public function testOnePointsListForEverybodyIsAShortChipAndAStruckNumberSaysWhy(): void

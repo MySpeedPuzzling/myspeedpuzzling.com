@@ -180,8 +180,16 @@ final class LeagueOverallPagesTest extends WebTestCase
             'overall' => ['key' => 'all_results', 'params' => ['n' => 4, 'minWeeks' => 3]],
             'tieBreaks' => [['key' => 'fewest_weeks'], ['key' => 'countback'], ['key' => 'median_time']],
         ];
+        $before = self::array(self::callInternalApi($this->browser, 'PATCH', $url, ['rules' => ['overall' => ['key' => 'all_results', 'params' => ['name' => 'Club table', 'position' => 'last', 'marks' => false]]]])['rules'] ?? null);
         $stored = self::array(self::callInternalApi($this->browser, 'PATCH', $url, ['rules' => $rules])['rules'] ?? null);
         self::assertResponseIsSuccessful();
+        // Every other family stays; `overall` is replaced whole - a name or position not sent again is gone
+        self::assertNotSame([], array_diff_key($before, $rules));
+        self::assertSame(array_diff_key($before, $rules), array_diff_key($stored, $rules));
+        self::assertSame(['name' => '', 'n' => 4, 'minWeeks' => 3, 'position' => 'first', 'marks' => true], self::array($stored['overall'] ?? null)['params'] ?? null);
+        OAuth2TestHelper::addBearerToken($this->browser, OAuth2TestHelper::createAccessToken($this->browser, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID, OAuth2ClientFixture::CONFIDENTIAL_CLIENT_ID));
+        $this->browser->request('GET', '/api/v1/leagues/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertSame(3, self::array(self::array(self::array(self::array($this->decode()['rules'] ?? null)['overall'] ?? null))['params'] ?? null)['min_weeks'] ?? null);
         self::assertSame(3, self::array(self::array($stored['overall'] ?? null)['params'] ?? null)['minWeeks'] ?? null);
         self::assertSame(['fewest_weeks', 'countback', 'median_time'], array_column(self::array($stored['tieBreaks'] ?? null), 'key'));
 

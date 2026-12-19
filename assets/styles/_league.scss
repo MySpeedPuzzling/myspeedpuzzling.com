@@ -1073,6 +1073,12 @@ summary.lg-row-line {
     white-space: nowrap;
 }
 
+.lg-row-item-why {
+    display: block;
+    color: $lg-muted;
+    font-size: .75rem;
+}
+
 .lg-row-item-note {
     color: $lg-muted;
     font-size: .75rem;
@@ -1502,6 +1508,7 @@ summary.lg-row-line {
     .lg-row-more > p,
     .lg-row-item-day,
     .lg-row-item-note,
+    .lg-row-item-why,
     .lg-row-chevron,
     .lg-key,
     .lg-folded,

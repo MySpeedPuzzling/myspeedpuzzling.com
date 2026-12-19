@@ -406,7 +406,7 @@ results, then the median time." All options - no league's defaults or answers ch
 - **Tie-break `fewest_weeks`**: `LeagueRow::$played`, the lower one first; every mode, division and overall tables.
 - **Rules as sent** (`PATCH /internal-api/leagues/{id}`):
   `{"rules": {"overall": {"key": "all_results", "params": {"n": 10, "minWeeks": 6}}, "tieBreaks": [{"key": "fewest_weeks"}, {"key": "countback"}, {"key": "median_time"}]}}`
-  (`overall` is replaced whole: send `name`, `position`, `marks` again when they are not the defaults).
+  (API v1 says `min_weeks`; `overall` is replaced whole, every other family stays: send `name`, `position`, `marks` again when they are not the defaults).
 - Who misses it, the phone rows and the marks: README "The table part, polished".
 
 ## As built: P4 (2026-12-19)

@@ -465,6 +465,9 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
   delete warning count with `league_public.facts.<solo|duo|team>` through `|league_trans` (the public page's switch, `category`) - "24 players"
   in a solo league, "8 pairs" in a pairs one (`league_manage.list.teams` removed). "Can players move …? No" says
   "Everyone keeps one division all season" (no noun). The rest of the organiser texts saying team: docs/TODO.md.
+- **"Plays in now" help per the division tables setting**: `plays_in_now_help_played_here` ("… they show in the table of
+  every division they played in") / `plays_in_now_help_now` ("… in this division's table only"), no noun, no week word.
+  `LeagueMovingDivisionsPagesTest::testTheOrganiserPagesCountByTheLeaguesCategoryAndThePlaysInNowHelpFollowsTheTables`.
 
 ## Later (docs/TODO.md "Leagues")
 

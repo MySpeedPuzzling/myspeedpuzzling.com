@@ -19735,7 +19735,8 @@ league_manage:
         wait_to_publish: "1 soirée attend sa publication|%count% soirées attendent leur publication"
     teams:
         plays_in_now: "Joue maintenant en"
-        plays_in_now_help: "Chaque soirée compte dans la division de l'inscription à l'événement ; c'est le tableau où l'équipe est maintenant."
+        plays_in_now_help_played_here: "Leur division actuelle. Chaque soirée compte dans la division de leur inscription à l'événement : ils figurent donc dans le tableau de chaque division où ils ont joué."
+        plays_in_now_help_now: "Leur division actuelle : ils ne figurent que dans le tableau de cette division."
 
 league_public:
     manage: "Gérer la ligue"

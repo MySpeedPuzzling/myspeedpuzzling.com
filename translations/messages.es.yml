@@ -19742,7 +19742,8 @@ league_manage:
         wait_to_publish: "1 noche espera ser publicada|%count% noches esperan ser publicadas"
     teams:
         plays_in_now: "Juega ahora en"
-        plays_in_now_help: "Cada noche cuenta en la división de la inscripción en el evento; esta es la tabla en la que está el equipo ahora."
+        plays_in_now_help_played_here: "Su división ahora. Cada noche cuenta en la división de su inscripción en el evento, así que aparecen en la tabla de cada división en la que jugaron."
+        plays_in_now_help_now: "Su división ahora: solo aparecen en la tabla de esta división."
 
 league_public:
     manage: "Gestionar la liga"

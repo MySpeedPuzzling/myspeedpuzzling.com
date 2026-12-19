@@ -19703,7 +19703,8 @@ league_manage:
         wait_to_publish: "%count%つの夜が公開待ち"
     teams:
         plays_in_now: "今プレイしているディビジョン"
-        plays_in_now_help: "各夜はイベントでのエントリーのディビジョンで数えられます。これはチームが今いる表です。"
+        plays_in_now_help_played_here: "現在のディビジョンです。各夜はイベントでのエントリーのディビジョンで数えられるため、プレイしたすべてのディビジョンの表に載ります。"
+        plays_in_now_help_now: "現在のディビジョンです。このディビジョンの表にだけ載ります。"
 
 league_public:
     manage: "リーグを管理"

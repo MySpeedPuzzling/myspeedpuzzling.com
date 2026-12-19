@@ -19738,7 +19738,8 @@ league_manage:
         wait_to_publish: "1 večer čeká na zveřejnění|%count% večery čekají na zveřejnění|%count% večerů čeká na zveřejnění"
     teams:
         plays_in_now: "Hraje teď v"
-        plays_in_now_help: "Každý večer se počítá v divizi přihlášky na akci; tohle je tabulka, ve které tým je teď."
+        plays_in_now_help_played_here: "Jejich divize teď. Každý večer se počítá v divizi přihlášky na akci, takže jsou v tabulce každé divize, ve které hráli."
+        plays_in_now_help_now: "Jejich divize teď - v tabulkách jsou jen v této divizi."
 
 league_public:
     manage: "Spravovat ligu"

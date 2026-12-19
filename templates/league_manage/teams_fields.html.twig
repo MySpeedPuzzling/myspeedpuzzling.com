@@ -9,7 +9,7 @@
     </label>
     {% if divisions is not empty %}
         <label><span class="form-label d-block">{{ (from_event|default(false) ? 'league_manage.teams.plays_in_now' : 'league_manage.weeks.division')|trans }}</span>
-            {% if from_event|default(false) %}<span class="form-text d-block" data-league-plays-in-now>{{ 'league_manage.teams.plays_in_now_help'|trans }}</span>{% endif %}
+            {% if from_event|default(false) %}<span class="form-text d-block" data-league-plays-in-now>{{ ('league_manage.teams.plays_in_now_help_' ~ (division_tables|default('played_here') == 'played_here' ? 'played_here' : 'now'))|trans }}</span>{% endif %}
             <select class="form-select" id="league-team-division" name="divisionId">
                 {% for division in divisions %}<option value="{{ division.id }}"{{ team.divisionId == division.id ? ' selected' }}>{{ division.name }}</option>{% endfor %}
             </select>

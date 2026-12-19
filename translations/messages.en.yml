@@ -19993,7 +19993,8 @@ league_manage:
         wait_to_publish: "1 night waits to be published|%count% nights wait to be published"
     teams:
         plays_in_now: "Plays in now"
-        plays_in_now_help: "Each night counts in the division of the entry at the event; this is the table the team is in now."
+        plays_in_now_help_played_here: "Their division now. Each night counts in the division of their entry at the event, so they show in the table of every division they played in."
+        plays_in_now_help_now: "Their division now - they show in this division's table only."
 
 league_public:
     manage: "Manage this league"

@@ -84,9 +84,9 @@ final class LeagueMovingDivisionsPagesTest extends WebTestCase
 
     /**
      * The organiser pages count who plays as the public page does (pair / team / player by the league's category), and
-     * the texts of moving between divisions name nobody as a team.
+     * the texts of moving between divisions name nobody as a team; "Plays in now" says what the division tables do.
      */
-    public function testTheOrganiserPagesCountByTheLeaguesCategory(): void
+    public function testTheOrganiserPagesCountByTheLeaguesCategoryAndThePlaysInNowHelpFollowsTheTables(): void
     {
         // A pairs league: pairs, in the head and per division
         $page = $this->browser->request('GET', self::PAIRS . '/divisions');
@@ -102,6 +102,19 @@ final class LeagueMovingDivisionsPagesTest extends WebTestCase
         self::assertMatchesRegularExpression('/\b\d+ players\b/', $text);
         self::assertDoesNotMatchRegularExpression('/\b\d+ (teams?|pairs?)\b/', $text);
         self::assertMatchesRegularExpression('/\b\d+ players\b/', $this->browser->request('GET', '/en/my-leagues')->filter('main')->text());
+
+        // "Plays in now" (divisions from the event): who shows in which table, by the division tables setting
+        $this->database->executeStatement('DELETE FROM league_entrant_link WHERE id = :id', ['id' => LeagueFixture::LINK_SAM_TEA]);
+        foreach (['played_here' => 'they show in the table of every division they played in', 'now_all' => "they show in this division's table only"] as $tables => $words) {
+            $form = $this->browser->request('GET', self::PAIRS . '/divisions')->filter('[data-league-moving-save]')->form();
+            $form['divisionsFrom'] = 'event';
+            $form['divisionTables'] = $tables;
+            $this->browser->submit($form);
+            self::assertResponseRedirects(self::PAIRS . '/divisions#list-moving', 303);
+            $help = $this->browser->request('GET', self::PAIRS . '/teams')->filter('[data-league-team-add] [data-league-plays-in-now]');
+            self::assertCount(1, $help);
+            self::assertStringContainsString($words, $help->text());
+        }
     }
 
     public function testANightOfMappedEventDivisionsIsForAllDivisionsAndCanStartAWeekOfItsOwn(): void

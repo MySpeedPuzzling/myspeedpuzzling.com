@@ -19739,7 +19739,8 @@ league_manage:
         wait_to_publish: "1 Abend wartet auf die Veröffentlichung|%count% Abende warten auf die Veröffentlichung"
     teams:
         plays_in_now: "Spielt jetzt in"
-        plays_in_now_help: "Jeder Abend zählt in der Division der Anmeldung beim Event; das ist die Tabelle, in der das Team jetzt ist."
+        plays_in_now_help_played_here: "Ihre Division jetzt. Jeder Abend zählt in der Division der Anmeldung beim Event, so stehen sie in der Tabelle jeder Division, in der sie gespielt haben."
+        plays_in_now_help_now: "Ihre Division jetzt - sie stehen nur in der Tabelle dieser Division."
 
 league_public:
     manage: "Liga verwalten"

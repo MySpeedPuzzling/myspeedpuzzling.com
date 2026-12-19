@@ -2980,6 +2980,15 @@ scan:
         add_it: "Add it"
         credit: "Product data: Icecat"
         pieces: "%count% pieces"
+    shared_code:
+        not_this: "Different puzzle, same barcode?"
+        several: "Several puzzles carry the barcode %ean%. Which one is it?"
+        none: "None of these"
+        also_on: "This barcode is also on another puzzle. Is it yours?"
+        keep_mine: "No, mine is a different puzzle"
+        kept: "Barcode %ean% will be saved with your new puzzle."
+        type_name: "Brands sometimes reuse a barcode. Type the name from your box – barcode %ean% is kept."
+        undo: "Back to the puzzle we found"
 
 wjpc2024:
     meta:

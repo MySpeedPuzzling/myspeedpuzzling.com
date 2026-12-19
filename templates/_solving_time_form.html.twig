@@ -159,6 +159,17 @@
                  eanLookupFailed: 'scan.puzzle_form.lookup_failed'|trans,
                  tryAgain: 'scan.puzzle_form.try_again'|trans,
              }|json_encode }}"
+             {# One barcode on several puzzles (docs/features/barcode-scanner/shared-barcodes.md) #}
+             data-time-form-autocomplete-shared-code-texts-value="{{ {
+                 notThis: 'scan.shared_code.not_this'|trans,
+                 several: 'scan.shared_code.several'|trans,
+                 none: 'scan.shared_code.none'|trans,
+                 alsoOn: 'scan.shared_code.also_on'|trans,
+                 keepMine: 'scan.shared_code.keep_mine'|trans,
+                 kept: 'scan.shared_code.kept'|trans,
+                 typeName: 'scan.shared_code.type_name'|trans,
+                 undo: 'scan.shared_code.undo'|trans,
+             }|json_encode }}"
              {% endif %}
              {% endif %}>
             <div class="col-lg-6 order-lg-1" {% if puzzle_change %}data-controller="toggle"{% endif %}>

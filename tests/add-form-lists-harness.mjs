@@ -238,9 +238,10 @@ function attribute(value) {
 // `chosenPuzzle`: the add form's option of a refused save's picked puzzle (PuzzleAddController, chosen_puzzle_option)
 // `scanner`: the add form's barcode sheet (_solving_time_form.html.twig) - its button, the sheet, the message line and the EAN field
 const SCANNER_TEXTS = { eanLookingUp: 'Looking up %ean% …', eanLookupFailed: 'Could not look up %ean%.', tryAgain: 'Try again' };
-function scannerParts() {
+const SHARED_TEXTS = { notThis: 'Not this', several: 'Several %ean%', none: 'None', alsoOn: 'Also on', keepMine: 'Keep mine', kept: 'Kept %ean%', typeName: 'Type name %ean%', undo: 'Undo' };
+function scannerParts(shared) {
     return {
-        values: ` data-time-form-autocomplete-ean-search-url-value="/en/puzzle-by-ean-search/__EAN__" data-time-form-autocomplete-not-found-message-value="Puzzle with EAN %ean% not found." data-time-form-autocomplete-suggestion-texts-value="${attribute(SCANNER_TEXTS)}"`,
+        values: ` data-time-form-autocomplete-ean-search-url-value="/en/puzzle-by-ean-search/__EAN__" data-time-form-autocomplete-not-found-message-value="Puzzle with EAN %ean% not found." data-time-form-autocomplete-suggestion-texts-value="${attribute(SCANNER_TEXTS)}"${shared ? ` data-time-form-autocomplete-shared-code-texts-value="${attribute(SHARED_TEXTS)}"` : ''}`,
         markup: `<div id="message" class="alert alert-warning d-none" data-time-form-autocomplete-target="scannerMessage"></div>
             <button type="button" id="scan" data-action="click->time-form-autocomplete#openScanner"></button>
             <div id="sheet" class="modal" data-stub-modal data-time-form-autocomplete-target="scannerModal"><button type="button" data-barcode-scanner-target="toggleButton"></button></div>`,
@@ -248,8 +249,8 @@ function scannerParts() {
     };
 }
 
-function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false }) {
-    const scan = scanner ? scannerParts() : { values: '', markup: '', ean: '' };
+function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false }) {
+    const scan = scanner ? scannerParts(sharedCode) : { values: '', markup: '', ean: '' };
     return `<form data-ppm-validator-active-puzzle-pieces-value="500">
         <div data-controller="time-form-autocomplete"${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}${scan.values}>
             ${scan.markup}
@@ -429,6 +430,46 @@ async function scanScenario(item, form, application) {
     return facts;
 }
 
+// A scanned code the catalogue has on other puzzles: `steps` = {scan} | {tap: testid} | {row: puzzleId} | {brand} | {puzzle}
+async function sharedCodeScenario(item, form, application) {
+    const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
+    const facts = { name: item.name, steps: [] };
+    const errors = []; const realError = console.error; console.error = (...args) => errors.push(args.map(String).join(' '));
+    await wait(400);
+
+    for (const step of item.steps) {
+        if (step.scan) {
+            form.querySelector('#scan').click();
+            await wait(400);
+            window.document.dispatchEvent(new CustomEvent('barcode-scanner:scanned', { detail: { code: step.scan } }));
+        }
+        if (step.tap) { form.querySelector(`[data-testid="shared-code-${step.tap}"]`).click(); }
+        if (step.row) { form.querySelector(`[data-shared-code] [data-puzzle-id="${step.row}"]`).click(); }
+        if (step.brand) { tom('brand').setValue(step.brand); }
+        if (step.puzzle) { tom('puzzle').addOption({ value: step.puzzle, text: step.puzzle }); tom('puzzle').setValue(step.puzzle); }
+        const focused = window.document.activeElement === tom('puzzle').control_input;
+        await wait(600);
+        await settle();
+        const panel = form.querySelector('[data-shared-code]');
+        facts.steps.push({
+            ...formValues(form),
+            ean: form.querySelector('#ean').value,
+            panel: panel?.dataset.testid ?? null,
+            panels: form.querySelectorAll('[data-shared-code]').length,
+            panelText: panel?.textContent ?? null,
+            newPuzzleShown: !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none'),
+            options: Object.keys(tom('puzzle').options),
+            puzzleFocused: focused,
+        });
+    }
+
+    console.error = realError;
+    facts.consoleErrors = errors;
+    application.stop();
+    if (clock.errors.length > 0) { throw clock.errors[0]; }
+    return facts;
+}
+
 async function scenario(item) {
     freshWindow();
     world.realDisconnect = !!item.reconnectAtMs;
@@ -487,6 +528,10 @@ async function scenario(item) {
     }
 
     let brandTom = brandInput.tomselect;
+
+    if (item.page?.scanner && item.steps) {
+        return sharedCodeScenario(item, form, application);
+    }
 
     if (item.page?.scanner) {
         return scanScenario(item, form, application);

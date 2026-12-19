@@ -1,0 +1,38 @@
+{# Money in the ledger is in haléře (CZK × 100) #}
+{% macro czk(value) -%}
+    {{ (value / 100)|round(0, 'common')|number_format(0, ',', ' ') }}&nbsp;Kč
+{%- endmacro %}
+
+{# Short form for the per-platform line of a card: 950 Kč, 12.4k Kč, 1.2M Kč #}
+{% macro czk_short(value) -%}
+    {%- set czk = value / 100 -%}
+    {%- if czk|abs >= 1000000 -%}{{ (czk / 1000000)|number_format(1, '.', '') }}M&nbsp;Kč
+    {%- elseif czk|abs >= 10000 -%}{{ (czk / 1000)|number_format(1, '.', '') }}k&nbsp;Kč
+    {%- else -%}{{ czk|round(0, 'common')|number_format(0, ',', ' ') }}&nbsp;Kč{%- endif -%}
+{%- endmacro %}
+
+{% macro platform_icon(platform, colors) -%}
+    {%- set icons = {web: 'bi-globe2', ios: 'bi-apple', android: 'bi-android2'} -%}
+    {%- set names = {web: 'Web', ios: 'iOS', android: 'Android'} -%}
+    <i class="bi {{ icons[platform] }}" style="color: {{ colors[platform] }}" title="{{ names[platform] }}" aria-label="{{ names[platform] }}"></i>
+{%- endmacro %}
+
+{#
+    One compact card: label with icon, the big number, the three platforms, a help line.
+    values = {web: …, ios: …, android: …} already formatted
+#}
+{% macro card(key, label, icon, total, values, help, colors) %}
+    <div class="col-6 col-lg-3">
+        <div class="card card-body shadow-sm h-100 px-3 py-2" data-card="{{ key }}">
+            <span class="fs-xs text-muted text-uppercase fw-semibold" style="letter-spacing: .03em"><i class="bi {{ icon }} me-1"></i>{{ label }}</span>
+            <div class="h4 mb-0 mt-1" data-total>{{ total }}</div>
+            <div class="fs-sm text-nowrap mt-1">
+                {% for platform in ['web', 'ios', 'android'] %}
+                    {%- if not loop.first %}<span class="text-muted mx-1">·</span>{% endif -%}
+                    {{ _self.platform_icon(platform, colors) }} <span data-platform="{{ platform }}">{{ values[platform] }}</span>
+                {%- endfor %}
+            </div>
+            {% if help %}<div class="fs-xs text-muted mt-1">{{ help }}</div>{% endif %}
+        </div>
+    </div>
+{% endmacro %}

@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\StoreApiUnavailable;
 use SpeedPuzzling\Web\Message\MoveStoreSubscriptionToNewOwner;
 use SpeedPuzzling\Web\Message\RecordStoreSubscriptionState;
+use SpeedPuzzling\Web\Message\SyncRevenue;
 use SpeedPuzzling\Web\Message\SyncStoreSubscription;
 use SpeedPuzzling\Web\Message\UpdateMembershipSubscription;
 use SpeedPuzzling\Web\Query\GetStoreBillingCandidate;
@@ -75,6 +76,15 @@ readonly final class SyncStoreSubscriptionHandler
         }
 
         $gateway->afterRecord($snapshot, $result);
+
+        // The revenue dashboard follows (docs/features/revenue.md "Sync") - queued, never in the way of the billing
+        try {
+            $this->messageBus->dispatch(new SyncRevenue());
+        } catch (\Throwable $e) {
+            $this->logger->info('The revenue sync could not be queued - the cron catches up', [
+                'exception' => $e,
+            ]);
+        }
 
         return $result;
     }

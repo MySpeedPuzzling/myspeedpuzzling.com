@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Admin\Revenue;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Message\SyncRevenue;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestDouble\CnbHttpMock;
+use SpeedPuzzling\Web\Tests\TestDouble\FakeStripeRevenueReader;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\Revenue\RevenuePaymentFacts;
+use SpeedPuzzling\Web\Value\Revenue\RevenuePaymentKind;
+use SpeedPuzzling\Web\Value\Revenue\RevenueSource;
+use SpeedPuzzling\Web\Value\Revenue\StripeSubscriptionFacts;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\TransportNamesStamp;
+
+/**
+ * docs/features/revenue.md: the sync fills the ledger from Stripe (and survives the Czech National Bank and Stripe being
+ * down), re-runs change nothing, and the dashboard shows it - cards per platform, the month's days, the months.
+ */
+final class RevenueDashboardTest extends WebTestCase
+{
+    private const string CUSTOMER = 'cus_test_123456789'; // PLAYER_WITH_STRIPE
+
+    private KernelBrowser $browser;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        $this->browser->disableReboot();
+        FakeStripeRevenueReader::reset();
+        CnbHttpMock::reset();
+    }
+
+    protected function tearDown(): void
+    {
+        FakeStripeRevenueReader::reset();
+        CnbHttpMock::reset();
+        parent::tearDown();
+    }
+
+    public function testTheSyncFillsTheLedgerAndTheDashboardShowsIt(): void
+    {
+        FakeStripeRevenueReader::$subscriptions = [
+            'sub_monthly' => self::subscription('sub_monthly', 'active', 'month', 600, 'EUR', '2026-10-01 09:00'),
+            'sub_yearly' => self::subscription('sub_yearly', 'active', 'year', 150000, 'CZK', '2026-10-05 09:00', cancelling: true),
+            'sub_trial' => self::subscription('sub_trial', 'trialing', 'month', 600, 'EUR', '2026-10-12 09:00', trialEndsAt: '2026-10-22 09:00'),
+            'sub_old' => self::subscription('sub_old', 'canceled', 'month', 600, 'EUR', '2026-08-01 09:00', endedAt: '2026-10-03 09:00'),
+        ];
+        FakeStripeRevenueReader::$payments = [
+            self::payment('txn_1', RevenuePaymentKind::New, '2026-10-01 09:01', 600, 'EUR', 14700, 1400, 'sub_monthly', 'ch_1'),
+            self::payment('txn_2', RevenuePaymentKind::New, '2026-10-05 09:01', 150000, 'CZK', 150000, 3500, 'sub_yearly', 'ch_2'),
+            self::payment('txn_3', RevenuePaymentKind::Refund, '2026-10-13 10:00', -600, 'EUR', -14700, 0, null, 'ch_1'),
+        ];
+        CnbHttpMock::$down = true;
+
+        $this->sync();
+
+        $database = self::getContainer()->get(Connection::class);
+        /** @var list<array{external_id: string, kind: string, subscription_ref: null|string, billing_interval: null|string, player_id: null|string, platform: string}> $rows */
+        $rows = $database->fetchAllAssociative('SELECT external_id, kind, subscription_ref, billing_interval, player_id::text AS player_id, platform FROM revenue_payment ORDER BY external_id');
+        self::assertSame(['txn_1', 'txn_2', 'txn_3'], array_column($rows, 'external_id'));
+        self::assertSame('refund', $rows[2]['kind']);
+        self::assertSame('sub_monthly', $rows[2]['subscription_ref'], 'a refund takes its payment\'s subscription');
+        self::assertSame('month', $rows[2]['billing_interval']);
+        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $rows[0]['player_id'], 'the player is found by the Stripe customer');
+        self::assertSame('year', $rows[1]['billing_interval'], 'the plan comes from the subscription record');
+        self::assertSame('web', $rows[0]['platform']);
+        self::assertSame(4, self::number($database->fetchOne('SELECT COUNT(*) FROM stripe_subscription_record')));
+        self::assertSame(0, self::number($database->fetchOne('SELECT COUNT(*) FROM exchange_rate')), 'the bank was down - nothing kept, nothing failed');
+
+        // The bank is back and Stripe is down: rates are kept, the ledger stays as it was, re-runs add nothing
+        CnbHttpMock::$down = false;
+        FakeStripeRevenueReader::$failing = true;
+        $this->sync();
+        FakeStripeRevenueReader::$failing = false;
+        $this->sync();
+        $this->sync();
+        self::assertSame(3, self::number($database->fetchOne('SELECT COUNT(*) FROM revenue_payment')), 'idempotent by the external id');
+        self::assertSame('25.000000', $database->fetchOne("SELECT czk_per_unit::text FROM exchange_rate WHERE currency = 'EUR'"));
+
+        $database->executeStatement("UPDATE player SET registered_from = 'web_ios' WHERE id = :id", ['id' => PlayerFixture::PLAYER_WITH_STRIPE]);
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $this->browser->request('GET', '/admin/revenue?period=this_month');
+        $this->assertResponseIsSuccessful();
+
+        $period = $crawler->filter('[data-testid="revenue-period-cards"]');
+        self::assertSame('3', $period->filter('[data-card="new"] [data-total]')->text(), 'three started in October');
+        self::assertSame('3', $period->filter('[data-card="new"] [data-platform="web"]')->text());
+        self::assertSame('0', $period->filter('[data-card="new"] [data-platform="ios"]')->text());
+        self::assertStringContainsString('1 started with a free trial', $period->filter('[data-card="new"]')->text());
+        self::assertSame('1 500 Kč', self::text($period->filter('[data-card="revenue"] [data-total]')->text()), '147 + 1,500 − 147');
+        self::assertSame('2', $period->filter('[data-card="payments"] [data-total]')->text());
+        self::assertSame('1', $period->filter('[data-card="ended"] [data-total]')->text());
+
+        $now = $crawler->filter('[data-testid="revenue-now-cards"]');
+        self::assertSame('1', $now->filter('[data-card="active"] [data-total]')->text(), 'renewing only - like Stripe');
+        self::assertStringContainsString("+ 1 paid up but won't renew", $now->filter('[data-card="active"]')->text());
+        self::assertSame('150 Kč', self::text($now->filter('[data-card="mrr"] [data-total]')->text()), '€6 at the kept rate of 25');
+        self::assertSame('1', $now->filter('[data-card="trials"] [data-total]')->text());
+
+        self::assertSame('October 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text());
+        self::assertCount(2, $crawler->filter('[data-testid="revenue-month"] canvas'));
+        self::assertCount(4, $crawler->filter('[data-testid="revenue-months"] canvas'), 'one measure per chart');
+        self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] tr'));
+        self::assertCount(1, $crawler->filter('[data-testid="revenue-payments"] tr[data-payment-kind="refund"]'));
+        self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] [data-registered-from="web_ios"]'), 'where the payer signed up');
+        self::assertCount(1, $crawler->filter('[data-testid="revenue-nav"] .active'));
+
+        $crawler = $this->browser->request('GET', '/admin/revenue?period=yesterday&month=2026-09');
+        $this->assertResponseIsSuccessful();
+        self::assertSame('September 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text());
+        self::assertSame('-147 Kč', self::text($crawler->filter('[data-card="revenue"] [data-total]')->text()), 'yesterday only the refund');
+
+        $crawler = $this->browser->request('GET', '/admin/revenue?month=2099-01');
+        self::assertSame('October 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text(), 'never past this month');
+
+        $crawler = $this->browser->request('GET', '/admin/store-subscriptions');
+        self::assertCount(1, $crawler->filter('[data-testid="revenue-nav"]'), 'the store page is a tab of the section');
+    }
+
+    public function testOnlyAdminsSeeIt(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', '/admin/revenue');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    private function sync(): void
+    {
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new SyncRevenue(), [new TransportNamesStamp(['sync'])]);
+    }
+
+    private static function number(mixed $value): int
+    {
+        self::assertIsNumeric($value);
+
+        return (int) $value;
+    }
+
+    private static function text(string $text): string
+    {
+        return (string) preg_replace('~\s+~u', ' ', str_replace("\u{a0}", ' ', trim($text)));
+    }
+
+    private static function subscription(string $id, string $status, string $interval, int $unitAmount, string $currency, string $startedAt, bool $cancelling = false, null|string $trialEndsAt = null, null|string $endedAt = null): StripeSubscriptionFacts
+    {
+        return new StripeSubscriptionFacts(
+            subscriptionId: $id,
+            customerId: self::CUSTOMER,
+            status: $status,
+            priceLookupKey: 'puzzlership_' . ($interval === 'year' ? 'yearly' : 'monthly'),
+            billingInterval: $interval,
+            unitAmount: $unitAmount,
+            currency: $currency,
+            discountPercent: 0,
+            startedAt: new DateTimeImmutable($startedAt),
+            trialEndsAt: $trialEndsAt !== null ? new DateTimeImmutable($trialEndsAt) : null,
+            cancelling: $cancelling,
+            canceledAt: $endedAt !== null ? new DateTimeImmutable($endedAt) : null,
+            endedAt: $endedAt !== null ? new DateTimeImmutable($endedAt) : null,
+        );
+    }
+
+    private static function payment(string $id, RevenuePaymentKind $kind, string $paidAt, int $amount, string $currency, int $amountCzk, int $feeCzk, null|string $subscription, string $charge): RevenuePaymentFacts
+    {
+        return new RevenuePaymentFacts(
+            externalId: $id,
+            source: RevenueSource::Stripe,
+            kind: $kind,
+            paidAt: new DateTimeImmutable($paidAt),
+            amount: $amount,
+            currency: $currency,
+            amountCzk: $amountCzk,
+            feeCzk: $feeCzk,
+            subscriptionRef: $subscription,
+            chargeRef: $charge,
+            stripeCustomerId: $kind->isMoneyBack() ? null : self::CUSTOMER,
+        );
+    }
+}

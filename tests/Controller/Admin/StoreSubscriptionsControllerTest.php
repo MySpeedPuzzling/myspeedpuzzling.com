@@ -99,6 +99,7 @@ final class StoreSubscriptionsControllerTest extends WebTestCase
         self::assertCount(1, $rows->filter('.bi-apple'), 'the store shows as an icon');
         self::assertCount(1, $rows->filter('[data-plan="monthly"]'), 'monthly and yearly look different at first sight');
         self::assertStringContainsString('registered', $rows->filter('[data-registered]')->text(), 'when the player registered');
+        self::assertCount(1, $rows->first()->filter('[data-registered-from]'), 'and where (unknown before it was recorded)');
         $chart = $crawler->filter('[data-testid="store-subscription-chart"]');
         self::assertCount(1, $chart->filter('canvas'));
         self::assertCount(1, $crawler->filter('[data-testid="store-subscription-total-chart"] canvas'), 'the running total is a chart of its own');

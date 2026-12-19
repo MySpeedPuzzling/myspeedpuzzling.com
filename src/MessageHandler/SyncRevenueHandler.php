@@ -1,0 +1,211 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\MessageHandler;
+
+use DateTimeImmutable;
+use DateTimeZone;
+use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Message\RecordExchangeRates;
+use SpeedPuzzling\Web\Message\RecordRevenuePayments;
+use SpeedPuzzling\Web\Message\RecordStripeSubscriptions;
+use SpeedPuzzling\Web\Message\SyncRevenue;
+use SpeedPuzzling\Web\Query\Revenue\GetRevenueSyncState;
+use SpeedPuzzling\Web\Services\Revenue\CnbExchangeRates;
+use SpeedPuzzling\Web\Services\Revenue\StorePayments;
+use SpeedPuzzling\Web\Services\Revenue\StripeRevenueReader;
+use SpeedPuzzling\Web\Value\Revenue\FallbackExchangeRates;
+use SpeedPuzzling\Web\Value\Revenue\RevenuePaymentFacts;
+use SpeedPuzzling\Web\Value\Revenue\RevenuePaymentKind;
+use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * docs/features/revenue.md "Sync". Reads only; every write goes through its own message (and transaction). A failing
+ * part is logged and the others still run: the next sync (10 minutes) repairs it, nothing is lost - Stripe is read
+ * again from a day before the newest row.
+ */
+#[AsMessageHandler]
+readonly final class SyncRevenueHandler
+{
+    private const int BATCH = 100;
+
+    /** A fixing older than this before the day it converts is fetched again (weekends, holidays) */
+    private const int RATE_MAX_AGE_DAYS = 4;
+
+    public function __construct(
+        private StripeRevenueReader $stripe,
+        private CnbExchangeRates $cnb,
+        private GetRevenueSyncState $state,
+        private MessageBusInterface $messageBus,
+        private ClockInterface $clock,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    public function __invoke(SyncRevenue $message): void
+    {
+        $this->part('exchange rates', fn () => $this->ensureRate($this->today()));
+        $this->part('Stripe subscriptions', fn () => $this->syncStripeSubscriptions($message));
+        $this->part('Stripe payments', fn () => $this->syncStripePayments($message->full));
+        $this->part('store payments', fn () => $this->syncStorePayments());
+    }
+
+    private function syncStripeSubscriptions(SyncRevenue $message): void
+    {
+        if ($message->onlyStripeSubscriptionId !== null) {
+            $facts = $this->stripe->subscription($message->onlyStripeSubscriptionId);
+
+            if ($facts !== null) {
+                $this->messageBus->dispatch(new RecordStripeSubscriptions([$facts]));
+            }
+
+            return;
+        }
+
+        $batch = [];
+
+        foreach ($this->stripe->subscriptions() as $facts) {
+            $batch[] = $facts;
+
+            if (count($batch) === self::BATCH) {
+                $this->messageBus->dispatch(new RecordStripeSubscriptions($batch));
+                $batch = [];
+            }
+        }
+
+        if ($batch !== []) {
+            $this->messageBus->dispatch(new RecordStripeSubscriptions($batch));
+        }
+    }
+
+    private function syncStripePayments(bool $full): void
+    {
+        $since = $full ? null : $this->state->lastStripePaymentAt()?->modify('-1 day');
+        $payments = [...$this->stripe->payments($since)];
+
+        // Stripe lists newest first - written oldest first, so a refund finds the payment it belongs to
+        usort($payments, static fn (RevenuePaymentFacts $a, RevenuePaymentFacts $b): int => [$a->kind->isMoneyBack(), $a->paidAt] <=> [$b->kind->isMoneyBack(), $b->paidAt]);
+
+        foreach (array_chunk($payments, self::BATCH) as $batch) {
+            $this->messageBus->dispatch(new RecordRevenuePayments($batch));
+        }
+    }
+
+    private function syncStorePayments(): void
+    {
+        $payments = [];
+
+        foreach ($this->state->storeSubscriptions() as $row) {
+            $payment = StorePayments::latestOf($row);
+
+            if ($payment === null) {
+                continue;
+            }
+
+            $rate = $this->ensureRate($payment['paidAt'], $payment['currency']);
+
+            if ($rate === null) {
+                $this->logger->warning('No Czech National Bank rate for a store payment - it waits for the next revenue sync', [
+                    'currency' => $payment['currency'],
+                    'day' => $payment['paidAt']->format('Y-m-d'),
+                ]);
+                continue;
+            }
+
+            $amountCzk = (int) round($payment['amount'] / $payment['minorUnits'] * (float) $rate * 100);
+            $feeCzk = (int) round($amountCzk * StorePayments::STORE_FEE_PERCENT / 100);
+
+            $payments[] = new RevenuePaymentFacts(
+                externalId: $payment['externalId'],
+                source: $payment['source'],
+                // RecordRevenuePayments tells the first payment of a subscription from a renewal
+                kind: RevenuePaymentKind::Renewal,
+                paidAt: $payment['paidAt'],
+                amount: $payment['amount'],
+                currency: $payment['currency'],
+                amountCzk: $amountCzk,
+                feeCzk: $feeCzk,
+                billingInterval: $payment['interval'],
+                subscriptionRef: $row['id'],
+                playerId: $row['player_id'],
+            );
+
+            if ($payment['revokedAt'] !== null) {
+                $payments[] = new RevenuePaymentFacts(
+                    externalId: $payment['externalId'] . ':refund',
+                    source: $payment['source'],
+                    kind: RevenuePaymentKind::Refund,
+                    paidAt: $payment['revokedAt'],
+                    amount: -$payment['amount'],
+                    currency: $payment['currency'],
+                    amountCzk: -$amountCzk,
+                    feeCzk: -$feeCzk,
+                    billingInterval: $payment['interval'],
+                    subscriptionRef: $row['id'],
+                    chargeRef: $payment['externalId'],
+                    playerId: $row['player_id'],
+                );
+            }
+        }
+
+        foreach (array_chunk($payments, self::BATCH) as $batch) {
+            $this->messageBus->dispatch(new RecordRevenuePayments($batch));
+        }
+    }
+
+    /**
+     * The CZK rate of the currency on the day: a recent kept fixing, else the bank's fixing of the day, else the newest
+     * kept one of any age, else FallbackExchangeRates. The bank being down never stops the sync (it is often down).
+     */
+    private function ensureRate(DateTimeImmutable $day, string $currency = 'EUR'): null|string
+    {
+        $currency = strtoupper($currency);
+
+        if ($currency === 'CZK') {
+            return '1';
+        }
+
+        $pragueDay = $day->setTimezone(new DateTimeZone('Europe/Prague'))->setTime(0, 0);
+        $kept = $this->state->rateOn($pragueDay, $currency);
+
+        if ($kept !== null && new DateTimeImmutable($kept['day']) >= $pragueDay->modify(sprintf('-%d days', self::RATE_MAX_AGE_DAYS))) {
+            return $kept['rate'];
+        }
+
+        try {
+            $fixing = $this->cnb->fixingOn($pragueDay);
+            $this->messageBus->dispatch(new RecordExchangeRates($fixing['day'], $fixing['rates']));
+
+            if (isset($fixing['rates'][$currency])) {
+                return $fixing['rates'][$currency];
+            }
+        } catch (\Throwable $e) {
+            $this->logger->info('The Czech National Bank fixing could not be read - an older or fixed rate is used', [
+                'day' => $pragueDay->format('Y-m-d'),
+                'exception' => $e,
+            ]);
+        }
+
+        return $kept['rate'] ?? $this->state->newestRate($currency) ?? FallbackExchangeRates::of($currency);
+    }
+
+    private function today(): DateTimeImmutable
+    {
+        return $this->clock->now();
+    }
+
+    private function part(string $name, callable $work): void
+    {
+        try {
+            $work();
+        } catch (\Throwable $e) {
+            $this->logger->warning('A part of the revenue sync failed - the next sync tries again', [
+                'part' => $name,
+                'exception' => $e,
+            ]);
+        }
+    }
+}

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\EnableSavingPaymentMethodOnSubscription;
 use SpeedPuzzling\Web\Message\FulfilGiftVoucherPurchase;
 use SpeedPuzzling\Web\Message\NotifyAboutFailedPayment;
 use SpeedPuzzling\Web\Message\RevokeGiftVouchersOfPayment;
+use SpeedPuzzling\Web\Message\SyncRevenue;
 use SpeedPuzzling\Web\Message\TerminateMembershipDueToDispute;
 use SpeedPuzzling\Web\Message\UpdateMembershipSubscription;
 use SpeedPuzzling\Web\Value\GiftVoucherOffer;
@@ -158,6 +159,28 @@ readonly final class StripeWebhookHandler
                     'event_id' => $event->id,
                     'event_type' => $event->type,
                 ]);
+        }
+
+        $this->queueRevenueSync($event->type, $event->data->object ?? null);
+    }
+
+    /**
+     * The revenue dashboard follows within seconds (docs/features/revenue.md "Sync"): every event about money queues one
+     * sync for the worker - a subscription event reads only that subscription. Never in the way of the billing above:
+     * a queue hiccup is only logged, the 10-minute cron catches up.
+     */
+    private function queueRevenueSync(string $type, mixed $object): void
+    {
+        if (!str_starts_with($type, 'customer.subscription.') && !str_starts_with($type, 'invoice.') && !str_starts_with($type, 'charge.') && !str_starts_with($type, 'checkout.session.')) {
+            return;
+        }
+
+        try {
+            $this->messageBus->dispatch(new SyncRevenue(onlyStripeSubscriptionId: $object instanceof Subscription ? $object->id : null));
+        } catch (\Throwable $e) {
+            $this->logger->info('The revenue sync could not be queued - the cron catches up', [
+                'exception' => $e,
+            ]);
         }
     }
 

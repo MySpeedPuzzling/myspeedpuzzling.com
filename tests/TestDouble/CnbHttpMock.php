@@ -37,14 +37,17 @@ final class CnbHttpMock
                 return new MockResponse('', ['error' => 'Could not resolve host: www.cnb.cz']);
             }
 
+            // The English file's own format: "18 Dec 2026 #243", decimal points
+            $header = (new \DateTimeImmutable($day))->format('d M Y');
+
             return new MockResponse(<<<TXT
-{$day} #245
+{$header} #245
 Country|Currency|Amount|Code|Rate
-Australia|dollar|1|AUD|14,000
-EMU|euro|1|EUR|25,000
-Japan|yen|100|JPY|16,000
-United Kingdom|pound|1|GBP|30,000
-USA|dollar|1|USD|24,000
+Australia|dollar|1|AUD|14.000
+EMU|euro|1|EUR|25.000
+Japan|yen|100|JPY|16.000
+United Kingdom|pound|1|GBP|30.000
+USA|dollar|1|USD|24.000
 TXT);
         });
     }

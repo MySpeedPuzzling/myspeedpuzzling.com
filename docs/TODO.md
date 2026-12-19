@@ -18,6 +18,14 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] An event made public after its round: nothing queues the add until the results are published (publishing catches up)
 - [ ] Walk it on real phones: Get ready switch, the window's first try + photo, a card from the board (web, iOS, Android)
 
+## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
+
+- [ ] The live-video console's grid the problems-first way: with live video the control room keeps its card grid in
+  name order (no problems first, no fold) - the CJPA round runs with video, so that is the page its host uses
+- [ ] Copy link / QR code in an opened row ("I lost my link" in the last ten minutes) - needs the personal link in
+  `online_live`, not drawing only
+- [ ] Counts as filters and a search over the people (plan P2): the counts line under "Puzzlers" becomes the filters
+
 ## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1", 2026-12-18)
 - [ ] F2: cameras in the lounge - Everyone, Puzzle wall, the stage tile (pages of tiles, only the shown page loaded)
 - [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last

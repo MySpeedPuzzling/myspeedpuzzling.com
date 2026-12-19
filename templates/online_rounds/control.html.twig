@@ -1,12 +1,16 @@
-{% extends 'base.html.twig' %}
+{% extends 'event_manage/_layout.html.twig' %}
 
 {#
-    The control room of an online round (docs/features/online-competitions/, stream C2, route online_control_room):
-    the round's clock and its actions, the counts, the filters and the grid of participants. The grid and every moving
-    part are drawn by assets/controllers/online_control_controller.js from the state below and the polls of online_live;
-    the clock's actions are the round stopwatch's own routes, asked for JSON.
+    The control room of an online round (docs/features/online-competitions/, stream C2, route online_control_room), in
+    the event's frame (docs/features/organizer-pages.md "The online pages"): the round's head, then its clock - large,
+    with its state, who is ready or finished and who is offline beside it, a thin bar of it stays at the top while the
+    list scrolls - and the one thing to do now: before the start "Start in 10 s" (solid) or "Start at", counting down
+    "Cancel the start", while it runs "Review · N" (outline) and "End now" apart, asked first; once ended "Review"
+    (solid). Then the people. The list and every moving part are drawn by assets/controllers/online_control_controller.js
+    from the state below and the polls of online_live (without live video a row per person - control_rows.js); the
+    clock's actions are the round stopwatch's own routes, asked for JSON.
     With live video (video_console - stream VM, contract phase-1b.md) the page gains the console: the video value, the
-    studio's tool link and the panel (control_video*.html.twig); without it the page is the same to the byte, so every
+    studio in the ⋯ menu and the panel (control_video*.html.twig); without it the page is the same to the byte, so every
     addition is an inline condition that leaves no line behind.
     Variables: competition, round (CompetitionRound), online_round, state (OnlineLiveState), timezone, csrf_token_id,
     start_at_value, start_at_min, video_console, stopwatch_reveal + stopwatch_reveal_hash (the round's puzzles waiting
@@ -14,25 +18,51 @@
     (GetOnlineHostMessages::ofRound() - the messages box, venue-parts.md §2)
 #}
 
-{% set hide_comparison_launcher = true %}
+{% set competition_id = competition.id.toString %}
 {% set round_id = round.id.toString %}
+{% set active = 'more' %}
+{% set compact = true %}
+{% set short_crumbs = true %}
+{% set crumbs = [
+    {label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition_id})},
+    {label: 'online_rounds.links.title'|trans, url: path('online_links', {competitionId: competition_id})},
+] %}
+{% set page_title = 'online_rounds.control.title'|trans %}
 
-{% block title %}{{ 'online_rounds.control.title'|trans }} - {{ round.name }}{% endblock %}
-
-{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block title %}{{ page_title }} - {{ round.name }}{% endblock %}
 
 {% block page_stylesheets %}{{ encore_entry_link_tags('online_rounds') }}{% endblock %}
 
-{% block content %}
-    {{ include('_breadcrumb.html.twig', {items: [
-        {label: 'events.title'|trans, url: path('events')},
-        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
-        {label: 'competition.manage_rounds'|trans, url: path('manage_competition_rounds', {competitionId: competition.id})},
-        {label: 'online_rounds.control.title'|trans},
-    ]}) }}
-    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition_rounds', {competitionId: competition.id}), fallbackTitle: 'competition.manage_rounds'|trans}) }}
+{% block event_content %}
+    {% set here = {return: path('online_control_room', {roundId: round_id}), return_title: page_title} %}
+    {% set status = state.round.status %}
 
-    <div class="online-rounds-page online-control pb-5"
+    {% embed 'event_manage/_round_head.html.twig' with {competition: {id: competition_id, isOnline: true}, round_id: round_id, current: 'control', video_console: video_console ?? false, competition_id: competition_id, here: here} only %}
+        {% block ways %}
+            {# The rest of the room, quiet - what is needed now stands in the clock's card #}
+            <div data-online-control-tools>
+                {% embed 'organizer/_menu.html.twig' with {label: 'online_rounds.control.more'|trans} %}
+                    {% block items %}
+                        <li><a href="{{ path('online_round_settings', {roundId: round_id}) }}" class="mng-menu-item" data-online-tool="settings"><i class="bi bi-broadcast" aria-hidden="true"></i>{{ 'online_rounds.settings.title'|trans }}</a></li>
+                        {# Reset lives on the Round Stopwatch - the way back after a false start #}
+                        <li><a href="{{ path('manage_round_stopwatch', {roundId: round_id}|merge(here)) }}" class="mng-menu-item" data-online-tool="stopwatch"><i class="bi bi-stopwatch" aria-hidden="true"></i>{{ 'competition.stopwatch.title'|trans }}</a></li>
+                        {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}{# Timer screens and stream overlays (competition toolkit D8) - only for whom the toolkit is on #}<li><a href="{{ path('competition_displays', {competitionId: competition_id}|merge(here)) }}" class="mng-menu-item" data-online-tool="displays"><i class="bi bi-tv" aria-hidden="true"></i>{{ 'competition_display.list.title'|trans }}</a></li>{% endif %}
+                        {% if item.round.slug is not null %}{# The commentators' analytics studio of this round (analytics-studio.md §8) - 0 statements here #}<li><a href="{{ path('analytics_studio_round', {roundId: round_id}) }}" class="mng-menu-item" target="_blank" rel="nofollow noopener" data-online-tool="analytics-studio" data-analytics-studio-link><i class="bi bi-graph-up" aria-hidden="true"></i>{{ 'analytics_studio.organiser.link'|trans }}</a></li>{% endif %}
+                        <li><a href="{{ path('online_accuracy', {roundId: round_id}) }}" class="mng-menu-item" data-online-tool="accuracy"><i class="bi bi-bullseye" aria-hidden="true"></i>{{ 'online_rounds.control.tools.accuracy'|trans }}</a></li>{{ video_console ? include('online_rounds/control_video_tool.html.twig') }}
+                    {% endblock %}
+                {% endembed %}
+            </div>
+        {% endblock %}
+    {% endembed %}
+
+    <div class="mng-section-head online-control-head">
+        <div>
+            <h2 class="mng-section-title" id="online-control-title">{{ page_title }}</h2>
+            <p class="mng-section-help" data-online-control-intro>{{ (online_round.cameraMode.value == 'none' ? 'online_rounds.control.intro_simple' : 'online_rounds.control.intro')|trans }}</p>
+        </div>
+    </div>
+
+    <div class="online-rounds-page online-control"
          data-controller="online-control"
          data-online-control-urls-value="{{ {
              live: path('online_live', {roundId: round_id}),
@@ -43,113 +73,101 @@
          }|json_encode|e('html_attr') }}"
          data-online-control-csrf-token-value="{{ csrf_token(csrf_token_id) }}"
          data-online-control-timezone-value="{{ timezone }}"
+         data-online-control-zone-name-value="{{ timezone_name(timezone, round.timezoneAssumed) }}"
          data-online-control-locale-value="{{ app.request.locale }}"
          data-online-control-camera-value="{{ online_round.cameraMode.value == 'none' ? 'false' : 'true' }}"
          data-online-control-texts-value="{{ include('online_rounds/control_texts.html.twig')|e('html_attr') }}"{% if video_console ?? false %} data-online-control-video-value="{{ include('online_rounds/control_video_config.html.twig')|e('html_attr') }}"{% endif %}>
         <script type="application/json" data-online-control-target="initialState">{{ state|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
 
-        <h1 class="h2 mb-1">{{ 'online_rounds.control.title'|trans }}</h1>
-        <p class="h5 text-muted mb-1">{{ competition.name }} — {{ round.name }}</p>
-        <p class="small text-muted mb-3">
-            <i class="bi bi-calendar-event me-1" aria-hidden="true"></i>{{ zoned_datetime(round.startsAt, timezone, round.timezoneAssumed) }}
-            {% if round.minutesLimit is not null %}
-            <span class="mx-1">&middot;</span>
-            <i class="bi bi-stopwatch me-1" aria-hidden="true"></i>{{ round.minutesLimit }} min
-            {% endif %}
-        </p>
-        <p class="online-rounds-prose small" data-online-control-intro>{{ (online_round.cameraMode.value == 'none' ? 'online_rounds.control.intro_simple' : 'online_rounds.control.intro')|trans }}</p>
-
-        <div class="d-flex flex-wrap gap-2 mb-4" data-online-control-tools>
-            <a href="{{ path('online_review', {roundId: round_id}) }}" class="btn btn-sm btn-primary" data-online-tool="review">
-                <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.review'|trans }}
-            </a>
-            <a href="{{ path('online_round_settings', {roundId: round_id}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="settings">
-                <i class="bi bi-broadcast me-1" aria-hidden="true"></i>{{ 'online_rounds.settings.title'|trans }}
-            </a>
-            <a href="{{ path('online_links', {competitionId: competition.id}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="links">
-                <i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.title'|trans }}
-            </a>
-            <a href="{{ path('round_stopwatch', {roundId: round_id}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="projector" target="_blank" rel="noopener">
-                <i class="bi bi-display me-1" aria-hidden="true"></i>{{ 'competition.stopwatch.screen'|trans }}
-            </a>
-            {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition.id.toString) %}{# Timer screens and stream overlays (competition toolkit D8) - only for whom the toolkit is on; byte-identical without it #}<a href="{{ path('competition_displays', {competitionId: competition.id, return: path('online_control_room', {roundId: round_id}), return_title: 'online_rounds.control.title'|trans}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="displays">
-                <i class="bi bi-tv me-1" aria-hidden="true"></i>{{ 'competition_display.list.title'|trans }}
-            </a>
-            {% endif %}{% if round.slug is not null %}{# The commentators' analytics studio of this round (analytics-studio.md §8) - 0 statements here #}<a href="{{ path('analytics_studio_round', {roundId: round_id}) }}" class="btn btn-sm btn-outline-primary" target="_blank" rel="nofollow noopener" data-online-tool="analytics-studio" data-analytics-studio-link>
-                <i class="bi bi-graph-up me-1" aria-hidden="true"></i>{{ 'analytics_studio.organiser.link'|trans }}
-            </a>
-            {% endif %}<a href="{{ path('online_accuracy', {roundId: round_id}) }}" class="btn btn-sm btn-outline-primary" data-online-tool="accuracy">
-                <i class="bi bi-bullseye me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.accuracy'|trans }}
-            </a>{{ (video_console ?? false) ? include('online_rounds/control_video_tool.html.twig') }}
+        <h2 class="visually-hidden" id="online-control-clock-title">{{ 'online_rounds.control.clock.title'|trans }}</h2>
+        {# The clock's bar: its state, the time, how many are ready or finished, who is offline and how fresh it is - it stays
+           at the top while the list scrolls (thin then), the same elements, never a copy #}
+        <div class="online-control-bar" data-online-control-target="bar">
+            <span class="mng-pill online-control-state" data-online-control-target="statusBadge" role="status">{{ ('online_rounds.control.clock.status.' ~ status)|trans }}</span>
+            <div class="online-control-clock-digits" data-online-control-target="clock" aria-live="off">00:00:00</div>
+            <ul class="online-control-summary" data-online-control-target="summary" aria-live="polite"></ul>
+            <span class="online-control-updated" data-online-control-target="updated" aria-live="polite"></span>
         </div>
 
-        <section class="card shadow-sm mb-4 online-control-clock" aria-labelledby="online-control-clock-title">
-            <div class="card-body">
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                    <h2 class="h6 mb-0 me-1" id="online-control-clock-title">{{ 'online_rounds.control.clock.title'|trans }}</h2>
-                    <span class="badge text-bg-secondary" data-online-control-target="statusBadge" role="status">{{ ('online_rounds.control.clock.status.' ~ state.round.status)|trans }}</span>
+        <section class="mng-card online-control-clock" aria-labelledby="online-control-clock-title">
+            <p class="online-control-line" data-online-control-target="clockLine">{{ round.minutesLimit > 0 ? 'online_rounds.control.clock.limit'|trans({'%count%': round.minutesLimit}) }}</p>
+
+            {# Before GO: how many phones hold the start, and who does not yet (start-precision.md) #}
+            <p class="online-control-reach" data-online-control-target="startReach" role="status" hidden></p>
+
+            <div class="alert alert-warning py-2" role="status" data-online-control-target="presence" {{ state.presenceAvailable ? 'hidden' }}>{{ 'online_rounds.control.presence_unavailable'|trans }}</div>
+
+            {# The actions the clock allows now - each wrapper takes `hidden` (the controller switches them by the screen) #}{{ stopwatch_reveal is not empty ? include('competition_toolkit/_online_control_reveal.html.twig', {reveal: stopwatch_reveal, reveal_hash: stopwatch_reveal_hash, status: status}) }}
+            <div class="online-control-actions">
+                <div data-online-control-when="waiting" {{ status != 'waiting' ? 'hidden' }}>
+                    <button type="button" class="btn btn-primary" data-action="online-control#startInTen" data-online-control-target="actionButton">
+                        <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.start_in_10'|trans }}
+                    </button>
                 </div>
-
-                <div class="online-control-clock-digits font-monospace" data-online-control-target="clock" aria-live="off">00:00:00</div>
-                <p class="mb-3 text-body-secondary" data-online-control-target="clockLine">{{ round.minutesLimit > 0 ? 'online_rounds.control.clock.limit'|trans({'%count%': round.minutesLimit}) }}</p>
-
-                {# Before GO: how many phones hold the start, and who does not yet (start-precision.md) #}
-                <p class="mb-3 fw-semibold" data-online-control-target="startReach" role="status" hidden></p>
-
-                {# The actions the clock allows now - each wrapper takes `hidden` (the controller switches them by the screen) #}{{ stopwatch_reveal is not empty ? include('competition_toolkit/_online_control_reveal.html.twig', {reveal: stopwatch_reveal, reveal_hash: stopwatch_reveal_hash, status: state.round.status}) }}
-                <div class="d-flex flex-wrap align-items-start gap-3">
-                    <div data-online-control-when="waiting" {{ state.round.status != 'waiting' ? 'hidden' }}>
-                        <button type="button" class="btn btn-success" data-action="online-control#startInTen" data-online-control-target="actionButton">
-                            <i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.start_in_10'|trans }}
+                <form class="online-control-start-at" data-online-control-when="waiting" data-action="submit->online-control#scheduleAt" novalidate {{ status != 'waiting' ? 'hidden' }}>
+                    <label for="online-control-start-at" class="form-label">{{ 'online_rounds.control.actions.start_at_label'|trans }}</label>
+                    <div class="online-control-start-at-fields">
+                        <input type="text" id="online-control-start-at" class="form-control date-picker" step="1" value="{{ start_at_value }}" autocomplete="off" aria-describedby="online-control-start-at-help" data-online-control-target="startAt" data-datepicker-options="{{ {dateFormat: 'Y-m-d\\TH:i:S', enableTime: true, enableSeconds: true, time_24hr: true, altInput: true, altInputClass: 'form-control', minDate: start_at_min ~ ':00'}|json_encode }}">
+                        <button type="submit" class="btn btn-outline-primary" data-online-control-target="actionButton">
+                            <i class="bi bi-alarm me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.schedule'|trans }}
                         </button>
                     </div>
-                    <form class="online-control-start-at" data-online-control-when="waiting" data-action="submit->online-control#scheduleAt" novalidate {{ state.round.status != 'waiting' ? 'hidden' }}>
-                        <label for="online-control-start-at" class="form-label small fw-semibold mb-1">{{ 'online_rounds.control.actions.start_at_label'|trans }}</label>
-                        <div class="d-flex flex-wrap gap-2">
-                            <input type="text" id="online-control-start-at" class="form-control date-picker" step="1" value="{{ start_at_value }}" autocomplete="off" aria-describedby="online-control-start-at-help" data-online-control-target="startAt" data-datepicker-options="{{ {dateFormat: 'Y-m-d\\TH:i:S', enableTime: true, enableSeconds: true, time_24hr: true, altInput: true, altInputClass: 'form-control', minDate: start_at_min ~ ':00'}|json_encode }}">
-                            <button type="submit" class="btn btn-outline-primary" data-online-control-target="actionButton">
-                                <i class="bi bi-alarm me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.schedule'|trans }}
-                            </button>
-                        </div>
-                        <div class="form-text" id="online-control-start-at-help">{{ 'online_rounds.control.actions.start_at_help'|trans({'%zone%': timezone_name(timezone, round.timezoneAssumed)}) }}</div>
-                    </form>
-                    <div data-online-control-when="scheduled countdown" {{ state.round.status != 'scheduled' ? 'hidden' }}>
-                        <button type="button" class="btn btn-outline-danger" data-action="online-control#cancelStart" data-online-control-target="actionButton">
-                            <i class="bi bi-x-circle me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.cancel'|trans }}
-                        </button>
-                    </div>
-                    <div data-online-control-when="running" {{ state.round.status != 'running' ? 'hidden' }}>
-                        <button type="button" class="btn btn-warning" data-action="online-control#askToEnd" data-online-control-target="actionButton">
-                            <i class="bi bi-stop-fill me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.end'|trans }}
-                        </button>
-                    </div>
+                    <div class="form-text" id="online-control-start-at-help">{{ 'online_rounds.control.actions.start_at_help'|trans({'%zone%': timezone_name(timezone, round.timezoneAssumed)}) }}</div>
+                </form>
+                <div data-online-control-when="scheduled countdown" {{ status != 'scheduled' ? 'hidden' }}>
+                    <button type="button" class="btn btn-dark btn-lg" data-action="online-control#cancelStart" data-online-control-target="actionButton">
+                        <i class="bi bi-x-circle me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.cancel'|trans }}
+                    </button>
                 </div>
-
-                <div class="alert mt-3 mb-0 py-2" role="status" aria-live="polite" data-online-control-target="notice" hidden></div>
+                {# While it runs finishes can be confirmed already - one person goes back and forth #}
+                <div data-online-control-when="running" {{ status != 'running' ? 'hidden' }}>
+                    <a href="{{ path('online_review', {roundId: round_id}) }}" class="btn btn-outline-primary" data-online-tool="review">
+                        <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.review'|trans }}<span class="online-control-review-count" data-online-control-target="reviewCount" hidden></span>
+                    </a>
+                </div>
+                <div data-online-control-when="ended" {{ status != 'ended' ? 'hidden' }}>
+                    <a href="{{ path('online_review', {roundId: round_id}) }}" class="btn btn-primary" data-online-tool="review-ended">
+                        <i class="bi bi-check2-square me-1" aria-hidden="true"></i>{{ 'online_rounds.control.tools.review'|trans }}<span class="online-control-review-count" data-online-control-target="reviewCount" hidden></span>
+                    </a>
+                </div>
+                <div class="online-control-end" data-online-control-when="running" {{ status != 'running' ? 'hidden' }}>
+                    <button type="button" class="btn btn-outline-danger" data-action="online-control#askToEnd" data-online-control-target="actionButton">
+                        <i class="bi bi-stop-fill me-1" aria-hidden="true"></i>{{ 'online_rounds.control.actions.end'|trans }}
+                    </button>
+                </div>
             </div>
+
+            <div class="alert mt-3 mb-0 py-2" role="status" aria-live="polite" data-online-control-target="notice" hidden></div>
+
+            {# What a host reaches for while the round runs: the big clock for a screen, somebody's lost link, the hall's message #}
+            <ul class="online-control-ways">
+                <li><a href="{{ path('round_stopwatch', {roundId: round_id}) }}" class="mng-quiet" data-online-tool="projector" target="_blank" rel="noopener"><i class="bi bi-display me-1" aria-hidden="true"></i>{{ 'competition.stopwatch.screen'|trans }}</a></li>
+                <li><a href="{{ path('online_links', {competitionId: competition_id}) }}#online-links-title" class="mng-quiet" data-online-tool="links"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.list_title'|trans }}</a></li>
+                {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}<li><a href="{{ path('competition_display_control', {competitionId: competition_id}|merge(here)) }}" class="mng-quiet" data-online-tool="message"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>{{ 'online_rounds.control.message'|trans }}</a></li>{% endif %}
+            </ul>
         </section>{{ (video_console ?? false) ? include('online_rounds/control_video.html.twig') }}
 
         {{ include('online_rounds/_messages.html.twig') }}
 
-        <div class="alert alert-warning py-2" role="status" data-online-control-target="presence" {{ state.presenceAvailable ? 'hidden' }}>{{ 'online_rounds.control.presence_unavailable'|trans }}</div>
-
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <ul class="online-control-counts list-inline mb-0" data-online-control-target="counts" aria-live="polite"></ul>
-            <span class="small text-body-secondary" data-online-control-target="updated" aria-live="polite"></span>
-        </div>
-
-        <fieldset class="mb-3">
-            <legend class="visually-hidden">{{ 'online_rounds.control.filter.label'|trans }}</legend>
-            <div class="online-rounds-filters" role="group" aria-label="{{ 'online_rounds.control.filter.label'|trans }}">
-                {% for filter in ['all', 'not_ready', 'offline', 'finished'] %}
-                    <input type="radio" class="btn-check" name="online-control-filter" id="online-control-filter-{{ filter }}" value="{{ filter }}" autocomplete="off" data-action="online-control#changeFilter" {{ filter == 'all' ? 'checked' }}>
-                    <label class="btn btn-sm btn-outline-secondary" for="online-control-filter-{{ filter }}">{{ ('online_rounds.control.filter.' ~ filter)|trans }}</label>
-                {% endfor %}
+        <section class="online-control-people" aria-labelledby="online-control-people-title">
+            <div class="online-control-people-head">
+                <h2 class="mng-section-title" id="online-control-people-title">{{ 'online_rounds.control.people'|trans }}</h2>
+                <ul class="online-control-counts" data-online-control-target="counts"></ul>
             </div>
-        </fieldset>
 
-        <div class="online-control-grid" data-online-control-target="grid"></div>
-        <p class="text-body-secondary" data-online-control-target="empty" hidden></p>
+            <fieldset class="mb-3">
+                <legend class="visually-hidden">{{ 'online_rounds.control.filter.label'|trans }}</legend>
+                <div class="online-rounds-filters" role="group" aria-label="{{ 'online_rounds.control.filter.label'|trans }}">
+                    {% for filter in ['all', 'not_ready', 'offline', 'finished'] %}
+                        <input type="radio" class="btn-check" name="online-control-filter" id="online-control-filter-{{ filter }}" value="{{ filter }}" autocomplete="off" data-action="online-control#changeFilter" {{ filter == 'all' ? 'checked' }}>
+                        <label class="btn btn-sm btn-outline-secondary" for="online-control-filter-{{ filter }}">{{ ('online_rounds.control.filter.' ~ filter)|trans }}</label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <div class="online-control-grid" data-online-control-target="grid"></div>
+            <p class="mng-section-help" data-online-control-target="empty" hidden></p>
+        </section>
 
         {# "End now" - asked here, never with window.confirm #}
         <div class="modal fade" tabindex="-1" aria-labelledby="online-control-end-title" aria-hidden="true" data-online-control-target="endDialog">

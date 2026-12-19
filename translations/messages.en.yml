@@ -19344,6 +19344,28 @@ league:
                 help: "Every team that played every week so far."
                 explain: "Teams that played every week"
 
+        overall:
+            none:
+                name: "No overall table"
+                help: "Each division has its own table, nothing across them."
+                explain: "Each division has its own table"
+            all_results:
+                name: "One table across all divisions"
+                help: "One more table with every team and every result from every division - each week with the points or time its division gave it. Players who moved between divisions keep everything they earned."
+                default_name: "Overall"
+                explain: "%name%: one more table with every result from every division"
+                explain_n: "{1}%name%: one more table with every result from every division - the best week counts|[0,Inf[%name%: one more table with every result from every division - the best %n% weeks count"
+                params:
+                    name: "Name of the table"
+                    n: "Weeks that count in it (empty = as in the division tables)"
+                    position: "Its tab"
+                    marks: "Show under each result the division it was played in"
+                params_help:
+                    name: "Empty = “Overall” in the reader's language."
+                choices:
+                    position:
+                        first: "Before the divisions"
+                        last: "After the divisions"
 league_manage:
     enter_times: "Enter times"
     week_label: "Week %n%"
@@ -19495,6 +19517,7 @@ league_manage:
         no_description: "No description yet"
     rules:
         family:
+            overall: "Overall table"
             scoring: "How a week is scored"
             count: "Which weeks count"
             missedWeek: "A missed week"
@@ -19504,6 +19527,7 @@ league_manage:
             divisionsFrom: "Moving between divisions"
             divisionTables: "Division tables"
         family_help:
+            overall: "One more table that adds up the results of every division - for leagues where players move between divisions, or to rank everybody together."
             scoring: "What one week is worth for a team and how the weeks add up."
             count: "All weeks, or only the best ones."
             missedWeek: "What a week a team did not play is worth."
@@ -19523,6 +19547,7 @@ league_manage:
             finished_rounds_first: "A finished puzzle always ranks before an unfinished one"
             total_only: "Only the time counts"
         errors:
+            text: "Enter at most %max% characters."
             int: "Enter a whole number from %min% to %max%."
             int_or_empty: "Enter a whole number from %min% to %max%, or leave it empty."
             int_list: "Enter whole numbers from %min% to %max% separated by commas, at most %items%."
@@ -19547,6 +19572,7 @@ league_manage:
             box: "%division%, place %place%"
             points: "Points"
     warnings:
+        overall_needs_divisions: "The overall table needs at least 2 divisions - it is not shown until the league has them."
         unlinked: "A result in %week% is not in the league yet."
         conflict: "In %week% the people of one result play for different teams - the result is left out."
         played_twice: "%team% played more than once in %week% - the best result counts."
@@ -20000,6 +20026,7 @@ league_public:
     chip:
         substitute_not_counted: "Substitute nights don't count"
     key:
+        overall_mark: "A division's short mark under a value = the division the week was played in"
         dropped: "Struck through = does not count under the league's rules"
         missed: "– = no result that week"
         missed_scored: "Italic = a missed week, scored by the league's rules"
@@ -20065,6 +20092,9 @@ league_public:
             duo: "Fastest pairs"
             team: "Fastest teams"
 
+    overall:
+        name: "Overall"
+        chip_own_points: "Points as each division gives them"
 league_link:
     teams:
         title: "Teams (%count%)"

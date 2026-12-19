@@ -57,6 +57,7 @@ readonly final class LeagueRulesInWords
             LeagueRules::SIDES => [$name($resolved->sides)],
             LeagueRules::TIE_BREAKS => array_map($name, $resolved->tieBreaks),
             LeagueRules::AWARDS => array_map($name, $resolved->awards),
+            LeagueRules::OVERALL => $resolved->overall !== null ? [$name($resolved->overall)] : [],
         ];
     }
 
@@ -81,8 +82,26 @@ readonly final class LeagueRulesInWords
             ...self::divisions($resolved, $category),
             ...array_map($explain, $resolved->tieBreaks),
             ...$withSides ? [$explain($resolved->sides)] : [],
+            ...self::overall($resolved, $divisionNames),
             ...self::unfinished($resolved),
         ];
+    }
+
+    /**
+     * The table across the divisions (moving-divisions.md Part 3) - its name and which weeks count there; nothing when
+     * the league has none, or fewer than 2 divisions (no table is made then).
+     *
+     * @param array<string, string> $divisionNames id => name (empty = not known here: said when the rule is on)
+     *
+     * @return list<TranslatableMessage> none or one
+     */
+    public static function overall(LeagueResolvedRules $rules, array $divisionNames = []): array
+    {
+        if ($rules->overall === null || !$rules->hasOverall() || ($divisionNames !== [] && count($divisionNames) < 2)) {
+            return [];
+        }
+
+        return [$rules->overall->rule->explain($rules->overall->params)];
     }
 
     /**

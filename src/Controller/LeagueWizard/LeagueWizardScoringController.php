@@ -156,6 +156,8 @@ final class LeagueWizardScoringController extends AbstractController
             version: $rules->version,
             divisionsFrom: $rules->divisionsFrom,
             divisionTables: $rules->divisionTables,
+            divisionScoring: $rules->divisionScoring,
+            overall: $rules->overall,
         );
     }
 

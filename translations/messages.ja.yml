@@ -19054,6 +19054,28 @@ league:
                 help: "これまで毎週参加したすべてのチーム。"
                 explain: "毎週参加したチーム"
 
+        overall:
+            none:
+                name: "総合表なし"
+                help: "各ディビジョンにそれぞれの表があり、ディビジョンをまたぐ表はありません。"
+                explain: "各ディビジョンにそれぞれの表があります"
+            all_results:
+                name: "全ディビジョンをまとめた表"
+                help: "すべてのチームと、すべてのディビジョンのすべての結果を載せたもう一つの表です。各週は、そのディビジョンで得たポイントまたはタイムで数えます。ディビジョンを移ったプレイヤーも、獲得したものをすべて保持します。"
+                default_name: "総合"
+                explain: "%name%：すべてのディビジョンのすべての結果を載せたもう一つの表"
+                explain_n: "%name%：すべてのディビジョンのすべての結果を載せたもう一つの表。ベスト%n%週を数えます"
+                params:
+                    name: "表の名前"
+                    n: "この表で数える週（空欄 = ディビジョンの表と同じ）"
+                    position: "タブの位置"
+                    marks: "各結果の下に、プレイしたディビジョンを表示する"
+                params_help:
+                    name: "空欄 = 読む人の言語で「総合」。"
+                choices:
+                    position:
+                        first: "ディビジョンの前"
+                        last: "ディビジョンの後"
 league_manage:
     enter_times: "タイムを入力"
     week_label: "第%n%週"
@@ -19205,6 +19227,7 @@ league_manage:
         no_description: "説明はまだありません"
     rules:
         family:
+            overall: "総合表"
             scoring: "週の採点方法"
             count: "集計する週"
             missedWeek: "欠席した週"
@@ -19214,6 +19237,7 @@ league_manage:
             divisionsFrom: "ディビジョン間の移動"
             divisionTables: "ディビジョンの表"
         family_help:
+            overall: "すべてのディビジョンの結果を合計するもう一つの表です。プレイヤーがディビジョン間を移るリーグや、全員をまとめて順位付けしたいときに。"
             scoring: "1週がチームにとってどれだけの価値か、週をどう合計するか。"
             count: "すべての週か、上位の週だけか。"
             missedWeek: "チームが参加しなかった週の価値。"
@@ -19233,6 +19257,7 @@ league_manage:
             finished_rounds_first: "完成したパズルは常に未完成より上位"
             total_only: "タイムのみで比較"
         errors:
+            text: "%max%文字以内で入力してください。"
             int: "%min%から%max%までの整数を入力してください。"
             int_or_empty: "%min%から%max%までの整数を入力するか、空欄にしてください。"
             int_list: "%min%から%max%までの整数をカンマ区切りで入力してください（最大%items%個）。"
@@ -19257,6 +19282,7 @@ league_manage:
             box: "%division%、%place%位"
             points: "ポイント"
     warnings:
+        overall_needs_divisions: "総合表には2つ以上のディビジョンが必要です。リーグにディビジョンができるまで表示されません。"
         unlinked: "%week%の結果がまだリーグに入っていません。"
         conflict: "%week%で、1つの結果のメンバーが別々のチームに属しています。この結果は除外されます。"
         played_twice: "%team%は%week%に複数回参加しました。最良の結果が採用されます。"
@@ -19710,6 +19736,7 @@ league_public:
     chip:
         substitute_not_counted: "代理ありの夜は数えません"
     key:
+        overall_mark: "値の下のディビジョンの短い表示 = その週をプレイしたディビジョン"
         dropped: "取り消し線 = リーグのルールにより除外"
         missed: "– = その週は結果なし"
         missed_scored: "斜体 = 欠席した週(リーグのルールで計算)"
@@ -19775,6 +19802,9 @@ league_public:
             duo: "最速ペア"
             team: "最速チーム"
 
+    overall:
+        name: "総合"
+        chip_own_points: "各ディビジョンが与えるとおりのポイント"
 league_link:
     teams:
         title: "チーム（%count%）"

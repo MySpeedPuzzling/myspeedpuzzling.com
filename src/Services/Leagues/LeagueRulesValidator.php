@@ -8,6 +8,9 @@ use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwards;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicies;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueMissedWeekRules;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueOverallRules;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\AllResultsOverall;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\NoOverall;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRuleRegistry;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueSideRules;
@@ -33,6 +36,8 @@ readonly final class LeagueRulesValidator
         private LeagueTieBreaks $tieBreaks,
         private LeagueSideRules $sideRules,
         private LeagueAwards $awards,
+        // A default for a hand-made instance (a test with made-up strategies of other families) - the container injects it
+        private LeagueOverallRules $overallRules = new LeagueOverallRules([new NoOverall(), new AllResultsOverall()]),
     ) {
     }
 
@@ -80,7 +85,8 @@ readonly final class LeagueRulesValidator
             ->withChoice(LeagueRules::MISSED_WEEK, self::checked($this->missedWeekRules, $rules->missedWeek, LeagueRules::MISSED_WEEK))
             ->withList(LeagueRules::TIE_BREAKS, array_map(fn (LeagueRuleChoice $choice): LeagueRuleChoice => self::checked($this->tieBreaks, $choice, LeagueRules::TIE_BREAKS), $rules->tieBreaks))
             ->withChoice(LeagueRules::SIDES, self::checked($this->sideRules, $rules->sides, LeagueRules::SIDES))
-            ->withList(LeagueRules::AWARDS, array_map(fn (LeagueRuleChoice $choice): LeagueRuleChoice => self::checked($this->awards, $choice, LeagueRules::AWARDS), $rules->awards));
+            ->withList(LeagueRules::AWARDS, array_map(fn (LeagueRuleChoice $choice): LeagueRuleChoice => self::checked($this->awards, $choice, LeagueRules::AWARDS), $rules->awards))
+            ->withChoice(LeagueRules::OVERALL, self::checked($this->overallRules, $rules->overall, LeagueRules::OVERALL));
     }
 
     /**

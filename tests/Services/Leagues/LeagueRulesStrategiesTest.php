@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\Count\BestNCountPolicy;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwards;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicies;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueMissedWeekRules;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueOverallRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueSideRules;
@@ -68,6 +69,7 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
             ...$container->get(LeagueTieBreaks::class)->all(),
             ...$container->get(LeagueSideRules::class)->all(),
             ...$container->get(LeagueAwards::class)->all(),
+            ...$container->get(LeagueOverallRules::class)->all(),
         ];
 
         foreach (['en', 'cs', 'de', 'es', 'fr', 'ja'] as $locale) {
@@ -80,6 +82,10 @@ final class LeagueRulesStrategiesTest extends KernelTestCase
 
                 foreach ($rule->paramsSchema() as $param) {
                     $keys[] = $prefix . '.params.' . $param->name;
+
+                    if ($param->type === LeagueRuleParam::TEXT) {
+                        $keys[] = $prefix . '.params_help.' . $param->name;
+                    }
 
                     foreach ($param->choices as $choice) {
                         $keys[] = $prefix . '.choices.' . $param->name . '.' . $choice;

@@ -19090,6 +19090,28 @@ league:
                 help: "Jedes Team, das bisher jede Woche gespielt hat."
                 explain: "Teams, die jede Woche gespielt haben"
 
+        overall:
+            none:
+                name: "Keine Gesamttabelle"
+                help: "Jede Division hat ihre eigene Tabelle, nichts über alle hinweg."
+                explain: "Jede Division hat ihre eigene Tabelle"
+            all_results:
+                name: "Eine Tabelle über alle Divisionen"
+                help: "Eine weitere Tabelle mit jedem Team und jedem Ergebnis aus jeder Division - jede Woche mit den Punkten oder der Zeit, die ihre Division ihr gab. Wer zwischen Divisionen gewechselt ist, behält alles Erreichte."
+                default_name: "Gesamt"
+                explain: "%name%: eine weitere Tabelle mit jedem Ergebnis aus jeder Division"
+                explain_n: "{1}%name%: eine weitere Tabelle mit jedem Ergebnis aus jeder Division - die beste Woche zählt|[0,Inf[%name%: eine weitere Tabelle mit jedem Ergebnis aus jeder Division - die besten %n% Wochen zählen"
+                params:
+                    name: "Name der Tabelle"
+                    n: "Zählende Wochen darin (leer = wie in den Tabellen der Divisionen)"
+                    position: "Ihr Reiter"
+                    marks: "Unter jedem Ergebnis die Division zeigen, in der es gespielt wurde"
+                params_help:
+                    name: "Leer = „Gesamt“ in der Sprache der Lesenden."
+                choices:
+                    position:
+                        first: "Vor den Divisionen"
+                        last: "Nach den Divisionen"
 league_manage:
     enter_times: "Zeiten eintragen"
     week_label: "Woche %n%"
@@ -19241,6 +19263,7 @@ league_manage:
         no_description: "Noch keine Beschreibung"
     rules:
         family:
+            overall: "Gesamttabelle"
             scoring: "Wie eine Woche gewertet wird"
             count: "Welche Wochen zählen"
             missedWeek: "Eine verpasste Woche"
@@ -19250,6 +19273,7 @@ league_manage:
             divisionsFrom: "Wechsel zwischen Divisionen"
             divisionTables: "Tabellen der Divisionen"
         family_help:
+            overall: "Eine weitere Tabelle, die die Ergebnisse aller Divisionen zusammenzählt - für Ligen, in denen Spieler zwischen Divisionen wechseln, oder um alle gemeinsam zu ranken."
             scoring: "Was eine Woche für ein Team wert ist und wie die Wochen zusammengezählt werden."
             count: "Alle Wochen oder nur die besten."
             missedWeek: "Was eine Woche wert ist, die ein Team nicht gespielt hat."
@@ -19269,6 +19293,7 @@ league_manage:
             finished_rounds_first: "Ein fertiges Puzzle steht immer vor einem unfertigen"
             total_only: "Nur die Zeit zählt"
         errors:
+            text: "Höchstens %max% Zeichen."
             int: "Gib eine ganze Zahl von %min% bis %max% ein."
             int_or_empty: "Gib eine ganze Zahl von %min% bis %max% ein oder lass das Feld leer."
             int_list: "Gib ganze Zahlen von %min% bis %max% durch Kommas getrennt ein, höchstens %items%."
@@ -19293,6 +19318,7 @@ league_manage:
             box: "%division%, Platz %place%"
             points: "Punkte"
     warnings:
+        overall_needs_divisions: "Die Gesamttabelle braucht mindestens 2 Divisionen - sie wird erst gezeigt, wenn die Liga sie hat."
         unlinked: "Ein Ergebnis in %week% ist noch nicht in der Liga."
         conflict: "In %week% spielen die Personen eines Ergebnisses für verschiedene Teams - das Ergebnis wird ausgelassen."
         played_twice: "%team% hat in %week% mehrmals gespielt - das beste Ergebnis zählt."
@@ -19746,6 +19772,7 @@ league_public:
     chip:
         substitute_not_counted: "Abende mit Ersatz zählen nicht"
     key:
+        overall_mark: "Kurzzeichen einer Division unter einem Wert = die Division, in der die Woche gespielt wurde"
         dropped: "Durchgestrichen = zählt nach den Regeln der Liga nicht"
         missed: "– = in dieser Woche kein Ergebnis"
         missed_scored: "Kursiv = verpasste Woche, nach den Regeln der Liga gewertet"
@@ -19811,6 +19838,9 @@ league_public:
             duo: "Schnellste Paare"
             team: "Schnellste Teams"
 
+    overall:
+        name: "Gesamt"
+        chip_own_points: "Punkte so, wie jede Division sie vergibt"
 league_link:
     teams:
         title: "Teams (%count%)"

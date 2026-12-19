@@ -20,7 +20,9 @@ use SpeedPuzzling\Web\Value\StandingRules;
  * - `missedWeek` (LeagueMissedWeekRule): what a counted week without a score is worth;
  * - `tieBreaks` (LeagueTieBreak): an ordered list, empty = equal totals share a place;
  * - `sides` (LeagueSideRule): how the sides (league groups) score;
- * - `awards` (LeagueAward): the award lines that are on (never ranking inputs).
+ * - `awards` (LeagueAward): the award lines that are on (never ranking inputs);
+ * - `overall` (LeagueOverallRule): one more table across the divisions (moving-divisions.md Part 3) - stored only when
+ *   not `none`, so a league that sets nothing stores exactly what it did.
  *
  * The round score is the event standings' (StandingRules - a closed fact): `penaltySecondsPerPiece`,
  * `penaliseFinishedMissing`, `order`.
@@ -55,11 +57,13 @@ final readonly class LeagueRules
     public const string DIVISIONS_FROM = 'divisionsFrom';
     public const string DIVISION_TABLES = 'divisionTables';
     public const string DIVISION_SCORING = 'divisionScoring';
+    public const string OVERALL = 'overall';
 
     public const string DEFAULT_SCORING = 'total_time';
     public const string DEFAULT_COUNT = 'best_n';
     public const string DEFAULT_MISSED_WEEK = 'not_counted';
     public const string DEFAULT_SIDES = 'sum_top_equal';
+    public const string DEFAULT_OVERALL = 'none';
 
     /**
      * @param list<LeagueRuleChoice> $tieBreaks in order
@@ -86,6 +90,7 @@ final readonly class LeagueRules
         public LeagueDivisionTables $divisionTables = LeagueDivisionTables::PlayedHere,
         public array $unreadSettings = [],
         public array $divisionScoring = [],
+        public LeagueRuleChoice $overall = new LeagueRuleChoice(self::DEFAULT_OVERALL),
     ) {
         if ($version < 1) {
             throw new InvalidLeagueRules('v', 'v is a whole number from 1.');
@@ -163,11 +168,12 @@ final readonly class LeagueRules
             divisionTables: $divisionTablesValue ?? $defaults->divisionTables,
             unreadSettings: $unread,
             divisionScoring: $divisionScoring ?? [],
+            overall: array_key_exists(self::OVERALL, $data) ? LeagueRuleChoice::fromArray($data[self::OVERALL], self::OVERALL) : $defaults->overall,
         );
     }
 
     /**
-     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, divisionsFrom?: string, divisionTables?: string, divisionScoring?: array<string, array<string, mixed>>}
+     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, divisionsFrom?: string, divisionTables?: string, divisionScoring?: array<string, array<string, mixed>>, overall?: array{key: string, params: array<string, mixed>}}
      */
     public function toArray(): array
     {
@@ -197,6 +203,10 @@ final readonly class LeagueRules
             $stored[self::DIVISION_SCORING] = $this->divisionScoring;
         }
 
+        if ($this->overall->key !== self::DEFAULT_OVERALL) {
+            $stored[self::OVERALL] = $this->overall->toArray();
+        }
+
         return $stored;
     }
 
@@ -219,6 +229,7 @@ final readonly class LeagueRules
             divisionsFrom: $divisionsFrom,
             divisionTables: $divisionTables,
             divisionScoring: $this->divisionScoring,
+            overall: $this->overall,
         );
     }
 
@@ -245,6 +256,7 @@ final readonly class LeagueRules
             divisionTables: $this->divisionTables,
             unreadSettings: $this->unreadSettings,
             divisionScoring: $divisionScoring,
+            overall: $this->overall,
         );
     }
 
@@ -257,7 +269,7 @@ final readonly class LeagueRules
     }
 
     /**
-     * The same rules with one single-choice family (scoring, count, missedWeek, sides) swapped - LeagueRulesValidator
+     * The same rules with one single-choice family (scoring, count, missedWeek, sides, overall) swapped - LeagueRulesValidator
      * stores the normalised params, LeagueRulesResolver falls back to a default. Another scoring mode clears the params
      * per division (they are the old mode's).
      */
@@ -278,6 +290,7 @@ final readonly class LeagueRules
             divisionTables: $this->divisionTables,
             unreadSettings: $this->unreadSettings,
             divisionScoring: $family === self::SCORING && $choice->key !== $this->scoring->key ? [] : $this->divisionScoring,
+            overall: $family === self::OVERALL ? $choice : $this->overall,
         );
     }
 
@@ -303,6 +316,7 @@ final readonly class LeagueRules
             divisionTables: $this->divisionTables,
             unreadSettings: $this->unreadSettings,
             divisionScoring: $this->divisionScoring,
+            overall: $this->overall,
         );
     }
 

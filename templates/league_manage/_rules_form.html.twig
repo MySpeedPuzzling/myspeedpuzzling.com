@@ -14,7 +14,8 @@
     (`data-division-scoring="same"`) and every division's (`data-division-scoring="own"`) - CSS :has() shows the ones that
     apply, without :has() all show and the switch decides what is saved.
 #}
-{% set single_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::SINGLE') %}
+{# The overall table is in the form only from 2 divisions (LeagueRuleFamilies::FROM_TWO_DIVISIONS) #}
+{% set single_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::SINGLE')|filter(family => rules[family] is defined) %}
 {% set list_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::LISTS') %}
 {% set now = now|default({}) %}
 {% set notes = notes|default({}) %}

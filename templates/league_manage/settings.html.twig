@@ -19,7 +19,7 @@
         {% if landing is empty and field|filter(f => not f.vars.valid) is not empty %}{% set landing = id %}{% endif %}
     {% endfor %}
     {% for family in constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::SINGLE')|merge(constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::LISTS')) %}
-        {% if landing is empty and not form.rules[family].vars.valid %}{% set landing = 'rule-' ~ family ~ '-edit' %}{% endif %}
+        {% if landing is empty and form.rules[family] is defined and not form.rules[family].vars.valid %}{% set landing = 'rule-' ~ family ~ '-edit' %}{% endif %}
     {% endfor %}
     {% if landing is empty and not form.rules.vars.valid %}{% set landing = 'rule-unfinished-edit' %}{% endif %}
 {% endif %}

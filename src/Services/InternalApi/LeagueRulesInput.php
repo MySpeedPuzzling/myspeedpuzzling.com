@@ -28,6 +28,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * whole when sent; a param the mode does not have → 422 `unknown_rule_param` (`family` = divisionScoring, `division`). A
  * `scoring` of another mode sent without `divisionScoring` clears it (those params were the old mode's).
  *
+ * `overall` (moving-divisions.md Part 3) is a single family like the others, told only when the league has one; a
+ * text param says its `maxLength`.
+ *
  * strategies() lists every family with its strategies and their paramsSchema(), for a client building its own form.
  */
 readonly final class LeagueRulesInput
@@ -46,6 +49,7 @@ readonly final class LeagueRulesInput
         LeagueRules::DIVISIONS_FROM,
         LeagueRules::DIVISION_TABLES,
         LeagueRules::DIVISION_SCORING,
+        LeagueRules::OVERALL,
     ];
 
     public function __construct(
@@ -125,7 +129,8 @@ readonly final class LeagueRulesInput
             $families[] = [
                 'family' => $family,
                 'list' => LeagueRuleFamilies::isList($family),
-                'default' => $defaults[$family],
+                // A family stored only when set (the overall table) starts at its default key
+                'default' => $defaults[$family] ?? ['key' => $this->families->chosenKey(new LeagueRules(), $family), 'params' => new \stdClass()],
                 'strategies' => array_map($this->strategy(...), $this->families->strategies($family)),
             ];
         }
@@ -152,6 +157,7 @@ readonly final class LeagueRulesInput
                 LeagueRuleParam::INT, LeagueRuleParam::SECONDS => ['min' => $param->min, 'max' => $param->max],
                 LeagueRuleParam::INT_LIST => ['min' => $param->min, 'max' => $param->max, 'maxItems' => $param->maxItems, 'nonIncreasing' => $param->nonIncreasing],
                 LeagueRuleParam::CHOICE => ['choices' => $param->choices],
+                LeagueRuleParam::TEXT => ['maxLength' => $param->max],
                 default => [],
             }, $rule->paramsSchema()),
         ];

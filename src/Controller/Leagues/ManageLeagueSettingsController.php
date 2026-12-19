@@ -256,6 +256,7 @@ final class ManageLeagueSettingsController extends AbstractController
             $rules->sides != $before->sides => 'rule-' . LeagueRules::SIDES,
             $rules->tieBreaks != $before->tieBreaks => 'rule-' . LeagueRules::TIE_BREAKS,
             $rules->awards != $before->awards => 'rule-' . LeagueRules::AWARDS,
+            $rules->overall != $before->overall => 'rule-' . LeagueRules::OVERALL,
             $rules != $before => 'rule-unfinished',
             default => null,
         };
@@ -332,6 +333,7 @@ final class ManageLeagueSettingsController extends AbstractController
             $param === null => $this->translator->trans('league_manage.rules.errors.invalid'),
             $param->type === LeagueRuleParam::INT_LIST => $this->translator->trans('league_manage.rules.errors.int_list', ['%min%' => $param->min, '%max%' => $param->max, '%items%' => $param->maxItems]),
             $param->type === LeagueRuleParam::CHOICE, $param->type === LeagueRuleParam::BOOL => $this->translator->trans('league_manage.rules.errors.invalid'),
+            $param->type === LeagueRuleParam::TEXT => $this->translator->trans('league_manage.rules.errors.text', ['%max%' => $param->max]),
             $param->nullable => $this->translator->trans('league_manage.rules.errors.int_or_empty', ['%min%' => $param->min, '%max%' => $param->max]),
             default => $this->translator->trans('league_manage.rules.errors.int', ['%min%' => $param->min, '%max%' => $param->max]),
         };

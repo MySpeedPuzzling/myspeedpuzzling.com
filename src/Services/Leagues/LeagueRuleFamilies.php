@@ -7,6 +7,9 @@ namespace SpeedPuzzling\Web\Services\Leagues;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwards;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicies;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueMissedWeekRules;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueOverallRules;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\AllResultsOverall;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\NoOverall;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRuleRegistry;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
@@ -22,9 +25,15 @@ use SpeedPuzzling\Web\Value\League\LeagueRules;
 readonly final class LeagueRuleFamilies
 {
     /**
-     * The families with one chosen strategy, in the form's order.
+     * The families with one chosen strategy, in the form's order. `overall` (moving-divisions.md Part 3) is in the
+     * settings form only from 2 divisions (FROM_TWO_DIVISIONS) - a form without it keeps the stored choice.
      */
-    public const array SINGLE = [LeagueRules::SCORING, LeagueRules::COUNT, LeagueRules::MISSED_WEEK, LeagueRules::SIDES];
+    public const array SINGLE = [LeagueRules::SCORING, LeagueRules::COUNT, LeagueRules::MISSED_WEEK, LeagueRules::SIDES, LeagueRules::OVERALL];
+
+    /**
+     * The single families the settings form offers only to a league with 2 divisions or more.
+     */
+    public const array FROM_TWO_DIVISIONS = [LeagueRules::OVERALL];
 
     /**
      * The families with a list of strategies switched on (tie-breaks in their order, award lines).
@@ -38,6 +47,8 @@ readonly final class LeagueRuleFamilies
         private LeagueTieBreaks $tieBreaks,
         private LeagueSideRules $sideRules,
         private LeagueAwards $awards,
+        // A default for a hand-made instance (a test with made-up strategies of other families) - the container injects it
+        private LeagueOverallRules $overallRules = new LeagueOverallRules([new NoOverall(), new AllResultsOverall()]),
     ) {
     }
 
@@ -53,6 +64,7 @@ readonly final class LeagueRuleFamilies
             LeagueRules::TIE_BREAKS => $this->tieBreaks,
             LeagueRules::SIDES => $this->sideRules,
             LeagueRules::AWARDS => $this->awards,
+            LeagueRules::OVERALL => $this->overallRules,
             default => throw new \InvalidArgumentException(sprintf('No league rule family "%s".', $family)),
         };
     }
@@ -80,7 +92,9 @@ readonly final class LeagueRuleFamilies
             LeagueRules::SCORING => $rules->scoring->key,
             LeagueRules::COUNT => $rules->count->key,
             LeagueRules::MISSED_WEEK => $rules->missedWeek->key,
-            default => $rules->sides->key,
+            LeagueRules::SIDES => $rules->sides->key,
+            LeagueRules::OVERALL => $rules->overall->key,
+            default => throw new \InvalidArgumentException(sprintf('No single league rule family "%s".', $family)),
         };
 
         if ($this->registry($family)->has($key)) {
@@ -91,6 +105,7 @@ readonly final class LeagueRuleFamilies
             LeagueRules::SCORING => LeagueRules::DEFAULT_SCORING,
             LeagueRules::COUNT => LeagueRules::DEFAULT_COUNT,
             LeagueRules::MISSED_WEEK => LeagueRules::DEFAULT_MISSED_WEEK,
+            LeagueRules::OVERALL => LeagueRules::DEFAULT_OVERALL,
             default => LeagueRules::DEFAULT_SIDES,
         };
     }

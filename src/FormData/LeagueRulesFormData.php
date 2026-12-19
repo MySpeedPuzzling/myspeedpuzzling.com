@@ -37,6 +37,10 @@ final readonly class LeagueRulesFormData
         $data = [];
 
         foreach (LeagueRuleFamilies::SINGLE as $family) {
+            if (count($divisionIds) < 2 && in_array($family, LeagueRuleFamilies::FROM_TWO_DIVISIONS, true)) {
+                continue;
+            }
+
             $chosen = $families->chosenKey($rules, $family);
             $stored = self::singleChoice($rules, $family);
             $params = [];
@@ -105,6 +109,11 @@ final readonly class LeagueRulesFormData
         $rules = $current;
 
         foreach (LeagueRuleFamilies::SINGLE as $family) {
+            // A family the form does not have (the overall below 2 divisions) keeps what is stored
+            if (!array_key_exists($family, $data)) {
+                continue;
+            }
+
             $familyData = is_array($data[$family] ?? null) ? $data[$family] : [];
             $key = is_string($familyData['key'] ?? null) ? $familyData['key'] : $families->chosenKey($current, $family);
             $allParams = is_array($familyData['params'] ?? null) ? $familyData['params'] : [];
@@ -123,6 +132,7 @@ final readonly class LeagueRulesFormData
                         $divisionParams = is_array($divisionData) && is_array($divisionData[$key] ?? null) ? $divisionData[$key] : [];
                         $divisionScoring[strtolower((string) $divisionId)] = self::schemaParams($families, $family, $key, $divisionParams);
                     }
+
                 }
 
                 $rules = $rules->withDivisionScoring($divisionScoring);
@@ -170,6 +180,7 @@ final readonly class LeagueRulesFormData
             divisionsFrom: $current->divisionsFrom,
             divisionTables: $current->divisionTables,
             divisionScoring: $rules->divisionScoring,
+            overall: $rules->overall,
         );
     }
 
@@ -269,6 +280,7 @@ final readonly class LeagueRulesFormData
             LeagueRules::SCORING => $rules->scoring,
             LeagueRules::COUNT => $rules->count,
             LeagueRules::MISSED_WEEK => $rules->missedWeek,
+            LeagueRules::OVERALL => $rules->overall,
             default => $rules->sides,
         };
     }
@@ -321,8 +333,12 @@ final readonly class LeagueRulesFormData
                     continue;
                 }
 
-                // An unticked checkbox is false, never "no value"
-                $clean[$param->name] = $param->type === LeagueRuleParam::BOOL ? $value === true : $value;
+                // An unticked checkbox is false, never "no value"; an empty text field is ''
+                $clean[$param->name] = match ($param->type) {
+                    LeagueRuleParam::BOOL => $value === true,
+                    LeagueRuleParam::TEXT => is_string($value) ? $value : '',
+                    default => $value,
+                };
             }
         }
 

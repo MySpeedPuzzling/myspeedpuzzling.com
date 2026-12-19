@@ -35,4 +35,6 @@ enum LeagueWarningKind: string
     case ResultWithoutDivision = 'result_without_division';
     /** divisions from the event: results whose event division the league maps to no division of the night - they count nowhere (per night, `count`) */
     case EventDivisionNotMapped = 'event_division_not_mapped';
+    /** the overall table (moving-divisions.md Part 3) is on, but the league has fewer than 2 divisions - nothing public */
+    case OverallNeedsDivisions = 'overall_needs_divisions';
 }

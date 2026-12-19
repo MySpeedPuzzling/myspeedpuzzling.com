@@ -19093,6 +19093,28 @@ league:
                 help: "Cada equipo que ha jugado todas las semanas hasta ahora."
                 explain: "Equipos que jugaron todas las semanas"
 
+        overall:
+            none:
+                name: "Sin tabla general"
+                help: "Cada división tiene su propia tabla, nada entre todas."
+                explain: "Cada división tiene su propia tabla"
+            all_results:
+                name: "Una tabla de todas las divisiones"
+                help: "Una tabla más con cada equipo y cada resultado de cada división: cada semana con los puntos o el tiempo que le dio su división. Quien cambió de división conserva todo lo que ganó."
+                default_name: "General"
+                explain: "%name%: una tabla más con cada resultado de cada división"
+                explain_n: "{1}%name%: una tabla más con cada resultado de cada división; cuenta la mejor semana|[0,Inf[%name%: una tabla más con cada resultado de cada división; cuentan las %n% mejores semanas"
+                params:
+                    name: "Nombre de la tabla"
+                    n: "Semanas que cuentan en ella (vacío = como en las tablas de las divisiones)"
+                    position: "Su pestaña"
+                    marks: "Mostrar bajo cada resultado la división en la que se jugó"
+                params_help:
+                    name: "Vacío = «General» en el idioma de quien lee."
+                choices:
+                    position:
+                        first: "Antes de las divisiones"
+                        last: "Después de las divisiones"
 league_manage:
     enter_times: "Introducir tiempos"
     week_label: "Semana %n%"
@@ -19244,6 +19266,7 @@ league_manage:
         no_description: "Todavía sin descripción"
     rules:
         family:
+            overall: "Tabla general"
             scoring: "Cómo se puntúa una semana"
             count: "Qué semanas cuentan"
             missedWeek: "Una semana perdida"
@@ -19253,6 +19276,7 @@ league_manage:
             divisionsFrom: "Cambios entre divisiones"
             divisionTables: "Tablas de las divisiones"
         family_help:
+            overall: "Una tabla más que suma los resultados de todas las divisiones: para ligas en las que los jugadores cambian de división, o para clasificar a todos juntos."
             scoring: "Lo que vale una semana para un equipo y cómo se suman las semanas."
             count: "Todas las semanas o solo las mejores."
             missedWeek: "Lo que vale una semana que un equipo no jugó."
@@ -19272,6 +19296,7 @@ league_manage:
             finished_rounds_first: "Un puzzle terminado siempre va antes que uno sin terminar"
             total_only: "Solo cuenta el tiempo"
         errors:
+            text: "Escribe como máximo %max% caracteres."
             int: "Escribe un número entero de %min% a %max%."
             int_or_empty: "Escribe un número entero de %min% a %max% o déjalo vacío."
             int_list: "Escribe números enteros de %min% a %max% separados por comas, como mucho %items%."
@@ -19296,6 +19321,7 @@ league_manage:
             box: "%division%, puesto %place%"
             points: "Puntos"
     warnings:
+        overall_needs_divisions: "La tabla general necesita al menos 2 divisiones: no se muestra hasta que la liga las tenga."
         unlinked: "Un resultado de %week% aún no está en la liga."
         conflict: "En %week% las personas de un resultado juegan en equipos distintos: el resultado se deja fuera."
         played_twice: "%team% jugó más de una vez en %week%: cuenta el mejor resultado."
@@ -19749,6 +19775,7 @@ league_public:
     chip:
         substitute_not_counted: "Las noches con suplente no cuentan"
     key:
+        overall_mark: "Marca corta de una división bajo un valor = la división en la que se jugó la semana"
         dropped: "Tachado = no cuenta según las reglas de la liga"
         missed: "– = sin resultado esa semana"
         missed_scored: "Cursiva = semana perdida, puntuada según las reglas de la liga"
@@ -19814,6 +19841,9 @@ league_public:
             duo: "Parejas más rápidas"
             team: "Equipos más rápidos"
 
+    overall:
+        name: "General"
+        chip_own_points: "Puntos tal como los da cada división"
 league_link:
     teams:
         title: "Equipos (%count%)"

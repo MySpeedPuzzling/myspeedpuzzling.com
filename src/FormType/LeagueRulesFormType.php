@@ -39,6 +39,9 @@ use Symfony\Component\Validator\Constraints\Range;
  * gets `perDivision` (`same` | `own`) and `divisions` = `{<division id>: {<strategy key>: {<param>: value}}}` - every
  * strategy with params again per division, only the chosen one's read and only when `own`.
  *
+ * The overall table (moving-divisions.md Part 3, `LeagueRuleFamilies::FROM_TWO_DIVISIONS`) is a family of the form only
+ * from 2 divisions. A text param (LeagueRuleParam::TEXT) is a text field with its help `<prefix>.params_help.<name>`.
+ *
  * Bounds are checked by the strategies themselves when the handler validates the rules (LeagueRulesValidator) - the
  * controller puts a refusal on the field it names (LeagueRulesFormData::fieldPath()).
  *
@@ -61,6 +64,11 @@ final class LeagueRulesFormType extends AbstractType
         $perDivision = count($divisions) >= 2;
 
         foreach (LeagueRuleFamilies::SINGLE as $family) {
+            // The overall table needs 2 divisions (moving-divisions.md Part 3) - without the field the stored choice stays
+            if (!$perDivision && in_array($family, LeagueRuleFamilies::FROM_TWO_DIVISIONS, true)) {
+                continue;
+            }
+
             $strategies = $this->families->strategies($family);
             $familyBuilder = $builder->create($family, FormType::class, ['label' => false]);
 
@@ -227,6 +235,18 @@ final class LeagueRulesFormType extends AbstractType
                     'expanded' => true,
                     'label' => $label,
                 ]),
+                LeagueRuleParam::TEXT => $params->add(
+                    $params->create($param->name, TextType::class, [
+                        'required' => false,
+                        'label' => $label,
+                        'help' => $prefix . '.params_help.' . $param->name,
+                        // No maxlength in the browser: a hidden (not chosen) field never blocks the save - the strategy checks it
+                        'attr' => ['style' => 'max-width: 24rem;'],
+                    ])->addModelTransformer(new CallbackTransformer(
+                        static fn (mixed $text): string => is_string($text) ? $text : '',
+                        static fn (mixed $text): string => is_string($text) ? $text : '',
+                    )),
+                ),
                 LeagueRuleParam::INT_LIST => $params->add(
                     $params->create($param->name, TextType::class, [
                         'required' => false,

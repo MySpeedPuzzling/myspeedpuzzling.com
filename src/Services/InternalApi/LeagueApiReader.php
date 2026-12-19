@@ -91,7 +91,10 @@ readonly final class LeagueApiReader
         $object = static fn (array $choice): array => ['key' => $choice['key'], 'params' => (object) $choice['params']];
 
         foreach (LeagueRuleFamilies::SINGLE as $family) {
-            $data[$family] = $object($data[$family]);
+            // The overall table (moving-divisions.md Part 3) is told only when the league has one - as it is stored
+            if (isset($data[$family])) {
+                $data[$family] = $object($data[$family]);
+            }
         }
 
         foreach (LeagueRuleFamilies::LISTS as $family) {

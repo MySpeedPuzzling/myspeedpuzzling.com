@@ -10,6 +10,9 @@ use SpeedPuzzling\Web\Results\League\LeagueResolvedRules;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwards;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueCountPolicies;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueMissedWeekRules;
+use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueOverallRules;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\AllResultsOverall;
+use SpeedPuzzling\Web\Services\Leagues\Rules\Overall\NoOverall;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRuleRegistry;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueScoringModes;
@@ -39,6 +42,8 @@ readonly final class LeagueRulesResolver
         private LeagueTieBreaks $tieBreaks,
         private LeagueSideRules $sideRules,
         private LeagueAwards $awards,
+        // A default for a hand-made instance (a test with made-up strategies of other families) - the container injects it
+        private LeagueOverallRules $overallRules = new LeagueOverallRules([new NoOverall(), new AllResultsOverall()]),
     ) {
     }
 
@@ -95,9 +100,15 @@ readonly final class LeagueRulesResolver
             }
         }
 
+        $count = self::resolveOrDefault($this->countPolicies, $rules->count, LeagueRules::DEFAULT_COUNT, $unknown, $dropped, LeagueRules::COUNT);
+        // The overall table (moving-divisions.md Part 3): its own count rule is resolved once here - the calculator, the
+        // public page and the rules in words all read this one
+        $overall = self::resolveOrDefault($this->overallRules, $rules->overall, LeagueRules::DEFAULT_OVERALL, $unknown, $dropped, LeagueRules::OVERALL);
+        $overallCount = $overall->rule->makesTable($overall->params) ? $overall->rule->count($count, $overall->params) : null;
+
         return new LeagueResolvedRules(
             scoring: $scoring,
-            count: self::resolveOrDefault($this->countPolicies, $rules->count, LeagueRules::DEFAULT_COUNT, $unknown, $dropped, LeagueRules::COUNT),
+            count: $count,
             missedWeek: self::resolveOrDefault($this->missedWeekRules, $rules->missedWeek, LeagueRules::DEFAULT_MISSED_WEEK, $unknown, $dropped, LeagueRules::MISSED_WEEK),
             tieBreaks: $tieBreaks,
             sides: self::resolveOrDefault($this->sideRules, $rules->sides, LeagueRules::DEFAULT_SIDES, $unknown, $dropped, LeagueRules::SIDES),
@@ -109,6 +120,8 @@ readonly final class LeagueRulesResolver
             divisionsFrom: $rules->divisionsFrom,
             divisionTables: $rules->divisionTables,
             divisionScoring: $divisionScoring,
+            overall: $overall,
+            overallCount: $overallCount,
         );
     }
 

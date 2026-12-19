@@ -19089,6 +19089,28 @@ league:
                 help: "Každý tým, který zatím hrál každý týden."
                 explain: "Týmy, které hrály každý týden"
 
+        overall:
+            none:
+                name: "Bez celkové tabulky"
+                help: "Každá divize má svou tabulku, nic napříč nimi."
+                explain: "Každá divize má svou tabulku"
+            all_results:
+                name: "Jedna tabulka napříč všemi divizemi"
+                help: "Ještě jedna tabulka se všemi týmy a všemi výsledky ze všech divizí - každý týden s body nebo časem, které mu dala jeho divize. Hráči, kteří se mezi divizemi přesunuli, si nechají všechno, co získali."
+                default_name: "Celkově"
+                explain: "%name%: ještě jedna tabulka se všemi výsledky ze všech divizí"
+                explain_n: "{1}%name%: ještě jedna tabulka se všemi výsledky ze všech divizí - počítá se nejlepší týden|[2,4]%name%: ještě jedna tabulka se všemi výsledky ze všech divizí - počítají se nejlepší %n% týdny|[0,Inf[%name%: ještě jedna tabulka se všemi výsledky ze všech divizí - počítá se nejlepších %n% týdnů"
+                params:
+                    name: "Název tabulky"
+                    n: "Počítané týdny (prázdné = jako v tabulkách divizí)"
+                    position: "Její záložka"
+                    marks: "Pod každým výsledkem ukázat divizi, ve které se hrál"
+                params_help:
+                    name: "Prázdné = „Celkově“ v jazyce čtenáře."
+                choices:
+                    position:
+                        first: "Před divizemi"
+                        last: "Za divizemi"
 league_manage:
     enter_times: "Zadat časy"
     week_label: "Týden %n%"
@@ -19240,6 +19262,7 @@ league_manage:
         no_description: "Zatím bez popisu"
     rules:
         family:
+            overall: "Celková tabulka"
             scoring: "Jak se hodnotí týden"
             count: "Které týdny se počítají"
             missedWeek: "Vynechaný týden"
@@ -19249,6 +19272,7 @@ league_manage:
             divisionsFrom: "Přestupy mezi divizemi"
             divisionTables: "Tabulky divizí"
         family_help:
+            overall: "Ještě jedna tabulka, která sčítá výsledky všech divizí - pro ligy, kde se hráči mezi divizemi přesouvají, nebo pro pořadí všech dohromady."
             scoring: "Kolik má jeden týden pro tým hodnotu a jak se týdny sčítají."
             count: "Všechny týdny, nebo jen ty nejlepší."
             missedWeek: "Kolik má hodnotu týden, který tým nehrál."
@@ -19268,6 +19292,7 @@ league_manage:
             finished_rounds_first: "Dokončené puzzle je vždy před nedokončeným"
             total_only: "Počítá se jen čas"
         errors:
+            text: "Zadej nejvýš %max% znaků."
             int: "Zadej celé číslo od %min% do %max%."
             int_or_empty: "Zadej celé číslo od %min% do %max%, nebo nech prázdné."
             int_list: "Zadej celá čísla od %min% do %max% oddělená čárkami, nejvýš %items%."
@@ -19292,6 +19317,7 @@ league_manage:
             box: "%division%, %place%. místo"
             points: "Body"
     warnings:
+        overall_needs_divisions: "Celková tabulka potřebuje aspoň 2 divize - neukáže se, dokud je liga nemá."
         unlinked: "Výsledek v týdnu %week% ještě není v lize."
         conflict: "V týdnu %week% hrají lidé jednoho výsledku za různé týmy - výsledek je vynechán."
         played_twice: "%team% hrál v týdnu %week% víckrát - počítá se nejlepší výsledek."
@@ -19745,6 +19771,7 @@ league_public:
     chip:
         substitute_not_counted: "Večery s náhradníkem se nepočítají"
     key:
+        overall_mark: "Krátká značka divize pod hodnotou = divize, ve které se týden hrál"
         dropped: "Přeškrtnuté = podle pravidel ligy se nepočítá"
         missed: "– = ten týden bez výsledku"
         missed_scored: "Kurzíva = vynechaný týden, započítaný podle pravidel ligy"
@@ -19810,6 +19837,9 @@ league_public:
             duo: "Nejrychlejší dvojice"
             team: "Nejrychlejší týmy"
 
+    overall:
+        name: "Celkově"
+        chip_own_points: "Body tak, jak je dává každá divize"
 league_link:
     teams:
         title: "Týmy (%count%)"

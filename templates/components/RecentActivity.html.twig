@@ -43,7 +43,7 @@
                             <tr id="activity-{{ row_id_prefix }}-{{ item.id }}" class="{{ is_own_row ? 'table-active-player' }} {{ this.showLimit > 0 and loop.index > this.showLimit ? 'ra-extra' }}" data-controller="row-link" data-action="click->row-link#open">
                                 <td class="ps-image">
                                     <div class="position-relative diff-corner-host">
-                                        <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">
+                                        <a href="{{ puzzle_path_from_result(item.puzzleId, item.players is null ? 1 : item.players|length) }}">
                                             {{ include('_puzzle_row_image.html.twig', {image: item.puzzleImage, alt: 'puzzle_img_alt'|trans({'%puzzle%': item.manufacturerName ~ ' ' ~ item.puzzleName}), position: loop.index, ratio: item.puzzleImageRatio}) }}
                                         </a>
 
@@ -69,7 +69,7 @@
                                     {# The player leads, like on the ladders; on the player's own profile a solo time needs no
                                        name (it is theirs), so the puzzle leads there #}
                                     {% if this.isOnProfile and item.players is null %}
-                                        <a class="ps-puzzle-name" href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">{{ item.puzzleName }}</a>
+                                        <a class="ps-puzzle-name" href="{{ puzzle_path_from_result(item.puzzleId, item.players is null ? 1 : item.players|length) }}">{{ item.puzzleName }}</a>
                                         <div class="ps-puzzle-meta">
                                             {{ include('_pieces_brand.html.twig', {pieces: item.piecesCount, brand: item.manufacturerName}) }}
                                         </div>
@@ -87,7 +87,7 @@
                                         </div>
 
                                         <div class="ps-puzzle-line">
-                                            <a href="{{ path('puzzle_detail', {puzzleId: item.puzzleId}) }}">{{ item.puzzleName }}</a>
+                                            <a href="{{ puzzle_path_from_result(item.puzzleId, item.players is null ? 1 : item.players|length) }}">{{ item.puzzleName }}</a>
                                         </div>
                                         <div class="ps-puzzle-sub">
                                             {{ include('_pieces_brand.html.twig', {pieces: item.piecesCount, brand: item.manufacturerName}) }}
@@ -107,7 +107,7 @@
                                     {% if item.isRelay %}
                                     <a
                                         class="ps-time-value"
-                                        href="{{ item.competitionSlug is not null and item.relayRoundSlug is not null ? path('event_round_results', {slug: item.competitionSlug, roundSlug: item.relayRoundSlug}) : path('puzzle_detail', {puzzleId: item.puzzleId}) }}"
+                                        href="{{ item.competitionSlug is not null and item.relayRoundSlug is not null ? path('event_round_results', {slug: item.competitionSlug, roundSlug: item.relayRoundSlug}) : puzzle_path_from_result(item.puzzleId, item.players is null ? 1 : item.players|length) }}"
                                         data-row-link-target="link"
                                         data-testid="relay-result"
                                     >

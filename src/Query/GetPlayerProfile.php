@@ -286,6 +286,8 @@ SELECT
     EXISTS (SELECT 1 FROM puzzle_solving_time own_time WHERE own_time.player_id = player.id AND own_time.suspicious = false AND {$ownTimeCountsAsSolve}) AS has_solving_time,
     player.leaderboard_chart_view,
     player.comparison_view,
+    player.estimate_card_tab,
+    player.estimate_card_tab_chosen_at,
     {$comparisonLineUp} AS comparison_line_up,
     (membership.ends_at IS NULL AND membership.billing_period_ends_at IS NOT NULL) AS has_active_stripe_subscription,
     GREATEST(

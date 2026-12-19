@@ -3,7 +3,7 @@
     <a class="rp-next__item" rel="nofollow" href="{{ path('puzzle_add') }}"><i class="bi bi-plus-lg" aria-hidden="true"></i>{{ 'result_page.next.add'|trans }}</a>
     <a class="rp-next__item" rel="nofollow" href="{{ path('puzzle_add', {puzzleId: solved_puzzle.puzzleId}) }}"><i class="bi bi-arrow-repeat" aria-hidden="true"></i>{{ 'result_page.next.again'|trans }}</a>
     {# The board has its own "All 381 results" #}
-    {% if not shows_board %}<a class="rp-next__item" href="{{ path('puzzle_detail', {puzzleId: solved_puzzle.puzzleId}) }}"><i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'result_page.next.all'|trans }}</a>{% endif %}
+    {% if not shows_board %}<a class="rp-next__item" href="{{ puzzle_path_from_result(solved_puzzle.puzzleId, solved_puzzle.players is null ? 1 : solved_puzzle.players|length) }}"><i class="bi bi-list-ol" aria-hidden="true"></i>{{ 'result_page.next.all'|trans }}</a>{% endif %}
     {% if can_edit and not solved_puzzle.importedFromEvent %}
         <a class="rp-next__item" rel="nofollow" href="{{ path('edit_time', {timeId: solved_puzzle.timeId, context: 'time-recap'}) }}"><i class="bi bi-pencil" aria-hidden="true"></i>{{ 'result_page.next.edit'|trans }}</a>
     {% endif %}

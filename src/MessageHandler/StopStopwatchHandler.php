@@ -28,6 +28,16 @@ readonly final class StopStopwatchHandler
     {
         $stopwatch = $this->stopwatchRepository->get($message->stopwatchId->toString());
 
+        // Somebody else's stopwatch is not there for this player
+        if ($stopwatch->player->userId !== $message->userId) {
+            throw new StopwatchNotFound();
+        }
+
+        // Sent again (its answer was lost, another tab) after the lap it was tapped on ended: already done
+        if ($message->lap !== null && $stopwatch->lapCount() !== $message->lap) {
+            return;
+        }
+
         $stopwatch->pause($this->clock->now(), $message->shownTotalMilliseconds);
     }
 }

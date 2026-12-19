@@ -1713,8 +1713,6 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Unread notifications of players not seen for a long time (488k rows, 1,097 players): prune them too?
 - [ ] Index `(player_id, notified_at DESC)` if the heaviest readers' 40 ms (a top-N sort of their rows) still matters
   after the prune
-- [ ] The apps' top bar: a dot without a number for new finishes only (the web's bell has it; `GET /native/unread-counts`
-  already says `newFinishes`, the shells draw numbers alone) - both shells, next app build. Promised to Allison (mail #709, F353): tell her when it ships
 - [ ] A fold counts only the rows that were read (20 in the dropdown, 30 a page): somebody's 25 finishes of one day say
   "20 puzzles" in the dropdown and are split by "Show more" on the page - only if it turns out to matter
 - [ ] A player without a name shows as the bare code (`lxtxpk`) on bell rows and their pushes, the chat header and

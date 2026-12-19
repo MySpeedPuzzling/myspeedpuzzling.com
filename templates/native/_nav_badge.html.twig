@@ -4,5 +4,7 @@
     and again whenever this element is replaced: the Mercure streams messaging/_unread_badge_stream.html.twig and
     notifications/_unread_count_stream.html.twig replace the messages / notifications one live. Only a number - those
     streams are rendered for the recipient by someone else's request.
+    `dot` (Notifications only): new finishes of followed puzzlers, the dot without a number of shells since 2026-12-19;
+    `data-dot` is left out without it, so a page that does not know the dot never turns one off.
 #}
-<data hidden id="native-nav-badge-{{ for }}" value="{{ count }}" data-native-nav-buttons-target="badge" data-for="{{ for }}"></data>
+<data hidden id="native-nav-badge-{{ for }}" value="{{ count }}" data-native-nav-buttons-target="badge" data-for="{{ for }}"{% if dot is defined %} data-dot="{{ dot ? '1' : '0' }}"{% endif %}></data>

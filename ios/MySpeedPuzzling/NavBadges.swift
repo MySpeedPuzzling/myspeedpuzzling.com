@@ -25,10 +25,29 @@ enum NavBadge {
         return count > 9 ? "9+" : String(count)
     }
 
-    /// What VoiceOver says: the page's label ("Messages, unread: %count%") with the badge text, else the title
-    static func accessibilityLabel(title: String, template: String?, count: Int) -> String {
-        guard let text = text(count), let template, template.contains("%count%") else { return title }
-        return template.replacingOccurrences(of: "%count%", with: text)
+    /// What VoiceOver says: the page's label ("Messages, unread: %count%") with the badge text, else the dot's label
+    /// ("Notifications, new finishes") with a dot, else the title
+    static func accessibilityLabel(title: String, template: String?, count: Int, dot: Bool = false, dotLabel: String? = nil) -> String {
+        if let text = text(count) {
+            guard let template, template.contains("%count%") else { return title }
+            return template.replacingOccurrences(of: "%count%", with: text)
+        }
+        if dot, let dotLabel, !dotLabel.isEmpty {
+            return dotLabel
+        }
+        return title
+    }
+
+    /// What the button shows: the number wins; a dot only while there is no number
+    enum Mark: Equatable {
+        case none
+        case dot
+        case number(String)
+
+        static func of(count: Int, dot: Bool) -> Mark {
+            if let text = NavBadge.text(count) { return .number(text) }
+            return dot ? .dot : .none
+        }
     }
 }
 
@@ -40,11 +59,17 @@ final class NavBadgeStore {
     static let didChange = Notification.Name("MspNavBadgesDidChange")
 
     private(set) var counts: [String: Int] = [:]
+    /// The buttons whose dot is on (Notifications: new finishes only); a report without one keeps it
+    private(set) var dots: [String: Bool] = [:]
 
-    func update(_ new: [String: Int]) {
+    func update(_ new: [String: Int], dots newDots: [String: Bool] = [:]) {
         var changed = false
         for (id, count) in new where counts[id] != count {
             counts[id] = count
+            changed = true
+        }
+        for (id, dot) in newDots where (dots[id] ?? false) != dot {
+            dots[id] = dot
             changed = true
         }
         if changed {
@@ -70,19 +95,24 @@ extension UIBarButtonItem {
         return item
     }
 
-    @MainActor func showBadge(count: Int, title: String, template: String?) {
-        let label = NavBadge.accessibilityLabel(title: title, template: template, count: count)
+    @MainActor func showBadge(count: Int, title: String, template: String?, dot: Bool = false, dotLabel: String? = nil) {
+        let label = NavBadge.accessibilityLabel(title: title, template: template, count: count, dot: dot, dotLabel: dotLabel)
         accessibilityLabel = label
-        let text = NavBadge.text(count)
+        let mark = NavBadge.Mark.of(count: count, dot: dot)
 
         if #available(iOS 26.0, *), customView == nil {
-            if let text {
+            switch mark {
+            case .number(let text):
                 var badge = UIBarButtonItem.Badge.string(text)
                 badge.backgroundColor = NavBadge.background
                 badge.foregroundColor = NavBadge.foreground
                 badge.font = NavBadge.font
                 self.badge = badge
-            } else {
+            case .dot:
+                var badge = UIBarButtonItem.Badge.indicator()
+                badge.backgroundColor = NavBadge.background
+                self.badge = badge
+            case .none:
                 self.badge = nil
             }
             return
@@ -90,7 +120,7 @@ extension UIBarButtonItem {
 
         if let button = customView as? BadgedBarButton {
             button.accessibilityLabel = label
-            button.setBadge(text)
+            button.setMark(mark)
         }
     }
 }
@@ -99,6 +129,7 @@ extension UIBarButtonItem {
 /// its top-right corner
 final class BadgedBarButton: UIButton {
     private let badgeLabel = PaddedLabel()
+    private let dotView = UIView()
 
     init(image: UIImage, action: UIAction) {
         super.init(frame: CGRect(x: 0, y: 0, width: 36, height: 36))
@@ -124,6 +155,19 @@ final class BadgedBarButton: UIButton {
             badgeLabel.centerXAnchor.constraint(equalTo: centerXAnchor, constant: 10),
             badgeLabel.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -9),
         ])
+
+        dotView.backgroundColor = NavBadge.background
+        dotView.layer.cornerRadius = 5
+        dotView.isHidden = true
+        dotView.isAccessibilityElement = false
+        dotView.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(dotView)
+        NSLayoutConstraint.activate([
+            dotView.widthAnchor.constraint(equalToConstant: 10),
+            dotView.heightAnchor.constraint(equalToConstant: 10),
+            dotView.centerXAnchor.constraint(equalTo: centerXAnchor, constant: 9),
+            dotView.centerYAnchor.constraint(equalTo: centerYAnchor, constant: -9),
+        ])
     }
 
     @available(*, unavailable)
@@ -131,10 +175,24 @@ final class BadgedBarButton: UIButton {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func setBadge(_ text: String?) {
-        badgeLabel.text = text
-        badgeLabel.isHidden = text == nil
+    /// A number in the capsule, or the capsule's own small circle (10 pt) without one
+    func setMark(_ mark: NavBadge.Mark) {
+        switch mark {
+        case .number(let text):
+            badgeLabel.text = text
+            badgeLabel.isHidden = false
+            dotView.isHidden = true
+        case .dot:
+            badgeLabel.isHidden = true
+            dotView.isHidden = false
+        case .none:
+            badgeLabel.isHidden = true
+            dotView.isHidden = true
+        }
     }
+
+    var showsDot: Bool { !dotView.isHidden }
+    var shownNumber: String? { badgeLabel.isHidden ? nil : badgeLabel.text }
 
     final class PaddedLabel: UILabel {
         override var intrinsicContentSize: CGSize {

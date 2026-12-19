@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\BellCount;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Twig\Environment;
 
@@ -326,6 +327,9 @@ final class NativeChromeTest extends WebTestCase
             self::assertSame('messages', $page->filter('[data-id="messages"]')->attr('data-android-image'));
             self::assertSame('Messages, unread: %count%', $page->filter('[data-id="messages"]')->attr('data-badge-label'));
             self::assertSame('Notifications, new for you: %count%', $page->filter('[data-id="notifications"]')->attr('data-badge-label'));
+            self::assertSame('Notifications, new finishes', $page->filter('[data-id="notifications"]')->attr('data-dot-label'), 'the dot\'s spoken label');
+            self::assertContains($page->filter('#native-nav-badge-notifications')->attr('data-dot'), ['0', '1'], 'the bell says whether its dot is on');
+            self::assertNull($page->filter('#native-nav-badge-messages')->attr('data-dot'), 'Messages has no dot: the shell keeps what it has');
             self::assertSame('/native/unread-counts', $page->filter('[data-testid="native-nav-buttons"]')->attr('data-native-nav-buttons-unread-counts-url-value'));
         }
 
@@ -333,6 +337,7 @@ final class NativeChromeTest extends WebTestCase
         $page = $browser->request('GET', '/en/notifications', server: $app);
         self::assertResponseIsSuccessful();
         self::assertSame('0', $page->filter('#native-nav-badge-notifications')->attr('value'));
+        self::assertSame('0', $page->filter('#native-nav-badge-notifications')->attr('data-dot'), 'nothing new: no dot either');
 
         // The foreground refresh answers the same counts (the notifications are read now)
         $browser->request('GET', '/native/unread-counts', server: $app);
@@ -401,6 +406,19 @@ final class NativeChromeTest extends WebTestCase
         self::assertStringContainsString('target="unread-badge-container"', $html, 'the web header as before');
         self::assertStringContainsString('<turbo-stream action="replace" target="native-nav-badge-messages">', $html);
         self::assertStringContainsString('<data hidden id="native-nav-badge-messages" value="3" data-native-nav-buttons-target="badge" data-for="messages"></data>', $html);
+    }
+
+    /** The live bell (MercureNotifier::notifyNotificationsCountChanged()) also carries the apps' dot for new finishes */
+    public function testTheLiveBellCarriesTheAppsDot(): void
+    {
+        self::bootKernel();
+        $twig = self::getContainer()->get(Environment::class);
+
+        $finishes = $twig->render('notifications/_unread_count_stream.html.twig', ['bell' => new BellCount(0, true)]);
+        self::assertStringContainsString('<data hidden id="native-nav-badge-notifications" value="0" data-native-nav-buttons-target="badge" data-for="notifications" data-dot="1"></data>', $finishes);
+
+        $news = $twig->render('notifications/_unread_count_stream.html.twig', ['bell' => new BellCount(2, false)]);
+        self::assertStringContainsString('<data hidden id="native-nav-badge-notifications" value="2" data-native-nav-buttons-target="badge" data-for="notifications" data-dot="0"></data>', $news);
     }
 
     public function testTheOtherTopBarLayoutsAreOneSwitchAway(): void

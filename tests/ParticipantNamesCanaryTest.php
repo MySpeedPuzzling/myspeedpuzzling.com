@@ -91,11 +91,8 @@ final class ParticipantNamesCanaryTest extends WebTestCase
                     self::assertStringNotContainsString($fullName, $content, "{$url} shows the full name {$fullName}.");
                 }
 
-                // The private player's profile name never joins her shortened name. Not on the event page: its who's-going
-                // list names linked players by their profile, private ones too, since before this feature (docs/TODO.md)
-                if ($url !== '/en/events/results-cup') {
-                    self::assertStringNotContainsString('Jane Smith', $content, $url);
-                }
+                // The private player's profile name never joins her shortened name - nor names her on the who's-going list
+                self::assertStringNotContainsString('Jane Smith', $content, $url);
             }
         }
     }

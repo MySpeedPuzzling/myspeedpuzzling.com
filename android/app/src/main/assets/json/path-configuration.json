@@ -1144,6 +1144,14 @@
             "properties": {
                 "tab": "profile"
             }
+        },
+        {
+            "patterns": [
+                "^/app/home(?:\\?.*)?$"
+            ],
+            "properties": {
+                "tab": "home"
+            }
         }
     ]
 }

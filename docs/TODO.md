@@ -757,10 +757,13 @@ every modal and sheet on the site and in the apps and unify:
   then)
 - [ ] Personality names in cs/de/es/fr are generic masculine (like the site's badge names) - decide whether to use
   gender-neutral wording instead
-- [ ] A year without a solve has no story since 2026-12-09 (`PuzzledStoryAvailability`): the community tier
-  (`PuzzledTier::Community`, the `invite` slide, the community share card and its renderer branches,
-  `puzzled.card.community*` texts) is reached by nobody - remove it with a `RecapFacts::VERSION` /
-  `PuzzledCardRenderer::VERSION` bump
+- [ ] The community tier is used again since 2026-12-19 (a year without a solve yet, a guest), but without a share card:
+  the community share card and its renderer branches (`puzzled.card.community*`) are still reached by nobody - offer it
+  on the share step, or remove it with a `PuzzledCardRenderer::VERSION` bump. **Jan 2026-12-19: offer it** (fix the
+  reviewer's note first: the card's top line names the player; a guest's card has no player, so no per-player signature;
+  through the image quality gate before it ships)
+- [ ] After 15 January 2027 (the freeze): decide when the Puzzled cards (Hub, own profile, the guest's card on the
+  homepage and the apps' welcome page) and the menu row go away. **Jan 2026-12-19: they go away after 15 January**
 - [ ] Facts computed and stored but shown by no slide: `themes` (the theme stickers), `brands`, `distinctPuzzles`,
   `firstTries` - add slides or drop them from the payload (with a `RecapFacts::VERSION` bump)
 - [ ] Code comments cite the build plan and prototype, which are not in the repo ("PLAN §6.1 / §6.4 / §7.1",
@@ -785,7 +788,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] League team names typed by organisers are shown as typed (often built from members' last names) - decide whether to offer a hint on the league teams page.
 - [ ] Live video (LiveKit) participant names follow the setting.
 - [ ] JSON surfaces (competitor state, standings JSON, studio) carry the shortened name but not the linked profile's name - add it if a client asks.
-- [ ] **Privacy, older than this feature:** the event page's who's-going list (`GetCompetitionParticipants::getConnectedParticipants()`, `templates/components/CompetitionParticipants.html.twig`) shows a linked private player's profile name and link to everybody - only her numbers are masked, while `docs/features/private-profile-allow-list.md` §2.3 lists "competition participant lists" among what only friends see. Decide with Jan; `ParticipantNamesCanaryTest` exempts that page from its "Jane Smith" check until then.
 
 ## Home feed ordering (`docs/features/home-feed/ranking.md`, 2026-12-09)
 
@@ -1722,7 +1724,7 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Index `(player_id, notified_at DESC)` if the heaviest readers' 40 ms (a top-N sort of their rows) still matters
   after the prune
 - [ ] The apps' top bar: a dot without a number for new finishes only (the web's bell has it; `GET /native/unread-counts`
-  already says `newFinishes`, the shells draw numbers alone) - both shells, next app build
+  already says `newFinishes`, the shells draw numbers alone) - both shells, next app build. Promised to Allison (mail #709, F353): tell her when it ships
 - [ ] A fold counts only the rows that were read (20 in the dropdown, 30 a page): somebody's 25 finishes of one day say
   "20 puzzles" in the dropdown and are split by "Show more" on the page - only if it turns out to matter
 - [ ] A player without a name shows as the bare code (`lxtxpk`) on bell rows and their pushes, the chat header and
@@ -2378,6 +2380,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       scope the result page's one. Promised to Ana-Maria (MSP #694, follow-up F339).
 - [ ] "Hide from my profile" (docs/features/result-photos.md): also in the photo viewer's ⋯ menu, and a "Hide all my
       partners' photos" for whoever has many - decide after hearing from the player who asked (MSP #694)
+- [ ] Android app: the barcode scanner sometimes freezes on an empty 'Barcode reader' sheet (no camera) and won't reopen
+      until the app is restarted - reproduce and fix. Promised to Asma (MSP #711, follow-up F356).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

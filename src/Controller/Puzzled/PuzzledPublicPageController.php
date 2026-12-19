@@ -71,11 +71,9 @@ final class PuzzledPublicPageController extends AbstractController
             throw new NotFoundHttpException();
         }
 
-        // "See your own Puzzled 2026": a guest goes through the sign-in and back to their own story (the story's own
-        // entry point), a player with a story straight there; a player without a solve this year has none to see
-        $ownStoryUrl = $viewer === null || $this->puzzledStoryAvailability->isStoryFor($viewer)
-            ? $this->generateUrl('puzzled_story')
-            : null;
+        // "See your own Puzzled 2026" for everybody: a player straight to their own story (a year without a solve yet is
+        // the community's year and an invitation), a guest to the community's year, which ends in "sign in to see your own"
+        $ownStoryUrl = $this->generateUrl('puzzled_story');
 
         return $this->puzzledStoryPage->render($owner, PuzzledStoryMode::PublicPage, $ownStoryUrl);
     }

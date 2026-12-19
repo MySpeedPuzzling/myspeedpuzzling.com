@@ -21164,6 +21164,7 @@ puzzled:
         intro:
             kicker: "%name%, tohle byl tvůj"
             kicker_community: "%name%, tohle byl náš"
+            kicker_guest: "Tohle byl náš"
             start: "Klepni a začni"
         pieces:
             quiz: "Tipni si!"
@@ -21262,8 +21263,11 @@ puzzled:
         invite:
             kicker: "Tvůj příběh roku %year% čeká"
             title: "Začíná tvým prvním puzzlem"
-            text: "Přidej složené puzzle a tvůj rok se začne plnit, dílek po dílku."
+            title_guest: "Podívej se na svůj vlastní rok"
+            text: "V roce %year% zatím žádné dokončené puzzle? Pořád je čas: každé puzzle, které přidáš do 15. ledna, doplní tvůj příběh."
+            text_guest: "Přihlas se a z tvých puzzle, hodin a parťáků u skládání vznikne tvůj vlastní příběh roku %year%."
             add: "Přidat puzzle"
+            sign_in: "Přihlásit se"
         share:
             kicker: "To byl tvůj rok %year%"
             kicker_guest: "To byl rok %year%"
@@ -21367,6 +21371,8 @@ puzzled:
                 cancel: "Zrušit"
     entry:
         card: "Tvůj puzzle rok v jednom krátkém příběhu."
+        card_empty: "Letos ještě žádné dokončené puzzle? Pořád je čas - mrkni na rok naší komunity."
+        card_guest: "Rok naší komunity v puzzle, v jednom krátkém příběhu."
         hide: "Skrýt - %name% najdeš v menu"
 participant_names:
     title: "Jména ve veřejných výsledcích"

@@ -1,0 +1,15 @@
+{# Puzzled 2026 for a guest (docs/features/puzzled-2026.md "Who gets a story"): the entry card's look on the guest Home -
+   the web homepage and the apps' welcome page - opening the community's year at the story's own URL (a guest gets the
+   community's story there, ending in "sign in to see your own"; PuzzledFeature::isCommunityStoryFor()). No ×: there is
+   no player to remember it for. The caller renders it only behind puzzled_community_card_shown(). Anonymous pages are
+   shared-cached - this card is the same for every guest. #}
+<div class="puzzled-entry puzzled-entry--guest mb-3" id="puzzled-community-entry" data-testid="puzzled-entry-guest">
+    <span class="puzzled-entry__lava" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+    <div class="puzzled-entry__body">
+        <span class="puzzled-entry__icon" aria-hidden="true">{{ include('_puzzle_icon.html.twig', {class: 'puzzled-entry__glyph'}) }}</span>
+        <span class="puzzled-entry__text">
+            <a href="{{ path('puzzled_story') }}" class="puzzled-entry__title stretched-link"{% if is_web() %} data-turbo="false"{% endif %}>Puzzled 2026</a>
+            <span class="puzzled-entry__line">{{ 'puzzled.entry.card_guest'|trans }}</span>
+        </span>
+    </div>
+</div>

@@ -21347,6 +21347,8 @@ puzzled:
         again: "Try again"
     entry:
         card: "Your year in puzzles, in one short story."
+        card_empty: "No puzzle finished in 2026 yet? There's still time - see the community's year."
+        card_guest: "Our community's year in puzzles, in one short story."
         hide: "Hide - you'll find %name% in your menu"
     admin_preview: "Admin preview: the year of %player%. Read-only - nothing here can be shared or switched."
     public:
@@ -21424,6 +21426,7 @@ puzzled:
         intro:
             kicker: "%name%, this was your"
             kicker_community: "%name%, this was the community's"
+            kicker_guest: "This was our community's"
             start: "Tap to start"
         pieces:
             quiz: "Take a guess!"
@@ -21522,8 +21525,11 @@ puzzled:
         invite:
             kicker: "Your %year% story is waiting"
             title: "It starts with your first puzzle"
-            text: "Add a puzzle you finished and your year begins to fill in, piece by piece."
+            title_guest: "See your own year"
+            text: "No puzzle finished in %year% yet? There's still time: every puzzle you add by 15 January fills in your story."
+            text_guest: "Sign in and your puzzles, hours and the people you puzzled with become your own %year% story."
             add: "Add a puzzle"
+            sign_in: "Sign in"
         share:
             kicker: "That was your %year%"
             kicker_guest: "That was %year%"

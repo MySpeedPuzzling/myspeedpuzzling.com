@@ -116,15 +116,21 @@
                 <tbody>
                 {% for participant in this.connectedParticipants %}
                     <tr
-                        class="{{ logged_user.profile is not null and participant.playerId is same as logged_user.profile.playerId ? 'table-active-player' }}"
+                        class="{{ logged_user.profile is not null and participant.playerId is not null and participant.playerId is same as logged_user.profile.playerId ? 'table-active-player' }}"
                     >
                         <td class="text-center" style="width: 35px;">
                             {{ loop.index }}
                         </td>
 
                         <td class="fs-sm">
-                            {% if participant.playerCountry %}<small class="shadow-custom me-1 fi fi-{{ participant.playerCountry.name }}"></small> {% endif %}<a href="{{ path('player_profile', {'playerId': participant.playerId}) }}" class="text-decoration-underline wjpc-participant-name">{{ participant.playerName }}</a><br>
-                            {{ participant.participantName }}<br>
+                            {% if participant.playerCountry %}<small class="shadow-custom me-1 fi fi-{{ participant.playerCountry.name }}"></small> {% endif %}
+                            {%- if participant.playerId is not null -%}
+                                <a href="{{ path('player_profile', {'playerId': participant.playerId}) }}" class="text-decoration-underline wjpc-participant-name">{{ participant.playerName }}</a><br>
+                                {{ participant.participantName }}<br>
+                            {%- else -%}
+                                {#- A private player this viewer may not see: the event's name only - no link, code or id (participant-names-privacy.md) -#}
+                                {{ participant.participantName }}<br>
+                            {%- endif %}
                         </td>
 
                         <td style="width: 1px;">

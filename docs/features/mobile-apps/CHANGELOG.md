@@ -14,6 +14,9 @@ server's path configuration, which already reaches every installed version, so n
 
 - The bundled path configuration knows the address of an online event's giveaways on the personal link (the winner's card).
   No page looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §6
+- Android opens https://myspeedpuzzling.com/app/home in the app, on the Home tab (the App Store's in-app event "Puzzled 2026"
+  links there; iPhone takes it from the server's apple-app-site-association, every installed version). The bundled path
+  configuration names its tab *(both)* - [puzzled-2026.md](../puzzled-2026.md) "Who gets a story"
 - The online venue's "Send your time" page ("/play/…/send-your-time") does not reload when pulled down, so a typed time and
   note stay. The server's rules bring it to every installed version; the copy inside the app is in this one *(both)* -
   [venue-parts.md](../online-competitions/venue-parts.md) §5

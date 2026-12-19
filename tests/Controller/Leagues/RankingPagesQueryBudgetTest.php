@@ -40,7 +40,7 @@ final class RankingPagesQueryBudgetTest extends WebTestCase
         $browser->getCookieJar()->clear();
 
         self::assertSame($small, $this->costs($browser, $page));
-        self::assertSame(['cold' => 2, 'warm' => 1, 'lines' => 3, 'signed in' => 7], $small);
+        self::assertSame(['cold' => 2, 'warm' => 1, 'lines' => 3, 'signed in' => 6], $small);
     }
 
     /**

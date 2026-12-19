@@ -21161,6 +21161,7 @@ puzzled:
         intro:
             kicker: "%name%, c’était votre"
             kicker_community: "%name%, c’était notre"
+            kicker_guest: "C’était notre"
             start: "Touchez pour commencer"
         pieces:
             quiz: "À vous de deviner !"
@@ -21259,8 +21260,11 @@ puzzled:
         invite:
             kicker: "Votre histoire %year% vous attend"
             title: "Elle commence par votre premier puzzle"
-            text: "Ajoutez un puzzle terminé et votre année commencera à se remplir, pièce par pièce."
+            title_guest: "Découvrez votre propre année"
+            text: "Pas encore de puzzle terminé en %year% ? Il est encore temps : chaque puzzle ajouté d’ici le 15 janvier complète votre histoire."
+            text_guest: "Connectez-vous : vos puzzles, vos heures et vos partenaires de puzzle deviendront votre propre histoire %year%."
             add: "Ajouter un puzzle"
+            sign_in: "Se connecter"
         share:
             kicker: "C’était votre %year%"
             kicker_guest: "C’était %year%"
@@ -21364,6 +21368,8 @@ puzzled:
                 cancel: "Annuler"
     entry:
         card: "Votre année puzzle en une courte histoire."
+        card_empty: "Pas encore de puzzle terminé en 2026 ? Il est encore temps - découvrez l’année de la communauté."
+        card_guest: "L’année puzzle de notre communauté, en une courte histoire."
         hide: "Masquer - tu retrouveras %name% dans ton menu"
 participant_names:
     title: "Noms dans les résultats publics"

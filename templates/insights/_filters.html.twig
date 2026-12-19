@@ -39,7 +39,9 @@
         {% endif %}
     </div>
 
-    {% if this.isMember and criteria.period.value == 'custom' %}
+    {# `this.period`, not the criteria: right after "Exact dates…" the range is still empty and the report shows the
+       default period, but the fields must be there to pick the days in #}
+    {% if this.isMember and this.period == 'custom' %}
         {# Date pickers (datepicker_controller.js): our calendar with a mouse, the device's own picker on a phone. Live
            leaves the box alone (flatpickr's inputs are not in the server's HTML); its id carries the chosen days, so new
            days from the server bring a fresh box. #}

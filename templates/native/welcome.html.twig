@@ -49,6 +49,11 @@
                 <a href="{{ native_bridge_component('tab-links') ? path('native_tab', {tab: 'puzzles'}) : path('puzzles') }}" data-testid="native-welcome-browse">{{ 'native_app.welcome.browse'|trans }}&nbsp;<i class="bi bi-arrow-right-short" aria-hidden="true"></i></a>
             </p>
 
+            {# Puzzled 2026: the community's year in one short story (a full-screen story in the apps) #}
+            {% if puzzled_community_card_shown() %}
+                <div class="guest-home-puzzled text-start">{{ include('puzzled/_community_card.html.twig') }}</div>
+            {% endif %}
+
             {% if community.latest is not empty %}
                 {{ include('_community_today.html.twig', {today: community, modifier: 'app'}) }}
             {% endif %}

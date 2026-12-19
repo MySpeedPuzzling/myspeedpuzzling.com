@@ -23,15 +23,6 @@ APPLE_STANDARD = {
 }.freeze
 PLAY_STANDARD = "membership"
 
-store = ARGV.shift
-percent = nil
-write = false
-OptionParser.new do |o|
-  o.on("--percent N", Integer) { |n| percent = n }
-  o.on("--write") { write = true }
-end.parse!(ARGV)
-abort("usage: discounts.rb apple|play --percent 1..99 [--write]") unless %w[apple play].include?(store) && (1..99).cover?(percent)
-
 class Apple
   HOST = "api.appstoreconnect.apple.com"
   DRAFT_STATES = %w[MISSING_METADATA READY_TO_SUBMIT].freeze
@@ -59,6 +50,8 @@ class Apple
     end
 
     prices = standard.transform_values { |s| current_prices(s["id"]) }
+    planned = standard.reject { |plan, s| current_prices(s["id"], scheduled: true) == prices[plan] }.keys
+    abort("A new #{planned.join(" and ")} price starts soon (Store prices) - run this after it does") unless planned.empty?
     # Price points belong to one subscription: those of the standard one serve the dry run
     chosen = standard.to_h { |plan, s| [plan, choose(drafts[plan] || s, prices[plan])] }
     rows = chosen.flat_map do |plan, list|
@@ -117,10 +110,11 @@ class Apple
     puts("#{plan}: #{id}, #{territories.size} countries, #{changed.size} prices set, all #{after.size} read back and at least #{@percent} % lower")
   end
 
+  # The block gives the attributes of one country's price; without it the price has no start day (a draft)
   def set_prices(id, slice)
     included = slice.each_with_index.map do |(country, point), i|
       {
-        type: "subscriptionPrices", id: "${price#{i}}", attributes: { startDate: nil },
+        type: "subscriptionPrices", id: "${price#{i}}", attributes: block_given? ? yield(country) : { startDate: nil },
         relationships: {
           subscription: { data: { type: "subscriptions", id: id } },
           territory: { data: { type: "territories", id: country } },
@@ -147,13 +141,15 @@ class Apple
     end
   end
 
-  # country => {price:, currency:} for a new subscriber today
-  def current_prices(id)
+  # country => {price:, currency:} for a new subscriber today; scheduled: after every planned price change
+  def current_prices(id, scheduled: false)
     included = []
     prices = list("/v1/subscriptions/#{id}/prices?include=subscriptionPricePoint,territory&limit=200", included: included)
     known = included.to_h { |i| [[i["type"], i["id"]], i["attributes"]] }
     today = Time.now.utc.strftime("%Y-%m-%d")
-    prices.select { |p| p["attributes"]["startDate"].nil? || p["attributes"]["startDate"] <= today }
+    # A preserved price is the old one of earlier subscribers, never what a new subscriber pays
+    prices.reject { |p| p["attributes"]["preserved"] }
+          .select { |p| p["attributes"]["startDate"].nil? || scheduled || p["attributes"]["startDate"] <= today }
           .sort_by { |p| p["attributes"]["startDate"].to_s }
           .to_h do |p|
       country = p["relationships"]["territory"]["data"]["id"]
@@ -197,8 +193,8 @@ class Apple
       Spaceship::ConnectAPI.token.refresh! if attempt.positive? || Spaceship::ConnectAPI.token.expired?
       request["Authorization"] = "Bearer #{Spaceship::ConnectAPI.token.text}"
       response = Net::HTTP.start(HOST, 443, use_ssl: true, read_timeout: 120) { |http| http.request(request) }
-      # A 401 (seen once in the middle of a run) was refused before anything ran: safe to repeat for a write too
-      break unless response.code == "401" || (verb == Net::HTTP::Get && %w[429 500 502 503 504].include?(response.code))
+      # A 401 (seen once in the middle of a run) and a 429 were refused before anything ran: safe to repeat for a write too
+      break unless %w[401 429].include?(response.code) || (verb == Net::HTTP::Get && %w[500 502 503 504].include?(response.code))
     end
     abort("App Store Connect answered #{response.code} to #{verb::METHOD} #{path}: #{response.body.to_s[0, 800]}") unless response.is_a?(Net::HTTPSuccess)
     response.body.to_s.empty? ? {} : JSON.parse(response.body)
@@ -285,4 +281,16 @@ class Play
   end
 end
 
-(store == "apple" ? Apple : Play).new(percent, write).run
+# Also loaded by membership_prices.rb for the two clients
+if $PROGRAM_NAME == __FILE__
+  store = ARGV.shift
+  percent = nil
+  write = false
+  OptionParser.new do |o|
+    o.on("--percent N", Integer) { |n| percent = n }
+    o.on("--write") { write = true }
+  end.parse!(ARGV)
+  abort("usage: discounts.rb apple|play --percent 1..99 [--write]") unless %w[apple play].include?(store) && (1..99).cover?(percent)
+
+  (store == "apple" ? Apple : Play).new(percent, write).run
+end

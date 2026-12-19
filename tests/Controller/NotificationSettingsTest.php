@@ -100,6 +100,11 @@ final class NotificationSettingsTest extends WebTestCase
             // Greyed while not allowed - never disabled (a disabled checkbox is missing from the POST = saved as off)
             self::assertCount(0, $crawler->filter('[data-testid="push-settings-form"] input[disabled]'));
             self::assertGreaterThan(0, $crawler->filter('[data-testid="push-settings-form"] input[type="checkbox"]')->count());
+            // Off in the bell = no push: the phone's row of the same kind can say so, by the bell switch's name (CSS :has())
+            foreach (['followed' => 'notifyFollowedTimes', 'reactions' => 'notifyReactions', 'faster' => 'notifyFaster'] as $kind => $field) {
+                self::assertCount(1, $crawler->filter('[data-ns-bell-kind="' . $kind . '"] .ns-off-in-bell'), $kind);
+                self::assertCount(1, $crawler->filter('.ns [name="notification_settings_in_app[' . $field . ']"]'), $field);
+            }
             self::assertCount(1, $crawler->filter('[data-testid="push-phones"]'));
             self::assertCount(3, $crawler->filter('form[data-controller="settings-autosave"]'));
             // The notifications page's offer is never here, and the layout's sync stands down for the state row

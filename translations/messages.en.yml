@@ -1736,7 +1736,7 @@ edit_profile:
         older_confirm: "Show 1 older photo to others? You can switch it off again on its result.|Show all %count% older photos to others? You can switch them off again on each result."
         older_shown: "The photos of 1 result are now shown to others.|The photos of %count% results are now shown to others."
     notify_followed_times: "New times from puzzlers I follow"
-    notify_followed_times_help: "Off = none in the bell or on your phone. You'll still find them on Home under Following."
+    notify_followed_times_help: "Shown in the bell. Off = not on your phone either. They're always on Home under Following."
     notify_reactions: "Reactions to my results"
     notify_reactions_help: "Applause on your results"
     notify_faster: "Someone was faster than me"
@@ -19121,8 +19121,8 @@ native_app:
                 label: "Puzzle catalogue"
                 help: "Your suggested changes, duplicate reports and moderator news"
             followed:
-                label: "Puzzlers you follow"
-                help: "Every result a puzzler you follow adds - this can be a lot"
+                label: "New times from puzzlers you follow"
+                help: "A phone notification for every time they add - this can be a lot"
             reactions:
                 label: "Reactions"
                 help: "Applause on your results"
@@ -22906,7 +22906,7 @@ notification_settings:
         saved: "Your in-app notification settings are saved."
         title: "In the app"
         bell: "The bell and its count"
-        bell_help: "Every notification lands here, and the bell shows how many are new."
+        bell_help: "Your notifications land here, and the bell shows how many are new."
         always_on: "Always on"
         footer: "Messages, requests and events always reach the bell. These switches choose what else does."
     phone:
@@ -22916,7 +22916,8 @@ notification_settings:
         allowed: "Allowed"
         turn_on: "Turn on"
         open_settings: "Open phone settings"
-        granted_note: "Choose below what this phone tells you about. Everything stays in the bell either way."
+        granted_note: "Choose below what this phone tells you about. It doesn't change what's in the bell."
+        off_in_bell: "Switched off for the bell above, so your phone doesn't get these either."
         undetermined_note: "Not turned on. You'll still see everything in the bell, with the count on it."
         denied_note: "Phone notifications are off. You'll still see everything in the bell, with the count on it."
         web_text: "Phone notifications come from the MySpeedPuzzling app for iPhone and Android - turn them on in the app."

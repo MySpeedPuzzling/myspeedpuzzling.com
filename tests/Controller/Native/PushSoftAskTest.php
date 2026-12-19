@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Native;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Controller\Native\RegisterPushDeviceController;
+use SpeedPuzzling\Web\Message\EditMessagingSettings;
 use SpeedPuzzling\Web\Message\EditPushSettings;
 use SpeedPuzzling\Web\Query\GetPushTargets;
 use SpeedPuzzling\Web\Tests\DataFixtures\ConversationFixture;
@@ -147,6 +148,22 @@ final class PushSoftAskTest extends WebTestCase
         self::assertSame('result_saved', $ask->attr('data-push-soft-ask-moment'));
         self::assertSame('/native/push/followed-on', $ask->attr('data-native-push-followed-url-value'));
         self::assertStringContainsString("We'll tell you when a friend posts a time", $ask->text());
+    }
+
+    /**
+     * The sheet promises the times of followed puzzlers - never to who switched them off in the bell (no bell row, no push)
+     */
+    public function testNoAskAfterATimeOfAPlayerWhoSwitchedFollowedTimesOff(): void
+    {
+        $browser = $this->signedIn(self::IOS_UA, PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(
+            new EditMessagingSettings(PlayerFixture::PLAYER_WITH_FAVORITES, null, null, null, null, null, notifyFollowedTimes: false),
+        );
+        $this->savedJustNow(PuzzleSolvingTimeFixture::TIME_04);
+        $crawler = $browser->request('GET', '/en/time-added/' . PuzzleSolvingTimeFixture::TIME_04);
+
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter(self::ASK));
     }
 
     public function testNoAskAfterATimeOfAPlayerWhoFollowsNobodyNorForAnOldTimeNorOnTheWeb(): void

@@ -965,7 +965,7 @@
     "older_confirm": "¿Mostrar 1 foto anterior a los demás? Puedes volver a desactivarlo en su resultado.|¿Mostrar las %count% fotos anteriores a los demás? Puedes volver a desactivarlo en cada resultado."
     "older_shown": "Las fotos de 1 resultado ahora las ven también los demás.|Las fotos de %count% resultados ahora las ven también los demás."
   notify_followed_times: "Nuevos tiempos de los puzzleros que sigo"
-  notify_followed_times_help: "Desactivado = no llegan ni a la campana ni al teléfono. Los seguirás viendo en Inicio, en «Siguiendo»."
+  notify_followed_times_help: "Aparecen en la campana. Desactivado = tampoco llegan al teléfono. Siempre están en Inicio, en «Siguiendo»."
   notify_reactions: "Reacciones a mis resultados"
   notify_reactions_help: "Aplausos en tus resultados"
   notify_faster: "Alguien fue más rápido que yo"
@@ -18870,8 +18870,8 @@ native_app:
                 label: "Catálogo de puzzles"
                 help: "Tus cambios sugeridos, avisos de duplicados y novedades para moderadores"
             followed:
-                label: "Puzzleros que sigues"
-                help: "Cada resultado que añade un puzzlero que sigues - pueden ser muchos"
+                label: "Nuevos tiempos de los puzzleros que sigues"
+                help: "Una notificación en el teléfono por cada tiempo que añaden - pueden ser muchas"
             reactions:
                 label: "Reacciones"
                 help: "Aplausos en tus resultados"
@@ -22651,7 +22651,7 @@ notification_settings:
         saved: "Tus ajustes de notificaciones en la app están guardados."
         title: "En la app"
         bell: "La campana y su número"
-        bell_help: "Aquí llega cada notificación, y la campana muestra cuántas son nuevas."
+        bell_help: "Aquí llegan tus notificaciones, y la campana muestra cuántas son nuevas."
         always_on: "Siempre activo"
         footer: "Los mensajes, las solicitudes y los eventos siempre llegan a la campana. Con estos interruptores eliges qué más llega."
     phone:
@@ -22661,7 +22661,8 @@ notification_settings:
         allowed: "Permitidas"
         turn_on: "Activar"
         open_settings: "Abrir ajustes del teléfono"
-        granted_note: "Elige abajo de qué te avisa este teléfono. En la campana lo tendrás todo de todos modos."
+        granted_note: "Elige abajo de qué te avisa este teléfono. No cambia lo que aparece en la campana."
+        off_in_bell: "Desactivado arriba para la campana, así que tampoco llega al teléfono."
         undetermined_note: "No están activadas. Igualmente lo verás todo en la campana, con el número encima."
         denied_note: "Las notificaciones del teléfono están desactivadas. Igualmente lo verás todo en la campana, con el número encima."
         web_text: "Las notificaciones del teléfono vienen de la app MySpeedPuzzling para iPhone y Android: actívalas en la app."

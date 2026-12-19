@@ -1632,7 +1632,7 @@ competition_referees:
     "older_confirm": "以前の写真%count%枚を他の人に表示しますか？各結果でいつでもオフに戻せます。"
     "older_shown": "%count%件の結果の写真が他の人にも表示されるようになりました。"
   notify_followed_times: "フォロー中のパズラーの新しいタイム"
-  notify_followed_times_help: "オフにすると、ベルにもスマートフォンにも届きません。ホームの「フォロー中」では引き続き見られます。"
+  notify_followed_times_help: "ベルに表示されます。オフにすると、スマートフォンにも届きません。ホームの「フォロー中」ではいつでも見られます。"
   notify_reactions: "自分の結果へのリアクション"
   notify_reactions_help: "あなたの結果への拍手"
   notify_faster: "自分より速いパズラー"
@@ -18831,8 +18831,8 @@ native_app:
                 label: "パズルカタログ"
                 help: "あなたの変更提案、重複報告、モデレーター向けのお知らせ"
             followed:
-                label: "フォロー中のパズラー"
-                help: "フォロー中のパズラーが追加するすべての結果 - 多くなることがあります"
+                label: "フォロー中のパズラーの新しいタイム"
+                help: "タイムが追加されるたびにスマートフォンに通知します - 多くなることがあります"
             reactions:
                 label: "リアクション"
                 help: "あなたの結果への拍手"
@@ -22612,7 +22612,7 @@ notification_settings:
         saved: "アプリ内の通知設定を保存しました。"
         title: "アプリ内"
         bell: "ベルと件数"
-        bell_help: "すべての通知がここに届き、ベルに新着の件数が表示されます。"
+        bell_help: "通知はここに届き、ベルに新着の件数が表示されます。"
         always_on: "常にオン"
         footer: "メッセージ、リクエスト、イベントの通知は必ずベルに届きます。ほかに何を届けるかは、これらのスイッチで選べます。"
     phone:
@@ -22622,7 +22622,8 @@ notification_settings:
         allowed: "許可済み"
         turn_on: "オンにする"
         open_settings: "スマートフォンの設定を開く"
-        granted_note: "このスマートフォンに知らせる内容を下で選んでください。ベルにはどちらにしてもすべて残ります。"
+        granted_note: "このスマートフォンに知らせる内容を下で選んでください。ベルに届く内容は変わりません。"
+        off_in_bell: "上のベルの設定がオフのため、スマートフォンにも届きません。"
         undetermined_note: "オンになっていません。すべての通知はベルで件数とともに確認できます。"
         denied_note: "スマートフォンの通知はオフです。すべての通知はベルで件数とともに確認できます。"
         web_text: "スマートフォンの通知は、iPhone・Android用のMySpeedPuzzlingアプリから届きます。アプリでオンにしてください。"

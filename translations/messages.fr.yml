@@ -1283,7 +1283,7 @@ competition_referees:
     "older_confirm": "Montrer 1 photo plus ancienne aux autres ? Vous pourrez la masquer à nouveau sur son résultat.|Montrer les %count% photos plus anciennes aux autres ? Vous pourrez les masquer à nouveau sur chaque résultat."
     "older_shown": "Les photos d'1 résultat sont maintenant visibles par les autres.|Les photos de %count% résultats sont maintenant visibles par les autres."
   notify_followed_times: "Nouveaux temps des puzzleurs que je suis"
-  notify_followed_times_help: "Désactivé = rien sous la cloche ni sur le téléphone. Ils restent visibles sur Accueil, sous « Abonnements »."
+  notify_followed_times_help: "Affichés sous la cloche. Désactivé = rien sur le téléphone non plus. Ils restent visibles sur Accueil, sous « Abonnements »."
   notify_reactions: "Réactions à mes résultats"
   notify_reactions_help: "Applaudissements sur tes résultats"
   notify_faster: "Quelqu'un a été plus rapide que moi"
@@ -18863,8 +18863,8 @@ native_app:
                 label: "Catalogue de puzzles"
                 help: "Vos modifications proposées, signalements de doublons et nouvelles pour les modérateurs"
             followed:
-                label: "Puzzleurs que vous suivez"
-                help: "Chaque résultat ajouté par un puzzleur que vous suivez - cela peut faire beaucoup"
+                label: "Nouveaux temps des puzzleurs que vous suivez"
+                help: "Une notification sur le téléphone pour chaque temps ajouté - cela peut faire beaucoup"
             reactions:
                 label: "Réactions"
                 help: "Applaudissements sur tes résultats"
@@ -22644,7 +22644,7 @@ notification_settings:
         saved: "Vos réglages des notifications dans l'app sont enregistrés."
         title: "Dans l'application"
         bell: "La cloche et son nombre"
-        bell_help: "Chaque notification arrive ici, et la cloche indique combien sont nouvelles."
+        bell_help: "Vos notifications arrivent ici, et la cloche indique combien sont nouvelles."
         always_on: "Toujours activé"
         footer: "Les messages, les demandes et les événements arrivent toujours sous la cloche. Ces interrupteurs choisissent ce qui s'y ajoute."
     phone:
@@ -22654,7 +22654,8 @@ notification_settings:
         allowed: "Autorisées"
         turn_on: "Activer"
         open_settings: "Ouvrir les réglages du téléphone"
-        granted_note: "Choisissez ci-dessous ce que ce téléphone vous signale. Tout reste de toute façon sous la cloche."
+        granted_note: "Choisissez ci-dessous ce que ce téléphone vous signale. Cela ne change rien à la cloche."
+        off_in_bell: "Désactivé plus haut pour la cloche, donc rien n'arrive sur le téléphone non plus."
         undetermined_note: "Pas activées. Vous verrez quand même tout sous la cloche, avec le nombre affiché."
         denied_note: "Les notifications du téléphone sont désactivées. Vous verrez quand même tout sous la cloche, avec le nombre affiché."
         web_text: "Les notifications du téléphone viennent de l'application MySpeedPuzzling pour iPhone et Android : activez-les dans l'application."

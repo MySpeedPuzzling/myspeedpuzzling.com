@@ -139,7 +139,11 @@ older app builds' notes and bookmarks). Reached from the ⚙ on the notification
   **"New times from puzzlers I follow"** (`feed_settings.notify_followed_times`, 2026-12-19 - an organiser who follows
   many puzzlers lost "your suggestion was accepted" among their times): off = `NotifyWhenPuzzleSolved` writes no row
   and asks for no push, from then on (older rows stay). A result the reader is a member of still comes - nothing else
-  says it was added to their profile. Home's Following is not touched.
+  says it was added to their profile. Home's Following is not touched. Named the same in the phone's section ("New times
+  from puzzlers you follow", push category `followed`, off by default), so the choices are: bell only, bell and phone,
+  neither. The phone's row of a kind that is off in the bell (followed, reactions, faster) is greyed and says why, the
+  moment the bell's switch is flipped (`.ns-off-in-bell`, CSS `:has()`); its own value is kept. The soft ask after a saved
+  time is not shown to who switched them off (`followed_times_in_bell()`).
 - **On this phone** (web: "On your phone"): push - see push-notifications.md "Notification settings". The web says
   where phone notifications come from (the apps) and shows the categories and phones only once a phone of the player
   receives them; an app built before push asks to update.

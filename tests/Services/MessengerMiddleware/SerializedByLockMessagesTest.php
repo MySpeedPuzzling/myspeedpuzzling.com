@@ -699,6 +699,8 @@ final class SerializedByLockMessagesTest extends TestCase
      * Messages whose handler touches the participant model and that deliberately do not take the event's lock.
      */
     private const array NOT_LOCKED = [
+        \SpeedPuzzling\Web\Message\AddOnlineResultToProfile::class => 'the online result to the profile (venue-parts.md §1): handled outside a transaction, reads the entry and its participants and dispatches the add/hidden-save/edit/delete messages of the player\'s own results plus RecordOnlineProfileResult - never writes a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\RecordOnlineProfileResult::class => 'writes only the online_profile_result row of an entry (what went to the profile) - never a participant, entry, team or official result',
         AnnounceRankingChange::class => 'a ranking over time (leagues/ranking.md): after the commit, only tells the league\'s open pages and forgets its cached answers - reads no participant row, writes nothing',
         EditRanking::class => 'a ranking over time: counts its rounds again under LeagueLock - reads entries and participants of published rounds, writes only league_ranking_* rows, never a participant, entry or result',
         RecalculateRanking::class => 'a ranking over time: reads entries and participants of published rounds under LeagueLock and writes only league_ranking_* rows - never a participant, entry or result',

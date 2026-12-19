@@ -63,6 +63,38 @@ readonly final class OnlineEntryMediaRepository
     }
 
     /**
+     * The entry's verified finish stills taken between two moments (epoch ms) - bursts, button and end photos, the
+     * candidates of the result's photo (OnlineResultPhotoPick)
+     *
+     * @return list<OnlineEntryMedia>
+     */
+    public function finishStillsBetween(string $onlineEntryId, int $fromMs, int $toMs): array
+    {
+        if (!Uuid::isValid($onlineEntryId)) {
+            return [];
+        }
+
+        /** @var list<OnlineEntryMedia> $media */
+        $media = $this->entityManager->createQueryBuilder()
+            ->select('media')
+            ->from(OnlineEntryMedia::class, 'media')
+            ->where('media.onlineEntry = :onlineEntryId')
+            ->andWhere('media.kind IN (:kinds)')
+            ->andWhere('media.verifiedBytes IS NOT NULL')
+            ->andWhere('media.takenMs BETWEEN :fromMs AND :toMs')
+            ->setParameter('onlineEntryId', strtolower($onlineEntryId))
+            ->setParameter('kinds', [OnlineMediaKind::Burst->value, OnlineMediaKind::Button->value, OnlineMediaKind::End->value])
+            ->setParameter('fromMs', $fromMs)
+            ->setParameter('toMs', $toMs)
+            ->orderBy('media.takenMs', 'ASC')
+            ->addOrderBy('media.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $media;
+    }
+
+    /**
      * The verified finish photos (`candidate`, `button`, `end`) of a round, by the moment they were taken - those without
      * a verdict of the completeness check only (none yet, or only a failed check), unless every one is asked for
      *

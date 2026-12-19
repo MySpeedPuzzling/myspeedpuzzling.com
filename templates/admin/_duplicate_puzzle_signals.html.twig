@@ -191,24 +191,6 @@
         {% endfor %}
 
         {% set signals_route_parameters = weak_signals ? {weak_signals: 1} : {} %}
-        {% if signals_pages > 1 %}
-            <nav class="dr-pagination" aria-label="Possible duplicate puzzles pages">
-                {% if signals_page > 1 %}
-                    <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_duplicate_results', signals_route_parameters|merge({signals_page: signals_page - 1})) }}#puzzle-signals">
-                        <i class="bi bi-chevron-left" aria-hidden="true"></i> Previous
-                    </a>
-                {% else %}
-                    <span></span>
-                {% endif %}
-                <span class="small">Page {{ signals_page }} of {{ signals_pages }} · {{ listed_count|plain_number }} signals</span>
-                {% if signals_page < signals_pages %}
-                    <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_duplicate_results', signals_route_parameters|merge({signals_page: signals_page + 1})) }}#puzzle-signals">
-                        Next <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                    </a>
-                {% else %}
-                    <span></span>
-                {% endif %}
-            </nav>
-        {% endif %}
+        {{ include('admin/_pagination.html.twig', {route: 'admin_duplicate_results', route_parameters: signals_route_parameters, page_key: 'signals_page', page: signals_page, pages: signals_pages, fragment: 'puzzle-signals', label: 'Possible duplicate puzzles pages', summary: listed_count|plain_number ~ ' signals'}, with_context = false) }}
     {% endif %}
 </section>

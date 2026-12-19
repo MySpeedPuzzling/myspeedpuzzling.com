@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
-use Sentry\State\HubInterface;
+use Sentry\SentryBundle\Sentry;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -19,7 +19,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
 readonly final class SentryLiveComponentTransactionListener
 {
     public function __construct(
-        private HubInterface $hub,
+        private Sentry $sentry,
     ) {
     }
 
@@ -35,7 +35,7 @@ readonly final class SentryLiveComponentTransactionListener
             return;
         }
 
-        $transaction = $this->hub->getTransaction();
+        $transaction = $this->sentry->getTransaction();
 
         if ($transaction === null) {
             return;

@@ -238,8 +238,9 @@ badge and oldest-unread alike. Push category `questions` (tab `home`); limiters 
 Since 2026-12-17 (Jan) `bellForPlayer()` → `Value\BellCount`: **the number counts only news about the reader**, new
 finishes (99.7 % of the table) are `EXISTS` - a small dot without a number, "Notifications, new finishes" for a screen
 reader. It runs on every page a signed-in player opens. The number is counted up to `GetNotifications::BADGE_CAP` (100)
-only, "99+" from there. The apps' top bar draws numbers alone: it gets the news; new finishes only change nothing there
-(docs/TODO.md "Notifications").
+only, "99+" from there. The apps' top bar shows the same since 2026-12-19 (app 1.2.2): the number, else a small coral
+dot for new finishes only (`dot` / `dotLabel` of the Notifications button, mobile-apps/native-chrome.md "Top bar");
+older app builds draw the number alone.
 
 `countUnreadForPlayer()` still counts every kind, up to the cap: whether an opening has anything to mark read, and how
 much more is new than the dropdown shows. Never use the bell for that - with a dot alone its number is 0.
@@ -264,7 +265,8 @@ other player only after a refresh).
   `mercure-hub` controller (`match=` per topic). Guests have neither - no subscription. Costs no statement on a page.
 - **Update** = `notifications/_unread_count_stream.html.twig`: a Turbo Stream replacing the hidden
   `<data id="notifications-unread-count" value="N" data-finishes>` beside the bell (`notifications/_unread_count.html.twig`) and the
-  apps' `native-nav-badge-notifications`. Numbers only - it is rendered in somebody else's request or on a worker.
+  apps' `native-nav-badge-notifications` (its `data-dot` = new finishes, the apps' dot). Numbers and the dot only - it is
+  rendered in somebody else's request or on a worker.
   `notifications_dropdown_controller.js` (`unreadTargetConnected`) redraws the badge - a number, a dot, hidden - and the bell's label
   (`data-notifications-dropdown-labels-value` = the three translated labels, rendered with the page). Over an
   open list anything new offers "Show new" ("The dropdown").

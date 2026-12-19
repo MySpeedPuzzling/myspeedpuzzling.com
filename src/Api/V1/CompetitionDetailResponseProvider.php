@@ -84,6 +84,7 @@ final readonly class CompetitionDetailResponseProvider implements ProviderInterf
             resultsLink: $competition->resultsLink,
             rounds: $rounds,
             series: $series,
+            effectiveLogo: $competition->effectiveLogo?->path,
         );
     }
 

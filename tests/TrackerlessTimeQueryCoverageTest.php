@@ -38,6 +38,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
 
     /** Files reading puzzle_solving_time without a marker */
     private const array DECIDED = [
+        'Query/GetOnlineProfileFacts.php' => 'The online result to the profile (venue-parts.md §1): whether this player has a time in the round - by `player_id = :playerId` or their place in the `team` puzzlers; a result without a tracker matches neither and is never theirs.',
         'MessageHandler/BackfillFeedEventsHandler.php' => self::D4 . ' The feed backfill inner-joins the tracker (docs/features/home-feed/phase-2-feed.md).',
         'MessageHandler/ReweighFeedEventsHandler.php' => self::WRITE . ' Recomputes the stored weight of existing feed rows (finish rows exist for tracked results only).',
         'MessageHandler/RecordRoundResultsInFeedWhenPublished.php' => self::COUNTS,
@@ -192,6 +193,7 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Services/ResultPhotos/ResultPhotosVisibility.php' => 'Who sees a result\'s photos (docs/features/result-photos.md §4): a condition on a row the calling query already chose - no figure, no other row; an imported result shows no photo (`created_via`).',
         'Query/GetSuggestedPlayers.php' => self::OWN,
         'Query/GetPlayerMonthRecap.php' => self::OWN . ' The month recap (docs/features/month-recap.md): the results come from YearRecapPersonResults (marker there), an imported one without its time.',
+        'Query/GetYearRecapState.php' => self::OWN . ' Puzzled\'s staleness (RecapFreshness): whether the player added a result after the recap was computed - nothing is counted or shown.',
         'Query/GetYearRecapFacts.php' => self::OWN . ' Puzzled (docs/features/puzzled-2026.md): the person-results come from YearRecapPersonResults (marker there); the speed fact reads the player\'s own solo rows and leaves imported results out (`created_via`).',
         'Query/GetYearRecapCommunityFacts.php' => self::COUNTS . ' Puzzled\'s community totals (docs/features/puzzled-2026.md) count every result of the year; its people come from YearRecapPersonResults, where a result nobody has claimed is nobody\'s.',
         'Query/GetSuspicionEntryFacts.php' => self::OWN,

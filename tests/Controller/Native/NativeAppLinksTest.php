@@ -48,6 +48,8 @@ final class NativeAppLinksTest extends WebTestCase
         $components = $association['applinks']['details'][0]['components'];
         self::assertContains(['/' => '/en/puzzle/????????-????-????-????-????????????', 'comment' => 'puzzle_detail'], $components);
         self::assertContains(['/' => '/login-link/check', 'comment' => 'sign_in_link_check'], $components);
+        // The Home tab: the App Store's in-app event "Puzzled 2026" links there (AppHomeLinkController)
+        self::assertContains(['/' => '/app/home', 'comment' => 'app_home_link'], $components);
         // The other e-mailed links of an account (TestFlight 1191: the confirmation link opened Safari) - the reset
         // token exactly, so /password-reset/sent and the request form stay in the browser
         self::assertContains(['/' => '/verify-email', 'comment' => 'verify_email'], $components);
@@ -216,6 +218,7 @@ final class NativeAppLinksTest extends WebTestCase
         };
 
         self::assertSame('puzzles', $tabOf('/en/puzzle/' . self::SAMPLE_ID));
+        self::assertSame('home', $tabOf('/app/home'));
         self::assertSame('puzzles', $tabOf('/vysledek/' . self::SAMPLE_ID . '?return=/en/hub'));
         self::assertSame('community', $tabOf('/ja/プレイヤー-プロフィール/' . self::SAMPLE_ID));
         self::assertSame('community', $tabOf('/ja/' . rawurlencode('プレイヤー-プロフィール') . '/' . self::SAMPLE_ID));

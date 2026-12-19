@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\CompetitionReference;
 use SpeedPuzzling\Web\Services\EventPhotos\EventPhotosHold;
 use SpeedPuzzling\Web\Services\ResultPhotos\ResultPhotosVisibility;
+use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 
 /**
@@ -46,13 +47,20 @@ readonly final class GetCompetitionEvents
         $organizationVisible = IsOrganizationPubliclyVisible::SQL_CONDITION;
         // The public leagues holding a round of it (leagues PUB) ride along too - the "Leagues:" links cost no statement
         $publicLeagues = GetLeaguePublicHead::sqlPublicLeaguesJson('l.id IN (SELECT lw.league_id FROM competition_round lr INNER JOIN league_week_round lwr ON lwr.round_id = lr.id INNER JOIN league_week lw ON lw.id = lwr.week_id WHERE lr.competition_id = c.id)');
+        // Giveaways of the event that drew (docs/features/online-competitions/venue-parts.md §6) - the pages read them only then
         // A one-time event's own organization (an edition's is its series' - GetCompetitionSeries) rides on this statement:
-        // the "Organized by" byline costs no query (docs/features/organizations/README.md)
+        // the "Organized by" byline and the logo it lends an event without its own (EventLogo) cost no query
+        // (docs/features/organizations/README.md)
+        // The logo it shows (EventLogo) - its own aliases: `o` above is a one-time event's own organization only
+        $effectiveLogo = EventLogo::sql('c', 'logo_cs', 'logo_o');
+        $effectiveLogoSource = EventLogo::sqlSource('c', 'logo_cs', 'logo_o');
+        $logoOrganizationJoin = EventLogo::sqlJoinOrganization('logo_o', 'c', 'logo_cs');
         $hasPhotos = $withPhotos ? '(' . self::sqlHasPhotos() . ') AS has_photos, ' . GetEventCollection::sqlExistsForEvent('c') . ' AS has_event_collection,' : '';
         $query = <<<SQL
 SELECT
     c.*,{$hasPhotos}
     EXISTS (SELECT 1 FROM competition_page_section s WHERE {$shownOnPage}) AS has_page_sections,
+    EXISTS (SELECT 1 FROM online_giveaway g INNER JOIN online_giveaway_winner gw ON gw.giveaway_id = g.id WHERE g.competition_id = c.id AND g.removed_at IS NULL) AS has_giveaways,
     EXISTS (SELECT 1 FROM competition_round official_round WHERE official_round.competition_id = c.id AND {$showsOfficialResults}) AS has_published_official_results,
     (
         SELECT json_agg(json_build_object('id', s.id, 'name', s.name, 'slug', s.slug, 'category', s.category, 'round_ids', s.round_ids) ORDER BY s.position, s.created_at, s.id)
@@ -70,9 +78,14 @@ SELECT
     o.name AS organization_ref_name,
     o.short_name AS organization_ref_short_name,
     o.slug AS organization_ref_slug,
-    COALESCE(({$organizationVisible}), false) AS organization_ref_public
+    o.logo AS organization_ref_logo,
+    COALESCE(({$organizationVisible}), false) AS organization_ref_public,
+    {$effectiveLogo} AS effective_logo,
+    {$effectiveLogoSource} AS effective_logo_source
 FROM competition c
 LEFT JOIN organization o ON o.id = c.organization_id
+LEFT JOIN competition_series logo_cs ON logo_cs.id = c.series_id
+{$logoOrganizationJoin}
 WHERE c.id = :id
 SQL;
 
@@ -180,10 +193,15 @@ SQL;
         $params = ['date' => $date];
 
         $visible = IsCompetitionPubliclyVisible::SQL_CONDITION;
+        $effectiveLogo = EventLogo::sql();
+        $effectiveLogoSource = EventLogo::sqlSource();
+        $organizationJoin = EventLogo::sqlJoinOrganization();
         // Standalone (one-time) events only, publicly visible - drafts never reach the API
         $cte = <<<SQL
         WITH event_classified AS (
             SELECT c.*,
+                {$effectiveLogo} AS effective_logo,
+                {$effectiveLogoSource} AS effective_logo_source,
                 CASE
                     WHEN c.date_from IS NOT NULL
                         AND :date::date BETWEEN COALESCE(c.date_from, c.date_to)::date AND COALESCE(c.date_to, c.date_from)::date
@@ -195,6 +213,7 @@ SQL;
                 COALESCE(c.date_from, c.date_to) AS sort_date
             FROM competition c
             LEFT JOIN competition_series cs ON cs.id = c.series_id
+            {$organizationJoin}
             WHERE {$visible}
                 AND c.series_id IS NULL
         )

@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageBuilder;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EditionName;
+use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
@@ -70,6 +71,9 @@ readonly final class EventOccurrence
         // its own rounds (of a session of several: the session's), in start order - their categories and revealed
         // puzzle names (docs/features/events-page/high-frequency-series.md "Events pages")
         public array $rounds = [],
+        // the logo it shows (EventLogo: its own `logo`, else its series', else its publicly visible organization's) and
+        // where that comes from - a series page's rows show only an edition's own, an organization page's leave out its own
+        public null|EventLogo $effectiveLogo = null,
     ) {
     }
 

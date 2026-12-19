@@ -232,16 +232,95 @@ Nothing here needs video. The switches are kept on the device and sent when it i
 
 ### Data, messages, files
 
-- `competition_participant.online_result_to_profile` (null = never asked, **then nothing is added by itself** - also
-  everybody of rounds before this feature). **"I am ready" writes the value shown on the switch**, also when nobody
-  touched it: this is what makes "on by default" true. It travels with the ready event of the outbox, so it survives a bad
-  connection; the switch in the window after Done writes it again.
+- `competition_participant.online_result_to_profile` (null = never answered = **on**: Jan, 2026-12-18, "initially on →
+  automatically goes to my profile" - a proven player who never opened the page gets the result too, a desk-entered one
+  as well). Nothing is written until the person taps the switch; only `false` stops it. (Superseded: "null adds nothing,
+  'I am ready' writes the value shown".)
 - `online_profile_result`, the three columns on `online_entry`.
 - `ChangeOnlineResultToProfile`, `ChooseOnlineResultPhoto`, `AddOnlineResultToProfile`, `FollowCorrectedOnlineResult`.
 - Branch `venue-profile` owns `src/Services/OnlineRounds/OnlinePeople.php`, the profile handlers,
   `assets/online/player_card.js`, `templates/compete/_player_card.html.twig`. It does not touch the add form or its
   handlers. `participant-linking.md` §10.1 ("the result is never added automatically") and `official-results.md` change
   with it.
+
+### As built: B (2026-12-18, branch `venue-profile`)
+
+**The result to the profile** (server: `AddOnlineResultToProfileHandler`, the one place that decides):
+- `OnlineResultConfirmation::record()` / `withdraw()` queue `AddOnlineResultToProfile {roundId, participantId}` after the
+  commit (`async`, `HandledOutsideTransaction`); `QueueOnlineResultsToProfileWhenPublished` queues one per going entry on
+  `OfficialRoundResultsPublished` (online rounds only) - the catch-up. `NotifyWhenOfficialRoundResultsPublished` is untouched.
+- The handler **reconciles** the entry with what is on the profile (`online_profile_result`, unique per round + entry; status
+  `added` / `hidden` / `refused` + reason / `removed`): nothing there and a result + an adder → add; there and untouched →
+  follow. Idempotent: the result's id is a uuid5 of entry + player + time (or pieces) + the id it replaces, so a repeated
+  message changes nothing and a deleted id never comes back.
+- **Who adds:** the going members of the entry, captain first; the first whose switch is **not off** (null = never
+  answered = on) and whose link is proven (`isProvenToBeThePlayers()`) adds it. A guest adds nothing. The other members are
+  filled in by `#CODE` only when proven, their own switch is not off, **no block stands either way** and the adder may see
+  their profile (`GetOnlineProfileFacts::codesShownTo()`: public or the adder on the allow list) - else by the organiser's
+  name (a guest of the result; when in doubt, the name). Team name = `CompetitionTeam::cleanName`.
+- **What is added:** the unchanged `AddPuzzleSolvingTime` / `AddUnfinishedPuzzleSolvingTime` with the round, the event, the
+  round's local day and `createdVia = online_round` (new `SolvingTimeSource`). Refused (`refused`): a draft or non-public
+  event waits (nothing recorded - publishing the results catches up), a round with ≠ 1 puzzle or a pick round (`puzzles`),
+  a time of the player in the round already (`already_there`: their own add wins), the final refusals of the add (too fast,
+  …). A first try taken → added without it (`first_try_taken`). **Our own id there already** (the add went through, its
+  record was lost - a crash): adopted as `added` / `hidden`, followed only while it looks exactly as the add leaves it;
+  `SolvingTimeAlreadySaved` / `HiddenResultAlreadySaved` with another id (a twin saved by hand) = `already_there`, theirs.
+- **Secret puzzle:** `SecretPuzzleAccess::pendingReveal()` → `SaveHiddenResult` with `HiddenUntil` at the reveal (clamped
+  into its 60 s … 90 days window; the release waits for the reveal anyway) and `onlineRoundId`: `SaveHiddenResultHandler`
+  skips `assertPuzzleUsableBy()` only when `GetOnlineProfileFacts::hasConfirmedOnlineResult()` finds the player's confirmed
+  online result with that puzzle in that round (the row going and proven to be the player's) - checked on the server, the
+  field is no proof itself. The hidden save's refusals for now - a first try of the puzzle waiting (`hidden_waiting`),
+  twenty waiting (`hidden_too_many`) - are not final: the add form refuses the same and adds nothing, so the entry is
+  recorded `refused` with that reason and one `AddOnlineResultToProfile` is queued for the reveal (`DelayStamp`, only
+  for a reveal still ahead), when the plain add takes it; any change before tries again too. The window says "on its
+  way" for them (`status: waiting`).
+- **First try:** only `online_entry.result_first_try === true` (the window's Yes) sets it; nothing preselected. A Yes after
+  the add goes through `EditPuzzleSolvingTime` (finished results only).
+- **Follow:** "untouched" = exactly as our last write left it: `online_profile_result.fingerprint`
+  (`OnlineProfileFingerprint`, read from the stored row after every write of ours - tracker, seconds, pieces, comment,
+  day, unboxed, team, event link, cover + photos 2-5, anybody's own fields; a waiting one: its payload). Not part of it:
+  first try (the window's), "Show to others", what the site sets by itself (round link, predictions, the verification
+  mark); a collection holds puzzles, nothing of one is on a result. A hidden one shown by its release is a row new to us:
+  ours while it looks as the add leaves it, then its own fingerprint counts. A correction or "Keep puzzling" of an
+  untouched result = `DeletePuzzleSolvingTime(via: online_round)` (new `SolvingTimeDeletedVia`) + a new add (replace, not
+  edit); the switch turned off = the untouched result goes (`removed`). Touched by anybody = left alone, never deleted or
+  overwritten; Yes to first try edits first try only, the row's own team kept.
+- **The photo:** `OnlineResultPhotoPick` chooses from the evidence there is (no `finish_still` kind yet): a burst frame
+  1-4 s after the finish (inside the verified bytes; the largest JPEG = sharpest), else the Done photo (0-5 s), else the last
+  end photo. `OnlineResultPhotos` (ResetInterface) copies the frame's bytes into the add's `finishedPuzzlePhoto` - the
+  result's own storage, so the 7 days of the evidence do not matter; "Show to others" = `online_entry.result_photo_public`
+  ?? the player's `showNewResultPhotos`. The add writes no switch (no row = private, `ResultPhotosVisibility`), so the photo
+  is private until `SetResultPhotosPublic` right after it - a private one never shows for a moment. Later the switch is set
+  only when the window's answer changed since it was applied (`online_profile_result.photos_public`): a choice on the
+  result page stays - also through a correction (the replacement takes the replaced result's switch). Withdrawn media
+  consent or Remove (`result_photo_choice = none`) = no photo; Remove after the add =
+  `ArrangeResultPhotos([])` when the cover is still ours.
+- Data: `competition_participant.online_result_to_profile`, `online_entry.result_photo_media_id` / `result_photo_choice` /
+  `result_photo_public` / `result_first_try`, table `online_profile_result`. Messages `ChangeOnlineResultToProfile`,
+  `AnswerOnlineResultWindow` (first try, keep photo, show to others - instead of `ChooseOnlineResultPhoto`),
+  `AddOnlineResultToProfile`, `RecordOnlineProfileResult` (no `FollowCorrectedOnlineResult`: the reconcile follows).
+
+**The page:** `GET/POST /api/compete/{token}/profile` (`ApiProfileController` + `OnlineProfileWindow`: `{offered, on,
+result: {status, url, showsAtMs, reason}, firstTry, photo: {url (15 min), offset, length, kept, public}}`; POST
+`{on?, firstTry?, keepPhoto?, photoPublic?}`, 403 `not_offered` for a guest, 422 for anything not a boolean). Panel
+`profile_panel.js` on Get ready (checklist, waiting: the switch - the server answers a never answered one as on; nothing
+is stored until a tap) and lent into the window after Done first (`result_panel.js` `LENT`):
+status + link, the switch, "Was this your first try?" Yes / No with neither pressed, the photo (a burst frame sliced from
+its object in the browser) with Remove and Show to others. Texts `online_profile.*`, 6 locales.
+
+**Player cards:** `OnlinePeople` rows carry `following` (the viewer's `favorite_players`) and `card` (an account whose
+profile this viewer may see - never on a masked row, never with the player id in `people`). `GET /api/compete/{token}/people/
+{participantId}/card` (`OnlinePeople::cardFor()`) and the hosts' `online_live_card`
+(`/en/online-rounds/{roundId}/people/{participantId}/card.json` - under the round like `online_live_people`, not the
+event: one access rule) answer `{id, name, country, avatar, profileUrl, level, rating: {pieces, rating, rank, total}}`, 404 for
+anybody without a card. `player_card.js` (panel `player_card_panel.js`): a tap on a name with `data-person-card` opens a
+`<dialog>`; "Open the profile" in a new tab on the web, in the apps only after the round. The board's solo names carry it,
+and a heart for whom the viewer follows. Badges on the card: later.
+
+**Not built yet** (docs/TODO.md): the notification's "Your result is on your profile", the sentence in Online timing
+settings, the switch on the connect/claim pages and the add after a later sign-in, a photo that arrives after the add,
+"Choose another", the switch in the outbox's ready event (today a POST, repeated by the window), badges on the card,
+`templates/compete/_player_card.html.twig` (the card is drawn by the script, its texts are the panel's).
 
 ### Tests
 
@@ -1153,6 +1232,61 @@ the hosts under their profile name - kept (docs/TODO.md "Online venue - unoffici
 **Tests:** pool rules, parallel choices, replaced winners, the canaries for names, escaping of prize names, nothing for
 drafts. **Built last:** the rolling names on the stage, pictures, choosing on the results page (the personal link stays).
 **Never:** draw, winners with the results, choice.
+
+### As built: I (2026-12-19, branch `worktree-agent-a957cbf98bcdc6f5a`)
+
+- **Data**: `online_giveaway` (event-level: `competition_id` cascades, title ≤ 120, `pool`, `repeat_winners`,
+  `excluded_participant_ids` jsonb, `removed_at`), `online_giveaway_prize` (label ≤ 100, pieces 1..999, ≤ 20 per giveaway, position; no
+  picture yet), `online_giveaway_winner` (participant, `draw_order`, `turn`, the **sorted `pool` jsonb + `pool_size` +
+  `pick`** of that draw, drawn by / at, `prize_id` (no cascade: a held prize is never deleted - `prize_in_use`), chosen
+  at, `choice` draw / winner / host, skipped at, `replaces_id`, replaced by / at). Migration generated by diff.
+- **Who may win** = one rule, `OnlineGiveawayPoolRule` over `GetOnlineGiveawayPool` (one statement): *came* = checked in
+  at the venue or an `online_entry` of their own / team entry; *finished* = an official result; *unofficial too* =
+  finished or an accepted `round_unofficial_result` of their row (a sender not on the list has no row and is never drawn -
+  hosts add them to the list first; Jan, 2026-12-19); *on the list* = every going row. Always out: hosts (the event's / series' / organisation's creators and
+  maintainers), anybody with an active `LiveVideoBan` of any of their rows or their player (Jan, 2026-12-19: a ban = out of the
+  giveaways too), names a host took out, everybody drawn in this giveaway (replaced
+  ones too), a winner of another giveaway of the event unless "may win again" is ticked; withdrawn and waitlisted rows
+  (`CompetitionParticipantGoing`). A pair/team member came when the team's phone did (only the captain has the entry). One person = one player: the lowest row id stands
+  for them, and what any of their going rows did counts (came / finished / unofficial). The page shows each pool's count.
+- **The draw** (`DrawOnlineGiveaway`, `SerializedByLock` on the event's participants lock): `random_int` over the sorted
+  pool, one winner after another (each from who is left), every winner row stores its pool, size and pick.
+  `OnlineGiveawayWinner::isDrawnFromItsPool()` shows that the stored pool, pick and winner agree - it is no proof of
+  fairness: the randomness is `random_int` (a CSPRNG) under the lock, and every draw stays a row (replaced ones too). More winners than pieces left = `too_few_pieces`, than people
+  = `too_few_people`. One prize = given at once (`choice = draw`).
+- **Choosing** (`ChooseGiveawayPrize`, same lock): winners choose in turn order (`OnlineGiveawayTurns`); a host may
+  choose for the winner whose turn it is or skip it (`skip_turn`; a skipped winner may still choose later). Under the lock
+  the last piece goes to one: the other gets `gone`. `ReplaceGiveawayWinner` draws a new one from the giveaway's pool now,
+  who takes the replaced one's **turn** and, when it had one, its prize (a replaced row holds no piece); the replaced row
+  stays as history. **A winner out since the draw** (row taken off the list, waitlisted, kept out of the venue -
+  `GetOnlineGiveawayPool::outOfGiveaways()`) chooses nothing: `out` for the link and for a host, no card on the link, the
+  hosts' row says "Draw another one instead" (a prize already chosen stays theirs). Remove = deleted while
+  nobody was drawn, else `removed_at` (history kept, nothing public). **Deleting a participant row deletes their wins**
+  (`online_giveaway_winner.participant_id` cascades - Jan, 2026-12-19: kept; the sheet's removal is a soft delete, so
+  this happens only with a hard delete or the event's own deletion).
+- **Hosts' page** `online_giveaways` (`/en/online-competitions/{competitionId}/giveaways`, `ONLINE_ROUNDS_MANAGE`,
+  no-store, noindex), linked from the event's **More** tab, the lounge's Moderation page (one include,
+  `online_giveaways/_moderation_link.html.twig`) and the control room. Forms
+  answer 303 with a flash (also a stale CSRF token), anchors `#giveaway-<id>`; winner rows show the e-mail (mailto) for
+  the hosts only. **Spreadsheet**: XLSX of a round's results gets a last sheet "Giveaways" of the event
+  (`OnlineGiveawayExportRows`; CSV unchanged).
+- **Winner card** on the personal link: panel `assets/online/winner_panel.js` (texts `compete/panels/_winner_texts.html.twig`,
+  styles `.compete-winner` in `compete.scss`, `--compete-*` only), `GET/POST /api/compete/{token}/giveaways` (own wins
+  only, refusals answer 200 `{chosen:false, refused}`; the data-free `online.giveaway` signal on the stopwatch topics of
+  the event's rounds around now after every draw / choice / replace - `OnlineGiveawaySignal` - and the panel reads again
+  through `paced_reader.js`). One request at a time, offline = "Choosing needs the network", preview = nothing sent. "A giveaway by
+  {organisation}" always; the Apple sentence only on the iOS app (`is_ios() and is_native_app()`). The venue's welcome
+  back page says "You won N giveaways - choose" (`online_giveaway_choices_waiting()`). The apps' bundled path configuration copies
+  know the new API address (mobile-apps CHANGELOG 1.2.2; the server's rules reach every installed version anyway).
+- **Public**: `online_giveaways/_public.html.twig` on the event / edition page and every round results page of the event
+  (`has_giveaways` rides on `GetCompetitionEvents::byId`, zero statements without any), `GetPublicOnlineGiveaways`:
+  `IsCompetitionPubliclyVisible`, `HiddenPlayers` (a blocked winner left out), a private winner keeps the event's name
+  without a profile link (as official results), no e-mail, never a value or address.
+- **Tests**: `tests/OnlineGiveaways/` (handlers through the bus, the pool rule, pages + API + export), harness
+  `online-winner-panel-harness.mjs`, the CSS scenario in `online-round-screens-harness.mjs`, cases in the Blocklist /
+  PrivateProfile / Draft / HtmlEscaping canaries (`OnlineGiveawaysScene`).
+- **Not built yet** (docs/TODO.md): rolling names on the stage, prize pictures, choosing on the results page,
+  unofficial senders not on the list, a live refresh of the hosts' page.
 
 ## 7. Part J - a solve recorded in advance
 

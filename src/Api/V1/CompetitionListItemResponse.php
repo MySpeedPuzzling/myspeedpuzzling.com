@@ -21,6 +21,8 @@ final class CompetitionListItemResponse
         public null|string $link,
         public null|string $registrationLink,
         public null|string $resultsLink,
+        // The logo the website shows for it: `logo` (its own), else its publicly visible organization's
+        public null|string $effectiveLogo = null,
     ) {
     }
 }

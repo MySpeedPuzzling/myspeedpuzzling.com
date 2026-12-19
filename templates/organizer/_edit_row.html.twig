@@ -1,13 +1,14 @@
 {#
     One setting of a card: what it is, what is chosen now, and its fields behind "Edit" (inside a form with
     `organizer-edit-form`). `title`, `value` (the choice in words), `text` (a line under it), `note` (another line; `note_url` +
-    `note_link` = the page that mends it), `id` (where a save lands; its
+    `note_link` = the page that mends it; alone without `note`), `value_logo` (a logo's path: a 32 px thumbnail before
+    the value), `id` (where a save lands; its
     panel is `<id>-edit`), `open` (a refused field stands in it), `locked` (nothing to edit); embed it to fill `panel`.
 #}
 <li class="mng-row{{ locked|default(false) ? '' : ' mng-row--editable' }}" id="{{ id }}" data-organizer-edit-form-item{% if attr|default %} {{ attr|raw }}{% endif %}>
     <div class="mng-row-main mng-setting">
         <div class="mng-setting-name" data-organizer-edit-form-title>{{ title }}</div>
-        <div class="mng-setting-value">{{ value }}{% if text|default %}<span class="mng-row-sub">{{ text }}</span>{% endif %}{% if note|default %}<span class="mng-row-sub">{{ note }}{% if note_url|default %} <a href="{{ note_url }}" data-turbo-frame="_top">{{ note_link }}</a>{% endif %}</span>{% endif %}</div>
+        <div class="mng-setting-value">{% if value_logo|default %}<span class="d-flex align-items-center gap-2"><img src="{{ value_logo|thumbnail('puzzle_small') }}" alt="" width="32" height="32" class="rounded border flex-shrink-0 bg-white" style="width: 32px; height: 32px; object-fit: contain;" loading="lazy" data-setting-logo><span>{{ value }}</span></span>{% else %}{{ value }}{% endif %}{% if text|default %}<span class="mng-row-sub">{{ text }}</span>{% endif %}{% if note|default or note_url|default %}<span class="mng-row-sub">{{ note|default }}{% if note_url|default %} <a href="{{ note_url }}" data-turbo-frame="_top">{{ note_link }}</a>{% endif %}</span>{% endif %}</div>
     </div>
     {% if not locked|default(false) %}
         <details class="mng-edit" id="{{ id }}-edit" data-organizer-edit-form-panel{{ open|default(false) ? ' open' }}>

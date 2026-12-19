@@ -95,7 +95,7 @@ So everything below is what the **website** collects through the app - which is 
 | Usage Data - Advertising Data, Other Usage Data | No | | | No ads |
 | Search History | **Yes** (S1, since 2026-12-12) | Yes (the server access log) | Analytics, App Functionality | The search-query log (`search_query_log`, `docs/features/search-query-log.md`): the text typed into the site search and the puzzle search, 90 days, no player, session or IP - used to improve the search. GA stays off in the apps (P1) |
 | Diagnostics - Crash Data | **Yes** (C11) | **No** | App Functionality | Sentry SDK in both apps (#708): crash/hang/stuck-screen reports, random installation id, never the account |
-| Diagnostics - Performance Data | Yes | Yes | App Functionality | Sentry server-side performance traces with the user id (`config/packages/sentry.php`, `send_default_pii: true`) |
+| Diagnostics - Performance Data | Yes | Yes | App Functionality | Sentry server-side performance traces with the user id (`config/packages/sentry.php`, `data_collection.user_info: true`; `send_default_pii: true` until sentry/sentry 5) |
 | Diagnostics - Other Diagnostic Data | Yes | Yes | App Functionality | Sentry errors with IP and user id; photo-upload/asset beacons to our own Loki |
 | Other Data | Yes | Yes | App Functionality | IP address + user agent in the sign-in security log, 24 months (`AuthenticationAuditSubscriber.php:101-102`) - security is part of App Functionality; the optional year of birth (since 2026-12-07, `docs/features/player-birth-year.md` - Apple has no age type) for age-group filters/statistics, never shown |
 

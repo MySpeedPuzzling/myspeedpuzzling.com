@@ -12,7 +12,10 @@
    partial `slides/_<name>.html.twig`. The background colour is set before first paint (inline style) - no white flash,
    in the apps neither. "Puzzled 2026" is the brand name in every locale - never a translation key.
 
-   Variables: owner (PlayerProfile), isAdminPreview, isPublicPage, recap (null|YearRecap), plan (StoryPlan), year,
+   A guest (signed out) watches the community's year instead (PuzzledStoryPage::renderCommunity(): `owner` null, the
+   community tier with nobody's facts, no card, no QR) - the invite slide asks them to sign in for their own.
+
+   Variables: owner (null|PlayerProfile - null for a guest), isAdminPreview, isPublicPage, recap (null|YearRecap), plan (StoryPlan), year,
    phoneQr (null|svg), publicUrl (the owner's public page, absolute - shown only once it is open), ownStoryUrl
    (null|string - the public page's "See your own Puzzled 2026"), mosaicUrl (null|string - the colour slide's picture,
    puzzled_mosaic).
@@ -20,7 +23,8 @@
    The owner's name is theirs as they see it (a private owner's too: they opened the page after a warning, Jan
    2026-12-09); the people in the slides follow the viewer (GetYearRecap). On the public page the slides speak about
    the owner by name (`voice` = `puzzled.visitor.`), never to "you". #}
-{%- set name = player_display_name(owner.playerName, owner.code) -%}
+{%- set isGuest = owner is null -%}
+{%- set name = isGuest ? '' : player_display_name(owner.playerName, owner.code) -%}
 {%- set isPublicPage = isPublicPage ?? false -%}
 {#- Whose voice the slides speak in: to the owner ("You puzzled with friends") in their own story and an admin's preview,
     about the owner by name on the public page ("Claire puzzled with friends", Jan 2026-12-09) - `puzzled.visitor.*`
@@ -29,7 +33,9 @@
 {%- set voice = isPublicPage ? 'puzzled.visitor.' : 'puzzled.story.' -%}
 {%- set ownerName = name -%}
 {#- The signed URLs of the owner's cards (the share step; the public page's og:image) - asked once per page -#}
-{%- set cardUrls = puzzled_card_urls(owner, recap, isAdminPreview, isPublicPage) -%}
+{#- A year without a solve yet (and a guest) shares the community's card - nobody's, the same for everybody (Jan 2026-12-19) -#}
+{%- set isCommunityCard = isGuest or recap is null or recap.solves == 0 -%}
+{%- set cardUrls = isCommunityCard ? (isPublicPage ? null : puzzled_community_card_urls(year)) : puzzled_card_urls(owner, recap, isAdminPreview, isPublicPage) -%}
 {#- The share slide ends on the Dark style's navy with its soft glows (.pz-wash--glow, like the intro): white texts,
     chips and buttons keep 4.5:1 there - on the coral gradient they reached 2.9:1 -#}
 {%- set looks = {
@@ -51,14 +57,14 @@
 } -%}
 {#- The way out on the web: the player's profile, a visitor of the public page the site (the apps close the modal
     natively) -#}
-{%- set closeUrl = isPublicPage ? path('homepage') : path('player_profile', {playerId: owner.playerId}) -%}
+{%- set closeUrl = isPublicPage or isGuest ? path('homepage') : path('player_profile', {playerId: owner.playerId}) -%}
 <html lang="{{ app.request.locale }}" style="background:#0c0e15">
 <head>
     <meta charset="UTF-8">
     {%- if isPublicPage %}
     {%- set publicTitle = 'puzzled.public.title'|trans({'%player%': name, '%name%': 'Puzzled 2026'}) %}
     <title>{{ publicTitle }}</title>
-    {%- elseif is_native_app() %}
+    {%- elseif is_native_app() or isGuest %}
     {#- The apps' title: the brand alone, short enough for a native bar (NativeTitlesTest - the More page links here) #}
     <title>Puzzled 2026</title>
     {%- else %}
@@ -157,7 +163,9 @@
             <div class="pz-top">
                 {#- The owner's own picture, else their country's flag (round), else the piece -#}
                 <span class="pz-av" aria-hidden="true">
-                    {%- if owner.avatar -%}
+                    {%- if isGuest -%}
+                        <svg viewBox="0 0 100 100"><use href="#pz-pc" fill="#fe696a"/></svg>
+                    {%- elseif owner.avatar -%}
                         <img src="{{ owner.avatar|thumbnail('avatar') }}" alt="" decoding="async">
                     {%- elseif owner.countryCode is not null -%}
                         <img src="{{ asset('build/images/' ~ owner.countryCode.name ~ '.svg') }}" alt="" decoding="async">
@@ -165,7 +173,7 @@
                         <svg viewBox="0 0 100 100"><use href="#pz-pc" fill="#fe696a"/></svg>
                     {%- endif -%}
                 </span>
-                <span class="pz-who"><b>Puzzled 2026</b> <span>· {{ name }}</span></span>
+                <span class="pz-who"><b>Puzzled 2026</b>{% if not isGuest %} <span>· {{ name }}</span>{% endif %}</span>
                 <span class="pz-tools">
                     <button type="button" class="pz-tool" data-puzzled-story-target="pause" data-action="puzzled-story#togglePause" aria-pressed="false" aria-label="{{ 'puzzled.story.pause'|trans }}">
                         <svg class="pz-icon-off" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>

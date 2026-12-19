@@ -24,6 +24,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
 
     /** Files reading puzzle_solving_time without a word about suspicious results */
     private const array NOT_FILTERED = [
+        'Query/GetOnlineProfileFacts.php' => 'The online result to the profile (venue-parts.md §1): whether the player already has a time in the round (any time, suspicious too - one is enough not to add another) - nothing counted, ranked or timed.',
         'Services/PuzzleIntelligence/Group/GroupForwardParity.php' => 'The read-only parity check of the pair/team forward path (console, no viewer): whether a member has any result of a puzzle, suspicious or not - the forward path\'s first-try rule, which it checks - and which pairs were most active; no figure is shown.',
         'Services/PuzzleIntelligence/Group/GroupShownPredictions.php' => 'The daily sweep of the frozen pair/team predictions (cron, no viewer): a time marked for verification keeps what was predicted for it (frozen, like solo) - only a changed fingerprint removes a row; no figure is computed or shown.',
         'Query/GetRelayResultRound.php' => 'The round one relay result links to, by its id (solo-and-relays.md §2) - nothing counted or ranked; the round page leaves a suspicious one out.',
@@ -44,6 +45,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetAppStatistics.php' => 'The admin page of the apps (docs/features/activity-analytics.md "The page"): the average number of results the same players added by hand before and after their first day in an app - how much they use the site, whatever the result is flagged; no time figure.',
         'Query/GetAdminCompetitions.php' => self::ADMIN,
         'Query/GetAdminSeries.php' => self::ADMIN,
+        'Query/GetYearRecapState.php' => 'Puzzled\'s staleness (RecapFreshness): any result the player added after the recap was computed, suspicious or not, makes it recompute - the recap\'s facts leave suspicious results out; no figure is shown.',
         'Query/GetBotTrustEligibility.php' => 'Bot-blocker trust eligibility: any result the account logged, suspicious or not, shows a person using the site - no figure is shown.',
         'Query/GetEventWizardStructureLock.php' => 'The creation wizard\'s Structure step: whether any result is linked to one of the event\'s rounds at all (then it is read-only) - every result counts, nothing is shown.',
         'Query/GetResultEventName.php' => 'The names of one result\'s event and round, for its own player\'s picture - reads no time.',

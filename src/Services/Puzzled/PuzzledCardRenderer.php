@@ -164,6 +164,11 @@ readonly final class PuzzledCardRenderer
     private const float CELL_STRETCH = 1.25;
     private const float CELL_FLAT = 1.5;
     private const int PODIUM_RAISE = 43;
+    /** A label's white plate (pill()): its padding */
+    private const int PILL_PAD_X = 32;
+    private const int PILL_PAD_Y = 13;
+    /** The community og's podium tiles (drawOgPodium()): three as a pyramid fill the covers' box's height */
+    private const int OG_PODIUM_TILE = 205;
     /** A space-grouped figure's gap on the card (numbers()): two no-break spaces, wide enough to read in a thumbnail */
     private const string GROUP_GAP = "\u{00A0}\u{00A0}";
     /** A double-wide piece (wideCells()) at most this much wider than tall */
@@ -307,8 +312,9 @@ readonly final class PuzzledCardRenderer
         // Measure every block first, then fill the band: the covers take what the others leave at the smallest gap,
         // the gaps are equal (at most STORY_MAX_GAP, the rest shared above and below)
         // 1. The name (two lines at the full size before it shrinks, shortened only at the smallest) and the title
-        [$nameSize, $nameLines] = PuzzledCardFonts::fit($facts->name, PuzzledCardFonts::BOLD, 54.0, self::NAME_MIN_SIZE, $column, 2);
-        $nameCut = str_ends_with((string) end($nameLines), '…') && str_ends_with(PuzzledCardFonts::normalize($facts->name), '…') === false;
+        $head = $this->headOf($facts, $locale);
+        [$nameSize, $nameLines] = PuzzledCardFonts::fit($head, PuzzledCardFonts::BOLD, 54.0, self::NAME_MIN_SIZE, $column, 2);
+        $nameCut = str_ends_with((string) end($nameLines), '…') && str_ends_with(PuzzledCardFonts::normalize($head), '…') === false;
         $nameLineHeight = $nameSize * 1.16;
         $titleSize = self::fitSize(self::BRAND, PuzzledCardFonts::BLACK, 158.0, $column, -158.0 * 0.035);
         $titleSpacing = -$titleSize * 0.035;
@@ -463,8 +469,9 @@ readonly final class PuzzledCardRenderer
         // Every og text at OG_MIN_TEXT px or more: the name takes the whole column in two lines before it shrinks to
         // OG_NAME_MIN (bold over LARGE_TEXT: large text on every style), and is shortened only then; the kicker and a
         // personality's name one line (the column is wide enough in every locale), a tier's line two
-        [$nameSize, $nameLines] = PuzzledCardFonts::fit($facts->name, PuzzledCardFonts::BOLD, 41.0, self::OG_NAME_MIN, $width, 2);
-        $nameCut = str_ends_with((string) end($nameLines), '…') && str_ends_with(PuzzledCardFonts::normalize($facts->name), '…') === false;
+        $head = $this->headOf($facts, $locale);
+        [$nameSize, $nameLines] = PuzzledCardFonts::fit($head, PuzzledCardFonts::BOLD, 41.0, self::OG_NAME_MIN, $width, 2);
+        $nameCut = str_ends_with((string) end($nameLines), '…') && str_ends_with(PuzzledCardFonts::normalize($head), '…') === false;
         $nameLineHeight = $nameSize * 1.16;
         $titleSpacing = -2.9;
         $titleSize = self::fitSize(self::BRAND, PuzzledCardFonts::BLACK, 82.0, $width, $titleSpacing);
@@ -478,19 +485,25 @@ readonly final class PuzzledCardRenderer
         $total = count($nameLines) * $nameLineHeight + $nameGap + $titleSize * 0.76 + $gap + $identityHeight + $gap + $siteSize * 1.2;
         $top = max(24.0, ($height - $total) / 2);
 
-        $mosaic = $this->ogMosaic($facts, $style, $pictures);
         [$shadowColour, $shadowOpacity] = $style === PuzzledCardStyle::Light ? [self::INK, 0.35] : ['#000000', 0.45];
-        self::compositeWithShadow(
-            $canvas,
-            $mosaic,
-            (int) round(self::OG_COVERS_LEFT + (self::OG_COVERS_WIDTH - $mosaic->getImageWidth()) / 2),
-            (int) round(($height - $mosaic->getImageHeight()) / 2),
-            $shadowColour,
-            $shadowOpacity,
-            16,
-            18,
-        );
-        $mosaic->clear();
+
+        if ($facts->tier === PuzzledTier::Community && $pictures !== []) {
+            // The community's puzzles of the year: its own plate + tiles, never the players' jigsaw strip
+            $this->drawOgPodium($canvas, $texts, $style, $locale, $pictures, (float) $height);
+        } else {
+            $mosaic = $this->ogMosaic($facts, $style, $pictures);
+            self::compositeWithShadow(
+                $canvas,
+                $mosaic,
+                (int) round(self::OG_COVERS_LEFT + (self::OG_COVERS_WIDTH - $mosaic->getImageWidth()) / 2),
+                (int) round(($height - $mosaic->getImageHeight()) / 2),
+                $shadowColour,
+                $shadowOpacity,
+                16,
+                18,
+            );
+            $mosaic->clear();
+        }
 
         $y = $top;
 
@@ -510,11 +523,69 @@ readonly final class PuzzledCardRenderer
     }
 
     /**
+     * The community og's puzzles of the year (Jan 2026-12-19, the blind review: the jigsaw strip of three wide covers
+     * was too thin to read): in the covers' box, the "Puzzles of the year" plate over square tiles with gaps - three
+     * as a pyramid (the first on top, the next two under it), one or two side by side - the block centred both ways
+     *
+     * @param list<Imagick> $pictures
+     * @param list<PuzzledCardText> $texts
+     */
+    private function drawOgPodium(Imagick $canvas, array &$texts, PuzzledCardStyle $style, string $locale, array $pictures, float $height): void
+    {
+        [$shadowColour, $shadowOpacity] = $style === PuzzledCardStyle::Light ? [self::INK, 0.35] : ['#000000', 0.45];
+        $label = $this->translator->trans('puzzled.story.community.podium', locale: $locale);
+        $labelSize = self::OG_MIN_TEXT;
+        [$fitted, $lines] = PuzzledCardFonts::fit($label, PuzzledCardFonts::BOLD, $labelSize, 24.0, self::OG_COVERS_WIDTH - 2 * self::PILL_PAD_X, 1);
+        $plateWidth = PuzzledCardFonts::width($lines[0] ?? $label, PuzzledCardFonts::BOLD, $fitted) + 2 * self::PILL_PAD_X;
+        $plateHeight = $fitted * 1.2 + 2 * self::PILL_PAD_Y;
+
+        $tiles = array_slice($pictures, 0, 3);
+        $count = count($tiles);
+        $gap = 16;
+        $plateGap = 22;
+        // Three: a pyramid two tiles high; one or two: a row a little larger
+        $side = $count === 3 ? self::OG_PODIUM_TILE : self::OG_PODIUM_TILE + 40;
+        $rows = $count === 3 ? 2 : 1;
+        $blockHeight = $plateHeight + $plateGap + $rows * $side + ($rows - 1) * $gap;
+        $top = ($height - $blockHeight) / 2;
+        $centre = self::OG_COVERS_LEFT + self::OG_COVERS_WIDTH / 2;
+
+        $texts[] = $this->pill($canvas, $label, PuzzledCardFonts::BOLD, $labelSize, $centre - $plateWidth / 2, $top, $plateWidth + 1, $style === PuzzledCardStyle::Light);
+
+        $tilesTop = $top + $plateHeight + $plateGap;
+        $places = match ($count) {
+            3 => [[$centre - $side / 2, $tilesTop], [$centre - $side - $gap / 2, $tilesTop + $side + $gap], [$centre + $gap / 2, $tilesTop + $side + $gap]],
+            2 => [[$centre - $side - $gap / 2, $tilesTop], [$centre + $gap / 2, $tilesTop]],
+            default => [[$centre - $side / 2, $tilesTop]],
+        };
+
+        foreach ($tiles as $index => $picture) {
+            $square = self::cover($picture, $side, $side);
+            self::roundCorners($square, 22);
+            [$x, $y] = $places[$index];
+            self::compositeWithShadow($canvas, $square, (int) round($x), (int) round($y), $shadowColour, $shadowOpacity, 16, 18);
+            $square->clear();
+        }
+    }
+
+    /**
+     * The card's top line: the owner's name, on the community's card (nobody's) "Puzzlers around the world"
+     */
+    public function headOf(PuzzledCardFacts $facts, string $locale): string
+    {
+        return $facts->isCommunity() ? $this->translator->trans('puzzled.card.community_head', locale: $locale) : $facts->name;
+    }
+
+    /**
      * The player's own address (docs/features/profile-link.md), null for a code the short link does not take. Where the
      * code already stands in place of the name (a private player) it is not repeated: the site alone
      */
     public static function siteLine(PuzzledCardFacts $facts): null|string
     {
+        if ($facts->isCommunity()) {
+            return self::SITE;
+        }
+
         return $facts->name === $facts->code ? self::SITE : ProfileLinkUrl::drawn(ltrim($facts->code, '#'));
     }
 
@@ -1019,8 +1090,8 @@ readonly final class PuzzledCardRenderer
      */
     private function pill(Imagick $canvas, string $text, string $weight, float $size, float $left, float $top, float $maxWidth, bool $shadow): PuzzledCardText
     {
-        $padX = 32;
-        $padY = 13;
+        $padX = self::PILL_PAD_X;
+        $padY = self::PILL_PAD_Y;
         [$size, $lines] = PuzzledCardFonts::fit($text, $weight, $size, 24.0, $maxWidth - 2 * $padX, 1);
         $text = $lines[0] ?? $text;
         $width = PuzzledCardFonts::width($text, $weight, $size);

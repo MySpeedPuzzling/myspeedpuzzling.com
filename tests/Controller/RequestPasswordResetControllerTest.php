@@ -155,7 +155,8 @@ final class RequestPasswordResetControllerTest extends WebTestCase
         $browser->followRedirect();
 
         $this->requestReset($browser, $email, resend: true);
-        self::assertCount(1, self::getMailerMessages());
+        // The first link and exactly one more (since Symfony 8.2 the mail assertions see every request of a test)
+        self::assertCount(2, self::getMailerMessages());
 
         $crawler = $browser->followRedirect();
         self::assertSame('We sent you a new link.', trim($crawler->filter('.alert-success[role="status"]')->text()));

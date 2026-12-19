@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Admin\StoreBilling;
 
+use DateTimeZone;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetAdminStoreSubscriptions;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Services\StoreBilling\StoreBillingSettings;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreSubscriptionsChartFactory;
+use SpeedPuzzling\Web\Value\MembershipPlan;
 use SpeedPuzzling\Web\Value\StoreSubscriptionAdminStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,7 +20,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * The store subscription ledger for admins (H §14): summary tiles (paying, free trial, payment trouble, ended, needs a
- * look - each split by store), the rows newest first with one plain status and its date. Only real purchases - test
+ * look - each split by store), the last 30 days' new purchases per day by plan with the running total, the rows newest first with one plain status and its date. Only real purchases - test
  * ones (`sandbox`: App Review, TestFlight, license testers; or a real-card test an admin marked) have a view of their own.
  */
 #[IsGranted(AdminAccessVoter::ADMIN_ACCESS)]
@@ -25,6 +29,8 @@ final class StoreSubscriptionsController extends AbstractController
     public function __construct(
         private readonly GetAdminStoreSubscriptions $getAdminStoreSubscriptions,
         private readonly StoreBillingSettings $storeBillingSettings,
+        private readonly StoreSubscriptionsChartFactory $chartFactory,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -68,14 +74,36 @@ final class StoreSubscriptionsController extends AbstractController
             }
         }
 
+        $to = $this->clock->now()->setTimezone(new DateTimeZone('UTC'))->setTime(0, 0);
+        $from = $to->modify('-29 days');
+        $newPerDay = $this->getAdminStoreSubscriptions->newPerDay($from, $to, $testPurchases);
+        $newInPeriod = ['monthly' => 0, 'yearly' => 0, 'other' => 0];
+
+        foreach ($newPerDay['days'] as $day) {
+            $newInPeriod['monthly'] += $day['monthly'];
+            $newInPeriod['yearly'] += $day['yearly'];
+            $newInPeriod['other'] += $day['other'];
+        }
+
         return $this->render('admin/store_subscriptions/list.html.twig', [
             'tiles' => $tiles,
+            'new_chart' => $this->chartFactory->newPerDay($newPerDay, $from, $to),
+            'new_in_period' => $newInPeriod,
+            'plan_colors' => [
+                'monthly' => StoreSubscriptionsChartFactory::MONTHLY_COLOR,
+                'yearly' => StoreSubscriptionsChartFactory::YEARLY_COLOR,
+            ],
             'rows' => array_map(
                 fn (array $row): array => [
                     ...$row,
                     'status' => StoreSubscriptionAdminStatus::of($row, $this->storeBillingSettings->acceptSandbox),
                     'store_name' => StoreSubscriptionAdminStatus::storeName($row['store']),
                     'plan_name' => StoreSubscriptionAdminStatus::planName($row['plan'], $row['product_id']),
+                    'plan_key' => match ($row['plan']) {
+                        MembershipPlan::Monthly->value => 'monthly',
+                        MembershipPlan::Yearly->value => 'yearly',
+                        default => null,
+                    },
                     'conflict_text' => $row['conflict'] !== null ? StoreSubscriptionAdminStatus::conflict($row['conflict']) : null,
                 ],
                 $this->getAdminStoreSubscriptions->rows($needsAttention, $testPurchases),

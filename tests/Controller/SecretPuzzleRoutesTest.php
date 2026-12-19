@@ -32,6 +32,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Tests\DataFixtures\LeagueFixture;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use SpeedPuzzling\Web\Tests\DataFixtures\ArtistFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionApiFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -299,7 +300,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lgs_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-secret'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lgs_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-secret')));
         $puzzleId = $this->secretPuzzle();
         $connection = self::getContainer()->get(Connection::class);
         $connection->executeStatement(

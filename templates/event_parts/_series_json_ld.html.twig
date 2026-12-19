@@ -17,10 +17,12 @@
     {%- if series.description %},
     "description": {{ series.description|json_ld }}
     {%- endif %}
-    {%- if series.logo %},
+    {#- Its own logo, else its publicly visible organization's (EventLogo) -#}
+    {%- set series_image = event_logo(null, series.logo, organization|default(null) is not null and organization.isPublic ? organization.logo : null).path ?? null -%}
+    {%- if series_image %},
     {# The large metadata-stripped preset (1200 px JPEG; Google wants event images >= 720 px wide) - never
        the uploaded original, older uploads may still carry EXIF/GPS #}
-    "image": {{ series.logo|thumbnail('puzzle_large')|json_ld }}
+    "image": {{ series_image|thumbnail('puzzle_large')|json_ld }}
     {%- endif %}
     {%- if not series.isOnline and series.location %},
     "location": {

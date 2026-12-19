@@ -22,4 +22,8 @@ enum SolvingTimeSource: string
     // "Mark as solved"): relax results without a time, never told to followers, logged at the moment of marking - so
     // `tracked_at` is no solve moment (no hour, like an import)
     case Bulk = 'bulk';
+    // An online round's confirmed result that went to the player's profile by itself (docs/features/online-competitions/
+    // venue-parts.md §1 "The result goes to the profile", AddOnlineResultToProfile) - otherwise an ordinary add: feed,
+    // followers' bell, XP and achievements as always
+    case OnlineRound = 'online_round';
 }

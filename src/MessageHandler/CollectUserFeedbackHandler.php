@@ -62,6 +62,7 @@ readonly final class CollectUserFeedbackHandler
                 'name' => $profile->playerName ?? $profile->playerId ?? 'Anonymous',
                 'userEmail' => $userEmail,
                 'url' => $message->url,
+                'platform' => $message->platform,
                 'message' => $message->message,
                 'screenshots' => array_map(static fn(DataPart $part): string => (string) $part->getFilename(), $screenshots),
                 'lostScreenshots' => $lost,

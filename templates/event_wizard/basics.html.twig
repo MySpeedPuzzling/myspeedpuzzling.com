@@ -109,7 +109,7 @@
             </div>
         </section>
 
-        {{ include('event_wizard/_more_details.html.twig', {form: form, current_logo: current_logo, kept_photos: kept_photos|default({}), types: not calendar}, with_context = false) }}
+        {{ include('event_wizard/_more_details.html.twig', {form: form, current_logo: current_logo, inherited_logo: inherited_logo|default(null), kept_photos: kept_photos|default({}), types: not calendar}, with_context = false) }}
 
         {{ include('event_wizard/_finish_later.html.twig', {button: form.later, shown: progress.competitionId is not null}, with_context = false) }}
         {{ include('event_wizard/_bar.html.twig', {back: progress.competitionId is null ? path('event_wizard') : null, review: progress.competitionId is not null ? path('event_wizard_review', {competitionId: progress.competitionId}) : null, label: 'event_wizard.save_continue'|trans, attr: 'data-event-wizard-continue'}, with_context = false) }}

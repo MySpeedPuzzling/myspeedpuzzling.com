@@ -40,7 +40,9 @@ final class PuzzledStoryCardImageChecksTest extends PuzzledCardTestCase
     #[DataProvider('tiersAndLocales')]
     public function testTheStoryCardPassesTheImageChecks(PuzzledTier $tier, string $locale, PuzzledCardStyle $style): void
     {
-        $covers = $style === PuzzledCardStyle::Covers ? 4 : 0;
+        // "From my puzzles" is never offered on the community's card (PuzzledCardUrls::offered()): Dark, its default
+        $style = $tier === PuzzledTier::Community && $style === PuzzledCardStyle::Covers ? PuzzledCardStyle::Dark : $style;
+        $covers = $style === PuzzledCardStyle::Covers || $tier === PuzzledTier::Community ? 4 : 0;
         $facts = self::facts($tier, covers: $covers);
         $bytes = self::noisyCovers($covers);
         $image = $this->renderer()->draw($facts, PuzzledCardVariant::Story, $style, $locale, $bytes);
@@ -57,8 +59,9 @@ final class PuzzledStoryCardImageChecksTest extends PuzzledCardTestCase
 
         $drawn = array_map(static fn (PuzzledCardText $text): string => $text->text, $image->texts);
         self::assertContains(PuzzledCardRenderer::BRAND, $drawn, 'The brand is never translated');
-        self::assertContains($facts->name, $drawn);
-        self::assertContains(PuzzledCardRenderer::SITE . '/@pzcard', $drawn);
+        // The community's card names nobody: its head line where a name stands, the bare site
+        self::assertContains($this->renderer()->headOf($facts, $locale), $drawn);
+        self::assertContains($facts->isCommunity() ? PuzzledCardRenderer::SITE : PuzzledCardRenderer::SITE . '/@pzcard', $drawn);
 
         $canvas->clear();
     }

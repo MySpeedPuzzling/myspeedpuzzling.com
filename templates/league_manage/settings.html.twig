@@ -2,7 +2,8 @@
 
 {#
     A league's settings (ManageLeagueSettingsController). Variables: league (League), form (LeagueSettingsFormType with
-    the address and the rules), resolved (LeagueResolvedRules of the stored rules - its warnings), choices and together (the
+    the address, the logo and the rules), current_logo + inherited_logo (the league's logo = its series', InheritedLogo -
+    docs/features/leagues/README.md "Logo"), kept_photos, resolved (LeagueResolvedRules of the stored rules - its warnings), choices and together (the
     stored rules in words, LeagueRulesInWords), with_sides, param_labels.
 #}
 
@@ -15,7 +16,7 @@
 {% set refused = form.vars.submitted and not form.vars.valid %}
 {% set landing = '' %}
 {% if refused %}
-    {% for id, field in {'setting-name-edit': [form.name, form.slug], 'setting-description-edit': [form.description], 'setting-category-edit': [form.category], 'setting-home-edit': [form.home]} %}
+    {% for id, field in {'setting-name-edit': [form.name, form.slug], 'setting-description-edit': [form.description], 'setting-category-edit': [form.category], 'setting-home-edit': [form.home]}|merge(form.logo is defined ? {'setting-logo-edit': [form.logo]} : {}) %}
         {% if landing is empty and field|filter(f => not f.vars.valid) is not empty %}{% set landing = id %}{% endif %}
     {% endfor %}
     {% for family in constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::SINGLE')|merge(constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::LISTS')) %}
@@ -72,6 +73,29 @@
                     {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-home', title: 'league_manage.form.home'|trans, value: league.series is not null ? league.series.name : league.organization.name, open: refused and not form.home.vars.valid} %}
                         {% block panel %}{{ form_row(form.home, {row_attr: {class: 'mb-0'}}) }}{% endblock %}
                     {% endembed %}
+                    {#- The league's logo = its series' (docs/features/leagues/README.md "Logo"); every night's event without its own
+                        shows it. A league in an organization has no series: its organization's shows, changed there. The row
+                        says whose logo it is (with a thumbnail), so the open panel does not say it again -#}
+                    {%- set inherited = inherited_logo|default(null) -%}
+                    {%- set logo_value = current_logo ? 'league_manage.settings.logo_of'|trans({'%name%': league.series.name ?? ''}) : (inherited ? 'competition.form.logo_inherited'|trans({'%name%': inherited.fromName}) : 'league_manage.settings.logo_none'|trans) -%}
+                    {%- set logo_thumbnail = current_logo ?: (inherited ? inherited.logo.path : null) -%}
+                    {% if form.logo is defined %}
+                        {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-logo', title: 'league_wizard.basics.logo'|trans, value: logo_value, value_logo: logo_thumbnail, text: 'league_wizard.basics.logo_help'|trans, open: refused and not form.logo.vars.valid, attr: 'data-league-settings-logo'} %}
+                            {% block panel %}{{ include('_competition_logo_field.html.twig', {
+                                field: form.logo,
+                                current_logo: current_logo,
+                                kept_photo: (kept_photos|default({})).logo ?? null,
+                                inherited: inherited,
+                                remove_field: form.removeLogo ?? null,
+                                remove_help: 'league_manage.settings.logo_remove_help'|trans({'%name%': league.series.name ?? ''}),
+                                inherited_line: false,
+                                label: false,
+                            }, with_context = false) }}{% endblock %}
+                        {% endembed %}
+                    {% else %}
+                        {%- set logo_organization_id = league.organization is not null ? league.organization.id.toString : null -%}
+                        {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-logo', title: 'league_wizard.basics.logo'|trans, value: logo_value, value_logo: logo_thumbnail, text: 'league_wizard.basics.logo_organization'|trans, note_url: logo_organization_id is not null and is_granted('ORGANIZATION_EDIT', logo_organization_id) ? path('edit_organization', {organizationId: logo_organization_id}) : null, note_link: 'league_wizard.basics.logo_organization_change'|trans, locked: true, attr: 'data-league-settings-logo'} %}{% endembed %}
+                    {% endif %}
                 </ul>
             </div>
         </section>

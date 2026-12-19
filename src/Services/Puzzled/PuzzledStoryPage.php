@@ -71,6 +71,38 @@ readonly final class PuzzledStoryPage
                 : null,
         ]);
 
+        return self::personal($content);
+    }
+
+    /**
+     * A guest's story (PuzzledFeature::isCommunityStoryFor()): the community's year (the community tier, nobody's facts)
+     * and "sign in to see your own" - no owner, no share card, no phone QR (the story URL is the guest's own once
+     * signed in). `private, no-store` like every story: the same URL is a player's own year once signed in.
+     */
+    public function renderCommunity(): Response
+    {
+        $year = PuzzledStoryController::YEAR;
+        $this->ensureYearRecap->ensureCommunity($year);
+        $recap = $this->getYearRecap->forCommunity($year);
+
+        $content = $this->twig->render('puzzled/story.html.twig', [
+            'owner' => null,
+            'isAdminPreview' => false,
+            'isPublicPage' => false,
+            'recap' => $recap,
+            'plan' => StoryPlan::of($recap),
+            'year' => $year,
+            'phoneQr' => null,
+            'publicUrl' => null,
+            'ownStoryUrl' => null,
+            'mosaicUrl' => null,
+        ]);
+
+        return self::personal($content);
+    }
+
+    private static function personal(string $content): Response
+    {
         $response = new Response($content);
         $response->headers->set('X-Robots-Tag', 'noindex');
         $response->headers->set('Cache-Control', 'private, no-store');

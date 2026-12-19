@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Value\ParticipantNames\PublicNames;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\DisplayFollowMode;
 use SpeedPuzzling\Web\Value\DisplayKind;
+use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\RoundBadgeColor;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -276,6 +277,9 @@ readonly final class GetCompetitionDisplayState
     private function display(string $token): array
     {
         self::assertTokenShape($token);
+        // "Event logo" = the logo the event shows everywhere (EventLogo: its own, else its series', else its publicly visible
+        // organization's); "Series logo" / "Organization logo" stay the raw ones a design picks on purpose
+        $eventLogo = EventLogo::sql();
 
         $row = $this->database->fetchAssociative(
             <<<SQL
@@ -294,7 +298,7 @@ SELECT
     d.uses_live_results,
     c.name AS competition_name,
     c.slug AS competition_slug,
-    c.logo AS competition_logo,
+    {$eventLogo} AS competition_logo,
     c.location,
     c.location_country_code,
     c.date_from,

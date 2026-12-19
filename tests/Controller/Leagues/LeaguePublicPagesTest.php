@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -127,7 +128,7 @@ final class LeaguePublicPagesTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-public-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-public-test')));
 
         $browser->request('GET', self::JSON);
         $etag = (string) $browser->getResponse()->headers->get('ETag');
@@ -304,7 +305,7 @@ final class LeaguePublicPagesTest extends WebTestCase
     {
         self::bootKernel();
         $container = self::getContainer();
-        $container->set('competition_standings_cache', new FilesystemAdapter('lgl_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-live-test'));
+        $container->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lgl_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-live-test')));
         $database = $container->get(Connection::class);
         /** @var string $roundId */
         $roundId = $database->fetchOne('SELECT lwr.round_id FROM league_week_round lwr INNER JOIN league_week w ON w.id = lwr.week_id INNER JOIN competition_round r ON r.id = lwr.round_id WHERE w.league_id = :league AND r.results_published_at IS NOT NULL LIMIT 1', ['league' => LeagueFixture::LEAGUE_PAIRS]);
@@ -351,7 +352,7 @@ final class LeaguePublicPagesTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-public-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-public-test')));
         self::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO league_entrant (id, name, source, created_at, league_id, division_id) VALUES ('018d0060-0000-0000-0000-000000009901', 'Fresh Starters', 'manual', " . TestClock::SQL_NOW . ', :league, :division)',
             ['league' => LeagueFixture::LEAGUE_PAIRS, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
@@ -571,7 +572,7 @@ final class LeaguePublicPagesTest extends WebTestCase
     {
         self::bootKernel();
         $container = self::getContainer();
-        $container->set('competition_standings_cache', new FilesystemAdapter('lgp_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-live-test'));
+        $container->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lgp_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-live-test')));
         $database = $container->get(Connection::class);
         /** @var string $roundId */
         $roundId = $database->fetchOne('SELECT lwr.round_id FROM league_week_round lwr INNER JOIN league_week w ON w.id = lwr.week_id INNER JOIN competition_round r ON r.id = lwr.round_id WHERE w.league_id = :league AND r.results_published_at IS NULL LIMIT 1', ['league' => LeagueFixture::LEAGUE_PAIRS]);

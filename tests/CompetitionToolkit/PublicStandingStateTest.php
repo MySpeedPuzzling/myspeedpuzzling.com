@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Value\StandingDropTiming;
 use SpeedPuzzling\Web\Value\StandingRules;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -260,7 +261,7 @@ final class PublicStandingStateTest extends WebTestCase
     private function keepTheCacheAcrossRequests(): void
     {
         $this->browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('s1_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/public-standing-state-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('s1_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/public-standing-state-test')));
     }
 
     /**

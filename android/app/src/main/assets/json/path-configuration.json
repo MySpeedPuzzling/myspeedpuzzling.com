@@ -828,6 +828,7 @@
                 "^/profile-qr-code/[^/?]+\\.png(?:\\?.*)?$",
                 "^/puzzle/[^/?]+/qr-code\\.png(?:\\?.*)?$",
                 "^/(?:en|cs|es|ja|fr|de)/puzzled/2026/card/[^/?]+/[^/?]+/[^/?]+\\.[^/?]+(?:\\?.*)?$",
+                "^/(?:en|cs|es|ja|fr|de)/puzzled/2026/community-card/[^/?]+/[^/?]+/[^/?]+\\.[^/?]+(?:\\?.*)?$",
                 "^/ravensburger-puzzle-month/[^/?]+/qr-code\\.png(?:\\?.*)?$",
                 "^/(?:en|cs|es|ja|fr|de)/manage-event-referees/[^/?]+/qr-code\\.svg(?:\\?.*)?$",
                 "^/result-image/[^/?]+(?:\\?.*)?$",
@@ -884,9 +885,12 @@
                 "^/de/veranstaltungen/[^/?]+/analytics-studio/[^/?]+(?:\\?.*)?$",
                 "^/-/reset(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/board(?:\\?.*)?$",
+                "^/api/compete/[^/?]+/giveaways(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/lounge(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/messages(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/people(?:\\?.*)?$",
+                "^/api/compete/[^/?]+/people/[^/?]+/card(?:\\?.*)?$",
+                "^/api/compete/[^/?]+/profile(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/state(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/timelapse/video(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/venue(?:\\?.*)?$",
@@ -1052,6 +1056,7 @@
                 "^/profile-qr-code/[^/?]+\\.png(?:\\?.*)?$",
                 "^/puzzle/[^/?]+/qr-code\\.png(?:\\?.*)?$",
                 "^/(?:en|cs|es|ja|fr|de)/puzzled/2026/card/[^/?]+/[^/?]+/[^/?]+\\.[^/?]+(?:\\?.*)?$",
+                "^/(?:en|cs|es|ja|fr|de)/puzzled/2026/community-card/[^/?]+/[^/?]+/[^/?]+\\.[^/?]+(?:\\?.*)?$",
                 "^/ravensburger-puzzle-month/[^/?]+/qr-code\\.png(?:\\?.*)?$",
                 "^/(?:en|cs|es|ja|fr|de)/manage-event-referees/[^/?]+/qr-code\\.svg(?:\\?.*)?$",
                 "^/result-image/[^/?]+(?:\\?.*)?$",
@@ -1140,6 +1145,14 @@
             ],
             "properties": {
                 "tab": "profile"
+            }
+        },
+        {
+            "patterns": [
+                "^/app/home(?:\\?.*)?$"
+            ],
+            "properties": {
+                "tab": "home"
             }
         }
     ]

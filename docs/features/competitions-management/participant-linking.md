@@ -700,7 +700,7 @@ No e-mail for these (in-app; the existing notification digest carries them if th
 | Profile identity on public round results, standings, bracket, competitor pages, displays, analytics studio | yes (privacy rules) | no | |
 | Competitor page "own" view (confirmed time before publishing) | yes | no | |
 | Time proposals | yes, if linked before the round's first stopwatch start (`TimeProposalOwnership`) | no | approval by default on such events (D3) |
-| `OfficialResultPublished` notification, "Add to my profile" prefill | yes | no | the result is never added automatically |
+| `OfficialResultPublished` notification, "Add to my profile" prefill | yes | no | never added automatically - except an online round's confirmed result of a proven link whose "Add my result to my profile" switch is not off - never answered counts as on (`venue-parts.md` §1 "As built: B") |
 | "Competitor" achievement (`AchievementSqlRules::COMPETITOR_EVENTS`) | yes | no | |
 | Registration e-mails (managed events) | yes | no | |
 | Online personal link on the event page | only `self_join` / `claim_link` / `online_link` (confirmed) | no | unchanged rule |

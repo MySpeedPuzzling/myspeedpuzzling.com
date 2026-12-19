@@ -6,10 +6,13 @@ namespace SpeedPuzzling\Web\Results\EventDetail;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
+use SpeedPuzzling\Web\Value\RoundStatus;
 
 /**
  * The rounds of an edition or a one-time event as the timeline shows them (RoundsTimelineBuilder,
  * docs/features/events-page/detail-pages.md "Rounds timeline"), and the dates of the page's header and JSON-LD.
+ * $rounds stays in schedule order for every reader; the display order of a timeline by dates comes from byDates(),
+ * comingUpRounds(), pastShownRounds() and pastFoldedRounds().
  */
 readonly final class RoundsTimeline
 {
@@ -67,5 +70,60 @@ readonly final class RoundsTimeline
     public function shownRounds(): array
     {
         return array_values(array_filter($this->rounds, static fn (TimelineRound $round): bool => $round->folded === false));
+    }
+
+    /**
+     * The rounds fall on separate dates (more than one session - a monthly championship): the timeline shows "Coming up"
+     * then "Past" newest first (detail-pages.md "Rounds timeline"); one session (a competition day) keeps schedule order
+     */
+    public function byDates(): bool
+    {
+        return $this->hasRounds() && count($this->sessions) > 1;
+    }
+
+    /**
+     * "Coming up" of a timeline by dates: the running rounds first (one started early by its stopwatch may be scheduled
+     * after one still ahead), then the next and the later ones in schedule order
+     *
+     * @return list<TimelineRound>
+     */
+    public function comingUpRounds(): array
+    {
+        $live = [];
+        $rest = [];
+
+        foreach ($this->rounds as $round) {
+            if ($round->status === RoundStatus::Live) {
+                $live[] = $round;
+            } elseif ($round->status !== RoundStatus::Past) {
+                $rest[] = $round;
+            }
+        }
+
+        return [...$live, ...$rest];
+    }
+
+    /**
+     * "Past" of a timeline by dates, newest first, without the folded ones (the latest past round while a next one
+     * exists; every past round once the event is over)
+     *
+     * @return list<TimelineRound>
+     */
+    public function pastShownRounds(): array
+    {
+        return array_reverse(array_values(array_filter(
+            $this->rounds,
+            static fn (TimelineRound $round): bool => $round->status === RoundStatus::Past && $round->folded === false,
+        )));
+    }
+
+    /**
+     * The folded past rounds of a timeline by dates, newest first - they follow the latest past round
+     *
+     * @return list<TimelineRound>
+     */
+    public function pastFoldedRounds(): array
+    {
+        return array_reverse($this->foldedRounds());
     }
 }

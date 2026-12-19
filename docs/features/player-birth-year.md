@@ -33,7 +33,7 @@ filter.
 - Reading: only `GetPlayerProfile::byUserId()` (the owner's own row) selects it → `PlayerProfile::$birthYear`;
   `byId()`, public pages and API v1 never see it. The owner's data download lists it in `about` (`birth_year`).
   Not in the sandbox account copy (`SandboxExportAccountConsoleCommand` / `SandboxImportAccountConsoleCommand` do not
-  take it). Our code never logs it; Sentry runs with `send_default_pii`, so an error report of a failed Edit profile
+  take it). Our code never logs it; Sentry collects the incoming request body (`data_collection.http_bodies`, `config/packages/sentry.php`), so an error report of a failed Edit profile
   POST may hold the submitted form - like the name, city or bio.
 - Account deletion: `DeletePlayerHandler` removes the player row, the year goes with it.
 - Store privacy answers: `docs/features/mobile-apps/store/privacy-answers.md` (Google "Other info", Apple "Other Data").

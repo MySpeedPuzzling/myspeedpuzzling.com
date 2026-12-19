@@ -33,6 +33,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -265,7 +266,7 @@ final class DisplayStandingsTest extends WebTestCase
         $this->standing('World Series - Solo', RoundCategory::Solo, $this->soloRounds);
         $token = self::createDisplay(self::WS_COMPETITION, [['type' => 'standings'], ['type' => 'timer']], $this->soloRounds[0]);
         $this->browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('s2_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/display-standings-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('s2_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/display-standings-test')));
 
         $this->startCountingQueries($this->browser);
         self::displayState($this->browser, $token);
@@ -291,7 +292,7 @@ final class DisplayStandingsTest extends WebTestCase
         $this->standing('World Series - Solo', RoundCategory::Solo, $this->soloRounds);
         self::createDisplay(self::WS_COMPETITION, [['type' => 'standings']]);
         $this->browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('s2_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/display-standings-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('s2_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/display-standings-test')));
 
         $snapshots = self::getContainer()->get(PublicStandingSnapshots::class);
         $before = $snapshots->generation(self::WS_COMPETITION);

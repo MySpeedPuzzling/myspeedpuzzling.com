@@ -12,7 +12,7 @@ use League\Flysystem\Config;
 use League\Flysystem\UnableToReadFile;
 use League\Flysystem\UnableToWriteFile;
 use PHPUnit\Framework\TestCase;
-use Sentry\State\Hub;
+use Sentry\SentryBundle\Sentry;
 use SpeedPuzzling\Web\Services\Storage\FailoverS3Adapter;
 use SpeedPuzzling\Web\Services\Storage\ObjectStoragePatience;
 use SpeedPuzzling\Web\Services\Storage\ObjectStorageTracing;
@@ -42,7 +42,7 @@ final class FailoverS3AdapterTest extends TestCase
         $this->spool = new UploadSpool(new ClockedInMemoryFilesystemAdapter($clock), $clock, new InMemoryLogger());
         $this->collector = new UploadFailureCollector();
         $this->logger = new InMemoryLogger();
-        $this->adapter = new FailoverS3Adapter($this->s3, $this->spool, $this->collector, $this->logger, new ObjectStorageTracing(new Hub()), new ObjectStoragePatience(new RequestStack(), new MockClock(TestClock::now())));
+        $this->adapter = new FailoverS3Adapter($this->s3, $this->spool, $this->collector, $this->logger, new ObjectStorageTracing(new Sentry()), new ObjectStoragePatience(new RequestStack(), new MockClock(TestClock::now())));
     }
 
     public function testHappyPathWritesThroughToS3(): void
@@ -206,7 +206,7 @@ final class FailoverS3AdapterTest extends TestCase
                 ? new MockResponse('', ['http_code' => 204])
                 : new MockResponse('<CopyObjectResult><ETag>"e"</ETag></CopyObjectResult>');
         }));
-        $adapter = new FailoverS3Adapter(new AsyncAwsS3Adapter($s3, 'puzzle'), $this->spool, $this->collector, $this->logger, new ObjectStorageTracing(new Hub()), new ObjectStoragePatience(new RequestStack(), new MockClock(TestClock::now())));
+        $adapter = new FailoverS3Adapter(new AsyncAwsS3Adapter($s3, 'puzzle'), $this->spool, $this->collector, $this->logger, new ObjectStorageTracing(new Sentry()), new ObjectStoragePatience(new RequestStack(), new MockClock(TestClock::now())));
 
         $adapter->copy('a.jpg', 'b.jpg', new Config());
         $adapter->move('b.jpg', 'c.jpg', new Config());
@@ -237,7 +237,7 @@ final class FailoverS3AdapterTest extends TestCase
             new UploadSpool($failingSpoolAdapter, new MockClock(TestClock::now()), new InMemoryLogger()),
             $this->collector,
             $this->logger,
-            new ObjectStorageTracing(new Hub()),
+            new ObjectStorageTracing(new Sentry()),
             new ObjectStoragePatience(new RequestStack(), new MockClock(TestClock::now())),
         );
         $this->s3->setFailing(true);

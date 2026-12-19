@@ -9,10 +9,13 @@ use SpeedPuzzling\Web\FormData\LeagueSettingsFormData;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueHomeChoice;
 use SpeedPuzzling\Web\Value\League\LeagueKind;
 use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
+use SpeedPuzzling\Web\Value\LogoUpload;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -121,6 +124,23 @@ final class LeagueSettingsFormType extends AbstractType
         if ($options['rules'] === true) {
             $builder->add('rules', LeagueRulesFormType::class, ['divisions' => $options['divisions'], 'season_word' => $options['season_word']]);
         }
+
+        // The league's logo, stored on its series (docs/features/leagues/README.md "Logo") - the settings page of a league
+        // with a series
+        if ($options['logo_field'] === true) {
+            $builder->add('logo', FileType::class, [
+                'label' => 'league_wizard.basics.logo',
+                'required' => false,
+                ...LogoUpload::fieldOptions(),
+            ]);
+        }
+
+        if ($options['remove_logo_field'] === true) {
+            $builder->add('removeLogo', CheckboxType::class, [
+                'label' => false,
+                'required' => false,
+            ]);
+        }
     }
 
     /**
@@ -157,6 +177,11 @@ final class LeagueSettingsFormType extends AbstractType
         ]);
         $resolver->setAllowedTypes('season_word', LeagueSeasonWord::class);
         $resolver->setAllowedTypes('divisions', 'array');
+            'logo_field' => false,
+            'remove_logo_field' => false,
+        ]);
+        $resolver->setAllowedTypes('logo_field', 'bool');
+        $resolver->setAllowedTypes('remove_logo_field', 'bool');
         $resolver->setAllowedTypes('homes', 'array');
         $resolver->setAllowedTypes('slug', 'bool');
         $resolver->setAllowedTypes('rules', 'bool');

@@ -33,6 +33,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
@@ -44,6 +45,7 @@ use Symfony\UX\LiveComponent\Test\InteractsWithLiveComponents;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
+use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 
 /**
  * The read side has no chokepoint - every query is hand-written SQL - so nothing but a test can
@@ -1918,7 +1920,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser = self::createClient();
         // The guests' render is cached per generation: one kernel and a pool a reset does not empty, as on production
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('s4_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/standing-table-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('s4_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/standing-table-canary')));
         $database = self::getContainer()->get(Connection::class);
         $cup = OfficialResultsFixture::COMPETITION_RESULTS_CUP;
         $standingId = PublishedStanding::insert($database, $cup, 'overall-solo', 'Overall solo', 'solo', [OfficialResultsFixture::ROUND_GROUP_A]);
@@ -2032,7 +2034,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $browser = self::createClient();
         // The guests' render is cached per generation: one kernel and a pool a reset does not empty, as on production
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
         $relaxed = static fn (Crawler $crawler): array => $crawler->filter('[data-league-table]')->eq(1)->filter('[data-league-row]')->each(static fn (Crawler $row): string => (string) $row->attr('data-league-rank'));
 
         foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
@@ -2157,7 +2159,7 @@ final class BlocklistCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
         self::getContainer()->get(Connection::class)->executeStatement(
             'INSERT INTO competition_round_puzzle (id, round_id, puzzle_id, hide_until_round_starts) SELECT DISTINCT ON (round_id) gen_uuid_v7(), round_id, :puzzle, false FROM league_week_round WHERE league_division_id = :division',
             ['puzzle' => PuzzleFixture::PUZZLE_500_01, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
@@ -2202,7 +2204,7 @@ final class BlocklistCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-canary')));
         $database = self::getContainer()->get(Connection::class);
         $database->executeStatement(
             "INSERT INTO league_entrant (id, name, source, created_at, league_id, division_id) VALUES ('018d0060-0000-0000-0000-000000009901', 'Fresh Starters', 'manual', " . TestClock::SQL_NOW . ', :league, :division)',
@@ -3297,10 +3299,22 @@ final class BlocklistCanaryTest extends WebTestCase
         EventPhotoSeeding::block($connection, self::BLOCKED, PlayerFixture::PLAYER_REGULAR);
         self::assertStringContainsString('Arthur Anonymous', $people(), 'the blocked one is never told');
 
+        $card = function () use ($browser): string {
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people/' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '/card');
+
+            return (string) $browser->getResponse()->getContent();
+        };
+        // The card (part B, venue-parts.md §1) opens while only the other one blocks - no canary otherwise
+        self::assertStringContainsString('profileUrl', $card());
+        self::assertResponseIsSuccessful();
+
         EventPhotoSeeding::block($connection, PlayerFixture::PLAYER_REGULAR, self::BLOCKED);
         $content = $people();
         self::assertStringNotContainsString('Arthur Anonymous', $content);
         self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $content);
+        $content = $card();
+        self::assertResponseStatusCodeSame(404, 'the card of somebody the viewer blocked');
+        self::assertStringNotContainsString(self::BLOCKED, $content);
     }
 
     /**
@@ -3398,5 +3412,34 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is shown the unofficial result of a player they blocked.');
         self::assertStringNotContainsString('Sent Under Another Name', $content);
+    }
+
+    /**
+     * Giveaways of an online event (venue-parts.md §6): a winner the viewer blocked is left out of the event page's and
+     * the round results page's list for them
+     */
+    public function testAGiveawayWinnerTheViewerBlockedIsNotThere(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $participant = OnlineGiveawaysScene::person($database, 'Gwen Giveaway', self::BLOCKED);
+        OnlineGiveawaysScene::seed($database, participantId: $participant);
+
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        foreach ([OnlineGiveawaysScene::EVENT_PAGE, OnlineGiveawaysScene::RESULTS_PAGE] as $page) {
+            $browser->request('GET', $page);
+            self::assertStringContainsString('Gwen Giveaway', (string) $browser->getResponse()->getContent(), "{$page}: the winner is not listed - it is no canary.");
+        }
+
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKER, 'blocked' => self::BLOCKED],
+        );
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        foreach ([OnlineGiveawaysScene::EVENT_PAGE, OnlineGiveawaysScene::RESULTS_PAGE] as $page) {
+            $browser->request('GET', $page);
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString('Gwen Giveaway', (string) $browser->getResponse()->getContent(), "{$page}: the blocker is shown a giveaway winner they blocked.");
+        }
     }
 }

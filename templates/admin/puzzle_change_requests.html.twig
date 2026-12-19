@@ -144,4 +144,6 @@
             </div>
         </div>
     {% endif %}
+
+    {{ include('admin/_pagination.html.twig', {route: 'admin_puzzle_change_requests', route_parameters: {tab: active_tab}|merge(filter.toQuery()), page: page, pages: pages}, with_context = false) }}
 {% endblock %}

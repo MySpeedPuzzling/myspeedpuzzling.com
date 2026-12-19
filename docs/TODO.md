@@ -4,13 +4,39 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Inherited event logos (`docs/features/organizations/README.md` "Logos", 2026-12-19)
+- [ ] A league in an organization without a series has no logo of its own (its nights show the organization's) - give it one only if an organiser asks (would need a series)
+- [ ] `DraftCanaryTest` covers the page headers, JSON-LD and the add form's picker for a draft organization's logo; the other lists (partner finder, popular strips, displays, API) share `EventLogo::sql()` but have no canary of their own
+
+## Online venue - giveaways (`docs/features/online-competitions/venue-parts.md` §6 "As built: I", 2026-12-19)
+- [ ] Rolling names on the stage when a host draws (part E) - built last by §6
+- [ ] Prize pictures (`online_giveaway_prize` has no picture yet) - built last by §6
+- [ ] Choosing on the round results page (today: the personal link only) - built last by §6
+- [ ] Hosts' page: say under "unofficial too" that a sender who is not on the list is never drawn and how to add them (participants sheet first) - Jan, 2026-12-19
+- [ ] Hosts' page refreshes by reload only - a live refresh (another host's draw) if hosts ask
+- [ ] **Before 24 Feb 2027**: check the Apple 5.3 sentence on the iOS winner's card (`compete.winner.apple`) against the App Review Guidelines - Jan, 2026-12-19
+- [ ] Walk it in a browser and both apps: hosts' page at 390 px, the winner's card (light + dark), the welcome back line
+- [ ] Hosts' page contrast: the mailto links and `btn-primary` reach 2.82:1 with the site's brand colours (browser walk of #1047) - needs a site-wide decision on the brand colours, not a giveaways fix
+
+## Online venue - the result to the profile and player cards (`docs/features/online-competitions/venue-parts.md` §1 "As built: B", 2026-12-18)
+- [ ] `OfficialResultPublished` says "Your result is on your profile" when `online_profile_result` has it (reads it in the notification query)
+- [ ] Online timing settings: "Results appear on profiles right after Done" / "… from <reveal>" beside the puzzle's setting
+- [ ] The switch on the connect / claim pages, and `AddOnlineResultToProfile` right after a later sign-in or claim
+- [ ] A photo that arrives after the add (for a day, unless removed); "Choose another" (other stills, an upload)
+- [ ] Desk results that only clear an official result after publishing, and unfinished desk results, queue no add/follow
+      (`RecordRoundResultsHandler` dispatches `OfficialRoundResultsPublished` for finished results only) - the next
+      publish / trigger catches up
+- [ ] Jan to confirm: with "never answered = on" a camera still goes onto the profile of a proven player who never
+      opened the window, shown to others when their "Show new photos to others" default is on
+- [ ] Badges on the card (`GetBadges`, up to 5); Report / "Hide this person" from a camera or chat (part F)
+- [ ] An event made public after its round: nothing queues the add until the results are published (publishing catches up)
+- [ ] Walk it on real phones: Get ready switch, the window's first try + photo, a card from the board (web, iOS, Android)
+
 ## Stopwatch: names, the puzzle, several at once (`docs/features/stopwatch.md`, 2026-12-18)
 
 - [ ] Walk "Which puzzle is this?" inside both apps with the keyboard up (iOS: the app's own bottom sheet; Android: the
       full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
       desktop Chrome.
-- [ ] The picker's "Not in the database yet?" could offer "Name the stopwatch" (closes the picker, opens the rename
-      field) - in the review mockup, not built.
 
 ## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
 
@@ -38,7 +64,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk it in a browser and both apps: the send page (photo picker, 390 px), the desk's Correct form, the results page
 
 ## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
-- [ ] Get ready: "Add my result to my profile" switch (part B, server-side) and the window's photo row (part B)
+- [x] Get ready: "Add my result to my profile" switch and the window's photo row (part B, `venue-profile`)
 - [x] "Hear the talk": wired to the lounge's voices (part F1, `venue-lounge-voices`: one key, `hearTheTalk()`)
 - [ ] The window after Done: "Join the talk" / "Go to the lounge" row (part F)
 - [ ] iOS `NSMicrophoneUsageDescription`: mention the microphone test and the lounge (today: studio + photo picker only) - next app release
@@ -709,8 +735,8 @@ every modal and sheet on the site and in the apps and unify:
   cookies); the story as the full-screen modal (close / system Back, no white flash)
 - [ ] Native "share straight to Instagram Stories" button - needs new app builds (2027), would use the existing
   `FACEBOOK_APP_ID`; v1 shares through the system share sheet / the `share` bridge
-- [ ] Share cards, the image reviewer's open notes: a single-cover og upscales one cover (soft), a community card's
-  top line still names the player, a private player's `#CODE` reads like a hashtag
+- [ ] Share cards, the image reviewer's open notes: a single-cover og upscales one cover (soft), a private player's
+  `#CODE` reads like a hashtag (the community card's top line naming the player: fixed 2026-12-19)
 - [ ] The intro's crash loop in the iPhone app (IOS-3, 2026-12-17; doc "The intro's background"): the live blur is gone -
   check after about 70 more iPhone app visitors of the story that none crashed; if some did, the blur was not the reason,
   look at the twelve flying pieces next
@@ -735,10 +761,17 @@ every modal and sheet on the site and in the apps and unify:
   then)
 - [ ] Personality names in cs/de/es/fr are generic masculine (like the site's badge names) - decide whether to use
   gender-neutral wording instead
-- [ ] A year without a solve has no story since 2026-12-09 (`PuzzledStoryAvailability`): the community tier
-  (`PuzzledTier::Community`, the `invite` slide, the community share card and its renderer branches,
-  `puzzled.card.community*` texts) is reached by nobody - remove it with a `RecapFacts::VERSION` /
-  `PuzzledCardRenderer::VERSION` bump
+- [x] The community tier's share card (a year without a solve yet, a guest) - **offered since 2026-12-19** (Jan): nobody's
+  card, "Puzzlers around the world" where a name stood, unsigned route `puzzled_community_card` (doc "The community's
+  card"); the reviewer's note (its top line named the player) fixed with it
+- [x] The community card: an independent blind review of its rendered images (doc "The image quality gate") - round 1
+  failed the og with 3 covers (geometry 2: a plain circle knob on a straight seam), the og got its own podium (plate +
+  square tiles); round 2 PASSED 2026-12-19, every score ≥ 4
+- [ ] Players' own og card with 3 covers has the same circle knob without a neck (`ogMosaic()` → `jigsawMosaic()`), and the
+  Story's numbers panel sits high (height reserved for the unshrunk figure size) - shared code, fixing it changes every
+  player card (`PuzzledCardRenderer::VERSION` bump = every shared card URL 404s); left as is until the cards go after 15 January
+- [ ] After 15 January 2027 (the freeze): decide when the Puzzled cards (Hub, own profile, the guest's card on the
+  homepage and the apps' welcome page) and the menu row go away. **Jan 2026-12-19: they go away after 15 January**
 - [ ] Facts computed and stored but shown by no slide: `themes` (the theme stickers), `brands`, `distinctPuzzles`,
   `firstTries` - add slides or drop them from the payload (with a `RecapFacts::VERSION` bump)
 - [ ] Code comments cite the build plan and prototype, which are not in the repo ("PLAN §6.1 / §6.4 / §7.1",
@@ -763,7 +796,6 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] League team names typed by organisers are shown as typed (often built from members' last names) - decide whether to offer a hint on the league teams page.
 - [ ] Live video (LiveKit) participant names follow the setting.
 - [ ] JSON surfaces (competitor state, standings JSON, studio) carry the shortened name but not the linked profile's name - add it if a client asks.
-- [ ] **Privacy, older than this feature:** the event page's who's-going list (`GetCompetitionParticipants::getConnectedParticipants()`, `templates/components/CompetitionParticipants.html.twig`) shows a linked private player's profile name and link to everybody - only her numbers are masked, while `docs/features/private-profile-allow-list.md` §2.3 lists "competition participant lists" among what only friends see. Decide with Jan; `ParticipantNamesCanaryTest` exempts that page from its "Jane Smith" check until then.
 
 ## Home feed ordering (`docs/features/home-feed/ranking.md`, 2026-12-09)
 
@@ -1707,8 +1739,6 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Unread notifications of players not seen for a long time (488k rows, 1,097 players): prune them too?
 - [ ] Index `(player_id, notified_at DESC)` if the heaviest readers' 40 ms (a top-N sort of their rows) still matters
   after the prune
-- [ ] The apps' top bar: a dot without a number for new finishes only (the web's bell has it; `GET /native/unread-counts`
-  already says `newFinishes`, the shells draw numbers alone) - both shells, next app build
 - [ ] A fold counts only the rows that were read (20 in the dropdown, 30 a page): somebody's 25 finishes of one day say
   "20 puzzles" in the dropdown and are split by "Show more" on the page - only if it turns out to matter
 - [ ] A player without a name shows as the bare code (`lxtxpk`) on bell rows and their pushes, the chat header and
@@ -2364,6 +2394,8 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       scope the result page's one. Promised to Ana-Maria (MSP #694, follow-up F339).
 - [ ] "Hide from my profile" (docs/features/result-photos.md): also in the photo viewer's ⋯ menu, and a "Hide all my
       partners' photos" for whoever has many - decide after hearing from the player who asked (MSP #694)
+- [ ] Android app: the barcode scanner sometimes freezes on an empty 'Barcode reader' sheet (no camera) and won't reopen
+      until the app is restarted - reproduce and fix. Promised to Asma (MSP #711, follow-up F356).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 

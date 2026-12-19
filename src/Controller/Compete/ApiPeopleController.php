@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Who is who in the event, for the holder of this link (docs/features/online-competitions/venue-parts.md §0, §1; what it
- * says of whom: OnlinePeople) - `{serverNowMs, people: [{id, name, country, avatar, video}], hosts: [{video, name}]}`. The
+ * says of whom: OnlinePeople) - `{serverNowMs, people: [{id, name, country, avatar, video, following, card}], hosts: [{video, name}]}`. The
  * personal link is the access right, as for the video key (OnlineParticipantApi): no session, the answer is the link's
  * participant's own and never stored by anybody (`private, no-store`).
  *

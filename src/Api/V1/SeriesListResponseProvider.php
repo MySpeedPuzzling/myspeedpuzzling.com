@@ -31,6 +31,7 @@ final readonly class SeriesListResponseProvider implements ProviderInterface
                 shortcut: $item->shortcut,
                 slug: $item->slug,
                 logo: $item->logo,
+                effectiveLogo: $item->effectiveLogo,
                 isOnline: $item->isOnline,
                 location: $item->location,
                 countryCode: $item->countryCode?->name,

@@ -137,6 +137,65 @@ final class InsightsComponentTest extends WebTestCase
         self::assertSame('past_year', $insights->period);
     }
 
+    /**
+     * "Exact dates…" with no day chosen yet keeps the select and shows the date fields - the empty range used to fall
+     * back to the default period, which hid the fields again, so nobody could pick a day (Asma, 2026-12-18)
+     */
+    public function testAMemberPicksExactDatesAndGetsTheDateFields(): void
+    {
+        $client = $this->client(player: PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->growResults($client, PlayerFixture::PLAYER_WITH_STRIPE, 12);
+
+        $component = $this->createLiveComponent('Insights', [], $client);
+        $component->setRouteLocale('en');
+        self::assertCount(0, $component->render()->crawler()->filter('#insights-from'));
+
+        $component->set('when', 'custom');
+        $crawler = $component->render()->crawler();
+
+        /** @var Insights $insights */
+        $insights = $component->component();
+        self::assertSame('custom', $insights->when);
+        self::assertSame('custom', $insights->period);
+        self::assertCount(1, $crawler->filter('#insights-when option[value="custom"][selected]'));
+        self::assertCount(1, $crawler->filter('#insights-from[data-model="from"]'));
+        self::assertCount(1, $crawler->filter('#insights-to[data-model="to"]'));
+
+        // The first day picked: the range is used, the fields stay for the second one
+        $component->set('from', '2025-01-01');
+        $crawler = $component->render()->crawler();
+        /** @var Insights $insights */
+        $insights = $component->component();
+        self::assertSame('custom', $insights->period);
+        self::assertSame('2025-01-01', $insights->from);
+        self::assertCount(1, $crawler->filter('#insights-to'));
+
+        // A preset afterwards clears the days and the fields go
+        $component->set('when', '12m');
+        /** @var Insights $insights */
+        $insights = $component->component();
+        self::assertSame('12m', $insights->period);
+        self::assertNull($insights->from);
+        self::assertCount(0, $component->render()->crawler()->filter('#insights-from'));
+    }
+
+    /**
+     * A free player who sends "custom" anyway (an old link) gets the free default, no date fields
+     */
+    public function testAFreePlayerGetsNoDateFieldsForExactDates(): void
+    {
+        $client = $this->client(player: PlayerFixture::PLAYER_REGULAR);
+
+        $component = $this->createLiveComponent('Insights', ['period' => 'custom'], $client);
+        $component->setRouteLocale('en');
+        $crawler = $component->render()->crawler();
+
+        /** @var Insights $insights */
+        $insights = $component->component();
+        self::assertNull($insights->period);
+        self::assertCount(0, $crawler->filter('#insights-from'));
+    }
+
     private function client(string $player): KernelBrowser
     {
         $client = self::createClient();

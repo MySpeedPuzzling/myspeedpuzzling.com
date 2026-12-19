@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Storage;
 
 use Psr\Log\LoggerInterface;
-use Sentry\State\HubInterface;
+use Sentry\SentryBundle\Sentry;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpClient\RetryableHttpClient;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -47,7 +47,7 @@ final class ObjectStorageHttpClientFactory
 
     public const int RETRY_DELAY_MS = 200;
 
-    public static function create(LoggerInterface $logger, null|HttpClientInterface $transport = null, null|HubInterface $hub = null, null|ObjectStoragePatience $patience = null): HttpClientInterface
+    public static function create(LoggerInterface $logger, null|HttpClientInterface $transport = null, null|Sentry $sentry = null, null|ObjectStoragePatience $patience = null): HttpClientInterface
     {
         $transport ??= HttpClient::create();
 
@@ -58,7 +58,7 @@ final class ObjectStorageHttpClientFactory
 
         $client = new RetryableHttpClient(
             // Below the retries: every attempt counts on the operation's span
-            $hub === null ? $transport : ObjectStorageAttemptCounter::around($transport, $hub),
+            $sentry === null ? $transport : ObjectStorageAttemptCounter::around($transport, $sentry),
             new ObjectStorageRetryStrategy(
                 delayMs: self::RETRY_DELAY_MS,
                 multiplier: 2.0,

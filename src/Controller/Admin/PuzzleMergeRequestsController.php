@@ -42,14 +42,23 @@ final class PuzzleMergeRequestsController extends AbstractController
     ): Response {
         $tab = $request->query->getString('tab', 'pending');
 
+        if (!in_array($tab, ['pending', 'approved', 'rejected', 'outdated'], true)) {
+            $tab = 'pending';
+        }
+
+        // One page of the tab at a time; a page past the end shows the last one
+        $counts = $this->getPuzzleMergeRequests->countByStatus();
+        $pages = max(1, (int) ceil($counts[$tab] / GetPuzzleMergeRequests::PAGE_SIZE));
+        $page = min($pages, max(1, $request->query->getInt('page', 1)));
+
         $requests = match ($tab) {
-            'approved' => $this->getPuzzleMergeRequests->allApproved(),
-            'rejected' => $this->getPuzzleMergeRequests->allRejected(),
-            'outdated' => $this->getPuzzleMergeRequests->allOutdated(),
-            default => $this->getPuzzleMergeRequests->allPending(),
+            'approved' => $this->getPuzzleMergeRequests->allApproved($page),
+            'rejected' => $this->getPuzzleMergeRequests->allRejected($page),
+            'outdated' => $this->getPuzzleMergeRequests->allOutdated($page),
+            default => $this->getPuzzleMergeRequests->allPending($page),
         };
 
-        // Pending ones passed to the team ("Not sure") stay listed, marked, at the end (docs/features/moderation-escalation.md)
+        // Pending ones passed to the team ("Not sure") stay listed, marked, at the end of the page (docs/features/moderation-escalation.md)
         $escalations = [];
         $presence = [];
 
@@ -72,7 +81,9 @@ final class PuzzleMergeRequestsController extends AbstractController
             'active_tab' => $tab,
             'escalations' => $escalations,
             'presence' => $presence,
-            'counts' => $this->getPuzzleMergeRequests->countByStatus(),
+            'counts' => $counts,
+            'page' => $page,
+            'pages' => $pages,
         ]);
     }
 }

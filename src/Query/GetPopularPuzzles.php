@@ -10,6 +10,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use SpeedPuzzling\Web\Results\PopularEvent;
 use SpeedPuzzling\Web\Value\DatePrecision;
+use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\PopularEventKind;
 use SpeedPuzzling\Web\Value\PopularWindow;
 
@@ -296,6 +297,10 @@ SQL;
         $players = self::sqlPlayers('via');
         $series = PopularEventKind::Series->value;
         $competition = PopularEventKind::Competition->value;
+        // The card's logo (EventLogo): a series' own or its organization's, a one-time event's own or its organization's -
+        // one of named_c / named_cs is set; the strips are the same for everybody, so only a publicly visible organization
+        $logo = EventLogo::sql('named_c', 'named_cs', 'logo_o');
+        $logoOrganization = EventLogo::sqlJoinOrganization('logo_o', 'named_c', 'named_cs');
 
         $query = <<<SQL
 WITH counted_rows AS MATERIALIZED (
@@ -356,7 +361,7 @@ SELECT
     COALESCE(named_cs.name, named_c.name) AS name,
     COALESCE(named_cs.shortcut, named_c.shortcut) AS shortcut,
     COALESCE(named_cs.slug, named_c.slug) AS slug,
-    COALESCE(named_cs.logo, named_c.logo) AS logo,
+    {$logo} AS logo,
     COALESCE(named_cs.is_online, named_c.is_online) AS is_online,
     COALESCE(named_cs.location, named_c.location) AS location,
     named_c.date_from,
@@ -367,6 +372,7 @@ FROM events
 INNER JOIN event_puzzles ON event_puzzles.kind = events.kind AND event_puzzles.event_id = events.event_id
 LEFT JOIN competition_series named_cs ON events.kind = '{$series}' AND named_cs.id = events.event_id
 LEFT JOIN competition named_c ON events.kind = '{$competition}' AND named_c.id = events.event_id
+{$logoOrganization}
 WHERE event_puzzles.position <= :puzzleLimit
 ORDER BY events.players DESC, events.event_id, event_puzzles.position
 SQL;

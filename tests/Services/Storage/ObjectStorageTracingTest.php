@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Sentry\Breadcrumb;
-use Sentry\State\HubInterface;
+use Sentry\SentryBundle\Sentry;
 use Sentry\Tracing\Span;
 use SpeedPuzzling\Web\Services\Storage\FailoverS3Adapter;
 use SpeedPuzzling\Web\Services\Storage\ObjectStorageHttpClientFactory;
@@ -26,7 +26,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\ClockedInMemoryFilesystemAdapter;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
 use SpeedPuzzling\Web\Tests\TestDouble\ToggleableFailingFilesystemAdapter;
-use SpeedPuzzling\Web\Tests\TestDouble\TracedHub;
+use SpeedPuzzling\Web\Tests\TestDouble\TracedSentry;
 use SpeedPuzzling\Web\Value\ObjectStorageOperation;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -42,14 +42,20 @@ final class ObjectStorageTracingTest extends TestCase
     private const string PLAYER_ID = '018d0000-0000-0000-0000-000000000001';
     private const string PATH = 'players/' . self::PLAYER_ID . '/photo.jpg';
 
-    private TracedHub $sentry;
+    private TracedSentry $sentry;
     private ToggleableFailingFilesystemAdapter $s3;
     private UploadSpool $spool;
+
+    protected function tearDown(): void
+    {
+        TracedSentry::endAll();
+        parent::tearDown();
+    }
 
     protected function setUp(): void
     {
         $clock = new MockClock(TestClock::now());
-        $this->sentry = new TracedHub();
+        $this->sentry = new TracedSentry();
         $this->s3 = new ToggleableFailingFilesystemAdapter($clock);
         $this->spool = new UploadSpool(new ClockedInMemoryFilesystemAdapter($clock), $clock, new InMemoryLogger());
     }
@@ -190,7 +196,7 @@ final class ObjectStorageTracingTest extends TestCase
 
     public function testWhatIsLoggedMeanwhileStaysInTheRequestsBreadcrumbs(): void
     {
-        $hub = $this->sentry->hub;
+        $hub = $this->sentry->sentry;
         $tracing = new ObjectStorageTracing($hub);
         $tracing->trace(ObjectStorageOperation::Write, self::PATH, static function () use ($hub): void {
             $hub->addBreadcrumb(new Breadcrumb(Breadcrumb::LEVEL_WARNING, Breadcrumb::TYPE_DEFAULT, 'app', 'spooled'));
@@ -205,7 +211,7 @@ final class ObjectStorageTracingTest extends TestCase
     #[TestWith(['setSpan'])]
     public function testBrokenTracingNeverTouchesTheOperation(string $broken): void
     {
-        $hub = $this->createStub(HubInterface::class);
+        $hub = $this->createStub(Sentry::class);
 
         if ($broken === 'setSpan') {
             $hub->method('getSpan')->willReturn($this->sentry->transaction);
@@ -240,12 +246,12 @@ final class ObjectStorageTracingTest extends TestCase
 
     public function testWithoutASampledTraceNothingIsRecorded(): void
     {
-        $this->sentry = new TracedHub(sampleRate: 0.0);
+        $this->sentry = new TracedSentry(sampleRate: 0.0);
         $adapter = $this->adapter($this->s3);
         $adapter->write(self::PATH, 'image bytes', new Config());
 
         self::assertSame('image bytes', $adapter->read(self::PATH));
-        self::assertSame($this->sentry->transaction, $this->sentry->hub->getSpan());
+        self::assertSame($this->sentry->transaction, $this->sentry->sentry->getSpan());
         $this->sentry->transaction->finish();
         self::assertSame([], $this->sentry->sent);
     }
@@ -257,7 +263,7 @@ final class ObjectStorageTracingTest extends TestCase
             $this->spool,
             new UploadFailureCollector(),
             new NullLogger(),
-            new ObjectStorageTracing($this->sentry->hub),
+            new ObjectStorageTracing($this->sentry->sentry),
             new ObjectStoragePatience(new RequestStack(), new MockClock(TestClock::now())),
         );
     }
@@ -275,7 +281,7 @@ final class ObjectStorageTracingTest extends TestCase
                 Configuration::OPTION_SECRET_ACCESS_KEY => 'secret',
                 Configuration::OPTION_PATH_STYLE_ENDPOINT => 'true',
             ]),
-            httpClient: ObjectStorageHttpClientFactory::create(new NullLogger(), new MockHttpClient($responses), $this->sentry->hub),
+            httpClient: ObjectStorageHttpClientFactory::create(new NullLogger(), new MockHttpClient($responses), $this->sentry->sentry),
         ), 'puzzle');
     }
 

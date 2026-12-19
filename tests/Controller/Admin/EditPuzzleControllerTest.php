@@ -32,6 +32,7 @@ final class EditPuzzleControllerTest extends WebTestCase
         self::assertStringStartsWith('/login', (string) $browser->getResponse()->headers->get('Location'));
 
         $browser->request('GET', self::HISTORY_URL);
+        // @phpstan-ignore staticMethod.alreadyNarrowedType (a new response: PHPStan keeps the previous request's narrowing)
         self::assertStringStartsWith('/login', (string) $browser->getResponse()->headers->get('Location'));
     }
 

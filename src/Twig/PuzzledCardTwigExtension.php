@@ -23,6 +23,8 @@ use Twig\TwigFunction;
  * PuzzledFeature::isPublicPageOpenTo(): the visitor's last slide shows the owner's Story card, the page's og:image is
  * the og card; the card controller serves a signed card to anybody, no session asked):
  * `{{ include('puzzled/_share_buttons.html.twig', {cardUrls: puzzled_card_urls(owner, recap), isAdminPreview: isAdminPreview}) }}`.
+ * `puzzled_community_card_urls(year)`: the community's card (nobody's, unsigned) for a guest and a year without a solve
+ * yet - the same shape plus `community: true` (the share step then has no public page switch).
  */
 final class PuzzledCardTwigExtension extends AbstractExtension
 {
@@ -42,6 +44,7 @@ final class PuzzledCardTwigExtension extends AbstractExtension
     {
         return [
             new TwigFunction('puzzled_card_urls', $this->cardUrls(...)),
+            new TwigFunction('puzzled_community_card_urls', $this->communityCardUrls(...)),
         ];
     }
 
@@ -67,6 +70,23 @@ final class PuzzledCardTwigExtension extends AbstractExtension
         $locale = $this->requestStack->getCurrentRequest()?->getLocale() ?? 'en';
 
         return $this->puzzledCardUrls->forOwner($recap, $owner, $locale);
+    }
+
+    /**
+     * The community's card (a guest, a year without a solve yet): the same unsigned URLs for everybody, in the page's
+     * language; null while no snapshot is stored
+     *
+     * @return null|array{style: string, story: string, og: string, styles: array<string, array{story: string, og: string}>, year: int, about: array{line: string, numbers: string}, community: true}
+     */
+    public function communityCardUrls(int $year): null|array
+    {
+        if ($this->puzzledFeature->isCommunityCardServed() === false) {
+            return null;
+        }
+
+        $locale = $this->requestStack->getCurrentRequest()?->getLocale() ?? 'en';
+
+        return $this->puzzledCardUrls->forCommunity($year, $locale);
     }
 
     private function isPublicPageOpen(PlayerProfile $owner, int $year, null|string $viewerId): bool

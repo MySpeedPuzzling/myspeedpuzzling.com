@@ -443,6 +443,24 @@ final class ApiLoungeControllerTest extends WebTestCase
     }
 
     /**
+     * The lounge not open yet (the walk of #1053: it opened late on the pages): the answer names the moment it opens
+     * (`changesAtMs` = the day's first start), and the page reads then (lounge_panel.js changeReadDelayMs()) - nothing
+     * else signals an opening
+     */
+    public function testALoungeNotOpenYetSaysWhenItOpens(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 12:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->forgetBoard();
+        $lounge = $this->venue()['lounge'] ?? null;
+        self::assertIsArray($lounge);
+        self::assertFalse($lounge['open'] ?? null, 'closed until then - no test otherwise');
+        self::assertSame((new \DateTimeImmutable('2026-10-14 12:30:00 UTC'))->getTimestamp() * 1000, $lounge['changesAtMs'] ?? null);
+    }
+
+    /**
      * "Start in 10 s" is a scheduled start - the cameras of the round's entrants leave the lounge at the click, before GO
      * (their puzzle is on them at GO); a start at a moment far ahead takes them out SOLVING_BEFORE_START_MS before it,
      * and the answer says when (`changesAtMs`) - nothing else would make a page read then

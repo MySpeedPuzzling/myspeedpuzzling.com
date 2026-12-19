@@ -51,8 +51,10 @@
                 </ul>
             {% endif %}
 
-            {#- Cameras in the lounge (F2): Stop camera stays until Allow camera - the round's own camera to the hosts goes on -#}
-            <h3 class="h6 mt-3">{{ 'online_moderation.cameras.title'|trans({'%count%': venue.cameras|length}) }}</h3>
+            {#- Cameras in the lounge (F2): Stop camera stays until Allow camera - the round's own camera to the hosts goes on;
+                nothing of it on a day without video (simple timer: no camera can be there) -#}
+            {% if view.showsCameras %}
+            <h3 class="h6 mt-3" data-moderation-cameras>{{ 'online_moderation.cameras.title'|trans({'%count%': venue.cameras|length}) }}</h3>
             {% if venue.cameras is empty and view.stoppedCameras is empty %}
                 <p class="text-body-secondary small mb-0">{{ 'online_moderation.cameras.empty'|trans }}</p>
             {% else %}
@@ -71,6 +73,7 @@
                         </li>
                     {% endfor %}
                 </ul>
+            {% endif %}
             {% endif %}
         </div>
     </section>

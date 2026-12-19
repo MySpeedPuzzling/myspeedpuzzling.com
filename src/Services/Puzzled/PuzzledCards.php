@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Services\Puzzled;
 
 use League\Flysystem\FilesystemException;
 use Psr\Log\LoggerInterface;
-use Sentry\State\Scope;
+use Sentry\State\IsolationScope;
 use Sentry\Tracing\SpanContext;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCard;
 use SpeedPuzzling\Web\Results\Puzzled\PuzzledCardFacts;
@@ -171,7 +171,7 @@ readonly final class PuzzledCards
         }
 
         return trace(
-            fn (Scope $scope): array => $this->fetchCovers($facts, $scope),
+            fn (IsolationScope $scope): array => $this->fetchCovers($facts, $scope),
             SpanContext::make()->setOp('puzzled_card')->setDescription('fetch covers'),
         );
     }
@@ -179,7 +179,7 @@ readonly final class PuzzledCards
     /**
      * @return list<null|string>
      */
-    private function fetchCovers(PuzzledCardFacts $facts, Scope $scope): array
+    private function fetchCovers(PuzzledCardFacts $facts, IsolationScope $scope): array
     {
         $fetched = $this->coverFetcher->fetch($facts->covers, self::COVER_PRESET, self::COVERS_MAX_SECONDS);
         $covers = [];

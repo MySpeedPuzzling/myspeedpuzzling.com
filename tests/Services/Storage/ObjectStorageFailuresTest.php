@@ -14,7 +14,7 @@ use League\Flysystem\UnableToReadFile;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
-use Sentry\State\Hub;
+use Sentry\SentryBundle\Sentry;
 use SpeedPuzzling\Web\Services\Storage\FailoverS3Adapter;
 use SpeedPuzzling\Web\Services\Storage\ObjectStorageFailure;
 use SpeedPuzzling\Web\Services\Storage\ObjectStorageHttpClientFactory;
@@ -25,7 +25,7 @@ use SpeedPuzzling\Web\Services\UploadFailureCollector;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\ClockedInMemoryFilesystemAdapter;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
-use SpeedPuzzling\Web\Tests\TestDouble\TracedHub;
+use SpeedPuzzling\Web\Tests\TestDouble\TracedSentry;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\Exception\TransportException;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -50,6 +50,12 @@ final class ObjectStorageFailuresTest extends TestCase
     private array $asked = [];
 
     private float $idleTimeout = 0.0;
+
+    protected function tearDown(): void
+    {
+        TracedSentry::endAll();
+        parent::tearDown();
+    }
 
     protected function setUp(): void
     {
@@ -154,7 +160,7 @@ final class ObjectStorageFailuresTest extends TestCase
     #[DataProvider('halfway')]
     public function testABodyThatStopsHalfwayIsReadAgainFromTheStart(string $failure): void
     {
-        $sentry = new TracedHub();
+        $sentry = new TracedSentry();
 
         foreach (['read', 'readStream'] as $operation) {
             $answers = [self::failing($failure), self::answer(str_split(self::PHOTO, 4))];
@@ -177,7 +183,7 @@ final class ObjectStorageFailuresTest extends TestCase
     #[DataProvider('halfway')]
     public function testABodyThatStopsHalfwayTwiceFailsAfterOneRetry(string $failure): void
     {
-        $sentry = new TracedHub();
+        $sentry = new TracedSentry();
         $adapter = $this->adapter(static fn (): MockResponse => self::failing($failure), $sentry);
 
         try {
@@ -307,7 +313,7 @@ final class ObjectStorageFailuresTest extends TestCase
     /**
      * @param \Closure(string): MockResponse $storage
      */
-    private function adapter(\Closure $storage, null|TracedHub $sentry = null): FailoverS3Adapter
+    private function adapter(\Closure $storage, null|TracedSentry $sentry = null): FailoverS3Adapter
     {
         $transport = new MockHttpClient(function (string $method, string $url, array $options) use ($storage): MockResponse {
             $path = (string) parse_url($url, \PHP_URL_PATH);
@@ -325,18 +331,18 @@ final class ObjectStorageFailuresTest extends TestCase
                 Configuration::OPTION_SECRET_ACCESS_KEY => 'secret',
                 Configuration::OPTION_PATH_STYLE_ENDPOINT => 'true',
             ]),
-            httpClient: ObjectStorageHttpClientFactory::create(new NullLogger(), $transport, $sentry?->hub, $this->patience),
+            httpClient: ObjectStorageHttpClientFactory::create(new NullLogger(), $transport, $sentry?->sentry, $this->patience),
         ), 'bucket'), $sentry);
     }
 
-    private function failover(FilesystemAdapter $inner, null|TracedHub $sentry = null): FailoverS3Adapter
+    private function failover(FilesystemAdapter $inner, null|TracedSentry $sentry = null): FailoverS3Adapter
     {
         return new FailoverS3Adapter(
             $inner,
             $this->spool,
             new UploadFailureCollector(),
             new NullLogger(),
-            new ObjectStorageTracing($sentry->hub ?? new Hub()),
+            new ObjectStorageTracing($sentry->sentry ?? new Sentry()),
             $this->patience,
         );
     }

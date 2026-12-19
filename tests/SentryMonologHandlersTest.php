@@ -14,7 +14,9 @@ use RuntimeException;
 use Sentry\ClientBuilder;
 use Sentry\Event;
 use Sentry\Monolog\BreadcrumbHandler;
-use Sentry\State\Hub;
+use Sentry\ClientInterface;
+use Sentry\SentryBundle\Sentry;
+use Sentry\SentrySdk;
 use Sentry\Transport\Result;
 use Sentry\Transport\ResultStatus;
 use Sentry\Transport\TransportInterface;
@@ -37,6 +39,8 @@ use Symfony\Component\Messenger\Exception\HandlerFailedException;
  */
 final class SentryMonologHandlersTest extends KernelTestCase
 {
+    private null|ClientInterface $clientBefore = null;
+
     /** Config files call App::config(); the class only exists once Symfony aliases it */
     private const string CONFIG_APP_CLASS = 'Symfony\Component\DependencyInjection\Loader\Configurator\App';
 
@@ -71,7 +75,9 @@ final class SentryMonologHandlersTest extends KernelTestCase
             }
         };
 
-        $hub = new Hub(
+        // sentry/sentry 5 has no hubs: the handlers report through the SDK's scopes, so this test's client is bound there
+        $this->clientBefore = SentrySdk::getGlobalScope()->getClient();
+        (new Sentry())->bindClient(
             // No default integrations: they install global PHP error handlers
             ClientBuilder::create(['dsn' => 'https://public@sentry.example.com/1', 'default_integrations' => false])
                 ->setTransport($transport)
@@ -87,10 +93,16 @@ final class SentryMonologHandlersTest extends KernelTestCase
             $productionHandler = self::getContainer()->get($handlerClass);
             self::assertInstanceOf(AbstractHandler::class, $productionHandler);
 
-            $handler = new $handlerClass($hub, $productionHandler->getLevel(), true);
+            $handler = new $handlerClass($productionHandler->getLevel(), true);
             self::assertInstanceOf(HandlerInterface::class, $handler);
             $this->productionSentryHandlers[] = $handler;
         }
+    }
+
+    protected function tearDown(): void
+    {
+        (new Sentry())->bindClient($this->clientBefore);
+        parent::tearDown();
     }
 
     public function testUncaughtExceptionReachesSentryExactlyOnce(): void

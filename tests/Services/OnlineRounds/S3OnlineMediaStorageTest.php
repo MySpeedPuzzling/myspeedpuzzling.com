@@ -12,8 +12,7 @@ use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Ramsey\Uuid\Uuid;
-use Sentry\State\Hub;
-use Sentry\State\HubInterface;
+use Sentry\SentryBundle\Sentry;
 use Sentry\Tracing\Span;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
@@ -29,7 +28,7 @@ use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineMediaObject;
 use SpeedPuzzling\Web\Value\OnlineMediaStore;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
-use SpeedPuzzling\Web\Tests\TestDouble\TracedHub;
+use SpeedPuzzling\Web\Tests\TestDouble\TracedSentry;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -44,7 +43,13 @@ final class S3OnlineMediaStorageTest extends TestCase
     private const string KEY = 'online/018d0050-0000-0000-0000-000000000001/018d0050-0000-0000-0000-000000000101/018d0050-0000-0000-0000-000000000201/019a0000-0000-7000-8000-000000000001.jpg';
 
     private MockClock $clock;
-    private null|HubInterface $hub = null;
+    private null|Sentry $tracedSentry = null;
+
+    protected function tearDown(): void
+    {
+        TracedSentry::endAll();
+        parent::tearDown();
+    }
 
     protected function setUp(): void
     {
@@ -325,8 +330,8 @@ XML, ['http_code' => 200, 'response_headers' => ['content-type' => 'application/
 
     public function testTheServersOwnRequestsAreSpansWithoutTheObjectsKey(): void
     {
-        $sentry = new TracedHub();
-        $this->hub = $sentry->hub;
+        $sentry = new TracedSentry();
+        $this->tracedSentry = $sentry->sentry;
         $media = $this->media(OnlineMediaStore::Primary);
 
         $this->storage(new MockHttpClient(new MockResponse('', ['http_code' => 404])))->inspect($media);
@@ -346,7 +351,7 @@ XML, ['http_code' => 200, 'response_headers' => ['content-type' => 'application/
             self::stores($httpClient, $dedicated),
             new S3QueryPresigner(),
             $this->clock,
-            new ObjectStorageTracing($this->hub ?? new Hub()),
+            new ObjectStorageTracing($this->tracedSentry ?? new Sentry()),
         );
     }
 

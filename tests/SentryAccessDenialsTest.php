@@ -10,7 +10,9 @@ use Monolog\LogRecord;
 use Sentry\ClientBuilder;
 use Sentry\Event;
 use Sentry\Monolog\ExceptionToSentryIssueHandler;
-use Sentry\State\Hub;
+use Sentry\ClientInterface;
+use Sentry\SentryBundle\Sentry;
+use Sentry\SentrySdk;
 use Sentry\Transport\Result;
 use Sentry\Transport\ResultStatus;
 use Sentry\Transport\TransportInterface;
@@ -38,6 +40,8 @@ use Throwable;
  */
 final class SentryAccessDenialsTest extends KernelTestCase
 {
+    private null|ClientInterface $clientBefore = null;
+
     /** @var ArrayObject<int, Event> */
     private ArrayObject $sentEvents;
 
@@ -77,7 +81,16 @@ final class SentryAccessDenialsTest extends KernelTestCase
             'ignore_exceptions' => $productionOptions->getIgnoreExceptions(),
         ])->setTransport($transport)->getClient();
 
-        $this->handler = new ExceptionToSentryIssueHandler(new Hub($client), Level::Warning, true);
+        // sentry/sentry 5 has no hubs: the handler reports through the SDK's scopes, so this test's client is bound there
+        $this->clientBefore = SentrySdk::getGlobalScope()->getClient();
+        (new Sentry())->bindClient($client);
+        $this->handler = new ExceptionToSentryIssueHandler(Level::Warning, true);
+    }
+
+    protected function tearDown(): void
+    {
+        (new Sentry())->bindClient($this->clientBefore);
+        parent::tearDown();
     }
 
     public function testDenialOfASignedInUserStaysOutOfSentry(): void

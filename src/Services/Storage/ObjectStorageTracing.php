@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Storage;
 
-use Sentry\State\HubInterface;
+use Sentry\SentryBundle\Sentry;
 use Sentry\Tracing\SpanContext;
 use SpeedPuzzling\Web\Value\ObjectStorageOperation;
 use SpeedPuzzling\Web\Value\ObjectStorageOutcome;
@@ -47,7 +47,7 @@ final readonly class ObjectStorageTracing
     private const string OTHER = 'other';
 
     public function __construct(
-        private HubInterface $hub,
+        private Sentry $sentry,
     ) {
     }
 
@@ -75,7 +75,7 @@ final readonly class ObjectStorageTracing
     private function start(ObjectStorageOperation $operation, null|string $path): ObjectStorageSpan
     {
         try {
-            $parent = $this->hub->getSpan();
+            $parent = $this->sentry->getSpan();
 
             if ($parent === null || $parent->getSampled() !== true) {
                 return new ObjectStorageSpan();
@@ -94,9 +94,9 @@ final readonly class ObjectStorageTracing
                     ->setDescription($operation->value)
                     ->setData($data),
             );
-            $this->hub->setSpan($span);
+            $this->sentry->setSpan($span);
 
-            return new ObjectStorageSpan($this->hub, $span, $parent);
+            return new ObjectStorageSpan($this->sentry, $span, $parent);
         } catch (\Throwable) {
             return new ObjectStorageSpan();
         }

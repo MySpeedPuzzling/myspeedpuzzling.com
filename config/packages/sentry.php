@@ -48,9 +48,6 @@ return App::config([
             ],
         ],
         'register_error_listener' => false,
-        // SDK errors (like HTTP send failures) go to a dedicated channel: visible in
-        // stderr logs, but never captured back into Sentry as events
-        'logger' => 'monolog.logger.sentry_sdk',
         'messenger' => [
             'enabled' => true,
             // Only report messages that exhausted all retries — retryable failures
@@ -64,7 +61,26 @@ return App::config([
             // SENTRY_ENVIRONMENT names the installation (the sandbox sends `sandbox` into the same project,
             // docs/features/sandbox/README.md "Sentry"); without it the kernel environment, `prod` on production
             'environment' => '%env(default:kernel.environment:SENTRY_ENVIRONMENT)%',
-            'send_default_pii' => true,
+            // SDK errors (like HTTP send failures) go to a dedicated channel: visible in
+            // stderr logs, but never captured back into Sentry as events
+            'logger' => 'monolog.logger.sentry_sdk',
+            // What sentry/sentry 4 sent with send_default_pii: true (removed in 5.0), set out explicitly - the
+            // 5.0 defaults collect more: who is signed in and their IP, the body of the incoming request (the
+            // scrubbers in SentryBeforeSend clean it), cookies, headers and query strings (now through the SDK's
+            // deny list of secrets - before, all of them unfiltered) and the function arguments of stack frames.
+            // Not collected, as before: bodies of our outgoing HTTP calls and their answers (Stripe, LiveKit,
+            // RealtimeKit), database query parameters, message payloads and AI inputs/outputs.
+            'data_collection' => [
+                'user_info' => true,
+                'http_bodies' => ['incomingRequest'],
+                'database_query_data' => false,
+                'queues' => false,
+                'gen_ai' => ['inputs' => false, 'outputs' => false],
+            ],
+            // The 4.x defaults; 5.0 sends values of any length and drops the transactions of redirects and of
+            // 401-404 answers - every form that saves answers with a redirect would vanish from performance data
+            'max_value_length' => 1024,
+            'trace_ignore_status_codes' => [],
             // Only continue distributed traces whose baggage carries our org id —
             // forged/replayed sentry-trace headers from bots must not join our traces
             'org_id' => 4506172941991936,

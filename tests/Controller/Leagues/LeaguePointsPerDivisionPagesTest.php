@@ -89,8 +89,8 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
         self::assertSame([29, 27, 25], self::at($this->rules(), 'divisionScoring.' . self::RELAXED . '.table'));
 
         // Another scoring mode: the table's points of each division go - a mode without params stores none while "own"
-        // stays ticked (the switch is hidden for it); a mode with params saves what its division fields show (the
-        // league's values to start with), nothing of the table
+        // stays ticked (the switch is hidden for it); a mode with params stores none either while its division fields
+        // show the league's values (nothing changed for a division)
         foreach (['total_time', 'points_field_size'] as $mode) {
             $form = $this->browser->request('GET', self::PAIRS . '/settings')->filter('[data-league-settings-save]')->form();
 
@@ -110,14 +110,9 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
             $this->browser->submit($form);
             self::assertResponseStatusCodeSame(303, $mode);
             self::assertSame($mode, self::at($this->rules(), 'scoring.key'));
-            if ($mode === 'total_time') {
-                self::assertArrayNotHasKey('divisionScoring', $this->rules(), $mode);
-            } else {
-                $byDivision = self::at($this->rules(), 'divisionScoring');
-                self::assertIsArray($byDivision);
-                self::assertSame([self::COMPETITIVE, self::RELAXED], array_keys($byDivision));
-                self::assertNull(self::at($byDivision, self::RELAXED . '.table'), 'nothing of the table');
-            }
+            // P3 review fix: another mode clears them (as the internal API does) - the new mode's division fields only
+            // showed the league's starting values; a division field changed in the same save stays (the first save above)
+            self::assertArrayNotHasKey('divisionScoring', $this->rules(), $mode);
 
             $page = $this->browser->request('GET', self::PAIRS . '/settings');
             self::assertCount(0, $page->filter('[data-league-warning="rule_param_dropped"]'), $mode);

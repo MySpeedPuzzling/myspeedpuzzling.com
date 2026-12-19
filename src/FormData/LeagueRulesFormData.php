@@ -133,6 +133,13 @@ final readonly class LeagueRulesFormData
                         $divisionScoring[strtolower((string) $divisionId)] = self::schemaParams($families, $family, $key, $divisionParams);
                     }
 
+                    // Another mode than the stored one clears the points per division, as the internal API does: a
+                    // division's fields of the new mode start at the league's values, so only one the organiser changed
+                    // in this save stays (a switch left on "own" keeps nothing of the old mode)
+                    if ($key !== $current->scoring->key) {
+                        $leagues = self::schemaParams($families, $family, $key, $params);
+                        $divisionScoring = array_filter($divisionScoring, static fn (array $own): bool => $own != $leagues);
+                    }
                 }
 
                 $rules = $rules->withDivisionScoring($divisionScoring);

@@ -467,7 +467,9 @@ puzzle_result:
     "change": "Změnit"
     "search_placeholder": "Název puzzle, kód výrobce nebo EAN"
     "no_results": "Nic jsme nenašli"
-    "not_found_hint": "Ještě není v databázi? Pojmenuj stopky a puzzle přidej, až budeš ukládat čas."
+    "not_found": "Ještě není v databázi?"
+    "name_instead": "Pojmenuj stopky"
+    "not_found_later": "Puzzle přidáš, až budeš ukládat čas."
     "remove": "Odebrat puzzle"
     "failed": "Puzzle se nepodařilo uložit. Zkus to prosím znovu."
   "shelf":

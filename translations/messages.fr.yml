@@ -885,6 +885,8 @@
   500:
     "title": "Erreur inconnue"
     "message": "Quelque chose a mal tourné - nous avons été notifiés et corrigerons cela dès que possible"
+  "code": "Code d'erreur : %code%"
+  "code_hint": "Si tu nous écris à ce sujet, ajoute ce code et nous trouverons ce qui s'est passé."
 "export":
   "page_title": "Exporter les données"
   "heading": "Exportez vos données"

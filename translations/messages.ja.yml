@@ -1534,6 +1534,8 @@ competition_referees:
   500:
     "title": "不明なエラー"
     "message": "何か問題が発生しました - 通知済みで、できるだけ早く修正します"
+  "code": "エラーコード: %code%"
+  "code_hint": "お問い合わせの際はこのコードをお知らせください。何が起きたのか調べます。"
 "profile":
   "results_shown": "%total%件中%shown%件を表示"
   "add_to_favorites": "お気に入りに追加"

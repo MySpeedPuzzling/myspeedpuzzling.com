@@ -852,6 +852,8 @@
   500:
     "title": "Unbekannter Fehler"
     "message": "Etwas ist schief gelaufen - wir wurden benachrichtigt und werden es so schnell wie möglich beheben"
+  "code": "Fehlercode: %code%"
+  "code_hint": "Wenn du uns deswegen schreibst, gib diesen Code mit an, dann finden wir heraus, was passiert ist."
 "export":
   "page_title": "Daten exportieren"
   "heading": "Exportiere deine Daten"

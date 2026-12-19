@@ -911,6 +911,8 @@ error:
     500:
         title: "Unknown error"
         message: "Something went wrong - we've been notified and will fix it as soon as possible"
+    code: "Error code: %code%"
+    code_hint: "If you write to us about it, include this code and we will find out what happened."
 
 export:
     page_title: "Export Data"

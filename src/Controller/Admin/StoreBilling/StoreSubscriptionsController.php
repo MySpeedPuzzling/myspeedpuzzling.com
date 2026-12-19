@@ -20,7 +20,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * The store subscription ledger for admins (H §14): summary tiles (paying, free trial, payment trouble, ended, needs a
- * look - each split by store), the last 30 days' new purchases per day by plan with the running total, the rows newest purchase first (when the purchase reached us, never a later sync) with one plain status and its date. Only real purchases - test
+ * look - each split by store), the last 30 days' new purchases per day by plan and the running total as its own chart, the rows newest purchase first (when the purchase reached us, never a later sync) with one plain status and its date. Only real purchases - test
  * ones (`sandbox`: App Review, TestFlight, license testers; or a real-card test an admin marked) have a view of their own.
  */
 #[IsGranted(AdminAccessVoter::ADMIN_ACCESS)]
@@ -88,6 +88,7 @@ final class StoreSubscriptionsController extends AbstractController
         return $this->render('admin/store_subscriptions/list.html.twig', [
             'tiles' => $tiles,
             'new_chart' => $this->chartFactory->newPerDay($newPerDay, $from, $to),
+            'total_chart' => $this->chartFactory->totalSoFar($newPerDay, $from, $to),
             'new_in_period' => $newInPeriod,
             'plan_colors' => [
                 'monthly' => StoreSubscriptionsChartFactory::MONTHLY_COLOR,

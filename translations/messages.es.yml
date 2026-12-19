@@ -854,6 +854,8 @@
   500:
     "title": "Error desconocido"
     "message": "Algo salió mal - hemos sido notificados y lo arreglaremos tan pronto como sea posible"
+  "code": "Código de error: %code%"
+  "code_hint": "Si nos escribes sobre esto, incluye este código y averiguaremos qué pasó."
 "profile":
   "results_shown": "Mostrando %shown% de %total%"
   "add_to_favorites": "Añadir a favoritos"

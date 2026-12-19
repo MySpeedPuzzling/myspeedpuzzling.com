@@ -4,7 +4,7 @@ import { RoomLink } from '../online/console_room.js';
 import { PeopleDirectory, readPeople } from '../online/people.js';
 import { HostPublisher } from '../online/host_publisher.js';
 import { stageLayout } from '../online/stage_layout.js';
-import { patchChildren, patchMain, patchSlideList, shareScreen } from '../online/stage_host_draw.js';
+import { keepFresh, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../online/stage_host_draw.js';
 import { VenueLive } from '../online_venue_live.js';
 import { uuidv7 } from '../uuid_v7.js';
 
@@ -18,8 +18,8 @@ import { uuidv7 } from '../uuid_v7.js';
  *   cameras and screens of the hall, the host's own camera from its track.
  * - **The host's own camera, microphone and screen** (host_publisher.js, the studio's too) in the day's hall
  *   (RoomLink, `online_video_token` of the day's first round, room `hall`) - RealtimeKit only. "Off air" (the stage's
- *   `live` false) mutes this page's microphone at once while this host is on air (Jan 2026-12-19: only the hosts on
- *   air); every compete page stops playing those hosts too (`quiet`). A beat every BEAT_MS says this host is here, with camera / screen - a host who goes falls back on the
+ *   `live` false) mutes this page's microphone at once; every compete page stops playing the stage's hosts too
+ *   (`quiet`). A beat every BEAT_MS says this host is here, with camera / screen - a host who goes falls back on the
  *   pages within a beat (StagePresence, StageOnAir).
  * - **Sharing a screen** needs a computer: a phone (no getDisplayMedia) gets the line why. "Everybody sees this, also
  *   what is secret" stands next to Share.
@@ -145,7 +145,7 @@ export default class extends Controller {
     }
 
     took(state) {
-        const wasQuiet = this.offAirQuiet();
+        const wasLive = this.state?.live === true;
         this.state = state;
 
         // The tokens are per day's first round: the hall is joined once the page knows it
@@ -153,9 +153,8 @@ export default class extends Controller {
             this.joinHall(state.tokenUrl);
         }
 
-        // Off air: the microphone of a host on air closes at once (Jan 2026-12-19: only the hosts on air); live again or
-        // off the stage: open unless they muted themselves
-        if (wasQuiet !== this.offAirQuiet()) {
+        // Off air: this host's microphone closes at once; on air again: open unless they muted themselves
+        if (wasLive !== (state.live === true)) {
             this.syncMicrophone();
         }
 
@@ -175,7 +174,8 @@ export default class extends Controller {
         }
 
         this.lastBeat = { camera, screen };
-        this.post({ act: 'beat', camera, screen });
+
+        return this.post({ act: 'beat', camera, screen });
     }
 
     left() {
@@ -320,12 +320,8 @@ export default class extends Controller {
     }
 
     syncMicrophone() {
-        this.publisher.setMuted(this.selfMuted === true || this.offAirQuiet());
-    }
-
-    /** Off air silences the hosts on air - the same hosts every compete page stops hearing (`quiet`) */
-    offAirQuiet() {
-        return this.state !== null && this.state.live !== true && this.state.me?.onAir === true;
+        const muted = this.selfMuted === true || this.state?.live !== true;
+        this.publisher.setMuted(muted);
     }
 
     toggleMute() {
@@ -361,12 +357,8 @@ export default class extends Controller {
     }
 
     async shareNow(replace) {
-        // The picker first (it needs this click), then the stage's share; refused = the screen goes down at once
-        const outcome = await shareScreen(this.publisher, () => this.act('share', { replace }));
-
-        if (outcome !== 'not_shared') {
-            this.beat();
-        }
+        // The picker first (it needs this click), the beat, then the stage's share; refused = the screen goes down at once
+        const outcome = await shareScreen(this.publisher, () => this.act('share', { replace }), () => this.beat());
 
         if (outcome === 'refused' && this.state?.screenTaken === true) {
             this.screenTakenTarget.hidden = false;
@@ -617,8 +609,7 @@ export default class extends Controller {
         const key = main.kind === 'slide' ? `slide|${main.slide.id}` : (main.kind === 'video' ? `video|${main.video}|${kind}` : `words|${main.kind}`);
         patchMain(this.previewBox, key, () => {
             if (main.kind === 'slide') {
-                const img = document.createElement('img');
-                img.src = main.slide.url;
+                const img = slidePicture(document, main.slide.url);
                 img.alt = this.t('slide');
 
                 return [img];
@@ -638,6 +629,8 @@ export default class extends Controller {
         if (main.kind === 'video') {
             // Its track may have changed (a host joined again): videoOf attaches it to the same element
             this.videoOf(main.video, kind);
+        } else if (main.kind === 'slide') {
+            keepFresh(this.previewBox.children[0], main.slide.url);
         }
 
         patchChildren(this.previewTilesBox, layout.tiles.map((tile) => this.videoOf(tile.video, 'camera')));

@@ -833,7 +833,8 @@ and pages show the slide or the logo with the video-down line.
   lounge's answer stays as it is). **Decided on every read** (`StageAccess`): taken out / banned = `taken_out`, a host
   closed the lounge or the day's venue is over = `closed`, entered in the running round without a standing finish =
   `still_solving` ("During the round: no picture") - each `{stage: null, refused}`. Unlike the lounge, the stage is
-  there before the first start (the lobby). Panel `assets/online/stage_panel.js` on `waiting`, `finished`, `timeup`, `after`,
+  there before the first start (the lobby). Closing the lounge or taking somebody out sends no `online.stage`: a page
+  learns it at its next read (≤ 30 s); the venue's door (`online_venue.is_open`) is not asked - it is about checking in. Panel `assets/online/stage_panel.js` on `waiting`, `finished`, `timeup`, `after`,
   `not_entered` (never `countdown` / `running`, never on a filming-only device), paced reads + 30 s poll, names only
   from `people`, results from `board` (≤ 10 rows, nobody it may not name). It draws `stageLayout()`
   (`assets/online/stage_layout.js`: **pure** - state in, layout out; a `camera` source is placed like a host) and hands
@@ -844,11 +845,13 @@ and pages show the slide or the logo with the video-down line.
   round, unchanged, with the same tabs). The control room's Studio link and the moderation page lead here. JSON
   `…/stage/state`, `…/stage/act` (field `act`; 409 = refusal + the state as it is now), `…/stage/slides` (one file per
   POST, header CSRF, 422 refusals). Lazy `online_stage_controller.js`: preview through the same `stageLayout()`, scenes,
-  Go live / Off air, Join / Leave the stage, microphone (muted off air while this host is on air), camera, Share my screen (only where
+  Go live / Off air, Join / Leave the stage, microphone (muted whenever off air), camera, Share my screen (only where
   `getDisplayMedia` exists; else the "needs a computer" line - the picker first, as it needs the click, then the
   stage's `share`; refused = the screen stopped at once), slides (upload, order, hold back, remove, show, Next / Back).
   The strip and the preview are keyed by slide id (`assets/online/stage_host_draw.js`): a picture keeps its first
-  `src` while its slide stays - every answer's fresh presigned URL never re-downloads or flashes it. Publishing camera, microphone and screen = `assets/online/host_publisher.js`, also used by the studio.
+  `src` while its slide stays - every answer's fresh presigned URL never re-downloads or flashes it; the newest link is
+  kept aside and taken only when the picture's own fails (expired before a lazy one loaded; ≤ 3 in a row). Share:
+  picker, beat (presence says "screen" first, so the act's one signal shows it), then `share`. Publishing camera, microphone and screen = `assets/online/host_publisher.js`, also used by the studio.
 - **Door open** (rules above): 1 typed references in jsonb, only `participant` / `host` written; 2 keyed on event + day
   with `label`, no round; 3 `stage_layout.js` pure and tested directly, no program page; 4 nothing new in
   `LIVE_VIDEO_PROVIDER`; 5 no new "nothing is recorded" text (the slides' help says they are deleted 30 days after the
@@ -861,7 +864,7 @@ and pages show the slide or the logo with the video-down line.
   preview, share order, look: AA light + dark) and a stage scenario in `tests/online-compete-video-harness.mjs`.
 - **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start; no stage in drafts (hosts
   only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes only the hosts
-  who are on air.
+  who are on air (`quiet`: compete pages stop hearing them; the console's push-to-talk hosts stay audible).
 - **Not built (docs/TODO.md)**: "Ask to the stage" (spotlight writes, `StudioInvite` with a place), side by side,
   winner, the "Next" preview, the puzzle wall, PDF conversion, counts on the hosts' page, "Duplicate" copying slides,
   the R2 store for slides (today the site's bucket, private).

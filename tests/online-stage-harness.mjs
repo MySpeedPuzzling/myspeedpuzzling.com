@@ -13,7 +13,7 @@ import { createStagePanel, POLL_MS, RESULTS_ROWS, SCREENS, STAGE_MESSAGE, URL_AT
 import { registeredPanels } from '../assets/online/panels.js';
 import { MIN_BETWEEN_READS_MS, SPREAD_MS } from '../assets/online/paced_reader.js';
 import { cameraError, HostPublisher } from '../assets/online/host_publisher.js';
-import { patchChildren, patchMain, patchSlideList, shareScreen } from '../assets/online/stage_host_draw.js';
+import { keepFresh, MAX_RETRIES, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../assets/online/stage_host_draw.js';
 import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from '../assets/online/live_session.js';
 
 // ---- fakes
@@ -83,7 +83,16 @@ function fakeElement(doc, tag) {
             throw new Error('innerHTML is never used: ' + value);
         },
         setAttribute: (name, value) => { attributes[name] = String(value); },
-        getAttribute: (name) => attributes[name] ?? null,
+        getAttribute(name) {
+            return name === 'src' ? (this.src ?? null) : (attributes[name] ?? null);
+        },
+        listeners: {},
+        addEventListener(type, fn) {
+            (this.listeners[type] ??= []).push(fn);
+        },
+        fire(type) {
+            (this.listeners[type] ?? []).forEach((fn) => fn());
+        },
         append(...nodes) {
             for (const node of nodes) {
                 node.parentNode?.children && (node.parentNode.children = node.parentNode.children.filter((child) => child !== node));
@@ -578,6 +587,37 @@ const scenarios = {
         patchSlideList(list, [{ id: 'b', url: 'b?sig=4' }, { id: 'c', url: 'c?sig=4' }], draw);
         assert.deepEqual([list.children.length, list.children[0] === itemB, pictureOf('c').src, pictureA.parentNode === itemA && itemA.parentNode], [2, true, 'c?sig=4', null]);
     },
+    'a slide picture takes its newest link only when its own fails: once per link, a few times in a row at most': () => {
+        const doc = fakeDocument();
+        const list = doc.createElement('ol');
+        patchSlideList(list, [{ id: 'a', url: 'a?sig=1' }], () => {});
+        const picture = list.children[0].children[0];
+
+        // Loaded fine: new links are kept aside, never loaded
+        picture.fire('load');
+        patchSlideList(list, [{ id: 'a', url: 'a?sig=2' }], () => {});
+        assert.deepEqual([picture.src, picture.dataset.freshSrc], ['a?sig=1', 'a?sig=2']);
+
+        // Its link expired before it loaded (lazy, scrolled into view late): the newest one, once
+        picture.fire('error');
+        assert.equal(picture.src, 'a?sig=2');
+        picture.fire('error');
+        assert.equal(picture.src, 'a?sig=2', 'the same link is never asked twice');
+
+        // A file really gone: one try per new link, MAX_RETRIES in a row, then it rests
+        for (let sig = 3; sig < 10; sig++) {
+            patchSlideList(list, [{ id: 'a', url: `a?sig=${sig}` }], () => {});
+            picture.fire('error');
+        }
+        assert.equal(picture.src, `a?sig=${1 + MAX_RETRIES}`);
+
+        // The preview's picture the same way
+        const preview = slidePicture(doc, 'b?sig=1');
+        keepFresh(preview, 'b?sig=2');
+        assert.equal(preview.src, 'b?sig=1');
+        preview.fire('error');
+        assert.equal(preview.src, 'b?sig=2');
+    },
     'the hosts\' preview redraws only what changed: the same slide keeps its picture, the same tiles are not moved': () => {
         const doc = fakeDocument();
         const box = doc.createElement('div');
@@ -604,27 +644,27 @@ const scenarios = {
         assert.equal(patchChildren(tiles, [two, one]), true);
         assert.deepEqual([tiles.children[0] === two, tiles.children.length], [true, 2]);
     },
-    'share screen: the picker, then the stage\'s share - a refused share takes the screen down at once': async () => {
+    'share screen: the picker, the beat, then the stage\'s share - a refused share takes the screen down at once': async () => {
+        let steps = [];
         const publisher = (shares) => ({
-            stopped: [],
-            async share() { return shares; },
-            async stop(kind) { this.stopped.push(kind); },
+            async share() { steps.push('picker'); return shares; },
+            async stop(kind) { steps.push(`stop ${kind}`); },
         });
-        const asked = [];
-        const claim = (answer) => async () => { asked.push(answer); return answer; };
+        const claim = (answer) => async () => { steps.push('share'); return answer; };
+        const announce = async () => { steps.push('beat'); };
 
-        const refused = publisher(true);
-        assert.equal(await shareScreen(refused, claim(false)), 'refused');
-        assert.deepEqual(refused.stopped, ['screen']);
+        // The beat first: presence says "screen" before the stage's one signal names it
+        assert.equal(await shareScreen(publisher(true), claim(true), announce), 'shared');
+        assert.deepEqual(steps, ['picker', 'beat', 'share']);
 
-        const accepted = publisher(true);
-        assert.equal(await shareScreen(accepted, claim(true)), 'shared');
-        assert.deepEqual(accepted.stopped, []);
+        steps = [];
+        assert.equal(await shareScreen(publisher(true), claim(false), announce), 'refused');
+        assert.deepEqual(steps, ['picker', 'beat', 'share', 'stop screen', 'beat']);
 
         // The picker cancelled: the stage is never asked
-        const cancelled = publisher(false);
-        assert.equal(await shareScreen(cancelled, claim(true)), 'not_shared');
-        assert.deepEqual([asked, cancelled.stopped], [[false, true], []]);
+        steps = [];
+        assert.equal(await shareScreen(publisher(false), claim(true), announce), 'not_shared');
+        assert.deepEqual(steps, ['picker']);
     },
     'the stage\'s look (compete.scss): page tokens only, AA in light and dark, text wraps, no wider than its column': () => {
         const require = createRequire(import.meta.url);

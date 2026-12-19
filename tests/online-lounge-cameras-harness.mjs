@@ -529,6 +529,15 @@ const scenarios = {
                 setup.server.holder = holder;
                 // "Camera on" on that device: the signal reaches the lounge; the strip hears of it with its next read
                 lounge ? setup.panel.received({ type: 'online.venue' }) : setup.people.changed();
+                const reads = setup.server.reads + setup.server.peopleReads;
+
+                while (setup.server.reads + setup.server.peopleReads === reads) {
+                    await pass(100);
+                }
+
+                // The other device's picture goes with the answer, not with the next look at the room
+                await settle();
+                assert.equal(setup.plays(other), false, `${lounge} ${holder}: at once`);
                 await pass(6000);
                 assert.deepEqual([setup.eve(), setup.plays(shown), setup.plays(other)], [1, true, false], `${lounge} ${holder}`);
             }

@@ -321,6 +321,17 @@ final class ApiLoungeControllerTest extends WebTestCase
         $this->connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 10:00:00', stopwatch_stopped_at = '2026-10-14 11:00:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         self::assertStringContainsString('hall-of-arthur', implode('', array_slice($answers(), 1)), 'no test otherwise');
 
+        // The viewer taken out of the venue, the camera still on for everybody else
+        $this->connection->executeStatement(
+            'INSERT INTO live_video_ban (id, competition_id, participant_id, banned_at) VALUES (gen_uuid_v7(), :competition, :participant, ' . TestClock::SQL_NOW . ')',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
+        );
+        [, $people, $venue] = $answers();
+        self::assertStringContainsString('"refused":"taken_out"', $venue, 'no test otherwise');
+        self::assertStringNotContainsString('hall-of-arthur', $people);
+        self::assertStringNotContainsString('hall-of-arthur', $venue);
+        $this->connection->executeStatement('DELETE FROM live_video_ban');
+
         // A block, either way
         $this->connection->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => PlayerFixture::PLAYER_WITH_FAVORITES, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
 

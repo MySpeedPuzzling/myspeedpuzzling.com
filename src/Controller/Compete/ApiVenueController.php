@@ -82,6 +82,11 @@ final class ApiVenueController extends AbstractController
 
         $refusal = $this->loungeAccess->refusal($access, $day);
 
+        // Not let into the lounge: their page shows nobody's camera, so it is not told which connection one is either
+        if ($refusal !== null) {
+            $lounge['cameras'] = array_map(static fn (array $camera): array => [...$camera, 'connection' => null], $lounge['cameras']);
+        }
+
         // How long ago the shared answer was built: the page counts it as of then, not as of its read
         $ageMs = max(0, $this->api->nowMs() - $lounge['builtAtMs']);
         unset($lounge['builtAtMs']);

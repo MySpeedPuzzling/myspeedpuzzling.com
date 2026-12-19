@@ -1107,7 +1107,7 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   stays gone when it is back** (`since` later than the camera): only "Camera" shows it again, and "camera as it was" never
   asks where a camera of theirs was shown before (`me.cameraAsItWas`). On another device of theirs it reads as off
   (`me.cameraDevice`), so nothing goes out by itself after "Use this device". An open **voice** still goes by person (any
-  page): the voice request carries no device. `LiveVideoVoices::pagesAreGone()`, one HMGET for all. Presence lost (Redis) = cameras off until tapped.
+  page): the voice request carries no device. `LiveVideoVoices::pagesAreGone()`, one HMGET for all. Presence lost (Redis started empty) = cameras off until tapped.
   **Another device takes the entry over** (`device.ready` there): the camera of the device before goes off with it, kept as
   an Off, and the pages are told (`LoungeCameraTakenOver`) - both devices are in the room under the person's one video id,
   so the phone's open page would have the lounge see the laptop's puzzle camera, also on pages that read all the time.
@@ -1118,19 +1118,35 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   empty) as not here - the phone is unknown to it then too, so its camera is off anyway until it is tapped. A laptop set up
   the evening before takes nothing from the phone. `ApiVideoTokenController` notes a device as here before it gives it the camera's key, and gives that key only to the device the entry is stored with, so a device that
   **takes over** can never have its camera in the hall before the read knows of it.
-  **Left open, and not bounded by the 62 s**: a device that held the camera before is cut off from our server but still
-  sends video, **and** the phone that took over lost its video connection while its heartbeats still arrive. The phone
-  stays listed, the old device is the person's only connection in the room, and its puzzle camera is shown **for as long
-  as all of that lasts** - until the phone's video is back (two connections: none shown), its page goes silent (62 s), it
-  turns the camera off, the old device reaches our server again, a round of theirs starts, or the lounge closes. The
-  server cannot take only the old device out of the room: both are one RealtimeKit participant, and the REST kick takes
-  participant ids and removes "every connection of each participant" - the new device's too. Taking back one key (`DELETE
-  .../participants/{id}/token`, new in November 2026) names a single key, but its documentation says the *participant* is
-  removed from the session; whether the other device stays in was never measured, and we keep no keys. "Camera" on the phone is refused `not_camera_device` meanwhile.
+- **Only the connection the camera's own device reports is shown** (round 11 of #1053; measured first, venue.md §2.1). Two devices of one
+  person are one RealtimeKit participant under one video id, and either may send a camera: also an old device cut off from our
+  server whose video still runs, while the phone that took over has lost its own. The server cannot take one of the two
+  out of the room, so it says which one it means:
+  - The page's heartbeat carries `connection: {id, joinedAtMs}`, its own id in the hall (`OnlineVideoConnection`), and one
+    more beat goes out at every (re)join of the hall, also after one that was under way. Only an id that joined is sent. It is kept
+    **beside its device** (`OnlinePresence::seen()`, Redis, no statement), so whatever another device reports, however late, never touches
+    it. Of one device the connection joined last counts (two tabs, a late report), until it was not reported for 62 s.
+  - The answer takes the id of the device the camera was turned on from (`LoungeCameraDevices::connectionsOf()`):
+    `cameras[].connection`, and `cameraConnection` in `people`, only for a person whose lounge camera this viewer may see -
+    never across a block, for a viewer who may not be in the lounge now (solving, taken out: `ApiVenueController` leaves it `null`)
+    or over a puzzle still to solve.
+  - The page shows and receives that connection only (the adapter's `connectionOf`): tiles, spotlight and strip. **`null` =
+    not shown**: not reported yet, or presence does not answer. So while Redis is down the lounge shows no camera (before: those
+    it had). It does not matter any more how many connections of the person are there, so a reload no longer hides them for ~10 s.
+  - A new connection is read for as any camera that came (1.5 s / 3.5 s after it), also while the old one is still listed. The answer may be
+    ahead of the page's report: then again 5 s and 17 s after it came - past one heartbeat - and from there only with
+    whatever else is read (`UNNAMED_AGAIN_MS`), so an old device costs no reads without end.
+  - **The strip's other people** - whoever's camera is not a lounge camera - have no such id; the strip shows the latest of
+    theirs to join, as before. That is their round's puzzle camera, which "Participants see each other" shows to this viewer anyway, from
+    whichever of their devices, and `stripPeopleOf()` leaves out who solves another round. In the case above the old
+    device's picture can stay on the strip. The **Puzzle wall** shows the same cameras and keeps the stricter rule it had:
+    two connections of one person with a camera, none is shown (`alone`). The hosts' pages show the latest to join.
+  - LiveKit lets one connection of an identity in and does not look at it.
 - **An answer speaks only for the cameras that were there when it was read** (walk 4 of #1053: a camera lapsed, its person came
   back with the round's puzzle camera under the same video id, and a page holding the old list showed it for 3 minutes):
-  - The RealtimeKit adapter notes since when each person's camera is in the room. Another connection, another
-    publication, or the same one on again after it was off starts anew; the session asks `ParticipantVideo.vouches()`, and
+  - The RealtimeKit adapter notes since when each connection's camera is in the room. Another connection, or the same one
+    on again after it was off starts anew (its producer's id stays the same, venue.md §2.1: off and on between two looks, 2 s
+    apart, goes unseen - the same device's camera either way); the session asks `ParticipantVideo.vouches()`, and
     a camera nobody vouches for is reported as none and not received. Enforced below the tiles, so it holds for every
     view of the lounge, the spotlight and the Puzzle wall at once.
   - In the lounge only a venue answer **built after** the camera came vouches for it. The shared answer may be a second old
@@ -1139,11 +1155,7 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
     after the camera came, spread over 2 s, one for all that came): a camera is shown 2-6 s after it is in the room. No
     exception for a "Camera on" a moment ago - another device may take over within those seconds - so every "Camera on"
     costs each page one read more.
-  - **Two connections of one person with a camera: none of them is shown** (`alone`) - a device that was not told yet that
-    another one took over (offline, its heartbeat up to 15 s away) keeps sending its puzzle camera, and nobody can tell
-    which of the two the list means. A quick reload hides the camera until the room drops the old connection (~10 s).
-    The strip shows puzzle cameras anyway and does not ask.
-  - A camera without a producer's id (cannot happen by the source of SDK 2.2.0, venue.md §2.1) or one the adapter did not
+  - A camera without a producer's id (never seen, venue.md §2.1) or one the adapter did not
     look at yet is not vouched for. The first one a page refuses for the missing id is said once in its console, without an id.
   - **One that keeps going and coming** (`confirming_reads.js`): after 3 such reads for one person within a minute their camera
     stays hidden until it was there for 15 s, with at most 3 reads a minute for them, and then comes back by itself.

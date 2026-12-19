@@ -100,7 +100,7 @@ params as they are, and gives a missing family its default - a new setting needs
 | `scoring` | `LeagueScoringMode` | `LeagueScoringModes` | `total_time` | `total_time`, `average_time`, `points_field_size`, `points_table` (both with `participationPoints`), `percent_of_best`, `percent_of_median` |
 | `count` | `LeagueCountPolicy` | `LeagueCountPolicies` | `best_n` | `best_n` (params `n` 1..60/null = all, `dropTiming` at_end/every_week, `minWeeks` 0..60, `substituteNights` counts/not_counted - "Who played") |
 | `missedWeek` | `LeagueMissedWeekRule` | `LeagueMissedWeekRules` | `not_counted` | `not_counted`, `worst_of_week` (+ `extraSeconds`), `time_limit`, `fixed_penalty` (`seconds`) |
-| `tieBreaks` (ordered list, ≤ 5) | `LeagueTieBreak` | `LeagueTieBreaks` | none | `best_week`, `most_week_wins`, `latest_week` |
+| `tieBreaks` (ordered list, ≤ 5) | `LeagueTieBreak` | `LeagueTieBreaks` | none | `best_week`, `most_week_wins`, `latest_week`, `countback`, `median_time` |
 | `sides` | `LeagueSideRule` | `LeagueSideRules` | `sum_top_equal` | `sum_top_equal` (param `k` 1..50/null = automatic), `avg_top_k`, `weeks_won`, `points_sum` |
 | `awards` (list, ≤ 10) | `LeagueAward` | `LeagueAwards` | none | `vs_expected`, `most_improved`, `best_single_week`, `perfect_attendance` |
 | (seam) | `LeagueResultSource` | - | official round results | interface only, not stored |
@@ -301,7 +301,9 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
   `played`, `counted`, `counting`, `required` - participation points need `played`),
   `missedWeekValue(null|StandingRoundScore $missed, array $field, array $params): null|int`;
   `LeagueTieBreak::compare(LeagueRow $a, LeagueRow $b, LeagueTieBreakContext $context, array $params): int`
-  (`weekIds`, every row of the table, `lowerIsBetter`, `divisionId` - e.g. head-to-head or best week need them);
+  (`weekIds`, every row of the table, `lowerIsBetter`, `divisionId` - e.g. head-to-head or best week need them -, and
+  `finishedTimes`: per team the solving seconds of every finished result its row shows, dropped weeks too, carried
+  beside the cells so no output changes - `median_time` reads it, in points modes and the overall too);
   `LeagueSideRule::valueFormat(modeFormat, params)`, `LeagueAward::valueFormat(params)`.
 - `LeagueReader::organiserView(string $leagueId, null|string $viewerPlayerId): LeagueView` and `publicView(string
   $leagueId, null|string $viewerPlayerId, bool $asGuest = false): LeagueView`. In the organiser view, rounds of events

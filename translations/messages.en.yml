@@ -19349,6 +19349,14 @@ league:
                 name: "Latest week"
                 help: "Teams with the same total: the one better in the latest week goes first; if that is equal too, the week before decides, and so on."
                 explain: "Same total: the better result in the latest week goes first"
+            countback:
+                name: "Better results compared one by one"
+                help: "Teams with the same total: the results of the weeks each team played are lined up from best to worst and compared one by one - the first difference decides, so two best weeks beat one. Weeks that do not count to the total are in it too; a missed week never is. When one team runs out of weeks with everything equal so far, the team that played more weeks goes first."
+                explain: "Same total: weeks compared one by one from the best - the first difference decides"
+            median_time:
+                name: "Better middle time over the season"
+                help: "Teams with the same total: the one with the lower middle (median) solving time over all its results of the season goes first - with points too. Only finished puzzles count: a missed night, an unfinished puzzle or a result without a time is left out. A team without any time goes after."
+                explain: "Same total: the lower middle time of its finished puzzles goes first (unfinished ones are left out)"
         awards:
             vs_expected:
                 name: "Faster than expected"
@@ -24651,6 +24659,10 @@ league_round:
                     name: "Latest round"
                     help: "Teams with the same total: the one better in the latest round goes first; if that is equal too, the round before decides, and so on."
                     explain: "Same total: the better result in the latest round goes first"
+                countback:
+                    name: "Better results compared one by one"
+                    help: "Teams with the same total: the results of the rounds each team played are lined up from best to worst and compared one by one - the first difference decides, so two best rounds beat one. Rounds that do not count to the total are in it too; a missed round never is. When one team runs out of rounds with everything equal so far, the team that played more rounds goes first."
+                    explain: "Same total: rounds compared one by one from the best - the first difference decides"
             awards:
                 most_improved:
                     help: "Compares each team's speed in pieces per minute in its first and its last finished round (it needs two). Shows the teams that improved the most. When the puzzle changes from round to round, the two rounds may be different puzzles."

@@ -102,6 +102,7 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame('3', $period->filter('[data-card="new"] [data-platform="web"]')->text());
         self::assertSame('0', $period->filter('[data-card="new"] [data-platform="ios"]')->text());
         self::assertStringContainsString('1 started with a free trial', $period->filter('[data-card="new"]')->text());
+        self::assertSame('1 500', self::text($period->filter('[data-card="revenue"] [data-platform="web"]')->text()), 'short, without Kč: three of them in half a phone\'s width');
         self::assertSame('1 500 Kč', self::text($period->filter('[data-card="revenue"] [data-total]')->text()), '147 + 1,500 − 147');
         self::assertSame('2', $period->filter('[data-card="payments"] [data-total]')->text());
         self::assertStringContainsString('After fees 1 441 Kč', self::text($period->filter('[data-card="revenue"]')->text()), 'the help line\'s money is text, never an escaped entity');
@@ -117,8 +118,8 @@ final class RevenueDashboardTest extends WebTestCase
         self::assertSame('October 2026', $crawler->filter('[data-testid="revenue-month"] [data-month]')->text());
         self::assertCount(2, $crawler->filter('[data-testid="revenue-month"] canvas'));
         self::assertCount(4, $crawler->filter('[data-testid="revenue-months"] canvas'), 'one measure per chart');
-        self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] tr'), 'Stripe\'s own fee is no payment row');
-        self::assertCount(1, $crawler->filter('[data-testid="revenue-payments"] tr[data-payment-kind="refund"]'));
+        self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] li'), 'Stripe\'s own fee is no payment row');
+        self::assertCount(1, $crawler->filter('[data-testid="revenue-payments"] li[data-payment-kind="refund"]'));
         self::assertCount(3, $crawler->filter('[data-testid="revenue-payments"] [data-registered-from="web_ios"]'), 'where the payer signed up');
         self::assertCount(1, $crawler->filter('[data-testid="revenue-nav"] .active'));
 
@@ -168,7 +169,7 @@ final class RevenueDashboardTest extends WebTestCase
         $list = $crawler->filter('.tab-pane.active');
         self::assertSame('revenue-subscriptions', $list->attr('data-testid'), 'subscriptions first, payments behind the switch');
         self::assertCount(1, $crawler->filter('[data-testid="revenue-payments"]:not(.active)'));
-        $rows = $list->filter('tr');
+        $rows = $list->filter('li');
         self::assertSame(['ios', 'web'], $rows->extract(['data-subscription-platform']), 'the newest first, only today\'s');
         self::assertSame(['trial', 'paid'], $rows->extract(['data-subscription-status']));
         self::assertStringContainsString('Free trial until 21 Oct', self::text($rows->eq(0)->text()), 'an app trial is there before it pays');

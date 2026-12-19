@@ -36,7 +36,7 @@
             {web: p.web.new, ios: p.ios.new, android: p.android.new},
             sum.new_trials > 0 ? sum.new_trials ~ ' started with a free trial' : 'Started in this span', colors) }}
         {{ revenue.card('revenue', 'Revenue', 'bi-cash-stack', revenue.czk(sum.revenue_czk),
-            {web: revenue.czk_short(p.web.revenue_czk), ios: revenue.czk_short(p.ios.revenue_czk), android: revenue.czk_short(p.android.revenue_czk)},
+            {web: revenue.amount_short(p.web.revenue_czk), ios: revenue.amount_short(p.ios.revenue_czk), android: revenue.amount_short(p.android.revenue_czk)},
             'After fees ' ~ revenue.czk_short(sum.revenue_czk - sum.fees_czk) ~ (sum.vouchers_czk != 0 ? ' · vouchers ' ~ revenue.czk_short(sum.vouchers_czk) : ''), colors) }}
         {{ revenue.card('payments', 'Payments', 'bi-credit-card', sum.payments,
             {web: p.web.payments, ios: p.ios.payments, android: p.android.payments},
@@ -64,39 +64,39 @@
                 {% if subscriptions is empty %}
                     <p class="text-muted p-3 mb-0">No new subscription in this span.</p>
                 {% else %}
-                    <div class="table-responsive" style="max-height: 26rem">
-                        <table class="table table-sm align-middle mb-0 fs-sm">
-                            <tbody>
-                                {% for subscription in subscriptions %}
-                                    {% set yearly = subscription.billing_interval == 'year' %}
-                                    <tr data-subscription-status="{{ subscription.status }}" data-subscription-platform="{{ subscription.platform }}">
-                                        <td class="ps-3 text-nowrap text-muted">{{ subscription.started_at|date('j M, H:i', 'Europe/Prague') }}</td>
-                                        <td>{{ revenue.platform_icon(subscription.platform, colors) }}</td>
-                                        <td class="text-truncate" style="max-width: 22rem">
-                                            {% if subscription.player_id %}<a href="{{ path('player_profile', {playerId: subscription.player_id}) }}" class="text-body">{{ player_display_name(subscription.player_name, subscription.player_code) }}</a> <span class="fs-xs text-muted" title="Signed up on">· {{ include('admin/_registered_from.html.twig', {registered_from: subscription.player_registered_from}) }}</span>{% else %}<span class="text-muted">—</span>{% endif %}
-                                        </td>
-                                        <td class="text-nowrap">{{ include('admin/store_subscriptions/_plan_badge.html.twig', {plan_key: yearly ? 'yearly' : 'monthly', plan_name: yearly ? 'Yearly' : 'Monthly', plan_colors: plan_colors}) }}</td>
-                                        <td class="text-nowrap">
-                                            {% if subscription.status == 'trial' %}
-                                                <i class="bi bi-hourglass-split"></i> Free trial{% if subscription.trial_ends_at %} <span class="text-muted">until {{ subscription.trial_ends_at|date('j M', 'Europe/Prague') }}</span>{% endif %}
-                                            {% elseif subscription.status == 'paid' %}
-                                                <i class="bi bi-check-circle-fill text-success"></i> Paying
-                                            {% elseif subscription.status == 'trouble' %}
-                                                <i class="bi bi-exclamation-circle-fill text-danger"></i> Payment trouble
-                                            {% elseif subscription.status == 'ended' %}
-                                                <span class="text-muted"><i class="bi bi-x-circle"></i> Ended</span>
-                                            {% else %}
-                                                <span class="text-muted">Waiting for the first payment</span>
-                                            {% endif %}
-                                            {% if subscription.cancelling and subscription.status != 'ended' %}<span class="text-muted">· won't renew</span>{% endif %}
-                                        </td>
-                                        <td class="text-end text-nowrap fw-semibold">{% if subscription.price_czk > 0 %}{{ revenue.czk(subscription.price_czk) }}{% endif %}</td>
-                                        <td class="text-end text-nowrap pe-3">{% if subscription.store_subscription_id %}<a href="{{ path('admin_store_subscription_detail', {storeSubscriptionId: subscription.store_subscription_id}) }}">Detail</a>{% endif %}</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                    {# Two lines a row, the same on a phone and a computer - a table would scroll sideways on a phone #}
+                    <ul class="list-group list-group-flush fs-sm overflow-auto" style="max-height: 26rem">
+                        {% for subscription in subscriptions %}
+                            {% set yearly = subscription.billing_interval == 'year' %}
+                            <li class="list-group-item px-3 py-2" data-subscription-status="{{ subscription.status }}" data-subscription-platform="{{ subscription.platform }}">
+                                <div class="d-flex align-items-center gap-2">
+                                    {{ revenue.platform_icon(subscription.platform, colors) }}
+                                    {% if subscription.player_id %}<a href="{{ path('player_profile', {playerId: subscription.player_id}) }}" class="text-body fw-semibold text-truncate">{{ player_display_name(subscription.player_name, subscription.player_code) }}</a>{% else %}<span class="text-muted">—</span>{% endif %}
+                                    <span class="flex-shrink-0">{{ include('admin/store_subscriptions/_plan_badge.html.twig', {plan_key: yearly ? 'yearly' : 'monthly', plan_name: yearly ? 'Yearly' : 'Monthly', plan_colors: plan_colors}) }}</span>
+                                    {% if subscription.price_czk > 0 %}<span class="ms-auto text-nowrap fw-semibold">{{ revenue.czk(subscription.price_czk) }}</span>{% endif %}
+                                </div>
+                                <div class="d-flex flex-wrap text-muted" style="column-gap: .875rem">
+                                    <span class="text-nowrap">{{ subscription.started_at|date('j M, H:i', 'Europe/Prague') }}</span>
+                                    <span class="text-body">
+                                        {% if subscription.status == 'trial' %}
+                                            <i class="bi bi-hourglass-split"></i> Free trial{% if subscription.trial_ends_at %} <span class="text-muted">until {{ subscription.trial_ends_at|date('j M', 'Europe/Prague') }}</span>{% endif %}
+                                        {% elseif subscription.status == 'paid' %}
+                                            <i class="bi bi-check-circle-fill text-success"></i> Paying
+                                        {% elseif subscription.status == 'trouble' %}
+                                            <i class="bi bi-exclamation-circle-fill text-danger"></i> Payment trouble
+                                        {% elseif subscription.status == 'ended' %}
+                                            <span class="text-muted"><i class="bi bi-x-circle"></i> Ended</span>
+                                        {% else %}
+                                            <span class="text-muted">Waiting for the first payment</span>
+                                        {% endif %}
+                                        {% if subscription.cancelling and subscription.status != 'ended' %}<span class="text-muted">· won't renew</span>{% endif %}
+                                    </span>
+                                    {% if subscription.player_id %}<span title="Where the player signed up">signed up: {{ include('admin/_registered_from.html.twig', {registered_from: subscription.player_registered_from}) }}</span>{% endif %}
+                                    {% if subscription.store_subscription_id %}<a href="{{ path('admin_store_subscription_detail', {storeSubscriptionId: subscription.store_subscription_id}) }}">Detail</a>{% endif %}
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
                     {% if subscriptions|length == 100 %}<p class="fs-xs text-muted px-3 py-2 mb-0">The newest 100.</p>{% endif %}
                 {% endif %}
             </div>
@@ -104,27 +104,24 @@
                 {% if payments is empty %}
                     <p class="text-muted p-3 mb-0">No payment in this span.</p>
                 {% else %}
-                    <div class="table-responsive" style="max-height: 26rem">
-                        <table class="table table-sm align-middle mb-0 fs-sm">
-                            <tbody>
-                                {% set kinds = {new: 'New', renewal: 'Renewal', change: 'Plan change', voucher: 'Gift voucher', other: 'Other', refund: 'Refund', dispute: 'Dispute'} %}
-                                {% for payment in payments %}
-                                    <tr data-payment-kind="{{ payment.kind }}">
-                                        <td class="ps-3 text-nowrap text-muted">{{ payment.paid_at|date('j M, H:i', 'Europe/Prague') }}</td>
-                                        <td>{{ revenue.platform_icon(payment.platform, colors) }}</td>
-                                        <td class="text-truncate" style="max-width: 22rem">
-                                            {% if payment.player_id %}<a href="{{ path('player_profile', {playerId: payment.player_id}) }}" class="text-body">{{ player_display_name(payment.player_name, payment.player_code) }}</a> <span class="fs-xs text-muted" title="Signed up on">· {{ include('admin/_registered_from.html.twig', {registered_from: payment.player_registered_from}) }}</span>{% else %}<span class="text-muted">—</span>{% endif %}
-                                        </td>
-                                        <td class="text-nowrap">
-                                            {{ kinds[payment.kind] ?? payment.kind }}{% if payment.billing_interval %} <span class="text-muted">· {{ payment.billing_interval == 'year' ? 'yearly' : 'monthly' }}</span>{% endif %}
-                                        </td>
-                                        <td class="text-end text-nowrap text-muted">{% if payment.currency != 'CZK' %}{% if payment.platform != 'web' and payment.currency in store_whole_currencies %}{{ payment.amount|number_format(0, '.', ' ') }}{% else %}{{ (payment.amount / 100)|number_format(2, '.', ' ') }}{% endif %} {{ payment.currency }}{% endif %}</td>
-                                        <td class="text-end text-nowrap pe-3 fw-semibold{{ payment.amount_czk < 0 ? ' text-danger' }}">{{ revenue.czk(payment.amount_czk) }}</td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
+                    {% set kinds = {new: 'New', renewal: 'Renewal', change: 'Plan change', voucher: 'Gift voucher', other: 'Other', refund: 'Refund', dispute: 'Dispute'} %}
+                    <ul class="list-group list-group-flush fs-sm overflow-auto" style="max-height: 26rem">
+                        {% for payment in payments %}
+                            <li class="list-group-item px-3 py-2" data-payment-kind="{{ payment.kind }}">
+                                <div class="d-flex align-items-center gap-2">
+                                    {{ revenue.platform_icon(payment.platform, colors) }}
+                                    {% if payment.player_id %}<a href="{{ path('player_profile', {playerId: payment.player_id}) }}" class="text-body fw-semibold text-truncate">{{ player_display_name(payment.player_name, payment.player_code) }}</a>{% else %}<span class="text-muted">—</span>{% endif %}
+                                    <span class="ms-auto text-nowrap fw-semibold{{ payment.amount_czk < 0 ? ' text-danger' }}">{{ revenue.czk(payment.amount_czk) }}</span>
+                                </div>
+                                <div class="d-flex flex-wrap text-muted" style="column-gap: .875rem">
+                                    <span class="text-nowrap">{{ payment.paid_at|date('j M, H:i', 'Europe/Prague') }}</span>
+                                    <span class="text-body">{{ kinds[payment.kind] ?? payment.kind }}{% if payment.billing_interval %} · {{ payment.billing_interval == 'year' ? 'yearly' : 'monthly' }}{% endif %}</span>
+                                    {% if payment.player_id %}<span title="Where the player signed up">signed up: {{ include('admin/_registered_from.html.twig', {registered_from: payment.player_registered_from}) }}</span>{% endif %}
+                                    {% if payment.currency != 'CZK' %}<span class="ms-auto text-nowrap">{% if payment.platform != 'web' and payment.currency in store_whole_currencies %}{{ payment.amount|number_format(0, '.', ' ') }}{% else %}{{ (payment.amount / 100)|number_format(2, '.', ' ') }}{% endif %} {{ payment.currency }}</span>{% endif %}
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
                     {% if payments|length == 30 %}<p class="fs-xs text-muted px-3 py-2 mb-0">The newest 30.</p>{% endif %}
                 {% endif %}
             </div>
@@ -140,7 +137,7 @@
     <h2 class="h6 text-muted mb-2">Right now</h2>
     <div class="row g-2 mb-4" data-testid="revenue-now-cards">
         {{ revenue.card('mrr', 'MRR', 'bi-arrow-repeat', revenue.czk(total.mrr_czk),
-            {web: revenue.czk_short(n.web.mrr_czk), ios: revenue.czk_short(n.ios.mrr_czk), android: revenue.czk_short(n.android.mrr_czk)},
+            {web: revenue.amount_short(n.web.mrr_czk), ios: revenue.amount_short(n.ios.mrr_czk), android: revenue.amount_short(n.android.mrr_czk)},
             'ARR ' ~ revenue.czk_short(total.mrr_czk * 12) ~ ' · yearly plans counted per month', colors) }}
         {{ revenue.card('active', 'Active subscribers', 'bi-people', total.active,
             {web: n.web.active, ios: n.ios.active, android: n.android.active},

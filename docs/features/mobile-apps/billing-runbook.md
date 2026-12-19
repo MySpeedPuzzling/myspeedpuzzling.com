@@ -29,8 +29,8 @@ Hand the values marked → back to Claude / Infisical. Product ids are permanent
 7. Each subscription:
    - Availability: all countries/regions the app is available in.
    - Price: base **Germany €6.00 / €60.00**, then edit by hand: every euro storefront **€6.00 / €60.00**, United
-     States **$6.00 / $60.00**, Czechia **150 / 1,500 CZK**, United Kingdom **£5.00 / £50.00**; the rest equalized by
-     Apple. Check "See Additional Prices" for the exact points.
+     States **$6.00 / $60.00**, Czechia **150 / 1,500 CZK**, United Kingdom **£5.00 / £50.00**; the rest through
+     "Prices per country" below, never equalized by Apple.
    - Localization (6 locales): display name + description (Claude drafts them).
    - Review information: screenshot of the paywall (Claude takes it on a simulator), note "Me tab → Membership" (the tab was "Profile" before F9, PR #599).
    - Multiseat purchases **off**. Family Sharing **off** (cannot be undone).
@@ -147,6 +147,26 @@ never here.
     Gibraltar £5 / £50; the rest converted from €6 / €60 without VAT.
   - Listing in the 6 locales: name, 4 benefits and a description.
 - Merchant profile: public name **MySpeedPuzzling**, statement descriptor **SPEEDPUZZLING**.
+
+### Prices per country
+
+Jan, 2026-12-19: about **€6 / €60 everywhere**. Until then only EUR, USD (US), CZK and GBP were entered by hand and the
+stores converted the rest: Apple took German VAT off (a year for €48 in Australia, €43 in Switzerland), Google then added
+each country's own tax (€77 in Hungary). Now every currency has its amount in `tools/store-metadata/membership_prices.json`,
+the same in both stores; Apple gets its nearest price point. The US keeps $6 / $60, the other dollar countries have $6.40 / $64.
+
+- **Change or check:** GitHub Actions → **Store prices**, mode `dry-run`: every price now and after, with its distance from
+  €60 at today's rate; `write` changes the live prices, the discounted memberships (`.d5` - `.d20`) with them. First with
+  `only` one country. It refuses a price more than 8 % away: correct the amount in the JSON.
+- **Subscribers keep their price.** Google does that by itself (never *end the legacy price cohort*), Apple by
+  `preserveCurrentPrice`. Apple gives a *lower* price to its subscribers too, at their next renewal.
+- Apple starts a new price on a day (`start`, default in 2 days), Google at once.
+- `play-ci` needs the store presence permission for a `write` (in-app-discounts.md), off again afterwards.
+- The run never leaves a discounted membership above its price: Google gets the cheaper discounts first, then the standard
+  membership, then the dearer discounts; a repeated Apple run joins the start day of the first one.
+- Apple keeps one planned price per country. To correct an amount before its day, delete the planned price in App Store
+  Connect first; the run lists them and writes nothing.
+- A new country or a currency the JSON does not have stops the run: add it. Look at the dry run about twice a year.
 
 ### Then, per store, before it sells
 

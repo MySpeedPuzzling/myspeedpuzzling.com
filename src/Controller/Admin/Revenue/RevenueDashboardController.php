@@ -10,6 +10,8 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\Revenue\GetRevenueDashboard;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Services\Revenue\RevenueChartFactory;
+use SpeedPuzzling\Web\Services\Revenue\StorePayments;
+use SpeedPuzzling\Web\Services\StoreBilling\StoreSubscriptionsChartFactory;
 use SpeedPuzzling\Web\Value\Revenue\RevenuePeriod;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,7 +32,7 @@ final class RevenueDashboardController extends AbstractController
 {
     private const int MONTHS = 24;
     // Raise when the cached numbers change shape - a deploy must not read the old shape under the same data version
-    private const int CACHE_SHAPE = 2;
+    private const int CACHE_SHAPE = 3;
 
     public function __construct(
         private readonly GetRevenueDashboard $getRevenueDashboard,
@@ -52,7 +54,7 @@ final class RevenueDashboardController extends AbstractController
 
         $key = sprintf('revenue_dashboard_v%d_%s_%s_%s_%s', self::CACHE_SHAPE, $this->getRevenueDashboard->version(), $period->value, $month->format('Y-m'), $today->format('Y-m-d'));
 
-        /** @var array{now: array<string, array<string, int>>, period: array<string, array<string, int>>, days: array<string, array{web: int, ios: int, android: int, web_czk: int, ios_czk: int, android_czk: int, vouchers_czk: int}>, months: list<array{month: string, mrr_czk: int, active: int, new: int, ended: int, revenue_czk: int}>, payments: list<array<string, mixed>>} $numbers */
+        /** @var array{now: array<string, array<string, int>>, period: array<string, array<string, int>>, days: array<string, array{web: int, ios: int, android: int, web_czk: int, ios_czk: int, android_czk: int, vouchers_czk: int}>, months: list<array{month: string, mrr_czk: int, active: int, new: int, ended: int, revenue_czk: int}>, payments: list<array<string, mixed>>, subscriptions: list<array<string, mixed>>} $numbers */
         $numbers = $this->cache->get($key, function (ItemInterface $item) use ($from, $to, $month, $today, $now): array {
             $item->expiresAfter(3600);
 
@@ -62,6 +64,7 @@ final class RevenueDashboardController extends AbstractController
                 'days' => $this->getRevenueDashboard->days($month),
                 'months' => $this->getRevenueDashboard->months($today->modify(sprintf('first day of -%d months', self::MONTHS - 1)), $now),
                 'payments' => $this->getRevenueDashboard->latestPayments($from, $to),
+                'subscriptions' => $this->getRevenueDashboard->newSubscriptions($from, $to),
             ];
         });
 
@@ -76,6 +79,9 @@ final class RevenueDashboardController extends AbstractController
             'now_numbers' => $numbers['now'],
             'period_numbers' => $numbers['period'],
             'payments' => $numbers['payments'],
+            'subscriptions' => $numbers['subscriptions'],
+            'store_whole_currencies' => StorePayments::WHOLE_CURRENCIES,
+            'plan_colors' => ['monthly' => StoreSubscriptionsChartFactory::MONTHLY_COLOR, 'yearly' => StoreSubscriptionsChartFactory::YEARLY_COLOR],
             'colors' => RevenueChartFactory::COLORS,
             'new_chart' => $this->chartFactory->newPerDay($numbers['days']),
             'revenue_chart' => $this->chartFactory->revenuePerDay($numbers['days']),

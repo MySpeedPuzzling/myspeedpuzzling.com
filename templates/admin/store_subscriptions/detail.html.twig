@@ -3,6 +3,8 @@
 {% block title %}Store subscription{% endblock %}
 
 {% block content %}
+    {{ include('admin/revenue/_nav.html.twig') }}
+
     {% set is_test = subscription.environment == 'sandbox' or subscription.marked_as_test_at is not null %}
     <p class="web-back mb-2"><a href="{{ path('admin_store_subscriptions', is_test ? {tests: 1} : {}) }}">&larr; Store subscriptions</a></p>
 

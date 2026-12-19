@@ -5,6 +5,8 @@
 {% macro money(cents, currency) %}{{ (cents / 100)|number_format(2) }}&nbsp;{{ currency|upper }}{% endmacro %}
 
 {% block content %}
+    {{ include('admin/revenue/_nav.html.twig') }}
+
     <h1 class="h3 mb-4">Referrals</h1>
 
     <div class="row g-3 mb-4">

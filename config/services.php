@@ -661,6 +661,9 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(UploadSpoolProcessor::class)
         ->arg('$s3Adapter', service('app.storage.s3_adapter'));
 
+    // The revenue ledger reads Stripe through this (docs/features/revenue.md) - tests swap in a fake
+    $services->alias(\SpeedPuzzling\Web\Services\Revenue\StripeRevenueReader::class, \SpeedPuzzling\Web\Services\Revenue\StripeApiRevenueReader::class);
+
     $services->set(StripeClient::class)
         ->args([
             param('stripeApiKey'),

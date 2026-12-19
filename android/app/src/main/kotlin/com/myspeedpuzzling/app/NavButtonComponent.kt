@@ -71,7 +71,8 @@ class NavButtonComponent(
             // A page the app loaded in a hidden tab by itself may be from before a sign-in / sign-out (AuthStateTracker)
             if (!counts()) return
             try {
-                NavBadgeStore.update(NavButtons.badgesOf(JSONObject(message.jsonData)))
+                val json = JSONObject(message.jsonData)
+                NavBadgeStore.update(NavButtons.badgesOf(json), NavButtons.dotsOf(json))
             } catch (e: JSONException) {
                 // A malformed update changes nothing
             }
@@ -99,7 +100,9 @@ class NavButtonComponent(
                         initials = button.text("initials"),
                         tab = button.text("tab"),
                         badge = if (button.has("badge") && !button.isNull("badge")) button.optInt("badge") else null,
-                        badgeLabel = button.text("badgeLabel")
+                        badgeLabel = button.text("badgeLabel"),
+                        dot = if (button.has("dot") && !button.isNull("dot")) button.optBoolean("dot") else null,
+                        dotLabel = button.text("dotLabel")
                     )
                 }
             )
@@ -136,7 +139,12 @@ class NavButtonComponent(
         addedIds.clear()
         // The page's counts first, so the new actions (and every other tab's) draw them
         NavBadgeStore.observe(this)
-        if (speaks) NavBadgeStore.update(buttons.mapNotNull { button -> button.badge?.let { button.id to it } }.toMap())
+        if (speaks) {
+            NavBadgeStore.update(
+                buttons.mapNotNull { button -> button.badge?.let { button.id to it } }.toMap(),
+                buttons.mapNotNull { button -> button.dot?.let { button.id to it } }.toMap()
+            )
+        }
         addedView?.let { toolbar.removeView(it) }
         addedView = null
 
@@ -238,10 +246,11 @@ class NavButtonComponent(
         badged.forEach { (id, entry) ->
             val (button, badge) = entry
             val count = NavBadgeStore.count(id)
-            val label = NavButtons.badgeLabel(button.title, button.badgeLabel, count)
+            val dot = NavBadgeStore.dot(id)
+            val label = NavButtons.badgeLabel(button.title, button.badgeLabel, count, dot, button.dotLabel)
             // The description first: the badge finds the action's view by it
             badgedItems[id]?.contentDescription = label
-            badge.show(NavButtons.badgeText(count), label)
+            badge.show(NavButtons.badgeText(count), label, dot)
         }
     }
 
@@ -365,7 +374,14 @@ object NavButtons {
         /** The unread count (0 = none) of a button that can carry a badge; null for the others */
         val badge: Int? = null,
         /** The spoken label with a badge, `%count%` = the badge text */
-        val badgeLabel: String? = null
+        val badgeLabel: String? = null,
+        /**
+         * A dot without a number while the count is 0 (Notifications: new finishes of followed puzzlers only); servers
+         * before 2026-12-19 send none
+         */
+        val dot: Boolean? = null,
+        /** The spoken label with the dot */
+        val dotLabel: String? = null
     )
 
     /** The view of the toolbar action whose description is [label] (the toolbar lays its actions out in an ActionMenuView) */
@@ -401,11 +417,25 @@ object NavButtons {
         else -> count.toString()
     }
 
-    /** What TalkBack says: the page's label ("Messages, unread: %count%") with the badge text, else the title */
-    fun badgeLabel(title: String, template: String?, count: Int): String {
-        val text = badgeText(count) ?: return title
+    /**
+     * What TalkBack says: the page's label ("Messages, unread: %count%") with the badge text, else the dot's label
+     * ("Notifications, new finishes") with a dot, else the title
+     */
+    fun badgeLabel(title: String, template: String?, count: Int, dot: Boolean = false, dotLabel: String? = null): String {
+        val text = badgeText(count)
+        if (text == null) return if (dot && !dotLabel.isNullOrEmpty()) dotLabel else title
         if (template == null || !template.contains("%count%")) return title
         return template.replace("%count%", text)
+    }
+
+    /** The dots of the `badges` message (`{badges: [{id, badge, dot}]}`): only the badges that carry one */
+    fun dotsOf(json: JSONObject): Map<String, Boolean> {
+        val list = json.optJSONArray("badges") ?: return emptyMap()
+        return (0 until list.length()).mapNotNull { index ->
+            val badge = list.optJSONObject(index) ?: return@mapNotNull null
+            val id = text(badge, "id") ?: return@mapNotNull null
+            if (!badge.has("dot") || badge.isNull("dot")) null else id to badge.optBoolean("dot")
+        }.toMap()
     }
 
     /** The `badges` message: `{badges: [{id, badge}]}` */
@@ -494,7 +524,7 @@ object NavButtons {
 
     /** The same actions in the same order; the counts may differ - the badges draw the current ones (NavBadgeStore) */
     fun sameActions(a: List<Button>, b: List<Button>): Boolean =
-        a.map { it.copy(badge = it.badge?.let { 0 }) } == b.map { it.copy(badge = it.badge?.let { 0 }) }
+        a.map { it.copy(badge = it.badge?.let { 0 }, dot = null) } == b.map { it.copy(badge = it.badge?.let { 0 }, dot = null) }
 
     /**
      * What a new screen pre-fills from its tab's last bar (NavBarPrefill): the actions, the logo on a tab's first screen

@@ -7,22 +7,26 @@ The name **"Puzzled 2026"** is the brand and is never translated.
 Status (2026-12-11): **live for everybody** - built dark behind `PUZZLED_2026` (2026-12-08), launched by removing the
 flag on 2026-12-11 (`docs/features/feature_flags.md` "Retired: `PUZZLED_2026`"). Loose ends and cuts: `docs/TODO.md`
 "Puzzled 2026". No announcement modal: the Hub card announces it (feature_flags.md "Retired:
-`PUZZLED_2026_ANNOUNCEMENT`"). On 1-10 January the month recap's card takes its place until it is shared or hidden
-(month-recap.md). Rule file for sessions: `.claude/rules/features/puzzled.md`.
+`PUZZLED_2026_ANNOUNCEMENT`"). On 1-10 January the month recap's card takes its place on the Hub until it is shared or hidden
+(month-recap.md) - a player without a December recap keeps the Puzzled card; from 11 January it is back for the last
+days before the freeze (15 January the last day). Rule file for sessions: `.claude/rules/features/puzzled.md`.
 
 ## The gate
 
 - **`PuzzledFeature`** (`src/Services/Puzzled/`) is the single decision point:
   - `isVisibleTo(?PlayerProfile)`: every signed-in player (an admin too);
+  - `isCommunityStoryFor(?PlayerProfile)`: a guest (signed out, not an admin) - the community's story at the story's
+    own URL (Jan 2026-12-19, "Who gets a story");
   - `isMosaicServedTo(?PlayerProfile $viewer, string $ownerId)`: the colour slide's picture, asked by the story page
     with the session - an admin always (the `?as=` preview shows it too), else the owner of the year;
   - `isPublicPageOpenTo(PuzzledPublicPage)`: the owner's opt-in and no block either way ("The public page") - anybody,
     guests too;
   - `isAdmin()`: the `?as=` preview.
 - A card image needs no session: its signed URL is its gate (the apps download it without cookies - "Share images").
-- **Twig:** `puzzled_visible()` (`PuzzledTwigExtension`) wraps every link - a viewer the gate keeps out (a guest, a
-  player without a solve of the year) gets no trace in the HTML, not the URL, not the name.
-- A guest opening the story goes through the sign-in and back.
+- **Twig:** `puzzled_visible()` (`PuzzledTwigExtension`) wraps every link to the own story - a guest gets no trace of
+  it; `puzzled_community_card_shown()` the guest's card ("Entry points"); `puzzled_has_year()` the entry card's words.
+- A guest opening the story gets the community's year, ending in "sign in to see your own" (no longer the sign-in
+  first - Jan 2026-12-19).
 - **Admin preview `?as={code}`:** another player's story, read-only. Non-admins get a 404 before the code is looked
   up. An "Admin preview" bar, no share buttons, no phone QR code; the share step shows the
   player's card and style chips read-only with the note "Admin preview - sharing is off" (Jan 2026-12-09).
@@ -57,8 +61,9 @@ All are `noindex`.
   `ComputeYearRecapCommunity` / `ComputePlayerYearRecap` and their handlers. A player's compute takes tens of
   milliseconds even for the busiest players, the community snapshot about 1.5 s.
 - **`RecapFreshness`** (the one staleness rule for both): nothing stored or another `RecapFacts::VERSION` → stale,
-  always (also after the freeze); before the freeze stale once `MAX_AGE_HOURS` (24) old; **freeze on 8 January of the
-  next year, 00:00 UTC** (`freezesAt()`) - computed at or after it, a recap never changes again; computed before it,
+  always (also after the freeze); before the freeze stale once `MAX_AGE_HOURS` (24) old (a player's recap also once they
+  added a result of their own after it was computed); **freeze on 16 January of the
+  next year, 00:00 UTC** (`freezesAt()`; Puzzled runs through 15 January - Jan 2026-12-19, it was 8 January) - computed at or after it, a recap never changes again; computed before it,
   it is recomputed once (late, back-dated results).
 - **`RecapFacts::VERSION`**: bump it with every change of a calculation or of a payload's shape - every stored row is
   then recomputed on its next read.
@@ -590,26 +595,45 @@ passed the badges' own gate (`tools/badge-art/qa.py`); the cards' outcome is rec
 
 ## Who gets a story
 
-The gate (`PuzzledFeature::isVisibleTo()`) AND **a year with at least one solve** (`PuzzledStoryAvailability`,
-`HasYearInPuzzles` - one EXISTS over `YearRecapPersonResults::sqlOfPlayer()` with `is_solve`, the tier's own
-definition). Jan 2026-12-09: a year without a solve has nothing to tell, so it gets nothing - no menu row, no entry card,
-no announcement; the story URL (after the gate's 404) and an admin's `?as=` preview of such a player send to the Hub.
-Unfinished, suspicious and secret-puzzle results are no solve. The answer is kept per request (`ResetInterface`): the
-menu row asks on every page.
+**Every signed-in player** (the gate, `PuzzledStoryAvailability::isStoryFor()`), and **a guest the community's year**
+(Jan 2026-12-19, for the App Store's in-app event "Puzzled 2026", whose deep link opens the Home - `/app/home`,
+`AppHomeLinkController`, a universal link / App Link of tab `home`; until then a year without a solve had no story and
+a guest went to the sign-in):
+
+- **A year with a solve** (`HasYearInPuzzles` - one EXISTS over `YearRecapPersonResults::sqlOfPlayer()` with
+  `is_solve`, the tier's own definition): the full / short / single story.
+- **A year without a solve yet** - the community tier (`StoryPlan`: intro → community → invite → share): the community's
+  year, then "There's still time: every puzzle you add by 15 January fills in your story" with "Add a puzzle". No
+  share card (nothing of the player to draw - the share step ends on the tumble), no public page (its page and its switch
+  ask `hasYear()`). The Hub card says it too (`puzzled.entry.card_empty`). The first solve shows at once: a player's
+  recap is stale before the freeze as soon as they added a result of their own after it was computed
+  (`RecapFreshness`, `GetYearRecapState::hasResultTrackedAfter()`). Unfinished, suspicious and secret-puzzle results are
+  no solve. An admin's `?as=` preview of such a player shows the same, without "Add a puzzle".
+- **A guest** (`PuzzledFeature::isCommunityStoryFor()`, `PuzzledStoryPage::renderCommunity()`): the community tier with
+  nobody's facts (`GetYearRecap::forCommunity()` - the snapshot's totals and podium only), no owner (the header is
+  "Puzzled 2026" with the piece), no card, no QR; the invite slide "See your own year" signs in and comes back - the
+  web's `/login?return=`, the apps' "Sign in to continue" page (`native_sign_in_required`, as `LoginEntryPoint` sends
+  a guest). `private, no-store`, `noindex` - the same URL is a player's own year once signed in.
+
+`hasYear()` is kept per request (`ResetInterface`).
 
 ## Entry points
 
-All behind `puzzled_visible()` (the gate AND a year with a solve):
+All behind `puzzled_visible()` (every signed-in player), but the guest's card:
 
 - **Menu row** "Puzzled 2026 - your year in puzzles" (`templates/_account_menu_items.html.twig`, icon
   `bi-calendar-heart`): the web avatar dropdown, the apps' "You" page, an older shell's More page. Never hidden.
 - **Card** `templates/puzzled/_entry_card.html.twig` on the **Hub** (the signed-in Home of web and apps) and on the
-  player's **own** profile. The marketing homepage has none. The whole card is the year's colour: soft coral, plum and
+  player's **own** profile. A year without a solve yet says "No puzzle finished in 2026 yet? There's still time". The whole card is the year's colour: soft coral, plum and
   indigo blobs drifting slowly like a lava lamp on navy (`_puzzled-entry.scss`; still with reduced motion; dim enough
   that white text keeps 4.5:1), white text, no arrow (only the × in the corner - the whole card is the link), the site's puzzle icon (Jan 2026-12-09: no sparkles - they
   read as "AI"). The title is a stretched link. **×** hides the card for good for this player, on both places and every
   device (`HintType::Puzzled2026Entry` through `dismiss-hint`; `puzzled_entry_shown()` = gate AND not hidden); its
   label says where the story stays: the account menu.
+- **The guest's card** `templates/puzzled/_community_card.html.twig` (`puzzled_community_card_shown()`, the same look,
+  no ×): the web homepage (above "Today in the community") and the apps' guest Home (`native/welcome.html.twig`) -
+  "Our community's year in puzzles, in one short story", the story's URL (the community's year for a guest). Anonymous
+  pages are shared-cached: the card is the same for every guest.
 - **No announcement modal** (Jan 2026-12-11): the Hub card announces the story. One was built behind
   `PUZZLED_2026_ANNOUNCEMENT` and removed before it was ever switched on (feature_flags.md "Retired").
 

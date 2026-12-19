@@ -13,6 +13,9 @@ use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 readonly final class GetPuzzleMergeRequests
 {
+    /** Requests on one page of the moderators' list; null page = every request */
+    public const int PAGE_SIZE = 50;
+
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
@@ -61,9 +64,9 @@ SQL;
     /**
      * @return array<PuzzleMergeRequestOverview>
      */
-    public function allPending(): array
+    public function allPending(null|int $page = null): array
     {
-        return $this->byStatus([PuzzleReportStatus::Pending], 'pmr.submitted_at DESC');
+        return $this->byStatus([PuzzleReportStatus::Pending], 'pmr.submitted_at DESC', $page);
     }
 
     /**
@@ -71,17 +74,17 @@ SQL;
      *
      * @return array<PuzzleMergeRequestOverview>
      */
-    public function allApproved(): array
+    public function allApproved(null|int $page = null): array
     {
-        return $this->byStatus([PuzzleReportStatus::Approved, PuzzleReportStatus::Reverted], 'pmr.reviewed_at DESC');
+        return $this->byStatus([PuzzleReportStatus::Approved, PuzzleReportStatus::Reverted], 'pmr.reviewed_at DESC', $page);
     }
 
     /**
      * @return array<PuzzleMergeRequestOverview>
      */
-    public function allRejected(): array
+    public function allRejected(null|int $page = null): array
     {
-        return $this->byStatus([PuzzleReportStatus::Rejected], 'pmr.reviewed_at DESC');
+        return $this->byStatus([PuzzleReportStatus::Rejected], 'pmr.reviewed_at DESC', $page);
     }
 
     /**
@@ -89,9 +92,9 @@ SQL;
      *
      * @return array<PuzzleMergeRequestOverview>
      */
-    public function allOutdated(): array
+    public function allOutdated(null|int $page = null): array
     {
-        return $this->byStatus([PuzzleReportStatus::Outdated], 'pmr.reviewed_at DESC');
+        return $this->byStatus([PuzzleReportStatus::Outdated], 'pmr.reviewed_at DESC', $page);
     }
 
     /**
@@ -187,9 +190,21 @@ SQL;
      * @param non-empty-list<PuzzleReportStatus> $statuses
      * @return array<PuzzleMergeRequestOverview>
      */
-    private function byStatus(array $statuses, string $orderBy): array
+    private function byStatus(array $statuses, string $orderBy, null|int $page = null): array
     {
         $noSecretPuzzle = self::sqlNoSecretPuzzle();
+        $parameters = [
+            'statuses' => array_map(static fn (PuzzleReportStatus $status): string => $status->value, $statuses),
+            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
+        ];
+        $limit = '';
+
+        if ($page !== null) {
+            $limit = 'LIMIT :limit OFFSET :offset';
+            $parameters['limit'] = self::PAGE_SIZE;
+            $parameters['offset'] = (max(1, $page) - 1) * self::PAGE_SIZE;
+        }
+
         $query = <<<SQL
 SELECT
     pmr.id,
@@ -228,13 +243,11 @@ LEFT JOIN player reporter ON reporter.id = pmr.reporter_id
 LEFT JOIN player reviewer ON reviewer.id = pmr.reviewed_by_id
 WHERE pmr.status IN (:statuses)
     AND {$noSecretPuzzle}
-ORDER BY {$orderBy}
+ORDER BY {$orderBy}, pmr.id
+{$limit}
 SQL;
 
-        $rows = $this->database->fetchAllAssociative($query, [
-            'statuses' => array_map(static fn (PuzzleReportStatus $status): string => $status->value, $statuses),
-            'now' => $this->clock->now()->format('Y-m-d H:i:s'),
-        ], [
+        $rows = $this->database->fetchAllAssociative($query, $parameters, [
             'statuses' => ArrayParameterType::STRING,
         ]);
 

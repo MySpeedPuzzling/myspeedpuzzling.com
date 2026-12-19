@@ -65,7 +65,10 @@ final class NavButtonComponent: BridgeComponent {
             Task { @MainActor in
                 // A page the app loaded in a hidden tab by itself may be from before a sign-in / sign-out (TabStartOver)
                 guard TabStartOver.reportCounts(self.delegate?.destination as? UIViewController) else { return }
-                NavBadgeStore.shared.update(Dictionary(data.badges.map { ($0.id, $0.badge) }, uniquingKeysWith: { _, last in last }))
+                NavBadgeStore.shared.update(
+                    Dictionary(data.badges.map { ($0.id, $0.badge) }, uniquingKeysWith: { _, last in last }),
+                    dots: Dictionary(data.badges.compactMap { badge in badge.dot.map { (badge.id, $0) } }, uniquingKeysWith: { _, last in last })
+                )
             }
             return
         }
@@ -84,8 +87,9 @@ final class NavButtonComponent: BridgeComponent {
         // The page's counts first, so the items (and every other tab's) draw them
         let counts = data.buttons.compactMap { button in button.badge.map { (button.id, $0) } }
         // Not from a page the app loaded in a hidden tab by itself: maybe the old account's counts (TabStartOver)
+        let dots = data.buttons.compactMap { button in button.dot.map { (button.id, $0) } }
         if TabStartOver.reportCounts(viewController) {
-            NavBadgeStore.shared.update(Dictionary(counts, uniquingKeysWith: { _, last in last }))
+            NavBadgeStore.shared.update(Dictionary(counts, uniquingKeysWith: { _, last in last }), dots: Dictionary(dots, uniquingKeysWith: { _, last in last }))
         }
         NavBarPrefill.remember(data, from: viewController)
 
@@ -200,6 +204,11 @@ final class NavButtonComponent: BridgeComponent {
         let badge: Int?
         /// The spoken label with a badge, `%count%` = the badge text
         let badgeLabel: String?
+        /// A dot without a number while the count is 0 (Notifications: new finishes of followed puzzlers only); servers
+        /// before 2026-12-19 send none
+        var dot: Bool? = nil
+        /// The spoken label with the dot
+        var dotLabel: String? = nil
     }
 
     struct BadgesData: Decodable {
@@ -209,6 +218,8 @@ final class NavButtonComponent: BridgeComponent {
     struct Badge: Decodable {
         let id: String
         let badge: Int
+        /// See Button.dot; null = keep the dot the store has
+        var dot: Bool? = nil
     }
 
     struct Tap: Encodable {

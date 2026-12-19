@@ -27,8 +27,8 @@ final class InsightsPageQueryBudgetTest extends WebTestCase
     public const int INSIGHTS = 5;
 
     /** Account, profile, unread conversations, unread notifications + the header's profile row (GetPlayerProfile::byId)
-     * + the Puzzled 2026 menu row's solve check (since 2026-12-11) */
-    public const int PAGE_OVERHEAD = 6;
+     * (the Puzzled 2026 menu row's solve check, 2026-12-11, gone since 2026-12-19) */
+    public const int PAGE_OVERHEAD = 5;
 
     public function testTheFirstResponseCostsTheSameForASmallAndABigPlayer(): void
     {

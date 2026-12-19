@@ -15,7 +15,8 @@ import java.util.WeakHashMap
 
 /**
  * Unread count badges on the top bar's Messages and Notifications (docs/features/mobile-apps/native-chrome.md "Top
- * bar", Jan 2026-12-03: a new message showed no mark). Advertising this name makes the server send those buttons with
+ * bar", Jan 2026-12-03: a new message showed no mark), and since 2026-12-19 the bell's dot without a number for new
+ * finishes of followed puzzlers only (`dot`, the web's bell has it). Advertising this name makes the server send those buttons with
  * plain icons, a `badge` count and a `badgeLabel` (`%count%` filled in here); NavButtonComponent draws them with
  * Material's BadgeDrawable and takes live updates as `badges` (a new or read message by Mercure, the foreground
  * refresh). Handles no message itself.
@@ -37,17 +38,23 @@ class NavBadgesCapability(
  */
 object NavBadgeStore {
     private val counts = mutableMapOf<String, Int>()
+    /** The buttons whose dot is on (Notifications: new finishes only); a report without one keeps it */
+    private val dots = mutableMapOf<String, Boolean>()
     private val bars = WeakHashMap<NavButtonComponent, Unit>()
 
     fun count(id: String): Int = counts[id] ?: 0
+
+    fun dot(id: String): Boolean = dots[id] ?: false
 
     fun observe(bar: NavButtonComponent) {
         bars[bar] = Unit
     }
 
-    fun update(new: Map<String, Int>) {
-        if (!NavButtons.countsChange(counts, new)) return
+    fun update(new: Map<String, Int>, newDots: Map<String, Boolean> = emptyMap()) {
+        val dotsChange = newDots.any { (id, dot) -> (dots[id] ?: false) != dot }
+        if (!NavButtons.countsChange(counts, new) && !dotsChange) return
         counts.putAll(new)
+        dots.putAll(newDots)
         bars.keys.toList().forEach { it.showBadges() }
     }
 }
@@ -123,15 +130,18 @@ class ToolbarBadge(private val toolbar: Toolbar) {
         toolbar.addOnLayoutChangeListener(relayout)
     }
 
-    /** [text] null = no badge; [label] = the action's current description, which finds its view */
-    fun show(text: String?, label: String) {
-        if (text == null) {
+    /**
+     * [text] null = no number: Material's small dot when [dot] (new finishes only), else no badge; [label] = the
+     * action's current description, which finds its view
+     */
+    fun show(text: String?, label: String, dot: Boolean = false) {
+        if (text == null && !dot) {
             drawable.isVisible = false
             drawable.clearText()
             toolbar.post { if (!released) detachFromAnchor() }
             return
         }
-        drawable.text = text
+        if (text == null) drawable.clearText() else drawable.text = text
         drawable.isVisible = true
         this.label = label
         attachWhenLaidOut(label, attempts = 3)

@@ -149,6 +149,12 @@ $ins-primary-ink: #d63c42;
             width: auto;
             border-radius: 999px;
         }
+
+        // The device's own picker on a phone (.flatpickr-mobile): an empty date input has no text to size it and
+        // Android drew it as a 29 px pill - too small to see or tap
+        .form-control.flatpickr-mobile {
+            min-width: 8.5rem;
+        }
     }
 
     &__stripped,

@@ -1,0 +1,207 @@
+{% extends 'event_manage/_layout.html.twig' %}
+
+{#
+    The hosts' giveaways of an event (docs/features/online-competitions/venue-parts.md §6, route online_giveaways): every
+    giveaway - its prizes and the pieces left, how many people it would draw from now, the draws in order (winner, prize,
+    chosen when and by whom, replaced, the e-mail the event has), Draw, "Draw another one instead", choose for somebody,
+    skip ahead, its settings, Remove - then a new one, then the removed ones as history. Hosts see every name.
+    Plain forms, every one a full-page POST answered 303 (OnlineGiveaway*Controller). Fields are never named like a
+    form property.
+    Variables: competition, organization_name (null), view (OnlineGiveawayHostView::of()), timezone, new_giveaway_id,
+    csrf_token_id
+#}
+
+{% set competition_id = competition.id.toString %}
+{% set active = 'more' %}
+{% set short_crumbs = true %}
+{% set crumbs = [{label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition_id})}] %}
+{% set page_title = 'online_giveaways.title'|trans %}
+
+{% macro settings_form(giveaway_id, giveaway, prizes, view, csrf_token_id, competition_id) %}
+    {% set pool = giveaway is not null ? giveaway.pool.value : 'came' %}
+    <form method="post" action="{{ path('online_giveaway_save', {competitionId: competition_id}) }}" class="online-giveaway-form" data-online-giveaway-form>
+        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+        <input type="hidden" name="giveaway_id" value="{{ giveaway_id }}">
+        <div class="mb-3">
+            <label class="form-label" for="giveaway-title-{{ giveaway_id }}">{{ 'online_giveaways.form.title'|trans }}</label>
+            <input class="form-control" id="giveaway-title-{{ giveaway_id }}" name="giveaway_title" maxlength="120" required value="{{ giveaway.title|default('') }}">
+        </div>
+
+        <fieldset class="mb-3">
+            <legend class="form-label">{{ 'online_giveaways.form.prizes'|trans }}</legend>
+            <p class="form-text mt-0">{{ 'online_giveaways.form.prizes_help'|trans }}</p>
+            {% set rows = prizes|merge(range(1, prizes is empty ? 3 : 2)|map(n => null)) %}
+            {% for row in rows %}
+                <div class="online-giveaway-form__prize">
+                    <input type="hidden" name="prize_id[]" value="{{ row is not null ? row.prize.id.toString : '' }}">
+                    <label class="visually-hidden" for="prize-label-{{ giveaway_id }}-{{ loop.index }}">{{ 'online_giveaways.form.prize_name'|trans }}</label>
+                    <input class="form-control" id="prize-label-{{ giveaway_id }}-{{ loop.index }}" name="prize_label[]" maxlength="100" placeholder="{{ 'online_giveaways.form.prize_name'|trans }}" value="{{ row is not null ? row.prize.label : '' }}"{% if loop.first %} required{% endif %}>
+                    <label class="visually-hidden" for="prize-pieces-{{ giveaway_id }}-{{ loop.index }}">{{ 'online_giveaways.form.prize_pieces'|trans }}</label>
+                    <input class="form-control online-giveaway-form__pieces" id="prize-pieces-{{ giveaway_id }}-{{ loop.index }}" name="prize_pieces[]" type="number" min="1" max="999" inputmode="numeric" value="{{ row is not null ? row.prize.pieces : 1 }}" title="{{ 'online_giveaways.form.prize_pieces'|trans }}">
+                </div>
+            {% endfor %}
+        </fieldset>
+
+        <fieldset class="mb-3">
+            <legend class="form-label">{{ 'online_giveaways.form.who'|trans }}</legend>
+            {% for option in ['came', 'finished', 'unofficial', 'listed'] %}
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="pool_rule" id="pool-{{ giveaway_id }}-{{ option }}" value="{{ option }}"{% if pool == option %} checked{% endif %}>
+                    <label class="form-check-label" for="pool-{{ giveaway_id }}-{{ option }}">{{ ('online_giveaways.pool.' ~ option)|trans }} <span class="text-muted">· {{ 'online_giveaways.form.people'|trans({'%count%': view.counts[option]|default(0)}) }}</span></label>
+                </div>
+            {% endfor %}
+            <p class="form-text">{{ 'online_giveaways.form.hosts_never'|trans }}</p>
+            <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="repeat_winners" value="1" id="repeat-{{ giveaway_id }}"{% if giveaway is not null and giveaway.repeatWinners %} checked{% endif %}>
+                <label class="form-check-label" for="repeat-{{ giveaway_id }}">{{ 'online_giveaways.form.repeat_winners'|trans }}</label>
+            </div>
+        </fieldset>
+
+        {% if view.people is not empty %}
+            <details class="mb-3" data-online-giveaway-exclusions>
+                <summary>{{ 'online_giveaways.form.take_out'|trans }}{% if giveaway is not null and giveaway.excludedParticipantIds is not empty %} ({{ giveaway.excludedParticipantIds|length }}){% endif %}</summary>
+                <div class="online-giveaway-form__people">
+                    {% for person in view.people|sort((a, b) => a.name|lower <=> b.name|lower) %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="excluded[]" value="{{ person.participantId }}" id="excluded-{{ giveaway_id }}-{{ person.participantId }}"{% if giveaway is not null and person.participantId in giveaway.excludedParticipantIds %} checked{% endif %}>
+                            <label class="form-check-label text-break" for="excluded-{{ giveaway_id }}-{{ person.participantId }}">{{ person.name }}</label>
+                        </div>
+                    {% endfor %}
+                </div>
+            </details>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary">{{ (giveaway is null ? 'online_giveaways.form.create' : 'online_giveaways.form.save')|trans }}</button>
+    </form>
+{% endmacro %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_rounds') }}{% endblock %}
+
+{% block event_content %}
+<div class="online-giveaways-page" data-online-giveaways-page>
+    <section class="mng-section" aria-labelledby="online-giveaways-title">
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: (organization_name is not null ? 'online_giveaways.intro_by'|trans({'%organization%': organization_name}) : 'online_giveaways.intro'|trans), id: 'online-giveaways-title'}, with_context: false) }}
+        <p class="mng-section-help">{{ 'online_giveaways.no_addresses'|trans }}</p>
+    </section>
+
+    {% set live = view.giveaways|filter(item => not item.giveaway.isRemoved) %}
+    {% set removed = view.giveaways|filter(item => item.giveaway.isRemoved) %}
+
+    {% for item in live %}
+        {% set giveaway = item.giveaway %}
+        {% set giveaway_id = giveaway.id.toString %}
+        <section class="mng-section mng-card online-giveaway" id="giveaway-{{ giveaway_id }}" data-online-giveaway="{{ giveaway_id }}">
+            <div class="online-giveaway__head">
+                <h2 class="h5 mb-1 text-break">{{ giveaway.title }}</h2>
+                <p class="small text-muted mb-2">{{ ('online_giveaways.pool.' ~ giveaway.pool.value)|trans }}{% if giveaway.excludedParticipantIds is not empty %} · {{ 'online_giveaways.taken_out'|trans({'%count%': giveaway.excludedParticipantIds|length}) }}{% endif %}{% if giveaway.repeatWinners %} · {{ 'online_giveaways.repeat_on'|trans }}{% endif %}</p>
+            </div>
+
+            <ul class="list-unstyled small mb-3" data-online-giveaway-prizes>
+                {% for prize in item.prizes %}
+                    <li class="text-break"><span class="fw-semibold">{{ prize.prize.label }}</span> <span class="text-muted">· {{ 'online_giveaways.pieces_left'|trans({'%left%': prize.left, '%count%': prize.prize.pieces}) }}</span></li>
+                {% endfor %}
+            </ul>
+
+            <form method="post" action="{{ path('online_giveaway_draw', {competitionId: competition_id, giveawayId: giveaway_id}) }}" class="online-giveaway__draw" data-online-giveaway-draw>
+                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                <label class="form-label mb-0" for="winners-count-{{ giveaway_id }}">{{ 'online_giveaways.draw.count'|trans }}</label>
+                <input class="form-control online-giveaway__count" id="winners-count-{{ giveaway_id }}" name="winners_count" type="number" min="1" max="{{ max(1, min(50, item.piecesLeft)) }}" value="1" inputmode="numeric">
+                <button type="submit" class="btn btn-primary"{% if item.poolCount == 0 or item.piecesLeft == 0 %} disabled{% endif %}>{{ 'online_giveaways.draw.button'|trans }}</button>
+                <span class="small text-muted" data-online-giveaway-pool-count>{{ 'online_giveaways.draw.pool'|trans({'%count%': item.poolCount}) }}</span>
+            </form>
+
+            {% if item.winners is not empty %}
+                <ol class="online-giveaway__winners list-unstyled mt-3 mb-0" data-online-giveaway-winners>
+                    {% for row in item.winners %}
+                        {% set winner = row.winner %}
+                        {% set participant = winner.participant %}
+                        <li class="online-giveaway__winner{% if winner.isReplaced %} is-replaced{% endif %}" data-online-giveaway-winner="{{ winner.id.toString }}">
+                            <div class="online-giveaway__who">
+                                <span class="fw-semibold text-break">{{ winner.drawOrder }}. {{ participant.name }}</span>
+                                {% if participant.email %}<a class="small text-break" href="mailto:{{ participant.email }}">{{ participant.email }}</a>{% endif %}
+                            </div>
+                            <div class="small text-muted">
+                                {{ 'online_giveaways.winner.drawn'|trans({'%time%': winner.drawnAt|date('H:i', timezone), '%count%': winner.poolSize}) }}
+                                {%- if winner.replaces is not null %} · {{ 'online_giveaways.winner.instead_of'|trans({'%name%': winner.replaces.participant.name}) }}{% endif %}
+                            </div>
+                            {% if winner.isReplaced %}
+                                <div class="small" data-online-giveaway-replaced>{{ 'online_giveaways.winner.replaced'|trans({'%time%': winner.replacedAt|date('H:i', timezone)}) }}</div>
+                            {% elseif winner.prize is not null %}
+                                <div class="small" data-online-giveaway-chosen><span class="fw-semibold text-break">{{ winner.prize.label }}</span> · {{ ('online_giveaways.choice.' ~ winner.choice.value)|trans({'%time%': winner.chosenAt|date('H:i', timezone)}) }}</div>
+                            {% elseif row.out %}
+                                <div class="small" data-online-giveaway-out>{{ 'online_giveaways.winner.out'|trans }}</div>
+                            {% else %}
+                                <div class="small" data-online-giveaway-waiting>{{ row.mayChoose ? 'online_giveaways.winner.choosing'|trans : 'online_giveaways.winner.waits'|trans({'%count%': row.waitingFor}) }}{% if winner.skippedAt %} · {{ 'online_giveaways.winner.skipped'|trans }}{% endif %}</div>
+                            {% endif %}
+
+                            {% if not winner.isReplaced %}
+                                <div class="online-giveaway__actions">
+                                    {% if winner.prize is null and row.mayChoose and not row.out and item.prizes|length > 1 %}
+                                        <form method="post" action="{{ path('online_giveaway_choose', {competitionId: competition_id, winnerId: winner.id.toString}) }}" class="online-giveaway__choose">
+                                            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                            <label class="visually-hidden" for="prize-choice-{{ winner.id.toString }}">{{ 'online_giveaways.winner.choose_for'|trans }}</label>
+                                            <select class="form-select form-select-sm mw-100" name="prize_choice" id="prize-choice-{{ winner.id.toString }}" required>
+                                                <option value="">{{ 'online_giveaways.winner.choose_for'|trans }}</option>
+                                                {% for prize in item.prizes|filter(prize => prize.left > 0) %}
+                                                    <option value="{{ prize.prize.id.toString }}">{{ prize.prize.label }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">{{ 'online_giveaways.winner.choose'|trans }}</button>
+                                        </form>
+                                    {% endif %}
+                                    {% if winner.prize is null and winner.skippedAt is null and row.waitingFor == 0 %}
+                                        <form method="post" action="{{ path('online_giveaway_choose', {competitionId: competition_id, winnerId: winner.id.toString}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                            <input type="hidden" name="skip_turn" value="1">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'online_giveaways.winner.skip'|trans }}</button>
+                                        </form>
+                                    {% endif %}
+                                    <form method="post" action="{{ path('online_giveaway_replace', {competitionId: competition_id, winnerId: winner.id.toString}) }}" data-online-giveaway-replace>
+                                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">{{ 'online_giveaways.winner.replace'|trans }}</button>
+                                    </form>
+                                </div>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% endif %}
+
+            <details class="mt-3">
+                <summary>{{ 'online_giveaways.form.change'|trans }}</summary>
+                <div class="pt-3">
+                    {{ _self.settings_form(giveaway_id, giveaway, item.prizes, view, csrf_token_id, competition_id) }}
+                    <form method="post" action="{{ path('online_giveaway_remove', {competitionId: competition_id, giveawayId: giveaway_id}) }}" class="mt-3" data-online-giveaway-remove>
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">{{ 'online_giveaways.remove'|trans }}</button>
+                        <p class="form-text">{{ (item.winners is empty ? 'online_giveaways.remove_help_empty' : 'online_giveaways.remove_help')|trans }}</p>
+                    </form>
+                </div>
+            </details>
+        </section>
+    {% endfor %}
+
+    <section class="mng-section mng-card" id="giveaway-new" aria-labelledby="online-giveaway-new-title" data-online-giveaway-new>
+        <details{% if live is empty %} open{% endif %}>
+            <summary class="h6 mb-0" id="online-giveaway-new-title">{{ 'online_giveaways.new'|trans }}</summary>
+            <div class="pt-3">{{ _self.settings_form(new_giveaway_id, null, [], view, csrf_token_id, competition_id) }}</div>
+        </details>
+    </section>
+
+    {% if removed is not empty %}
+        <section class="mng-section" data-online-giveaways-removed>
+            <details>
+                <summary>{{ 'online_giveaways.removed'|trans({'%count%': removed|length}) }}</summary>
+                <ul class="list-unstyled small mt-2">
+                    {% for item in removed %}
+                        <li class="text-break" data-online-giveaway="{{ item.giveaway.id.toString }}">
+                            <span class="fw-semibold">{{ item.giveaway.title }}</span>
+                            {% for row in item.winners %} · {{ row.winner.drawOrder }}. {{ row.winner.participant.name }}{% if row.winner.prize is not null %} ({{ row.winner.prize.label }}){% endif %}{% if row.winner.isReplaced %} - {{ 'online_giveaways.winner.replaced_short'|trans }}{% endif %}{% endfor %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </details>
+        </section>
+    {% endif %}
+</div>
+{% endblock %}

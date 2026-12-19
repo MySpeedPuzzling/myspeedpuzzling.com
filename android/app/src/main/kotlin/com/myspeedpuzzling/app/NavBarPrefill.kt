@@ -116,9 +116,10 @@ object NavBarPrefill {
         badges.forEach { (id, badge) ->
             val button = plan.actions.first { it.id == id }
             val count = NavBadgeStore.count(id)
-            val label = NavButtons.badgeLabel(button.title, button.badgeLabel, count)
+            val dot = NavBadgeStore.dot(id)
+            val label = NavButtons.badgeLabel(button.title, button.badgeLabel, count, dot, button.dotLabel)
             items[id]?.contentDescription = label
-            badge.show(NavButtons.badgeText(count), label)
+            badge.show(NavButtons.badgeText(count), label, dot)
         }
     }
 

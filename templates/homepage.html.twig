@@ -81,6 +81,10 @@
 
     {# ============ Today in the community (the live part, right under the hero) ============ #}
     <section class="container home-today">
+        {# Puzzled 2026 for a guest: the community's year in one short story (the signed-in Home has the player's own card) #}
+        {% if puzzled_community_card_shown() %}
+            {{ include('puzzled/_community_card.html.twig') }}
+        {% endif %}
         {{ include('_community_today.html.twig', {
             today: community,
             modifier: 'web',

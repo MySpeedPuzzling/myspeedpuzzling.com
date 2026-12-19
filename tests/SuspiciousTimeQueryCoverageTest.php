@@ -45,6 +45,7 @@ final class SuspiciousTimeQueryCoverageTest extends TestCase
         'Query/GetAppStatistics.php' => 'The admin page of the apps (docs/features/activity-analytics.md "The page"): the average number of results the same players added by hand before and after their first day in an app - how much they use the site, whatever the result is flagged; no time figure.',
         'Query/GetAdminCompetitions.php' => self::ADMIN,
         'Query/GetAdminSeries.php' => self::ADMIN,
+        'Query/GetYearRecapState.php' => 'Puzzled\'s staleness (RecapFreshness): any result the player added after the recap was computed, suspicious or not, makes it recompute - the recap\'s facts leave suspicious results out; no figure is shown.',
         'Query/GetBotTrustEligibility.php' => 'Bot-blocker trust eligibility: any result the account logged, suspicious or not, shows a person using the site - no figure is shown.',
         'Query/GetEventWizardStructureLock.php' => 'The creation wizard\'s Structure step: whether any result is linked to one of the event\'s rounds at all (then it is read-only) - every result counts, nothing is shown.',
         'Query/GetResultEventName.php' => 'The names of one result\'s event and round, for its own player\'s picture - reads no time.',

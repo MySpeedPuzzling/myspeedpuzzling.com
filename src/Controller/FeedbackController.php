@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\FormType\FeedbackFormType;
 use SpeedPuzzling\Web\Message\CollectUserFeedback;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\PhotoStash\PhotoStash;
+use SpeedPuzzling\Web\Services\PlatformDetector;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\FeedbackScreenshotLimits;
 use SpeedPuzzling\Web\Value\StashedPhoto;
@@ -80,7 +81,7 @@ final class FeedbackController extends AbstractController
             [$tokens, $lost] = $this->keepFiles($data, $tokens, $playerId);
 
             $this->messageBus->dispatch(
-                new CollectUserFeedback($data->url ?? '', $data->message, $tokens, $lost),
+                new CollectUserFeedback($data->url ?? '', $data->message, $tokens, $lost, $this->platform($request)),
             );
 
             if ($isModalRequest) {
@@ -107,6 +108,22 @@ final class FeedbackController extends AbstractController
             'feedback_form' => $form,
             'kept_screenshots' => $keptScreenshots,
         ]);
+    }
+
+    /**
+     * "Web", or the app with its version and build (`iOS App 1.2.1 (1600)`) - support sees at once which app it is
+     */
+    private function platform(Request $request): string
+    {
+        $platform = PlatformDetector::fromRequest($request);
+
+        if ($platform->isNativeApp() === false) {
+            return $platform->label();
+        }
+
+        $version = PlatformDetector::appVersionWithBuild((string) $request->headers->get('User-Agent', ''));
+
+        return $platform->label() . ' ' . ($version ?? '(version unknown)');
     }
 
     /**

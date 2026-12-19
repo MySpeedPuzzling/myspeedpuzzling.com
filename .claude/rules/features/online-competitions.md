@@ -154,20 +154,13 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   Cookie `msp_join` = a **guest's** personal-link token only (scoped to the join paths, HttpOnly, Secure, Lax, ~60 days;
   ignored + cleared when it points at a player's row). Join pages are in the Draft / Blocklist / PrivateProfile /
   HtmlEscaping canaries.
-- **Online venue - address and check-in** (venue.md §3 "As built: A" holds every rule below in full - read it before a
-  change): `online_venue` (one per organisation, `slug`, `passcode`, `is_open`; `SetUpOnlineVenue`, settings page
-  `online_venue_settings` = ORGANIZATION_EDIT). `/play/{slug}` → `online_venue_page`; events = the organisation's
-  **public** online events, 3 h before the first online round to 6 h after the last one ends (`GetVenueEvents`).
-  `CheckInToVenue` (event lock, every check first): wrong passcode and closed venue = one refusal (`door`); a player is
-  in at once only when the link is **proven** (`isProvenToBeThePlayers()`), a guest only as the one free exact name match
-  (`VenueNameMatcher`); anything else = `online_check_in_request` `pending`, no match + join link = `JoinOnlineRoundHandler`.
-  Hosts: `online_venue_attendance` (Mercure `/online-venue/attendance/{competitionId}` + 20 s poll),
-  `AnswerVenueCheckInRequest` (substitutes: `VenueSubstitution`, the one rule for view and handler),
-  `TakeBackVenueCheckIn`, `WithdrawVenueCheckIn`. Limits `OnlineVenueAttempts`, typed text out of Sentry
-  (`OnlineVenueSentryScrubber`), cookies `msp_venue` / `msp_venue_wait` redacted; a double tap = the same outcome
-  (`VenueCheckInRepeat`); names that collide need a told-apart `shownName`. **Nothing moves under a host's finger**
-  (`_answered.html.twig` + Undo, `HeldList`, `FreshControls`). `OnlineAccess` takes the person's own live, next
-  (`nextOfTheirs()`), last round before others'. In the Draft and HtmlEscaping canaries.
+- **Online venue - address and check-in** (venue.md §3 "As built: A" - **read it, the full summary is there**):
+  `online_venue` (one per organisation, `/play/{slug}` → `online_venue_page`, passcode, `is_open`), `CheckInToVenue` (event
+  lock; wrong passcode = closed venue = one 422 `door`; in at once only by a **proven** link or the one free exact name -
+  `VenueNameMatcher`; else `online_check_in_request` pending), hosts' `online_venue_attendance` +
+  `AnswerVenueCheckInRequest` (`VenueSubstitution`) / `TakeBackVenueCheckIn`; cookies `msp_venue` / `msp_venue_wait`
+  (redacted); a double tap = same `form_key` → same outcome; nothing moves under a host's finger (`HeldList`,
+  `FreshControls`). In the Draft and HtmlEscaping canaries.
 - **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` in the state via `OnlineRoundPuzzle` over
   `RoundPuzzlesVisibleNow` - nothing of a held-back puzzle reaches a phone; the state hash folds in what is held back
   and a fingerprint of the shown puzzle (so a swap refetches), `online.puzzle` push on the stopwatch topic.
@@ -299,3 +292,5 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   organiser's name like official results, a sent row shows "Hidden Puzzler"), zero statements without any (`has_unofficial_results` on `GetEditionRounds`). Desk section + export
   (XLSX second sheet, CSV rows at the end + "Unofficial" column, only when there are some). Account deletion: sent rows
   deleted, host rows unlinked. In the Blocklist / PrivateProfile / Draft / HtmlEscaping canaries (`UnofficialResultsScene`).
+- **Giveaways** (venue-parts.md §6 "As built: I"): `OnlineGiveawayPoolRule` = who may win, draw/choice/replace under the
+  participants lock, each winner row stores its pool + pick; in the four canaries (`OnlineGiveawaysScene`).

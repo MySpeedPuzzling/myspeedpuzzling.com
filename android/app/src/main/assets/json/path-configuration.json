@@ -884,6 +884,7 @@
                 "^/de/veranstaltungen/[^/?]+/analytics-studio/[^/?]+(?:\\?.*)?$",
                 "^/-/reset(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/board(?:\\?.*)?$",
+                "^/api/compete/[^/?]+/giveaways(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/lounge(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/messages(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/people(?:\\?.*)?$",
@@ -1142,6 +1143,14 @@
             ],
             "properties": {
                 "tab": "profile"
+            }
+        },
+        {
+            "patterns": [
+                "^/app/home(?:\\?.*)?$"
+            ],
+            "properties": {
+                "tab": "home"
             }
         }
     ]

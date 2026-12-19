@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 
 /**
  * Names in public results (docs/features/competitions-management/participant-names-privacy.md): once an event shortens
@@ -90,11 +91,8 @@ final class ParticipantNamesCanaryTest extends WebTestCase
                     self::assertStringNotContainsString($fullName, $content, "{$url} shows the full name {$fullName}.");
                 }
 
-                // The private player's profile name never joins her shortened name. Not on the event page: its who's-going
-                // list names linked players by their profile, private ones too, since before this feature (docs/TODO.md)
-                if ($url !== '/en/events/results-cup') {
-                    self::assertStringNotContainsString('Jane Smith', $content, $url);
-                }
+                // The private player's profile name never joins her shortened name - nor names her on the who's-going list
+                self::assertStringNotContainsString('Jane Smith', $content, $url);
             }
         }
     }
@@ -246,6 +244,27 @@ final class ParticipantNamesCanaryTest extends WebTestCase
             $content = $this->get($browser, $url);
             self::assertStringContainsString('Robin V.', $content, 'No canary: ' . $url);
             self::assertStringNotContainsString('Robin Vale', $content, $url);
+        }
+    }
+
+    /**
+     * Giveaways of an online event (venue-parts.md §6): the winners' names in the public "Giveaways" section of the event
+     * page and the round results page follow the event's setting
+     */
+    public function testTheGiveawayWinnersShowShortenedNames(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        OnlineGiveawaysScene::seed($database);
+        $database->executeStatement("UPDATE competition SET participant_names = 'always' WHERE id = :id", ['id' => OnlineGiveawaysScene::COMPETITION]);
+
+        foreach ([OnlineGiveawaysScene::EVENT_PAGE, OnlineGiveawaysScene::RESULTS_PAGE] as $page) {
+            $crawler = $browser->request('GET', $page);
+            self::assertResponseIsSuccessful($page);
+            $section = $crawler->filter('[data-online-giveaways]');
+            self::assertCount(1, $section, "{$page}: no giveaways section - it is no canary");
+            self::assertStringContainsString('Olivia O.', $section->text(), $page);
+            self::assertStringNotContainsString('Online', str_replace('Online Test Cup', '', $section->text()), "{$page}: the last name shows");
         }
     }
 }

@@ -473,8 +473,21 @@ final class Insights
         $predictionsAllowed = $profile->timePredictionsOptedOut === false;
 
         $this->applyWhen();
+
+        // "Exact dates…" picked and no day chosen yet: the criteria read an empty range as the default period, so the
+        // report shows that meanwhile - but the select and the date fields stay, otherwise there is nowhere to pick a day
+        $pickingDates = $this->isMember
+            && $this->period === InsightsPeriod::Custom->value
+            && ($this->from ?? '') === ''
+            && ($this->to ?? '') === '';
+
         $this->criteria = InsightsCriteria::fromUserInput($this->query(), $this->isMember, $timezone !== null);
         $this->reflect();
+
+        if ($pickingDates) {
+            $this->period = InsightsPeriod::Custom->value;
+            $this->when = InsightsPeriod::Custom->value;
+        }
 
         $criteria = $this->criteria;
         $playerId = $profile->playerId;

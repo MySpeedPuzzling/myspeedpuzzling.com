@@ -71,7 +71,8 @@ final class PuzzledGateTest extends WebTestCase
                 'method' => 'GET',
                 'parameters' => ['_locale' => 'en'],
                 'query' => [],
-                'expected' => [self::ANONYMOUS => self::SIGN_IN, self::PLAYER => 200, self::ADMIN => 200],
+                // A guest watches the community's year (and is asked to sign in for their own) - Jan 2026-12-19
+                'expected' => [self::ANONYMOUS => 200, self::PLAYER => 200, self::ADMIN => 200],
             ],
             // The admin's read-only preview; the code in capitals - looked up case-insensitively
             'admin preview of another player' => [

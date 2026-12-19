@@ -49,8 +49,8 @@ final class NativeUnreadCountsController extends AbstractController
     }
 
     /**
-     * `notifications` = news about the reader, the number the bell shows; `newFinishes` = its small dot - the web's only,
-     * the apps' top bar can draw numbers alone
+     * `notifications` = news about the reader, the number the bell shows; `newFinishes` = its small dot (the web's bell,
+     * and the apps' top bar since 2026-12-19 - native_nav_buttons_controller.js)
      */
     private function counts(string $playerId): JsonResponse
     {

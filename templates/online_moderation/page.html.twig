@@ -31,6 +31,7 @@
             pill: view is null ? null : (view.venue.open ? {label: 'online_moderation.open'|trans, tone: 'live'} : {label: 'online_moderation.closed'|trans, tone: 'plain'}),
             facts: [competition.name],
         } %}{% endembed %}
+        {{ include('online_giveaways/_moderation_link.html.twig', {competition_id: competition.id}) }}
 
         {% if view is null %}
             <div class="mng-notice mb-3">

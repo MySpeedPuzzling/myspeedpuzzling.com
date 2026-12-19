@@ -58,8 +58,10 @@ readonly final class RoundResultsExporter
      * @param null|TableLabels $tableLabels the round's table labels
      * @param bool $pairs a pair round - "Who played" in the pair's words
      * @param list<HostUnofficialResult> $unofficial the round's unofficial results - only the accepted ones are written
+     * @param list<list<null|int|string>> $giveaways the event's giveaway draws, header first (OnlineGiveawayExportRows) - a
+     *        sheet "Giveaways" of the XLSX only (venue-parts.md §6); empty = no such sheet
      */
-    public function export(array $entries, null|int $piecesCount, string $timezone, ExportFormat $format, null|RoundPuzzleFormatView $pickFormat = null, bool $withDivisions = false, null|TableLabels $tableLabels = null, bool $pairs = false, array $unofficial = []): ExportFile
+    public function export(array $entries, null|int $piecesCount, string $timezone, ExportFormat $format, null|RoundPuzzleFormatView $pickFormat = null, bool $withDivisions = false, null|TableLabels $tableLabels = null, bool $pairs = false, array $unofficial = [], array $giveaways = []): ExportFile
     {
         // Finished with pieces missing (competition toolkit T6): a last column only when some entry has them - every other
         // round exports exactly the columns it did
@@ -83,7 +85,7 @@ readonly final class RoundResultsExporter
 
         return match ($format) {
             ExportFormat::Csv => new ExportFile($this->csv($unofficialRows === [] ? $rows : $this->withUnofficialRows($rows, $unofficial, $piecesCount, $withDivisions, $tableLabels !== null)), 'text/csv; charset=UTF-8', 'csv'),
-            ExportFormat::Xlsx => new ExportFile($this->xlsx($rows, $unofficialRows), $format->contentType(), 'xlsx'),
+            ExportFormat::Xlsx => new ExportFile($this->xlsx($rows, $unofficialRows, $giveaways), $format->contentType(), 'xlsx'),
             default => throw new LogicException('Round results export only as CSV or XLSX.'),
         };
     }
@@ -338,8 +340,9 @@ readonly final class RoundResultsExporter
     /**
      * @param list<list<null|int|string>> $rows
      * @param list<list<null|int|string>> $unofficialRows a second sheet when there are any
+     * @param list<list<null|int|string>> $giveaways a sheet of their own when there are any
      */
-    private function xlsx(array $rows, array $unofficialRows = []): string
+    private function xlsx(array $rows, array $unofficialRows = [], array $giveaways = []): string
     {
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
@@ -350,6 +353,14 @@ readonly final class RoundResultsExporter
             $second = $spreadsheet->createSheet();
             $second->setTitle(self::sheetTitle($this->translator->trans('unofficial_results.export.sheet')));
             self::fillSheet($second, $unofficialRows);
+            $spreadsheet->setActiveSheetIndex(0);
+        }
+
+        // The event's giveaways (venue-parts.md §6 "Steps" 5) - a sheet of their own, only when something was drawn
+        if ($giveaways !== []) {
+            $giveawaySheet = $spreadsheet->createSheet();
+            $giveawaySheet->setTitle(self::sheetTitle($this->translator->trans('online_giveaways.export.sheet')));
+            self::fillSheet($giveawaySheet, $giveaways);
             $spreadsheet->setActiveSheetIndex(0);
         }
 

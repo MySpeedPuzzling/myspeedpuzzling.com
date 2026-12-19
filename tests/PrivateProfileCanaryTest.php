@@ -45,6 +45,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
+use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 
 /**
  * A private player is shown to the players on their allow list and to NOBODY else
@@ -530,6 +531,48 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         $this->assertOnlyTheFriendSees($browser, $eventUrl, self::OWNER_NAME);
         self::assertSelectorExists('[data-results-preview]');
+    }
+
+    /**
+     * Who's going on the event page (and the edition page - the same CompetitionParticipants component;
+     * docs/features/competitions-management/participant-names-privacy.md): she is "Secret Player" on the WJPC 2024 list.
+     * A guest and strangers see that name from the event's list only - no profile name, code, id or profile link, on the
+     * page and in the component's re-render (the round chips and filters). She herself and the friend she allowed see
+     * her profile as before.
+     */
+    public function testWhosGoingOnTheEventPageNamesHerForTheFriendAndHerselfOnly(): void
+    {
+        $browser = self::createClient();
+        $url = '/en/events/wjpc-2024';
+        $profileUrl = '/en/player-profile/' . self::OWNER;
+        $render = fn (): string => $this->createLiveComponent('CompetitionParticipants', ['competitionId' => CompetitionFixture::COMPETITION_WJPC_2024], $browser)->render()->toString();
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewerId) {
+            $browser->getCookieJar()->clear();
+            if ($viewerId !== null) {
+                TestingLogin::asPlayer($browser, $viewerId);
+            }
+            $label = $viewerId ?? 'guest';
+
+            foreach (['page' => $this->get($browser, $url), 'component' => $render()] as $surface => $html) {
+                self::assertStringContainsString('Secret Player', $html, "No canary: the {$surface} for {$label} does not list her.");
+                self::assertStringNotContainsString(self::OWNER_NAME, $html, "The who's-going {$surface} names her for {$label}.");
+                self::assertStringNotContainsString(self::OWNER, $html, "The who's-going {$surface} carries her id for {$label}.");
+                self::assertStringNotContainsString($profileUrl, $html, "The who's-going {$surface} links her profile for {$label}.");
+                self::assertStringNotContainsStringIgnoringCase('#PLAYER2', $html, "The who's-going {$surface} shows her code for {$label}.");
+                self::assertStringNotContainsStringIgnoringCase('/@player2', $html, "The who's-going {$surface} links her short profile address for {$label}.");
+            }
+        }
+
+        foreach (['friend' => self::FRIEND, 'herself' => self::OWNER] as $who => $viewerId) {
+            $browser->getCookieJar()->clear();
+            TestingLogin::asPlayer($browser, $viewerId);
+
+            foreach (['page' => $this->get($browser, $url), 'component' => $render()] as $surface => $html) {
+                self::assertStringContainsString(self::OWNER_NAME, $html, "The {$surface} does not name her for {$who}.");
+                self::assertStringContainsString($profileUrl, $html, "The {$surface} does not link her profile for {$who}.");
+            }
+        }
     }
 
     /**
@@ -3680,5 +3723,47 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $this->assertOnlyTheFriendSees($browser, UnofficialResultsScene::RESULTS_PAGE, self::OWNER_NAME);
         $browser->getCookieJar()->clear();
         self::assertStringContainsString('data-unofficial-result', $this->get($browser, UnofficialResultsScene::RESULTS_PAGE), 'The masked row is still listed.');
+    }
+
+    /**
+     * Giveaways of an online event (venue-parts.md §6): a private winner keeps the name the event's list has (as the
+     * official results show it) and nothing of the profile - no link, no id - except for the friend on the allow list
+     */
+    public function testAPrivateGiveawayWinnerIsMasked(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $participant = OnlineGiveawaysScene::person($database, 'Listed As Jane', self::OWNER);
+        OnlineGiveawaysScene::seed($database, participantId: $participant);
+
+        foreach ([null, ...array_values(self::STRANGERS)] as $viewer) {
+            $browser->getCookieJar()->clear();
+
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ([OnlineGiveawaysScene::EVENT_PAGE, OnlineGiveawaysScene::RESULTS_PAGE] as $page) {
+                // The giveaways' own section: the event page's list of connected participants is its own surface
+                $section = $this->giveawaysSection($browser, $page);
+                self::assertStringContainsString('Listed As Jane', $section, "{$page}: the winner is listed by the event's name");
+                self::assertStringNotContainsString(self::OWNER, $section, "{$page}: a private winner's profile is given away to " . ($viewer ?? 'a guest'));
+                self::assertStringNotContainsString(self::OWNER_NAME, $section);
+            }
+        }
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        self::assertStringContainsString(self::OWNER, $this->giveawaysSection($browser, OnlineGiveawaysScene::RESULTS_PAGE), 'The friend gets the profile link - else the canary proves nothing');
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+    }
+
+    private function giveawaysSection(KernelBrowser $browser, string $url): string
+    {
+        $crawler = $browser->request('GET', $url);
+        self::assertResponseIsSuccessful($url);
+        $section = $crawler->filter('[data-online-giveaways]');
+        self::assertCount(1, $section, "{$url}: no giveaways section - it is no canary");
+
+        return $section->outerHtml();
     }
 }

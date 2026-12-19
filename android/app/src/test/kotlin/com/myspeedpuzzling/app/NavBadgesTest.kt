@@ -27,6 +27,28 @@ class NavBadgesTest {
     }
 
     @Test
+    fun theDotsSpokenLabel() {
+        val finishes = "Notifications, new finishes"
+        assertEquals(finishes, NavButtons.badgeLabel("Notifications", "Notifications, new for you: %count%", 0, true, finishes))
+        assertEquals("the number wins", "Notifications, new for you: 3", NavButtons.badgeLabel("Notifications", "Notifications, new for you: %count%", 3, true, finishes))
+        assertEquals("an older page without the label", "Notifications", NavButtons.badgeLabel("Notifications", null, 0, true, null))
+        assertEquals("Notifications", NavButtons.badgeLabel("Notifications", null, 0, false, finishes))
+    }
+
+    @Test
+    fun theLiveUpdatesDots() {
+        val json = org.json.JSONObject("""{"badges":[{"id":"messages","badge":3},{"id":"notifications","badge":0,"dot":true},{"id":"x","badge":0,"dot":null}]}""")
+        assertEquals("only the badges that carry one", mapOf("notifications" to true), NavButtons.dotsOf(json))
+        assertEquals(emptyMap<String, Boolean>(), NavButtons.dotsOf(org.json.JSONObject("{}")))
+    }
+
+    @Test
+    fun aDotChangeIsTheSameBar() {
+        val bell = NavButtons.Button("notifications", "Notifications", "right", "notifications", badge = 0, badgeLabel = "x", dot = false, dotLabel = "y")
+        assertTrue(NavButtons.sameActions(listOf(bell), listOf(bell.copy(dot = true, badge = 4))))
+    }
+
+    @Test
     fun theLiveUpdateMessage() {
         val json = org.json.JSONObject("""{"badges":[{"id":"messages","badge":3},{"id":"notifications","badge":0},{"id":"x","badge":null},{"badge":1}]}""")
         assertEquals(mapOf("messages" to 3, "notifications" to 0), NavButtons.badgesOf(json))

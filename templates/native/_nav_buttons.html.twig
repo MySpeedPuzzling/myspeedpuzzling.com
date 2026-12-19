@@ -85,8 +85,8 @@
                 {{ include('native/_nav_badge.html.twig', {for: 'messages', count: nav_unread_messages}) }}
                 <a href="{{ path('notifications') }}" data-native-nav-buttons-target="button" data-id="notifications" data-side="right" data-title="{{ 'notifications.title'|trans }}"
                    data-ios-image="bell" data-android-image="notifications"
-                   data-badge-label="{{ 'accessibility.notifications_about_you'|trans }}"></a>
-                {{ include('native/_nav_badge.html.twig', {for: 'notifications', count: nav_bell.aboutYou}) }}
+                   data-badge-label="{{ 'accessibility.notifications_about_you'|trans }}" data-dot-label="{{ 'accessibility.notifications_finishes'|trans }}"></a>
+                {{ include('native/_nav_badge.html.twig', {for: 'notifications', count: nav_bell.aboutYou, dot: nav_bell.finishes}) }}
             {% else %}
                 <a href="{{ path('conversations_list') }}" data-native-nav-buttons-target="button" data-id="messages" data-side="right" data-title="{{ 'native_chrome.buttons.messages'|trans }}"
                    data-ios-image="{{ nav_unread_messages > 0 ? 'bubble.left.and.bubble.right.fill' : 'bubble.left.and.bubble.right' }}" data-android-image="{{ nav_unread_messages > 0 ? 'messages_unread' : 'messages' }}"></a>

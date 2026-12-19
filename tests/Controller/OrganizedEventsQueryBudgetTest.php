@@ -24,8 +24,8 @@ final class OrganizedEventsQueryBudgetTest extends WebTestCase
 {
     use QueryCountAssertions;
 
-    // Account, profile, unread conversations, unread notifications, the Puzzled 2026 menu row's solve check (since 2026-12-11)
-    private const int SIGNED_IN_OVERHEAD = 5;
+    // Account, profile, unread conversations, unread notifications, (the Puzzled 2026 menu row's solve check: 2026-12-11 to 2026-12-19)
+    private const int SIGNED_IN_OVERHEAD = 4;
     // The viewer statement + the permissions statement
     private const int PAGE = 2;
     // What deleting each of the events would take with it - one statement for all of them

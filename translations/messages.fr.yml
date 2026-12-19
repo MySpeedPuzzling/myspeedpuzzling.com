@@ -24355,6 +24355,11 @@ league_round:
             penalty_seconds_per_piece_help: "Quand les journées comptent au temps, un puzzle inachevé compte comme la limite de temps plus ceci pour chaque pièce manquante."
         warnings:
             different_puzzles: "Les équipes ont fait des puzzles différents en %week% : les points sont comparés sur toute la journée."
+            conflict: "En %week%, les personnes d'un même résultat jouent pour des équipes différentes : le résultat est écarté."
+            played_twice: "%team% a joué plus d'une fois en %week% : le meilleur résultat compte."
+            removed_team: "Un résultat de %week% appartient à une équipe retirée : il est écarté jusqu'à ce que vous restauriez l'équipe."
+            unlinked: "Un résultat de %week% n'est pas encore dans la ligue."
+            wrong_division: "Un résultat de %team% en %week% provient d'une soirée d'une autre division : il est écarté."
         divisions:
             in_use_unmapped_rounds: "Vos journées contiennent déjà %nights% soirées sans division : ajouter la première division les retire des journées, remettez-les ensuite."
             nights_out: "1 soirée n'est plus dans sa journée, car chaque soirée a besoin d'une division.|%count% soirées ne sont plus dans leurs journées, car chaque soirée a besoin d'une division."
@@ -24387,6 +24392,7 @@ league_round:
                 order_saved: "Le nouvel ordre des journées est enregistré."
             night_day_help: "La soirée reste dans sa journée, quelle que soit la date."
             new_order: "Nouvel ordre des journées"
+            remove_week_help: "{0}Elle n'a aucune soirée.|{1}Sa soirée quitte aussi la ligue. L'événement et ses résultats restent tels quels.|[0,Inf[Ses %count% soirées quittent aussi la ligue. Les événements et leurs résultats restent tels quels."
         add_nights:
             intro: "Cochez les soirées à ajouter. « Choisir pour moi » place une soirée dans la journée où tombe sa date ou, si elle a le puzzle d'une journée précédente, dans cette journée comme rattrapage."
             week: "Journée"
@@ -24405,6 +24411,7 @@ league_round:
             problem:
                 second_night: "{1}1 équipe est inscrite à deux soirées d'une même journée. Le plan lui donne un puzzle par journée, pour la première soirée - sans puzzle : %nights%. Retirez-la de la soirée qu'elle ne joue pas.|[0,Inf[%count% équipes sont inscrites à deux soirées d'une même journée. Le plan donne à une équipe un puzzle par journée, pour la première soirée - sans puzzle : %nights%. Retirez chaque équipe de la soirée qu'elle ne joue pas."
                 second_night_one: "%team% est inscrit à deux soirées d'une même journée. Le plan donne à une équipe un puzzle par journée, pour la première soirée - sans puzzle : %nights%. Retirez l'équipe de la soirée qu'elle ne joue pas."
+        put_nights_back: "Remettre les soirées"
     league_public:
         week: "Journée %number%"
         swipe: "Faites glisser le tableau pour voir toutes les journées."
@@ -24426,6 +24433,7 @@ league_round:
             published: "Une journée compte dès que les résultats de toutes ses soirées sont publiés."
         facts:
             weeks: "{1}%count% journée|[0,Inf[%count% journées"
+            every: "Chaque %weekday% à partir de %time%"
         cell:
             missed: "Pas de résultat pour cette journée"
             missed_scored: "Pas de résultat pour cette journée - compté selon les règles de la ligue"
@@ -24442,6 +24450,7 @@ league_round:
         entry:
             own_week: "Sa propre journée"
             which_week: "Compte pour la journée"
+            counts_for_week: "Compte pour"
         errors:
             not_a_make_up: "Seul un résultat d'une soirée de rattrapage peut compter pour une autre journée."
             not_an_earlier_week: "Un rattrapage ne compte que pour une journée antérieure à celle de sa soirée."
@@ -24451,3 +24460,7 @@ league_round:
         preview:
             joins_from: "Rejoint à partir de la journée %week%"
             joins_no_night: "Ne joue encore aucune soirée - ajoutez des soirées sur la page des journées"
+    league_wizard:
+        scoring:
+            your_nights_weeks: "{1}Votre soirée tombe autour du %dates%|[0,Inf[Vos %count% soirées tombent autour du %dates%"
+            no_puzzling: "{1}(pas de puzzle autour du %dates%)|[0,Inf[(pas de puzzle autour du %dates%)"

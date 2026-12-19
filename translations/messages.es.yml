@@ -24362,6 +24362,11 @@ league_round:
             penalty_seconds_per_piece_help: "Cuando las jornadas cuentan por tiempo, un puzzle sin terminar cuenta como el límite de tiempo más esto por cada pieza que falta."
         warnings:
             different_puzzles: "Los equipos hicieron puzzles distintos en %week%: los puntos se comparan en toda la jornada."
+            conflict: "En %week% las personas de un resultado juegan en equipos distintos: el resultado se deja fuera."
+            played_twice: "%team% jugó más de una vez en %week%: cuenta el mejor resultado."
+            removed_team: "Un resultado de %week% pertenece a un equipo retirado: se deja fuera hasta que restaures el equipo."
+            unlinked: "Un resultado de %week% aún no está en la liga."
+            wrong_division: "Un resultado de %team% en %week% es de una noche de otra división: se deja fuera."
         divisions:
             in_use_unmapped_rounds: "Tus jornadas ya tienen %nights% noches sin división: añadir la primera división las saca de las jornadas, así que vuelve a ponerlas después."
             nights_out: "1 noche ya no está en su jornada, porque cada noche necesita una división.|%count% noches ya no están en sus jornadas, porque cada noche necesita una división."
@@ -24394,6 +24399,7 @@ league_round:
                 order_saved: "El nuevo orden de las jornadas está guardado."
             night_day_help: "La noche se queda en su jornada, sea cual sea la fecha."
             new_order: "Nuevo orden de las jornadas"
+            remove_week_help: "{0}No tiene noches.|{1}Su noche también sale de la liga. El evento y sus resultados se quedan como están.|[0,Inf[Sus %count% noches también salen de la liga. Los eventos y sus resultados se quedan como están."
         add_nights:
             intro: "Marca las noches que quieres añadir. «Elegir por mí» pone una noche en la jornada de su fecha o, si tiene el puzzle de una jornada anterior, en esa jornada como recuperación."
             week: "Jornada"
@@ -24412,6 +24418,7 @@ league_round:
             problem:
                 second_night: "{1}1 equipo está inscrito en dos noches de una jornada. El plan le da un puzzle por jornada, para la primera noche; sin puzzle: %nights%. Quítalo de la noche que no juega.|[0,Inf[%count% equipos están inscritos en dos noches de una jornada. El plan da a cada equipo un puzzle por jornada, para la primera noche; sin puzzle: %nights%. Quita cada equipo de la noche que no juega."
                 second_night_one: "%team% está en dos noches de una jornada. El plan da a cada equipo un puzzle por jornada, para la primera noche; sin puzzle: %nights%. Quítalo de la noche que no juega."
+        put_nights_back: "Volver a poner las noches"
     league_public:
         week: "Jornada %number%"
         swipe: "Desliza la tabla para ver todas las jornadas."
@@ -24433,6 +24440,7 @@ league_round:
             published: "Una jornada cuenta cuando se publican los resultados de todas sus noches."
         facts:
             weeks: "{1}%count% jornada|[0,Inf[%count% jornadas"
+            every: "Cada %weekday% desde las %time%"
         cell:
             missed: "Sin resultado en esta jornada"
             missed_scored: "Sin resultado en esta jornada - puntuado según las reglas de la liga"
@@ -24449,6 +24457,7 @@ league_round:
         entry:
             own_week: "Su propia jornada"
             which_week: "Cuenta para la jornada"
+            counts_for_week: "Cuenta para"
         errors:
             not_a_make_up: "Solo un resultado de una noche de recuperación puede contar para otra jornada."
             not_an_earlier_week: "Una recuperación solo cuenta para una jornada anterior a la de su propia noche."
@@ -24458,3 +24467,7 @@ league_round:
         preview:
             joins_from: "Se une desde la jornada %week%"
             joins_no_night: "Aún no juega ninguna noche - añade noches en la página de jornadas"
+    league_wizard:
+        scoring:
+            your_nights_weeks: "{1}Tu noche es hacia el %dates%|[0,Inf[Tus %count% noches son hacia el %dates%"
+            no_puzzling: "{1}(sin puzzles hacia el %dates%)|[0,Inf[(sin puzzles hacia el %dates%)"

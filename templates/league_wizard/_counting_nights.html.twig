@@ -2,7 +2,9 @@
     Which nights "How many of the N nights count?" means, in one sentence - the wizard's scoring step and the league
     settings' "Which weeks count" row say it the same way: "Your 7 nights are in the weeks of 18 Jan, 25 Jan, … (no
     puzzling in the week of 8 Feb)". Each date stays on one line (a no-break space in it). Variables: counting
-    (LeagueCountingWeekDays, its days not empty).
+    (LeagueCountingWeekDays, its days not empty), season_word (optional - a round league says "around" the dates; the
+    wizard makes week leagues).
 #}
-{{- (counting.oneWeekday ? 'league_wizard.scoring.your_nights' : 'league_wizard.scoring.your_nights_weeks')|trans({'%count%': counting.days|length, '%dates%': counting.days|map(day => day|events_date('MMMd')|replace({' ': ' '}))|join(', ')}) -}}
-{%- if counting.skipped is not empty %} {{ 'league_wizard.scoring.no_puzzling'|trans({'%count%': counting.skipped|length, '%dates%': counting.skipped|map(day => day|events_date('MMMd')|replace({' ': ' '}))|join(', ')}) }}{% endif -%}
+{%- set word = season_word ?? constant('SpeedPuzzling\\Web\\Value\\League\\LeagueSeasonWord::Week') -%}
+{{- (counting.oneWeekday ? 'league_wizard.scoring.your_nights' : 'league_wizard.scoring.your_nights_weeks')|league_trans({'%count%': counting.days|length, '%dates%': counting.days|map(day => day|events_date('MMMd')|replace({' ': ' '}))|join(', ')}, word: word) -}}
+{%- if counting.skipped is not empty %} {{ 'league_wizard.scoring.no_puzzling'|league_trans({'%count%': counting.skipped|length, '%dates%': counting.skipped|map(day => day|events_date('MMMd')|replace({' ': ' '}))|join(', ')}, word: word) }}{% endif -%}

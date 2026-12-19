@@ -321,7 +321,7 @@
                                     {% if override.substitute %}<input type="hidden" name="substitute" value="1">{% endif %}
                                     <select class="form-select mng-row-select" name="weekId" aria-label="{{ 'league_link.entry.which_week'|league_trans }}: {{ who }}">
                                         <option value="">{{ 'league_link.entry.own_week'|league_trans }}</option>
-                                        {% for week in week_choices|filter(w => w.id in item.weeks) %}<option value="{{ week.id }}"{{ week.id == override.weekId ? ' selected' }}>{{ 'league_link.entry.counts_for_week'|trans }}: {{ week.label }}</option>{% endfor %}
+                                        {% for week in week_choices|filter(w => w.id in item.weeks) %}<option value="{{ week.id }}"{{ week.id == override.weekId ? ' selected' }}>{{ 'league_link.entry.counts_for_week'|league_trans }}: {{ week.label }}</option>{% endfor %}
                                     </select>
                                     <button type="submit" class="btn btn-primary mng-when-dirty">{{ 'organizer.save'|trans }}</button>
                                 </form>

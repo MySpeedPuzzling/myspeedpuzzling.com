@@ -150,9 +150,9 @@
                                     {% endif %}
                                     <button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-remove
                                         data-controller="league-week-remove" data-action="league-week-remove#count"
-                                        data-league-week-remove-texts-value="{{ (0..nights_count)|map(n => 'league_manage.weeks.remove_week_help'|trans({'%count%': n}))|json_encode }}"
+                                        data-league-week-remove-texts-value="{{ (0..nights_count)|map(n => 'league_manage.weeks.remove_week_help'|league_trans({'%count%': n}))|json_encode }}"
                                         data-mng-confirm="{{ 'league_manage.weeks.remove_week_question'|trans({'%week%': week.name ?: 'league_manage.week_label'|league_trans({'%n%': loop.index})}) }}"
-                                        data-mng-confirm-text="{{ 'league_manage.weeks.remove_week_help'|trans({'%count%': nights_count}) }}"
+                                        data-mng-confirm-text="{{ 'league_manage.weeks.remove_week_help'|league_trans({'%count%': nights_count}) }}"
                                         data-mng-confirm-danger>{{ 'league_manage.weeks.remove_week'|league_trans }}</button>
                                     </div>
                                 </div>

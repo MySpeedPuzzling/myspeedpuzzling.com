@@ -24323,6 +24323,11 @@ league_round:
             penalty_seconds_per_piece_help: "節をタイムで採点する場合、未完成のパズルは、制限時間に足りないピースごとのこの秒数を足したタイムとして扱われます。"
         warnings:
             different_puzzles: "%week%ではチームごとに違うパズルを解きました。ポイントは節全体で比較されます。"
+            conflict: "%week%で、1つの結果のメンバーが別々のチームに属しています。この結果は除外されます。"
+            played_twice: "%team%は%week%に複数回参加しました。最良の結果が採用されます。"
+            removed_team: "%week%の結果は削除されたチームのものです。チームを復元するまで除外されます。"
+            unlinked: "%week%の結果がまだリーグに入っていません。"
+            wrong_division: "%week%の%team%の結果は別のディビジョンの夜のものです。除外されます。"
         divisions:
             in_use_unmapped_rounds: "節にはすでにディビジョンのない夜が%nights%あります。最初のディビジョンを追加するとそれらは節から外れるので、後で戻してください。"
             nights_out: "どの夜にもディビジョンが必要なため、%count%つの夜が節から外れました。"
@@ -24355,6 +24360,7 @@ league_round:
                 order_saved: "節の新しい順番を保存しました。"
             night_day_help: "日付を変えても、夜はその節のままです。"
             new_order: "節の新しい並び順"
+            remove_week_help: "{0}夜はありません。|[1,Inf[この節の%count%つの夜もリーグから外れます。イベントと結果はそのまま残ります。"
         add_nights:
             intro: "追加する夜にチェックしてください。「おまかせ」は夜をその日付の節に入れます。以前の節のパズルを使う夜なら、その節に振替として入れます。"
             week: "節"
@@ -24373,6 +24379,7 @@ league_round:
             problem:
                 second_night: "%count%チームが同じ節の2つの夜に登録されています。計画は1チームにつき1節に1つ、最初の夜にパズルを割り当てます。割り当てがない夜: %nights%。プレイしない夜からチームを外してください。"
                 second_night_one: "%team%は同じ節の2つの夜に登録されています。計画は1チームにつき1節に1つ、最初の夜にパズルを割り当てます。割り当てがない夜: %nights%。プレイしない夜からチームを外してください。"
+        put_nights_back: "夜を節に戻す"
     league_public:
         week: "第%number%節"
         swipe: "表をスワイプするとすべての節が見られます。"
@@ -24394,6 +24401,7 @@ league_round:
             published: "節は、そのすべての夜の結果が公開されると集計されます。"
         facts:
             weeks: "{1}%count%節|[0,Inf[%count%節"
+            every: "毎%weekday% %time%から"
         cell:
             missed: "この節は結果なし"
             missed_scored: "この節は結果なし - リーグのルールで採点"
@@ -24410,6 +24418,7 @@ league_round:
         entry:
             own_week: "本来の節"
             which_week: "対象の節"
+            counts_for_week: "集計先の節"
         errors:
             not_a_make_up: "別の節に集計できるのは振替の夜の結果だけです。"
             not_an_earlier_week: "振替は、その夜の節より前の節にのみ集計できます。"
@@ -24419,3 +24428,7 @@ league_round:
         preview:
             joins_from: "第%week%節から参加"
             joins_no_night: "まだどの夜にも参加しません - 節のページで夜を追加してください"
+    league_wizard:
+        scoring:
+            your_nights_weeks: "%count%回の夜の日程：%dates%頃"
+            no_puzzling: "（%dates%頃はお休み）"

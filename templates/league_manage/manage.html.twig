@@ -108,7 +108,7 @@
     {% elseif nights_in_no_week > 0 %}
         {# The weeks stand there empty: the nights are waiting in their events #}
         {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_manage.overview.in_no_week'|league_trans({'%count%': nights_in_no_week}), text: 'league_manage.overview.no_weeks'|league_trans, attr: 'data-league-nights-in-no-week'} %}
-            {% block actions %}<a href="{{ put_back_event ? path('league_add_rounds', {leagueId: league_id, competition: put_back_event}) : weeks_url }}" class="btn btn-primary">{{ 'league_manage.put_nights_back'|trans }}</a>{% endblock %}
+            {% block actions %}<a href="{{ put_back_event ? path('league_add_rounds', {leagueId: league_id, competition: put_back_event}) : weeks_url }}" class="btn btn-primary">{{ 'league_manage.put_nights_back'|league_trans }}</a>{% endblock %}
         {% endembed %}
     {% elseif to_do_shown is not empty %}
         <section class="mng-section" data-league-to-do>

@@ -24359,6 +24359,11 @@ league_round:
             penalty_seconds_per_piece_help: "Wenn die Spieltage nach Zeit zählen, zählt ein unfertiges Puzzle als Zeitlimit plus so viel für jedes fehlende Teil."
         warnings:
             different_puzzles: "Die Teams haben in %week% verschiedene Puzzles gelegt - Punkte werden über den ganzen Spieltag verglichen."
+            conflict: "Am %week% spielen die Personen eines Ergebnisses für verschiedene Teams - das Ergebnis wird ausgelassen."
+            played_twice: "%team% hat am %week% mehrmals gespielt - das beste Ergebnis zählt."
+            removed_team: "Ein Ergebnis am %week% gehört zu einem entfernten Team - es wird ausgelassen, bis du das Team wiederherstellst."
+            unlinked: "Ein Ergebnis am %week% ist noch nicht in der Liga."
+            wrong_division: "Ein Ergebnis von %team% am %week% stammt von einem Abend einer anderen Division - es wird ausgelassen."
         divisions:
             in_use_unmapped_rounds: "Deine Spieltage enthalten schon %nights% Abende ohne Division - die erste Division nimmt sie aus den Spieltagen heraus, füge sie danach also wieder ein."
             nights_out: "1 Abend ist jetzt nicht mehr in seinem Spieltag, denn jeder Abend braucht eine Division.|%count% Abende sind jetzt nicht mehr in ihren Spieltagen, denn jeder Abend braucht eine Division."
@@ -24391,6 +24396,7 @@ league_round:
                 order_saved: "Die neue Reihenfolge der Spieltage ist gespeichert."
             night_day_help: "Der Abend bleibt in seinem Spieltag, egal welches Datum."
             new_order: "Neue Reihenfolge der Spieltage"
+            remove_week_help: "{0}Er hat keine Abende.|{1}Auch sein Abend verlässt die Liga. Das Event und seine Ergebnisse bleiben, wie sie sind.|[0,Inf[Auch seine %count% Abende verlassen die Liga. Die Events und ihre Ergebnisse bleiben, wie sie sind."
         add_nights:
             intro: "Hake die Abende an, die du hinzufügen willst. „Für mich wählen“ ordnet einen Abend dem Spieltag zu, in den sein Datum fällt - oder, wenn er das Puzzle eines früheren Spieltags hat, diesem Spieltag als Nachholabend."
             week: "Spieltag"
@@ -24409,6 +24415,7 @@ league_round:
             problem:
                 second_night: "{1}1 Team ist an zwei Abenden eines Spieltags eingetragen. Der Plan gibt ihm ein Puzzle pro Spieltag, für den ersten Abend - ohne eines: %nights%. Nimm es aus dem Abend heraus, an dem es nicht spielt.|[0,Inf[%count% Teams sind an zwei Abenden eines Spieltags eingetragen. Der Plan gibt einem Team ein Puzzle pro Spieltag, für den ersten Abend - ohne eines: %nights%. Nimm jedes Team aus dem Abend heraus, an dem es nicht spielt."
                 second_night_one: "%team% ist an zwei Abenden eines Spieltags eingetragen. Der Plan gibt einem Team ein Puzzle pro Spieltag, für den ersten Abend - ohne eines: %nights%. Nimm das Team aus dem Abend heraus, an dem es nicht spielt."
+        put_nights_back: "Abende zurück in die Spieltage"
     league_public:
         week: "Spieltag %number%"
         swipe: "Wische über die Tabelle, um alle Spieltage zu sehen."
@@ -24430,6 +24437,7 @@ league_round:
             published: "Ein Spieltag zählt, sobald die Ergebnisse aller seiner Abende veröffentlicht sind."
         facts:
             weeks: "{1}%count% Spieltag|[0,Inf[%count% Spieltage"
+            every: "Jeden %weekday% ab %time%"
         cell:
             missed: "Kein Ergebnis an diesem Spieltag"
             missed_scored: "Kein Ergebnis an diesem Spieltag - nach den Regeln der Liga gewertet"
@@ -24446,6 +24454,7 @@ league_round:
         entry:
             own_week: "Eigener Spieltag"
             which_week: "Zählt für den Spieltag"
+            counts_for_week: "Zählt für"
         errors:
             not_a_make_up: "Nur ein Ergebnis eines Nachholabends kann für einen anderen Spieltag zählen."
             not_an_earlier_week: "Ein Nachholabend zählt nur für einen früheren Spieltag als seinen eigenen."
@@ -24455,3 +24464,7 @@ league_round:
         preview:
             joins_from: "Ab Spieltag %week% dabei"
             joins_no_night: "Spielt noch an keinem Abend - füge Abende auf der Seite der Spieltage hinzu"
+    league_wizard:
+        scoring:
+            your_nights_weeks: "{1}Dein Abend liegt um den %dates%|[0,Inf[Deine %count% Abende liegen um den %dates%"
+            no_puzzling: "{1}(um den %dates% kein Puzzeln)|[0,Inf[(um den %dates% kein Puzzeln)"

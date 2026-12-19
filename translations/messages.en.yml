@@ -24620,6 +24620,11 @@ league_round:
             penalty_seconds_per_piece_help: "When rounds are scored by time, an unfinished puzzle counts as the time limit plus this for each missing piece."
         warnings:
             different_puzzles: "Teams solved different puzzles in %week% - points are compared over the whole round."
+            conflict: "In %week% the people of one result play for different teams - the result is left out."
+            played_twice: "%team% played more than once in %week% - the best result counts."
+            removed_team: "A result in %week% belongs to a removed team - it is left out until you restore the team."
+            unlinked: "A result in %week% is not in the league yet."
+            wrong_division: "A result of %team% in %week% is from a night of another division - it is left out."
         divisions:
             in_use_unmapped_rounds: "Your rounds already hold %nights% nights without a division - adding the first division takes them out of the rounds, so put them back afterwards."
             nights_out: "1 night is out of its round now, because every night needs a division.|%count% nights are out of their rounds now, because every night needs a division."
@@ -24652,6 +24657,7 @@ league_round:
                 order_saved: "The new order of the rounds is saved."
             night_day_help: "The night stays in its round, whatever the date."
             new_order: "New order of the rounds"
+            remove_week_help: "{0}It has no nights.|{1}Its night leaves the league too. The event and its results stay as they are.|[0,Inf[Its %count% nights leave the league too. The events and their results stay as they are."
         add_nights:
             intro: "Tick the nights to add. “Choose for me” puts a night into the round its date falls in - or, when it has the puzzle of an earlier round, into that round as a make-up."
             week: "Round"
@@ -24670,6 +24676,7 @@ league_round:
             problem:
                 second_night: "{1}1 team is entered in two nights of one round. The plan gives it one puzzle a round, for the first night - without one is: %nights%. Take it out of the night it does not play.|[0,Inf[%count% teams are entered in two nights of one round. The plan gives a team one puzzle a round, for the first night - without one are: %nights%. Take each team out of the night it does not play."
                 second_night_one: "%team% is entered in two nights of one round. The plan gives a team one puzzle a round, for the first night - without one: %nights%. Take it out of the night it does not play."
+        put_nights_back: "Put the nights back"
     league_public:
         week: "Round %number%"
         swipe: "Swipe the table to see every round."
@@ -24691,6 +24698,7 @@ league_round:
             published: "A round counts once the results of all its nights are published."
         facts:
             weeks: "{1}%count% round|[0,Inf[%count% rounds"
+            every: "Every %weekday% from %time%"
         cell:
             missed: "No result this round"
             missed_scored: "No result this round - scored by the league's rules"
@@ -24707,6 +24715,7 @@ league_round:
         entry:
             own_week: "Its own round"
             which_week: "Counts for the round"
+            counts_for_week: "Counts for"
         errors:
             not_a_make_up: "Only a result of a make-up night can count for another round."
             not_an_earlier_week: "A make-up counts only for an earlier round than its own night."
@@ -24716,3 +24725,7 @@ league_round:
         preview:
             joins_from: "Joins from Round %week%"
             joins_no_night: "Joins no night yet - add nights on the rounds page"
+    league_wizard:
+        scoring:
+            your_nights_weeks: "{1}Your night is around %dates%|[0,Inf[Your %count% nights are around %dates%"
+            no_puzzling: "{1}(no puzzling around %dates%)|[0,Inf[(no puzzling around %dates%)"

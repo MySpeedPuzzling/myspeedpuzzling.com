@@ -24359,6 +24359,11 @@ league_round:
             penalty_seconds_per_piece_help: "Když se kola počítají na čas, nedokončené puzzle se počítá jako časový limit plus tolik za každý chybějící dílek."
         warnings:
             different_puzzles: "Týmy v kole %week% skládaly různá puzzle - body se porovnávají za celé kolo."
+            conflict: "%week%: lidé jednoho výsledku hrají za různé týmy - výsledek je vynechán."
+            played_twice: "%week%: %team% hrál víckrát - počítá se nejlepší výsledek."
+            removed_team: "%week%: výsledek patří odebranému týmu - je vynechán, dokud tým neobnovíš."
+            unlinked: "%week%: výsledek ještě není v lize."
+            wrong_division: "%week%: výsledek týmu %team% je z večera jiné divize - je vynechán."
         divisions:
             in_use_unmapped_rounds: "Tvoje kola už obsahují %nights% večerů bez divize - přidání první divize je z kol vyjme, takže je potom vrať zpět."
             nights_out: "1 večer teď není ve svém kole, protože každý večer potřebuje divizi.|%count% večery teď nejsou ve svých kolech, protože každý večer potřebuje divizi.|%count% večerů teď není ve svých kolech, protože každý večer potřebuje divizi."
@@ -24391,6 +24396,7 @@ league_round:
                 order_saved: "Nové pořadí kol je uložené."
             night_day_help: "Večer zůstane ve svém kole, ať je datum jakékoli."
             new_order: "Nové pořadí kol"
+            remove_week_help: "{0}Nemá žádné večery.|{1}Z ligy odejde i jeho večer. Akce a její výsledky zůstanou, jak jsou.|[2,4]Z ligy odejdou i jeho %count% večery. Akce a jejich výsledky zůstanou, jak jsou.|[5,Inf[Z ligy odejde i jeho %count% večerů. Akce a jejich výsledky zůstanou, jak jsou."
         add_nights:
             intro: "Zaškrtni večery, které chceš přidat. „Vybrat za mě“ zařadí večer do kola, do kterého spadá jeho datum - nebo, má-li puzzle dřívějšího kola, do toho kola jako náhradní."
             week: "Kolo"
@@ -24409,6 +24415,7 @@ league_round:
             problem:
                 second_night: "%count% tým je zapsaný na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj je: %nights%. Odeber ho z večera, který nehraje.|%count% týmy jsou zapsané na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje.|%count% týmů je zapsaných na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj jsou: %nights%. Odeber každý tým z večera, který nehraje."
                 second_night_one: "%team%: zapsáno na dva večery jednoho kola. Plán dává týmu jedno puzzle na kolo, na první večer - bez něj: %nights%. Odeber tým z večera, který nehraje."
+        put_nights_back: "Vrátit večery do kol"
     league_public:
         week: "%number%. kolo"
         swipe: "Posunutím tabulky uvidíte všechna kola."
@@ -24430,6 +24437,7 @@ league_round:
             published: "Kolo se počítá, jakmile jsou zveřejněné výsledky všech jeho večerů."
         facts:
             weeks: "{1}%count% kolo|[2,4]%count% kola|[0,Inf[%count% kol"
+            every: "Hraje se: %weekday% od %time%"
         cell:
             missed: "Toto kolo bez výsledku"
             missed_scored: "Toto kolo bez výsledku - započítáno podle pravidel ligy"
@@ -24446,6 +24454,7 @@ league_round:
         entry:
             own_week: "Vlastní kolo"
             which_week: "Počítá se do kola"
+            counts_for_week: "Počítá se pro"
         errors:
             not_a_make_up: "Za jiné kolo se může počítat jen výsledek náhradního večera."
             not_an_earlier_week: "Náhradní večer se může počítat jen za dřívější kolo, než do kterého patří."
@@ -24455,3 +24464,7 @@ league_round:
         preview:
             joins_from: "Hraje od %week%. kola"
             joins_no_night: "Zatím se neúčastní žádného večera - přidej večery na stránce kol"
+    league_wizard:
+        scoring:
+            your_nights_weeks: "{1}Tvůj večer je kolem %dates%|[2,4]Tvoje %count% večery jsou kolem %dates%|[0,Inf[Tvých %count% večerů je kolem %dates%"
+            no_puzzling: "{1}(kolem %dates% se neskládá)|[0,Inf[(kolem %dates% se neskládá)"

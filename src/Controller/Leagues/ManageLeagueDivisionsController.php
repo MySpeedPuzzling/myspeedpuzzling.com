@@ -203,7 +203,7 @@ final class ManageLeagueDivisionsController extends AbstractController
                     'url' => count($events) === 1
                         ? $this->generateUrl('league_add_rounds', ['leagueId' => $league->id->toString(), 'competition' => $events[0]])
                         : $this->generateUrl('league_weeks', ['leagueId' => $league->id->toString()]),
-                    'link' => $this->translator->trans('league_manage.put_nights_back'),
+                    'link' => $this->leagueWords->trans('league_manage.put_nights_back', $league->rules()->seasonWord),
                 ]);
             } else {
                 $this->addFlash('success', $message);

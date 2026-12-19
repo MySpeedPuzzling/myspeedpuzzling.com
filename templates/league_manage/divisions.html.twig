@@ -167,7 +167,7 @@
                         <legend class="form-label">{{ 'league_manage.divisions.moving.tables'|trans }}</legend>
                         {% for value in ['played_here', 'now_here', 'now_all'] %}
                             <label class="mng-check d-flex"><input type="radio" class="form-check-input" name="divisionTables" value="{{ value }}"{{ moving.tables == value ? ' checked' }}>
-                                <span><strong>{{ ('league_manage.divisions.moving.tables_' ~ value)|trans }}</strong> <span class="text-muted">{{ ('league_manage.divisions.moving.tables_' ~ value ~ '_help')|trans }}</span></span></label>
+                                <span><strong>{{ ('league_manage.divisions.moving.tables_' ~ value)|league_trans }}</strong> <span class="text-muted">{{ ('league_manage.divisions.moving.tables_' ~ value ~ '_help')|league_trans }}</span></span></label>
                         {% endfor %}
                     </fieldset>
                     <div class="mng-edit-actions mt-3"><button type="submit" class="btn btn-primary" data-league-moving-save>{{ 'organizer.save'|trans }}</button></div>

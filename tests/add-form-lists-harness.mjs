@@ -446,7 +446,6 @@ async function sharedCodeScenario(item, form, application) {
         if (step.tap) { form.querySelector(`[data-testid="shared-code-${step.tap}"]`).click(); }
         if (step.row) { form.querySelector(`[data-shared-code] [data-puzzle-id="${step.row}"]`).click(); }
         if (step.wait) { await wait(1500); }
-        if (step.type) { tom('puzzle').trigger('type', step.type); }
         if (step.clear) { tom(step.clear).clear(); }
         if (step.brand) { tom('brand').setValue(step.brand); }
         if (step.puzzle) { tom('puzzle').addOption({ value: step.puzzle, text: step.puzzle }); tom('puzzle').setValue(step.puzzle); }
@@ -464,7 +463,6 @@ async function sharedCodeScenario(item, form, application) {
             newPuzzleShown: !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none'),
             options: Object.keys(tom('puzzle').options),
             puzzleFocused: focused,
-            search: tom('puzzle').control_input.value,
         });
     }
 

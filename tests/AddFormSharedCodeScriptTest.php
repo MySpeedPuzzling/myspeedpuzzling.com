@@ -89,6 +89,7 @@ final class AddFormSharedCodeScriptTest extends TestCase
 
         self::assertSame(self::CODE, $cleared['ean']);
         self::assertSame('shared-code-rejected', $cleared['panel']);
+        self::assertTrue($cleared['puzzleFocused'], 'ready for the name');
         self::assertSame('shared-code-kept', $typed['panel']);
         self::assertSame('shared-code-rejected', $clearedAgain['panel'], 'no promise about a puzzle that is gone');
     }
@@ -112,15 +113,14 @@ final class AddFormSharedCodeScriptTest extends TestCase
         }
     }
 
-    /**
-     * Not found by name, then scanned before "Add as a new puzzle" was tapped
-     */
-    public function testATextStillInTheSearchComesBack(): void
+    public function testTheTurnedDownPuzzleIsFoundByAnotherScan(): void
     {
-        [, , , $turnedDown] = $this->steps([['brand' => self::BRAND], ['type' => self::TYPED], ['scan' => self::CODE], ['tap' => 'notThis']]);
+        [$found, $turnedDown, $again] = $this->steps([['scan' => self::CODE], ['tap' => 'notThis'], ['scan' => self::CODE]]);
 
-        self::assertSame(self::TYPED, $turnedDown['search']);
-        self::assertSame(self::CODE, $turnedDown['ean']);
+        self::assertSame('', $turnedDown['puzzle']);
+        self::assertNotSame('', $again['puzzle']);
+        self::assertSame($found['puzzle'], $again['puzzle']);
+        self::assertSame('shared-code-found', $again['panel']);
     }
 
     public function testAnotherExistingPuzzleGetsTheCodeProposed(): void

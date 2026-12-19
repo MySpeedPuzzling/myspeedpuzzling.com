@@ -162,6 +162,11 @@ final class ScanSuggestionsControllerTest extends WebTestCase
         self::assertSame(PuzzleFixture::EAN_SHARED_4000_5000, $proposals[0]->proposedEan);
         self::assertSame(PuzzleReportStatus::Pending, $proposals[0]->status);
 
+        // A puzzle the player may not use (gone, or a competition keeps it secret) answers like an unknown code
+        $data = $this->link(Uuid::uuid7()->toString(), PuzzleFixture::EAN_SHARED_4000_5000, alsoOnOtherPuzzles: true);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('not_suggested', $data['error'] ?? null);
+
         // A code nobody has would be written at once - never through here
         $data = $this->link($puzzle, self::SCANNED, alsoOnOtherPuzzles: true);
         self::assertSame('not_suggested', $data['error'] ?? null);

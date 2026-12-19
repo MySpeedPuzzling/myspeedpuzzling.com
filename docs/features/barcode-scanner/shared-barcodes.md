@@ -23,7 +23,8 @@ A tap chooses at once (`pickFound()`), never after the brand's list; a list that
 puzzle back nor drops the chosen one (`_fitListToSharedCode()`). The code kept is `correctedEan` when the server repaired a
 misread.
 
-A name typed into the search but not yet added when the player scans comes back into the search after "Not this one?".
+A name typed into the search and never added counts as typed too: leaving the field makes it the new puzzle
+(`createOnBlur`), so the scan finds it there.
 
 **Another existing puzzle picked instead:** the code is proposed for it, beside the save and never blocking it
 (`link_suggested_puzzle_ean` with `alsoOnOtherPuzzles`): only for a code another puzzle carries, always a pending change

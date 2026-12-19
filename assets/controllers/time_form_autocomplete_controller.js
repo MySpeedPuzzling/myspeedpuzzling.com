@@ -90,8 +90,6 @@ export default class extends Controller {
     // player picked - {puzzleId, ean}, linked when the form is sent with it still chosen
     _missGeneration = 0;
     _pendingLink = null;
-    _typedQuery = ''; // Text typed into the puzzle picker and not chosen - Tom Select drops it when the field is left
-    _queryBeforeScan = '';
     _brandChanging = false;
     // The last scan whose code the catalogue knows - {ean, puzzles, rejected}: the player can say the box is another one
     _sharedCode = null;
@@ -728,10 +726,6 @@ export default class extends Controller {
             this.onPuzzleValueChanged(value);
         };
 
-        event.detail.options.onType = (query) => {
-            this._typedQuery = query;
-        };
-
         event.detail.options.onInitialize = () => {
             this.handleInitialValues();
         };
@@ -772,8 +766,6 @@ export default class extends Controller {
     }
 
     onPuzzleValueChanged(value) {
-        this._typedQuery = '';
-
         if (value) {
             this._clearPuzzleRequiredError();
 
@@ -799,9 +791,12 @@ export default class extends Controller {
             this.dispatchPiecesCountEvent(null);
         }
 
-        this._sharedCodePuzzleChanged(value);
+        const askedForName = this._sharedCodePuzzleChanged(value);
 
-        this.puzzleTarget.tomselect.blur();
+        // The cross on a scanned puzzle opened the picker for the right name
+        if (!askedForName) {
+            this.puzzleTarget.tomselect.blur();
+        }
     }
 
     dispatchPiecesCountEvent(piecesCount) {
@@ -1277,7 +1272,6 @@ export default class extends Controller {
 
     openScanner(event) {
         event.preventDefault();
-        this._queryBeforeScan = this._typedQuery;
 
         if (!this.hasScannerModalTarget) {
             console.error('Scanner modal target not found');
@@ -1429,6 +1423,11 @@ export default class extends Controller {
 
         // Small delay to ensure Tom Select has finished processing the options
         await new Promise(resolve => setTimeout(resolve, 50));
+
+        // Turned down before ("Not this one?" takes it off the list) and scanned again
+        if (this._sharedCodeOn() && !puzzleTom.options[puzzle.id] && puzzle.option) {
+            puzzleTom.addOption(puzzle.option);
+        }
 
         // Select the puzzle using setValue (works with options data, not DOM)
         puzzleTom.setValue(puzzle.id);
@@ -2055,11 +2054,6 @@ export default class extends Controller {
         this._askForName();
         // Still inside the tap, so a phone opens its keyboard
         (brandTom.getValue() ? puzzleTom : brandTom).focus();
-
-        if (this._queryBeforeScan && brandTom.getValue()) {
-            puzzleTom.setTextboxValue(this._queryBeforeScan);
-            puzzleTom.refreshOptions(true);
-        }
     }
 
     // The brand's list can come after the answer: what was turned down does not return with it, what was chosen stays
@@ -2094,12 +2088,13 @@ export default class extends Controller {
     }
 
     // The puzzle changed under the notice: it follows. Whatever happens, "the code is right, the puzzle is not" stays
-    // possible: the code is kept for a new puzzle, or proposed for the existing one picked instead
+    // possible: the code is kept for a new puzzle, or proposed for the existing one picked instead.
+    // True when the player now types the name
     _sharedCodePuzzleChanged(value) {
         const shared = this._sharedCode;
 
         if (!shared || value === (shared.chosen ?? '')) {
-            return;
+            return false;
         }
 
         this._pendingLink = null;
@@ -2112,6 +2107,8 @@ export default class extends Controller {
             } else {
                 // The cross says the same as "Not this one?"
                 this._rejectFound();
+
+                return true;
             }
         } else if (!this.uuidRegex.test(value)) {
             shared.chosen = value;
@@ -2131,6 +2128,8 @@ export default class extends Controller {
                 .append(this._sharedLine(this._sharedText('proposed'), 'small text-muted'));
             this._saySharedCode(this._sharedText('proposed'));
         }
+
+        return false;
     }
 
     // The form goes out with the picked suggestion still chosen: the scanned code goes on that puzzle, beside the save

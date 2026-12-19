@@ -61,7 +61,15 @@
                 </span>
             </div>
             <div style="height: 240px">{{ render_chart(new_chart) }}</div>
-            <p class="fs-xs text-muted mb-0 mt-2">A purchase counts on the UTC day its row was created (a free trial too). A Google plan change or resubscribe that replaced an older purchase is not counted again. The line is the running total of all of them, the days before included.</p>
+            <p class="fs-xs text-muted mb-0 mt-2">A purchase counts on the UTC day its row was created (a free trial too). A Google plan change or resubscribe that replaced an older purchase is not counted again.</p>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3" data-testid="store-subscription-total-chart">
+        <div class="card-body p-3">
+            <h2 class="h6 mb-2">All {{ test_purchases ? 'test purchases' : 'purchases' }} so far</h2>
+            <div style="height: 180px">{{ render_chart(total_chart) }}</div>
+            <p class="fs-xs text-muted mb-0 mt-2">Running total of the purchases above, the ones before the 30 days included. Ended ones stay counted: this is how many ever bought, not how many pay now.</p>
         </div>
     </div>
 

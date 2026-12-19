@@ -390,7 +390,7 @@ Built: Part 2 (points per division). Summary for sessions: `.claude/rules/featur
   first/last, ids, marks, phone rows, Czech default name, JSON / API v1 / internal API, settings from 2 divisions),
   canaries `testATeamWithABlockedMemberIsNotInTheOverallTable`, `testTheOverallTableNeverNamesHer`, Draft "overall table"
   cases; `LeaguePagesQueryBudgetTest` unchanged (nothing is read for it).
-- **Since 2026-12-19** the organiser overview (`league_manage/manage.html.twig`) has the overall table too (README "The table part, polished");
+- **Since 2026-12-19** the organiser overview (`league_manage/_overview_tables.html.twig`) has the overall table too (README "The table part, polished");
   awards on the overall stay "Later".
 
 ## As built: P4 (2026-12-19)

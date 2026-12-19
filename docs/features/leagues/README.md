@@ -470,31 +470,43 @@ best 10 of 12, an overall table). One template for every league: `templates/leag
 **Cells.** A missed week is a light "–", also when it is dropped (a struck dash, its title and screen-reader words say it
 does not count) - never a struck 0. A struck *number* is only a real result that does not count. A dropped cell came from a
 missed week when its `roundId` is null, so the cells, the JSON and the APIs stayed as they were. A week played in another
-division is a pill "in L2". The key shows each symbol itself and says when a tie rule decided between equal totals.
+division is a pill "in L2". The key shows each symbol itself, says by which count
+rule a struck number does not count, and names the tie rule only when it decided between two equal totals.
 
 **Grid** (sm up). Place and name pinned left, "Behind" and Total right; the total has a width of its own per value format
 (`--lg-total-width`) because "Behind" is pinned beside it. It opens at the latest counted week and shows a soft edge while
-weeks lie under a pinned column (`assets/league_grid.js`, in a ResizeObserver = before the paint, also when a tab opens). More
-than 20 rows scroll in a box of their own, so the header row stays; the embed keeps its natural height (its frame scrolls).
+weeks lie under a pinned column: a line right after each grid (`league/_grid_start.html.twig`) scrolls it while the page is
+still being read, as the site's script comes after the first paint; `assets/league_grid.js` does the same sum for a tab opened
+later and after a swap. The grid's box is `position: relative` - the cells' hidden texts are absolutely placed and otherwise make
+the page up to 1,760 px longer. More than 20 rows scroll in a box of their own, so the header row stays: as high as the screen
+with a mouse, 60 % of it for a finger (the page must stay within reach), no box on a phone held sideways; the embed keeps its
+natural height (its frame scrolls). Pairs and teams under 992 px: a narrower name column and "Behind" scrolls with the weeks.
 
 **Phones.** One line per team. Up to 8 weeks: the week grid under it, as before. Longer: the latest week beside the total,
-all weeks on a tap (native `<details>`; the line has no link, the profile is inside).
+all weeks and the whole name on a tap (native `<details>`; the line has no link, the profile is inside).
 
 **Overall.** A team's usual division (`LeagueOverall::usualDivisions()`: most values, a tie = its own division) is a pill after
-its name; only values earned elsewhere are marked, before the number in the grid so the column stays in one line. Its tab makes the label "Tables".
+its name; only values earned elsewhere are marked, before the number so the column stays in one line. Its tab makes the label "Tables".
 
 **Never played here.** Divisions from the event: a row of a division table with nothing played there is folded away under
-it and left out of the tab's count, which says "N players played here".
+it and left out of the tab's count, which says "N players played here". Only with `divisionTables` `played_here`: the two
+"now" choices list who is in the division now, everybody a row. Somebody whose only night had a substitute that does not count
+was there (`LeagueRow::neverPlayed()`) - a row with "–*".
 
-**Winners strip.** On top of the table part: every table's winner once all are final, else "Round 7 results are in" and the
-next night (a table repeats the next night only when its own is another one). No statement more.
+**First places.** On top of the table part, "First place after all 12 rounds": who is first in every table, once every table
+with nights has all weeks counted and no night is ahead (a make-up too) or waits for its results
+(`LeaguePublicTableState::$allCounted`, also the "All 12 rounds counted." line). Never "winner" or "final": nothing records how
+long a season is planned, a league may add its dates one by one. Else "Round 7 results are in" and the next night (a table
+repeats the next night only when its own is another one). No statement more.
 
 **Find my row.** A row carries `data-league-players` = the ids its profile links already show; a masked person has neither. The
 page (never the shared table part) has a `<style>` for the viewer's id: the tint and "Jump to my row". Plain CSS, so it is there
-with the first paint and the live swap does not see it; `league_table_controller.js` only scrolls.
+with the first paint and the live swap does not see it; `league_table_controller.js` only scrolls - the box under the site's
+header, then the row inside the box, so the table's header is in view.
 
 **Live swap.** Whatever the browser writes into the table part must be copied in `carryChoices()`, or every signal looks like
-a change. `LeaguePublicRenderer` drops the templates' indentation - half the weight of a big league.
+a change. An open `<details>` is found by its table, kind and team, a closed tab's grid gets its place back when the tab is
+opened. `LeaguePublicRenderer` drops the templates' indentation - half the weight of a big league.
 
 | Platform | What it shows |
 |---|---|

@@ -161,7 +161,7 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - **The table part, polished (2026-12-19, README section of that name):** missed = "–", a struck number = a real result only
   (a dropped cell with `roundId` null came from a missed week - no new cell field); "Behind" + total pinned right; > 20 rows
   scroll in their own box; opens at the latest week (`assets/league_grid.js`); phones: > 8 weeks = a `<details>` per team, no
-  grid; winners strip; never played in a division (event mode) = folded, not counted. **"Find my row" = a `<style>` of the
+  grid; "First place after all N" strip only when nothing is ahead (`$allCounted`), never "winner" / "final"; never played in a division (event mode, `played_here` tables only, `LeagueRow::neverPlayed()`) = folded, not counted. **"Find my row" = a `<style>` of the
   page keyed on `data-league-players`** (linked people only, masked rows have no id) - never viewer markup in the table part.
   What a script writes into the table part is copied in `carryChoices()`, else every live signal looks like a change.
   Guards: `LeagueTablePartTest` (`MadeUpLeague`, no database), `LeagueGridScriptTest`.

@@ -85,13 +85,17 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
   Internal API `divisionScoring`, API v1 `division_scoring` (left out when not set - `ApiDtoNormalizer` honours
   `#[Context(skip_null_values)]` on nested DTOs).
 - **Overall table (P3)**: rule family `overall` (`none` | `all_results`: `name` text ≤ 40 via `LeagueRuleParam::text()`,
-  `n`, `position`, `marks`), stored only when not `none`, offered from 2 divisions (`LeagueRuleFamilies::FROM_TWO_DIVISIONS`;
+  `n`, `minWeeks` (own minimum for a place here, stored only when set; division tables keep the league's), `position`,
+  `marks`), stored only when not `none`, offered from 2 divisions (`LeagueRuleFamilies::FROM_TWO_DIVISIONS`;
   one division = warning `overall_needs_divisions`). `LeagueCalculator::overall()` picks the already scored week values
   (division now first; missed = the reference division's field; a week outside that division's season and played nowhere = `NotCounted` for the team, its count asks only its division's weeks), `LeagueResult::$overall` beside `$tables` (never in
   it); public view drops hidden rows. Page/fragment/embed: a tab first/last with ids `…tab-overall` / `…overall` (the
   divisions keep theirs), the usual division after the name (`LeagueOverall::usualDivisions()`), marks only on values from
-  elsewhere, phones scroll the tab row; on the organiser overview too. JSON / API v1 / internal API add `overall` only
+  elsewhere (under the value, `.lg-cell-mark` adds no column width; in an unfolded phone row on every value), phones scroll the tab row; on the organiser overview too. JSON / API v1 / internal API add `overall` only
   when set. Another scoring mode on the settings page clears `divisionScoring` (as the internal API).
+- **Who has no place (2026-12-19):** running = rows + "Not ranked yet … so far"; final (`$allCounted`) and somebody ranked =
+  folded under the table (`data-league-unplaced`, count/jump/live swap know it), words from
+  `LeaguePublicTablesBuilder::missedTheMinimum()` (a number only when the rows bear it out). Tie-break `fewest_weeks`.
 - **Week or Round (P4)**: plain `league.rules` setting `seasonWord` (`LeagueSeasonWord`, stored only when `round`;
   settings row `rule-seasonWord`, internal API field; the wizard makes week leagues). Every league text that says week
   has its twin `league_round.<key>` in all 6 locales (cs kolo, de Spieltag, es/fr jornada/journée, ja 節), reached only

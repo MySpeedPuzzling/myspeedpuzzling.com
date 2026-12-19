@@ -47,7 +47,7 @@
                 <li class="lg-row-item" role="listitem" data-league-row-week="{{ line.week.position }}">
                     <span class="lg-row-item-week">{{ _self.week_name(line.week, season_word) }}{% if line.week.day %} <span class="lg-row-item-day">· {{ line.week.day|format_date(pattern: 'league_public.date.day'|trans, timezone: 'UTC') }}</span>{% endif %}
                         {#- Nothing shows a title on a phone: why there is no value is said in words -#}
-                        {% if line.cell.status.value in ['waiting', 'unfinished_without_limit'] %} <span class="lg-row-item-why">{{ ('league_public.cell.' ~ line.cell.status.value)|trans }}</span>{% endif %}</span>
+                        {% if line.cell.status.value in ['waiting', 'unfinished_without_limit'] %} <span class="lg-row-item-why">{{ line.cell.status.value == 'waiting' ? 'league_public.cell.waiting'|trans : 'league_public.cell.unfinished_without_limit'|trans }}</span>{% endif %}</span>
                     {% if with_marks %}<span class="lg-row-item-mark">{% if line.cell.divisionId is not null and line.cell.status.value != 'played_elsewhere' %}{{ include('league/_division_mark.html.twig', {season_word: season_word, division_id: line.cell.divisionId, divisions: marks}, with_context = false) }}{% endif %}</span>{% endif %}
                     <span class="lg-row-item-value">
                         {%- if struck %}<span class="lg-row-item-note" aria-hidden="true">{{ 'league_public.phone.not_counted'|trans }}</span> {% endif -%}

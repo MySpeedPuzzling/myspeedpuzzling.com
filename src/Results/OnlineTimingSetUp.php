@@ -10,9 +10,12 @@ namespace SpeedPuzzling\Web\Results;
  */
 readonly final class OnlineTimingSetUp
 {
+    /**
+     * @param list<string> $leftAlone their names, each with its event's
+     */
     public function __construct(
         public int $rounds,
-        public int $leftAlone,
+        public array $leftAlone,
         public int $linksGiven,
     ) {
     }

@@ -11818,7 +11818,7 @@ online_rounds:
             too_many: "{1}Najednou nastav nejvýše 1 termín.|[2,4]Najednou nastav nejvýše %count% termíny.|[0,Inf[Najednou nastav nejvýše %count% termínů."
         flash:
             set_up: "{0}Nic se nezměnilo.|{1}Online časomíra je zapnutá pro 1 kolo.|[2,4]Online časomíra je zapnutá pro %count% kola.|[5,Inf[Online časomíra je zapnutá pro %count% kol."
-            left_alone: "{1}1 kolo zůstalo, jak bylo.|[2,4]%count% kola zůstala, jak byla.|[0,Inf[%count% kol zůstalo, jak bylo."
+            left_alone: "{1}1 kolo zůstalo, jak bylo: %rounds%.|[2,4]%count% kola zůstala, jak byla: %rounds%.|[0,Inf[%count% kol zůstalo, jak bylo: %rounds%."
             links: "{1}Vznikl 1 osobní odkaz.|[2,4]Vznikly %count% osobní odkazy.|[0,Inf[Vzniklo %count% osobních odkazů."
     join_link:
         title: "Odkaz pro přihlášení"

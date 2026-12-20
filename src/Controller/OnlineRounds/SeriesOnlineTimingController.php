@@ -37,6 +37,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class SeriesOnlineTimingController extends AbstractController
 {
     public const string ROUNDS_FIELD = 'rounds';
+    private const int LEFT_ALONE_NAMED = 5;
 
     public function __construct(
         readonly private CompetitionSeriesRepository $competitionSeriesRepository,
@@ -195,8 +196,13 @@ final class SeriesOnlineTimingController extends AbstractController
     {
         $sentences = [$this->translator->trans('online_rounds.season.flash.set_up', ['%count%' => $result->rounds])];
 
-        if ($result->leftAlone > 0) {
-            $sentences[] = $this->translator->trans('online_rounds.season.flash.left_alone', ['%count%' => $result->leftAlone]);
+        if ($result->leftAlone !== []) {
+            $named = implode('; ', array_slice($result->leftAlone, 0, self::LEFT_ALONE_NAMED));
+            $sentences[] = $this->translator->trans('online_rounds.season.flash.left_alone', [
+                '%count%' => count($result->leftAlone),
+                // The page lists them all with the reason
+                '%rounds%' => count($result->leftAlone) > self::LEFT_ALONE_NAMED ? $named . '; …' : $named,
+            ]);
         }
 
         if ($result->linksGiven > 0) {

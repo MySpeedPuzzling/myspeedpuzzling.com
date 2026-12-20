@@ -2369,7 +2369,8 @@ online series. Reached from the series' ⋯ menu, its Dates page ("More") and th
   still be changed while nobody is in it (`EditCompetitionRoundHandler`) - else a copied round would be stuck.
 
 **What is proposed for an organisation with a venue**: camera + automatic results, on this page
-(`OnlineRoundSettingsFormData::proposed()`) and in the wizard's Extras. "With a venue" = the organisation has one, open or
+(`OnlineRoundSettingsFormData::proposed()`) and in the wizard's Extras, behind its switch (off as for everybody:
+creation-wizard.md "Extras"). "With a venue" = the organisation has one, open or
 not - the rule `EnableOnlineRound` already had: a venue is opened on the day, a season is set up weeks before. Only a
 proposal: visible, changeable, and nothing an existing round has is touched. Everybody else is proposed the simple timer.
 

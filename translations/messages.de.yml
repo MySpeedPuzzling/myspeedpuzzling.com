@@ -11819,7 +11819,7 @@ online_rounds:
             too_many: "{1}Richten Sie höchstens 1 Termin auf einmal ein.|[0,Inf[Richten Sie höchstens %count% Termine auf einmal ein."
         flash:
             set_up: "{0}Es wurde nichts geändert.|{1}Die Online-Zeitmessung ist für 1 Runde eingeschaltet.|]1,Inf[Die Online-Zeitmessung ist für %count% Runden eingeschaltet."
-            left_alone: "{1}1 Runde blieb, wie sie war.|[0,Inf[%count% Runden blieben, wie sie waren."
+            left_alone: "{1}1 Runde blieb, wie sie war: %rounds%.|[0,Inf[%count% Runden blieben, wie sie waren: %rounds%."
             links: "{1}1 persönlicher Link wurde erstellt.|[0,Inf[%count% persönliche Links wurden erstellt."
     join_link:
         title: "Anmeldelink"

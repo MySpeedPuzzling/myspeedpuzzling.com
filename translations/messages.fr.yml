@@ -11814,7 +11814,7 @@ online_rounds:
             too_many: "{0,1}Configurez au maximum %count% date à la fois.|]1,Inf[Configurez au maximum %count% dates à la fois."
         flash:
             set_up: "{0}Rien n'a été modifié.|{1}Le chronométrage en ligne est activé pour 1 manche.|]1,Inf[Le chronométrage en ligne est activé pour %count% manches."
-            left_alone: "{0,1}%count% manche est restée telle quelle.|]1,Inf[%count% manches sont restées telles quelles."
+            left_alone: "{0,1}%count% manche est restée telle quelle : %rounds%.|]1,Inf[%count% manches sont restées telles quelles : %rounds%."
             links: "{0,1}%count% lien personnel a été créé.|]1,Inf[%count% liens personnels ont été créés."
     join_link:
         title: "Lien d'inscription"

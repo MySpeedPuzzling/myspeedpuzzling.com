@@ -11819,7 +11819,7 @@ online_rounds:
             too_many: "{1}Configura como máximo 1 fecha a la vez.|[0,Inf[Configura como máximo %count% fechas a la vez."
         flash:
             set_up: "{0}No se ha cambiado nada.|{1}El cronometraje en línea está activado en 1 ronda.|]1,Inf[El cronometraje en línea está activado en %count% rondas."
-            left_alone: "{1}1 ronda se ha quedado como estaba.|[0,Inf[%count% rondas se han quedado como estaban."
+            left_alone: "{1}1 ronda se ha quedado como estaba: %rounds%.|[0,Inf[%count% rondas se han quedado como estaban: %rounds%."
             links: "{1}Se ha creado 1 enlace personal.|[0,Inf[Se han creado %count% enlaces personales."
     join_link:
         title: "Enlace de inscripción"

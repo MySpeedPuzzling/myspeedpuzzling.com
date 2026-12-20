@@ -251,9 +251,10 @@ or Camera on the puzzle (beta), "Anyone with the link can join" ticked - `Enable
 settings, `EnableOnlineJoin` in the same transaction; once a round uses it, "added - Manage" (join-link.md "As built:
 Stream W"). The two ways are radios written by hand (one label each, the Beta badge in it): Bootstrap 5's
 `form_widget()` of a radio prints its own label, so a widget + a hand-written label showed every way twice (fixed
-2026-12-12, `EventWizardOnlineTimingTest`). In an organisation with an online venue the switch starts **on** with the
-camera and automatic results proposed, and the row also asks how results are confirmed - only a proposal, and only while
-no round of the event uses online timing (`EventWizardExtrasState::$hasVenue`; venue-parts.md "As built: season").
+2026-12-12, `EventWizardOnlineTimingTest`). In an organisation with an online venue the switch is off as well,
+but behind it the camera and automatic results are proposed and the row also asks how results are confirmed. The switch
+does not start on: the wizard stores nothing about a visited step, so somebody who switched it off would get it back on
+the next visit (`EventWizardExtrasState::$hasVenue`; venue-parts.md "As built: season").
 
 **Review**: every value incl. the inferred ones, the approval note (`OrganizationApprovalPolicy`), Publish
 (`PublishCompetition`) or Keep as draft, both to "All set".

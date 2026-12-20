@@ -11810,7 +11810,7 @@ online_rounds:
             too_many: "一度に設定できるのは%count%件の日程までです。"
         flash:
             set_up: "{0}変更はありません。|]0,Inf[%count%件のラウンドでオンライン計時を有効にしました。"
-            left_alone: "%count%件のラウンドはそのままです。"
+            left_alone: "%count%件のラウンドはそのままです：%rounds%"
             links: "%count%件の専用リンクを作成しました。"
     join_link:
         title: "参加リンク"

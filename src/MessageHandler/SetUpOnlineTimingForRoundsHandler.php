@@ -89,6 +89,7 @@ readonly final class SetUpOnlineTimingForRoundsHandler
         );
         $now = $this->clock->now();
         $setUp = 0;
+        $leftAlone = [];
         // event id => whom its people may meet changed
         $events = [];
         // An edition never has an organisation of its own
@@ -98,6 +99,8 @@ readonly final class SetUpOnlineTimingForRoundsHandler
             $roundId = $round->id->toString();
 
             if (OnlineSeasonRound::ofRound($round, in_array($roundId, $inUse, true), $now) !== OnlineSeasonRound::Free) {
+                $leftAlone[] = $round->competition->name . ', ' . $round->name;
+
                 continue;
             }
 
@@ -118,6 +121,6 @@ readonly final class SetUpOnlineTimingForRoundsHandler
             }
         }
 
-        return new OnlineTimingSetUp(rounds: $setUp, leftAlone: count($rounds) - $setUp, linksGiven: $linksGiven);
+        return new OnlineTimingSetUp(rounds: $setUp, leftAlone: $leftAlone, linksGiven: $linksGiven);
     }
 }

@@ -138,9 +138,9 @@ final class EventWizardExtrasFormData
         $data->timeProposals = $state->competitorPageSettings->timeProposals;
 
         // An organisation with an online venue is proposed the camera with automatic results (venue-parts.md "As built:
-        // season") - switched on, so it is seen, and changed or switched off here
+        // season"). The switch stays off as for everybody: the wizard keeps no note that somebody switched it off, so an
+        // "on" would come back on every visit of the step - and online timing cannot be turned off later
         if ($state->hasVenue) {
-            $data->onlineTiming = $state->onlineTimingOffered();
             $data->onlineCameraMode = OnlineCameraMode::Required;
         }
 

@@ -168,7 +168,7 @@ final class EventWizardOnlineTimingTest extends WebTestCase
 
     /**
      * An organisation with an online venue is proposed the camera with automatic results (venue-parts.md "As built: season") -
-     * seen, changed or switched off like everything here
+     * once the switch is on, and changeable like everything here
      */
     public function testAnOrganisationWithAVenueIsProposedTheCameraWithAutomaticResults(): void
     {
@@ -184,20 +184,21 @@ final class EventWizardOnlineTimingTest extends WebTestCase
 
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new SetUpOnlineVenue(Uuid::uuid7()->toString(), OrganizationFixture::ORGANIZATION_RIVERBEND));
         $crawler = $this->browser->request('GET', $this->url($competitionId));
-        self::assertSame('checked', $crawler->filter('input[name="' . self::FORM . '[onlineTiming]"]')->attr('checked'));
+        self::assertNull($crawler->filter('input[name="' . self::FORM . '[onlineTiming]"]')->attr('checked'));
         self::assertSame('checked', $crawler->filter('input[name="' . self::FORM . '[onlineCameraMode]"][value="required"]')->attr('checked'));
         self::assertNotNull($crawler->filter('input[name="' . self::FORM . '[onlineConfirmation]"][value="automatic"]')->attr('checked'));
 
-        // Changed: the simple timer, confirmed by the hosts - and taken back to what was proposed
-        $this->submit($competitionId, ['onlineCameraMode' => 'none', 'onlineConfirmation' => 'review']);
+        // Continue without touching it: nothing is turned on
+        $this->submit($competitionId, []);
+        self::assertSame([], $this->onlineRounds($competitionId));
+
+        // Changed: the simple timer, confirmed by the hosts - and then as it was proposed
+        $this->submit($competitionId, ['onlineTiming' => true, 'onlineCameraMode' => 'none', 'onlineConfirmation' => 'review']);
         self::assertSame([$round => ['camera_mode' => 'none', 'confirmation' => 'review', 'join_open' => true]], $this->onlineRounds($competitionId));
         $this->database()->executeStatement('DELETE FROM online_round WHERE round_id = :round', ['round' => $round]);
 
-        $this->submit($competitionId, ['onlineTiming' => false]);
-        self::assertSame([], $this->onlineRounds($competitionId));
-
         // (the event's join link is on since the first time, so it is not asked again)
-        $this->submit($competitionId, []);
+        $this->submit($competitionId, ['onlineTiming' => true]);
         self::assertSame([$round => ['camera_mode' => 'required', 'confirmation' => 'automatic', 'join_open' => false]], $this->onlineRounds($competitionId));
     }
 

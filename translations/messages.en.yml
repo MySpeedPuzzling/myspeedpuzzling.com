@@ -12065,7 +12065,7 @@ online_rounds:
             too_many: "{1}Set up at most 1 date at once.|[0,Inf[Set up at most %count% dates at once."
         flash:
             set_up: "{0}Nothing was changed.|{1}Online timing is on for 1 round.|]1,Inf[Online timing is on for %count% rounds."
-            left_alone: "{1}1 round was left as it was.|[0,Inf[%count% rounds were left as they were."
+            left_alone: "{1}1 round was left as it was: %rounds%.|[0,Inf[%count% rounds were left as they were: %rounds%."
             links: "{1}1 personal link was created.|[0,Inf[%count% personal links were created."
     join_link:
         title: "Join link"

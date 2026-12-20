@@ -63,7 +63,7 @@ final class SetUpOnlineTimingForRoundsHandlerTest extends KernelTestCase
         $result = $this->setUpRounds($selected);
 
         self::assertSame(3, $result->rounds);
-        self::assertSame(3, $result->leftAlone);
+        self::assertSame(array_fill(0, 3, 'Date in 20, Round'), $result->leftAlone);
         self::assertSame(2, $result->linksGiven);
         $rows = $this->onlineRounds();
         self::assertEqualsCanonicalizing([$solo, $pairs, $thisWeek], array_keys($rows));
@@ -82,7 +82,7 @@ final class SetUpOnlineTimingForRoundsHandlerTest extends KernelTestCase
 
         foreach ([OnlineCameraMode::Required, OnlineCameraMode::None] as $cameraMode) {
             $again = $this->setUpRounds($selected, cameraMode: $cameraMode);
-            self::assertSame([0, 6, 0], [$again->rounds, $again->leftAlone, $again->linksGiven]);
+            self::assertSame([0, 6, 0], [$again->rounds, count($again->leftAlone), $again->linksGiven]);
         }
 
         self::assertSame($rows, $this->onlineRounds());

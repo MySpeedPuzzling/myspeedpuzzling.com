@@ -264,7 +264,7 @@ form: that one must never break, and nearly all of it is about the result.
 - **Hidden until** (a day and time in a zone, stored in UTC): the whole puzzle (`hide_until` + `hide_image_until`) or only
   its picture and codes (`hide_image_until`). It is hidden **by hand** like a Ravensburger placeholder
   (docs/ravensburger-puzzle-month.md), not kept secret by a competition (`PuzzleSecrecy`): in no list, search, scan or
-  Home feed, but its page opens to whoever has the link, and it cannot join a round before its moment
+  Home feed - and a brand with nothing but hidden puzzles in no brand picker but the moderator's own - but its page opens to whoever has the link, and it cannot join a round before its moment
   (`PuzzleHiddenByHand`) - a round's secret puzzle is added in the round. Its photo gets a file name that says nothing
   (`PuzzleImageStorage`). There is no page to change the date later.
 - **Sent twice** (Back, a second tap): the form carries the new puzzle's id, the second one changes nothing and says so.

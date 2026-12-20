@@ -37,6 +37,9 @@ final class AddCataloguePuzzleFormType extends AbstractType
      */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
+        $playerId = $options['player_id'];
+        assert(is_string($playerId));
+
         PuzzleRecordFormType::addRecordFields($builder);
         PuzzleRecordFormType::addArtists($builder);
 
@@ -51,7 +54,8 @@ final class AddCataloguePuzzleFormType extends AbstractType
                     'create' => true,
                     'persist' => false,
                     'maxItems' => 1,
-                    'options' => $this->brandChoicesBuilder->build(),
+                    // Also a brand whose only puzzles are hidden ones this moderator added - "add another one" keeps it
+                    'options' => $this->brandChoicesBuilder->build(secretPuzzlesAddedByPlayerId: $playerId),
                     'closeAfterSelect' => true,
                     'createOnBlur' => true,
                     'searchField' => ['name', 'eanPrefix'],
@@ -94,5 +98,7 @@ final class AddCataloguePuzzleFormType extends AbstractType
             'data_class' => AddCataloguePuzzleFormData::class,
             'translation_domain' => false,
         ]);
+        $resolver->setRequired('player_id');
+        $resolver->setAllowedTypes('player_id', 'string');
     }
 }

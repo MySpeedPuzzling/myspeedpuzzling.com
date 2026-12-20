@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Admin;
 
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
+use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
 use SpeedPuzzling\Web\Services\PuzzleImageNamer;
@@ -192,6 +193,27 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
         self::assertNotSame($fields['puzzleId'], $next['puzzleId']);
 
         self::assertSame([self::EAN], $this->formValues($browser, self::URL . '?ean=' . self::EAN)['eans']);
+    }
+
+    public function testANewBrandOfAHiddenPuzzleIsShownToItsModeratorOnly(): void
+    {
+        $browser = $this->signedInAdmin();
+        $fields = $this->filled($this->openedForm($browser), 'The Launch of Nowhere');
+        $fields['brand'] = 'Brand Nobody Announced';
+        $fields['hideUntil'] = '15.01.2090 10:00';
+        $fields['addAnother'] = '1';
+        $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields]);
+        self::assertResponseRedirects();
+        $next = (string) $browser->getResponse()->headers->get('Location');
+
+        $manufacturers = $browser->getContainer()->get(GetManufacturers::class);
+        $names = static fn (array $brands): array => array_column($brands, 'manufacturerName');
+        self::assertNotContains('Brand Nobody Announced', $names($manufacturers->allIncludingUnapproved()));
+        self::assertNotContains('Brand Nobody Announced', $names($manufacturers->onlyApprovedOrAddedByPlayer()));
+
+        // "Add another one" keeps it: the picker knows its name, not only its id
+        $browser->request('GET', $next);
+        self::assertStringContainsString('Brand Nobody Announced', (string) $browser->getResponse()->getContent());
     }
 
     /**

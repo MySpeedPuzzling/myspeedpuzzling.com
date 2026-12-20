@@ -32,8 +32,8 @@ readonly final class GetManufacturers
      * brand of a puzzle. A brand left out there gets typed again and becomes a duplicate
      * (docs/features/brand-duplicates.md).
      *
-     * Secret competition puzzles (PuzzleSecrecy) are not counted, and a brand whose every puzzle is secret (typed for
-     * a secret puzzle) is left out - except, in the add-to-round form, the brands of $secretPuzzlesOfCompetitionId's
+     * Secret competition puzzles (PuzzleSecrecy) and puzzles hidden by hand are not counted, and a brand whose every
+     * puzzle is one of them (typed for a secret puzzle) is left out - except, in the add-to-round form, the brands of $secretPuzzlesOfCompetitionId's
      * round puzzles for its organisers, and the brands of the organiser's own secret puzzles that are in no round any more
      * (the round picker offers those puzzles too).
      *
@@ -150,7 +150,8 @@ SQL, ['now' => $this->clock->now()->format('Y-m-d H:i:s')])->fetchAssociative();
         null|string $secretPuzzlesOfCompetitionId = null,
         null|string $secretPuzzlesAddedByPlayerId = null,
     ): array {
-        $notSecret = PuzzleSecrecy::sqlNotSecret('puzzle');
+        // Also a puzzle hidden by hand (approved, in no round): its brand must not announce it before its moment
+        $notSecret = '(' . PuzzleSecrecy::sqlNotSecret('puzzle') . ' AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= :now::timestamp))';
         $parameters['now'] = $this->clock->now()->format('Y-m-d H:i:s');
         $secretOfCompetition = '';
 

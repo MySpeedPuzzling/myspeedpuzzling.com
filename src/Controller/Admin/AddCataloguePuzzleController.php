@@ -73,7 +73,9 @@ final class AddCataloguePuzzleController extends AbstractController
     {
         $player = $this->retrieveLoggedUserProfile->getProfile() ?? throw $this->createAccessDeniedException();
 
-        $form = $this->createForm(AddCataloguePuzzleFormType::class, $this->startingData($request, $player->timezone));
+        $form = $this->createForm(AddCataloguePuzzleFormType::class, $this->startingData($request, $player->timezone), [
+            'player_id' => $player->playerId,
+        ]);
 
         $restoredPhotos = $this->formPhotoStash->restore($request, $form, $player->playerId);
         $form->handleRequest($request);

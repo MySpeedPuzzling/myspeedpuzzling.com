@@ -37,14 +37,14 @@ SELECT
     manufacturer.approved AS manufacturer_approved,
     manufacturer.logo AS manufacturer_logo,
     manufacturer.ean_prefix AS manufacturer_ean_prefix,
-    COUNT(puzzle.id) FILTER (WHERE NOT (((puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp) OR (puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp)) AND (puzzle.approved = false OR EXISTS (SELECT 1 FROM competition_round_puzzle secrecy_crp WHERE secrecy_crp.puzzle_id = puzzle.id AND secrecy_crp.hides_everywhere)))) AS puzzles_count
+    COUNT(puzzle.id) FILTER (WHERE (NOT (((puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp) OR (puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp)) AND (puzzle.approved = false OR EXISTS (SELECT 1 FROM competition_round_puzzle secrecy_crp WHERE secrecy_crp.puzzle_id = puzzle.id AND secrecy_crp.hides_everywhere))) AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= :now::timestamp))) AS puzzles_count
 FROM manufacturer
 LEFT JOIN puzzle ON puzzle.manufacturer_id = manufacturer.id
 WHERE true
 GROUP BY manufacturer.id
 HAVING COUNT(puzzle.id) = 0
-    OR COUNT(puzzle.id) FILTER (WHERE NOT (((puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp) OR (puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp)) AND (puzzle.approved = false OR EXISTS (SELECT 1 FROM competition_round_puzzle secrecy_crp WHERE secrecy_crp.puzzle_id = puzzle.id AND secrecy_crp.hides_everywhere)))) > 0
-ORDER BY COUNT(puzzle.id) FILTER (WHERE NOT (((puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp) OR (puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp)) AND (puzzle.approved = false OR EXISTS (SELECT 1 FROM competition_round_puzzle secrecy_crp WHERE secrecy_crp.puzzle_id = puzzle.id AND secrecy_crp.hides_everywhere)))) DESC, manufacturer.name ASC
+    OR COUNT(puzzle.id) FILTER (WHERE (NOT (((puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp) OR (puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp)) AND (puzzle.approved = false OR EXISTS (SELECT 1 FROM competition_round_puzzle secrecy_crp WHERE secrecy_crp.puzzle_id = puzzle.id AND secrecy_crp.hides_everywhere))) AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= :now::timestamp))) > 0
+ORDER BY COUNT(puzzle.id) FILTER (WHERE (NOT (((puzzle.hide_until IS NOT NULL AND puzzle.hide_until > :now::timestamp) OR (puzzle.hide_image_until IS NOT NULL AND puzzle.hide_image_until > :now::timestamp)) AND (puzzle.approved = false OR EXISTS (SELECT 1 FROM competition_round_puzzle secrecy_crp WHERE secrecy_crp.puzzle_id = puzzle.id AND secrecy_crp.hides_everywhere))) AND (puzzle.hide_until IS NULL OR puzzle.hide_until <= :now::timestamp))) DESC, manufacturer.name ASC
 SQL;
 
     public function testTheFixtureListIsTheReferenceStatement(): void
@@ -66,7 +66,8 @@ SQL;
         $this->addSecretPuzzle('Reference Secret', 'Reference Secret Brand');
         self::assertEquals($this->reference(TestClock::now()), $manufacturers->allIncludingUnapproved());
 
-        // A brand whose only puzzle is approved and hidden by hand (the Puzzle Month placeholder) - listed, counted
+        // A brand whose only puzzle is approved and hidden by hand (the Puzzle Month placeholder, the
+        // moderators' "Hidden until") - left out: the brand would announce it
         $placeholderBrandId = $this->insertBrand('Reference Placeholder Brand');
         $this->insertPuzzle($placeholderBrandId, approved: true, hideUntil: TestClock::now()->modify('+30 days'));
         // A brand with no puzzle at all - listed with 0
@@ -78,7 +79,7 @@ SQL;
         $this->insertPuzzle(ManufacturerFixture::MANUFACTURER_TREFL, approved: true);
 
         $expected = $this->reference(TestClock::now());
-        self::assertSame(1, $this->brandCount($expected, $placeholderBrandId));
+        self::assertNull($this->brandCount($expected, $placeholderBrandId));
         self::assertNull($this->brandCount($expected, $pictureBrandId));
 
         // The class may have been asked before these rows came: a fresh kernel asks it now

@@ -155,6 +155,23 @@ SQL,
     }
 
     /**
+     * The players who blocked this one (the other direction of relationsOf()'s `blocked`) - whom a lounge camera of theirs
+     * must not reach (LoungeCameraViewers)
+     *
+     * @return list<string>
+     */
+    public function blockersOf(string $playerId): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->database->fetchFirstColumn(
+            'SELECT blocker_id FROM user_block WHERE blocked_id = :playerId',
+            ['playerId' => $playerId],
+        );
+
+        return array_map(strtolower(...), $ids);
+    }
+
+    /**
      * The rounds with online timing around now in whose event the player takes part or hosts
      *
      * @return array<string, string> round id => event id

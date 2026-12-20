@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Lounge;
 
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Message\HideLoungeCamera;
 use SpeedPuzzling\Web\Message\StopSpeaking;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -39,6 +40,13 @@ final readonly class LoungeSolvingAgain
                     $access->competition->id->toString(),
                     $day->scope,
                     $access->participant->id->toString(),
+                ));
+                // Their lounge camera too (F2): solving again, the round's own camera goes on by the round's rules
+                $this->messageBus->dispatch(new HideLoungeCamera(
+                    $access->competition->id->toString(),
+                    $day->scope,
+                    $access->participant->id->toString(),
+                    byPerson: false,
                 ));
             }
 

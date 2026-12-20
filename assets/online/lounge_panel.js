@@ -9,7 +9,8 @@
  *   whom the link's player blocked is left out on the server already). Names come from `people` (context.people(),
  *   people.js): **a line whose writer is not in it is not drawn** (blocked, or not known yet - asked for a few times).
  * - **When**: at once when it mounts; on the data-free signals `online.venue` / `online.lounge` after a random 0-2 s,
- *   never closer than 3 s, every 20 s without a live stream (paced_reader.js); again in resumed().
+ *   never closer than 3 s; without a live stream the chat every 20 s, the venue every 7-8 s (a camera may be of somebody
+ *   who starts to solve, CAMERAS_WITHOUT_STREAM_MS); again in resumed() (paced_reader.js).
  * - **The server decides who is heard**: "Microphone" asks (`open`) - the answer is a place or a hand in line; the page
  *   publishes its microphone only while the venue answer lists it (CompeteVideoPage lounge({speak})), and plays only the
  *   voices the server lists (`heard` → the session's setVoices()), only while "Hear the talk" is on (round_settings.js
@@ -22,18 +23,59 @@
  *   HIDDEN_KEY) on the others'. A refusal says why; `too_soon` keeps the text. Once the venue read refuses the person
  *   (taken out, banned, the lounge closed) the Send box goes: the lines read so far stay, one calm line says why.
  *
+ * - **Cameras (F2, venue-parts.md §4 "As built: F2")**: the server decides whose camera the lounge may see, as for voices -
+ *   `lounge.cameras` (typed source references `{kind, id, round, video}`, `seen` their ids in the video rooms: a tile
+ *   comes and goes with the answer that lists it, `people` only names it) and `wall` (the
+ *   Puzzle wall: those of one's own round still solving, only with "Participants see each other"). The session reports
+ *   no other camera (setCameras()), the tiles receive only what the page shows: three views - Speaker (hosts' cameras and
+ *   whoever may be heard), Everyone (the lounge's cameras), Puzzle wall -, pages of PAGE_TILES_WIDE tiles on a computer,
+ *   PAGE_TILES_NARROW on a phone, "Next"; a tile tapped is the spotlight (the top layer), every other tile the small one.
+ *   "Camera" asks the server (`on` / `off`); the camera goes out for the lounge only while a fresh venue read lists it
+ *   (compete_video_runtime.js showsCameraNow()). **Camera as it was**: somebody whose puzzle camera still goes out when
+ *   they come in asks for it once by itself, and the page says once that it shows the finished puzzle (CAMERA_TOLD_KEY).
+ *   Never over their own last "off" nor a host's stop: the server keeps both (`me.cameraAsItWas`, whichever device said
+ *   it). Only the device that holds the camera in the hall has the control (`canShowCamera`) - the server refuses the
+ *   others (`not_camera_device`, the request carries the device id).
+ * - **An answer speaks only for the cameras that were there when it was read** (compete_video_runtime.js vouches()): one that
+ *   went and came back - a new connection, the camera on again - has no tile and is not received until an answer built
+ *   after it lists it; that read is asked for at once (confirmCameras()). It may be the round's puzzle camera by now: a
+ *   lounge camera whose page was silent lapses on the server, and nothing is sure to tell this page.
+ *
  * No DOM at import; storage and the reader's timers are injected (tests/online-lounge-panel-harness.mjs).
  */
 import { register } from './panels.js';
-import { PacedReader } from './paced_reader.js';
+import { ConfirmingReads } from './confirming_reads.js';
+import { awayGap, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, PacedReader, readDelayFor, STALE_ANSWER_MS, trustedUntilMs } from './paced_reader.js';
 import { uuidv7 } from '../uuid_v7.js';
 import { hearTheTalk, saveSetting } from './round_settings.js';
+import { puzzleCard } from './round_puzzle.js';
 
 export const VENUE_SIGNAL = 'online.venue';
 export const CHAT_SIGNAL = 'online.lounge';
 export const HIDDEN_KEY = 'msp:compete:lounge-hidden';
 export const MAX_TEXT = 500;
+// Every host, in a list of whose camera may be seen (realtimekit_session.js EVERY_HOST - not imported, that is a chunk)
+const EVERY_HOST = 'h:*';
 export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered']);
+// F2: the views of the cameras, the tiles of one page, how often the cameras of the room are looked at again
+export const TABS = Object.freeze(['speaker', 'everyone', 'wall']);
+export const PAGE_TILES_WIDE = 16;
+export const PAGE_TILES_NARROW = 4;
+export const WIDE_QUERY = '(min-width: 768px)';
+export const TILES_REFRESH_MS = 1000;
+// The venue must be read again (a signal, `changesAtMs`, a failed read) and no good answer came for this long: the old
+// list of cameras is not trusted any more - no tile, no subscription until one comes (camerasAreStale())
+export const STALE_CAMERAS_MS = STALE_ANSWER_MS;
+// While cameras are shown here, or one's own camera or microphone is on, the venue is read again this long after the last
+// read (+ a spread of its own: a signal has the whole hall read together) although nothing asked for it (checkAnswer())
+export const CHECK_MS = 30_000;
+export const CHECK_SPREAD_MS = 5000;
+// How old the server's shared answer may be when it is read (LoungeVenue::TTL_SECONDS) - an answer says it (`ageMs`)
+export const ANSWER_AGE_MAX_MS = 1000;
+// ... and the read that confirms a camera starts this long after it came: the server's own work on the answer counts too
+export const CONFIRM_AFTER_MS = ANSWER_AGE_MAX_MS + 500;
+// The page said what the camera shows (once per device)
+export const CAMERA_TOLD_KEY = 'msp:compete:lounge-camera-told';
 
 function loadHidden(storage) {
     try {
@@ -142,7 +184,164 @@ export function voiceView(answer) {
     return { state: lounge.handsForced ? 'forced' : 'free' };
 }
 
-export function createLoungePanel({ storage = globalThis.localStorage ?? null, readerOptions = {}, now = () => Date.now() } = {}) {
+/**
+ * The person's own camera for the lounge, by the venue answer: `none` (not for them now - outside, chat only),
+ * `on` (the lounge sees it), `stopped` (a host stopped it), `off`. Shown from another device of theirs (`me.cameraDevice`):
+ * off here - this one never goes on with it by itself, only with their own "Camera"
+ */
+export function cameraView(answer, deviceId = null) {
+    const view = voiceView(answer);
+
+    if (view.state === 'none' || view.state === 'off' || view.state === 'chat_only' || answer?.lounge?.open !== true) {
+        return 'none';
+    }
+
+    const camera = answer?.me?.camera;
+
+    if (camera === 'on' && typeof answer.me.cameraDevice === 'string' && deviceId !== null && answer.me.cameraDevice !== deviceId) {
+        return 'off';
+    }
+
+    return camera === 'on' || camera === 'stopped' ? camera : 'off';
+}
+
+/**
+ * The sources a view shows, in order - only cameras the room has now (`available`: the runtime's loungeCameras(), which
+ * the session filters by the server's lists) and the server lists for this view; never the viewer's own:
+ * - `everyone`: `lounge.cameras`;
+ * - `wall`: `wall` (one's own round, still solving);
+ * - `speaker`: the hosts' cameras, then whoever may be heard (`lounge.voices`) and has a camera the lounge shows.
+ * Each `{kind: 'participant'|'host', id, identity, round, name, country, avatar, speaking}` - `kind` + `id` the typed
+ * source reference (venue-parts.md §3).
+ */
+export function tileSources(answer, tab, available, self = null, personOf = () => null) {
+    const lounge = answer?.lounge ?? null;
+
+    if (lounge === null || !Array.isArray(available)) {
+        return [];
+    }
+
+    const me = typeof self === 'string' ? self.toLowerCase() : null;
+    const participants = available.filter((entry) => entry.kind === 'participant');
+    const byId = new Map(participants.filter((entry) => typeof entry.id === 'string').map((entry) => [entry.id.toLowerCase(), entry]));
+    const byIdentity = new Map(participants.filter((entry) => typeof entry.identity === 'string').map((entry) => [entry.identity, entry]));
+    const voices = new Set(Array.isArray(lounge.voices) ? lounge.voices : []);
+    // A camera of the lounge's list by its video id (`video` - shown as soon as the answer lists it, whatever `people`
+    // knows yet), else - the Puzzle wall's references - by the person; the name from the room's entry or `people`
+    const participant = (ref) => {
+        const id = typeof ref?.id === 'string' ? ref.id.toLowerCase() : null;
+
+        if (id === null || id === me) {
+            return null;
+        }
+
+        const entry = (typeof ref.video === 'string' && ref.video !== '' ? byIdentity.get(ref.video) : undefined) ?? byId.get(id) ?? null;
+
+        if (entry === null) {
+            return null;
+        }
+
+        let person = null;
+
+        try {
+            person = personOf(id) ?? null;
+        } catch (e) {
+            // Named as the room's entry is
+        }
+
+        return {
+            kind: 'participant',
+            id,
+            identity: entry.identity,
+            round: typeof ref.round === 'string' ? ref.round : null,
+            name: entry.name || person?.name || '',
+            country: entry.country ?? person?.country ?? null,
+            avatar: entry.avatar ?? person?.avatar ?? null,
+            speaking: voices.has(id),
+        };
+    };
+    const shown = (Array.isArray(lounge.cameras) ? lounge.cameras : []).filter((ref) => ref?.kind === 'participant');
+
+    if (tab === 'wall') {
+        return (Array.isArray(answer.wall) ? answer.wall : []).filter((ref) => ref?.kind === 'participant').map(participant).filter((entry) => entry !== null);
+    }
+
+    if (tab === 'speaker') {
+        const hosts = available.filter((entry) => entry.kind === 'moderator').map((entry) => ({
+            kind: 'host', id: entry.identity, identity: entry.identity, round: null, name: entry.name ?? '', country: null, avatar: null, speaking: false,
+        }));
+
+        return [...hosts, ...shown.filter((ref) => voices.has(String(ref.id).toLowerCase())).map(participant).filter((entry) => entry !== null)];
+    }
+
+    return shown.map(participant).filter((entry) => entry !== null);
+}
+
+/**
+ * One page of the tiles: `page` brought into range, `pages` at least 1
+ */
+export function pageOf(list, page, size) {
+    const pages = Math.max(1, Math.ceil(list.length / size));
+    const index = Math.min(Math.max(0, Number.isInteger(page) ? page : 0), pages - 1);
+
+    return { items: list.slice(index * size, (index + 1) * size), page: index, pages };
+}
+
+/**
+ * The cameras the session may report (setCameras()): the lounge's `seen` and the video ids of the Puzzle wall's people
+ * (`people` gives them only to a viewer who may watch them) - null outside the lounge (not filtered)
+ */
+export function sessionCameras(answer, videoOf) {
+    const seen = answer?.lounge?.seen;
+
+    if (!Array.isArray(seen)) {
+        return null;
+    }
+
+    const wall = (Array.isArray(answer.wall) ? answer.wall : [])
+        .map((ref) => (typeof ref?.id === 'string' ? videoOf(ref.id.toLowerCase()) : null))
+        .filter((id) => typeof id === 'string' && id !== '');
+
+    return [...new Set([...seen, ...wall])];
+}
+
+/**
+ * Which connection of each person is the camera the lounge lists: video id → its id, null = the server does not know (then
+ * nobody shows it). Not in it: nobody's lounge camera (the Puzzle wall's)
+ */
+export function cameraConnections(answer) {
+    return new Map((Array.isArray(answer?.lounge?.cameras) ? answer.lounge.cameras : [])
+        .filter((ref) => typeof ref?.video === 'string')
+        .map(({ video, connection }) => [video, typeof connection === 'string' ? connection : null]));
+}
+
+/**
+ * When to read the venue again because its answer changes by the clock alone (`lounge.changesAtMs`, the server's
+ * LoungeAccess::nextChangeAt(): the lounge opens, a scheduled start comes near, a round's time runs out - nothing signals
+ * those): ms from now, or null - nothing ahead, or too far ahead to wait for in one go
+ */
+export function changeReadDelayMs(answer, serverNowMs) {
+    return readDelayFor(answer?.lounge?.changesAtMs, serverNowMs);
+}
+
+/** A flag of a two-letter country code (regional indicators) - nothing for anything else */
+export function flagOf(country) {
+    if (typeof country !== 'string' || !/^[a-z]{2}$/i.test(country)) {
+        return '';
+    }
+
+    return [...country.toUpperCase()].map((letter) => String.fromCodePoint(0x1F1E6 + letter.charCodeAt(0) - 65)).join('');
+}
+
+export function createLoungePanel({
+    storage = globalThis.localStorage ?? null,
+    readerOptions = {},
+    now = () => Date.now(),
+    wide = () => globalThis.matchMedia?.(WIDE_QUERY)?.matches === true,
+    // One-shot timers of the tiles' refresh (re-armed after each), injected by the harness
+    tileTimers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) },
+} = {}) {
+    const random = readerOptions.random ?? Math.random;
     let element = null;
     // The stateless CSRF token of "Block" - only on the page of the link's own signed-in player (compete_lounge_block)
     let blockToken = null;
@@ -157,13 +356,41 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
     let answer = null;
     // When the read behind `answer` started (now()) - the video publishes the microphone only for a read after its join
     let answerAsOfMs = null;
+    // When the server had built it, at the latest: what it lists is true as of then (compete_video_runtime.js vouches())
+    let camerasAsOfMs = null;
     let failing = false;
+    // Since when a newer answer is wanted (null: the one held is current), the latest time one was asked for, when the
+    // read under way started, and whether the video was last told "no cameras" for it
+    let wantedSinceMs = null;
+    let lastWantedAtMs = null;
+    let readStartedAtMs = null;
+    // How old the answer may grow before it is read again (checkAnswer()), drawn for each
+    let checkAfterMs = CHECK_MS;
+    let toldStale = false;
+    // The page was away and has no answer from after it (paced_reader.js awayGap())
+    let awayFor = null;
     let messages = new Map();
     let last = null;
     let hear = true;
     let hidden = new Set();
     let said = '';
     let busy = false;
+    // F2: the view of the cameras, its page, the spotlight (a typed source reference), the tiles' elements by key, the
+    // tiles handed to the video, "camera as it was" asked once per mount, the page's state (the puzzle picture)
+    let tab = 'everyone';
+    let page = 0;
+    let spotlight = null;
+    let tileNodes = new Map();
+    let shownTiles = [];
+    let tilesOrder = '';
+    let autoCameraAsked = false;
+    // The automatic "on" was refused (or not answered): it may be asked again once the server says it may anew
+    let autoCameraRefused = false;
+    let cameraLine = '';
+    let lastState = null;
+    let tilesTimer = null;
+    // The read at the answer's `changesAtMs` (changeReadDelayMs())
+    let changeTimer = null;
 
     // Every text by its literal key (CompeteTextsTest checks each one against the panel's texts and every locale)
     const refusalText = (reason) => {
@@ -182,6 +409,9 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             case 'no_lounge': return context.t('lounge_refused_no_lounge');
             case 'too_many': return context.t('lounge_refused_too_many');
             case 'guest': return context.t('lounge_refused_guest');
+            case 'camera_stopped': return context.t('lounge_refused_camera_stopped');
+            case 'hands_only': return context.t('lounge_refused_hands_only');
+            case 'not_camera_device': return context.t('lounge_refused_not_camera_device');
             default: return context.t('lounge_refused');
         }
     };
@@ -199,6 +429,21 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             case 'mic_refused': return context.t('lounge_video_mic_refused');
             case 'away': return context.t('lounge_video_away');
             default: return context.t('lounge_video_none');
+        }
+    };
+
+    const tabText = (name) => {
+        switch (name) {
+            case 'speaker': return context.t('lounge_tab_speaker');
+            case 'wall': return context.t('lounge_tab_wall');
+            default: return context.t('lounge_tab_everyone');
+        }
+    };
+    const emptyTilesText = (name) => {
+        switch (name) {
+            case 'speaker': return context.t('lounge_tiles_empty_speaker');
+            case 'wall': return context.t('lounge_tiles_empty_wall');
+            default: return context.t('lounge_tiles_empty_everyone');
         }
     };
 
@@ -241,7 +486,55 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             context.video?.()?.retryVideo?.();
             context.video?.()?.retryLoungeMicrophone?.();
         });
-        voice.append(mic, hand, hearSwitch, videoLine, retry);
+        // F2: the person's camera for the lounge, and one line about it (a host's stop, "as it was")
+        const camera = make('button', 'btn btn-outline-primary btn-sm compete-lounge__camera');
+        camera.type = 'button';
+        camera.addEventListener('click', () => cameraPressed());
+        const cameraNote = make('p', 'small mb-0 compete-lounge__camera-line');
+        cameraNote.setAttribute('role', 'status');
+        voice.append(mic, hand, camera, hearSwitch, videoLine, retry, cameraNote);
+
+        // F2: the cameras - views, one page of tiles, the pager
+        const cameras = make('div', 'compete-lounge__cameras');
+        const tabs = make('div', 'compete-lounge__tabs');
+        tabs.setAttribute('role', 'group');
+        tabs.setAttribute('aria-label', context.t('lounge_cameras_title'));
+        const tabButtons = new Map();
+
+        for (const name of TABS) {
+            const button = make('button', 'btn btn-sm compete-lounge__tab', tabText(name));
+            button.type = 'button';
+            button.setAttribute('data-lounge-tab', name);
+            button.addEventListener('click', () => {
+                if (tab !== name) {
+                    tab = name;
+                    page = 0;
+                    spotlight = null;
+                    draw();
+                }
+            });
+            tabButtons.set(name, button);
+            tabs.append(button);
+        }
+
+        const grid = make('ul', 'compete-lounge__tiles list-unstyled');
+        const empty = make('p', 'small mb-0 compete-lounge__tiles-empty');
+        const pager = make('div', 'compete-lounge__pager');
+        const previous = make('button', 'btn btn-link btn-sm compete-lounge__previous', context.t('lounge_page_previous'));
+        previous.type = 'button';
+        previous.addEventListener('click', () => {
+            page = Math.max(0, page - 1);
+            draw();
+        });
+        const pageText = make('span', 'small compete-lounge__page');
+        const next = make('button', 'btn btn-link btn-sm compete-lounge__next', context.t('lounge_page_next'));
+        next.type = 'button';
+        next.addEventListener('click', () => {
+            page += 1;
+            draw();
+        });
+        pager.append(previous, pageText, next);
+        cameras.append(tabs, grid, empty, pager);
 
         const openChat = make('button', 'btn btn-outline-primary btn-sm compete-lounge__open');
         openChat.type = 'button';
@@ -284,10 +577,13 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         form.append(outside, label, text, counter, send, close, refusal);
         box.append(boxTitle, list, form);
 
-        card.append(title, line, voice, openChat, box);
+        card.append(title, line, voice, cameras, openChat, box);
         element.replaceChildren(card);
 
-        return { card, line, voice, mic, hand, hearSwitch, videoLine, retry, openChat, box, list, text, counter, send, refusal, outside };
+        return {
+            card, line, voice, mic, hand, hearSwitch, videoLine, retry, openChat, box, list, text, counter, send, refusal, outside,
+            camera, cameraNote, cameras, tabButtons, grid, empty, pager, previous, pageText, next,
+        };
     };
 
     const drawCounter = () => {
@@ -321,6 +617,44 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         return status.inHall === true ? 'ok' : 'away';
     };
 
+    const ownCamera = () => cameraView(answer, context?.device?.()?.id ?? null);
+
+    const camerasStream = () => context?.camerasStream?.() ?? { live: false };
+    // For who may be seen a stream silent for CAMERAS_SILENCE_MS is gone (the page's own streamLive() waits longer)
+    const streamIsLive = () => camerasStream().live === true;
+
+    const venueWanted = () => {
+        lastWantedAtMs = now();
+        wantedSinceMs ??= lastWantedAtMs;
+    };
+
+    const askVenue = () => {
+        venueWanted();
+        venueReader?.signal();
+    };
+
+    // Fail closed: what the answer lists may be somebody solving by now, and nothing newer comes
+    // (without a live stream nothing says so: then an answer is trusted STALE_WITHOUT_STREAM_MS from its read)
+    const camerasTrustedUntilMs = () => trustedUntilMs({
+        wantedSinceMs,
+        readAtMs: answerAsOfMs,
+        stream: camerasStream(),
+        away: awayFor,
+    });
+    const camerasAreStale = () => now() >= camerasTrustedUntilMs();
+
+    // Cameras that came since their answer are read for, not without end for one that keeps going and coming
+    const confirming = new ConfirmingReads({ now, answerAgeMs: CONFIRM_AFTER_MS });
+
+    const serverNow = () => {
+        try {
+            return context?.clock?.serverNow?.() ?? now();
+        } catch (e) {
+            // The page's clock - else this device's
+            return now();
+        }
+    };
+
     // The video follows the server's answer: who may be heard, whether this page plays them, whether this person speaks
     const syncVideo = (leaving = false) => {
         const video = context?.video?.() ?? null;
@@ -332,13 +666,27 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         const lounge = answer?.lounge ?? null;
         const view = voiceView(answer);
         const inside = !leaving && lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
+        const showCamera = inside && ownCamera() === 'on';
+        toldStale = inside && camerasAreStale();
         video.lounge({
             voices: Array.isArray(lounge?.heard) ? lounge.heard : null,
             hear: inside && hear,
             speak: inside && view.state === 'speaking',
             // A rejoined hall publishes nothing on an answer from before it (compete_video_runtime.js speaksNow())
             speakAsOfMs: answerAsOfMs,
-            onHallJoined: leaving ? null : () => venueReader?.signal(),
+            onHallJoined: leaving ? null : () => askVenue(),
+            // F2: whose camera the session reports, this person's camera for the lounge (as of the same read), the tiles
+            // (too old an answer = no participant's - the hosts' stay: the stage shows them too; null would lift the filter)
+            cameras: inside ? (toldStale ? [EVERY_HOST] : sessionCameras(answer, (id) => people?.personById?.(id)?.video ?? null)) : null,
+            cameraConnections: inside ? cameraConnections(answer) : null,
+            // ... as of when: the list speaks for no camera that came since
+            camerasAsOfMs,
+            showCamera,
+            cameraAsOfMs: answerAsOfMs,
+            // LiveKit: who may receive it (the server's list, refreshed with every venue read)
+            cameraViewers: showCamera && Array.isArray(answer?.me?.cameraViewers) ? answer.me.cameraViewers : null,
+            tiles: inside && !toldStale ? shownTiles : [],
+            owns: inside,
         });
     };
 
@@ -360,12 +708,215 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             said = refusalText(data.refused);
         }
 
-        venueReader?.signal();
+        askVenue();
         draw();
     };
 
     const micPressed = () => voice(voiceView(answer).state === 'speaking' ? 'stop' : 'open');
     const handPressed = () => voice(voiceView(answer).state === 'in_line' ? 'stop' : 'hand');
+
+    // F2: the person's camera for the lounge - the server decides; `auto` = "camera as it was" (asked once, by itself)
+    const camera = async (action, { auto = false } = {}) => {
+        if (busy) {
+            return;
+        }
+
+        busy = true;
+        said = '';
+        draw();
+        const read = await context.api.loungeCamera({ action, deviceId: context.device?.()?.id ?? null });
+        busy = false;
+        const data = read?.kind === 'ok' ? read.data : null;
+
+        if (auto && data?.done !== true) {
+            autoCameraRefused = true;
+        }
+
+        if (data === null) {
+            said = auto ? '' : context.t('lounge_offline');
+        } else if (data.done === false) {
+            said = auto ? '' : refusalText(data.refused);
+        } else if (auto && data.status === 'on' && storage?.getItem?.(CAMERA_TOLD_KEY) !== '1') {
+            // Said once on this device: what their camera shows now
+            cameraLine = context.t('lounge_camera_as_it_was');
+
+            try {
+                storage?.setItem?.(CAMERA_TOLD_KEY, '1');
+            } catch (e) {
+                // A private window: said again next time
+            }
+        }
+
+        askVenue();
+        draw();
+    };
+
+    const cameraPressed = () => {
+        const on = ownCamera() !== 'on';
+        cameraLine = '';
+        camera(on ? 'on' : 'off');
+    };
+
+    // "Camera as it was": their puzzle camera still goes out as they come in - it stays on for the lounge, once per mount,
+    // never over a host's stop or their own "off" (kept by the server, any device's), and only once their round ran
+    // (`me.cameraAsItWas`: after their Done or the round's end - never while they wait for it, their puzzle would be on it
+    // at GO). Refused, it is not used up: asked again once the server takes `cameraAsItWas` back and gives it anew - never
+    // on every read, a refusal that stays (Hands only) would be asked for without end
+    const cameraAsItWas = () => {
+        if (autoCameraRefused && answer?.me?.cameraAsItWas !== true) {
+            autoCameraRefused = false;
+            autoCameraAsked = false;
+        }
+
+        if (busy || autoCameraAsked || answer?.me?.cameraAsItWas !== true || ownCamera() !== 'off') {
+            return;
+        }
+
+        if (context.video?.()?.loungeStatus?.()?.publishing !== true) {
+            return;
+        }
+
+        autoCameraAsked = true;
+        camera('on', { auto: true });
+    };
+
+    // The tiles' elements: kept by key (a <video> moved or rebuilt would blink), made when a source first shows
+    const tileNode = (source) => {
+        const key = `${source.kind}:${source.id}`;
+        let node = tileNodes.get(key);
+
+        if (node === undefined) {
+            const doc = element.ownerDocument;
+            const item = doc.createElement('li');
+            item.className = 'compete-lounge__tile';
+            const button = doc.createElement('button');
+            button.type = 'button';
+            button.className = 'compete-lounge__tile-button';
+            button.addEventListener('click', () => {
+                spotlight = spotlight !== null && spotlight.kind === source.kind && spotlight.id === source.id ? null : { kind: source.kind, id: source.id };
+                draw();
+            });
+            const videoElement = doc.createElement('video');
+            videoElement.className = 'compete-lounge__tile-video';
+            videoElement.muted = true;
+            videoElement.autoplay = true;
+            videoElement.playsInline = true;
+            videoElement.setAttribute('playsinline', '');
+            const caption = doc.createElement('span');
+            caption.className = 'compete-lounge__tile-name';
+            const picture = doc.createElement('img');
+            picture.className = 'compete-lounge__tile-puzzle';
+            picture.alt = '';
+            picture.hidden = true;
+            const speaking = doc.createElement('span');
+            speaking.className = 'compete-lounge__tile-speaking';
+            speaking.hidden = true;
+            button.append(videoElement, picture, caption, speaking);
+            item.append(button);
+            node = { key, item, button, video: videoElement, caption, picture, speaking };
+            tileNodes.set(key, node);
+        }
+
+        return node;
+    };
+
+    const drawTiles = (inside) => {
+        const stale = camerasAreStale();
+        const available = inside && !stale ? (context.video?.()?.loungeCameras?.() ?? []) : [];
+        const personOf = (id) => people?.personById?.(id) ?? null;
+        const wall = tileSources(answer, 'wall', available, context.participantId ?? null, personOf);
+
+        // No Puzzle wall to show: its view goes (and whoever looked at it is back on Everyone)
+        if (tab === 'wall' && (!Array.isArray(answer?.wall) || answer.wall.length === 0)) {
+            tab = 'everyone';
+        }
+
+        // "Hide this person" (this device) hides their tile too
+        const sources = (tab === 'wall' ? wall : tileSources(answer, tab, available, context.participantId ?? null, personOf))
+            .filter((source) => source.kind !== 'participant' || !hidden.has(source.id));
+
+        // A camera the server lists whose person `people` does not name yet: asked for (the chat's way) - its tile shows
+        // meanwhile (by its video id), the name comes with that read
+        if (inside && people !== null && typeof people.missedId === 'function' && typeof people.state === 'function' && people.state() !== 'loading') {
+            [...(answer?.lounge?.cameras ?? []), ...(Array.isArray(answer?.wall) ? answer.wall : [])]
+                .map((ref) => (typeof ref?.id === 'string' ? ref.id.toLowerCase() : null))
+                .filter((id) => id !== null && id !== String(context.participantId ?? '').toLowerCase() && people.personById?.(id) === null)
+                .forEach((id) => people.missedId(id));
+        }
+        const size = wide() ? PAGE_TILES_WIDE : PAGE_TILES_NARROW;
+        const shown = pageOf(sources, page, size);
+        page = shown.page;
+
+        if (spotlight !== null && !sources.some((source) => source.kind === spotlight.kind && source.id === spotlight.id)) {
+            spotlight = null;
+        }
+
+        // The Speaker view puts its first one in the spotlight unless one is picked
+        const lead = spotlight ?? (tab === 'speaker' && shown.items.length > 0 ? { kind: shown.items[0].kind, id: shown.items[0].id } : null);
+        const card = puzzleCard(lastState);
+        const ownRound = lastState?.round?.id ?? null;
+        const withoutPicture = new Set(context.video?.()?.loungeStatus?.()?.withoutPicture ?? []);
+        const nodes = [];
+        const tiles = [];
+
+        for (const source of shown.items) {
+            const node = tileNode(source);
+            const high = lead !== null && lead.kind === source.kind && lead.id === source.id;
+            const flag = flagOf(source.country);
+            // Their picture did not come, tried again (compete_video_runtime.js watchPictures()): the name alone, in the middle
+            node.item.className = `compete-lounge__tile${high ? ' is-spotlight' : ''}${withoutPicture.has(source.identity) ? ' is-without-picture' : ''}`;
+            node.button.setAttribute('aria-pressed', high ? 'true' : 'false');
+            node.caption.textContent = flag === '' ? source.name : `${flag} ${source.name}`;
+            node.button.setAttribute('aria-label', source.name);
+            // Their round's puzzle, only when it is the viewer's own round and the viewer's page shows its picture
+            const pictureUrl = source.round !== null && source.round === ownRound && card?.kind === 'puzzle' ? card.imageUrl : null;
+            node.picture.hidden = pictureUrl === null;
+
+            if (pictureUrl !== null && node.picture.getAttribute('src') !== pictureUrl) {
+                node.picture.setAttribute('src', pictureUrl);
+            }
+
+            node.speaking.hidden = !source.speaking;
+            node.speaking.textContent = source.speaking ? context.t('lounge_tile_speaking') : '';
+            nodes.push(node);
+            tiles.push({ key: node.key, identity: source.identity, element: node.video, high });
+        }
+
+        // Only a changed order touches the grid (a <video> taken out of the page pauses)
+        const order = nodes.map((node) => node.key).join('|');
+
+        if (order !== tilesOrder) {
+            tilesOrder = order;
+            parts.grid.replaceChildren(...nodes.map((node) => node.item));
+            nodes.forEach((node) => node.video.play?.()?.catch?.(() => {}));
+        }
+
+        // Elements of sources gone: forgotten
+        const keys = new Set(nodes.map((node) => node.key));
+
+        for (const key of [...tileNodes.keys()]) {
+            if (!keys.has(key)) {
+                tileNodes.delete(key);
+            }
+        }
+
+        const same = tiles.length === shownTiles.length && tiles.every((tile, index) => tile.key === shownTiles[index].key && tile.high === shownTiles[index].high && tile.identity === shownTiles[index].identity);
+        shownTiles = same ? shownTiles : tiles;
+
+        parts.cameras.hidden = !inside;
+        parts.tabButtons.get('wall').hidden = !Array.isArray(answer?.wall) || answer.wall.length === 0;
+
+        for (const [name, button] of parts.tabButtons) {
+            button.setAttribute('aria-pressed', name === tab ? 'true' : 'false');
+        }
+
+        parts.empty.hidden = !inside || sources.length > 0;
+        parts.empty.textContent = sources.length > 0 ? '' : (stale ? context.t('lounge_offline') : emptyTilesText(tab));
+        parts.pager.hidden = shown.pages < 2;
+        parts.pageText.textContent = context.t('lounge_page', { page: shown.page + 1, pages: shown.pages });
+        parts.previous.disabled = shown.page === 0;
+        parts.next.disabled = shown.page >= shown.pages - 1;
+    };
 
     const sendLine = async () => {
         const value = parts.text.value.trim();
@@ -391,7 +942,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
 
             // Not in any more (taken out, banned, closed, solving again): the venue knows why - the Send box goes
             if (['taken_out', 'closed', 'still_solving'].includes(data?.refused)) {
-                venueReader?.signal();
+                askVenue();
             }
         }
     };
@@ -414,7 +965,7 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
 
             parts.refusal.textContent = `${context.t('lounge_blocked')} ${context.t('lounge_block_undo')}`;
             people?.changed?.();
-            venueReader?.signal();
+            askVenue();
         } else {
             parts.refusal.textContent = data === null ? context.t('lounge_offline') : refusalText(data.refused);
         }
@@ -604,7 +1155,58 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             chat.unknownIds.forEach((id) => people.missedId(id));
         }
 
+        // F2: the camera - a calm line instead of the button after a host's stop; nothing of it without video (chat only)
+        const camera = ownCamera();
+        // Only the device that holds the camera in the hall has the control (a phone that only has the clock, not
+        // entered: no button, on or off - the server refuses it: `not_camera_device`)
+        const holdsCamera = context.video?.()?.loungeStatus?.()?.canShowCamera === true;
+        parts.camera.hidden = camera === 'none' || camera === 'stopped' || !holdsCamera;
+        parts.camera.textContent = camera === 'on' ? context.t('lounge_camera_off') : context.t('lounge_camera_on');
+        parts.camera.setAttribute('aria-pressed', camera === 'on' ? 'true' : 'false');
+        parts.camera.disabled = busy || down;
+        parts.cameraNote.textContent = camera === 'stopped' ? context.t('lounge_camera_stopped') : (camera === 'on' ? cameraLine : '');
+        confirmCameras();
+        drawTiles(inside && !down);
+
         syncVideo();
+    };
+
+    // Nothing is sure to tell this page that a camera lapsed (its page silent for long) or that its own one did: while any
+    // camera may be shown here, or its own camera or microphone is on, the answer is read again now and then
+    const checkAnswer = () => {
+        const shows = ownCamera() === 'on' || voiceView(answer).state === 'speaking'
+            || (answer?.lounge?.cameras ?? []).length > 0 || (answer?.wall ?? []).length > 0;
+
+        if (shows && wantedSinceMs === null && answerAsOfMs !== null && now() - answerAsOfMs >= checkAfterMs) {
+            askVenue();
+        }
+    };
+
+    // A listed camera that came since the answer waits for a newer one (one read, spread; CONFIRM_AFTER_MS later, so that
+    // it is never an answer from before it) - the tick looks again
+    const confirmCameras = () => {
+        const waiting = answer === null ? [] : (context?.video?.()?.camerasWaiting?.() ?? []);
+
+        if (waiting.length > 0 && confirming.ask(waiting, Math.max(lastWantedAtMs ?? -Infinity, readStartedAtMs ?? -Infinity)).due) {
+            askVenue();
+        }
+    };
+
+    const refreshTiles = () => {
+        if (element === null || parts === null) {
+            return;
+        }
+
+        const view = voiceView(answer);
+        const lounge = answer?.lounge ?? null;
+        const before = shownTiles;
+        confirmCameras();
+        drawTiles(lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only' && videoState() === 'ok');
+
+        // The video hears of it only when the tiles changed, or the answer became too old to trust
+        if (shownTiles !== before || (camerasAreStale() && !toldStale)) {
+            syncVideo();
+        }
     };
 
     const takeChat = (read) => {
@@ -643,14 +1245,38 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         return true;
     };
 
+    // The answer changes by the clock alone at `changesAtMs` (the lounge opens, a scheduled start comes near): read then -
+    // through the reader's signal(), spread like a signal from the server, whatever the live stream does
+    const armChangeRead = () => {
+        if (changeTimer !== null) {
+            tileTimers.clear(changeTimer);
+            changeTimer = null;
+        }
+
+        const delay = changeReadDelayMs(answer, serverNow());
+
+        if (delay === null) {
+            return;
+        }
+
+        changeTimer = tileTimers.set(() => {
+            changeTimer = null;
+            askVenue();
+        }, delay);
+    };
+
     const start = () => {
         listenToPeople();
         venueReader = new PacedReader({
             load: async () => {
                 const startedAtMs = now();
+                readStartedAtMs = startedAtMs;
+                // A read that hangs counts like one that fails
+                wantedSinceMs ??= startedAtMs;
                 const read = await context.api.venue();
 
-                return read?.kind === 'ok' && read.data !== null && typeof read.data === 'object' ? { data: read.data, startedAtMs } : null;
+                // Anything else is a failed read: tried again
+                return read?.kind === 'ok' && read.data !== null && typeof read.data === 'object' && 'lounge' in read.data ? { data: read.data, startedAtMs } : null;
             },
             onAnswer: (got) => {
                 const read = got?.data ?? null;
@@ -659,20 +1285,33 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
                     const before = voiceView(answer);
                     answer = read;
                     answerAsOfMs = got.startedAtMs;
+                    camerasAsOfMs = got.startedAtMs - (Number.isFinite(read.ageMs) && read.ageMs >= 0 ? read.ageMs : ANSWER_AGE_MAX_MS);
+                    checkAfterMs = CHECK_MS + random() * CHECK_SPREAD_MS;
                     failing = false;
+                    // Asked for again after this read began: a newer one is still wanted
+                    wantedSinceMs = lastWantedAtMs !== null && lastWantedAtMs > got.startedAtMs ? lastWantedAtMs : null;
+
+                    if (awayFor !== null && got.startedAtMs >= awayFor.atMs) {
+                        awayFor = null;
+                    }
 
                     // Let back in ("Only take out" ended, a ban lifted): the room the server took them out of is joined
                     // again - no reload (a link already in the room ignores it)
                     if (before.state === 'off' && before.reason === 'taken_out' && voiceView(answer).state !== 'off') {
                         context.video?.()?.retryVideo?.();
                     }
+
+                    cameraAsItWas();
+                    armChangeRead();
                 } else {
                     failing = true;
                 }
 
                 draw();
             },
-            streamLive: () => context.streamLive?.() === true,
+            streamLive: streamIsLive,
+            withoutStreamMs: CAMERAS_WITHOUT_STREAM_MS,
+            withoutStreamSpreadMs: CAMERAS_WITHOUT_STREAM_SPREAD_MS,
             ...readerOptions,
         });
         chatReader = new PacedReader({
@@ -690,6 +1329,23 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         });
         venueReader.start();
         chatReader.start();
+        // The room's cameras come and go without a venue read (a camera published a moment after the signal)
+        // (only the tiles - the chat list is never redrawn under a finger)
+        const tick = () => {
+            // Never later than the moment the answer is not trusted any more
+            const trustedForMs = camerasTrustedUntilMs() - now();
+            tilesTimer = tileTimers.set(() => {
+                // The stream went silent: nothing else would ask before the reader's next look at it
+                if (answer !== null && wantedSinceMs === null && camerasAreStale()) {
+                    venueReader?.ask(0);
+                }
+
+                checkAnswer();
+                refreshTiles();
+                tick();
+            }, trustedForMs > 0 ? Math.min(TILES_REFRESH_MS, trustedForMs) : TILES_REFRESH_MS);
+        };
+        tick();
     };
 
     const stop = () => {
@@ -700,6 +1356,16 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
         offPeople?.();
         offPeople = null;
         people = null;
+
+        if (tilesTimer !== null) {
+            tileTimers.clear(tilesTimer);
+            tilesTimer = null;
+        }
+
+        if (changeTimer !== null) {
+            tileTimers.clear(changeTimer);
+            changeTimer = null;
+        }
     };
 
     return {
@@ -722,21 +1388,29 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
 
             // A Done, an undo, the round's end: who gets in may have changed - read the venue again (spread, paced)
             if (lastAccessKey !== null && key !== lastAccessKey) {
-                venueReader?.signal();
+                askVenue();
             }
 
             lastAccessKey = key;
+            lastState = state ?? null;
             draw();
         },
 
-        resumed() {
-            venueReader?.resume();
+        resumed({ sinceMs = null, atOnce = false } = {}) {
+            if (sinceMs !== null) {
+                awayFor = awayGap(awayFor, sinceMs, now());
+            }
+
+            venueWanted();
+            venueReader?.resume({ atOnce });
             chatReader?.resume();
+            // Away for long: the cameras go now, not with the next tick
+            refreshTiles();
         },
 
         received(data) {
             if (data?.type === VENUE_SIGNAL) {
-                venueReader?.signal();
+                askVenue();
             } else if (data?.type === CHAT_SIGNAL) {
                 chatReader?.signal();
             }
@@ -760,11 +1434,27 @@ export function createLoungePanel({ storage = globalThis.localStorage ?? null, r
             lastAccessKey = null;
             answer = null;
             answerAsOfMs = null;
+            camerasAsOfMs = null;
             failing = false;
+            wantedSinceMs = null;
+            lastWantedAtMs = null;
+            readStartedAtMs = null;
+            toldStale = false;
+            awayFor = null;
             messages = new Map();
             last = null;
             said = '';
             busy = false;
+            tab = 'everyone';
+            page = 0;
+            spotlight = null;
+            tileNodes = new Map();
+            shownTiles = [];
+            tilesOrder = '';
+            autoCameraAsked = false;
+            autoCameraRefused = false;
+            cameraLine = '';
+            lastState = null;
         },
     };
 }

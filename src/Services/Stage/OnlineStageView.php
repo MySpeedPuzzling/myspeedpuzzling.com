@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Services\Stage;
 
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
-use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineStage;
@@ -14,6 +13,7 @@ use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\OnlineRounds\SharedAnswers;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
@@ -24,13 +24,11 @@ use SpeedPuzzling\Web\Value\StageOnAir;
 use SpeedPuzzling\Web\Value\StageScene;
 use SpeedPuzzling\Web\Value\StageSource;
 use SpeedPuzzling\Web\Value\StageSourceKind;
-use Symfony\Contracts\Cache\CacheInterface;
-use Symfony\Contracts\Cache\ItemInterface;
 
 /**
  * The stage of an event day as the pages see it (docs/features/online-competitions/venue-parts.md §3) -
  * `GET /api/compete/{token}/stage` (ApiStageController) and the hosts' preview. **The same answer for everybody of the
- * day**, kept TTL_SECONDS in the shared cache with a generation (forget() after every write - StageSignal), then
+ * day**, kept TTL_SECONDS in the shared cache (SharedAnswers; forget() after every write - StageSignal), then
  * per viewer (forViewer()):
  *
  * `{id, version, label, scene, chosen, live, fallback, slide, speaker, cameras, screen, spotlight, logo, changedAtMs, changesAtMs}`:
@@ -56,13 +54,12 @@ use Symfony\Contracts\Cache\ItemInterface;
  */
 final readonly class OnlineStageView
 {
-    public const string KEY_PREFIX = 'online_stage.v1.';
+    public const string KEY_PREFIX = 'online_stage.v2.';
     public const string GENERATION_KEY_PREFIX = 'online_stage_generation.';
     public const int TTL_SECONDS = 1;
-    public const int GENERATION_TTL_SECONDS = 60;
 
     public function __construct(
-        private CacheInterface $cache,
+        private SharedAnswers $sharedAnswers,
         private OnlineStageRepository $onlineStageRepository,
         private LiveVideoHostRepository $liveVideoHostRepository,
         private LiveVideoKeys $liveVideoKeys,
@@ -82,24 +79,14 @@ final readonly class OnlineStageView
      */
     public function of(LoungeDay $day): null|array
     {
-        $key = self::KEY_PREFIX . self::cacheKey($day->scope);
-        $generation = $this->generation($day->scope);
-        $compute = function (ItemInterface $item) use ($day, $generation): array {
-            $item->expiresAfter(self::TTL_SECONDS);
-
-            return ['generation' => $generation, 'stage' => $this->compute($day)];
-        };
-
-        /** @var array{generation: null|string, stage: null|StageAnswer} $cached */
-        $cached = $this->cache->get($key, $compute);
-
-        if ($cached['generation'] !== $generation) {
-            $this->cache->delete($key);
-            /** @var array{generation: null|string, stage: null|StageAnswer} $cached */
-            $cached = $this->cache->get($key, $compute);
-        }
-
-        return $cached['stage'];
+        // The day was read before the generation, so what the stage takes from it is part of the key (its rounds' clocks: a slide held
+        // back until the start). Its own rows are read here for the first time in the request (ApiStageController)
+        return $this->sharedAnswers->get(
+            self::KEY_PREFIX . self::cacheKey($day->scope) . '.' . $day->stateHash(),
+            self::TTL_SECONDS,
+            [self::GENERATION_KEY_PREFIX . self::cacheKey($day->scope)],
+            fn (): null|array => $this->compute($day),
+        );
     }
 
     /**
@@ -217,16 +204,7 @@ final readonly class OnlineStageView
 
     public function forget(string $scope): void
     {
-        $generationKey = self::GENERATION_KEY_PREFIX . self::cacheKey($scope);
-        $generation = Uuid::uuid7()->toString();
-
-        $this->cache->delete($generationKey);
-        $this->cache->get($generationKey, static function (ItemInterface $item) use ($generation): string {
-            $item->expiresAfter(self::GENERATION_TTL_SECONDS);
-
-            return $generation;
-        });
-        $this->cache->delete(self::KEY_PREFIX . self::cacheKey($scope));
+        $this->sharedAnswers->changed(self::GENERATION_KEY_PREFIX . self::cacheKey($scope));
     }
 
     /**
@@ -306,21 +284,6 @@ final readonly class OnlineStageView
         }
 
         return $ref;
-    }
-
-    private function generation(string $scope): null|string
-    {
-        /** @var mixed $generation */
-        $generation = $this->cache->get(
-            self::GENERATION_KEY_PREFIX . self::cacheKey($scope),
-            static function (ItemInterface $item, bool &$save): null {
-                $save = false;
-
-                return null;
-            },
-        );
-
-        return is_string($generation) ? $generation : null;
     }
 
     /**

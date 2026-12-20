@@ -139,7 +139,8 @@ import {
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { chooseTranslation } from '../translation_choice.js';
 import { createPanelHost, PANEL_ATTRIBUTE, panelTexts, readPanelTexts } from '../online/panels.js';
-import { PEOPLE_MESSAGE, PeopleDirectory } from '../online/people.js';
+import { CAMERAS_SILENCE_MS } from '../online/paced_reader.js';
+import { PEOPLE_MESSAGE, PeopleDirectory, VENUE_MESSAGE } from '../online/people.js';
 import { startBeepsHere } from '../online/round_settings.js';
 
 /**
@@ -346,6 +347,7 @@ export default class extends Controller {
         // The start (startedAtMs) whose running clock this page showed - time's up is live only after it
         this.sawRunning = null;
         this.hiddenAt = null;
+        this.offlineSince = null;
         this.screen = null;
         this.shownScreen = null;
         this.view = deriveView(this.state, Date.now());
@@ -370,7 +372,7 @@ export default class extends Controller {
 
         this.clock = createClock({
             fetchTime: () => fetchServerTime(this.urlsValue.time),
-            onJump: () => this.afterClockJump(),
+            onJump: ({ deltaMs }) => this.afterClockJump(deltaMs),
             onChange: () => this.requestRender(),
         });
         this.api = createCompeteApi({
@@ -1522,12 +1524,9 @@ export default class extends Controller {
         this.streamSubscription = this.state.mercure;
         this.stream = new OfficialResultsEvents({
             subscription: this.state.mercure,
-            // Also the stream open again after a drop: the panels' signals sent meanwhile never come - they read again
-            refresh: () => {
-                this.panels?.resumed();
-
-                return this.refreshState();
-            },
+            refresh: () => this.refreshState(),
+            // The stream open again after a drop: the panels' signals sent meanwhile never come
+            onOpenAgain: (sinceMs) => this.backFrom(sinceMs),
             onMessage: (data) => this.received(data),
             // A start pushed between the page's render and this stream. Once only: during a deploy the two releases may
             // list other topics, and a fetch with every new stream would go round in circles
@@ -1535,6 +1534,18 @@ export default class extends Controller {
         });
         this.streamsStarted += 1;
         this.stream.start();
+    }
+
+    /**
+     * The page is back - shown again, awake, online, its stream open again - and may have heard nothing since `sinceMs` (its
+     * epoch ms, null: unknown). The panels' signals sent meanwhile never come again - they read again (panels.js
+     * resumed()), the people too (another round may have started: who solves it leaves the strip). After more than AWAY_MS
+     * (paced_reader.js) cameras of whoever may be solving are gone at once, until that answer. `atOnce`: only this page is
+     * back, its reads need no spread.
+     */
+    backFrom(sinceMs, { atOnce = false } = {}) {
+        this.panels?.resumed({ sinceMs, atOnce });
+        this.people?.away(sinceMs, { atOnce });
     }
 
     followStream() {
@@ -1563,7 +1574,9 @@ export default class extends Controller {
         }
 
         // Somebody's name changed, a block, a private profile: the page's one directory reads again (people.js)
-        if (data?.type === PEOPLE_MESSAGE) {
+        // A round's clock moved somewhere in the event (LoungeSignal::clockChanged()) - also of a round added since this page
+        // was opened, whose own topic it does not follow: who solves there now is not on the strip
+        if (data?.type === PEOPLE_MESSAGE || (data?.type === VENUE_MESSAGE && data.clock === true)) {
             this.people?.changed();
         }
 
@@ -1587,6 +1600,8 @@ export default class extends Controller {
         if (action === 'fetch_newer') {
             this.otherLiveRounds[isLiveClock(data) ? 'add' : 'delete'](data.roundId);
             this.catchUp.want(data.asOfMs);
+            // Who solves another round now is not on the strip (`people`'s `strip`, OnlinePeople::stripPeopleOf())
+            this.people?.changed();
         }
 
         if (action !== 'adopt') {
@@ -1847,8 +1862,9 @@ export default class extends Controller {
         }, Math.max(0, Math.min(delay, MAX_TIMER_MS)));
     }
 
-    afterClockJump() {
+    afterClockJump(deltaMs) {
         // The phone slept (or its clock was changed): whatever happened meanwhile
+        this.backFrom(Date.now() - Math.abs(deltaMs), { atOnce: true });
         this.refreshState();
         this.beat();
         this.scheduleStateCheck();
@@ -1900,6 +1916,21 @@ export default class extends Controller {
         }, Math.random() * START_BEAT_JITTER_MS);
     }
 
+    /**
+     * This page's camera goes out into the video hall (again): told at once, not with the next beat - the others see a lounge
+     * camera only by the id the server has (LoungeCameraDevices::connectionsOf()). A beat under way was sent before it, so
+     * another one follows
+     */
+    beatAgain() {
+        if (this.beating) {
+            this.beatsAgain = true;
+
+            return;
+        }
+
+        this.beat();
+    }
+
     async beat() {
         // Not entered in the round shown: beats too - the start of their own round comes with the answer
         if (this.closed || this.preview || this.linkDead || !this.state?.round || this.beating) {
@@ -1943,6 +1974,8 @@ export default class extends Controller {
                 startedAtMs: readClock(this.state)?.startedAtMs ?? null,
                 ready: this.progress.ready === true,
                 screen: this.screen,
+                // {id, sinceMs}, null while this page sends no camera into the video hall
+                connection: this.videoPage?.ownConnection?.() ?? null,
             });
 
             if (this.closed || answer.kind !== 'ok' || answer.data === null || typeof answer.data !== 'object') {
@@ -1975,6 +2008,11 @@ export default class extends Controller {
 
             if (this.beating === beat) {
                 this.beating = null;
+            }
+
+            if (this.beatsAgain && !this.beating) {
+                this.beatsAgain = false;
+                this.beat();
             }
         }
     }
@@ -2497,17 +2535,16 @@ export default class extends Controller {
             return;
         }
 
-        const hiddenMs = this.hiddenAt === null ? 0 : Date.now() - this.hiddenAt;
+        const hiddenSinceMs = this.hiddenAt;
+        const hiddenMs = hiddenSinceMs === null ? 0 : Date.now() - hiddenSinceMs;
         this.hiddenAt = null;
+        this.backFrom(hiddenSinceMs, { atOnce: true });
         this.clock.check();
         this.clock.sync();
         this.refreshState();
         this.beat();
         this.eventsOutbox?.flush();
         this.mediaOutbox?.flush();
-        // The panels' signals sent while the page was away never come again - they read again (panels.js resumed())
-        this.panels?.resumed();
-
         if (this.progress.ready) {
             this.record('page.visible', { hiddenMs });
         }
@@ -2522,6 +2559,8 @@ export default class extends Controller {
     }
 
     wentOffline() {
+        this.offlineSince ??= Date.now();
+
         if (this.progress.ready) {
             this.record('network.offline', {});
         }
@@ -2542,7 +2581,8 @@ export default class extends Controller {
         this.clock.sync();
         this.refreshState();
         this.beat();
-        this.panels?.resumed();
+        this.backFrom(this.offlineSince);
+        this.offlineSince = null;
         this.requestRender();
     }
 
@@ -3652,6 +3692,7 @@ export default class extends Controller {
                 },
                 serverNow: () => this.clock.serverNow(),
                 requestRender: () => this.requestRender(),
+                onOwnConnection: () => this.beatAgain(),
             });
 
             this.videoPage.of(this.leftStudios);
@@ -3959,6 +4000,8 @@ export default class extends Controller {
             people: () => this.peopleDirectory(),
             // Whether the live stream is up - without it a panel asks by itself (the board every 20 s)
             streamLive: () => this.stream?.isLive() === true,
+            // The same for who may be seen (the lounge's cameras): gone after a shorter silence, and until when it was heard
+            camerasStream: () => this.camerasStream(),
             // The window after Done (result_panel.js): the page's own result as the finished screen says it (paintFinish()
             // - the finish of whichever device, offline too; finishCaption(), waitsForHost(), personDecision()) or null,
             // and its undo (undoFinish(), with the guard against the Finished tap's own click)
@@ -3967,8 +4010,9 @@ export default class extends Controller {
             // window after Done never covers it
             studio: () => this.videoPage?.studioOnScreen ?? null,
             undo: () => this.undoFinish(),
-            // What this device is in a pairing (compete_flow.js deviceLook()) and whether it has the sound
-            device: () => ({ look: this.look().look, sound: this.soundsHere() }),
+            // What this device is in a pairing (compete_flow.js deviceLook()), whether it has the sound, and its id (the
+            // lounge's camera control is the camera device's only - the server checks it)
+            device: () => ({ id: this.deviceId, look: this.look().look, sound: this.soundsHere() }),
             // The practice (practice_panel.js): the page's own practice and its two taps - nothing of it is sent
             practice: () => (this.practice === null ? null : { startedAtMs: this.practice.startedAtMs, finishMs: this.practice.finishMs }),
             undoPractice: () => this.undoPractice(),
@@ -3984,9 +4028,25 @@ export default class extends Controller {
      * names both
      */
     peopleDirectory() {
-        this.people ??= new PeopleDirectory({ load: () => this.api.people() });
+        this.people ??= new PeopleDirectory({
+            load: () => this.api.people(),
+            serverNow: () => this.clock.serverNow(),
+            stream: () => this.camerasStream(),
+        });
 
         return this.people;
+    }
+
+    /**
+     * The live stream for who may be seen (the strip, the lounge): silent for CAMERAS_SILENCE_MS, or offline, it is gone
+     */
+    camerasStream() {
+        const stream = this.stream?.facts(CAMERAS_SILENCE_MS) ?? { live: false, silentAtMs: null, heardUntilMs: null };
+
+        // Offline: nothing arrives, whatever the open stream still looks like
+        return this.offlineSince === null
+            ? stream
+            : { live: false, silentAtMs: null, heardUntilMs: Math.min(this.offlineSince, stream.heardUntilMs ?? this.offlineSince) };
     }
 
     /**

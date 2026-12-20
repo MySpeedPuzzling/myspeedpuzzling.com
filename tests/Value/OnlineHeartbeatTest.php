@@ -110,4 +110,20 @@ final class OnlineHeartbeatTest extends TestCase
         self::assertNull(OnlineHeartbeat::read(['deviceId' => "\xC3\x28"]));
         self::assertNotNull(OnlineHeartbeat::read(['deviceId' => str_repeat('d', OnlineHeartbeat::MAX_DEVICE_ID_LENGTH)]));
     }
+
+    /**
+     * The page's place in the video hall goes beside its device, never into the telemetry the control room reads
+     */
+    public function testTheConnectionToTheVideoHall(): void
+    {
+        $of = static fn (mixed $value): null|\SpeedPuzzling\Web\Value\OnlineVideoConnection => OnlineHeartbeat::read(['deviceId' => 'phone-1', 'connection' => $value])?->connection;
+        $connection = $of(['id' => '018f3c5a-9b1e-4d2c-8a77-0c1d2e3f4a5b', 'sinceMs' => 1_792_000_000_000]);
+        self::assertSame('018f3c5a-9b1e-4d2c-8a77-0c1d2e3f4a5b', $connection?->id, 'a UUID, as RealtimeKit gives them (measured)');
+        self::assertSame(1_792_000_000_000, $connection->sinceMs);
+        self::assertArrayNotHasKey('connection', OnlineHeartbeat::read(['deviceId' => 'phone-1', 'connection' => ['id' => 'a', 'sinceMs' => 1]])->telemetry ?? []);
+
+        foreach ([null, 'a', ['id' => 'a'], ['id' => '', 'sinceMs' => 1], ['id' => "a\n", 'sinceMs' => 1], ['id' => 'a b', 'sinceMs' => 1], ['id' => str_repeat('a', 65), 'sinceMs' => 1], ['id' => 'a', 'sinceMs' => '1'], ['id' => 'a', 'sinceMs' => 0]] as $index => $value) {
+            self::assertNull($of($value), (string) $index);
+        }
+    }
 }

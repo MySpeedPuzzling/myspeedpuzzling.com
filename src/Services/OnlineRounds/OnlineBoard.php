@@ -18,8 +18,6 @@ use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\OnlineWaitsForHost;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
-use Symfony\Contracts\Cache\CacheInterface;
-use Symfony\Contracts\Cache\ItemInterface;
 
 /**
  * The live results of an online round (docs/features/online-competitions/venue-parts.md §2 "Live results: what counts")
@@ -51,9 +49,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  * `counts` = every entry of the round, drawn or not: `total`, `ready` (before the start: "96 of 150 people are ready"),
  * `finished` (a time), `unfinished` (pieces), `puzzling` (the rest, while the round runs).
  *
- * forget() runs after every write that moves the board (OnlineBoardSignal), before the pages are told: with a
- * generation (the OnlinePeopleDirectory pattern), so an answer computed before the commit and stored after the forget is
- * not believed.
+ * forget() runs after every write that moves the board (OnlineBoardSignal), before the pages are told: no answer worked out
+ * before the commit is given after it (SharedAnswers).
  *
  * @phpstan-type OnlineBoardRow array{ids: list<string>, state: string, place: null|int, seconds: null|int, pieces: null|int}
  * @phpstan-type OnlineBoardAnswer array{
@@ -68,11 +65,9 @@ use Symfony\Contracts\Cache\ItemInterface;
  */
 final readonly class OnlineBoard
 {
-    public const string KEY_PREFIX = 'online_board.v2.';
+    public const string KEY_PREFIX = 'online_board.v3.';
     public const string GENERATION_KEY_PREFIX = 'online_board_generation.';
     public const int TTL_SECONDS = 2;
-    // Outlives every answer stored before it
-    public const int GENERATION_TTL_SECONDS = 60;
 
     public const string OFFICIAL = 'official';
     public const string JUST_NOW = 'just_now';
@@ -82,7 +77,7 @@ final readonly class OnlineBoard
     public const string NO_RESULT = 'no_result';
 
     public function __construct(
-        private CacheInterface $cache,
+        private SharedAnswers $sharedAnswers,
         private GetOnlineBoardRows $getOnlineBoardRows,
         private ClockInterface $clock,
     ) {
@@ -97,38 +92,25 @@ final readonly class OnlineBoard
             return null;
         }
 
-        $key = self::KEY_PREFIX . strtolower($roundId);
-        $generation = $this->generation($roundId);
-        $compute = function (ItemInterface $item) use ($roundId, $generation): array {
-            $item->expiresAfter(self::TTL_SECONDS);
-
-            return ['generation' => $generation, 'board' => $this->compute($roundId)];
-        };
-
-        /** @var array{generation: null|string, board: null|OnlineBoardAnswer} $cached */
-        $cached = $this->cache->get($key, $compute);
-
-        if ($cached['generation'] !== $generation) {
-            $this->cache->delete($key);
-            /** @var array{generation: null|string, board: null|OnlineBoardAnswer} $cached */
-            $cached = $this->cache->get($key, $compute);
-        }
-
-        return $cached['board'];
+        return $this->sharedAnswers->get(
+            self::KEY_PREFIX . strtolower($roundId),
+            self::TTL_SECONDS,
+            [self::generationKey($roundId)],
+            fn (): null|array => $this->compute($roundId),
+        );
     }
 
     public function forget(string $roundId): void
     {
-        $generationKey = self::GENERATION_KEY_PREFIX . strtolower($roundId);
-        $generation = Uuid::uuid7()->toString();
+        $this->sharedAnswers->changed(self::generationKey($roundId));
+    }
 
-        $this->cache->delete($generationKey);
-        $this->cache->get($generationKey, static function (ItemInterface $item) use ($generation): string {
-            $item->expiresAfter(self::GENERATION_TTL_SECONDS);
-
-            return $generation;
-        });
-        $this->cache->delete(self::KEY_PREFIX . strtolower($roundId));
+    /**
+     * For an answer made of this one too (SharedAnswers: the lounge)
+     */
+    public static function generationKey(string $roundId): string
+    {
+        return self::GENERATION_KEY_PREFIX . strtolower($roundId);
     }
 
     /**
@@ -329,23 +311,5 @@ final readonly class OnlineBoard
             'result' => $result,
             'ranked' => true,
         ];
-    }
-
-    /**
-     * Null when nothing was forgotten lately - a look only, nothing is stored on a miss
-     */
-    private function generation(string $roundId): null|string
-    {
-        /** @var mixed $generation */
-        $generation = $this->cache->get(
-            self::GENERATION_KEY_PREFIX . strtolower($roundId),
-            static function (ItemInterface $item, bool &$save): null {
-                $save = false;
-
-                return null;
-            },
-        );
-
-        return is_string($generation) ? $generation : null;
     }
 }

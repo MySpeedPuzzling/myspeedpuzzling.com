@@ -25,9 +25,7 @@ final readonly class OnlineAccessLightContext
         public null|string $roundId,
         public null|string $entryId,
         public null|string $activeDeviceId,
-        public null|string $generation = null,
         public null|string $presenceKey = null,
-        public null|string $eventGeneration = null,
     ) {
     }
 
@@ -40,7 +38,7 @@ final readonly class OnlineAccessLightContext
     }
 
     /**
-     * @return array{participantId: string, competitionId: string, roundId: null|string, entryId: null|string, activeDeviceId: null|string, generation: null|string, presenceKey: null|string, eventGeneration: null|string}
+     * @return array{participantId: string, competitionId: string, roundId: null|string, entryId: null|string, activeDeviceId: null|string, presenceKey: null|string}
      */
     public function toArray(): array
     {
@@ -50,9 +48,7 @@ final readonly class OnlineAccessLightContext
             'roundId' => $this->roundId,
             'entryId' => $this->entryId,
             'activeDeviceId' => $this->activeDeviceId,
-            'generation' => $this->generation,
             'presenceKey' => $this->presenceKey,
-            'eventGeneration' => $this->eventGeneration,
         ];
     }
 
@@ -70,9 +66,7 @@ final readonly class OnlineAccessLightContext
         $roundId = $cached['roundId'] ?? null;
         $entryId = $cached['entryId'] ?? null;
         $activeDeviceId = $cached['activeDeviceId'] ?? null;
-        $generation = $cached['generation'] ?? null;
         $presenceKey = $cached['presenceKey'] ?? null;
-        $eventGeneration = $cached['eventGeneration'] ?? null;
 
         if (
             !is_string($participantId) || !Uuid::isValid($participantId)
@@ -80,13 +74,11 @@ final readonly class OnlineAccessLightContext
             || ($roundId !== null && (!is_string($roundId) || !Uuid::isValid($roundId)))
             || ($entryId !== null && (!is_string($entryId) || !Uuid::isValid($entryId)))
             || ($activeDeviceId !== null && !is_string($activeDeviceId))
-            || ($generation !== null && !is_string($generation))
-            || ($eventGeneration !== null && !is_string($eventGeneration))
             || ($presenceKey !== null && (!is_string($presenceKey) || !Uuid::isValid($presenceKey)))
         ) {
             return null;
         }
 
-        return new self($participantId, $competitionId, $roundId, $entryId, $activeDeviceId, $generation, $presenceKey, $eventGeneration);
+        return new self($participantId, $competitionId, $roundId, $entryId, $activeDeviceId, $presenceKey);
     }
 }

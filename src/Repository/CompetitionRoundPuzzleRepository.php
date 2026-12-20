@@ -48,6 +48,31 @@ readonly final class CompetitionRoundPuzzleRepository
         return array_map(static fn (string $id): string => strtolower($id), $puzzleIds);
     }
 
+    /**
+     * The same for many rounds - one statement
+     *
+     * @param list<CompetitionRound> $rounds
+     * @return array<string, list<string>> round id (lower case) => its puzzles' ids; a round without one is missing
+     */
+    public function puzzleIdsOfRounds(array $rounds): array
+    {
+        if ($rounds === []) {
+            return [];
+        }
+
+        /** @var list<array{round: string, puzzle: string}> $rows */
+        $rows = $this->entityManager->createQuery(
+            'SELECT IDENTITY(roundPuzzle.round) AS round, IDENTITY(roundPuzzle.puzzle) AS puzzle FROM ' . CompetitionRoundPuzzle::class . ' roundPuzzle WHERE IDENTITY(roundPuzzle.round) IN (:rounds)',
+        )->setParameter('rounds', array_map(static fn (CompetitionRound $round): string => $round->id->toString(), $rounds))->getResult();
+        $puzzleIds = [];
+
+        foreach ($rows as $row) {
+            $puzzleIds[strtolower($row['round'])][] = strtolower($row['puzzle']);
+        }
+
+        return $puzzleIds;
+    }
+
     public function save(CompetitionRoundPuzzle $roundPuzzle): void
     {
         $this->entityManager->persist($roundPuzzle);

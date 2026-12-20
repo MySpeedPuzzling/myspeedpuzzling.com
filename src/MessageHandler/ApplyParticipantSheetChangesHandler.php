@@ -129,8 +129,8 @@ readonly final class ApplyParticipantSheetChangesHandler
         $versionAfter = $this->getVersion->ofCompetition($competitionId);
 
         if ($plan->operations->isEmpty() === false) {
-            // A name, a flag, somebody gone: the open online pages read who is who again (venue.md §2.7)
-            $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competitionId), [new DispatchAfterCurrentBusStamp()]);
+            // A name, a flag, a result, somebody added, moved or gone: the open online pages read who is who again (venue.md §2.7)
+            $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competitionId, boardToo: true), [new DispatchAfterCurrentBusStamp()]);
         }
 
         $applied = new AppliedParticipantSheetChanges(

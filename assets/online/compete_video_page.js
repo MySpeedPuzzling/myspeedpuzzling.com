@@ -55,9 +55,10 @@ export class CompeteVideoPage {
      * @param {function(): number} options.serverNow
      * @param {function(): void} options.requestRender
      * @param {function(object): object} [options.createVideo]   new ParticipantVideo(options) - replaced in tests
+     * @param {function(): void} [options.onOwnConnection]  ownConnection() is another one now: worth a heartbeat at once
      * @param {object} [options.timers]            {set, clear}
      */
-    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, createVideo = (options) => new ParticipantVideo(options), timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) } }) {
+    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, onOwnConnection = () => {}, createVideo = (options) => new ParticipantVideo(options), timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) } }) {
         this.api = api;
         this.deviceId = deviceId;
         this.storage = storage;
@@ -79,10 +80,14 @@ export class CompeteVideoPage {
         this.stripHidden = loadStripHidden(storage);
         this.input = null;
         this.hall = { room: null, publish: false, subscribers: 'moderators' };
+        // The lounge (F2, lounge()): it shows the cameras now - the strip steps aside -, and it wants this device's camera
+        // running (the server shows it to the lounge)
+        this.loungeOwnsCameras = false;
+        this.loungeHoldsCamera = false;
 
         // Names and countries of the cameras and voices (people.js) - whom the player may see, as our server says
         this.ownsPeople = people === null;
-        this.people = people ?? new PeopleDirectory({ load: () => this.api.people() });
+        this.people = people ?? new PeopleDirectory({ load: () => this.api.people(), serverNow });
         this.video = createVideo({
             people: this.people,
             requestToken: (room, role) => this.api.videoToken({ deviceId: this.deviceId, room, role }),
@@ -96,6 +101,8 @@ export class CompeteVideoPage {
             onChange: () => this.requestRender(),
             onInvite: (inviteId) => this.dispatch({ type: 'learned', inviteId, source: 'data' }),
             onStudio: (event) => this.dispatch(event),
+            onOwnConnection,
+            serverNow,
         });
     }
 
@@ -145,7 +152,9 @@ export class CompeteVideoPage {
             cameraLive: ['live', 'muted'].includes(input.cameraStatus),
         });
 
-        return videoHoldsCamera({ hall: this.hall, inStudio, screen: input.screen, view: input.view, serverNowMs: input.serverNowMs });
+        // The lounge's camera (F2) keeps it running past the round's window - published only by the runtime's own rule
+        return videoHoldsCamera({ hall: this.hall, inStudio, screen: input.screen, view: input.view, serverNowMs: input.serverNowMs })
+            || (this.loungeHoldsCamera && this.hall.room === 'camera');
     }
 
     /**
@@ -162,7 +171,10 @@ export class CompeteVideoPage {
 
         const hall = this.hall;
         const inStudio = studioHoldsPhone(this.studio);
-        const strip = stripPlan({ state: input.state, hall, screen: input.screen, view: input.view, practice: input.practice, inStudio, hidden: this.stripHidden });
+        // In the lounge (F2) its tiles show the cameras, by the server's lists - never the strip beside them
+        const strip = this.loungeOwnsCameras
+            ? { shown: false, tiles: false }
+            : stripPlan({ state: input.state, hall, screen: input.screen, view: input.view, practice: input.practice, inStudio, hidden: this.stripHidden });
 
         this.video.apply({
             hall: hall.room,
@@ -315,13 +327,44 @@ export class CompeteVideoPage {
      * server opened this person's microphone (as of a venue read started at `speakAsOfMs`) - the video brings itself there
      * (compete_video_runtime.js lounge(); `onHallJoined`: the hall was joined, read the venue again)
      */
-    lounge({ voices = null, hear = false, speak = false, speakAsOfMs = null, onHallJoined = null } = {}) {
-        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined });
+    lounge({
+        voices = null,
+        hear = false,
+        speak = false,
+        speakAsOfMs = null,
+        onHallJoined = null,
+        cameras = null,
+        cameraConnections = null,
+        camerasAsOfMs = null,
+        showCamera = false,
+        cameraAsOfMs = null,
+        cameraViewers = null,
+        tiles = [],
+        owns = false,
+    } = {}) {
+        this.loungeOwnsCameras = owns === true;
+        this.loungeHoldsCamera = showCamera === true;
+        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, cameraViewers, tiles });
         this.requestRender();
     }
 
+    /** The cameras the lounge may draw (F2) - compete_video_runtime.js loungeCameras() */
+    loungeCameras() {
+        return this.video.loungeCameras?.() ?? [];
+    }
+
+    /** As what this page's camera is in the hall, for the heartbeat - compete_video_runtime.js ownConnection() */
+    ownConnection() {
+        return this.video.ownConnection?.() ?? null;
+    }
+
+    /** The listed cameras that wait for a venue read - compete_video_runtime.js camerasWaiting() */
+    camerasWaiting() {
+        return this.video.camerasWaiting?.() ?? [];
+    }
+
     loungeStatus() {
-        return this.video.loungeStatus?.() ?? { inHall: false, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false };
+        return this.video.loungeStatus?.() ?? { inHall: false, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: false, cameraShown: false };
     }
 
     retryLoungeMicrophone() {

@@ -66,6 +66,6 @@ readonly final class BlockUserHandler
         $this->userBlockRepository->save($userBlock);
 
         // An online event's open pages
-        $this->messageBus->dispatch(new SignalOnlinePeopleChanged($blocker->id->toString()), [new DispatchAfterCurrentBusStamp()]);
+        $this->messageBus->dispatch(new SignalOnlinePeopleChanged($blocker->id->toString(), venueToo: true), [new DispatchAfterCurrentBusStamp()]);
     }
 }

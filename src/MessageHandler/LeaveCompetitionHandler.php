@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\PartnerListingRepository;
@@ -17,6 +18,8 @@ use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\PartnerListingClosedReason;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class LeaveCompetitionHandler
@@ -29,6 +32,7 @@ readonly final class LeaveCompetitionHandler
         private PartnerListingRepository $partnerListingRepository,
         private PlayerRepository $playerRepository,
         private ParticipantLinks $participantLinks,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -57,6 +61,11 @@ readonly final class LeaveCompetitionHandler
                 // Not going is no "this is not me" - the player may pick the name again (a refused pair is L2's "Not me")
                 $this->participantLinks->unlink($participant, ParticipantLinkAction::Unlinked, $player, $this->clock->now());
             }
+        }
+
+        if ($participantIds !== []) {
+            // Out of the rounds they were in, or a name without a player: the open online pages of the event read it again
+            $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($message->competitionId, boardToo: true), [new DispatchAfterCurrentBusStamp()]);
         }
 
         // Not going any more = not looking for a partner there either (docs/features/partner-finder.md D7)

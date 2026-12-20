@@ -12,7 +12,7 @@ import { gunzipSync } from 'node:zlib';
 
 const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
-const { withQuietNavigator, NAVIGATOR_MODULE } = require('../assets/build/realtimekit-navigator-loader.js');
+const { withOurCalls, withQuietNavigator, LAYERS_MODULE, NAVIGATOR_MODULE } = require('../assets/build/realtimekit-navigator-loader.js');
 const sdkFile = join(dirname(require.resolve('@cloudflare/realtimekit')), 'index.es.js');
 const sdkUrl = pathToFileURL(sdkFile).href;
 
@@ -27,7 +27,7 @@ registerHooks({
         return {
             format: 'module',
             shortCircuit: true,
-            source: url.endsWith('?as-it-is') ? source : withQuietNavigator(source, pathToFileURL(NAVIGATOR_MODULE).href),
+            source: url.endsWith('?as-it-is') ? source : withOurCalls(withQuietNavigator(source, pathToFileURL(NAVIGATOR_MODULE).href), pathToFileURL(LAYERS_MODULE).href),
         };
     },
 });
@@ -511,7 +511,44 @@ const asItIs = await walk(`${sdkUrl}?as-it-is`, (track) => track);
 const built = await walk(sdkUrl, unnamedTrack);
 const ours = await realNavigator.mediaDevices.enumerateDevices();
 
+// Our calls (realtimekit_layers.js): each in its place, and an SDK changed at any of them stops the build
+const sdkSource = readFileSync(sdkFile, 'utf8');
+const builtSource = withOurCalls(sdkSource, './realtimekit_layers.js');
+const changedStops = (from, to) => {
+    const changed = sdkSource.replace(from, to);
+
+    if (changed === sdkSource) {
+        return 'not there';
+    }
+
+    try {
+        withOurCalls(changed, './realtimekit_layers.js');
+
+        return false;
+    } catch {
+        return true;
+    }
+};
+
 process.stdout.write(JSON.stringify({
+    ourCalls: {
+        simulcastOf: builtSource.split(' simulcastOf(').length - 1,
+        simulcastLayer: builtSource.split(' simulcastLayer(').length - 1,
+        keepRoom: builtSource.split(' keepRoom(this), ').length - 1,
+        addSender: builtSource.split(' addSender(this.pc, ').length - 1,
+        saysModified: builtSource.startsWith('/*! @license') && /^[^\n]*Apache-2\.0[^\n]*modified by MySpeedPuzzling/.test(builtSource) ? 1 : 0,
+        otherLayersLeft: builtSource.split('preferredRid').length - 1,
+    },
+    anotherSdkStopsTheBuild: [
+        ['preferredRid: "f"', 'preferredRid: "a"'],
+        [/preferredRid: \w+ === 0/, 'preferredRid: layer < 1'],
+        ['"updateConsumerSpatialLayers"', '"updateLayers"'],
+        [/this\.pc\.addTransceiver\(t, /, 'this.connection.addTransceiver(t, '],
+        ['"videoPeerConsumerMap"', '"consumersByPeer"'],
+        ['get roomNodeClient()', 'get mediaClient()'],
+        ['closeConsumersById(t) {', 'closeById(t) {'],
+        ['scheduleSyncConsumers(t) {', 'scheduleSync(t) {'],
+    ].map(([from, to]) => changedStops(from, to)),
     version: JSON.parse(readFileSync(join(dirname(sdkFile), '../package.json'), 'utf8')).version,
     asItIs,
     built,

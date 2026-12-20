@@ -180,6 +180,24 @@ final class OnlineModerationControllerTest extends WebTestCase
         self::assertCount(1, $database->fetchFirstColumn('SELECT id FROM live_video_voice'));
     }
 
+    /**
+     * A day without video (simple timer): nobody's camera can be in the lounge - no Cameras section on the page
+     */
+    public function testTheCamerasSectionOnlyOnADayWithVideo(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertGreaterThan(0, $crawler->filter('form[action$="/moderation/act"]')->count(), 'the lists are on the page - no test otherwise');
+        self::assertCount(0, $crawler->filter('[data-moderation-cameras]'), 'a simple-timer day');
+
+        $this->connection()->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertCount(1, $crawler->filter('[data-moderation-cameras]'), 'with video');
+    }
+
     private function scope(): string
     {
         return LiveVideoScope::hall(self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO))->value;

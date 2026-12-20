@@ -280,10 +280,26 @@ const scenarios = {
         const reads = page.server.calls.length;
         await clock.advance(60_000);
         assert.equal(page.server.calls.length, reads, 'nothing more to wait for');
-        delete window.document.visibilityState;
         await page.close();
 
-        for (const [says, words] of [['not_first', /not marked/], ['taken', /already recorded/], ['gone', /any more/], ['refused', /couldn't be added/]]) {
+        // It never gets there (an event that is not public yet): not asked for ever - once more when the page is shown again
+        const waiting = await open([official(null)], { asksFirstTry: true });
+        await clock.advance(4 * MINUTE);
+        const asked = waiting.server.calls.length;
+        await clock.advance(MINUTE / 2);
+        assert.ok(waiting.server.calls.length > asked, 'still waited for');
+        await clock.advance(MINUTE);
+        const given = waiting.server.calls.length;
+        await clock.advance(30 * MINUTE);
+        assert.equal(waiting.server.calls.length, given, 'given up');
+        waiting.server.runs[0].onProfile = { says: 'not_first', url: '/en/result/1' };
+        window.document.dispatchEvent(new window.Event('visibilitychange'));
+        await clock.advance(1000);
+        assert.deepEqual([waiting.shows('firstTry'), waiting.shows('onProfile')], [false, true]);
+        delete window.document.visibilityState;
+        await waiting.close();
+
+        for (const [says, words] of [['not_first', /not marked/], ['taken', /already recorded/], ['gone', /any more/], ['refused', /couldn't be added/], ['teammates', /a teammate's profile/]]) {
             const other = await open([official({ says, url: null })], { asksFirstTry: true });
             assert.deepEqual([other.shows('firstTry'), other.shows('onProfile'), link(other).hidden], [false, true, true]);
             assert.match(said(other), words);

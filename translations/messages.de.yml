@@ -25110,6 +25110,7 @@ online_advance:
         not_first: "In Ihrem Profil ist dieses Ergebnis nicht als Ihr erster Versuch markiert."
         taken: "In Ihrem Profil ist dieses Ergebnis nicht als Ihr erster Versuch markiert: Ein erster Versuch mit diesem Puzzle war bereits eingetragen."
         gone: "Dieses Ergebnis ist nicht mehr in Ihrem Profil."
+        teammates: "Das Ergebnis Ihres Paares oder Teams ging an das Profil eines anderen Mitglieds. Der erste Versuch lässt sich dort ändern."
         change: "Ergebnis öffnen, um es zu ändern"
     release:
         button: "Offiziell machen"

@@ -25113,6 +25113,7 @@ online_advance:
         not_first: "En tu perfil, este resultado no está marcado como tu primer intento."
         taken: "En tu perfil, este resultado no está marcado como tu primer intento: ya había un primer intento registrado con este puzle."
         gone: "Este resultado ya no está en tu perfil."
+        teammates: "El resultado de tu pareja o equipo fue al perfil de otro de sus miembros. El primer intento se puede cambiar allí."
         change: "Abrir el resultado para cambiarlo"
     release:
         button: "Hacerlas oficiales"

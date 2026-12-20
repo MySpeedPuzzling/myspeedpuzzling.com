@@ -31,6 +31,8 @@ final readonly class AdvanceRunOnProfile
     public const string GONE = 'gone';
     // The add said no for good
     public const string REFUSED = 'refused';
+    // A pair's/team's, on somebody else's profile: the one thing said, whatever became of it there
+    public const string TEAMMATES = 'teammates';
 
     public function __construct(
         private OnlineProfileResultRepository $profileResultRepository,
@@ -41,8 +43,9 @@ final readonly class AdvanceRunOnProfile
     }
 
     /**
-     * Null while nothing has gone to a profile yet (or it is tried again): the answer still counts. The way to the result is
-     * given to its own player only - a pair's may be on the other one's profile.
+     * Null while nothing has gone to a profile yet (or it is tried again, or was taken off - the next one may be theirs): the
+     * answer still counts. What the result says is told to its own player only: a pair's goes to one profile, and "deleted",
+     * "a first try was recorded before" or a hidden one would tell the others about that player's results.
      *
      * @return null|array{says: string, url: null|string}
      */
@@ -64,6 +67,10 @@ final readonly class AdvanceRunOnProfile
             return null;
         }
 
+        if ($participant->player === null || $link->player->id->equals($participant->player->id) === false) {
+            return ['says' => self::TEAMMATES, 'url' => null];
+        }
+
         if ($link->status === OnlineProfileResultStatus::Refused) {
             return in_array($link->reason, AddOnlineResultToProfileHandler::WAITING_REFUSALS, true) ? null : ['says' => self::REFUSED, 'url' => null];
         }
@@ -78,7 +85,7 @@ final readonly class AdvanceRunOnProfile
 
         return [
             'says' => $firstTry ? self::FIRST : ($taken ? self::TAKEN : self::NOT_FIRST),
-            'url' => $participant->player !== null && $link->player->id->equals($participant->player->id) ? $url : null,
+            'url' => $url,
         ];
     }
 

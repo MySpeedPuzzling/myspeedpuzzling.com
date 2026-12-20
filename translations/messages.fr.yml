@@ -25106,6 +25106,7 @@ online_advance:
         not_first: "Sur votre profil, ce résultat n'est pas marqué comme votre premier essai."
         taken: "Sur votre profil, ce résultat n'est pas marqué comme votre premier essai : un premier essai de ce puzzle était déjà enregistré."
         gone: "Ce résultat n'est plus sur votre profil."
+        teammates: "Le résultat de votre duo ou de votre équipe est allé sur le profil d'un autre membre. Le premier essai peut y être modifié."
         change: "Ouvrir le résultat pour le modifier"
     release:
         button: "Les rendre officiels"

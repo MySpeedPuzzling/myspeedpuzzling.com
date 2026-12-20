@@ -25371,6 +25371,7 @@ online_advance:
         not_first: "On your profile this result is not marked as your first try."
         taken: "On your profile this result is not marked as your first try: a first try of this puzzle was already recorded."
         gone: "This result is not on your profile any more."
+        teammates: "The result of your pair or team went to a teammate's profile. The first try can be changed there."
         change: "Open the result to change it"
     release:
         button: "Make them official"

@@ -2018,6 +2018,9 @@ a profile (`AdvanceRunState::asksFirstTry()`), never preselected, never in the w
 it to the entry (`result_first_try`) before the result goes to the profile. Once the result is there the question is gone and an
 answer changes nothing: the page says what the result says now - first try, not one, not one because a first try of this puzzle was
 recorded before, deleted, or never added - with the way to it, where it is changed (`AdvanceRunOnProfile`, `run.onProfile`).
+A pair's or team's result is on one profile: everybody else of them reads one neutral sentence without a link, the same whatever
+became of it there (deleted, hidden, refused, a first try recorded before are that player's own matters). The page waits about five
+minutes for the result to get there, then asks again only when it is shown again (a draft event's result goes with the publishing).
 
 **Another try while the phone was offline.** A solve that was finished honestly never vanishes without a word:
 - Another try is *begun* when its code is shown ("Show my code"), not when the host gives it. Until then the earlier run may be

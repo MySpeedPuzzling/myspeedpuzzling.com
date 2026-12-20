@@ -25110,6 +25110,7 @@ online_advance:
         not_first: "Na tvém profilu tento výsledek není označený jako první pokus."
         taken: "Na tvém profilu tento výsledek není označený jako první pokus: první pokus s tímto puzzle už je zapsaný."
         gone: "Tento výsledek už na tvém profilu není."
+        teammates: "Výsledek tvé dvojice nebo týmu šel na profil někoho jiného z vás. První pokus se dá změnit tam."
         change: "Otevřít výsledek a změnit to"
     release:
         button: "Udělat z nich oficiální"

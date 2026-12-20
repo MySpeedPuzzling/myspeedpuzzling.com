@@ -418,6 +418,8 @@ export function createLoungePanel({
     let changeTimer = null;
     // F3: the tables part (lounge_tables.js), made with the card
     let tables = null;
+    // The table the video is at: the person tapped it and the round's camera does not go out now (its plan wins)
+    const tableOfVideo = () => (context?.video?.()?.loungeStatus?.()?.roundCamera === true ? null : (tables?.videoTable() ?? null));
 
     // Every text by its literal key (CompeteTextsTest checks each one against the panel's texts and every locale)
     const refusalText = (reason) => {
@@ -634,6 +636,7 @@ export function createLoungePanel({
             newId: uuidv7,
             readerOptions,
             streamLive: () => context.streamLive?.() === true,
+            timers: tileTimers,
         });
 
         card.append(title, line, voice, cameraNote, cameras, tables.element, openChat, box);
@@ -731,7 +734,7 @@ export function createLoungePanel({
         toldSilent = inside && voicesAreStale();
         // F3: at a table (only after the person's own tap) the video is there instead of the hall - whom the server lists
         // at that table for this viewer; too old an answer = the hosts alone, as in the hall
-        const table = inside ? (tables?.videoTable() ?? null) : null;
+        const table = inside ? tableOfVideo() : null;
         const own = answer?.me?.table ?? null;
 
         if (table !== null && own !== null) {
@@ -924,7 +927,7 @@ export function createLoungePanel({
         }
 
         // F3: at a table the room is the table's - its cameras, the server's list for this viewer there
-        const atTable = tables?.videoTable() ?? null;
+        const atTable = tableOfVideo();
         // "Hide this person" (this device) hides their tile too
         const sources = (atTable !== null
             ? tableSources(answer, available, personOf)
@@ -1267,11 +1270,19 @@ export function createLoungePanel({
         const tablesShown = view.state !== 'off' && lounge !== null && lounge.open === true;
 
         if (tables !== null) {
-            tables.update(tablesShown ? answer : null, { down: down || view.state === 'chat_only' });
+            const status = context.video?.()?.loungeStatus?.() ?? {};
+            tables.update(tablesShown ? answer : null, {
+                // No video, chat only, or the round's camera goes out (Get ready): the table is a chat
+                down: down || view.state === 'chat_only' || status.roundCamera === true,
+                // A host in the table's room: "A moderator is here" also before the venue read says so
+                moderatorHere: (status.tableModerators ?? 0) > 0,
+                // Tapped and on its way: the table's room is not joined yet
+                moving: tableOfVideo() !== null && status.inHall !== true,
+            });
             tables.element.hidden = !tablesShown;
         }
 
-        const atTable = inside && (tables?.videoTable() ?? null) !== null;
+        const atTable = inside && tableOfVideo() !== null;
         parts.mic.hidden = parts.mic.hidden || atTable;
         parts.hand.hidden = parts.hand.hidden || atTable;
         parts.tabs.hidden = atTable;

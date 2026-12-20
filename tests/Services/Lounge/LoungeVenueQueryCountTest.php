@@ -102,6 +102,33 @@ final class LoungeVenueQueryCountTest extends WebTestCase
     }
 
     /**
+     * F3: with a table open the viewer sits at, the shared answer reads the tables and their seats (two statements, once a
+     * second for the whole day), the viewer's own table comes from it (nothing more for a warm read), and a read of the
+     * table's chat (`?table=`) checks the seat on the shared tables read before its chat statement
+     */
+    public function testTablesCostTheVenueTwoStatementsAndTheTablesChatAFew(): void
+    {
+        $this->connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $statementsWithout = $this->statementsOfReads(['venue']);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = LiveVideoScope::hall($round)->value;
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $tableId = Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'Tea', false));
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $tableId));
+        $statements = $this->statementsOfReads(['venue', 'lounge?table=' . $tableId, 'lounge']);
+        $counts = array_map(count(...), $statements);
+        // Exactly: the venue +1 cold (the seats of the open tables), +0 warm (the viewer's table comes from the shared answer);
+        // the table's chat = the hall's chat + 2 (the day's tables and their seats, for "does this person sit there")
+
+        self::assertSame(
+            ['venue cold' => count($statementsWithout['venue cold']) + 1, 'venue warm' => count($statementsWithout['venue warm']), 'lounge?table=' . $tableId . ' cold' => 14, 'lounge?table=' . $tableId . ' warm' => 12, 'lounge cold' => 12, 'lounge warm' => 10],
+            $counts,
+            (string) json_encode($statements, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+        );
+    }
+
+    /**
      * ... and as many for an event of eight online rounds over three days, warm or cold: the lounge's days, their rounds'
      * puzzles and settings are read at once, never round by round
      */
@@ -127,13 +154,14 @@ final class LoungeVenueQueryCountTest extends WebTestCase
     }
 
     /**
+     * @param list<string> $paths
      * @return array<string, list<mixed>> "path cold|warm" => its statements
      */
-    private function statementsOfReads(): array
+    private function statementsOfReads(array $paths = ['venue', 'people']): array
     {
         $statements = [];
 
-        foreach (['venue', 'people'] as $path) {
+        foreach ($paths as $path) {
             self::getContainer()->get(CacheItemPoolInterface::class)->clear();
 
             // Warm: the shortest of three - the shared answers live a second, a busy computer may take longer between two reads

@@ -11480,6 +11480,7 @@ compete:
         table_you_are_at: "Vous êtes à %table%."
         table_let_in_you: "Vous pouvez vous asseoir à %table%."
         table_sit_down: "M'asseoir"
+        table_moving: "Passage à %table%…"
         table_mic: "Activer le micro"
         table_mic_stop: "Couper le micro"
         table_leave: "Quitter la table"

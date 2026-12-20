@@ -538,6 +538,39 @@ const tableScenarios = {
         assert.match(own.find(byClass('compete-lounge__own-note')).textContent, /lounge_table_video_down/);
     },
 
+    'F3: a host in the table\'s room says "A moderator is here" before the venue does; the countdown counts by itself; Get ready keeps the video in the hall': async () => {
+        const sitting = venue({ tables: [tableRef(6, { seats: [ME], countdownFromMs: 0, closesAtMs: 30_000 })], table: ownTable(6) });
+        const setup = setUpPanel({ venues: [sitting] });
+        const { element, video, timers, context } = setup;
+        // The harness' page clock is the server's: 0 at the start; texts show their values
+        context.clock = { serverNow: () => timers.now() };
+        context.t = (key, parameters) => (parameters === undefined ? key : `${key}${JSON.stringify(parameters)}`);
+        setup.panel.mount(element, context);
+        setup.panel.update({}, { screen: 'finished' });
+        await timers.advance(0);
+        const own = tablesPart(element).find(byClass('compete-lounge__own-table'));
+        button(own, 'lounge_table_sit_down').click();
+        await timers.advance(0);
+        assert.equal(video.lastPlan().table, 't-6');
+        assert.doesNotMatch(own.find(byClass('compete-lounge__own-note')).textContent, /lounge_table_moderator/, 'nobody visits yet');
+        video.status = { ...video.status, tableModerators: 1 };
+        setup.panel.update({}, { screen: 'finished' });
+        await timers.advance(0);
+        assert.match(own.find(byClass('compete-lounge__own-note')).textContent, /lounge_table_moderator/, 'the room has a host: said at once - never silent listening');
+        // "Closes in N s" goes on every second without a venue read
+        const note = () => own.find(byClass('compete-lounge__own-note')).textContent;
+        const before = note().match(/lounge_table_closing\{"seconds":(\d+)\}/)?.[1];
+        assert.ok(before !== undefined, note());
+        await timers.advance(3000);
+        assert.equal(Number(note().match(/lounge_table_closing\{"seconds":(\d+)\}/)?.[1]), Number(before) - 3, 'three seconds later, without a read');
+        // Get ready between rounds: the round's camera goes out - the video stays in the hall, the table is a chat
+        video.status = { ...video.status, roundCamera: true, tableModerators: 0 };
+        setup.panel.update({}, { screen: 'checklist' });
+        await timers.advance(0);
+        assert.equal(video.lastPlan().table ?? null, null, 'the round\'s plan wins');
+        assert.match(own.find(byClass('compete-lounge__own-note')).textContent, /lounge_table_video_down/);
+    },
+
     'F3: someone who may not be in the lounge sees no tables': async () => {
         const { element } = await mounted({ venues: [venue({ refused: 'still_solving', tables: [tableRef(1)] })] });
         assert.equal(tablesPart(element).hidden, true);

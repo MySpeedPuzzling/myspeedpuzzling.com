@@ -328,6 +328,53 @@ final class LoungeTablesTest extends KernelTestCase
         self::assertContains($blocked, self::getContainer()->get(GetLoungeMessages::class)->writersOf($this->scope));
     }
 
+    /**
+     * Two phones at the same moment (the 25th table, the 8th seat): the caps are counted under the lounge's lock, and that
+     * lock is held until the new row is committed - a second writer that took it before the commit would count the old rows
+     * and both would get in (CreateAffiliatePayoutConcurrencyTest's way of proving it without two processes)
+     */
+    public function testTheCapsAreCountedUnderTheLoungesLockUntilTheCommit(): void
+    {
+        $container = self::getContainer();
+        $lockFactory = $container->get(\Symfony\Component\Lock\LockFactory::class);
+        $entityManager = $container->get(EntityManagerInterface::class);
+        $listener = new class ($lockFactory, \SpeedPuzzling\Web\Value\LoungeLock::key($this->scope)) {
+            /** @var list<bool> */
+            public array $freeDuringFlush = [];
+
+            public function __construct(
+                private readonly \Symfony\Component\Lock\LockFactory $lockFactory,
+                private readonly string $key,
+            ) {
+            }
+
+            public function postFlush(): void
+            {
+                $concurrent = $this->lockFactory->createLock($this->key);
+                $free = $concurrent->acquire(blocking: false);
+                $this->freeDuringFlush[] = $free;
+
+                if ($free) {
+                    $concurrent->release();
+                }
+            }
+        };
+        $entityManager->getEventManager()->addEventListener(\Doctrine\ORM\Events::postFlush, $listener);
+
+        try {
+            $table = $this->open(self::OLIVIA, 'Race');
+            $this->join(self::ARTHUR, $table);
+        } finally {
+            $entityManager->getEventManager()->removeEventListener(\Doctrine\ORM\Events::postFlush, $listener);
+        }
+
+        self::assertNotSame([], $listener->freeDuringFlush, 'nothing was written - no test');
+        self::assertNotContains(true, $listener->freeDuringFlush, 'another phone could count the tables or seats before this one\'s row was committed');
+        $after = $lockFactory->createLock(\SpeedPuzzling\Web\Value\LoungeLock::key($this->scope));
+        self::assertTrue($after->acquire(blocking: false), 'the lock is let go after the commit');
+        $after->release();
+    }
+
     public function testTablesArePrunedWithTheChat(): void
     {
         $this->open(self::OLIVIA, 'Old');

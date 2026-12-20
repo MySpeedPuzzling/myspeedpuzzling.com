@@ -11476,6 +11476,7 @@ compete:
         table_you_are_at: "%table%に座っています。"
         table_let_in_you: "%table%に座れます。"
         table_sit_down: "座る"
+        table_moving: "%table%に移動しています…"
         table_mic: "マイクをオン"
         table_mic_stop: "マイクをオフ"
         table_leave: "テーブルを離れる"

@@ -11485,6 +11485,7 @@ compete:
         table_you_are_at: "Du sitzt an %table%."
         table_let_in_you: "Du kannst dich an %table% setzen."
         table_sit_down: "Hinsetzen"
+        table_moving: "Wechsle zu %table%…"
         table_mic: "Mikrofon einschalten"
         table_mic_stop: "Mikrofon ausschalten"
         table_leave: "Tisch verlassen"

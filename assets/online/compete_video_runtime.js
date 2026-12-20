@@ -608,7 +608,7 @@ export class ParticipantVideo {
         const role = next.studio ? null : next.hall;
 
         // A table of the lounge (F3) takes the hall's place: the same role at another room is a room of its own
-        if (role !== this.hall.role || (role !== null && (this.hall.table ?? null) !== (next.table ?? null))) {
+        if (role !== this.hall.role || (role !== null && (this.hall.table ?? null) !== tableOf(next))) {
             this.closeHall();
 
             if (role !== null) {
@@ -632,7 +632,7 @@ export class ParticipantVideo {
         const hall = this.emptyRoom(role);
         // A lounge table (F3, plan.table) instead of the day's hall: its own key (only while the person sits there), never
         // asked again after a refusal or a removal - `not_at_table` is the end of it: the page goes back to the hall
-        const table = typeof this.plan.table === 'string' ? this.plan.table : null;
+        const table = tableOf(this.plan);
         hall.table = table;
         this.hall = hall;
         hall.status = 'connecting';
@@ -1529,6 +1529,10 @@ export class ParticipantVideo {
             // camera in the hall), and the lounge's is on
             publishing: this.hall.published !== null,
             canShowCamera: this.hall.role === 'camera' && this.hall.session !== null,
+            // F3: the round's camera goes out (Get ready between rounds): no table room meanwhile - the table is a chat
+            roundCamera: this.plan.publish === true,
+            // F3: hosts in the table's room now - "A moderator is here" also before the venue says so
+            tableModerators: this.hall.table !== null && this.hall.session !== null ? this.hall.people.moderators.length : 0,
             cameraShown: this.showsCameraNow(this.hall) && this.hall.published !== null,
             // Whose picture did not come (watchPictures()): their tiles show the name alone
             withoutPicture: [...this.hall.loungeTiles.values()].filter((tile) => tile.withoutPicture).map((tile) => tile.identity),
@@ -1994,6 +1998,14 @@ export class ParticipantVideo {
         this.letGo(hall);
         await hall.link?.close();
     }
+}
+
+/**
+ * F3: the lounge table the video is at by this plan - never while the round's camera goes out (`publish`, Get ready
+ * between rounds): the round's plan always wins, the table is a chat meanwhile
+ */
+function tableOf(plan) {
+    return plan.publish !== true && typeof plan.table === 'string' && plan.table !== '' ? plan.table : null;
 }
 
 function sameTiles(a, b) {

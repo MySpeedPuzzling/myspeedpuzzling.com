@@ -11731,6 +11731,7 @@ compete:
         table_you_are_at: "You are at %table%."
         table_let_in_you: "You can sit down at %table%."
         table_sit_down: "Sit down"
+        table_moving: "Moving to %table%…"
         table_mic: "Turn on microphone"
         table_mic_stop: "Turn off microphone"
         table_leave: "Leave the table"

@@ -112,7 +112,18 @@ export function countdownSeconds(table, serverNowMs) {
  * @param {object} [options.readerOptions]
  * @param {function(): boolean} [options.streamLive]
  */
-export function createLoungeTables({ doc, t, api, personName, changed, serverNow = () => Date.now(), newId, readerOptions = {}, streamLive = () => false }) {
+export function createLoungeTables({
+    doc,
+    t,
+    api,
+    personName,
+    changed,
+    serverNow = () => Date.now(),
+    newId,
+    readerOptions = {},
+    streamLive = () => false,
+    timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) },
+}) {
     let view = tablesView(null);
     // The table the person tapped to sit at (Join, Open, Sit down) - the video goes there only then
     let tapped = null;
@@ -126,6 +137,12 @@ export function createLoungeTables({ doc, t, api, personName, changed, serverNow
     let last = null;
     let reader = null;
     let videoDown = false;
+    // A host in the table's room (the video knows it before the venue read does)
+    let moderatorHere = false;
+    // The video is on its way to the table (its room not joined yet): "Moving to Table 2"
+    let moving = false;
+    // The countdown's second ticks (only while one stands)
+    let tick = null;
 
     const make = (tag, className, text = null) => {
         const node = doc.createElement(tag);
@@ -442,7 +459,8 @@ export function createLoungeTables({ doc, t, api, personName, changed, serverNow
                 : (atTable ? t('lounge_table_you_are_at', { table: tableTitle(ownEntry) }) : t('lounge_table_let_in_you', { table: tableTitle(ownEntry) }));
             const seconds = countdownSeconds(ownEntry, serverNow());
             const notes = [
-                ...(ownTable.moderator === true ? [t('lounge_table_moderator')] : []),
+                ...(ownTable.moderator === true || (atTable && moderatorHere) ? [t('lounge_table_moderator')] : []),
+                ...(atTable && moving && !videoDown ? [t('lounge_table_moving', { table: tableTitle(ownEntry) })] : []),
                 ...(seconds !== null ? [t('lounge_table_closing', { seconds })] : []),
                 ...(atTable && videoDown ? [t('lounge_table_video_down')] : []),
             ];
@@ -520,15 +538,21 @@ export function createLoungeTables({ doc, t, api, personName, changed, serverNow
             ? (view.tables.length >= view.maxTables ? t('lounge_table_all_taken', { max: view.maxTables }) : t('lounge_table_round_soon'))
             : '';
         line.textContent = [said, notOpenable].filter((text) => text !== '').join(' ');
+
+        // "Closes in 30 s" counts down by itself (a redraw each second while a countdown stands)
+        timers.clear(tick);
+        tick = view.tables.some((table) => (countdownSeconds(table, serverNow()) ?? 0) > 0) ? timers.set(() => draw(), 1000) : null;
     };
 
     return {
         element: section,
 
         /** A new venue answer (or the same drawn again) */
-        update(answer, { down = false } = {}) {
+        update(answer, { down = false, moderatorHere: hostInRoom = false, moving: joining = false } = {}) {
+            moving = joining === true;
             view = tablesView(answer);
             videoDown = down === true;
+            moderatorHere = hostInRoom === true;
             syncChat();
             draw();
         },
@@ -564,6 +588,8 @@ export function createLoungeTables({ doc, t, api, personName, changed, serverNow
         },
 
         stop() {
+            timers.clear(tick);
+            tick = null;
             reader?.stop();
             reader = null;
             chatTable = null;

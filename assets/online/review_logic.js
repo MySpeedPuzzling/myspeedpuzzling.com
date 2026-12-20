@@ -517,6 +517,13 @@ export function lookAtCounts(rows) {
 }
 
 /**
+ * "1 of 2 confirmed": without a result a host removed since
+ */
+export function confirmedCount(rows) {
+    return (Array.isArray(rows) ? rows : []).filter((row) => row.status === 'confirmed' && !resultRemoved(row)).length;
+}
+
+/**
  * The line over the list: what is left to look at - or that nothing is, and how many of the confirmed results a host
  * removed since ("Everything is confirmed" would not be true of those)
  *

@@ -23,6 +23,7 @@ import {
     stepIndex,
     photosAround,
     checkFirst,
+    confirmedCount,
     initialFilter,
     lookAtCounts,
     lookLine,
@@ -315,7 +316,7 @@ export default class extends Controller {
         const focused = document.activeElement?.closest?.('[data-participant-id]')?.dataset.participantId ?? null;
 
         this.progressTarget.textContent = this.t('progress', {
-            confirmed: entries.filter((entry) => entry.status === 'confirmed').length,
+            confirmed: confirmedCount(entries),
             total: entries.length,
         });
 

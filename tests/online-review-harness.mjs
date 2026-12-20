@@ -25,6 +25,7 @@ import {
     stepIndex,
     summarize,
     checkFirst,
+    confirmedCount,
     initialFilter,
     hasSomethingToCheck,
     lookAtCounts,
@@ -685,6 +686,8 @@ scenarios['a confirmed finish whose official result a host removed says so, neve
     assert.deepEqual(lookLine([removed, { status: 'needs_look' }]), { key: 'look_confirm', parameters: { confirm: 1 }, removed: 1 }, 'first what is left');
     assert.deepEqual(lookLine([{ status: 'needs_look', flags: [{ code: 'offline' }] }]), { key: 'look_examine_confirm', parameters: { check: 1, confirm: 0 }, removed: 0 });
     assert.equal(lookLine([]), null);
+    assert.equal(confirmedCount([confirmed, removed, { status: 'needs_look' }]), 1, 'a removed result is not confirmed');
+    assert.equal(confirmedCount(undefined), 0);
 };
 
 scenarios['control room rows: one word of state, problems first, the finished folded at the end'] = () => {

@@ -12,6 +12,7 @@ use Nette\Utils\Json;
 use Nette\Utils\JsonException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Services\DataImport\ImportFileStorage;
 use SpeedPuzzling\Web\Exceptions\ParticipantFileUnreadable;
 use SpeedPuzzling\Web\Exceptions\StashedParticipantImportNotFound;
 use SpeedPuzzling\Web\Value\ParticipantFileFormat;
@@ -414,6 +415,8 @@ final class ParticipantImportStash implements ResetInterface
 
         $listing = $this->filesystem->listContents(self::PREFIX, true)
             ->filter(static fn(StorageAttributes $attributes): bool => $attributes->isFile())
+            // The players' own spreadsheets lie in the same folder and are kept longer (PruneDataImportsHandler)
+            ->filter(static fn(StorageAttributes $attributes): bool => str_starts_with($attributes->path(), ImportFileStorage::PLAYER_FOLDERS) === false)
             ->filter(static fn(StorageAttributes $attributes): bool => ($attributes->lastModified() ?? 0) < $cutoff);
 
         foreach ($listing as $file) {

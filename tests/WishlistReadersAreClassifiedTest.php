@@ -33,6 +33,7 @@ final class WishlistReadersAreClassifiedTest extends TestCase
         'Query/GetWishListItems.php' => self::THE_LIST,
         'Query/IsPuzzleInUse.php' => self::ANY_REFERENCE,
         'Query/SearchPuzzle.php' => 'The list picked by name; a collection is picked by its own.',
+        'Repository/DataImportRowRepository.php' => 'A re-read import asks whether the very wish its row made is still there.',
         'Services/MultiscanEligibility.php' => self::THE_HEART,
         'Services/PuzzleIntelligence/Group/GroupForwardParity.php' => 'A sample of puzzles to compare predictions on.',
     ];

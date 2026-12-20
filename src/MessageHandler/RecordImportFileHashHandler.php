@@ -7,9 +7,11 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\DataImport;
 use SpeedPuzzling\Web\Message\RecordImportFileHash;
 use SpeedPuzzling\Web\Repository\DataImportRepository;
 use SpeedPuzzling\Web\Services\DataImport\ImportFileStorage;
+use SpeedPuzzling\Web\Services\DataImport\ImportReadBetterNow;
 use SpeedPuzzling\Web\Services\Doctrine\IdLock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -27,6 +29,7 @@ readonly final class RecordImportFileHashHandler
 {
     public function __construct(
         private DataImportRepository $dataImportRepository,
+        private ImportReadBetterNow $betterNow,
         private ImportFileStorage $storage,
         private IdLock $idLock,
         private ClockInterface $clock,
@@ -48,7 +51,11 @@ readonly final class RecordImportFileHashHandler
 
         $this->idLock->lockUntilCommit($import->player->id);
         $import->fileHashed($message->sha256);
-        $same = $this->dataImportRepository->findLiveOfSameFile($import, $message->sha256);
+        // One that was read before we knew its export does not stand for the file: this one is read, and better
+        $same = array_find(
+            $this->dataImportRepository->liveOfSameFile($import, $message->sha256),
+            fn (DataImport $other): bool => $this->betterNow->sheetsOf($other) === [],
+        );
 
         if ($same === null) {
             return true;

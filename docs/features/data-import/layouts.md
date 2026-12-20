@@ -104,6 +104,32 @@ when the player confirms it as it is. **Unless the player changed that export's 
 is): then `import_layout.changes_known_export` is set, and their layout is applied over the export the next time -
 the sheet is still that export (`mapping.layout`, its roles, its tags and status words).
 
+### Read before we knew it
+
+A sheet that was read by guessing, whose header row is a known export's **today** (`ImportReadBetterNow`), can be read
+again. Nothing is ever added by it - the player looks at it and taps "Add":
+
+- **The player brings the same file again**: an import read before we knew its export does not stand for the file any
+  more (`RecordImportFileHashHandler`), so the new one is read instead of being closed. A third upload is closed in
+  favour of the good one.
+- **We do it** - `myspeedpuzzling:reread-import <importId>` (`RereadImport`), one import at a time:
+  - nothing added yet, or results only → `in_place`: "Start over" for its sheets. Rows that were added keep what they
+    are, decisions about puzzles stay. A finished import goes on again;
+  - puzzles added as "owned" → `as_new_import`: those rows can not say more (what they made is what Undo takes back),
+    so the stored rows are read as a new import (the file is not needed), and "never twice" adds only the missing results.
+    Their typed answers and "leave it out" stay (not "a puzzle I own", which answered a status nobody understood), and
+    what they removed since stays removed: a puzzle no longer in the collection (or moved to another one) is not put back, a
+    row whose result is gone is left out, and so is a wish that is gone (`DataImportRowRepository::copyAsRead()`);
+  - then, when the player said yes to the whole of it: `myspeedpuzzling:add-import-rows <importId>` - "Add" as they
+    would tap it (what needs an answer waits); `--undated=collection_only` (or a year) answers "Solved, but when?" first;
+  - otherwise `nothing_better` (also when the cells were wiped, or when the same file is read well by now), `no_free_place`, `can_not_go_on`.
+
+It only adds: a wish that went into the collection stays there until the player moves it - or their row is taken back
+before the re-read, when they said yes: `myspeedpuzzling:undo-import-rows <importId> <reason> <rowId>…`. A result the old reading made
+as solo and the new one reads as a pair's has another key. So a result another import made with the same time, or on the
+same day when only one of the two knows a time, is asked about (`ImportNeverTwice::anotherRowHasIt()`,
+`similar_result_exists`), never added beside it. Two different times on one day stay two solves.
+
 ## Answers
 
 Remembered - only what the **player** answered (`by: player`), never what the rows settled:

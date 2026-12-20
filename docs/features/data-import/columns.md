@@ -116,6 +116,15 @@ the one with the largest share of cells.
   brand is never guessed from values), before the sheet's kind is guessed - so a list of names and brands is "owned".
 - A brand column guessed this way is one of the columns that ask for the check below - also under a header row.
 
+### The status by its values - `ColumnRecogniser::withStatusByValues()`
+
+A column nothing was made of - or one whose header reads as a collection ("Folder", "List") - is the **status** when
+at least 80 % of its filled cells (5 or more) are words of one ("Completed", "Waiting list", "Wish list" …) and they
+say at least two different things: `probable`, `reason: values`. An app names that column as it likes; read as a
+collection, every solve of the sheet would be lost without a word (2026-11/12: Puzzle Tracker's new export was read as
+"puzzles I own" for a month). Never for a known export. And a sheet read as "puzzles I own" that has a time or a solve
+date says on its page that those are not imported (`owned_drops_solves`).
+
 - **Computed** (pieces per minute, rank, percentages, differences): preset to "Don't import" - the field is
   `computed`. Formulas alone make nothing computed: a whole sheet may be formulas (a Google Sheets IMPORTRANGE
   export), and its columns are read like any other's.
@@ -248,7 +257,20 @@ Recognised by a set of identifying headers (compared as `HeaderMatcher::words()`
 | `layout` | Identified by | Says |
 |---|---|---|
 | `puzzle_tracker` | `ID`, `Name`, `Brand`, `Number of elements`, `Status`, `Time`, `Start date`, `End date`, `Bar code`, `Tags` | `ID` → the row's `source_row_id`; `Status`: Completed → solved **and** owned, Waiting list → owned, Wish list → the wish list; dates day first; hashtags: `#01-individual` / `#02-pair` / `#03-team` → solo / pair / team, `#xSOLD` `#xRETURNED` `#xGIFTED` → not mine any more (a completed row becomes a result only); ratings, price, missing pieces, place of purchase, puzzle type, tags, notes → ready-made fields; `Picture URL` kept with the row; `Creation date`, `Sell price`, `Picture id`, `Artist` not imported (the artist is catalogue data since 2026-12 - `docs/features/artists/README.md`; a private value never silently becomes public) |
+| `puzzle_tracker_folders` | `ID`, `Name`, `Folder`, `Brand`, `Piece count` - each in English, Swedish or Hungarian, in any order, any other column may be missing (the player picks them in the app) | Puzzle Tracker's export **since autumn 2026** - below |
 | `myspeedpuzzling_results` | `result_id`, `puzzle_id`, `puzzle_name`, `pieces_count`, `seconds_to_solve`, `finished_at`, `tracked_at`, `type` (our results export, `.csv` and `.xlsx`) | `result_id` → `source_row_id`, `puzzle_id` → `parsed.puzzleId`; the time is seconds; `comment` is the public comment; everything MySpeedPuzzling worked out for the export (`time_formatted`, ranks, `ppm`, the rating columns …) is computed; `custom:<key>` → the ready-made field of that key; the apostrophe the export puts in front of a formula sign is taken off again |
+
+**Puzzle Tracker's folders.** `Folder` is the status: Completed → solved **and** owned, Waiting list and In progress →
+owned, Wish list → the wish list; "Abandoned" and a folder of the player's own are asked (`status_unknown`, once per
+word), and a Waiting list / In progress row with an end date too (`status_with_date` - the date is never dropped
+silently). `ID` is the row's number in that very file, so it is **not** a `source_row_id` - but every row is still a
+puzzle (`everyRowIsAPuzzle`). Tags may stand without a space (`#PairsSpeed#Club`): `#1pers` / `#individualspeed` solo,
+`#2pers` / `#pairsspeed` pair, `#3pers`… / `#teamspeed` team; two that contradict each other are asked
+(`type_unknown`). "0" stars is "not rated". `Photos` is kept with the row; pieces per minute, sell price and artist are
+not imported. A file that went through a program with the wrong encoding ("NÃ©v") is repaired for this layout only
+(`MisreadText`, applied to the headers and, by `KnownExportLayout::cells()`, to the cells). Only words seen in real
+exports are in the layout; in another language the folder is found by its values, and
+`RecordImportMappingsHandler` logs a **warning** when a file named like Puzzle Tracker's export is not recognised.
 
 Not built: our export's `.json`, `.xml` and the library export's ZIP (the reader takes `.xlsx` and `.csv`);
 `custom:own:<name>` columns are unknown columns until the screen can make a new field; the hosts a Puzzle Tracker
@@ -288,7 +310,7 @@ picture may be fetched from (`pictureHosts`, empty - stage 7 fetches).
 {"durations": {"two_part_text": {"rule": "minutes_seconds", "by": "player"}},
  "dateOrder": {"order": "dmy", "by": "rows"}, "shortDates": null, "typedDatesSwapped": null,
  "year": {"year": 2023, "by": "sheet_name"},
- "solvingType": null, "lookupSheetId": null, "collectionLabel": null, "partner": null, "solvingTypeAnswered": false}
+ "solvingType": null, "lookupSheetId": null, "collectionLabel": null, "partner": null, "solvingTypeAnswered": false, "undated": null}
 ```
 
 `by` says who settled it: `rows`, `header` (a unit in the header), `sheet_name`, `known_export`, `player`. What the player or a known
@@ -314,10 +336,11 @@ row is not offered, and a single reading left is taken unasked.
 | `date_order` | several orders make every date real and read some differently · rows that can only be day first stand beside rows that can only be month first (always asked, a row of each shown; the rows that do not follow the answer get `date_other_order`) · day first against month first rests on fewer than 3 rows that can only be read that way **and** on less than 30 % of the column's dates (one `25/3` among hundreds of dates that read both ways may be the typo) | `dmy` · `mdy` · `ymd` (those left) |
 | `typed_dates` | typed dates beside day-first text dates, all with a day ≤ 12: turned around by the spreadsheet? | `yes` · `no` |
 | `year` | dates without a year (`20-Sep`, a cell showing `m/d`) and the sheet's name says no year - or another than the cells store | a year 1950-2100 · `stored` ("the year each cell stores", offered when every such date is a cell) |
+| `undated_solves` | a known export calls rows solved ("Completed") that have no date (`UndatedSolvesCount`; README Q3). Until it is answered they wait (`date_none_open`) | a year 1950-2100 (the results are dated to that year, precision `year`) · `collection_only` (no result; the puzzle goes into the collection, a time it has is dropped) |
 | `check_columns` | the sheet's reading is a guess - "Check first" above. The one question that holds **every** row of its sheet, and that is shown as a notice, not with choices | `yes` ("Yes, this is right") - or any change of the sheet's columns |
 
 Not asked here, later stages': the header row when we guessed it wrong and which table (the screen changes the
-mapping), which collection, undated results (README Q3), "one result or two?", unusual times.
+mapping), which collection, undated results of a sheet that is no known export (README Q3), "one result or two?", unusual times.
 
 ## What a parsed row holds - `ImportRowParser`
 
@@ -330,7 +353,7 @@ Per row, for one `mapping_version` of its sheet: `kind` (`result`, `owned`, `bot
            "puzzleId": "<uuid, our export>", "pictureUrl": "https://…",
            "date": "2026-01-10 | 2021-09 | 2021", "datePrecision": "day | month | year", "seconds": 2893,
            "type": "solo | duo | team", "people": ["Ana"], "firstTry": true, "attempt": 1, "withoutBox": false,
-           "alreadyOnMsp": true, "comment": "public", "collection": "…", "copies": 2, "notes": ["what stood beside a time"],
+           "alreadyOnMsp": true, "undated": true, "comment": "public", "collection": "…", "copies": 2, "notes": ["what stood beside a time"],
            "custom": {"<ready-made field's key>": "…"}, "from": {"brand": "lookup", "seconds": "text"},
            "content": "<sha256 of all of the above>", "occurrence": 2,
            "keys": {"puzzle": "1:…", "result": "1:…", "owned": "1:…", "wishList": "1:…"}}
@@ -476,4 +499,4 @@ The real files are tried on the sandbox once the screen exists.
 The "Sheets and columns" screen and every editing UI · remembered layouts (`import_layout`, stage 4c) · pairing
 with the catalogue, the distinct puzzles (`data_import_puzzle`) · adding anything · versions of a file read again
 (rows matched by `source_key` / `source_row_id`) · brand resolution (`ImportBrandResolver`) · unusual times ·
-undated results' question · Google Sheets.
+Google Sheets.

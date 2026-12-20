@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Value\StandardCustomField;
  * recognised by its headers, nothing to map. Each entry says which headers identify it, what every column is, which
  * column is the source's own row id, which words decide what a row is, and which tags mean something.
  *
- * The first two: Puzzle Tracker's CSV, and MySpeedPuzzling's own results export (docs/features/data-export.md) in the
+ * Known: Puzzle Tracker's CSV (the old one and, since autumn 2026, the one with folders), and MySpeedPuzzling's own results export (docs/features/data-export.md) in the
  * formats the reader takes (.csv, .xlsx). Another app is one more entry here, added when a player sends its export.
  *
  * The ids are stored with a sheet's mapping - never rename one.
@@ -22,13 +22,24 @@ use SpeedPuzzling\Web\Value\StandardCustomField;
 final readonly class KnownExportLayout
 {
     public const string PUZZLE_TRACKER = 'puzzle_tracker';
+    /** Puzzle Tracker's export since autumn 2026: a "Folder" instead of a status, headers in the app's language */
+    public const string PUZZLE_TRACKER_FOLDERS = 'puzzle_tracker_folders';
     public const string MYSPEEDPUZZLING_RESULTS = 'myspeedpuzzling_results';
+
+    /** Hashtags its players share */
+    private const array PUZZLE_TRACKER_TAGS = [
+        '/^#?0?1[-_ ]?(individual|solo)$/' => ImportWordMeaning::Solo,
+        '/^#?0?2[-_ ]?(pair|duo)$/' => ImportWordMeaning::Pair,
+        '/^#?0?3[-_ ]?team$/' => ImportWordMeaning::Team,
+        '/^#x[-_ ]?(sold|returned|gifted)$/' => ImportWordMeaning::NotMine,
+    ];
 
     /** A column of our own export that holds one of the player's fields: `custom:<key>`, `custom:own:<name>` */
     private const string OWN_FIELD_PREFIX = 'custom:';
 
     /**
-     * @param list<string> $identifying headers (as HeaderMatcher::words() makes them) that must all be there
+     * @param list<list<string>> $identifying headers (as HeaderMatcher::words() makes them) that must all be there -
+     *        each with its words in the languages the export is written in: one of them is enough
      * @param array<string, array{field?: ImportField, readyMade?: StandardCustomField, role?: ImportColumnRole, unit?: DurationUnit}> $columns
      *        header words => what the column is; a header that is not listed, or listed with nothing, is not imported
      * @param array<string, ImportWordMeaning> $statusWords folded word of the status column => what the row is
@@ -47,6 +58,8 @@ final readonly class KnownExportLayout
         /** Texts carry the apostrophe our export puts in front of a formula sign (SpreadsheetSafeValue) */
         public bool $formulaGuarded = false,
         public array $pictureHosts = [],
+        /** Every row of the export is a puzzle of the player, also one with nothing but a name */
+        public bool $everyRowIsAPuzzle = false,
     ) {
     }
 
@@ -55,7 +68,7 @@ final readonly class KnownExportLayout
      */
     public static function all(): array
     {
-        return [self::puzzleTracker(), self::mySpeedPuzzlingResults()];
+        return [self::puzzleTracker(), self::puzzleTrackerFolders(), self::mySpeedPuzzlingResults()];
     }
 
     public static function byId(string $id): null|self
@@ -76,10 +89,10 @@ final readonly class KnownExportLayout
      */
     public static function matching(array $headers): null|self
     {
-        $words = array_map(HeaderMatcher::words(...), $headers);
+        $words = array_map(self::headerWords(...), $headers);
 
         foreach (self::all() as $layout) {
-            if (array_diff($layout->identifying, $words) === []) {
+            if (array_all($layout->identifying, static fn (array $header): bool => array_intersect($header, $words) !== [])) {
                 return $layout;
             }
         }
@@ -87,12 +100,17 @@ final readonly class KnownExportLayout
         return null;
     }
 
+    private static function headerWords(string $header): string
+    {
+        return HeaderMatcher::words(MisreadText::repaired($header));
+    }
+
     /**
      * What a column of the export is.
      */
     public function column(int $number, string $header): MappedColumn
     {
-        $known = $this->columns[HeaderMatcher::words($header)] ?? [];
+        $known = $this->columns[self::headerWords($header)] ?? [];
         $readyMade = $known['readyMade'] ?? null;
 
         if ($this->id === self::MYSPEEDPUZZLING_RESULTS && str_starts_with(trim($header), self::OWN_FIELD_PREFIX)) {
@@ -113,6 +131,18 @@ final readonly class KnownExportLayout
             $known['role'] ?? null,
             unit: $known['unit'] ?? null,
         );
+    }
+
+    /**
+     * The cells of a row as the export wrote them (a file opened with the wrong encoding - MisreadText).
+     *
+     * @param array<int, array<string, mixed>> $cells
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function cells(array $cells): array
+    {
+        return $this->id === self::PUZZLE_TRACKER_FOLDERS ? MisreadText::repairedCells($cells) : $cells;
     }
 
     public function tagMeaning(string $foldedTag): null|ImportWordMeaning
@@ -137,7 +167,7 @@ final readonly class KnownExportLayout
 
         return new self(
             self::PUZZLE_TRACKER,
-            ['id', 'name', 'brand', 'number of elements', 'status', 'time', 'start date', 'end date', 'bar code', 'tags'],
+            [['id'], ['name'], ['brand'], ['number of elements'], ['status'], ['time'], ['start date'], ['end date'], ['bar code'], ['tags']],
             [
                 'id' => ['role' => ImportColumnRole::SourceRowId],
                 'name' => ['field' => ImportField::PuzzleName],
@@ -176,13 +206,74 @@ final readonly class KnownExportLayout
                 'waiting list' => ImportWordMeaning::Owned,
                 'wish list' => ImportWordMeaning::WishList,
             ],
+            self::PUZZLE_TRACKER_TAGS,
+            DateOrder::DayMonthYear,
+        );
+    }
+
+    /**
+     * Puzzle Tracker's export since autumn 2026 (columns.md "Puzzle Tracker's folders"): the player picks which
+     * columns it has, so it is known by its core alone, in any order. Three things differ from the one above:
+     *
+     * - **`Folder` says what a row is** - it is not a collection of the player's;
+     * - **`ID` is the row's number in this very file**, not an identity: it is not imported (read as one, the next
+     *   export would take another puzzle for this one);
+     * - headers, folders and months are in **the language of the app**. Only words seen in real exports are here; in
+     *   another language the folder is still found by its values (ColumnRecogniser::withStatusByValues()).
+     *
+     * "Abandoned" and a folder of the player's own have no meaning here on purpose: the player is asked, once per word.
+     */
+    private static function puzzleTrackerFolders(): self
+    {
+        $custom = static fn (StandardCustomField $field): array => ['readyMade' => $field];
+        $name = ['name', 'namn', 'nev'];
+        $folder = ['folder', 'mapp', 'mappa'];
+        $brand = ['brand', 'marke', 'marka'];
+        $pieces = ['piece count', 'bitantal', 'darabszam'];
+
+        return new self(
+            self::PUZZLE_TRACKER_FOLDERS,
+            [['id'], $name, $folder, $brand, $pieces],
             [
-                '/^#?0?1[-_ ]?(individual|solo)$/' => ImportWordMeaning::Solo,
-                '/^#?0?2[-_ ]?(pair|duo)$/' => ImportWordMeaning::Pair,
-                '/^#?0?3[-_ ]?team$/' => ImportWordMeaning::Team,
-                '/^#x[-_ ]?(sold|returned|gifted)$/' => ImportWordMeaning::NotMine,
+                'id' => [],
+                ...array_fill_keys($name, ['field' => ImportField::PuzzleName]),
+                ...array_fill_keys($folder, ['field' => ImportField::Status]),
+                ...array_fill_keys($brand, ['field' => ImportField::Brand]),
+                ...array_fill_keys($pieces, ['field' => ImportField::Pieces]),
+                ...array_fill_keys(['time', 'tid', 'ido'], ['field' => ImportField::Time]),
+                ...array_fill_keys(['start date', 'startdatum', 'kezdes datuma'], $custom(StandardCustomField::StartedOn)),
+                ...array_fill_keys(['end date', 'slutdatum', 'befejezes datuma'], ['field' => ImportField::SolvedOn]),
+                'storage location' => $custom(StandardCustomField::WhereItIs),
+                ...array_fill_keys(['puzzle type', 'pusseltyp', 'puzzle tipus'], $custom(StandardCustomField::Condition)),
+                ...array_fill_keys(['satisfaction', 'tillfredsstallelse', 'elegedettseg'], $custom(StandardCustomField::HowILikedIt)),
+                ...array_fill_keys(['difficulty', 'svarighetsgrad', 'nehezseg'], $custom(StandardCustomField::HowHardItFelt)),
+                ...array_fill_keys(['quality', 'kvalitet', 'minoseg'], $custom(StandardCustomField::Quality)),
+                ...array_fill_keys(['tags', 'taggar', 'cimkek'], $custom(StandardCustomField::MyTags)),
+                ...array_fill_keys(['photos', 'bilder', 'fotok'], ['role' => ImportColumnRole::PictureUrl]),
+                ...array_fill_keys(['price', 'pris', 'ar'], $custom(StandardCustomField::PricePaid)),
+                ...array_fill_keys(['missing pieces', 'saknade bitar', 'hianyzo darabok'], $custom(StandardCustomField::MissingPieces)),
+                ...array_fill_keys(['place of purchase', 'inkopsplats', 'vasarlas helye'], $custom(StandardCustomField::BoughtFrom)),
+                ...array_fill_keys(['notes', 'anteckningar', 'megjegyzesek'], $custom(StandardCustomField::PrivateNotes)),
+                ...array_fill_keys(['barcode', 'streckkod', 'vonalkod'], ['field' => ImportField::Barcode]),
+                // Not imported, for the same reasons as above: the price it was sold for, the artist - and the pieces
+                // per minute, which are worked out
+            ],
+            DataImportSheetKind::Results,
+            DataImportRowMeaning::ByColumn,
+            [
+                ...array_fill_keys(['completed', 'fardig', 'befejezett'], ImportWordMeaning::Both),
+                ...array_fill_keys(['waiting list', 'vantelista', 'varolista'], ImportWordMeaning::Owned),
+                ...array_fill_keys(['in progress', 'pagaende'], ImportWordMeaning::Owned),
+                ...array_fill_keys(['wish list', 'kivansaglista'], ImportWordMeaning::WishList),
+            ],
+            [
+                '/^#?(1[-_ ]?pers|individualspeed)$/' => ImportWordMeaning::Solo,
+                '/^#?(2[-_ ]?pers|pairsspeed)$/' => ImportWordMeaning::Pair,
+                '/^#?([3-8][-_ ]?pers|teamspeed)$/' => ImportWordMeaning::Team,
+                ...self::PUZZLE_TRACKER_TAGS,
             ],
             DateOrder::DayMonthYear,
+            everyRowIsAPuzzle: true,
         );
     }
 
@@ -197,7 +288,7 @@ final readonly class KnownExportLayout
 
         return new self(
             self::MYSPEEDPUZZLING_RESULTS,
-            ['result id', 'puzzle id', 'puzzle name', 'pieces count', 'seconds to solve', 'finished at', 'tracked at', 'type'],
+            [['result id'], ['puzzle id'], ['puzzle name'], ['pieces count'], ['seconds to solve'], ['finished at'], ['tracked at'], ['type']],
             [
                 'result id' => ['role' => ImportColumnRole::SourceRowId],
                 'puzzle id' => ['role' => ImportColumnRole::PuzzleId],

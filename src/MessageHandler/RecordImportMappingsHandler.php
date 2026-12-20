@@ -89,6 +89,15 @@ readonly final class RecordImportMappingsHandler
 
             $sheet->mappingProposed($proposal);
 
+            // A known app changed its export: until we know the new one its players' files are only guessed at. It
+            // went unseen for a month once (2026-11) - the names of the columns are in the sheet's first row
+            if ($proposal->mapping->layout === null && preg_match('/puzzle[ _-]?tracker[ _-]?export/i', $import->fileName) === 1) {
+                $this->logger->warning('An export of Puzzle Tracker was not recognised', [
+                    'import_id' => $message->importId,
+                    'sheet_id' => $sheet->id->toString(),
+                ]);
+            }
+
             if ($proposal->mapping->remembered !== null) {
                 $applied[$proposal->mapping->remembered->id] = true;
             }

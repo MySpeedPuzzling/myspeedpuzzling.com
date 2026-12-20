@@ -11,6 +11,8 @@
 {# D8: the person holding the phone agrees for everyone at the table #}
 <p class="fw-medium" data-compete-show="team"{% if state.team is null %} hidden{% endif %}>{{ 'compete.page.consent_team'|trans }}</p>
 <p>{{ 'compete.page.consent_video'|trans }}</p>
+{# The official result goes to the profile with the camera's photo (venue-parts.md §1) - its switch is the profile panel's #}
+<p>{{ 'compete.page.consent_result_photo'|trans }}</p>
 <p>{{ 'compete.page.consent_how_long'|trans }}</p>
 {# The right to object + the privacy policy's online competitions section (LEGAL_TEXTS_V2 section 22, its id) #}
 <p class="small">

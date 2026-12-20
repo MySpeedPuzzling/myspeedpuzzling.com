@@ -37,6 +37,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final readonly class OnlineMediaStores
 {
+    private const string CLOUDFLARE_EU_HOST = '.eu.r2.cloudflarestorage.com';
+
     private OnlineMediaStoreLocation $primaryPublic;
     private OnlineMediaStoreLocation $primaryServer;
     private null|OnlineMediaStoreLocation $secondary;
@@ -147,6 +149,18 @@ final readonly class OnlineMediaStores
     public function hasDedicated(): bool
     {
         return $this->dedicated !== null;
+    }
+
+    /**
+     * The own bucket is Cloudflare R2's storage restricted to the EU (the `eu` jurisdiction, venue.md §6) - the only one
+     * the privacy policy names with Cloudflare and the EU (LegalTextTwigExtension). Its endpoint says so; a bucket of
+     * another jurisdiction cannot be reached through it.
+     */
+    public function isDedicatedInCloudflareEu(): bool
+    {
+        $host = $this->dedicated !== null ? self::hostOf($this->dedicated->endpoint) : null;
+
+        return $host !== null && str_ends_with($host, self::CLOUDFLARE_EU_HOST);
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\FormType;
 
+use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueRule;
@@ -24,6 +25,7 @@ use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Range;
 
@@ -133,9 +135,9 @@ final class LeagueRulesFormType extends AbstractType
                 $familyBuilder->add($divisionsBuilder);
             }
 
-            // Only the chosen strategy's fields are read: the others' (hidden on the page) are dropped before they are
-            // transformed, so a leftover value there never refuses the save - per division only while "own" is chosen
-            $familyBuilder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
+            // Only the chosen strategy's fields are read: what the others' (hidden on the page) hold never refuses the
+            // save (withHarmlessLeftovers()) - per division only while "own" is chosen
+            $familyBuilder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event) use ($strategies): void {
                 $submitted = $event->getData();
 
                 if (!is_array($submitted)) {
@@ -144,14 +146,18 @@ final class LeagueRulesFormType extends AbstractType
 
                 $key = is_string($submitted['key'] ?? null) ? $submitted['key'] : null;
                 $params = is_array($submitted['params'] ?? null) ? $submitted['params'] : [];
-                $submitted['params'] = $key !== null && array_key_exists($key, $params) ? [$key => $params[$key]] : [];
+                $form = $event->getForm();
+                // While each division has its own the league's are hidden, too
+                $own = $form->has('perDivision') && ($submitted['perDivision'] ?? null) === self::OWN_PER_DIVISION;
+                $submitted['params'] = self::withHarmlessLeftovers($form->get('params'), $params, $strategies, $own ? null : $key);
 
-                if (array_key_exists('divisions', $submitted)) {
-                    $own = ($submitted['perDivision'] ?? null) === self::OWN_PER_DIVISION;
+                if ($form->has('divisions') && array_key_exists('divisions', $submitted)) {
                     $divisions = is_array($submitted['divisions']) ? $submitted['divisions'] : [];
 
                     foreach ($divisions as $divisionId => $divisionParams) {
-                        $divisions[$divisionId] = $own && $key !== null && is_array($divisionParams) && array_key_exists($key, $divisionParams) ? [$key => $divisionParams[$key]] : [];
+                        if ($form->get('divisions')->has((string) $divisionId)) {
+                            $divisions[$divisionId] = self::withHarmlessLeftovers($form->get('divisions')->get((string) $divisionId), is_array($divisionParams) ? $divisionParams : [], $strategies, $own ? $key : null);
+                        }
                     }
 
                     $submitted['divisions'] = $divisions;
@@ -174,20 +180,22 @@ final class LeagueRulesFormType extends AbstractType
                 ]);
 
                 if ($family === LeagueRules::TIE_BREAKS) {
-                    $strategyBuilder->add('position', IntegerType::class, [
+                    // Only an order: any whole number will do
+                    $strategyBuilder->add('position', WholeNumberTextType::class, [
                         'required' => false,
                         'label' => 'league_manage.rules.tie_break_position',
-                        'attr' => ['min' => 1, 'max' => LeagueRules::TIE_BREAKS_MAX, 'style' => 'max-width: 6rem;'],
+                        'attr' => ['style' => 'max-width: 6rem;'],
                     ]);
                 }
 
                 $strategyBuilder->add(self::strategyParams($builder, $strategy, 'params', key: $key));
                 // A strategy switched off: its (hidden) fields are not read
-                $strategyBuilder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
+                $strategyBuilder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event) use ($strategy): void {
                     $submitted = $event->getData();
 
                     if (is_array($submitted) && ($submitted['on'] ?? '') === '') {
-                        $event->setData([]);
+                        $params = is_array($submitted['params'] ?? null) ? $submitted['params'] : [];
+                        $event->setData(['params' => self::harmlessLeftovers($event->getForm()->get('params'), $params, $strategy)]);
                     }
                 });
                 $familyBuilder->add($strategyBuilder);
@@ -230,7 +238,87 @@ final class LeagueRulesFormType extends AbstractType
     }
 
     /**
-     * One strategy's params as a compound field (named after the strategy key, or `$name`), a field per schema param.
+     * The submitted params of a family's strategies with those of the strategies not chosen made harmless
+     * (harmlessLeftovers()); the chosen one's stay as they were sent.
+     *
+     * @param FormInterface<mixed> $fields a child per strategy (strategyParams())
+     * @param array<mixed> $submitted strategy key => its params
+     * @param array<LeagueRule> $strategies
+     *
+     * @return array<mixed>
+     */
+    public static function withHarmlessLeftovers(FormInterface $fields, array $submitted, array $strategies, null|string $chosen): array
+    {
+        foreach ($strategies as $strategy) {
+            $key = $strategy->key();
+
+            if ($key !== $chosen && $fields->has($key)) {
+                $submitted[$key] = self::harmlessLeftovers($fields->get($key), is_array($submitted[$key] ?? null) ? $submitted[$key] : [], $strategy);
+            }
+        }
+
+        return $submitted;
+    }
+
+    /**
+     * What the hidden fields of a strategy not chosen sent, for the next look at the page (a refused save, a preview): kept
+     * as typed, except what the strategy would refuse or was not sent - that is back to what the page came with. So a
+     * leftover never refuses the save, and choosing the strategy later never shows empty fields.
+     *
+     * @param FormInterface<mixed> $fields
+     * @param array<mixed> $submitted
+     *
+     * @return array<string, mixed>
+     */
+    private static function harmlessLeftovers(FormInterface $fields, array $submitted, LeagueRule $strategy): array
+    {
+        $kept = [];
+
+        foreach ($strategy->paramsSchema() as $param) {
+            $value = $submitted[$param->name] ?? null;
+
+            // A box not ticked is not sent
+            if ($param->type === LeagueRuleParam::BOOL) {
+                $kept[$param->name] = is_string($value) ? $value : null;
+
+                continue;
+            }
+
+            $field = $fields->get($param->name);
+            $kept[$param->name] = is_string($value) && self::isAccepted($param, $field, $value) ? $value : $field->getViewData();
+        }
+
+        return $kept;
+    }
+
+    /**
+     * Whether the field can read the text (its own transformers, as Form::submit() asks them) and the strategy takes it.
+     *
+     * @param FormInterface<mixed> $field
+     */
+    private static function isAccepted(LeagueRuleParam $param, FormInterface $field, string $text): bool
+    {
+        $value = $text;
+
+        try {
+            foreach ([...array_reverse($field->getConfig()->getViewTransformers()), ...array_reverse($field->getConfig()->getModelTransformers())] as $transformer) {
+                $value = $transformer->reverseTransform($value);
+            }
+
+            $param->check($value, $param->name);
+        } catch (TransformationFailedException | InvalidLeagueRules) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * One strategy's params as a compound field (named after the strategy key, or `$name`), a field per schema param. The
+     * page hides a strategy's fields until it is chosen, and a browser holds a form back for a wrong hidden field without
+     * a word: none of them has a rule the browser checks (`required`, `min`, `max`, `type="number"`), the strategy checks
+     * them on the server and the refusal lands on the field. A choice nobody made is the strategy's default, shown as
+     * chosen - `$param->default` stands for an absent value both ways.
      * `$key` turns a label's key into the one to show (a league's round twin - LeagueWords).
      *
      * @param FormBuilderInterface<*> $root
@@ -258,12 +346,20 @@ final class LeagueRulesFormType extends AbstractType
                     'required' => false,
                     'label' => $label,
                 ]),
-                LeagueRuleParam::CHOICE => $params->add($param->name, ChoiceType::class, [
-                    'choices' => array_combine($param->choices, $param->choices),
-                    'choice_label' => static fn (string $value): string => $key($prefix . '.choices.' . $param->name . '.' . $value),
-                    'expanded' => true,
-                    'label' => $label,
-                ]),
+                LeagueRuleParam::CHOICE => $params->add(
+                    $params->create($param->name, ChoiceType::class, [
+                        'choices' => array_combine($param->choices, $param->choices),
+                        'choice_label' => static fn (string $value): string => $key($prefix . '.choices.' . $param->name . '.' . $value),
+                        'expanded' => true,
+                        'label' => $label,
+                        'required' => false,
+                        'placeholder' => false,
+                        'empty_data' => $param->default,
+                    ])->addModelTransformer(new CallbackTransformer(
+                        static fn (mixed $value): mixed => $value ?? $param->default,
+                        static fn (mixed $value): mixed => $value,
+                    )),
+                ),
                 LeagueRuleParam::TEXT => $params->add(
                     $params->create($param->name, TextType::class, [
                         'required' => false,
@@ -325,12 +421,10 @@ final class LeagueRulesFormType extends AbstractType
                     )),
                 ),
                 // int, seconds
-                default => $params->add($param->name, IntegerType::class, [
+                default => $params->add($param->name, WholeNumberTextType::class, [
                     'required' => false,
                     'label' => $label,
                     'help' => $help,
-                    // No min/max in the browser: a hidden (not chosen) field would block the save without a word - the
-                    // strategy checks the bounds and the refusal lands on the field
                     'attr' => ['style' => 'max-width: 8rem;'],
                 ]),
             };

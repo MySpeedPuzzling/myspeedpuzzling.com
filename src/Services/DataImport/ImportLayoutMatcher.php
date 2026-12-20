@@ -439,7 +439,7 @@ final readonly class ImportLayoutMatcher
                 // ... and "are these pair results?" is asked of each sheet by its own title - a layout's word for
                 // every row travels as the sheet's `solvingType`, by the rule above, and then nothing is asked
                 // ... and "did we read your columns right?" is never asked of a sheet a layout was laid over
-                ImportQuestionType::Year, ImportQuestionType::TypedDates, ImportQuestionType::SheetSolvingType, ImportQuestionType::CheckColumns => null,
+                ImportQuestionType::Year, ImportQuestionType::TypedDates, ImportQuestionType::SheetSolvingType, ImportQuestionType::UndatedSolves, ImportQuestionType::CheckColumns => null,
             };
 
             if ($answer === null || in_array($answer, $question->choices, true) === false) {

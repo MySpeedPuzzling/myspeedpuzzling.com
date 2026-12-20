@@ -17,6 +17,8 @@ use Symfony\Contracts\Service\ResetInterface;
  * 1. the catalogue's own rule for a typed brand (ManufacturerResolver: the name trimmed, inner whitespace collapsed,
  *    lower case),
  * 2. then letters and digits only (ImportBrandText: `Master Pieces` = `MasterPieces` = `master-pieces`).
+ * 3. then the name without the words brands end in ("Buffalo" = "Buffalo Games", "New York Puzzle Co." = "New York
+ *    Puzzle Company", "Pintoo" = "3D-JP / Pintoo") - approved brands only, and only when exactly one brand is left.
  *
  * Among several brands of one spelling the pick is ManufacturerRepository::findByNameIgnoringCase()'s: approved
  * first, then the most puzzles, then the oldest. The import never creates or renames a brand - a text nothing
@@ -72,6 +74,7 @@ final class ImportBrandResolver implements ResetInterface
 
         $byName = [];
         $byLettersAndDigits = [];
+        $byCore = [];
 
         // The matching of an import's puzzles reads the brands as they are now (a brand may have been added a moment
         // ago); the guess which column is the brand - asked once per sheet of a file - shares one read
@@ -86,12 +89,21 @@ final class ImportBrandResolver implements ResetInterface
             if ($letters !== '') {
                 $byLettersAndDigits[$letters] ??= $brand['id'];
             }
+
+            foreach ($brand['approved'] ? ImportBrandText::cores($brand['name']) : [] as $core) {
+                $byCore[$core][$brand['id']] = true;
+            }
         }
 
         $resolved = [];
 
         foreach ($brandTexts as $text) {
             $id = $byName[self::asTyped($text)] ?? $byLettersAndDigits[ImportBrandText::lettersAndDigits($text)] ?? null;
+
+            if ($id === null) {
+                $alike = $byCore[ImportBrandText::core($text)] ?? [];
+                $id = count($alike) === 1 ? (string) array_key_first($alike) : null;
+            }
 
             if ($id !== null) {
                 $resolved[$text] = $id;

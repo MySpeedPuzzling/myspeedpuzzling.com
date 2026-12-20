@@ -134,7 +134,7 @@ final readonly class ImportSheetScreen
             // "Did we read your columns right?" is not one of the questions with choices: it is the notice at the top
             // of the page, answered by "Yes, this is right" or by saving the columns (ImportCheckFirst)
             'questions' => array_map(
-                fn (ImportQuestion $question): array => $this->question($question, $mapping, $submittedAnswers, $submitted?->getString('year_other') ?? '', $errors),
+                fn (ImportQuestion $question): array => $this->question($question, $mapping, $submittedAnswers, self::otherYear($submitted, $question->id()), $errors),
                 array_values(array_filter($mapping->questions, static fn (ImportQuestion $question): bool => $question->type !== ImportQuestionType::CheckColumns)),
             ),
             'check_first' => ImportCheckFirst::isAsked($mapping) ? (ImportCheckFirst::reason($mapping) ?? ImportCheckFirst::BECAUSE_UNSURE) : null,
@@ -146,6 +146,8 @@ final readonly class ImportSheetScreen
             // the brand (a barcode finds the puzzle by itself)
             'brand_hint' => $mapping->isImported() && $mapping->layout === null && $mapping->has(ImportField::PuzzleName)
                 && $mapping->has(ImportField::Brand) === false && $mapping->has(ImportField::Barcode) === false,
+            // Read as "puzzles I own" although it has a time or a solve date: what is lost is said, never dropped silently
+            'drops_solves' => $mapping->rowMeaning === DataImportRowMeaning::Owned && $mapping->isImported() && ($mapping->has(ImportField::Time) || $mapping->has(ImportField::SolvedOn)),
             'sure_columns' => $sure,
             'open_columns' => $open,
             'field_groups' => self::fieldGroups(),
@@ -161,6 +163,19 @@ final readonly class ImportSheetScreen
             'tables' => count($mapping->regions),
             'errors' => $errors,
         ];
+    }
+
+    /**
+     * The year typed beside "Another year" - a field per question: a sheet may ask for two.
+     *
+     * @param null|InputBag<string> $form
+     */
+    private static function otherYear(null|InputBag $form, string $questionId): string
+    {
+        $years = $form?->all()['year_other'] ?? null;
+        $year = is_array($years) ? $years[$questionId] ?? null : $years;
+
+        return is_string($year) ? trim($year) : '';
     }
 
     /**
@@ -257,7 +272,7 @@ final readonly class ImportSheetScreen
             }
 
             if ($answer === 'other') {
-                $answer = trim($form->getString('year_other'));
+                $answer = self::otherYear($form, (string) $id);
 
                 if (preg_match('/^(19[5-9]\d|20\d\d|2100)$/', $answer) !== 1) {
                     $errors['question.' . $id] = 'year';
@@ -537,6 +552,7 @@ final readonly class ImportSheetScreen
                 ImportQuestionType::ShortDates => 'data_import.columns.answer.short_dates.' . $choice,
                 ImportQuestionType::TypedDates => 'data_import.columns.answer.typed_dates.' . $choice,
                 ImportQuestionType::Year => $choice === ImportQuestion::YEAR_AS_STORED ? 'data_import.columns.answer.year.stored' : null,
+                ImportQuestionType::UndatedSolves => 'data_import.columns.answer.undated_solves.' . $choice,
                 ImportQuestionType::SheetSolvingType => 'data_import.columns.answer.sheet_solving_type.' . $choice,
                 ImportQuestionType::CheckColumns => 'data_import.columns.sheet.check_first.confirm',
             },

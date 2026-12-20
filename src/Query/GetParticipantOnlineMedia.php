@@ -114,18 +114,19 @@ SQL,
 
     /**
      * Every evidence row of the participant's online entries (time-lapse chunks included), with where its object is -
-     * only the time-lapse chunks with `$timelapseOnly` (venue.md §5)
+     * only the time-lapse chunks with `$timelapseOnly` (venue.md §5): never those of a solve recorded in advance, which are
+     * the hosts' evidence and not the person's own time-lapse (venue-parts.md §7) - unless `$withAdvance` (the account goes)
      *
      * @return list<array{id: string, store: OnlineMediaStore, objectKey: string}>
      */
-    public function objects(string $participantId, bool $timelapseOnly = false): array
+    public function objects(string $participantId, bool $timelapseOnly = false, bool $withAdvance = false): array
     {
         if (!Uuid::isValid($participantId)) {
             return [];
         }
 
         // The time-lapse: its pictures and its video (venue.md §5)
-        $onlyTimelapse = $timelapseOnly ? 'AND m.kind IN (:timelapse)' : '';
+        $onlyTimelapse = $timelapseOnly ? ($withAdvance ? 'AND (m.kind IN (:timelapse) OR m.advance_run_id IS NOT NULL)' : 'AND m.kind IN (:timelapse) AND m.advance_run_id IS NULL') : '';
 
         /** @var list<array{id: string, store: string, object_key: string}> $rows */
         $rows = $this->database->fetchAllAssociative(

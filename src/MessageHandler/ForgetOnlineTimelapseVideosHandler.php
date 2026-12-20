@@ -33,10 +33,10 @@ readonly final class ForgetOnlineTimelapseVideosHandler
             return;
         }
 
-        $this->deleteRows($message->participantId);
+        $this->deleteRows($message->participantId, $message->keepAdvance);
     }
 
-    private function deleteRows(string $participantId): void
+    private function deleteRows(string $participantId, bool $keepAdvance): void
     {
         $this->database->executeStatement(
             'DELETE FROM online_timelapse_video
@@ -45,7 +45,7 @@ readonly final class ForgetOnlineTimelapseVideosHandler
                  FROM online_entry oe
                  INNER JOIN competition_participant_round cpr ON cpr.id = oe.entry_id
                  WHERE cpr.participant_id = :participant
-             )',
+             )' . ($keepAdvance ? ' AND advance_run_id IS NULL' : ''),
             ['participant' => strtolower($participantId)],
         );
     }

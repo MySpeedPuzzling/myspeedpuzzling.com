@@ -295,7 +295,7 @@ final class DeletePlayerHandler
         // any asks no store
         foreach (array_diff($participantIds, $erasedParticipantIds) as $participantId) {
             $this->messageBus->dispatch(
-                new DeleteOnlineMediaOfParticipant($participantId, timelapseOnly: true),
+                new DeleteOnlineMediaOfParticipant($participantId, timelapseOnly: true, withAdvance: true),
                 [new DispatchAfterCurrentBusStamp()],
             );
         }

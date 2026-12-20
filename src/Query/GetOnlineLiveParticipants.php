@@ -76,15 +76,17 @@ readonly final class GetOnlineLiveParticipants
         }
 
         $going = CompetitionParticipantGoing::sql('cp');
+        // Never an entry that exists only for a solve recorded in advance (venue-parts.md §7)
+        $live = LiveOnlineEntry::condition('oe');
 
         // A pair/team round: one row per team (join-link.md §3.3, OnlineTeamEntrants), its online entry on the captain's row
         if ($teams) {
             $entrant = 'e.participant_id, e.name, e.country, e.entry_id, e.presence_key';
-            $entrants = "FROM (" . OnlineTeamEntrants::sql() . ") e\nLEFT JOIN online_entry oe ON oe.entry_id = e.online_row_id";
+            $entrants = "FROM (" . OnlineTeamEntrants::sql() . ") e\nLEFT JOIN online_entry oe ON oe.entry_id = e.online_row_id AND {$live}";
             $where = 'ORDER BY lower(e.name), e.participant_id';
         } else {
             $entrant = 'cp.id AS participant_id, cp.name, cp.country, cpr.id AS entry_id, cp.id AS presence_key';
-            $entrants = "FROM competition_participant_round cpr\nINNER JOIN competition_participant cp ON cp.id = cpr.participant_id\nLEFT JOIN online_entry oe ON oe.entry_id = cpr.id";
+            $entrants = "FROM competition_participant_round cpr\nINNER JOIN competition_participant cp ON cp.id = cpr.participant_id\nLEFT JOIN online_entry oe ON oe.entry_id = cpr.id AND {$live}";
             $where = "WHERE cpr.round_id = :roundId\n    AND {$going}\nORDER BY lower(cp.name), cp.id";
         }
 
@@ -170,6 +172,7 @@ LEFT JOIN LATERAL (
     FROM online_entry_media m
     WHERE m.online_entry_id = oe.id
         AND m.kind = :periodic
+        AND m.advance_run_id IS NULL
         AND m.uploaded_at_ms IS NOT NULL
     ORDER BY m.taken_ms DESC
     LIMIT 1

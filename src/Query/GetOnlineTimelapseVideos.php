@@ -39,6 +39,12 @@ LEFT JOIN online_entry_media m ON m.id = v.media_id
 LEFT JOIN player p ON p.id = cp.player_id
 SQL;
 
+    /**
+     * The video of a solve recorded in advance (venue-parts.md §7) is no video of the round before the run became an
+     * official result - its person downloads it on the page of the run, the hosts see it on theirs
+     */
+    private const string NOT_HELD = '(v.advance_run_id IS NULL OR EXISTS (SELECT 1 FROM online_advance_run held WHERE held.id = v.advance_run_id AND held.released_at IS NOT NULL))';
+
     public function __construct(
         private Connection $database,
         private HiddenPlayers $hiddenPlayers,
@@ -70,7 +76,7 @@ SQL;
         }
 
         $row = $this->database->fetchAssociative(
-            self::SELECT . ' WHERE oe.entry_id = :entry ORDER BY v.run_started_at_ms DESC LIMIT 1',
+            self::SELECT . ' WHERE oe.entry_id = :entry AND ' . self::NOT_HELD . ' ORDER BY v.run_started_at_ms DESC LIMIT 1',
             ['entry' => strtolower($entryId)],
         );
 
@@ -87,7 +93,7 @@ SQL;
         }
 
         $row = $this->database->fetchAssociative(
-            self::SELECT . ' WHERE cp.player_id = :player AND r.id = :round AND v.status = :ready AND m.id IS NOT NULL
+            self::SELECT . ' WHERE cp.player_id = :player AND r.id = :round AND v.status = :ready AND m.id IS NOT NULL AND ' . self::NOT_HELD . '
              ORDER BY v.run_started_at_ms DESC LIMIT 1',
             ['player' => strtolower($playerId), 'round' => strtolower($roundId), 'ready' => OnlineTimelapseVideoStatus::Ready->value],
         );
@@ -138,6 +144,7 @@ SQL;
             : ' AND NOT EXISTS (SELECT 1 FROM user_block owner_block WHERE owner_block.blocker_id = cp.player_id AND owner_block.blocked_id = :viewer)';
 
         return 'v.status = :ready AND m.id IS NOT NULL AND v.shared_at IS NOT NULL'
+            . ' AND ' . self::NOT_HELD
             . ' AND r.results_published_at IS NOT NULL'
             . ' AND ' . IsCompetitionPubliclyVisible::SQL_CONDITION
             . ' AND (p.id IS NULL OR ' . $this->privateProfileAccess->sqlIsPrivate('p') . ' = false'

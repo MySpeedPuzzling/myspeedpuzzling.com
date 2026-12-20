@@ -96,6 +96,8 @@ readonly final class GetOnlineReviewData
 
         $going = CompetitionParticipantGoing::sql('cp');
         $oneParticipant = $participantId === null ? '' : 'AND cp.id = :participantId';
+        // Never an entry that exists only for a solve recorded in advance (venue-parts.md §7)
+        $live = LiveOnlineEntry::condition('oe');
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -110,7 +112,7 @@ SELECT
     {$this->onlineEntryColumns()}
 FROM competition_participant_round cpr
 INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
-LEFT JOIN online_entry oe ON oe.entry_id = cpr.id
+LEFT JOIN online_entry oe ON oe.entry_id = cpr.id AND {$live}
 WHERE cpr.round_id = :roundId
     AND {$going}
     {$oneParticipant}
@@ -133,6 +135,7 @@ SQL,
     private function teamEntries(array $parameters, bool $oneParticipant): array
     {
         $going = CompetitionParticipantGoing::sql('cp');
+        $live = LiveOnlineEntry::condition('oe');
         $oneTeam = $oneParticipant === false ? '' : <<<SQL
 WHERE e.team_id = (
     SELECT cpr.team_id
@@ -147,7 +150,7 @@ SQL;
         $rows = $this->database->fetchAllAssociative(
             'SELECT e.participant_id, e.name, e.country, e.entry_id, e.result_seconds, e.result_pieces_placed, e.result_did_not_start, '
             . $this->onlineEntryColumns()
-            . "\nFROM (" . OnlineTeamEntrants::sql() . ") e\nLEFT JOIN online_entry oe ON oe.entry_id = e.online_row_id\n"
+            . "\nFROM (" . OnlineTeamEntrants::sql() . ") e\nLEFT JOIN online_entry oe ON oe.entry_id = e.online_row_id AND {$live}\n"
             . $oneTeam
             . "\nORDER BY lower(e.name), e.participant_id",
             $parameters,
@@ -301,6 +304,8 @@ SQL,
             ->select('media')
             ->from(OnlineEntryMedia::class, 'media')
             ->where('media.onlineEntry = :onlineEntryId')
+            // Never a picture of a solve recorded in advance (venue-parts.md §7) - the hosts check it on its own page
+            ->andWhere('media.advanceRun IS NULL')
             // The evidence - never the person's time-lapse pictures nor its video (venue.md §5: their own consent, not for the review)
             ->andWhere('media.kind NOT IN (:timelapse)')
             ->setParameter('onlineEntryId', strtolower($onlineEntryId))

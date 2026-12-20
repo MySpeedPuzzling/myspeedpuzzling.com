@@ -9,10 +9,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Doctrine\UuidType;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Entity\OnlineTimelapseVideo;
 use SpeedPuzzling\Web\Message\PruneOnlineMedia;
 use SpeedPuzzling\Web\Message\RenderOnlineTimelapse;
+use SpeedPuzzling\Web\Query\GetAdvanceMediaPastRetention;
 use SpeedPuzzling\Web\Repository\OnlineTimelapseVideoRepository;
 use SpeedPuzzling\Web\Results\PrunedOnlineMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
@@ -59,6 +61,7 @@ readonly final class PruneOnlineMediaHandler
         private LoggerInterface $logger,
         private OnlineTimelapseVideoRepository $onlineTimelapseVideoRepository,
         private MessageBusInterface $messageBus,
+        private GetAdvanceMediaPastRetention $getAdvanceMediaPastRetention,
     ) {
     }
 
@@ -88,15 +91,26 @@ readonly final class PruneOnlineMediaHandler
             }
         }
 
+        // The pictures of solves recorded in advance count their days from the round's end (venue-parts.md §7)
+        $advanceIds = $this->getAdvanceMediaPastRetention->page(
+            ['timelapse' => $timelapseBefore, 'video' => $videoBefore, 'evidence' => $evidenceBefore],
+            $message->afterCreatedAt,
+            $message->afterId,
+            self::PAGE_SIZE,
+        );
+
         $queryBuilder = $this->entityManager->createQueryBuilder()
             ->select('media')
             ->from(OnlineEntryMedia::class, 'media')
             ->where(
-                '(media.kind = :timelapse AND media.createdAt < :timelapseBefore)'
+                'media.id IN (:advanceIds) OR (media.advanceRun IS NULL AND ('
+                . '(media.kind = :timelapse AND media.createdAt < :timelapseBefore)'
                 . ' OR (media.kind = :video AND media.createdAt < :videoBefore)'
                 . ' OR (media.kind = :periodic AND media.createdAt < :periodicBefore)'
-                . ' OR (media.kind NOT IN (:periodic, :timelapse, :video) AND media.createdAt < :evidenceBefore)',
+                . ' OR (media.kind NOT IN (:periodic, :timelapse, :video) AND media.createdAt < :evidenceBefore)'
+                . '))',
             )
+            ->setParameter('advanceIds', $advanceIds === [] ? [Uuid::NIL] : $advanceIds, ArrayParameterType::STRING)
             ->setParameter('periodic', OnlineMediaKind::Periodic)
             ->setParameter('timelapse', OnlineMediaKind::TimelapseChunk)
             ->setParameter('video', OnlineMediaKind::TimelapseVideo)

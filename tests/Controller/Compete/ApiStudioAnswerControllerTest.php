@@ -177,6 +177,27 @@ final class ApiStudioAnswerControllerTest extends WebTestCase
         $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'join');
 
         self::assertRefused($this->browser, 409, 'video_unavailable');
+        $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'decline');
+        self::assertRefused($this->browser, 409, 'video_unavailable');
+        self::assertSame('invited', $this->statusOf($inviteId));
+    }
+
+    public function testLeavingIsPossibleWithoutAMediaServerAndOnceTheRoundsVideoWasTurnedOff(): void
+    {
+        self::turnRoundVideoOn($this->connection());
+        $inviteId = $this->invite(self::OLIVIA);
+        $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'join');
+        self::assertResponseIsSuccessful();
+        $this->connection()->update('online_round', ['video_enabled' => false], ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO], ['video_enabled' => 'boolean']);
+        self::ensureKernelShutdown();
+        $this->turnLiveVideoOff();
+        $this->browser = self::createClient();
+
+        $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'leave');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['inviteId' => $inviteId, 'status' => 'ended'], self::json($this->browser)['studio']);
+        self::assertSame('ended', $this->statusOf($inviteId));
     }
 
     private function answer(string $token, string $inviteId, string $answer): void

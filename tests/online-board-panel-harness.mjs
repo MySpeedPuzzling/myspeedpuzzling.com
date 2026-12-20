@@ -192,7 +192,7 @@ const ANSWER = {
     ],
 };
 
-function setUpPanel({ refresh = async () => 'ok', storage = memoryStorage(), names = { [ID(1)]: 'Anna', [ID(2)]: 'Ben', [ID(3)]: 'Cleo', [ME]: 'Me Myself', [ID(5)]: 'Eve' }, answers = [ANSWER], streamLive = true, timers = fakeTimers(), people = directory(names) } = {}) {
+function setUpPanel({ refresh = async () => 'ok', storage = memoryStorage(), names = { [ID(1)]: 'Anna', [ID(2)]: 'Ben', [ID(3)]: 'Cleo', [ME]: 'Me Myself', [ID(5)]: 'Eve' }, answers = [ANSWER], streamLive = true, timers = fakeTimers(), people = directory(names), result = () => null } = {}) {
     const doc = fakeDocument();
     const element = fakeElement(doc, 'div');
     const reads = [];
@@ -214,6 +214,7 @@ function setUpPanel({ refresh = async () => 'ok', storage = memoryStorage(), nam
         tc: (key, count) => `${count} ${key.replace('board_', '')}`,
         participantId: ME,
         refresh,
+        result,
         people: () => people,
         streamLive: () => streamLive,
     };
@@ -375,12 +376,14 @@ const scenarios = {
     'the own result entered by a host while the page still solves: the state is read at once - only by that page': async () => {
         const others = { ...ANSWER, rows: ANSWER.rows.filter((row) => !row.ids.includes(ME)) };
         const mine = { ...ANSWER, rows: ANSWER.rows.map((row) => (row.ids.includes(ME) ? { ...row, state: 'official' } : row)) };
+        const ownSeconds = mine.rows.find((row) => row.ids.includes(ME)).seconds;
         const run = async (answers, kinds, screen = 'running') => {
             const timers = fakeTimers();
             const asked = [];
             const { panel, element, context, reads } = setUpPanel({
                 answers,
                 timers,
+                result: () => ({ seconds: ownSeconds }),
                 refresh: async () => {
                     asked.push(timers.now());
                     const kind = kinds.length > 1 ? kinds.shift() : kinds[0];
@@ -412,7 +415,7 @@ const scenarios = {
         // Read with the board that shows it: 3 s is the board's own pace after its first read
         assert.deepEqual((await run([others, mine], ['finished'])).slice(0, 2), [0, [3000]]);
         assert.deepEqual((await run([others], ['ok']))[1], [], 'everybody else\'s page asks nothing');
-        assert.deepEqual((await run([mine], ['ok'], 'finished'))[1], [], 'after Done the board is no news');
+        assert.deepEqual((await run([mine], ['ok'], 'finished'))[1], [], 'after Done their own time, recorded by itself, is no news');
         // A read that failed: again with the board, read now; one on its way before the result: once more a moment later -
         // the board itself read no more often by it
         assert.equal((await run([others, mine], ['offline', 'offline', 'offline', 'finished']))[1].length, 4, 'until it is read');
@@ -427,6 +430,7 @@ const scenarios = {
         const run = async ({ shown, now, lateReads = 0, streamLive = true, ended = false }) => {
             const timers = fakeTimers();
             const asked = [];
+            let seconds = shown.own ?? null;
             let late = lateReads;
             const status = ended ? 'finished' : 'running';
             const adopt = (panel, { decided, screen }) => panel.update({ round: { id: 'r-1', status }, entry: decided === null ? {} : { decidedByPerson: decided } }, { screen });
@@ -434,12 +438,14 @@ const scenarios = {
                 answers: [shown.board, now.board],
                 timers,
                 streamLive,
+                result: () => (seconds === null ? null : { seconds }),
                 refresh: async () => {
                     asked.push(timers.now());
 
                     if (late > 0) {
                         late -= 1;
                     } else {
+                        seconds = now.own ?? null;
                         adopt(page.panel, now);
                     }
 
@@ -479,13 +485,25 @@ const scenarios = {
             'did not start': { board: board(null, [ME]), decided: { didNotStart: true }, screen: 'finished' },
             solving,
             final,
+            'own Done': { board: board(row('just_now', 150)), decided: null, screen: 'finished', own: 150 },
         };
 
         for (const [from, shown] of Object.entries(states)) {
             for (const [to, now] of Object.entries(states)) {
-                assert.deepEqual(await run({ shown, now }), from === to ? [] : [at], `${from} -> ${to}`);
+                // A Done is the page's own word, never the board's
+                if (!(from === 'solving' && to === 'own Done')) {
+                    assert.deepEqual(await run({ shown, now }), from === to || (from === 'own Done' && to === 'solving') ? [] : [at], `${from} -> ${to}`);
+                }
             }
         }
+
+        const done = states['own Done'];
+        assert.deepEqual(await run({ shown: done, now: { ...done, board: board(row('official', 150)) } }), [], 'recorded by itself: the page asks for that on its own');
+        assert.deepEqual(await run({ shown: done, now: { ...done, board: board(row('waiting', 148)) } }), [], 'nobody decided: the page says its own');
+        assert.deepEqual(await run({ shown: done, now: final, streamLive: false }), [WITHOUT_STREAM_MS]);
+        const unfinished = { board: board(row('unfinished', null, 412)), decided: null, screen: 'after' };
+        assert.deepEqual(await run({ shown: unfinished, now: { ...unfinished, board: board(row('official', null, 412)) }, ended: true }), [], 'the pieces at time-up, recorded by itself: everybody\'s page at once otherwise');
+        assert.deepEqual(await run({ shown: unfinished, now: { ...final, screen: 'after' }, ended: true }), [at], 'a host entered a time');
     },
 
     'a failed read keeps the last rows and says the time is saved': async () => {

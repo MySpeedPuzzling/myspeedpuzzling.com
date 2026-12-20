@@ -2339,8 +2339,8 @@ The writer reads the online entries once more and makes no team with two of them
 - **Who was made by a form is a new person like any other.** When they check in themselves they get the open individual rounds
   too, and their own spelling of the name replaces the one the partner typed; a name on the organiser's list never changes. The
   team's name is the first one typed, whoever completes the team - also the one the second of them types when nobody had
-  named the team yet (only for these people, before the round begins or by a host's yes, never over a name). Who typed another
-  name reads on their page what the team is called (`PartnersAtEvent::$teamName`).
+  named the team yet (before the round begins or by a host's yes, never over a name). Only a name typed for these people
+  counts: whoever named nobody of them meant another team (`VenueTeamWriter::nameFor()`). Who typed another name reads on their page what the team is called (`PartnersAtEvent::$teamName`).
 - **What the card shows is what "Let in all" does.** Somebody who is in a full pair already stands there disabled with the
   reason. A round for which they said nothing, but in which a form put them into a pair, is said in the facts ("named by Hilda")
   and in the answer, which names everybody they are in with now.

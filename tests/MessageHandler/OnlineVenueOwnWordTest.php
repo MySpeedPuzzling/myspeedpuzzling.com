@@ -414,6 +414,38 @@ final class OnlineVenueOwnWordTest extends KernelTestCase
     }
 
     /**
+     * A name typed for other people is nobody's here: neither of the organiser's pair, nor of one a host makes. Written a little
+     * differently it is still the same person
+     */
+    public function testANameTypedForSomebodyElseIsNotTheTeams(): void
+    {
+        $pairs = $this->pairRound();
+        $rosa = OnlineVenueScene::addParticipant($this->database, 'Rosa Field');
+        $this->checkIn('Arthur Anonymous', [$pairs => ['Olivia Online']], teamName: 'Arthur and Olivia');
+        $listed = (string) OnlineVenueScene::enter($this->database, $pairs, [self::ARTHUR, $rosa], together: true);
+
+        $this->checkIn('Rosa Field', [$pairs => ['Arthur Anonymous']], teamName: 'Field Day');
+
+        self::assertSame('Field Day', $this->nameOfTeam($listed));
+
+        $later = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Later pairs', 2, 400);
+
+        foreach (['Gus Meadow', 'Hilda Brook', 'Ivo Quarry', 'Jana Orchard'] as $name) {
+            OnlineVenueScene::addParticipant($this->database, $name);
+        }
+
+        foreach ([['Gus Meadow', 'Olivia Online', 'Hilda Brook', 'Second Word'], ['Ivo Quarry', 'Jana Orchrd', 'Jana Orchard', 'First Word']] as [$first, $named, $second, $expected]) {
+            $this->checkIn($first, [$later => [$named]], teamName: 'First Word');
+            $asks = $this->checkIn($second, [$later => [$first]], teamName: 'Second Word');
+            self::assertSame([$later], $this->toConfirm($asks->checkInId));
+
+            $this->confirm($asks->checkInId, [$later => [$this->idOf($first)]]);
+
+            self::assertSame($expected, $this->nameOfTeam($this->teamOf($this->idOf($second), $later)), $first);
+        }
+    }
+
+    /**
      * The same by a host's yes to who waited at the door, also while the round runs, as everything a host confirms - never when
      * the host left out the one the name was typed for
      */

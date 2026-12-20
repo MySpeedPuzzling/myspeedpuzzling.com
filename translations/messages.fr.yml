@@ -17703,6 +17703,7 @@ event_wizard:
         online_timing_refused: "Le chronométrage en ligne n'a pas pu être activé – une manche a changé entre-temps (son horloge a démarré, ou on y choisit désormais ses puzzles). Rien n'a été enregistré. Réessayez, ou activez-le sur la page « Réglages du chronométrage en ligne » de la manche."
         online_timing_added: "{1}Chronométrage en ligne sur 1 manche|[0,Inf[Chronométrage en ligne sur %count% manches"
         online_join_on: "lien d'inscription activé"
+        online_video_on: "vidéo en direct"
     structure:
         title: "Comment se déroule-t-elle ?"
         how_played: "Les concurrents se qualifient-ils pour des manches suivantes ?"

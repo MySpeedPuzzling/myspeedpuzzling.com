@@ -17710,6 +17710,7 @@ event_wizard:
         online_timing_refused: "No se ha podido activar el cronometraje en línea: una ronda ha cambiado mientras tanto (su reloj ha arrancado o ahora en ella se eligen puzzles). No se ha guardado nada. Inténtalo de nuevo o actívalo en la página «Ajustes del cronometraje en línea» de la ronda."
         online_timing_added: "{1}Cronometraje en línea en 1 ronda|[0,Inf[Cronometraje en línea en %count% rondas"
         online_join_on: "enlace de inscripción activado"
+        online_video_on: "vídeo en directo"
     structure:
         title: "¿Cómo se juega?"
         how_played: "¿Los participantes se clasifican para rondas posteriores?"

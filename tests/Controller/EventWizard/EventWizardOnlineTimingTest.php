@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\SetUpOnlineVenue;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -25,6 +26,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class EventWizardOnlineTimingTest extends WebTestCase
 {
+    use LiveVideoTesting;
     use QueryCountAssertions;
 
     private const string ORGANISER = PlayerFixture::PLAYER_REGULAR;
@@ -36,6 +38,12 @@ final class EventWizardOnlineTimingTest extends WebTestCase
     {
         self::ensureKernelShutdown();
         $this->browser = self::createClient();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreLiveVideo();
+        parent::tearDown();
     }
 
     public function testAnEventInPersonHasNoOnlineTimingRow(): void
@@ -181,6 +189,7 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         $crawler = $this->browser->request('GET', $this->url($competitionId));
         self::assertNull($crawler->filter('input[name="' . self::FORM . '[onlineTiming]"]')->attr('checked'));
         self::assertSelectorNotExists('input[name="' . self::FORM . '[onlineConfirmation]"]');
+        self::assertSelectorNotExists('input[name="' . self::FORM . '[onlineVideo]"]');
 
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new SetUpOnlineVenue(Uuid::uuid7()->toString(), OrganizationFixture::ORGANIZATION_RIVERBEND));
         $crawler = $this->browser->request('GET', $this->url($competitionId));
@@ -191,6 +200,14 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         $about = $crawler->filter('[data-event-wizard-online-results]');
         self::assertSame([['part', 'onlineCameraMode', 'required']], $about->extract(['data-organizer-form-target', 'data-show-field', 'data-show-values']));
         self::assertNull($about->attr('hidden'));
+        // Live video goes with the camera and is proposed; that the participants see each other is asked, not proposed -
+        // the season page ("Online timing for all dates") starts from the same proposal
+        $video = $crawler->filter('[data-event-wizard-online-video]');
+        self::assertSame([['part', 'onlineCameraMode', 'required']], $video->extract(['data-organizer-form-target', 'data-show-field', 'data-show-values']));
+        self::assertNull($video->attr('hidden'));
+        self::assertNotNull($video->filter('input[name="' . self::FORM . '[onlineVideo]"]')->attr('checked'));
+        self::assertNull($video->filter('input[name="' . self::FORM . '[onlineSeeEachOther]"]')->attr('checked'));
+        self::assertStringContainsString('the moderators', $video->text());
 
         // Continue without touching it: nothing is turned on
         $this->submit($competitionId, []);
@@ -199,11 +216,41 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         // Changed: the simple timer, confirmed by the hosts - and then as it was proposed
         $this->submit($competitionId, ['onlineTiming' => true, 'onlineCameraMode' => 'none', 'onlineConfirmation' => 'review']);
         self::assertSame([$round => ['camera_mode' => 'none', 'confirmation' => 'review', 'join_open' => true]], $this->onlineRounds($competitionId));
+        // Without a camera there is no live video either, whatever the hidden switch said
+        self::assertSame([['video_enabled' => false, 'participants_see_each_other' => false]], $this->liveVideo($competitionId));
         $this->database()->executeStatement('DELETE FROM online_round WHERE round_id = :round', ['round' => $round]);
 
         // (the event's join link is on since the first time, so it is not asked again)
         $this->submit($competitionId, ['onlineTiming' => true]);
         self::assertSame([$round => ['camera_mode' => 'required', 'confirmation' => 'automatic', 'join_open' => false]], $this->onlineRounds($competitionId));
+        self::assertSame([['video_enabled' => true, 'participants_see_each_other' => false]], $this->liveVideo($competitionId));
+        $this->browser->request('GET', '/en/new-event/' . $competitionId . '/review');
+        self::assertSelectorTextContains('[data-event-wizard-review-extra="online_timing"]', 'Camera on the puzzle · live video');
+
+        // The other answers are kept too: seeing each other goes with live video only
+        foreach ([[true, true], [false, false]] as [$video, $seeEachOther]) {
+            $this->database()->executeStatement('DELETE FROM online_round WHERE round_id = :round', ['round' => $round]);
+            $this->submit($competitionId, ['onlineTiming' => true, 'onlineVideo' => $video, 'onlineSeeEachOther' => true]);
+            self::assertSame([['video_enabled' => $video, 'participants_see_each_other' => $seeEachOther]], $this->liveVideo($competitionId));
+        }
+    }
+
+    /**
+     * A server without live video (its settings empty) is asked nothing about it and turns nothing on
+     */
+    public function testWithoutLiveVideoTheVenueIsNotAskedAboutIt(): void
+    {
+        self::ensureKernelShutdown();
+        $this->turnLiveVideoOff();
+        $this->browser = self::createClient();
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft(online: true);
+        $this->database()->executeStatement('UPDATE competition SET organization_id = :organization WHERE id = :id', ['organization' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => $competitionId]);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new SetUpOnlineVenue(Uuid::uuid7()->toString(), OrganizationFixture::ORGANIZATION_RIVERBEND));
+
+        $this->submit($competitionId, ['onlineTiming' => true]);
+        self::assertSelectorNotExists('[data-event-wizard-online-video]');
+        self::assertSame([['video_enabled' => false, 'participants_see_each_other' => false]], $this->liveVideo($competitionId));
     }
 
     /**
@@ -422,6 +469,14 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         }
 
         return $rounds;
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function liveVideo(string $competitionId): array
+    {
+        return $this->database()->fetchAllAssociative('SELECT o.video_enabled, o.participants_see_each_other FROM online_round o JOIN competition_round cr ON cr.id = o.round_id WHERE cr.competition_id = :id', ['id' => $competitionId]);
     }
 
     private function joinToken(string $competitionId): null|string

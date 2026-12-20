@@ -17953,6 +17953,7 @@ event_wizard:
         online_timing_refused: "Online timing could not be turned on - a round changed meanwhile (its clock started, or it became a pick round). Nothing was saved. Try again, or turn it on on the round's Online timing settings page."
         online_timing_added: "{1}Online timing on 1 round|[0,Inf[Online timing on %count% rounds"
         online_join_on: "join link on"
+        online_video_on: "live video"
     structure:
         title: "How is it played?"
         how_played: "Do competitors qualify for later rounds?"

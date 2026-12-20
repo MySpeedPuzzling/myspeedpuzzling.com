@@ -17706,6 +17706,7 @@ event_wizard:
         online_timing_refused: "Online časomíru se nepodařilo zapnout – kolo se mezitím změnilo (spustily se jeho hodiny, nebo se z něj stalo kolo s výběrem puzzlí). Nic se neuložilo. Zkus to znovu, nebo ji zapni na stránce Nastavení online časomíry u kola."
         online_timing_added: "{1}Online časomíra: 1 kolo|[2,4]Online časomíra: %count% kola|[0,Inf[Online časomíra: %count% kol"
         online_join_on: "odkaz pro přihlášení zapnutý"
+        online_video_on: "živé video"
     structure:
         title: "Jak se hraje?"
         how_played: "Postupují soutěžící do dalších kol?"

@@ -138,6 +138,19 @@ final class EventWizardExtrasFormType extends AbstractType
                     'choices' => [OnlineConfirmation::Automatic, OnlineConfirmation::Review],
                     'choice_label' => static fn (OnlineConfirmation $confirmation): string => 'online_rounds.settings.confirmation.' . $confirmation->value,
                 ]);
+
+                if ($state->liveVideoAvailable) {
+                    $builder->add('onlineVideo', CheckboxType::class, [
+                        'label' => 'online_rounds.settings.video.enabled',
+                        'help' => 'online_rounds.settings.video.enabled_help',
+                        'required' => false,
+                    ]);
+                    $builder->add('onlineSeeEachOther', CheckboxType::class, [
+                        'label' => 'online_rounds.settings.video.see_each_other',
+                        'help' => 'live_video.see_each_other_help',
+                        'required' => false,
+                    ]);
+                }
             }
 
             $builder->add('onlineJoin', CheckboxType::class, [

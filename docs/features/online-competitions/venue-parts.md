@@ -501,10 +501,13 @@ message to the hosts.
 - **The signal** `online.board` (`OnlineBoardSignal`: forget, then a data-free public update on the stopwatch topic):
   `ApiEventsController` after a tap, undo, "Keep puzzling" or time-up pieces (`RecordedOnlineEntryEvents::$boardRounds`);
   `OfficialResultsLiveUpdates` (`entriesChanged`, `refresh`, `roundChanged` - desk, review, automatic confirmations and
-  withdrawals, publish/unpublish) for a round with online timing; the participants sheet for every online round of
-  the event; a join (join link, venue door), a host's yes at the venue door and an accepted team invite through
-  `SignalOnlineEventPeopleChanged(boardToo: true)` - `online.people` and `online.board` after the commit (a take-back
-  that unlinks an account: `online.people`). `round_state.js` `pushAction()` ignores it.
+  withdrawals, publish/unpublish) for a round with online timing; every change of the event's people or their rounds
+  (the participants sheet and what goes through it, the import, a join by the link or at the venue door, a host's yes, a
+  team invite, a spot from the waitlist, leaving and going again) through `SignalOnlineEventPeopleChanged(boardToo:
+  true)` - once after the commit, in this order: `online.board`, `online.people`, `online.venue` (who comes into a round
+  that runs is out of the lounge: `OnlineRoundEntrantsSignalTest`). Without `boardToo`, so `online.people` and
+  `online.venue`: the results tools (a new entry, advancing, taking out), which tell the board of their round
+  themselves, a take-back that unlinks an account, and the round's "who meets whom" settings. `round_state.js` `pushAction()` ignores it.
 - **The panel** `assets/online/board_panel.js` (screens `running`, `finished`, `after`): reads at once, on the signal
   after a random 0-2 s, never closer than 3 s, every 20 s only without a live stream (`context.streamLive()`), nothing
   once it left the screen. Running: the last 5 finishers + the own row in a box of fixed height; after Done: everybody.
@@ -1371,7 +1374,11 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   gives the rows it holds, so `ApiVenueController`, which asks for the lounge several times, built its second answer from
   the camera rows of its first (`OnlineLoungeCameraRepository::allOf()` reads them over) - and use what the request read
   before the generation without saying so (the day: its rounds' clocks, the lounge closed or not - `LoungeDay::stateHash()`
-  is in the key). `SharedAnswersTest` runs readers and writers in 400 orders, `SharedAnswersOfAnEventTest` each of the five.
+  is in the key). **An answer made of another one names its generations too**: only the lounge is (who still solves = the
+  people of the event with their rounds, and the boards of the rounds that run), so a change there gives it a new key
+  whichever is forgotten first; all generations are read at once. **The cache refuses to store a new generation**
+  (`changed()`): tried twice, then the old one is deleted and a warning logged; the request goes on. Certain then is only
+  the age limit (1 s for the lounge, on top of 3 s for the people and 2 s for a board). `SharedAnswersTest` runs readers and writers in 400 orders, `SharedAnswersOfAnEventTest` each of the five.
   Not under the rule: the round's clock and hashes in the heartbeat's answer (`OnlineAccessLight::roundHashes()`), up to
   2 s old after a start, told from newer ones by their `asOfMs`
 - **The venue answer** (`LoungeVenue`; **one read costs the same with 1 or 20 cameras** -

@@ -3069,7 +3069,10 @@ export default class extends Controller {
         const undoGuard = finish === null || decided ? 0 : undoGuardLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
         this.setDisabled('undo', undoGuard > 0);
         this.setShown('keepPuzzling', screen === 'finished' && this.progress.ready && !decided && undoLeft <= 0 && view.screen === 'running');
-        this.setShown('finishElsewhere', screen === 'finished' && !decided && finish !== null && !finish.own && !noResult);
+        // A phone that never got ready joined the team after its finish: it was a teammate's, not a device of their own
+        const tappedElsewhere = screen === 'finished' && !decided && finish !== null && !finish.own && !noResult;
+        this.setShown('finishElsewhere', tappedElsewhere && this.progress.ready);
+        this.setShown('finishByTeam', tappedElsewhere && !this.progress.ready);
         this.setField('undoLabel', this.t('undo', { seconds: Math.ceil(undoLeft / 1000) }));
 
         // Automatic confirmation (join-link.md §3.2, venue.md §4): "Your time is recorded" once the server recorded it -

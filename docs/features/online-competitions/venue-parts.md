@@ -2398,6 +2398,8 @@ The writer reads the online entries once more and makes no team with two of them
   more by `VenueTeamWriter`, because a phone may record in between). Whoever typed the name reads "the organiser will confirm" and
   nothing else. The host reads the reason on its own line: "Nora solved this round in advance. Whoever joins counts as having solved
   it too", or "… alone. Together with Gus, that solve does not count" (`GetVenueSolvedAhead`, hosts with ONLINE_ROUNDS_MANAGE only).
+  Which of the two depends on who names whom: a new pair stands on the place of the person who typed the names, so a solve of their own
+  becomes the pair's; somebody who is only named joins the other one's place, and what they solved alone counts for nothing there.
   In everything else it changes nothing: an entry that exists only for a recording does not make its person "used" (`HasOnlineEntry`).
   Not covered, because there is no new member or a host decides anyway: the join link (always makes a new pair), an account put into the place it was
   invited to or claims (the team stays the same people), somebody who is in the pair already, and the sheet, the import and the advance

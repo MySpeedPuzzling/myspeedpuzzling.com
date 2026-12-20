@@ -23831,6 +23831,7 @@ online_devices:
         missing: "Todavía no graba ningún otro dispositivo. Prepara primero el otro o graba con este."
     finish:
         elsewhere: "Registrado en tu otro dispositivo."
+        by_team: "Registrado en el móvil de tu equipo."
         or_elsewhere: "o tócalo en tu otro dispositivo"
     panel:
         title: "Dispositivos"

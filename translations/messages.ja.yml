@@ -23792,6 +23792,7 @@ online_devices:
         missing: "まだどの端末も撮影していません。先にもう一台を準備するか、この端末で撮影してください。"
     finish:
         elsewhere: "もう一方の端末で記録されました。"
+        by_team: "チームのスマートフォンで記録されました。"
         or_elsewhere: "もう一方の端末でもタップできます"
     panel:
         title: "端末"

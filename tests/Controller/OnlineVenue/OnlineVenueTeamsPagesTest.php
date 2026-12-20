@@ -996,6 +996,12 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $this->browser->request('POST', self::ATTENDANCE . '/' . $request, ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => 'new', 'shown_name' => "Arthur\0 of\x07 Corners", 'with' => 'all', 'partners' => [$pairs => ['new']], 'partner_names' => [$pairs => ["Nora\0 of\x1B Corners"]]], server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertResponseIsSuccessful();
         self::assertSame('Arthur of Corners is in, together with Nora of Corners. Their page opens by itself.', self::json($this->browser)['message']);
+
+        // "I'm playing instead of ..."
+        $this->browser->getCookieJar()->clear();
+        $this->browser->request('POST', self::PAGE, ['_token' => 'csrf-token', 'act' => 'check_in', 'passcode' => OnlineVenueScene::PASSCODE, 'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN, 'name' => 'Sub Stitute', 'instead_of' => "Nora\0 No\x07token"]);
+        self::assertContains($this->browser->getResponse()->getStatusCode(), [303, 422]);
+        self::assertSame(0, (int) $this->scalar("SELECT COUNT(*) FROM online_check_in_request WHERE concat(typed_name, instead_of_name) ~ '[[:cntrl:]]'"));
     }
 
     /**

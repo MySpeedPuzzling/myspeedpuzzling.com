@@ -23828,6 +23828,7 @@ online_devices:
         missing: "Noch filmt kein anderes Gerät. Machen Sie zuerst das andere bereit oder filmen Sie mit diesem Gerät."
     finish:
         elsewhere: "Auf Ihrem anderen Gerät erfasst."
+        by_team: "Auf dem Handy Ihres Teams erfasst."
         or_elsewhere: "oder tippen Sie auf dem anderen Gerät"
     panel:
         title: "Geräte"

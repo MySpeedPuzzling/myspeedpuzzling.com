@@ -24089,6 +24089,7 @@ online_devices:
         missing: "No other device is filming yet. Get it ready first, or film with this device."
     finish:
         elsewhere: "Recorded on your other device."
+        by_team: "Recorded on your team's phone."
         or_elsewhere: "or tap it on your other device"
     panel:
         title: "Devices"

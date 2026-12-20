@@ -23824,6 +23824,7 @@ online_devices:
         missing: "Aucun autre appareil ne filme pour l'instant. Préparez d'abord l'autre, ou filmez avec celui-ci."
     finish:
         elsewhere: "Enregistré sur votre autre appareil."
+        by_team: "Enregistré sur le téléphone de votre équipe."
         or_elsewhere: "ou appuyez sur votre autre appareil"
     panel:
         title: "Appareils"

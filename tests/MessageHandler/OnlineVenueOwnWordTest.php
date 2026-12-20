@@ -392,6 +392,47 @@ final class OnlineVenueOwnWordTest extends KernelTestCase
     }
 
     /**
+     * The organiser makes a pair round one for individuals while a host has not answered: the person is in, nobody is put
+     * together there, nothing is left half-made
+     */
+    public function testAPairRoundThatBecameOneForIndividualsPutsNobodyTogether(): void
+    {
+        $pairs = $this->pairRound();
+        $sam = OnlineVenueScene::addParticipant($this->database, 'Sam Double');
+        OnlineVenueScene::addParticipant($this->database, 'Sam Double');
+        $isIn = $this->checkIn('Arthur Anonymous', [$pairs => ['Sam Double']]);
+        self::assertSame([$pairs], $this->toConfirm($isIn->checkInId));
+        $atTheDoor = $this->checkIn('Nora', [$pairs => ['Wren Newcomer']]);
+        self::assertFalse($atTheDoor->isIn());
+        $this->database->executeStatement("UPDATE competition_round SET category = 'solo', team_size = NULL WHERE id = :id", ['id' => $pairs]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $this->answer($atTheDoor->checkInId, self::NORA);
+        $this->confirm($isIn->checkInId, [$pairs => [$sam]]);
+
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
+        self::assertSame(0, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name = 'Wren Newcomer'"));
+        self::assertSame(1, $this->number('SELECT COUNT(*) FROM competition_participant WHERE id = :id AND checked_in_at IS NOT NULL', ['id' => self::NORA]));
+    }
+
+    /**
+     * The host takes "Petra" for a new person: the organiser's pair of the Petra on the list is untouched, and whom the host
+     * picks is whom the new one plays with
+     */
+    public function testANewPersonAtTheDoorIsNotTheOneInTheOrganisersPair(): void
+    {
+        $pairs = $this->pairRound();
+        $petra = OnlineVenueScene::addParticipant($this->database, 'Petra Violin');
+        $team = (string) OnlineVenueScene::enter($this->database, $pairs, [$petra, self::ARTHUR], together: true);
+        $before = $this->membersOf($team);
+
+        $answer = $this->answer($this->checkIn('Petra', [$pairs => ['Nora Notoken']])->checkInId, null, [$pairs => [self::NORA]]);
+        self::assertSame([['round' => 'Pairs', 'names' => ['Nora Notoken']]], $answer->partners);
+        self::assertSame(['Nora Notoken', 'Petra'], $this->namesOf($this->teamOf(self::NORA, $pairs)));
+        self::assertSame($before, $this->membersOf($team));
+    }
+
+    /**
      * @return list<mixed> round ids, by start
      */
     private function roundsOf(string $participantId): array

@@ -108,6 +108,9 @@ const scenarios = {
         assert.deepEqual(offers(page({ ...joined, afterMs: 5_000 })), [false, false]);
         assert.deepEqual(offers(page({ ...joined, afterMs: 60_000 })), [false, false]);
         assert.match(page(joined).text, /1:53/);
+        const whose = ({ keys }) => keys.filter((key) => ['online_devices.finish.elsewhere', 'online_devices.finish.by_team'].includes(key));
+        assert.deepEqual(whose(page(joined)), ['online_devices.finish.by_team']);
+        assert.deepEqual(whose(page({ entry: {}, deviceId: 'd2' })), ['online_devices.finish.elsewhere']);
     },
 
     'removed by a host: there is none, the tap is saved, whom to ask - nothing recorded or being verified, no window'() {

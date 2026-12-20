@@ -10,6 +10,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
 use SpeedPuzzling\Web\Exceptions\VenueCheckInRefused;
+use SpeedPuzzling\Web\Message\AnswerCompetitionJoinInvite;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\ClaimOnlineTeamCaptain;
@@ -632,13 +633,21 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         $nora = $this->checkIn('Nora Notoken', [$more => ['Michael Johnson']]);
         self::assertSame([$more], $this->toConfirm($nora->checkInId));
 
+        // The account itself at the door, its invitation not answered: nobody made twice, a host says it is him
+        $before = $this->snapshot();
+        $himself = $this->send([], playerId: PlayerFixture::PLAYER_WITH_FAVORITES);
+        self::assertFalse($himself->isIn());
+        self::assertSame($before, $this->snapshot());
+
         // The host knows him
         self::assertSame($michael, $this->answer($stranger->checkInId, $michael)->participantId);
 
         // The account said no: what is left is a name like any other
         $this->takeBack($michael);
         $this->database->executeStatement('DELETE FROM online_check_in_request WHERE participant_id = :id', ['id' => $michael]);
-        $this->database->executeStatement("UPDATE competition_join_invite SET answer = 'declined', answered_at = " . TestClock::SQL_NOW);
+        $invite = $this->database->fetchOne('SELECT id FROM competition_join_invite');
+        self::assertIsString($invite);
+        $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(OnlineVenueScene::COMPETITION, $invite, PlayerFixture::PLAYER_WITH_FAVORITES, accept: false));
         self::assertTrue($this->checkIn('Michael Johnson')->isIn());
     }
 

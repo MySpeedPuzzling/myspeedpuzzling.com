@@ -55,6 +55,9 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
     // Round id => its start, only for rounds whose start is known
     const starts = new Map();
     let startTimer = null;
+    // The page was away: a reset may have been missed, so the next answer decides (it leaves a begun round out by itself) -
+    // not before it, or the line of a begun round would stand there again for a moment
+    let startsMayBeOld = false;
     const timers = readerOptions.timers ?? { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) };
     const now = () => context?.clock?.serverNow?.() ?? (readerOptions.now ?? Date.now)();
 
@@ -138,6 +141,12 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
                     if (Array.isArray(data?.partners)) {
                         const before = JSON.stringify(lines);
                         lines = partnersOf(data.partners);
+
+                        if (startsMayBeOld) {
+                            starts.clear();
+                            startsMayBeOld = false;
+                        }
+
                         draw();
 
                         if (JSON.stringify(lines) !== before) {
@@ -175,8 +184,7 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
         },
 
         resumed() {
-            // A reset may have been missed meanwhile - the answer leaves a begun round out by itself
-            starts.clear();
+            startsMayBeOld = true;
             reader?.resume();
         },
 
@@ -186,6 +194,7 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
             timers.clear(startTimer);
             startTimer = null;
             starts.clear();
+            startsMayBeOld = false;
             element?.replaceChildren();
             element = null;
             context = null;

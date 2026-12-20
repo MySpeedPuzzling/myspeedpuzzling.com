@@ -189,6 +189,21 @@ const scenarios = {
         scene.panel.unmount();
     },
 
+    'the page back after a pause shows no begun round again before the answer, and knows of a reset it missed': async () => {
+        const scene = setUp({ first: [line('to_confirm', 'Sam')], answers: [[line('to_confirm', 'Sam')]] });
+        scene.panel.mount(scene.element, scene.context);
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        scene.panel.received({ roundId: 'pairs', status: 'running', startedAtMs: scene.timers.now() });
+        assert.deepEqual(scene.texts(), []);
+
+        scene.panel.resumed();
+        scene.panel.update({ round: { id: 'solo', startedAtMs: null } });
+        assert.deepEqual(scene.texts(), [], 'no blink');
+        await scene.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.deepEqual(scene.texts(), ['Pairs: with Sam - the organiser will confirm'], 'the server says it is to come again');
+        scene.panel.unmount();
+    },
+
     'a rush of check-ins: signals are merged to a read every three seconds, and a hall spreads its reads': async () => {
         const answer = [line('to_confirm', 'Sam')];
         const scene = setUp({ first: answer, answers: [answer] });

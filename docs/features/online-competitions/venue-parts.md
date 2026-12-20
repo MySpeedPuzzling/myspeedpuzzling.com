@@ -2337,6 +2337,8 @@ The writer reads the online entries once more and makes no team with two of them
   (`testThePageOpensAtTheRoundThatWaitsForAHostAndMovesOnByItself`, `testAPairConfirmedWhileItsRoundRunsPlaysAtOnce`).
 - **A solve recorded in advance (§7)** changes no answer here: an entry that exists only for a recording is none (`HasOnlineEntry`, with
   `LiveOnlineEntry`), so its person is clear, in, joined and confirmed exactly as without it (`testASolveRecordedInAdvanceChangesNoAnswer`).
+  **Open:** somebody who names a person sitting alone in a pair with a recording joins it at once, without a host, and then reads on
+  their own page that the round is solved - so they learn of the recording (docs/TODO.md).
   A recording hangs on the pair's one row, so whoever joins such a pair has the round behind them too: their page says "You have solved this
   round already", their camera goes off (`SignalOnlineEventPeopleChanged`, sent by the check-in, the confirmation - also the late one - and
   the take-back). A take-back never deletes a round entry with a recording, and such an entry is not handed to a substitute.

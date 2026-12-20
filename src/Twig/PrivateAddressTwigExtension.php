@@ -9,8 +9,8 @@ use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
 
 /**
- * For base.html.twig: `address_is_private()` - the page's address carries a token; `address_needs_own_document()` - no
- * Turbo visit to or from it (.claude/rules/frontend.md "Private addresses")
+ * For base.html.twig: `address_is_private()` - the page's address carries a token (.claude/rules/frontend.md "Private
+ * addresses")
  */
 final class PrivateAddressTwigExtension extends AbstractExtension
 {
@@ -26,7 +26,6 @@ final class PrivateAddressTwigExtension extends AbstractExtension
     {
         return [
             new TwigFunction('address_is_private', $this->privateAddress->isPrivate(...)),
-            new TwigFunction('address_needs_own_document', $this->privateAddress->needsOwnDocument(...)),
         ];
     }
 }

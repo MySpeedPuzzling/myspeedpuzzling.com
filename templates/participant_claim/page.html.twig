@@ -49,7 +49,7 @@
                             </div>
                         {% elseif state == 'unlinked' %}
                             <p data-claim-message>{{ 'participant_claim_link.page.is_this_you'|trans({'%name%': page.participantName}) }}</p>
-                            <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}" {% if is_web() %}data-turbo="false" data-controller="data-import-submit-once" data-action="submit->data-import-submit-once#lock"{% endif %}>
+                            <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                 <button type="submit" class="btn btn-primary" data-claim-confirm>{{ 'participant_claim_link.page.confirm'|trans }}</button>
                             </form>
@@ -58,7 +58,7 @@
                             <a href="{{ event_url }}#taking-part" class="btn btn-primary" data-claim-open-event>{{ 'participant_claim_link.page.open_event'|trans }}</a>
                         {% elseif state == 'belongs_to_other' %}
                             <p data-claim-message>{{ 'participant_claim_link.page.belongs_to_other'|trans }}</p>
-                            <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}" {% if is_web() %}data-turbo="false" data-controller="data-import-submit-once" data-action="submit->data-import-submit-once#lock"{% endif %}>
+                            <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                 <input type="hidden" name="action" value="dispute">
                                 {% if page.viewerOtherPaid %}
@@ -78,7 +78,7 @@
                             {% if page.viewerOtherPaid %}
                                 <p class="text-muted small" data-claim-paid-note>{{ 'participant_claim_link.page.other_paid'|trans({'%other%': page.viewerOtherName}) }}</p>
                             {% endif %}
-                            <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}" {% if is_web() %}data-turbo="false" data-controller="data-import-submit-once" data-action="submit->data-import-submit-once#lock"{% endif %}>
+                            <form method="post" action="{{ path('participant_claim_confirm', {token: token}) }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                 <input type="hidden" name="switch" value="1">
                                 {% if page.viewerOtherPaid %}

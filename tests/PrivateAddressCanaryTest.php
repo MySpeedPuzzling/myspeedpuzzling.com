@@ -7,13 +7,17 @@ namespace SpeedPuzzling\Web\Tests;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Services\PrivateAddress;
+use SpeedPuzzling\Web\Services\SocialLogin\SocialLoginStateStore;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionParticipantFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Value\OauthProvider;
+use SpeedPuzzling\Web\Value\SocialUserProfile;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Finder\Finder;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,19 +28,69 @@ use Twig\Environment;
 
 /**
  * An address with a token opens the page for whoever has it, so it goes to nobody else: no Google Analytics on such a
- * page, the address in no Feedback link, no Turbo visit between it and a page with analytics (PrivateAddress,
- * .claude/rules/frontend.md "Private addresses"). Every route is asked, so a new page with a token is checked by itself;
- * a secret under a new name has to be decided here.
+ * page, the address in no Feedback link (PrivateAddress, .claude/rules/frontend.md "Private addresses"). Every route is
+ * asked, so a new page with a token is checked by itself; a new name in an address has to be decided here. What Google
+ * Analytics hears of the other pages: AnalyticsScriptTest.
  */
 final class PrivateAddressCanaryTest extends WebTestCase
 {
-    /** Route variables that read like a secret and are none, or whose route draws no page of the site */
-    private const array NO_SECRET = [
-        'code' => 'a player\'s public code',
-        'key' => 'names a picture or a ready-made field; the pictures open for their signed-in owner',
-        'signature' => 'signs the address of one picture - no page',
-        'ticket' => 'hands a sign-in from the app to the browser once - a redirect, no page',
-        'tokenId' => 'the id of an API token in a form\'s address - the token itself is never there',
+    /** Names of `{variables}` that say what is shown, not who may see it. An `…Id` is the same: it opens nothing by itself */
+    private const string ORDINARY_VARIABLES = '_locale action analyzer answer cardLocale countryCode decision ean edition
+        editionSlug ext format group id idOrSlug kind list mode month name page part period photoFingerprint pieces piecesCount
+        platform provider roundSlug scope seriesSlug size slug standingSlug style tab tableNumber type variant version year';
+
+    /** The same for `?parameters=` */
+    private const string ORDINARY_PARAMETERS = '_locale _profile above action after all as ask asked attention auto back batch
+        before below borrower boxes brand by cancel case category change chip collection collection_id comment competition
+        confirm context count country cursor date day days delete_return division done duplicate_confirmed ean edition entrant
+        entries entriesKnown entry error event event_collection events favorites field filter first first_attempt flags flow
+        focus for form format frame from from_detail from_round group group_players hint ids import joined kind labels last
+        layout league left limit list locale makes merge method missing mode moment month months name new next notice obs offset
+        online onlyFavorites order organization origin other_player_id own owner pace pace_confirmed page paper part participant
+        path people period photo pieces plan player popover priceLookupKey productId prompt propose puzzle puzzlers q query
+        recurring ref request resolution return returnTo return_title round round_choice row rows saved scope search seconds seed
+        seen select sent series sheet show shown signals_page since skip social social_link_provider social_link_result sort
+        source sourceCollectionId start status step store structure suggested_for suggested_seconds summary surface tab table tag
+        taken team tests theme ticked tier time to total type tz view viewer waitlist was weak_signals week';
+
+    /**
+     * Names that may well be a secret, and are none only where they are read today (variables and parameters). Another
+     * controller with the same name is asked about again: a secret goes into PrivateAddress, anything else here
+     */
+    private const array NO_SECRET_HERE = [
+        'code' => [
+            'ProfileLinkController' => 'a player\'s public code',
+            'PuzzledPublicPageController' => 'a player\'s public code',
+        ],
+        'key' => [
+            'AddReadyMadeCustomFieldController' => 'names a ready-made field',
+            'MonthRecapPictureController' => 'a picture, for its signed-in owner only',
+            'ResultPictureSourceController' => 'a picture, for its signed-in owner only',
+        ],
+        'eventKey' => ['ResultsImportEventController' => 'an event in the organiser\'s own list'],
+        'tagKey' => ['PutPuzzleTagCorrectionController' => 'a tag', 'DeletePuzzleTagCorrectionController' => 'a tag'],
+        'signature' => ['SharedPictureController' => 'signs one picture - no page', 'ResultStoryCardController' => 'signs one picture - no page'],
+        'expires' => ['SharedPictureController' => 'a time', 'SignInLinkCheckController' => 'a time; comes with `hash`'],
+        'ticket' => ['NativeBrowserTicketOpenController' => 'used up by a redirect, no page'],
+        'user' => ['SignInLinkCheckController' => 'comes with `hash`'],
+        'state' => [
+            'ConnectWjpfController' => 'names how the pairing ended',
+            'SocialLoginCallbackController' => 'a redirect, no page',
+            'SocialLoginAuthenticator' => 'a redirect, no page',
+        ],
+        'challenge' => [
+            'NativeAuthStartController' => 'the hash of a secret the app keeps; a redirect, no page of the layout',
+            'EventRoundResultsController' => 'one ranking of a round',
+            'EditionRoundResultsController' => 'one ranking of a round',
+        ],
+        'callback' => ['NativeAuthStartController' => 'a kind of way back to the app', 'NativeAuthConfirmController' => 'a kind of way back to the app'],
+        'secret' => ['AddPuzzleToRoundController' => 'how the last puzzle was hidden'],
+        'check' => ['ResultsImportEventController' => 'the id of a check, for the organiser only', 'ConfirmResultsImportController' => 'the id of a check, for the organiser only'],
+        'e' => ['ResultImageController' => 'opens one picture - no page'],
+        'url' => ['FeedbackController' => 'the page a message is about - never a private one (below)'],
+        'email' => ['TestLoginController' => 'the test environment only'],
+        'userId' => ['TestLoginController' => 'the test environment only'],
+        'appTransactionId' => ['AppleIntroOfferEligibilityController' => 'the app asks, answered with JSON'],
     ];
 
     /** They draw the layout also for a token that opens nothing - so the walk below can not pass by finding no page */
@@ -47,23 +101,37 @@ final class PrivateAddressCanaryTest extends WebTestCase
 
     private const string CLAIM_TOKEN = 'C1aimJaneUnconnected22';
 
-    public function testEverySecretOfAnAddressIsKnown(): void
+    public function testEveryNameInAnAddressIsDecided(): void
     {
-        $looksLikeSecret = [];
+        $undecided = [];
 
         foreach ($this->routes() as $route) {
-            foreach (self::variables($route) as $variable) {
-                if (preg_match('/token|secret|hash|signature|ticket|password|^(code|key|link|invite|sig)$/i', $variable) === 1) {
-                    $looksLikeSecret[$variable] = true;
+            $controller = $route->getDefault('_controller');
+            $controller = is_string($controller) ? basename(strtr(explode('::', $controller)[0], '\\', '/')) : '';
+
+            foreach (self::variables($route) as $name) {
+                if (!PrivateAddress::isSecretVariable($name) && !str_ends_with($name, 'Id') && !self::isDecided($name, self::ORDINARY_VARIABLES, $controller)) {
+                    $undecided[] = sprintf('{%s} of %s', $name, $controller);
                 }
             }
         }
 
-        $decided = [...PrivateAddress::ROUTE_VARIABLES, ...array_keys(self::NO_SECRET)];
-        sort($decided);
-        ksort($looksLikeSecret);
+        $read = [];
 
-        self::assertSame($decided, array_keys($looksLikeSecret), 'A secret goes into PrivateAddress::ROUTE_VARIABLES, anything else with its reason into NO_SECRET');
+        foreach (new Finder()->files()->in(dirname(__DIR__) . '/src')->name('*.php') as $file) {
+            preg_match_all('/\bquery->(?:get\w*|has|all)\(\s*\'([^\']+)\'/', $file->getContents(), $names);
+
+            foreach ($names[1] as $name) {
+                $read[] = $name;
+
+                if (!in_array($name, PrivateAddress::QUERY_PARAMETERS, true) && !self::isDecided($name, self::ORDINARY_PARAMETERS, $file->getBasename('.php'))) {
+                    $undecided[] = sprintf('?%s= of %s', $name, $file->getBasename('.php'));
+                }
+            }
+        }
+
+        self::assertSame([], array_values(array_unique($undecided)), 'Does it open something for whoever has it? Then PrivateAddress has to know it; anything else goes into this test\'s lists');
+        self::assertSame([], array_values(array_diff(PrivateAddress::QUERY_PARAMETERS, $read, ['_hash'])), 'nobody reads it any more (_hash is UriSigner\'s)');
     }
 
     public function testEveryRouteWithATokenIsPrivate(): void
@@ -80,7 +148,6 @@ final class PrivateAddressCanaryTest extends WebTestCase
             $requests->push($request);
 
             self::assertTrue($privateAddress->isPrivate(), $name);
-            self::assertSame(!in_array($name, PrivateAddress::TURBO_ROUTES, true), $privateAddress->needsOwnDocument(), $name);
             $requests->pop();
 
             // ...and the page to sign in on the way to it
@@ -91,11 +158,19 @@ final class PrivateAddressCanaryTest extends WebTestCase
             $checked[] = $name;
         }
 
-        self::assertSame([], array_values(array_diff([...self::PAGES, ...PrivateAddress::TURBO_ROUTES], $checked)), 'renamed routes');
+        self::assertSame([], array_values(array_diff(self::PAGES, $checked)), 'renamed routes');
 
-        $requests->push(Request::create('/login?return=/en/events'));
-        self::assertFalse($privateAddress->isPrivate());
-        $requests->pop();
+        foreach ([
+            '/en/claim-voucher?code=GIFT' => true,
+            '/login?return=' . urlencode('/en/claim-voucher?code=GIFT') => true,
+            '/login?return=/en/events' => false,
+            '/en/puzzle?return=https://other.test/en/claim/' . self::CLAIM_TOKEN => false,
+            '/en/claim-voucher' => false,
+        ] as $address => $private) {
+            $requests->push(Request::create($address));
+            self::assertSame($private, $privateAddress->isPrivate(), $address);
+            $requests->pop();
+        }
     }
 
     public function testNoTokenPageTellsItsAddress(): void
@@ -107,7 +182,6 @@ final class PrivateAddressCanaryTest extends WebTestCase
         $html = $this->open($browser, '/en/contact');
         self::assertStringContainsString('data-analytics-tracking-id-value="G-TESTING"', $html);
         self::assertMatchesRegularExpression('~/en/feedback\?url=[^"]*contact~', $html);
-        self::assertStringNotContainsString('msp-private-address', $html);
 
         $pages = [];
 
@@ -167,22 +241,59 @@ final class PrivateAddressCanaryTest extends WebTestCase
     }
 
     /**
-     * On the web the claim ends on the event's page with a message: sent by the browser, for a Turbo visit out of a private
-     * page loads the next one again - without the message. In the apps, which have no analytics, Turbo as before
+     * The answer to a form is drawn at the address the browser already has, which may carry what the form sent in its body:
+     * this page knows nothing of `?token=`. Google Analytics is there and hears only the path (AnalyticsScriptTest)
      */
-    public function testTheClaimIsSentByTheBrowserOnTheWebOnly(): void
+    public function testAFormShownAgainPutsItsTokenIntoNoLink(): void
     {
         $browser = $this->browser();
-        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_participant SET claim_token = :token WHERE id = :id', ['token' => self::CLAIM_TOKEN, 'id' => CompetitionParticipantFixture::PARTICIPANT_UNCONNECTED]);
-        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $token = self::getContainer()->get(SocialLoginStateStore::class)->parkRegistration(
+            new SocialUserProfile(provider: OauthProvider::Google, providerUserId: 'canary', email: 'canary@example.com', emailVerified: true, name: 'Canary'),
+            'en',
+        );
 
-        $form = $browser->request('GET', '/en/claim/' . self::CLAIM_TOKEN)->filter('[data-claim-state] form');
-        self::assertGreaterThan(0, $form->count());
-        self::assertSame('false', $form->attr('data-turbo'));
+        $this->assertTellsNobody($this->open($browser, '/register/social?token=' . $token), 'the page');
 
-        $app = $browser->request('GET', '/en/claim/' . self::CLAIM_TOKEN, server: ['HTTP_USER_AGENT' => 'MySpeedPuzzling iOS/1.3.0; Hotwire Native iOS; Turbo Native iOS;']);
-        self::assertNull($app->filter('[data-claim-state] form')->attr('data-turbo'));
-        self::assertCount(0, $app->filter('meta[name="msp-private-address"]'));
+        // Without `terms`
+        $browser->request('POST', '/register/social', ['token' => $token]);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        $again = new Crawler((string) $browser->getResponse()->getContent());
+        self::assertGreaterThan(0, $again->filter('input[value="' . $token . '"]')->count());
+        self::assertCount(0, $again->filter('[href*="' . $token . '"], [action*="' . $token . '"], meta[content*="' . $token . '"]'));
+    }
+
+    /**
+     * The address of an error page may be a personal link with a typo, which no route knows
+     */
+    public function testAnErrorPageHasNoAnalytics(): void
+    {
+        $browser = $this->browser();
+
+        foreach ([403, 404, 429, 500] as $status) {
+            $html = $this->open($browser, '/_error/' . $status);
+            self::assertStringContainsString('data-controller="pwa-lifecycle', $html);
+            self::assertStringNotContainsString('G-TESTING', $html, (string) $status);
+        }
+    }
+
+    /**
+     * The pages of the apps' sign-in open in the phone's browser, where analytics would load: each is a page of its own
+     */
+    public function testTheAppsSignInPagesHaveNoAnalytics(): void
+    {
+        $browser = $this->browser();
+        $html = $this->open($browser, '/native/auth/callback?callback=https&token=' . str_repeat('a', 64));
+
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('native-auth-callback', $html);
+        self::assertStringNotContainsString('G-TESTING', $html);
+        self::assertStringNotContainsString('<script', $html);
+        self::assertStringNotContainsString('<a ', $html);
+
+        $confirmation = file_get_contents(dirname(__DIR__) . '/templates/native/confirm_sign_in.html.twig');
+        self::assertIsString($confirmation);
+        self::assertStringNotContainsString('{% extends', $confirmation);
+        self::assertStringNotContainsString('<script', $confirmation);
     }
 
     private function assertTellsNobody(string $html, string $path): void
@@ -190,8 +301,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         self::assertStringNotContainsString('G-TESTING', $html, $path);
         self::assertDoesNotMatchRegularExpression('~/feedback\?[^"]*url=~', $html, $path);
         self::assertDoesNotMatchRegularExpression('~/how-progress-works\?[^"]*return=~', $html, $path);
-        self::assertStringContainsString('<meta name="msp-private-address" content="1" data-turbo-track="reload">', $html, $path);
-    }
+        }
 
     private function open(KernelBrowser $browser, string $path): string
     {
@@ -225,7 +335,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
             $methods = $route->getMethods();
             $variables = self::variables($route);
 
-            if (array_intersect(PrivateAddress::ROUTE_VARIABLES, $variables) === [] || ($methods !== [] && !in_array('GET', $methods, true)) || preg_match('~^/(api|internal-api)/|\.(\w+|\{ext\})$~', $route->getPath()) === 1) {
+            if (!array_any($variables, PrivateAddress::isSecretVariable(...)) || ($methods !== [] && !in_array('GET', $methods, true)) || preg_match('~^/(api|internal-api)/|\.(\w+|\{ext\})$~', $route->getPath()) === 1) {
                 continue;
             }
 
@@ -245,6 +355,11 @@ final class PrivateAddressCanaryTest extends WebTestCase
         return $paths;
     }
 
+    private static function isDecided(string $name, string $ordinary, string $where): bool
+    {
+        return in_array($name, preg_split('/\s+/', $ordinary) ?: [], true) || isset(self::NO_SECRET_HERE[$name][$where]);
+    }
+
     /**
      * @return list<string>
      */
@@ -255,7 +370,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
 
     private function sample(string $variable, Route $route): string
     {
-        if (in_array($variable, PrivateAddress::ROUTE_VARIABLES, true)) {
+        if (PrivateAddress::isSecretVariable($variable)) {
             foreach (['UnknownTokenHereAbc222', str_repeat('a', 32), str_repeat('a', 64)] as $token) {
                 if (preg_match('#^(?:' . ($route->getRequirement($variable) ?? '.+') . ')$#', $token) === 1) {
                     return $token;

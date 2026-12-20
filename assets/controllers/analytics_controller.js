@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { reportedReferrer } from '../analytics_referrer.js';
+import { keepAddressesOut, reportedAddress, reportedReferrer } from '../analytics_address.js';
 
 /**
  * Stimulus controller for delayed Google Analytics loading with bot detection.
@@ -13,6 +13,10 @@ import { reportedReferrer } from '../analytics_referrer.js';
  * real human produces some input within moments on any device; a headless
  * page-loader does not. The cost is losing zero-interaction bounces from
  * the numbers - accepted in exchange for GA reflecting humans.
+ *
+ * GA never reads an address itself (analytics_address.js): every page view is told from here with an address we built - the
+ * first one and one per Turbo visit. GA stays in the document for all of them, so it is switched off (`ga-disable-…`,
+ * Google's own opt-out) as long as a page without this controller is shown: a personal link, an error page.
  */
 export default class extends Controller {
     static values = {
@@ -20,8 +24,14 @@ export default class extends Controller {
     }
 
     connect() {
-        // Skip if no tracking ID or already loaded
-        if (!this.trackingIdValue || window.gaLoaded) return;
+        if (!this.trackingIdValue) return;
+
+        window[`ga-disable-${this.trackingIdValue}`] = false;
+        // Only a visit that ended well fires it - not an error page, not a form shown again with its mistakes
+        this.tellPageView = () => this.pageView();
+        document.addEventListener('turbo:load', this.tellPageView);
+
+        if (window.gaLoaded) return;
 
         // Bot detection first
         if (this.isLikelyBot()) {
@@ -33,6 +43,11 @@ export default class extends Controller {
     }
 
     disconnect() {
+        if (this.tellPageView) {
+            document.removeEventListener('turbo:load', this.tellPageView);
+            window[`ga-disable-${this.trackingIdValue}`] = true;
+        }
+
         if (this.loadGA) {
             this.events?.forEach(e => document.removeEventListener(e, this.loadGA));
         }
@@ -77,17 +92,41 @@ export default class extends Controller {
     }
 
     injectGA() {
+        const dataLayer = window.dataLayer = window.dataLayer || [];
+
         // Create and inject gtag.js script
         const script = document.createElement('script');
         script.src = `https://www.googletagmanager.com/gtag/js?id=${this.trackingIdValue}`;
         script.async = true;
+        script.onload = () => keepAddressesOut(dataLayer, window.location.origin);
         document.head.appendChild(script);
 
         // Initialize gtag
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        window.gtag = gtag;
-        gtag('js', new Date());
-        gtag('config', this.trackingIdValue, { page_referrer: reportedReferrer(document.referrer, window.location.origin) });
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', this.trackingIdValue, { send_page_view: false });
+        this.pageView();
+    }
+
+    /**
+     * One view per address, as GA counted them itself. `set` gives the same page to whatever is sent until the next one
+     * (a scroll, the events page's own events) - the referrer too, so no view inherits the one before it.
+     */
+    pageView() {
+        const address = window.location.href.split('#')[0];
+
+        // On the window, not in this module: an error page makes Turbo run the scripts a second time
+        if (!window.gaLoaded || window.gaToldAddress === address) return;
+
+        const { origin } = window.location;
+        const page = {
+            page_location: reportedAddress(address),
+            page_title: document.title,
+            page_referrer: window.gaToldAddress === undefined ? reportedReferrer(document.referrer, origin) : `${origin}/`,
+        };
+
+        window.gaToldAddress = address;
+        window.gtag('set', page);
+        window.gtag('event', 'page_view', page);
     }
 }

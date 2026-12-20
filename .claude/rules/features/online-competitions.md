@@ -305,4 +305,6 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
   before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every
   page stays the same with and without one (`AdvanceRunSecrecyTest`). Official only through `AdvanceRunRelease`; retention counts
-  from the round's end.
+  from the round's end. What a host must look at is the server's list (`AdvanceRunEvidence`), never the phone's. Phone writes lock
+  the run only, everything else the event first, then the run (`OnlineAdvanceRunLock`). A new live reader asks for runs only where
+  `advanceEverAllowed`.

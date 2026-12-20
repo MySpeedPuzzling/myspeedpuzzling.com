@@ -14,7 +14,7 @@ import { drawStageResults, newestRow, RESULTS_ROWS, stageResults } from '../asse
 import { registeredPanels } from '../assets/online/panels.js';
 import { MIN_BETWEEN_READS_MS, SPREAD_MS } from '../assets/online/paced_reader.js';
 import { cameraError, HostPublisher } from '../assets/online/host_publisher.js';
-import { keepFresh, MAX_RETRIES, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../assets/online/stage_host_draw.js';
+import { keepFresh, MAX_RETRIES, nextStep, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../assets/online/stage_host_draw.js';
 import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from '../assets/online/live_session.js';
 
 // ---- fakes
@@ -694,6 +694,24 @@ const scenarios = {
         await timers.advance(POLL_MS);
         assert.equal(log.reads.length, 4, 'one poll in the next POLL_MS, as ever');
         panel.unmount();
+    },
+
+    'the hosts\' page: one solid button, the next step - camera and microphone, then Go live, then the suggested scene; the camera first on the page too': () => {
+        assert.equal(nextStep({ cameraStarted: false, live: false, suggesting: true }), 'start');
+        assert.equal(nextStep({ cameraStarted: false, live: true, suggesting: true }), 'start', 'on air without a camera: the camera still comes first');
+        assert.equal(nextStep({ cameraStarted: true, live: false, suggesting: true }), 'goLive');
+        assert.equal(nextStep({ cameraStarted: true, live: true, suggesting: true }), 'suggest');
+        assert.equal(nextStep({ cameraStarted: true, live: true, suggesting: false }), null, 'nothing to do: no solid button');
+
+        // The template: "Start camera and microphone" before "Go live" in reading order, at most one solid button there,
+        // Back / Next hidden until there is a slide; the controller toggles the three solid ones by nextStep()
+        const page = readFileSync(new URL('../templates/online_stage/page.html.twig', import.meta.url), 'utf8');
+        assert.ok(page.indexOf('data-online-stage-target="start"') < page.indexOf('data-online-stage-target="goLive"'));
+        assert.match(page, /btn \{\{ video \? 'btn-outline-primary' : 'btn-primary' \}\}" data-online-stage-target="goLive"/);
+        assert.match(page, /data-online-stage-target="back" data-action="online-stage#back" hidden/);
+        assert.match(page, /data-online-stage-target="next" data-action="online-stage#next" hidden/);
+        const controller = readFileSync(new URL('../assets/controllers/online_stage_controller.js', import.meta.url), 'utf8');
+        assert.match(controller, /const step = nextStep\(/);
     },
 
     'the results: the Results scene draws exactly as before, the newest mark only where asked for': () => {

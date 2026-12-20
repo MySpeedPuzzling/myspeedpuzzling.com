@@ -5,7 +5,7 @@ import { PeopleDirectory, readPeople } from '../online/people.js';
 import { HostPublisher } from '../online/host_publisher.js';
 import { drawLoungeSound, LoungeSound, soundWanted, storeChoice, storedChoice } from '../online/lounge_sound.js';
 import { LIVE_PUZZLES_COMPUTER, stageLayout } from '../online/stage_layout.js';
-import { keepFresh, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../online/stage_host_draw.js';
+import { keepFresh, nextStep, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../online/stage_host_draw.js';
 import { drawStageResults, stageResults } from '../online/stage_results.js';
 import { STRIP_LAYER } from '../online/compete_video.js';
 import { deviceStorage } from '../online/round_settings.js';
@@ -523,6 +523,10 @@ export default class extends Controller {
         this.liveBadgeTarget.classList.toggle('is-live', state.live === true);
         this.goLiveTarget.hidden = state.live === true;
         this.offAirTarget.hidden = state.live !== true;
+        // Back / Next step through the slides - nothing to step through without one
+        const hasSlides = (state.slides ?? []).length > 0;
+        this.backTarget.hidden = !hasSlides;
+        this.nextTarget.hidden = !hasSlides;
 
         for (const button of this.element.querySelectorAll('[data-online-stage-scene]')) {
             button.setAttribute('aria-pressed', button.dataset.onlineStageScene === state.scene ? 'true' : 'false');
@@ -534,6 +538,19 @@ export default class extends Controller {
             this.suggestTarget.hidden = suggested === null || suggested === (state.scene ?? 'host');
             this.suggestTarget.dataset.suggested = suggested ?? '';
             this.suggestTarget.textContent = suggested === null ? '' : this.t(`suggest_${suggested}`);
+        }
+
+        // One solid button: the next step - the own camera and microphone, then Go live, then the suggested scene
+        const step = nextStep({
+            cameraStarted: !this.videoValue || !this.hasStartTarget || this.publisher.has('camera') || this.publisher.has('microphone'),
+            live: state.live === true,
+            suggesting: this.hasSuggestTarget && !this.suggestTarget.hidden,
+        });
+        const solid = { start: this.hasStartTarget ? this.startTarget : null, goLive: this.goLiveTarget, suggest: this.hasSuggestTarget ? this.suggestTarget : null };
+
+        for (const [name, button] of Object.entries(solid)) {
+            button?.classList.toggle('btn-primary', name === step);
+            button?.classList.toggle('btn-outline-primary', name !== step);
         }
 
         if (this.videoValue && this.hasStartTarget) {

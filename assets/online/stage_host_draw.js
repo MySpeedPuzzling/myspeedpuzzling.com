@@ -128,3 +128,22 @@ export async function shareScreen(publisher, claim, announce = async () => {}) {
 function sameNodes(current, wanted) {
     return current.length === wanted.length && current.every((node, index) => node === wanted[index]);
 }
+
+/**
+ * The page's one solid button (docs/features/organizer-pages.md rule 2), in the order of the steps: the own camera and
+ * microphone (where the page has video), then Go live, then the suggested scene - null: nothing to do next
+ *
+ * @param {{cameraStarted: boolean, live: boolean, suggesting: boolean}} facts
+ * @returns {'start'|'goLive'|'suggest'|null}
+ */
+export function nextStep({ cameraStarted, live, suggesting }) {
+    if (!cameraStarted) {
+        return 'start';
+    }
+
+    if (!live) {
+        return 'goLive';
+    }
+
+    return suggesting ? 'suggest' : null;
+}

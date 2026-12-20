@@ -20,12 +20,10 @@ import {
     peersByIdentity,
     pickPeer,
     publishedBy,
-    SOURCE_MICROPHONE,
-    SOURCE_SCREEN_SHARE,
     voiceAllowed,
 } from '../assets/online/realtimekit_session.js';
 import { addSender, keepRoom, simulcastLayer, simulcastOf } from '../assets/online/realtimekit_layers.js';
-import { joinRoom as joinAnyRoom, keyOptions, SESSION_METHODS, withPeople } from '../assets/online/live_session.js';
+import { joinRoom as joinAnyRoom, keyOptions, SESSION_METHODS, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE, withPeople } from '../assets/online/live_session.js';
 import { noAnswer, PeopleDirectory } from '../assets/online/people.js';
 import { STALE_ANSWER_MS } from '../assets/online/paced_reader.js';
 import { Camera } from '../assets/online/camera.js';
@@ -514,7 +512,7 @@ const scenarios = {
         await session.leave();
     },
 
-    async 'the adapters start alike: a key without voices lets the hosts be heard, nobody else (livekit-harness the same)'() {
+    async 'a key without voices lets the hosts be heard, nobody else'() {
         const { meeting, session } = await joined({ voices: undefined });
         let list = [];
         session.onParticipants((entries) => {
@@ -533,7 +531,7 @@ const scenarios = {
         assert.deepEqual(parseIdentity(`p:${PARTICIPANT.toUpperCase()}`), { kind: 'participant', id: PARTICIPANT });
         assert.deepEqual(parseIdentity(HOST), { kind: 'moderator', id: '0a1b2c3d4e5f6a7b' });
         assert.deepEqual(parseIdentity('s:abc123'), { kind: 'spectator', id: 'abc123' });
-        assert.deepEqual(parseIdentity(`m:${PARTICIPANT}`), { kind: 'unknown', id: null }, 'LiveKit\'s hosts only');
+        assert.deepEqual(parseIdentity(`m:${PARTICIPANT}`), { kind: 'unknown', id: null }, 'no identity of ours');
         assert.deepEqual(parseIdentity(`p:${PARTICIPANT}:screen`), { kind: 'unknown', id: null });
         assert.deepEqual(parseIdentity(null), { kind: 'unknown', id: null });
     },
@@ -852,7 +850,7 @@ const scenarios = {
         assert.equal(meeting.self.audioEnabled, false);
         await publication.unmute();
         assert.equal(publication.isMuted, false);
-        assert.equal(microphone.enabled, true, 'enabled like LiveKit\'s unmute');
+        assert.equal(microphone.enabled, true, 'enabled again');
         assert.equal(meeting.self.given.at(-1).cloneOf, microphone);
         assert.equal(meeting.self.given.at(-1).enabled, true);
         assert.equal(microphone.stops, 0);
@@ -1207,10 +1205,10 @@ const scenarios = {
         }
     },
 
-    'live_session: the participant id of a LiveKit identity for a host page, own devices marked'() {
+    'live_session: somebody unknown on a host page, own devices marked'() {
         const unknown = { person: () => null, host: () => null, self: null };
         const camera = { kind: 'participant', identity: 'p:018D0050-0000-0000-0000-000000000202', camera: {}, microphone: null, screen: null };
-        assert.deepEqual(withPeople([camera], unknown, () => {}, { showUnnamed: true }).map(({ id, name, nameLoading }) => [id, name, nameLoading]), [['018d0050-0000-0000-0000-000000000202', null, true]]);
+        assert.deepEqual(withPeople([camera], unknown, () => {}, { showUnnamed: true }).map(({ id, name, nameLoading }) => [id, name, nameLoading]), [[null, null, true]]);
         assert.deepEqual(withPeople([camera], unknown, () => {}), []);
 
         const known = { person: () => ({ id: 'ME-1', name: 'Me' }), host: () => null, self: 'me-1' };
@@ -1706,12 +1704,10 @@ const scenarios = {
         assert.equal(element.plays, 2);
     },
 
-    async 'onData never fires, setSubscribers is a no-op, pagehide leaves'() {
+    async 'pagehide leaves'() {
         const win = fakeWindow();
         const { meeting, session } = await joined({ window: win });
 
-        assert.equal(typeof session.onData('studio', () => assert.fail('no data messages')), 'function');
-        session.setSubscribers('all');
         [...win.listeners.pagehide].forEach((listener) => listener());
         await settle();
         assert.equal(meeting.leaves, 1);
@@ -1894,12 +1890,67 @@ const scenarios = {
         }
     },
 
+    async 'the hosts\' room link: a key of the release before (a deploy) is asked for again, never "cannot be reached"'() {
+        const before = { window: globalThis.window, fetch: globalThis.fetch };
+        let next = null;
+        let asked = 0;
+        globalThis.window = {
+            setTimeout: (callback) => {
+                next = callback;
+
+                return 7;
+            },
+            clearTimeout() {},
+            addEventListener() {},
+            removeEventListener() {},
+        };
+        globalThis.fetch = async () => {
+            asked += 1;
+            const key = asked <= 3 ? { provider: 'livekit', url: 'wss://old', token: 'old' } : { provider: 'realtimekit', token: 'new' };
+
+            return new Response(JSON.stringify(key), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        };
+
+        try {
+            const statuses = [];
+            const joins = [];
+            const link = new RoomLink({
+                tokenUrl: '/token',
+                room: 'hall',
+                csrfToken: 't',
+                join: async (options) => {
+                    joins.push(options.token);
+
+                    return { leave: async () => {}, onConnectionState: () => () => {} };
+                },
+                onStatus: (status) => statuses.push(status),
+            });
+            await link.connect();
+            assert.deepEqual([asked, joins.length, statuses.at(-1)], [1, 0, 'failed']);
+
+            for (let i = 0; i < 3; i++) {
+                next();
+                await settle();
+                await settle();
+            }
+
+            assert.deepEqual(joins, ['new']);
+            assert.equal(statuses.at(-1), 'connected');
+            assert.equal(statuses.includes('unreachable'), false);
+            link.close();
+        } finally {
+            Object.assign(globalThis, before);
+        }
+    },
+
     async 'live_session: the key answer picks the adapter'() {
         assert.equal(keyOptions(null), null);
-        assert.equal(keyOptions({ token: 'x' }), null, 'LiveKit needs its url');
-        assert.deepEqual(keyOptions({ provider: 'livekit', url: 'wss://lk', token: 'x', identity: ME }), { provider: 'livekit', token: 'x', url: 'wss://lk', identity: ME, voices: undefined });
-        assert.deepEqual(keyOptions({ token: 'x', url: 'wss://lk' }).provider, 'livekit', 'no provider = LiveKit');
-        assert.deepEqual(keyOptions({ provider: 'realtimekit', token: 'x', identity: ME, voices: ['h:*', 3] }), { provider: 'realtimekit', token: 'x', url: '', identity: ME, voices: ['h:*'] });
+        // A container of the release before (both answer for some minutes of a deploy): not joined, asked again
+        assert.equal(keyOptions({ provider: 'livekit', url: 'wss://lk', token: 'x', identity: ME }), null);
+        assert.equal(keyOptions({ token: 'x', url: 'wss://lk' }), null, 'no provider named');
+        assert.equal(keyOptions({ provider: 'realtimekit', token: '' }), null);
+        await assert.rejects(joinAnyRoom({ provider: 'livekit', token: 'x', people: { onChange: () => () => {} }, loadRealtimeKitAdapter: async () => assert.fail('not its key') }), /no adapter/);
+        assert.deepEqual(keyOptions({ provider: 'realtimekit', token: 'x', identity: ME, voices: ['h:*', 3] }), { provider: 'realtimekit', token: 'x', identity: ME, voices: ['h:*'] });
 
         const asked = [];
         const session = await joinAnyRoom({

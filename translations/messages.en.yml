@@ -11947,6 +11947,7 @@ compete:
         outcome_thanks: "Thank you for joining the studio!"
         outcome_left: "You left the studio."
         outcome_moved_on: "Your time in the studio is over - thanks!"
+        outcome_lost: "Your connection to the studio was lost for too long, so you are off air. The host can invite you again."
         outcome_expired: "The invitation to the studio has expired."
         outcome_withdrawn: "The invitation to the studio was withdrawn."
         outcome_declined: "You said not now to the studio."
@@ -12661,7 +12662,6 @@ online_rounds:
         title: "Video"
         intro: "Every puzzle camera of the round, live. Click a camera - or press Enter on it - to see it large. Turn on the microphone to talk to all the participants."
         open_studio: "Studio"
-        reconnect: "Use the video in this tab"
         try_again: "Try again"
         connection:
             connecting: "Connecting…"
@@ -12669,7 +12669,6 @@ online_rounds:
             reconnecting: "Reconnecting…"
             failed: "No video connection - trying again"
             unreachable: "Can't reach the video server - still trying"
-            duplicate: "The video is open in another tab or window"
             unavailable: "Live video is off for this round"
             sign_in: "You were signed out - sign in again and reload the page"
             forbidden: "You can no longer manage this round"
@@ -12703,8 +12702,6 @@ online_rounds:
             latch: "Keep talking"
             latch_on: "Stop talking"
             on_air: "On air - the participants hear you"
-            quiet: "You are on the stage and it is off air - the participants don't hear you. Press \"%go_live%\" on the stage page, or \"%leave%\" there to talk from here."
-            open_stage: "Open the stage page"
             help: "Hold the button or the Space key while you speak; \"Keep talking\" for longer announcements. The phones' own beeps stay the timing - a voice countdown arrives a little late."
             others: "Talking to the participants: %name%"
             error:
@@ -12724,6 +12721,7 @@ online_rounds:
             declined: "Declined the invitation"
             expired: "Did not answer"
             ended: "Was on air"
+            lost: "Connection lost"
             withdrawn: "Invitation withdrawn"
             error:
                 already_invited: "Already invited - waiting for the answer."
@@ -12741,7 +12739,6 @@ online_rounds:
         title: "Studio"
         intro: "Talk with the finishers on air - everybody watching the round live sees and hears the studio. Invite finishers from the control room: they appear here once they join."
         control_room: "Control room"
-        reconnect: "Use the studio here"
         live: "Live"
         not_live: "Not live"
         audience: "{0}Nobody is watching yet|{1}1 person is watching|]1,Inf[%count% people are watching"
@@ -12778,6 +12775,7 @@ online_rounds:
             on_air_none: "No guest is on air."
             on_air_for: "%time% on air"
             joining: "joining…"
+            lost: "connection lost, waiting for them…"
             waiting: "Waiting for an answer"
             waiting_none: "Nobody is invited right now."
             waiting_left: "%time% left"
@@ -24560,6 +24558,7 @@ online_moderation:
         empty: "Write a message first."
         too_long: "A message can have at most 500 characters."
         gone: "Gone meanwhile - the list is up to date now."
+        still_connected: "Out of the lounge, but the video server did not answer and they may still be connected. Press the button again."
 
 unofficial_results:
     refusal:

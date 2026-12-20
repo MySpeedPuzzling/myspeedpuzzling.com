@@ -9,7 +9,9 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
+use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,6 +25,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class OnlineModerationControllerTest extends WebTestCase
 {
+    use LiveVideoTesting;
+
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string PAGE = '/en/online-competitions/' . self::COMPETITION . '/moderation';
     // The Results Cup's organiser - not an organiser of the Online Test Cup
@@ -105,6 +109,40 @@ final class OnlineModerationControllerTest extends WebTestCase
     }
 
     /**
+     * Taken out for now: nothing but the host tries again (a ban is tried again from the queue), so the host is told
+     */
+    public function testAHostIsToldWhenTheVideoServerDidNotTakeSomebodyOut(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        self::resetLiveVideoDoubles();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', self::PAGE);
+        $participantId = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::giveVideoNumber($this->connection(), $round, $participantId, 'p:a1');
+        $act = function (string $act) use ($browser, $participantId): array {
+            $browser->request('POST', self::PAGE . '/act', ['_token' => 'csrf-token', 'act' => $act, 'day' => $this->scope(), 'participant_id' => $participantId], server: ['HTTP_ACCEPT' => 'application/json']);
+            $said = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+            self::assertIsArray($said);
+
+            return [$browser->getResponse()->getStatusCode(), $said['level'] ?? null, $said['message'] ?? null];
+        };
+
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer([], 500));
+        self::assertSame([422, 'warning', 'Out of the lounge, but the video server did not answer and they may still be connected. Press the button again.'], $act('take_out'));
+        self::assertSame(['take_out'], $this->connection()->fetchFirstColumn('SELECT action FROM online_moderation_action'), 'out of the lounge all the same');
+
+        // The queue tries a ban again
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer([], 500));
+        self::assertSame([200, 'success', 'Done.'], $act('ban'));
+
+        self::assertSame([200, 'success', 'Done.'], $act('take_out'));
+        self::assertSame(0, $this->connection()->fetchOne('SELECT COUNT(*) FROM live_video_member'));
+        self::assertSame([200, 'success', 'Done.'], $act('take_out'), 'nobody there any more');
+    }
+
+    /**
      * Every form the page's script sends (data-online-messages-answer / -send) posts its own fields to its own address
      * and is answered as JSON: a field named like a property of the form (`action`, `method`…) would stand in for that
      * property in the browser, and the script would post to "[object HTMLInputElement]" - every button a 404.
@@ -176,6 +214,8 @@ final class OnlineModerationControllerTest extends WebTestCase
         self::assertSame([], $database->fetchFirstColumn('SELECT id FROM live_video_voice'));
 
         $database->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertSame([422, 'warning', $notInRoom], $letSpeak(), 'never in the hall that day: nobody could hear them');
+        self::giveVideoNumber($database, self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO), OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:0a1b2c3d4e5f6a7b');
         self::assertSame([200, 'success'], array_slice($letSpeak(), 0, 2), 'the round films with video');
         self::assertCount(1, $database->fetchFirstColumn('SELECT id FROM live_video_voice'));
     }

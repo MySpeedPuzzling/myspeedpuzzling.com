@@ -18,8 +18,7 @@ use Ramsey\Uuid\UuidInterface;
 
 /**
  * The id a moderator or host of an event carries in its live video rooms (docs/features/online-competitions/venue.md
- * §2.3): `h:{publicId}` - random, one per player and event, so no device in a room ever learns a player's id (LiveKit's
- * `m:{playerId}` did).
+ * §2.3): `h:{publicId}` - random, one per player and event, so no device in a room ever learns a player's id.
  */
 #[Entity]
 #[UniqueConstraint(columns: ['competition_id', 'player_id'])]

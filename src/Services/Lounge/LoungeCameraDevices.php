@@ -85,7 +85,7 @@ final readonly class LoungeCameraDevices
      * Which of a person's connections in the hall is the lounge's camera: the one reported last by the device it was turned
      * on from (OnlinePresence::seen() - a report of another device of theirs never counts). Both devices carry one video id
      * and may both send a camera, so the pages show this connection only. Null: not reported (yet), or presence does not
-     * answer - **nobody shows it then** (RealtimeKit; LiveKit lets one connection of an identity in).
+     * answer - **nobody shows it then**.
      *
      * @param array<string, null|string> $deviceOf participant id => the device its camera was turned on from
      * @return array<string, null|string> the same participants

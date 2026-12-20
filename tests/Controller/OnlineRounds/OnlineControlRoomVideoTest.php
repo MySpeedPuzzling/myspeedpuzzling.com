@@ -16,7 +16,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The control room with live video (docs/features/online-competitions/contracts/phase-1b.md stream VM): only with a
- * media server configured (LIVEKIT_*) and the round's video on does the page carry the console - the video value
+ * media server configured (REALTIMEKIT_*) and the round's video on does the page carry the console - the video value
  * (the hall's token, the studio's invite / end / JSON, the CSRF token), the studio's tool link, the push-to-talk panel
  * and the console's texts. Without it the page is the Phase 1 page: no trace of video, the same with the server off as
  * with the round's switch off, and the parts with video are its only differences. Video costs no statement.
@@ -83,14 +83,12 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         self::assertSame('_blank', $studio->attr('target'));
 
         // Push-to-talk: the microphone off until asked for, the hold button and the latch hidden until then
-        foreach (['connection', 'reconnect', 'micEnable', 'hold', 'latch', 'onAir', 'onAirTime', 'quiet', 'talkError', 'othersTalking'] as $part) {
+        foreach (['connection', 'retry', 'micEnable', 'hold', 'latch', 'onAir', 'onAirTime', 'talkError', 'othersTalking'] as $part) {
             self::assertCount(1, $crawler->filter(sprintf('[data-online-console="%s"]', $part)), $part);
         }
 
         self::assertNotNull($crawler->filter('[data-online-console="hold"]')->attr('hidden'));
         self::assertNotNull($crawler->filter('[data-online-console="onAir"]')->attr('hidden'));
-        self::assertNotNull($crawler->filter('[data-online-console="quiet"]')->attr('hidden'));
-        self::assertStringContainsString('the participants don\'t hear you. Press "Go live" on the stage page, or "Leave the stage" there', $crawler->filter('[data-online-console="quiet"]')->text());
         self::assertSame('Turn on the microphone', trim($crawler->filter('[data-online-console="micEnable"]')->text()));
 
         $texts = json_decode((string) $room->attr('data-online-control-texts-value'), true, flags: JSON_THROW_ON_ERROR);

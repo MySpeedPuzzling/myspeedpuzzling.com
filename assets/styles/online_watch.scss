@@ -287,7 +287,7 @@
     margin-top: .5rem;
 }
 
-// LiveKit reconnecting by itself: a veil over the frozen picture, not a wall
+// The SDK reconnecting by itself: a veil over the frozen picture, not a wall
 .online-watch[data-curtain='reconnecting'] .online-watch-curtain {
     background: rgba(13, 16, 23, .72);
 }

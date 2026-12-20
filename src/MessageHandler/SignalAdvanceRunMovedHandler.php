@@ -11,7 +11,7 @@ use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetEventsOfAdvanceRun;
 use SpeedPuzzling\Web\Results\EndedStudioGuest;
-use SpeedPuzzling\Web\Services\LiveKit\StudioLiveUpdates;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
@@ -96,7 +96,7 @@ readonly final class SignalAdvanceRunMovedHandler
             try {
                 $ended = $this->resultOf($this->messageBus->dispatch(new EndStudioGuest($inviteId, actingPlayerId: null)));
                 assert($ended instanceof EndedStudioGuest);
-                $this->studioLiveUpdates->ended($ended->invite, $ended->wasOnAir);
+                $this->studioLiveUpdates->ended($ended->invite);
             } catch (\Throwable $e) {
                 $failed ??= $e;
             }

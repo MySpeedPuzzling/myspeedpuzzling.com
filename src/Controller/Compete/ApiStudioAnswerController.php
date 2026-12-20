@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Message\AnswerStudioInvite;
 use SpeedPuzzling\Web\Message\LeaveStudio;
 use SpeedPuzzling\Web\Results\EndedStudioGuest;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
-use SpeedPuzzling\Web\Services\LiveKit\StudioLiveUpdates;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
@@ -108,7 +108,7 @@ final class ApiStudioAnswerController extends AbstractController
 
             // A repeat ended nothing: its guest may be back on air with another invitation
             if ($result->wasOnAir) {
-                $this->studioLiveUpdates->ended($invite, wasOnAir: true);
+                $this->studioLiveUpdates->ended($invite);
             }
         } else {
             assert($result instanceof StudioInvite);

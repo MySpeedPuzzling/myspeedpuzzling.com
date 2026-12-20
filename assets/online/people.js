@@ -39,6 +39,7 @@
 
 import { retryAfterMs } from '../official_results_api.js';
 import { ConfirmingReads } from './confirming_reads.js';
+import { hostPerson } from './host_voices.js';
 import { awayGap, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, readDelayFor, trustedUntilMs } from './paced_reader.js';
 
 export const PEOPLE_MESSAGE = 'online.people';
@@ -50,6 +51,11 @@ export const SPREAD_MS = 2000;
 export const UNKNOWN_SPREAD_MS = 700;
 export const NET_MS = 60_000;
 export const UNKNOWN_TRIES = 3;
+// A voice nobody is named for has to be closed this long before its next opening gets fresh tries: one that goes on and off
+// all the time must not keep the whole hall reading
+export const VOICE_CLOSED_MS = 15_000;
+// The same look at the room lists a person's other device without a voice: not a closed voice
+const SAME_LOOK_MS = 100;
 // Somebody the page would not show or play yet
 export const UNSEEN_DELAY_MS = 10_000;
 export const UNSEEN_SPREAD_MS = 5000;
@@ -73,8 +79,8 @@ export const CONFIRM_AFTER_MS = PEOPLE_AGE_MAX_MS + 500;
  */
 export const noAnswer = (retryAfterMs = null) => ({ retryAfterMs });
 
-// A participant's second LiveKit connection is the same person
-const withoutDevice = (identity) => String(identity).toLowerCase().replace(/:screen$/, '');
+// A participant's second screen (`…:screen`) is the same person, a host calling from the control room the same host
+const withoutDevice = (identity) => hostPerson(String(identity).toLowerCase().replace(/:screen$/, ''));
 
 /**
  * A host's or a spectator's page reads its address with this (a participant's page: compete_api.js people()). A redirect -
@@ -387,7 +393,8 @@ export class PeopleDirectory {
      *
      * Somebody given up on who now matters more - a camera nobody showed that is shown, and above all a microphone: a
      * voice opened in the lounge, whom the server names only from that moment - gets fresh tries, once per step up;
-     * otherwise their name and sound waited for the NET_MS read (venue-parts.md §4: a phone subscribed a minute late)
+     * otherwise their name and sound waited for the NET_MS read (venue-parts.md §4: a phone subscribed a minute late). A
+     * voice closed for VOICE_CLOSED_MS counts as a new one when it opens again
      *
      * @param {{soon?: boolean, voice?: boolean}} [options]  soon: the page would show or play them now; voice: their
      *                                                        microphone is listed (the server's voices)
@@ -396,9 +403,13 @@ export class PeopleDirectory {
         const key = withoutDevice(identity);
         const known = this.unknown.get(key);
         const level = voice ? 2 : (soon ? 1 : 0);
+        const now = this.now();
         const steppedUp = known !== undefined && level > (known.level ?? 0);
-        const reads = steppedUp ? 0 : (known?.reads ?? 0);
-        this.unknown.set(key, { reads, soon, level: Math.max(level, known?.level ?? 0) });
+        const openedAgain = voice && (known?.voiceClosedAt ?? null) !== null && now - known.voiceClosedAt >= VOICE_CLOSED_MS;
+        const reads = steppedUp || openedAgain ? 0 : (known?.reads ?? 0);
+        const voiceAt = voice ? now : (known?.voiceAt ?? null);
+        const voiceClosedAt = voice ? null : (known?.voiceClosedAt ?? (voiceAt !== null && now - voiceAt >= SAME_LOOK_MS ? now : null));
+        this.unknown.set(key, { reads, soon, level: Math.max(level, known?.level ?? 0), voiceAt, voiceClosedAt });
 
         if (reads < UNKNOWN_TRIES) {
             this.askForUnknown(soon);

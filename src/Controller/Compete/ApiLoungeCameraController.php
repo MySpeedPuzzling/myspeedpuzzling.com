@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * The person's camera in the lounge (venue-parts.md §4 "As built: F2") - `POST /api/compete/{token}/lounge/camera`
  * `{action: on|off, deviceId}` → `{done: true, status: on|off}` or `{done: false, refused}` (200): `closed`, `taken_out`,
- * `still_solving`, `solved_ahead` (a round solved in advance has not ended), `not_in_room` (no video for them - a simple timer: the same refusal for both providers),
+ * `still_solving`, `solved_ahead` (a round solved in advance has not ended), `not_in_room` (no video for them - a simple timer),
  * `camera_stopped` (a host stopped it), `hands_only`, `not_camera_device` (an entry's device that does not hold its
  * camera - the clock of two paired devices: only the device the hall's camera key goes to, OnlineEntry::$activeDeviceId,
  * turns the lounge's camera on or off; its "off" is kept on the server, so the other device's "camera as it was" never

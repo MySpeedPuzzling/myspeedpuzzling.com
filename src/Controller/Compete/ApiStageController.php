@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * The stage of the link's day as everybody sees it (docs/features/online-competitions/venue-parts.md §3) -
  * `GET /api/compete/{token}/stage` → `{stage: null}` (no online round, no stage that day, a draft event - its stage is
  * for its hosts only), `{stage: null, refused}` (StageAccess, decided on every read: `taken_out`, `closed`,
- * `still_solving`) or `{stage: OnlineStageView's answer}`: the same for everybody of the day (ids only - names come
+ * `still_solving` - with `live`: are the hosts on air, for "Hear the talk") or `{stage: OnlineStageView's answer}`: the same for everybody of the day (ids only - names come
  * from `people`), only the slide on air by a link of minutes, a host the link's player blocked without a picture.
  *
  * A read of its own, beside `venue` (§0 lists the stage in `venue`): it keeps the lounge's answer as it is, and the
@@ -61,7 +61,12 @@ final class ApiStageController extends AbstractController
         $refused = $this->stageAccess->refusal($access, $day);
 
         if ($refused !== null) {
-            return $this->api->json(['stage' => null, 'refused' => $refused]);
+            return $this->api->json([
+                'stage' => null,
+                'refused' => $refused,
+                // Still solving: whether the hosts may be heard - the page asks only with "Hear the talk" on
+                ...($refused === StageAccess::STILL_SOLVING ? ['live' => $this->onlineStageView->isLive($day, $access->competition)] : []),
+            ]);
         }
 
         $player = $access->participant->player?->id->toString();

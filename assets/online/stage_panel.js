@@ -11,8 +11,8 @@
  * - **What it shows** = stageLayout() (stage_layout.js, pure): the main part (a camera or the shared screen as a tile of
  *   the page's video, a slide `<img>`, the results, the break) and the smaller cameras. The hosts' names come from
  *   `people` (context.people()) - a host the viewer blocked has neither name nor picture, the voice stays.
- * - **Video** = the page's hall (compete_video_page.js stage()): the cameras and the screen of the layout, `quiet` = Off
- *   air, every host of the stage silent at once. Video down (no hall, the server unreachable): slides, results and
+ * - **Video** = the page's hall (compete_video_page.js stage()): the cameras and the screen of the layout, `live` = on
+ *   air: only then its hosts are heard (host_voices.js), before the first answer nobody. Video down (no hall, the server unreachable): slides, results and
  *   messages go on, with "Video can't be reached. Slides and messages still work."
  * - **Where**: before the start, after Done, after the round, without an entry (SCREENS) - never while solving, never on
  *   a device that only films (context.device().look === 'camera').
@@ -192,9 +192,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         const status = page?.loungeStatus?.() ?? null;
         const layout = stageLayout({ stage, video: status === null ? null : { inHall: status.inHall === true, unreachable: status.unreachable === true } });
 
-        // The page's video receives what the layout shows - Off air silences the stage's hosts even when nothing shows
+        // The page's video receives what the layout shows - and whether the hosts are heard, even when nothing shows
         try {
-            page?.stage?.({ cameras: layout.videos.cameras, screen: layout.videos.screen, quiet: layout.quiet, container: parts.videoBox });
+            page?.stage?.({ cameras: layout.videos.cameras, screen: layout.videos.screen, live: stage?.live === true, container: parts.videoBox });
         } catch (e) {
             // The video never breaks the stage
         }

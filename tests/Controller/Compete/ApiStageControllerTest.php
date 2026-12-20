@@ -47,7 +47,6 @@ final class ApiStageControllerTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->useRealtimeKit();
         $this->browser = self::createClient();
         $this->browser->disableReboot();
         $this->connection = self::getContainer()->get(Connection::class);
@@ -124,22 +123,6 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertSame([self::HALL_ID], $stage['quiet'] ?? null, 'pages stop hearing the host at once');
         self::assertArrayHasKey('changesAtMs', $stage);
         self::assertNull($stage['changesAtMs'], 'off air nothing of the stage waits for a host to go');
-
-        // The control room's console is told the same: "the participants hear you" would be wrong for this host
-        self::turnRoundVideoOn($this->connection);
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
-        self::assertSame([self::HALL_ID], $this->quietInTheControlRoom());
-        // The console compares it with its own name in the hall (console_video.js isQuiet())
-        $this->postAsThePage('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/video-token', ['room' => 'hall']);
-        self::assertResponseIsSuccessful();
-        $key = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($key);
-        self::assertSame(self::HALL_ID, $key['identity'] ?? null);
-        $this->act(StageAct::GoLive, 3);
-        self::assertSame([], $this->quietInTheControlRoom(), 'on air: heard');
-        $this->act(StageAct::OffAir, 4);
-        $this->act(StageAct::Leave, 5);
-        self::assertSame([], $this->quietInTheControlRoom(), 'left the stage: talks from the console as ever');
     }
 
     /**
@@ -158,6 +141,32 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertSame('host', $this->stage()['scene'] ?? null);
         $this->send('finish.button.undone', Uuid::uuid7()->toString(), ['eventId' => $tapId]);
         self::assertSame('still_solving', $this->refused());
+    }
+
+    /**
+     * "Hear the talk" while solving (lounge_talk_panel.js): whether the hosts are on air, and nothing else of the stage -
+     * a page that is not told hears nobody (host_voices.js)
+     */
+    public function testSomebodySolvingLearnsOnlyWhetherTheHostsAreOnAir(): void
+    {
+        $this->hostOnAir();
+        $this->round("starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00'");
+        $answer = function (): array {
+            $read = $this->read();
+            unset($read['serverNowMs']);
+
+            return $read;
+        };
+        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => false], $answer(), 'a draft event');
+
+        $this->publish();
+        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => true], $answer());
+        $this->act(StageAct::OffAir, 2);
+        self::assertSame(['stage' => null, 'refused' => 'still_solving', 'live' => false], $answer());
+
+        // Whoever may not be there at all is not told
+        $this->round("starts_at = '2026-10-14 08:00:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 08:00:00', stopwatch_stopped_at = '2026-10-14 08:40:00'");
+        self::assertSame(['stage' => null, 'refused' => 'closed'], $answer());
     }
 
     /**
@@ -298,17 +307,6 @@ final class ApiStageControllerTest extends WebTestCase
     private function beat(int $nowMs, bool $camera): void
     {
         self::getContainer()->get(StagePresence::class)->beat(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, '2026-10-14', self::HOST, $camera, false, $nowMs);
-    }
-
-    private function quietInTheControlRoom(): mixed
-    {
-        TestingLogin::asPlayer($this->browser, self::HOST);
-        $this->browser->request('GET', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/live.json', server: ['HTTP_ACCEPT' => 'application/json']);
-        self::assertResponseIsSuccessful();
-        $state = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($state);
-
-        return $state['stageQuiet'] ?? null;
     }
 
     private function act(StageAct $act, int $version): void

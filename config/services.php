@@ -785,7 +785,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->factory([RedisAdapter::class, 'createConnection'])
         ->args([
             env('REDIS_STATE_DSN'),
-            ['lazy' => true, 'timeout' => 0.5, 'read_timeout' => 0.5],
+            ['class' => \SpeedPuzzling\Web\Services\RestingRedis::class, 'lazy' => true, 'timeout' => 0.5, 'read_timeout' => 0.5],
         ]);
 
     $services->set(RedisApiUsageCounter::class)
@@ -826,7 +826,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->factory([RedisAdapter::class, 'createConnection'])
         ->args([
             env('REDIS_CACHE_DSN'),
-            ['lazy' => true, 'timeout' => 0.5, 'read_timeout' => 0.5],
+            ['class' => \SpeedPuzzling\Web\Services\RestingRedis::class, 'lazy' => true, 'timeout' => 0.5, 'read_timeout' => 0.5],
         ]);
 
     $onlineRateLimits = [
@@ -837,6 +837,9 @@ return static function (ContainerConfigurator $configurator): void {
         // Per link: a phone sends a heartbeat every 3 s before the start, event batches, photo uploads every 10 s before the start and
         // the state fetches around it - a few dozen requests a minute even with two devices on one link
         'online_participant' => 300,
+        // Per link, heartbeats alone (OnlineParticipantApi::admitHeartbeat() - the address does not count): every 3 s before
+        // the start = 20 a minute per device, so four devices and a few reloads stay far below
+        'online_heartbeat' => 300,
         // Per link and endpoint: event batches (up to 50 events each) and presigned uploads - far above a phone
         // catching up after an outage, far below a flood of rows
         'online_participant_events' => 60,
@@ -861,6 +864,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(OnlineParticipantApi::class)
         ->arg('$onlineParticipantIpLimiter', service('online_rate_limiter.online_participant_ip'))
         ->arg('$onlineParticipantLimiter', service('online_rate_limiter.online_participant'))
+        ->arg('$onlineHeartbeatLimiter', service('online_rate_limiter.online_heartbeat'))
         ->arg('$onlineParticipantEventsLimiter', service('online_rate_limiter.online_participant_events'))
         ->arg('$onlineParticipantMediaLimiter', service('online_rate_limiter.online_participant_media'))
         ->arg('$onlinePeopleIpLimiter', service('online_rate_limiter.online_people_ip'))

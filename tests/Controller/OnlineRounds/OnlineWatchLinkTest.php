@@ -80,7 +80,7 @@ final class OnlineWatchLinkTest extends WebTestCase
         self::assertCount(1, $crawler->filter('#round-' . OnlineRoundsFixture::ROUND_ONLINE_SOLO));
         self::assertCount(0, $crawler->filter('[data-round-watch-live]'));
 
-        // No media server (LIVEKIT_* empty - production today)
+        // No media server (REALTIMEKIT_* empty)
         self::ensureKernelShutdown();
         $this->turnLiveVideoOff();
         $browser = self::createClient();

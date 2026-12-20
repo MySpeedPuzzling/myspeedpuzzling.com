@@ -10,7 +10,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 /**
  * The fake CV worker of the completeness check (OnlineCvClient's HTTP client, config/services_test.php - Phase 3,
  * tools/online-cv/): every request is recorded and answered with the next queued response - a "complete" verdict
- * (verdict()) when none is queued. No test talks to a real worker. STATIC on purpose, like LiveKitHttpMock: the
+ * (verdict()) when none is queued. No test talks to a real worker. STATIC on purpose, like RealtimeKitHttpMock: the
  * WebTestCase browser reboots the kernel between requests. Call reset() in setUp().
  */
 final class OnlineCvHttpMock

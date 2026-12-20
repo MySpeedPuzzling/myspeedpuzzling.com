@@ -19,7 +19,6 @@ use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
-use SpeedPuzzling\Web\Value\LiveKitIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
@@ -58,9 +57,9 @@ use Symfony\Contracts\Service\ResetInterface;
  * - blocked by the viewer, with the rest of their pair or team in the round (one camera shows both), never the viewer's
  *   own line-up: missing. **A page draws nobody who is missing here.**
  *
- * `hosts` are the moderators by their video id (RealtimeKit only: LiveKit, our own server, carries a host's name
- * itself): `{video, name}`, the name null for a private one, a blocked one missing - the page keeps a missing host's
- * voice (the instructions of the round) without a name or a camera.
+ * `hosts` are the moderators by their video id (none without live video): `{video, name}`, the name null for a
+ * private one, a blocked one missing - the page keeps a missing host's voice (the instructions of the round) without a
+ * name or a camera.
  *
  * A player's own switches count at the next read: no cache holds a decision (OnlinePeopleDirectory keeps the raw rows
  * for 3 s and forgets them when a change is signalled).
@@ -339,15 +338,14 @@ final class OnlinePeople implements ResetInterface
             $met[$guest] = true;
         }
 
-        // Heard by everybody in the hall (LiveVideoVoices) - by their number of the day (RealtimeKit) or `p:{participant}`
-        // (LiveKit, LiveVideoKeys::identityOf())
+        // Heard by everybody in the hall (LiveVideoVoices) - by their number of the day (LiveVideoKeys::identityOf())
         $voices = $this->liveVideoVoiceRepository->voicesOf(LiveVideoScope::hall($round)->value);
         $day = LiveVideoScope::day($round);
 
         $heard = [];
 
         foreach ($people as $row) {
-            if (in_array('p:' . $row['id'], $voices, true) || (isset($row['numbers'][$day]) && in_array($row['numbers'][$day], $voices, true))) {
+            if (isset($row['numbers'][$day]) && in_array($row['numbers'][$day], $voices, true)) {
                 $heard[$row['id']] = true;
             }
 
@@ -494,34 +492,6 @@ final class OnlinePeople implements ResetInterface
     }
 
     /**
-     * Whom the holder of the link does not see, by the ids of LiveKit's rooms - only for pages opened before this answer
-     * existed (LiveVideoKey::$hidden, docs/TODO.md: goes with it)
-     *
-     * @return list<string>
-     */
-    public function blockedIdentitiesOf(OnlineAccessContext $access): array
-    {
-        $viewer = $access->participant->player?->id->toString();
-
-        if ($viewer === null) {
-            return [];
-        }
-
-        $blocked = $this->getOnlinePeople->relationsOf(strtolower($viewer))['blocked'];
-
-        if ($blocked === []) {
-            return [];
-        }
-
-        $people = $this->directory->of($access->competition->id->toString())['people'];
-
-        return array_map(
-            static fn (string $participantId): string => LiveKitIdentity::participant($participantId),
-            array_keys(self::hiddenParticipants($people, $access->round, strtolower($viewer), $blocked)),
-        );
-    }
-
-    /**
      * @return OnlinePeopleAnswer
      */
     public function forPublic(CompetitionRound $round): array
@@ -665,7 +635,7 @@ final class OnlinePeople implements ResetInterface
      */
     private function hosts(array $directory, callable $isRevealed, array $blocked): array
     {
-        if ($this->liveVideoSettings->isRealtimeKit() === false) {
+        if ($this->liveVideoSettings->isAvailable() === false) {
             return [];
         }
 
@@ -692,10 +662,6 @@ final class OnlinePeople implements ResetInterface
      */
     private function videoIdOf(array $row, null|CompetitionRound $round): null|string
     {
-        if ($this->liveVideoSettings->isRealtimeKit() === false) {
-            return LiveKitIdentity::participant($row['id']);
-        }
-
         return $round === null ? null : ($row['numbers'][LiveVideoScope::day($round)] ?? null);
     }
 

@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Value\StudioInviteStatus;
  *     answeredAtMs: null|int,
  *     onAirFromMs: null|int,
  *     onAirToMs: null|int,
+ *     connectionLostAtMs: null|int,
  * }
  */
 readonly final class GetStudioInvites
@@ -60,7 +61,8 @@ FROM (
         (EXTRACT(EPOCH FROM si.invited_at) * 1000)::bigint AS invited_at_ms,
         (EXTRACT(EPOCH FROM si.answered_at) * 1000)::bigint AS answered_at_ms,
         (EXTRACT(EPOCH FROM si.on_air_from) * 1000)::bigint AS on_air_from_ms,
-        (EXTRACT(EPOCH FROM si.on_air_to) * 1000)::bigint AS on_air_to_ms
+        (EXTRACT(EPOCH FROM si.on_air_to) * 1000)::bigint AS on_air_to_ms,
+        (EXTRACT(EPOCH FROM si.connection_lost_at) * 1000)::bigint AS connection_lost_at_ms
     FROM studio_invite si
     INNER JOIN competition_participant cp ON cp.id = si.participant_id
     WHERE si.round_id = :roundId
@@ -96,6 +98,8 @@ SQL,
                 'answeredAtMs' => self::milliseconds($row['answered_at_ms']),
                 'onAirFromMs' => self::milliseconds($row['on_air_from_ms']),
                 'onAirToMs' => self::milliseconds($row['on_air_to_ms']),
+                // Always there, null too: the console keeps what it knew of a key that is missing
+                'connectionLostAtMs' => self::milliseconds($row['connection_lost_at_ms']),
             ];
         }, $rows);
     }

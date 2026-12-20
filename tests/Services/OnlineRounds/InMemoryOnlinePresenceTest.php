@@ -11,6 +11,15 @@ use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 
 final class InMemoryOnlinePresenceTest extends TestCase
 {
+    use PersonSilenceScenarios;
+
+    private null|InMemoryOnlinePresence $presence = null;
+
+    private function presence(): OnlinePresence
+    {
+        return $this->presence ??= new InMemoryOnlinePresence();
+    }
+
     private const string ROUND = '018D0050-0000-0000-0000-000000000101';
     private const string OTHER_ROUND = '018d0050-0000-0000-0000-000000000199';
     private const string PARTICIPANT = '018D0050-0000-0000-0000-000000000201';
@@ -69,8 +78,9 @@ final class InMemoryOnlinePresenceTest extends TestCase
         self::assertSame([], $presence->devicesOfPeople('event-1', []));
         self::assertSame([], $presence->devicesOfPeople('event-3', ['person-a']));
 
-        // Gone for longer than a page may be silent: back, but not there since
+        // Gone for longer than a page may be silent while others were heard: back, but not there since
         $back = $from + 45_000 + OnlinePresence::GONE_AFTER_MS + 1;
+        $presence->seen('event-1', 'person-b', '7', $from + 76_000);
         $presence->seen('event-1', 'person-a', 'Phone', $back);
         self::assertSame(
             ['sinceMs' => $back, 'lastMs' => $back, 'connection' => null],

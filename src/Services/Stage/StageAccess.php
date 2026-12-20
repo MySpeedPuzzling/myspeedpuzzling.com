@@ -21,10 +21,13 @@ use SpeedPuzzling\Web\Value\OnlineAccessContext;
  *   lobby" (§3). The venue's door (`online_venue.is_open`) is about checking in and never gates the stage;
  * - `still_solving`: "During the round: no picture" (§3) - entered in the link's running round without a standing
  *   finish (LoungeAccess::isStillSolving(), the lounge's own rule). The page asks for no stage then anyway (SCREENS);
- *   the server refuses too, so no page can be made to.
+ *   the server refuses too, so no page can be made to. Their answer says one thing of it: whether the hosts are on air
+ *   (`live`), for "Hear the talk".
  */
 final readonly class StageAccess
 {
+    public const string STILL_SOLVING = 'still_solving';
+
     public function __construct(
         private LoungeAccess $loungeAccess,
         private ClockInterface $clock,
@@ -42,7 +45,7 @@ final readonly class StageAccess
         }
 
         if ($this->loungeAccess->isStillSolving($access->participant, $access->round, $access->entry !== null, clock: $access->clock)) {
-            return 'still_solving';
+            return self::STILL_SOLVING;
         }
 
         return null;

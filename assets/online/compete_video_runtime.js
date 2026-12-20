@@ -1,13 +1,12 @@
 /**
  * The participant page's live video at work (docs/features/online-competitions/README.md §5.12, contract phase-1b.md
- * stream VP) - what assets/online/compete_video.js decides, done with LiveKit through livekit_session.js. Driven by
- * compete_video_page.js, in its chunk - loaded only when the round's video is on (livekit-client is another chunk
+ * stream VP) - what assets/online/compete_video.js decides, done in a live video room through live_session.js. Driven by
+ * compete_video_page.js, in its chunk - loaded only when the round's video is on (the video SDK is another chunk
  * again, loaded when a room is joined).
  *
  * - The hall (`compete_api_video_token`, room `hall`): the camera device publishes its puzzle camera - the very
  *   MediaStreamTrack camera.js opened and the frame grabber reads; publishing never stops, reopens or reconfigures it
- *   (another lens or a reopened camera is the same publication with the new track) - and lets the moderators watch it,
- *   or everybody when the round lets participants see each other. A second screen joins as `p:…:screen`, watching only.
+ *   (another lens or a reopened camera is the same publication with the new track). A second screen joins watching only.
  *   Nothing is received by itself (`autoSubscribe: false`): the moderators' microphones always (the host's voice), the
  *   other participants' cameras at the 180p layer while the strip shows them, the moderators' cameras on a second
  *   screen.
@@ -18,18 +17,18 @@
  * - A connection that fails or drops is tried again with a growing wait (compete_video.js retryDelayMs()), never by a
  *   reload; a refusal of the server (video off, another device holds the link, the studio moved on) is not tried again
  *   until the page asks for something else. Nothing here can stop the page competing: every failure ends here.
- * - The host's voice plays through the page's own AudioContext (LiveKit's `webAudioMix`): unlocked by the "I'm ready"
+ * - The host's voice plays through the page's own AudioContext (`roomOptions.webAudioMix`): unlocked by the "I'm ready"
  *   tap and the "Tap here once" banner like the beeps, and lowered around the beeps (compete_video.js voiceVolume()).
  *
- * No DOM at import: livekit_session.js joinRoom(), the token requests, the microphone, the elements, the timers and the
+ * No DOM at import: live_session.js joinRoom(), the token requests, the microphone, the elements, the timers and the
  * clock are injected - pinned by tests/online-compete-video-harness.mjs.
  */
 
 import { joinRoom, keyOptions, SOURCE_CAMERA, SOURCE_MICROPHONE } from './live_session.js';
+import { hostVoices, speakingHosts } from './host_voices.js';
 import { isUnreachable } from './video_reach.js';
 import {
     CLIENT_INITIATED,
-    DUPLICATE_IDENTITY,
     hallPeople,
     PARTICIPANT_REMOVED,
     retryDelayMs,
@@ -69,26 +68,25 @@ export function framesOf(element) {
     return frames > 0 || !(element?.videoWidth > 0) ? frames : element.currentTime ?? 0;
 }
 
-// LiveKit's events this module listens to on the room itself (RoomEvent values)
+// The events this module listens to on the room itself
 const CONNECTION_QUALITY_CHANGED = 'connectionQualityChanged';
 const AUDIO_PLAYBACK_CHANGED = 'audioPlaybackChanged';
 
 /**
  * A device's connection to one room of the round: the token of `compete_api_video_token`, joinRoom(), tried again
  * with a growing wait when it fails or drops. Never again by itself after a refusal of the server (`client` /
- * `forbidden` answers: video off, not the active device, the studio moved on, a dead link), when the same identity
- * connected elsewhere (DUPLICATE_IDENTITY - another device of this participant took the link) or when the server
- * removed it (PARTICIPANT_REMOVED - "Thank you" in the studio).
+ * `forbidden` answers: video off, not the active device, the studio moved on, a dead link) or when the server removed
+ * it (PARTICIPANT_REMOVED - "Thank you" in the studio).
  *
- * Statuses: connecting | connected | reconnecting (LiveKit resuming by itself) | retrying (waiting for the next try) |
- * unreachable (retrying after UNREACHABLE_AFTER failures in a row, video_reach.js) | refused | duplicate | ended | closed.
+ * Statuses: connecting | connected | reconnecting (the SDK resuming by itself) | retrying (waiting for the next try) |
+ * unreachable (retrying after UNREACHABLE_AFTER failures in a row, video_reach.js) | refused | ended | closed.
  */
 export class RoomLink {
     /**
      * @param {object} options
      * @param {function(): Promise<object>} options.requestToken    compete_api.js videoToken() for this room and role
-     * @param {function(object): Promise<object>} options.join      livekit_session.js joinRoom
-     * @param {function(): object} options.joinOptions               joinRoom()'s options besides url and token
+     * @param {function(object): Promise<object>} options.join      live_session.js joinRoom
+     * @param {function(): object} options.joinOptions               joinRoom()'s options besides the key
      * @param {function(object): void} options.onSession
      * @param {function(object): void} [options.onLost]              the session is gone (before anything else)
      * @param {function(string): void} [options.onStatus]
@@ -136,7 +134,7 @@ export class RoomLink {
         this.connecting = false;
         this.closed = false;
         this.failures = 0;
-        // Joins that failed since the last one that connected (LiveKit not reachable) - video_reach.js
+        // Joins that failed since the last one that connected (the video server not reachable) - video_reach.js
         this.joinFailures = 0;
         this.timer = null;
         this.connectedAt = null;
@@ -305,7 +303,7 @@ export class RoomLink {
             return;
         }
 
-        // LiveKit reports the state and the reason one right after the other - decided once both are in
+        // The state and the reason may come one right after the other - decided once both are in
         this.deciding = true;
         Promise.resolve().then(() => {
             const why = this.disconnectReason;
@@ -319,9 +317,7 @@ export class RoomLink {
             const heldMs = this.connectedAt === null ? 0 : this.now() - this.connectedAt;
             this.drop();
 
-            if (why === DUPLICATE_IDENTITY) {
-                this.setStatus('duplicate');
-            } else if (why === PARTICIPANT_REMOVED) {
+            if (why === PARTICIPANT_REMOVED) {
                 this.setStatus('ended');
                 this.onEnded(why);
 
@@ -360,7 +356,7 @@ export class RoomLink {
     }
 
     /**
-     * Leaves the room for good - resolves once LiveKit has disconnected.
+     * Leaves the room for good - resolves once the room is left.
      */
     async close() {
         if (this.closed) {
@@ -381,7 +377,7 @@ export class RoomLink {
                 // Let go anyway
             }
 
-            // A dead network can hold LiveKit's goodbye - the next room does not wait for it longer than this
+            // A dead network can hold the SDK's goodbye - the next room does not wait for it longer than this
             await Promise.race([
                 session.leave().catch(() => {}),
                 new Promise((resolve) => {
@@ -400,7 +396,7 @@ function isLive(track) {
 
 /**
  * The page's video: one call of apply() with the plan of the moment (compete_controller.js asks compete_video.js),
- * and whatever it takes to get there happens here, in order, at most one LiveKit change at a time per room.
+ * and whatever it takes to get there happens here, in order, at most one change at a time per room.
  */
 export class ParticipantVideo {
     /**
@@ -416,7 +412,6 @@ export class ParticipantVideo {
      * @param {function(): number} [options.now]
      * @param {function(): number} [options.random]
      * @param {function(): void} [options.onChange]         something the page shows changed
-     * @param {function(string): void} [options.onInvite]   a studio invitation from the server (topic `studio`)
      * @param {function(): void} [options.onOwnConnection]  this device's camera goes out into the hall: ownConnection() says as what
      * @param {function(): number} [options.serverNow]      the server's time, as the page knows it
      * @param {function(object): void} [options.onStudio]   {type: connected | refused_studio {code} | left {reason}}
@@ -434,7 +429,6 @@ export class ParticipantVideo {
         random = Math.random,
         isVisible = () => globalThis.document?.visibilityState !== 'hidden',
         onChange = () => {},
-        onInvite = () => {},
         onStudio = () => {},
         onOwnConnection = () => {},
         serverNow = now,
@@ -452,7 +446,6 @@ export class ParticipantVideo {
         this.isVisible = isVisible;
         this.onChange = onChange;
         this.studioStartsMuted = false;
-        this.onInvite = onInvite;
         this.onStudio = onStudio;
         this.onOwnConnection = onOwnConnection;
         this.serverNow = serverNow;
@@ -462,12 +455,12 @@ export class ParticipantVideo {
             hall: null,
             publish: false,
             camera: null,
-            subscribers: 'moderators',
             strip: false,
             hostVideo: false,
             studio: false,
             voiceVolume: 1,
-            // The stage (venue-parts.md §3, stage_panel.js stage()): `{cameras, screen, quiet}` of hall identities - null = no stage
+            // The stage (venue-parts.md §3, stage_panel.js stage()): `{cameras, screen, live}` - hall identities, and whether its
+            // hosts are heard (host_voices.js) - null = no stage
             stage: null,
             // The lounge (venue-parts.md §4, lounge()): the server's voices of the hall (null = not asked), whether this
             // page plays them ("Hear the talk") and whether the server opened this person's microphone
@@ -490,10 +483,6 @@ export class ParticipantVideo {
             camerasAsOfMs: null,
             showCamera: false,
             cameraAsOfMs: null,
-            // Who may receive this camera while the lounge shows it (LiveKit only - the venue answer's
-            // `me.cameraViewers`: the room ids of whom the server lets into the lounge and lets see it); null = nobody more
-            // than the round lets (subscribersFor())
-            cameraViewers: null,
             loungeTiles: [],
         };
         // Where the stage's tiles stand (stage_panel.js) - its own element, never one of the page's containers
@@ -519,10 +508,9 @@ export class ParticipantVideo {
             busy: false,
             dirty: false,
             publishFailedAt: null,
-            subscribers: null,
             strip: false,
             volume: null,
-            people: { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [], unvouched: [] },
+            people: { moderators: [], cameras: [], allCameras: [], voices: [], unvouched: [] },
             tiles: new Map(),
             audio: new Map(),
             offs: [],
@@ -574,7 +562,7 @@ export class ParticipantVideo {
 
     /**
      * The plan of the moment:
-     * {hall: 'camera'|'screen'|null, publish, camera: MediaStreamTrack|null, subscribers, strip, hostVideo, studio,
+     * {hall: 'camera'|'screen'|null, publish, camera: MediaStreamTrack|null, strip, hostVideo, studio,
      * voiceVolume} - cheap when nothing changed (the page calls it on every frame it draws).
      */
     apply(plan) {
@@ -590,7 +578,6 @@ export class ParticipantVideo {
             previous.hall === next.hall
             && previous.publish === next.publish
             && previous.camera === next.camera
-            && previous.subscribers === next.subscribers
             && previous.strip === next.strip
             && previous.hostVideo === next.hostVideo
             && previous.studio === next.studio
@@ -605,7 +592,6 @@ export class ParticipantVideo {
             && previous.camerasAsOfMs === next.camerasAsOfMs
             && previous.showCamera === next.showCamera
             && previous.cameraAsOfMs === next.cameraAsOfMs
-            && sameList(previous.cameraViewers, next.cameraViewers)
             && previous.loungeTiles === next.loungeTiles
             && !this.publishRetryDue()
         ) {
@@ -656,7 +642,6 @@ export class ParticipantVideo {
                 // unknown to this viewer, and "soon" for each would mean quick reads from every lounge page. The lounge asks for
                 // the cameras the server lists itself (lounge_panel.js people.missedId(), within 10-15 s)
                 showsCameras: () => this.plan.strip && hall.people.cameras.length < STRIP_MAX,
-                allowSubscribers: this.plan.subscribers,
                 connectOptions: { autoSubscribe: false },
                 // A camera that came since the answers the page holds were read is not shown by them (RealtimeKit)
                 vouches: (camera) => this.vouches(camera),
@@ -716,7 +701,6 @@ export class ParticipantVideo {
 
         hall.session = session;
         hall.joinedAtMs = this.now();
-        hall.subscribers = this.plan.subscribers;
         hall.voices = null;
         hall.cameras = null;
         hall.cameraConnections = null;
@@ -726,12 +710,6 @@ export class ParticipantVideo {
             hall.people = hallPeople(list);
             this.syncHallSubscriptions(hall);
             this.changed();
-        }));
-        hall.offs.push(session.onData('studio', (data, { from }) => {
-            // Only the server's own messages (LiveKitApi::sendData()) - nobody in the room may invite
-            if (from === null && typeof data?.inviteId === 'string') {
-                this.onInvite(data.inviteId);
-            }
         }));
         this.watchRoom(hall, session);
         this.syncHall();
@@ -821,9 +799,8 @@ export class ParticipantVideo {
         room.publishedSinceMs = null;
         room.busy = false;
         room.dirty = false;
-        room.subscribers = null;
         room.volume = null;
-        room.people = { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [], unvouched: [] };
+        room.people = { moderators: [], cameras: [], allCameras: [], voices: [], unvouched: [] };
         room.voices = null;
         room.loungeMics.clear();
         room.mic?.stop?.();
@@ -841,28 +818,8 @@ export class ParticipantVideo {
             return;
         }
 
-        // Shown to the lounge (F2, a fresh venue read): besides whom the round lets watch it, exactly the people the server
-        // lists (`me.cameraViewers` - in the lounge now, not still solving, no block either way, no secret of theirs on
-        // this table) - never 'all', which would let those still solving and the blocked subscribe; no list = no more
-        // than the round lets (livekit_session.js trackPermissions() `{also}`; RealtimeKit has no such permission).
-        // Speaking in the lounge: the whole hall may receive this device's microphone (`{voice}`)
-        let subscribers = this.plan.subscribers;
-
-        if (this.showsCameraNow(hall) && Array.isArray(this.plan.cameraViewers) && this.plan.cameraViewers.length > 0) {
-            subscribers = { also: [...this.plan.cameraViewers], to: subscribers };
-        }
-
-        if (this.speaksNow(hall)) {
-            subscribers = { voice: subscribers };
-        }
-
-        if (JSON.stringify(hall.subscribers) !== JSON.stringify(subscribers)) {
-            hall.subscribers = subscribers;
-            session.setSubscribers(subscribers);
-        }
-
         // Who may be heard - the server's decision (LiveVideoVoices), handed to the session: it reports no microphone of
-        // anybody else (realtimekit_session.js voiceAllowed(), livekit_session.js mayBeHeard())
+        // anybody else (realtimekit_session.js voiceAllowed())
         if (Array.isArray(this.plan.voices) && !sameList(hall.voices, this.plan.voices) && typeof session.setVoices === 'function') {
             hall.voices = [...this.plan.voices];
             session.setVoices(hall.voices);
@@ -964,7 +921,7 @@ export class ParticipantVideo {
                 }
             }
         } catch (e) {
-            // LiveKit refused or the connection went meanwhile: again in a while (or with the next session)
+            // Refused, or the connection went meanwhile: again in a while (or with the next session)
             if (room.session === session) {
                 room.publishFailedAt = this.now();
             }
@@ -987,7 +944,7 @@ export class ParticipantVideo {
     }
 
     /**
-     * What the hall receives: every moderator's microphone (played), their cameras on a second screen, the other
+     * What the hall receives: the hosts' microphones this person hears (host_voices.js), their cameras on a second screen, the other
      * participants' cameras at the 180p layer while the strip shows them - nothing else.
      */
     syncHallSubscriptions(hall) {
@@ -1002,10 +959,10 @@ export class ParticipantVideo {
         const loungeWanted = new Map((this.plan.loungeTiles ?? []).map((tile) => [tile.identity, tile]));
 
         const stage = this.plan.stage;
+        const voices = hostVoices(hall.people.moderators, stage?.live === true);
 
         for (const moderator of hall.people.moderators) {
-            // Off air (venue-parts.md §3): the stage's hosts are not heard here, at once - their own page closes the microphone too
-            if (moderator.microphone && stage?.quiet.includes(moderator.identity)) {
+            if (moderator.microphone && !voices.has(moderator)) {
                 unsubscribe(moderator.microphone);
             } else if (moderator.microphone) {
                 subscribe(moderator.microphone);
@@ -1346,13 +1303,18 @@ export class ParticipantVideo {
      * was turned on from reports. Two devices of one person carry one identity, and the other one may still send a camera -
      * also one our server can not reach any more. Outside the lounge `people` says it, for whoever's lounge camera this
      * viewer may see; undefined: it is no lounge camera (the strip's others, the Puzzle wall).
+     *
+     * `people` saying that none of somebody's connections is a camera (null: a round they solved in advance has not ended,
+     * OnlinePeople) counts in the lounge too, the Puzzle wall included: RealtimeKit refuses no subscriber a camera.
      */
     connectionOf(identity) {
+        const byPeople = this.people?.cameraConnectionOf?.(identity);
+
         if (this.plan.cameras === null) {
-            return this.people?.cameraConnectionOf?.(identity);
+            return byPeople;
         }
 
-        return this.plan.cameraConnections?.get(identity);
+        return this.plan.cameraConnections?.get(identity) ?? (byPeople === null || this.plan.cameraConnections?.has(identity) ? null : undefined);
     }
 
     /**
@@ -1493,7 +1455,6 @@ export class ParticipantVideo {
         camerasAsOfMs = null,
         showCamera = false,
         cameraAsOfMs = null,
-        cameraViewers = null,
         tiles = [],
     } = {}) {
         this.loungeJoined = typeof onHallJoined === 'function' ? onHallJoined : null;
@@ -1508,7 +1469,6 @@ export class ParticipantVideo {
             camerasAsOfMs: Array.isArray(cameras) && Number.isFinite(camerasAsOfMs) ? camerasAsOfMs : null,
             showCamera: showCamera === true,
             cameraAsOfMs: showCamera === true && Number.isFinite(cameraAsOfMs) ? cameraAsOfMs : null,
-            cameraViewers: showCamera === true && Array.isArray(cameraViewers) ? cameraViewers.filter((id) => typeof id === 'string' && id !== '') : null,
             // The same tiles again keep the same plan (apply() compares by reference)
             loungeTiles: sameTiles(this.plan.loungeTiles, loungeTiles) ? this.plan.loungeTiles : loungeTiles,
         });
@@ -1570,9 +1530,9 @@ export class ParticipantVideo {
 
         hall.volume = volume;
 
-        for (const moderator of hall.people.moderators) {
+        for (const [moderator, { silent }] of hostVoices(hall.people.moderators, this.plan.stage?.live === true)) {
             try {
-                moderator.microphone?.track?.setVolume?.(volume);
+                moderator.microphone.track?.setVolume?.(silent ? 0 : volume);
             } catch (e) {
                 // Not playing yet - set again when it does
             }
@@ -1583,14 +1543,15 @@ export class ParticipantVideo {
 
     /**
      * The stage (venue-parts.md §3, stage_panel.js): the hosts' cameras and the shared screen it shows - hall identities -
-     * as tiles in `container` (the tile's `data-tile` says whose), and `quiet` = hosts not heard (Off air). Tiles of
-     * a container left are dropped. Called with nothing: the stage is gone from this page.
+     * as tiles in `container` (the tile's `data-tile` says whose), and `live` = the server says it is on air for this person:
+     * only then its hosts are heard (host_voices.js). Without a container (solving): the voices alone. Tiles of a
+     * container left are dropped. Called with nothing: the stage is gone from this page.
      */
-    stage({ cameras = [], screen = null, quiet = [], container = null } = {}) {
-        const next = container === null ? null : {
-            cameras: cameras.filter((identity) => typeof identity === 'string'),
-            screen: typeof screen === 'string' ? screen : null,
-            quiet: quiet.filter((identity) => typeof identity === 'string'),
+    stage({ cameras = [], screen = null, live = false, container = null } = {}) {
+        const next = container === null && live !== true ? null : {
+            cameras: container === null ? [] : cameras.filter((identity) => typeof identity === 'string'),
+            screen: container !== null && typeof screen === 'string' ? screen : null,
+            live: live === true,
         };
 
         const moved = container !== this.stageContainer;
@@ -1648,7 +1609,7 @@ export class ParticipantVideo {
                 // Its token lives two minutes: asked for right before each try, never ahead
                 requestToken: () => this.requestToken('studio', 'camera'),
                 join: this.join,
-                joinOptions: () => ({ people: this.people, allowSubscribers: 'all', roomOptions: this.roomOptions() }),
+                joinOptions: () => ({ people: this.people, roomOptions: this.roomOptions() }),
                 onSession: (session) => this.studioJoined(studio, session),
                 onLost: () => this.studioLost(studio),
                 onStatus: (status) => {
@@ -1919,7 +1880,7 @@ export class ParticipantVideo {
     // ---- the page's taps and what it shows
 
     /**
-     * In a tap: the voice's AudioContext resumes and LiveKit plays what it held back (browsers play sound only after
+     * In a tap: the voice's AudioContext resumes and the SDK plays what it held back (browsers play sound only after
      * a tap). Cheap when nothing is held back - the page calls it on every tap only when audioBlocked().
      */
     unlockAudio() {
@@ -1977,7 +1938,7 @@ export class ParticipantVideo {
             hallRole: this.hall.role,
             quality: this.hall.quality,
             publishing: this.hall.published !== null,
-            speaking: this.hall.people.speaking,
+            speaking: speakingHosts(this.hall.people.moderators, this.plan.stage?.live === true),
             moderators: this.hall.people.moderators.length,
             cameras: this.hall.people.cameras.length,
             // No names yet, or the read fails with none known: never "0 other participants" then
@@ -2046,7 +2007,7 @@ function sameStage(a, b) {
         return a === b;
     }
 
-    return sameList(a.cameras, b.cameras) && a.screen === b.screen && sameList(a.quiet, b.quiet);
+    return sameList(a.cameras, b.cameras) && a.screen === b.screen && a.live === b.live;
 }
 
 /**

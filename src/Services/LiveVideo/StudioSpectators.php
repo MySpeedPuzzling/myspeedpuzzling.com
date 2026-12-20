@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace SpeedPuzzling\Web\Services\LiveKit;
+namespace SpeedPuzzling\Web\Services\LiveVideo;
 
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -10,12 +10,7 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Repository\LiveVideoRoomRepository;
-use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
-use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
-use SpeedPuzzling\Web\Exceptions\LiveKitRequestFailed;
-use SpeedPuzzling\Web\Value\LiveKitIdentity;
-use SpeedPuzzling\Web\Value\LiveKitRoomKind;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Lock\Exception\ExceptionInterface as LockException;
@@ -24,26 +19,26 @@ use Symfony\Component\Lock\LockInterface;
 
 /**
  * The spectators of a round's studio and a place for one more (docs/features/online-competitions/contracts/
- * phase-1b.md §5 `online_watch_token`). Until Phase 4 brings HLS every spectator is a WebRTC subscriber of the studio
+ * phase-1b.md §5 `online_watch_token`). Until Phase 4 brings HLS every spectator is a WebRTC participant of the studio
  * room, so the watch page lets in a limited number of them (OnlineWatchTokenController).
  *
- * - The count is the provider's own (RealtimeKit: the live count of the studio's meeting, listedAtRealtimeKit()): the studio room's `s:*` participants (LiveKitApi::listParticipants()), asked at most
- *   once per COUNT_TTL_SECONDS per studio and kept in the `online_watch_spectators` pool. Every place handed out
- *   meanwhile adds one, so a crowd arriving within those seconds cannot pass the limit before LiveKit has seen it
- *   join; the next listing replaces the estimate with the truth (a token that never joined frees its place again).
+ * - The count is RealtimeKit's own (the live count of the studio's meeting, listed()), asked at most once per
+ *   COUNT_TTL_SECONDS per studio and kept in the `online_watch_spectators` pool. Every place handed out meanwhile adds
+ *   one, so a crowd arriving within those seconds cannot pass the limit before RealtimeKit has seen it join; the next
+ *   count replaces the estimate with the truth (a key that never joined frees its place again).
  * - One admission at a time per studio: read, compare, add and store run under a lock on the cache Redis (the
  *   `online_watch` lock, config/packages/rate_limiter.php) - parallel requests never all take the last free place.
  *   Without the lock (the cache Redis unreachable) the admission still happens, unlocked: watching never depends on
  *   the cache.
- * - A studio room that does not exist yet holds nobody. LiveKit unreachable or refusing: the spectator is let in (the
- *   page cannot connect then anyway and keeps trying) and the failure is kept for the same few seconds - a dead media
- *   server is asked once per window, not once per spectator.
+ * - A studio without a meeting yet holds nobody. RealtimeKit unreachable or refusing: the spectator is let in (the page
+ *   cannot connect then anyway and keeps trying) and the failure is kept for the same few seconds - it is asked once per
+ *   window, not once per spectator.
  */
 final readonly class StudioSpectators
 {
     public const int COUNT_TTL_SECONDS = 5;
 
-    // Longer than a listing may take (LiveKitApi::MAX_DURATION_SECONDS): a holder that died never blocks for long
+    // Longer than a count may take (RealtimeKitApi): a holder that died never blocks for long
     private const float LOCK_TTL_SECONDS = 10.0;
     // An admission holds the lock for a few Redis round trips (a listing once per window): waiting for it is retried
     // every few milliseconds - the lock's own blocking wait sleeps 100 ms per try - and given up after a listing's
@@ -52,14 +47,12 @@ final readonly class StudioSpectators
     private const int LOCK_RETRY_MS = 8;
 
     public function __construct(
-        private LiveKitApi $liveKitApi,
         #[Autowire(service: 'online_watch_spectators')]
         private CacheItemPoolInterface $cache,
         #[Autowire(service: 'lock.online_watch.factory')]
         private LockFactory $lockFactory,
         private ClockInterface $clock,
         private LoggerInterface $logger,
-        private LiveVideoSettings $liveVideoSettings,
         private LiveVideoRoomRepository $liveVideoRoomRepository,
         private RealtimeKitApi $realtimeKitApi,
     ) {
@@ -176,46 +169,11 @@ final readonly class StudioSpectators
     }
 
     /**
-     * The spectators LiveKit lists in the studio room now - 0 for a room not opened yet, and 0 when LiveKit cannot say
-     */
-    private function listed(string $roundId): int
-    {
-        if ($this->liveVideoSettings->isRealtimeKit()) {
-            return $this->listedAtRealtimeKit($roundId);
-        }
-
-        try {
-            $participants = $this->liveKitApi->listParticipants(LiveKitRoomKind::Studio->roomName($roundId));
-        } catch (LiveKitRequestFailed $e) {
-            if ($e->isNotFound() === false) {
-                $this->logger->warning('Could not list the spectators of a studio - letting them in', [
-                    'round_id' => $roundId,
-                    'exception' => $e,
-                ]);
-            }
-
-            return 0;
-        }
-
-        $spectators = 0;
-
-        foreach ($participants as $participant) {
-            $identity = $participant['identity'] ?? null;
-
-            if (is_string($identity) && str_starts_with($identity, LiveKitIdentity::SPECTATOR_PREFIX)) {
-                $spectators++;
-            }
-        }
-
-        return $spectators;
-    }
-
-    /**
      * RealtimeKit's live count of the studio's meeting - everybody connected, the host and the guests too (hidden viewers
      * are not listed apart): a few places fewer than the limit says, never more. 0 for a studio without a meeting yet,
      * and 0 when RealtimeKit cannot say.
      */
-    private function listedAtRealtimeKit(string $roundId): int
+    private function listed(string $roundId): int
     {
         $room = $this->liveVideoRoomRepository->ofScope(LiveVideoScope::studio($roundId)->value);
 

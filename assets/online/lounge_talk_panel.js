@@ -10,6 +10,9 @@
  *   out for this viewer) at once, on `online.venue` after a random 0-2 s, never closer than 3 s, every 20 s without a
  *   live stream (paced_reader.js), again in resumed(). The voices play while the lounge is open and the person is not
  *   taken out; a read that fails keeps what was playing.
+ *   **And the stage's hosts** (venue-parts.md §3): whether the stage is on air now, from the stage's own read on its own
+ *   signal - the server tells somebody who still solves that and nothing else of it (`live`). Without the choice the page
+ *   never asks, so it never hears them (host_voices.js). The lounge may be closed: the stage does not need it.
  * - Leaving the running screen (Done, the round's end) silences it; the lounge panel takes over with its own rule.
  *
  * No DOM at import; storage and the reader's timers are injected (tests/online-lounge-panel-harness.mjs).
@@ -17,6 +20,7 @@
 import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
 import { hearTheTalk } from './round_settings.js';
+import { readStage, STAGE_MESSAGE, URL_ATTRIBUTE } from './stage_panel.js';
 
 export const SCREENS = Object.freeze(['running']);
 const VENUE_SIGNAL = 'online.venue';
@@ -32,10 +36,12 @@ export function talkAudible(answer) {
     return lounge !== null && lounge.open === true && (refused === null || refused === undefined || refused === 'still_solving');
 }
 
-export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? null, readerOptions = {} } = {}) {
+export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? null, fetch: request, readerOptions = {} } = {}) {
     let context = null;
     let reader = null;
     let answer = null;
+    let stageReader = null;
+    let stageLive = false;
 
     const soundHere = () => {
         try {
@@ -58,6 +64,7 @@ export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? nul
             hear: !leaving && soundHere() && talkAudible(answer),
             speak: false,
         });
+        video.stage?.({ live: !leaving && soundHere() && stageLive });
     };
 
     return {
@@ -67,6 +74,7 @@ export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? nul
         mount(element, panelContext) {
             context = panelContext;
             answer = null;
+            stageLive = false;
 
             if (!hearTheTalk(storage, { inLounge: false })) {
                 return;
@@ -88,6 +96,19 @@ export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? nul
                 ...readerOptions,
             });
             reader.start();
+            stageReader = new PacedReader({
+                load: () => readStage(element?.getAttribute?.(URL_ATTRIBUTE) ?? null, request === undefined ? {} : { fetch: request }),
+                onAnswer: (read) => {
+                    // A read that failed: what played goes on, as with the lounge
+                    if (read !== null) {
+                        stageLive = read.live === true || read.stage?.live === true;
+                        play();
+                    }
+                },
+                streamLive: () => context?.streamLive?.() === true,
+                ...readerOptions,
+            });
+            stageReader.start();
         },
 
         // The device's sound may have moved to the other device of the entry
@@ -99,11 +120,14 @@ export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? nul
 
         resumed() {
             reader?.resume();
+            stageReader?.resume();
         },
 
         received(data) {
             if (data?.type === VENUE_SIGNAL) {
                 reader?.signal();
+            } else if (data?.type === STAGE_MESSAGE) {
+                stageReader?.signal();
             }
         },
 
@@ -113,8 +137,11 @@ export function createLoungeTalkPanel({ storage = globalThis.localStorage ?? nul
             }
 
             reader?.stop();
+            stageReader?.stop();
             reader = null;
+            stageReader = null;
             answer = null;
+            stageLive = false;
             context = null;
         },
     };

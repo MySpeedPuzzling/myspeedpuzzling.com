@@ -4,7 +4,7 @@
 // asserts every one is "ok".
 
 import assert from 'node:assert/strict';
-import { MIN_BETWEEN_READS_MS, NET_MS, noAnswer, PeopleDirectory, readPeople, SPREAD_MS, UNKNOWN_TRIES, UNSEEN_DELAY_MS, UNSEEN_SPREAD_MS } from '../assets/online/people.js';
+import { MIN_BETWEEN_READS_MS, NET_MS, noAnswer, PeopleDirectory, readPeople, SPREAD_MS, UNKNOWN_TRIES, UNSEEN_DELAY_MS, UNSEEN_SPREAD_MS, VOICE_CLOSED_MS } from '../assets/online/people.js';
 import { STALE_WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
 
 const ANN = { id: 'AAAA-1', name: 'Ann', country: 'gb', avatar: null, video: 'p:aaaa' };
@@ -212,6 +212,65 @@ const scenarios = {
 
         assert.equal(world.people.person('p:eeee')?.name, 'Eve');
         assert.ok(world.now - openedAt <= MIN_BETWEEN_READS_MS, `named after ${world.now - openedAt} ms`);
+    },
+
+    async 'a voice that closed before anybody was named and opens again gets fresh tries again'() {
+        const world = directory({ answer: { people: [ANN], hosts: [] } });
+        world.listen();
+        await world.pass(0);
+
+        for (const part of ['first', 'second']) {
+            const reads = world.reads.length;
+
+            for (let i = 0; i < 40; i++) {
+                world.people.missed('p:ffff', { soon: true, voice: true });
+                await world.pass(300);
+            }
+
+            assert.equal(world.reads.length - reads, UNKNOWN_TRIES, `the ${part} time`);
+
+            // Closed: said once or twice, when the room's list changes - and open again later than VOICE_CLOSED_MS
+            world.people.missed('p:ffff', { soon: false });
+            await world.pass(VOICE_CLOSED_MS);
+        }
+    },
+
+    async 'one person on two devices, only one of them talking: no fresh tries with every look at the room'() {
+        const talking = ['p:ffff', { soon: true, voice: true }];
+        const silent = ['p:ffff:screen', { soon: true }];
+
+        // Looked at all the time, or only now and then
+        for (const everyMs of [250, 20_000]) {
+            for (const devices of [[talking, silent], [silent, talking]]) {
+                const world = directory({ answer: { people: [ANN], hosts: [] } });
+                world.listen();
+                await world.pass(0);
+                const reads = world.reads.length;
+                const startedAt = world.now;
+
+                while (world.now - startedAt < 160_000) {
+                    devices.forEach((device) => world.people.missed(...device));
+                    await world.pass(everyMs);
+                }
+
+                // ... and the read every NET_MS
+                assert.ok(world.reads.length - reads <= UNKNOWN_TRIES + 2, `${world.reads.length - reads} reads, every ${everyMs} ms`);
+            }
+        }
+    },
+
+    async 'several voices nobody is named for, on and off all the time: the tries of one voice each, not more'() {
+        const world = directory({ answer: { people: [ANN], hosts: [] } });
+        world.listen();
+        await world.pass(0);
+        const reads = world.reads.length;
+
+        for (let i = 0; i < 180; i++) {
+            ['p:f1', 'p:f2', 'p:f3'].forEach((identity, person) => world.people.missed(identity, { soon: true, voice: Math.floor(i / 12 + person) % 2 === 0 }));
+            await world.pass(250);
+        }
+
+        assert.ok(world.reads.length - reads <= 3 * UNKNOWN_TRIES, `${world.reads.length - reads} reads in 45 s`);
     },
 
     async aSwitchTurnedOnBringsTheNamesWithinSeconds() {

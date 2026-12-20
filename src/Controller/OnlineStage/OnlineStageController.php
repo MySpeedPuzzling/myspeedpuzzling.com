@@ -72,7 +72,7 @@ final class OnlineStageController extends AbstractController
         }
 
         $day = $this->stageDays->pick($competitionId, $scope === '' ? null : $scope);
-        $video = $day !== null && $this->liveVideoSettings->isAvailable() && $this->liveVideoSettings->isRealtimeKit();
+        $video = $day !== null && $this->liveVideoSettings->isAvailable();
 
         $response = $this->render('online_stage/page.html.twig', [
             'competition' => $competition,

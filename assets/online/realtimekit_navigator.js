@@ -6,7 +6,7 @@
  *
  * - The build puts an import of this module's `navigator` on top of the SDK's files
  *   (assets/build/realtimekit-navigator-loader.js): in the SDK, and only there, `navigator` is this one. **The page's own
- *   navigator is never touched** - camera.js, the scanner and LiveKit read the real devices, also while a room is live,
+ *   navigator is never touched** - camera.js and the scanner read the real devices, also while a room is live,
  *   and there is nothing to undo after it (the SDK's listeners outlive a room).
  * - The device list is built from the kinds alone, nothing is copied from a device: whatever the SDK does with it, there
  *   is no name in it. One device per kind without ids is what browsers answer before the camera is allowed.

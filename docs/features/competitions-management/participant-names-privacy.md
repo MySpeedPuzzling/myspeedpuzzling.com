@@ -79,7 +79,7 @@ At the end of the event the flip heals within a minute.
 
 - Imported sheet results (`event_imported_result.name`, the event results import) keep the sheet's names.
 - League team names typed by organisers (often built from members' names) are shown as typed.
-- Live video (LiveKit) participant names.
+- ~~Live video participant names.~~ Done: the video carries no names, the pages take them from `OnlinePeople`, shortened like the official results (venue.md §2.7).
 
 ## Who's going and private players (2026-12-19)
 

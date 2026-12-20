@@ -11486,6 +11486,7 @@ compete:
         on_air: "Mluví pořadatelé."
         video_down: "Video se nedaří připojit. Snímky a zprávy fungují dál."
         invited: "Pořadatelé tě zvou na scénu - všichni tě uvidí a uslyší."
+        invited_notice: "Pořadatelé tě zvou na scénu. Zavři okno s výsledkem a odpověz."
         join: "Připojit se"
         not_now: "Teď ne"
         on_stage: "Jsi na scéně - všichni tě vidí a slyší."

@@ -598,7 +598,7 @@ const scenarios = {
 
     // Walk of E2 (2026-12-20): the read the page had before its Join still offered the invitation, so the camera the Join
     // turned on went off in the same second - the guest stood on the stage without a picture
-    'a guest\'s Join: the camera stays on over a read from before it, goes off once a read no longer lists them': async () => {
+    'a guest\'s invitation is said over an open window; Join: the camera stays on over a read from before it, goes off once a read no longer lists them': async () => {
         const invited = { stage: stage(), me: { invite: 'inv-1' } };
         const joined = { stage: { status: 'joined' } };
         const on = { stage: stage({ guests: ['abc'] }), me: { invite: null } };
@@ -611,10 +611,15 @@ const scenarios = {
 
             return { kind: 'ok', data: { done: true } };
         };
+        // The result's window is open over the page (it opens after Done): the invitation is said over it, once
+        setup.element.ownerDocument.querySelector = (selector) => (selector === 'dialog[open]' ? {} : null);
+        const notices = [];
+        setup.context.notify = (text) => notices.push(text);
         setup.panel.mount(setup.element, setup.context);
         await setup.timers.advance(0);
         const join = setup.element.find((node) => node.tagName === 'button' && node.textContent === 'stage_join');
         assert.ok(join, 'the invitation is offered');
+        assert.deepEqual(notices, ['stage_invited_notice']);
 
         join.fire('click');
         await setup.timers.advance(0);
@@ -626,6 +631,7 @@ const scenarios = {
 
         await setup.timers.advance(POLL_MS);
         assert.deepEqual(camera, ['on', 'off'], 'off the stage: the camera the stage turned on goes off');
+        assert.deepEqual(notices, ['stage_invited_notice'], 'said once per invitation');
         setup.panel.unmount();
     },
 

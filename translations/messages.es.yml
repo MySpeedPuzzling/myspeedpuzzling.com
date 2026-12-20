@@ -11487,6 +11487,7 @@ compete:
         on_air: "Los anfitriones están hablando."
         video_down: "No se puede conectar con el vídeo. Las diapositivas y los mensajes siguen funcionando."
         invited: "Los anfitriones te invitan al escenario - todos te verán y te oirán."
+        invited_notice: "Los anfitriones te invitan al escenario. Cierra la ventana con tu resultado para responder."
         join: "Unirme"
         not_now: "Ahora no"
         on_stage: "Estás en el escenario - todos te ven y te oyen."

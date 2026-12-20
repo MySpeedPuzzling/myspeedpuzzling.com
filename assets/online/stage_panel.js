@@ -134,6 +134,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     let cameraForStage = false;
     // The invitation this page joined, until a read of after the Join comes (it lists them, or it no longer offers it)
     let joinedInvite = null;
+    // Invitations already said over an open window (the result's) on this page
+    const noticed = new Set();
     let answering = false;
 
     const make = (tag, className = '') => {
@@ -291,6 +293,12 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             join.disabled = answering;
             later.disabled = answering;
             parts.guestActions.replaceChildren(join, later);
+
+            // Walk of E2: the result's window opens over the page after Done and hides Join - said over it, once
+            if (!noticed.has(place.inviteId) && element?.ownerDocument?.querySelector?.('dialog[open]')) {
+                noticed.add(place.inviteId);
+                context?.notify?.(t('stage_invited_notice'), 'info');
+            }
         } else {
             parts.guestWords.textContent = t('stage_on_stage');
             const leave = button(t('stage_leave'), 'btn-outline-danger', () => answer('', 'leave'));

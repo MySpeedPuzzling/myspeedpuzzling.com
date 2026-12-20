@@ -11733,6 +11733,7 @@ compete:
         on_air: "The hosts are speaking."
         video_down: "Video can't be reached. Slides and messages still work."
         invited: "The hosts ask you to the stage - everybody will see and hear you."
+        invited_notice: "The hosts ask you to the stage. Close the window with your result to answer."
         join: "Join"
         not_now: "Not now"
         on_stage: "You're on the stage - everybody sees and hears you."

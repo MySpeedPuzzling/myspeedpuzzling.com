@@ -262,7 +262,7 @@ One page, its screens driven by the round state:
 | **Time's up** | alarm, "Stop puzzling", pieces left (or placed - the competition's measure) if unfinished |
 | **After** | "Results after verification", link to the round results; anonymous: "Sign in to keep this result" |
 
-**Practice mode** on the same page: a personal clock ("Start a 1-minute practice") to try the set-up and the hands-up detection days before the event, without the organiser. It lowers the support load on the day and - with consent - yields footage for the bench. After the round the after screen still offers it, without the hint "any time before the round" (stream RP).
+**Practice mode** on the same page: a personal clock ("Start a 1-minute practice") to try the set-up and the hands-up detection days before the event, without the organiser. It lowers the support load on the day and - with consent - yields footage for the bench. Since 2026-12-21 (puzzler quick wins) it is a quiet text link "Try it first (1 minute)" without a hint line, and the after screen no longer offers it (the round is over).
 
 **The top bar** (stream RP, the rehearsal at 360 px): who the phone is for comes first - the participant's side keeps its width (up to 70 % of the bar), the event's name takes what is left and is cut with an ellipsis first; a status word never breaks inside itself (the items wrap as wholes, one too long on its own is cut).
 

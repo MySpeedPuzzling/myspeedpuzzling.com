@@ -41,7 +41,7 @@ Record per device: model, OS + browser version, pass / fail per step, a screensh
 | 6 | "Switch camera", then back - **on the iPhone in Safari and in the iOS app too** | Back camera (not mirrored) at the first tap, the front one at the second - never the same camera twice; **Android: the main lens, not the ultra-wide** (normal field of view, autofocus works). A reload keeps the last choice. Server: the next `device.ready` has `camera.lens` = `environment` after a switch to the back (`facing` is what was asked, `lens` what the browser says it opened) |
 | 7 | "Take the photo" (empty mat) | Row turns green "Taken", Photo uploads "Working"; the server lists an `empty_mat` photo |
 | 8 | Block the camera for the site in the browser settings, reload, Continue | Camera row red "Blocked …" with Try again; "I'm ready" disabled. Allow it again, Try again → live |
-| 9 | "Try a 1-minute practice" | Countdown 10 → 1 with **beeps on 3, 2, 1 and GO**, the stopwatch runs, Finished shows "Your practice time"; at 1:00 an alarm; **the server recorded nothing** |
+| 9 | "Try it first (1 minute)" | Countdown 10 → 1 with **beeps on 3, 2, 1 and GO**, the stopwatch runs, Finished shows "Your practice time"; at 1:00 an alarm; **the server recorded nothing** |
 | 10 | "I'm ready" | Waiting screen, 00:00, "Waiting for the organiser"; `consent.given` + `device.ready` on the server; a `periodic` photo every 30 s |
 | 11 | Leave the phone untouched for 3 minutes | The screen never dims or locks (wake lock) |
 | 12 | Lock the phone (side / power button) for 20 s, unlock | The page is back with a notice "This page was in the background for …"; the preview moves again within ~2 s (iOS unmutes, Android re-opens); server: `page.hidden`, `page.visible`, `camera.lost`, `camera.back` |

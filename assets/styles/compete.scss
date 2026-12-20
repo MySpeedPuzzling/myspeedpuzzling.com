@@ -660,6 +660,14 @@ html:has(.compete) body {
     text-align: center;
 }
 
+// A quiet text link, never a second button next to "I'm ready"
+.compete-practice-entry__link {
+    color: inherit;
+    opacity: 0.75;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
 .compete-languages {
     display: flex;
     flex-wrap: wrap;

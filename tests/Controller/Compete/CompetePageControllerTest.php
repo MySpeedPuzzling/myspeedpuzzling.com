@@ -157,19 +157,15 @@ final class CompetePageControllerTest extends WebTestCase
         self::assertSame("Tap here once - so you hear time's up and the screen stays on", $banner->filter('[data-compete-show="wakeTapTimeUp"]')->text());
         self::assertNotNull($banner->filter('[data-compete-show="wakeTapTimeUp"]')->attr('hidden'));
 
-        $hint = 'Try the set-up on your own any time before the round - nothing is sent.';
-
+        // The practice is a quiet text link (never a second button under "I'm ready") with no hint, and gone after the round
         foreach (['checklist', 'waiting'] as $screen) {
             $practice = $crawler->filter(sprintf('[data-compete-screen="%s"] .compete-practice-entry', $screen));
             self::assertCount(1, $practice, $screen);
-            self::assertStringContainsString($hint, $practice->text(), $screen);
+            self::assertSame('Try it first (1 minute)', trim($practice->text()), $screen);
+            self::assertSame('compete#startPractice', $practice->filter('button.btn-link')->attr('data-action'), $screen);
         }
 
-        $after = $crawler->filter('[data-compete-screen="after"] .compete-practice-entry');
-        self::assertCount(1, $after);
-        self::assertSame('compete#startPractice', $after->filter('button')->attr('data-action'), 'the practice is still there after the round');
-        self::assertStringNotContainsString($hint, $after->text());
-        self::assertCount(0, $after->filter('p'));
+        self::assertCount(0, $crawler->filter('[data-compete-screen="after"] .compete-practice-entry'));
     }
 
     public function testThePageIsNeverStoredIndexedOrPassedOnAndNeverNavigatesWithTurbo(): void

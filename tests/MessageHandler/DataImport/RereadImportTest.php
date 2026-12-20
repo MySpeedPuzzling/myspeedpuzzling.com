@@ -54,6 +54,8 @@ final class RereadImportTest extends KernelTestCase
         // What the players were left with: three puzzles, not one result
         self::assertSame([0, 3], [count($this->resultsOf($player)), $this->owned($player)]);
 
+        // The file is long gone - the rows are what is read again
+        self::getContainer()->get(Filesystem::class)->delete(ImportFileStorage::objectKey($player->id->toString(), $old, DataImportFileKind::Csv));
         self::assertSame(RereadImportOutcome::AsNewImport, $this->reread($old));
         $this->workImportsQueue();
         $new = $this->newestImport($player);
@@ -140,18 +142,12 @@ final class RereadImportTest extends KernelTestCase
         self::assertCount(1, $this->resultsOf($player));
     }
 
-    public function testAFileThatIsGoneAndAnImportReadWellAreLeftAlone(): void
+    public function testAnImportReadWellIsLeftAlone(): void
     {
-        $player = $this->playerWithCatalogue('gone');
+        $player = $this->playerWithCatalogue('well');
         $import = $this->uploaded($player);
+
         self::assertSame(RereadImportOutcome::NothingBetter, $this->reread($import));
-
-        $this->asReadBefore($import, 'owned');
-        $this->pair($import);
-        $this->addAndWork($import, $player);
-        self::getContainer()->get(Filesystem::class)->delete(ImportFileStorage::objectKey($player->id->toString(), $import, DataImportFileKind::Csv));
-
-        self::assertSame(RereadImportOutcome::FileGone, $this->reread($import));
         self::assertSame($import, $this->newestImport($player));
     }
 

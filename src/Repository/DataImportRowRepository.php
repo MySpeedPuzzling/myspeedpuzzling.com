@@ -982,6 +982,26 @@ SQL, $parameters, $types)->fetchAssociative();
     }
 
     /**
+     * The rows of a sheet as they were read - their cells, nothing that was made of them - for the same sheet of
+     * another import. A bulk statement on purpose: up to a whole file's rows, none of which must be loaded.
+     */
+    public function copyAsRead(DataImportSheet $from, DataImportSheet $to): void
+    {
+        $this->entityManager->getConnection()->executeStatement(<<<'SQL'
+INSERT INTO data_import_row (id, import_id, sheet_id, row_number, first_seen_version, last_seen_version, cells, state, add_as_separate, result_made)
+SELECT gen_uuid_v7(), :import, :to, row_number, :version, :version, cells, :waiting, false, false
+FROM data_import_row
+WHERE sheet_id = :from
+SQL, [
+            'import' => $to->import->id->toString(),
+            'to' => $to->id->toString(),
+            'version' => $to->import->version,
+            'waiting' => DataImportRowState::Waiting->value,
+            'from' => $from->id->toString(),
+        ]);
+    }
+
+    /**
      * Whether rows of the import stand as "a puzzle I own" and nothing more - added, or found in the collection.
      */
     public function hasAddedOwnedOnly(DataImport $import): bool

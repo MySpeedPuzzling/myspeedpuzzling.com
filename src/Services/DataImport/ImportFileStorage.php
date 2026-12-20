@@ -28,6 +28,8 @@ use SpeedPuzzling\Web\Value\PresignedImportUpload;
 final readonly class ImportFileStorage
 {
     public const string PREFIX = 'tmp-imports';
+    /** A player's folder under PREFIX - the participants' lists kept for a day (ParticipantImportStash) lie beside it */
+    public const string PLAYER_FOLDERS = self::PREFIX . '/player-';
     // 25 MB from a phone on a slow connection takes minutes; the browser asks again when it ran out
     public const int PUT_LIFETIME_SECONDS = 1800;
 
@@ -41,7 +43,7 @@ final readonly class ImportFileStorage
 
     public static function objectKey(string $playerId, string $importId, DataImportFileKind $kind): string
     {
-        return self::PREFIX . '/player-' . strtolower($playerId) . '/' . strtolower($importId) . '/file.' . $kind->value;
+        return self::PLAYER_FOLDERS . strtolower($playerId) . '/' . strtolower($importId) . '/file.' . $kind->value;
     }
 
     public function presignedUpload(DataImport $import): null|PresignedImportUpload
@@ -174,14 +176,6 @@ final readonly class ImportFileStorage
                 fclose($target);
             }
         }
-    }
-
-    /**
-     * @throws FilesystemException
-     */
-    public function copy(string $key, string $toKey): void
-    {
-        $this->filesystem->copy($key, $toKey);
     }
 
     /**

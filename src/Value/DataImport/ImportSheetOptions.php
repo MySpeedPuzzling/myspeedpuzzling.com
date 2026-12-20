@@ -140,7 +140,7 @@ final readonly class ImportSheetOptions
         return $this->with(['year' => ['year' => $year, 'by' => $by]]);
     }
 
-    public function withUndated(int|string $undated): self
+    public function withUndated(null|int|string $undated): self
     {
         return $this->with(['undated' => $undated]);
     }

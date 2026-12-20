@@ -153,7 +153,7 @@
                         <label class="btn btn-outline-primary text-start text-wrap" for="answer-{{ loop.index }}-other" style="min-height: 44px;">
                             <span class="fw-medium">{{ 'data_import.columns.sheet.year_other'|trans }}</span>
                         </label>
-                        <input type="number" inputmode="numeric" min="1950" max="2100" step="1" name="year_other" value="{{ question.year_other }}"
+                        <input type="number" inputmode="numeric" min="1950" max="2100" step="1" name="year_other[{{ question.id }}]" value="{{ question.year_other }}"
                                class="form-control{{ question.error ? ' is-invalid' : '' }}" style="min-height: 44px; font-size: 16px;"
                                aria-label="{{ 'data_import.columns.sheet.year_other'|trans }}" placeholder="2024" data-testid="import-question-year">
                     {% endif %}

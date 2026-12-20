@@ -4,20 +4,23 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\DataImport;
 use SpeedPuzzling\Web\Exceptions\DataImportNotFound;
-use SpeedPuzzling\Web\Message\ReadImportFile;
+use SpeedPuzzling\Web\Message\ProposeImportMappings;
 use SpeedPuzzling\Web\Message\RereadImport;
 use SpeedPuzzling\Web\Message\StartImportSheetOver;
 use SpeedPuzzling\Web\Repository\DataImportRepository;
 use SpeedPuzzling\Web\Repository\DataImportRowRepository;
+use SpeedPuzzling\Web\Repository\DataImportSheetRepository;
 use SpeedPuzzling\Web\Services\DataImport\ImportFileStorage;
 use SpeedPuzzling\Web\Services\DataImport\ImportReadBetterNow;
 use SpeedPuzzling\Web\Services\DataImport\ImportSlots;
 use SpeedPuzzling\Web\Services\Doctrine\IdLock;
 use SpeedPuzzling\Web\Value\DataImport\RereadImportOutcome;
+use SpeedPuzzling\Web\Value\DataImportFileKind;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -27,7 +30,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * - **nothing yet, or results only**: "Start over" for its sheets. The rows that wait or were left out are read as the
  *   export they are; a row that was added keeps what it was;
  * - **puzzles for the collection**: those rows can not say more any more - what they made is what Undo takes back. The
- *   same file is read as a new import instead, and "never twice" leaves the collection as it is: a solved puzzle that
+ *   same rows are read as a new import instead, and "never twice" leaves the collection as it is: a solved puzzle that
  *   is in it already gets its result only.
  */
 #[AsMessageHandler]
@@ -38,7 +41,8 @@ readonly final class RereadImportHandler
         private DataImportRowRepository $rows,
         private ImportReadBetterNow $betterNow,
         private ImportSlots $slots,
-        private ImportFileStorage $storage,
+        private DataImportSheetRepository $sheets,
+        private EntityManagerInterface $entityManager,
         private IdLock $idLock,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
@@ -90,21 +94,32 @@ readonly final class RereadImportHandler
         return RereadImportOutcome::InPlace;
     }
 
+    /**
+     * From the rows as they are stored, never from the file: that one is kept for a while only.
+     */
     private function asNewImport(DataImport $import): RereadImportOutcome
     {
-        $bytes = $import->fileKey === null ? null : $this->storage->storedBytes($import->fileKey);
+        $now = $this->clock->now();
+        $id = Uuid::uuid7();
+        $kind = $import->fileKind ?? DataImportFileKind::Csv;
+        $again = DataImport::uploadOfFile($id, $import->player, $import->fileName, $kind, $import->fileSize ?? 0, ImportFileStorage::objectKey($import->player->id->toString(), $id->toString(), $kind), $now);
+        $again->readFromRowsOf($import, $now);
+        $this->imports->save($again);
+        $copies = [];
 
-        if ($import->fileKey === null || $import->fileKind === null || $bytes === null) {
-            return RereadImportOutcome::FileGone;
+        foreach ($this->sheets->ofImport($import) as $sheet) {
+            $copies[] = [$sheet, $copy = $sheet->asReadFor(Uuid::uuid7(), $again)];
+            $this->sheets->save($copy);
         }
 
-        $id = Uuid::uuid7();
-        $key = ImportFileStorage::objectKey($import->player->id->toString(), $id->toString(), $import->fileKind);
-        $this->storage->copy($import->fileKey, $key);
-        $again = DataImport::uploadOfFile($id, $import->player, $import->fileName, $import->fileKind, $bytes, $key, $this->clock->now());
-        $again->uploadConfirmed($this->clock->now());
-        $this->imports->save($again);
-        $this->messageBus->dispatch(new ReadImportFile($id->toString()));
+        // The rows are copied by the database, which must know the new import and its sheets
+        $this->entityManager->flush();
+
+        foreach ($copies as [$sheet, $copy]) {
+            $this->rows->copyAsRead($sheet, $copy);
+        }
+
+        $this->messageBus->dispatch(new ProposeImportMappings($id->toString()));
 
         return RereadImportOutcome::AsNewImport;
     }

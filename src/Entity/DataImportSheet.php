@@ -358,6 +358,20 @@ class DataImportSheet
     }
 
     /**
+     * The same sheet in another import of the same file, as it was read - nothing of its mapping or of what the
+     * player said about it.
+     */
+    public function asReadFor(UuidInterface $id, DataImport $import): self
+    {
+        $sheet = new self($id, $import, $this->position, $this->title);
+        $sheet->hidden = $this->hidden;
+        $sheet->hints = $this->hints;
+        $sheet->rowsStored($this->rowsTotal, $this->columnsTotal);
+
+        return $sheet;
+    }
+
+    /**
      * A batch of the sheet's rows was stored.
      */
     public function rowsStored(int $rows, int $lastColumn): void

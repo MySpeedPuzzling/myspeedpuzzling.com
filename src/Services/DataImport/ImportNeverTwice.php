@@ -46,11 +46,13 @@ readonly final class ImportNeverTwice
     /**
      * The player's results of the puzzle no row has spoken for yet.
      *
+     * @param null|list<array{id: string, day: string, precision: DatePrecision, seconds: null|int, type: PuzzlingType}> $results resultsOnProfile(), when the caller has them
+     *
      * @return list<array{id: string, day: string, precision: DatePrecision, seconds: null|int, type: PuzzlingType}>
      */
-    public function freeResultsOnProfile(Player $player, Puzzle $puzzle): array
+    public function freeResultsOnProfile(Player $player, Puzzle $puzzle, null|array $results = null): array
     {
-        $results = $this->resultsOnProfile($player, $puzzle);
+        $results ??= $this->resultsOnProfile($player, $puzzle);
 
         if ($results === []) {
             return [];
@@ -192,6 +194,41 @@ readonly final class ImportNeverTwice
     }
 
     /**
+     * Whether a result another import of the player made - or found - is of the row's very day and time. Such a result
+     * is spoken for, so neither equal() nor similar() sees it; normally the rows' keys say it is the same one. But a
+     * file that is read better than before has other keys (a pair that was read as solo, a brand that was not seen):
+     * the player is asked then, never given the solve a second time. Two rows of one file are ImportEqualRows' part.
+     *
+     * @param list<array{id: string, day: string, precision: DatePrecision, seconds: null|int, type: PuzzlingType}> $results resultsOnProfile()
+     */
+    public function anotherImportHasIt(Player $player, array $results, string $importId, string $day, null|int $seconds, DatePrecision $precision = DatePrecision::Day): bool
+    {
+        // "Solved in 2021" without a time, twice, says nothing: a puzzle is solved again and again
+        if ($precision !== DatePrecision::Day && $seconds === null) {
+            return false;
+        }
+
+        $same = array_values(array_filter(
+            $results,
+            static fn (array $result): bool => $result['precision'] === $precision
+                && $result['seconds'] === $seconds
+                && $precision->holds(new DateTimeImmutable($day), new DateTimeImmutable($result['day'])),
+        ));
+
+        if ($same === []) {
+            return false;
+        }
+
+        $ids = array_column($same, 'id');
+        $playerId = $player->id->toString();
+
+        return array_diff_key(
+            $this->rowRepository->solvingTimeIdsSpokenFor($playerId, $ids),
+            $this->rowRepository->solvingTimeIdsSpokenFor($playerId, $ids, $importId),
+        ) !== [];
+    }
+
+    /**
      * Whether the result lies in the row's period and is known at least as exactly as the row.
      *
      * @param array{id: string, day: string, precision: DatePrecision, seconds: null|int, type: PuzzlingType} $result
@@ -255,7 +292,7 @@ readonly final class ImportNeverTwice
     /**
      * @return list<array{id: string, day: string, precision: DatePrecision, seconds: null|int, type: PuzzlingType}>
      */
-    private function resultsOnProfile(Player $player, Puzzle $puzzle): array
+    public function resultsOnProfile(Player $player, Puzzle $puzzle): array
     {
         /** @var list<array{id: \Ramsey\Uuid\UuidInterface, secondsToSolve: null|int, finishedAt: null|DateTimeImmutable, trackedAt: DateTimeImmutable, puzzlingType: PuzzlingType, finishedAtPrecision: null|DatePrecision}> $results */
         $results = $this->entityManager->createQueryBuilder()

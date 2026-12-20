@@ -51,7 +51,8 @@ use SpeedPuzzling\Web\Value\SuspicionAssessment;
  *    finer row of the same file made (`equal_row`);
  * 3. the people fit the kind (`people_do_not_fit_type`);
  * 4. somebody else's pair/team result of that day and time (`somebody_elses_result`);
- * 5. a result on the profile that may be this one written differently (`similar_result_exists`);
+ * 5. a result on the profile that may be this one written differently - or one another import made of the same day
+ *    and time (`similar_result_exists`);
  * 6. the time verification's judgement (`unusual_time`);
  * 7. the file says the result is on MySpeedPuzzling, and none was found (`said_already_on_profile`);
  * 8. ImportedResultWriter::write() - and with it: "these are two" recorded for the duplicate job
@@ -305,7 +306,8 @@ readonly final class ImportResultQuestions
             return [...$none, 'already' => $known];
         }
 
-        $free = $this->neverTwice->freeResultsOnProfile($player, $puzzle);
+        $onProfile = $this->neverTwice->resultsOnProfile($player, $puzzle);
+        $free = $this->neverTwice->freeResultsOnProfile($player, $puzzle, $onProfile);
         $equal = ImportNeverTwice::equal($free, $day, $seconds, $type, $hintedSolvingTimeId, $precision);
 
         if ($equal !== null) {
@@ -348,7 +350,10 @@ readonly final class ImportResultQuestions
 
         if (
             $row->isWavedThrough(ImportRowRefusal::SimilarResultExists->value, $puzzleId) === false
-            && ImportNeverTwice::similar($free, $day, $seconds, $precision) !== null
+            && (
+                ImportNeverTwice::similar($free, $day, $seconds, $precision) !== null
+                || $this->neverTwice->anotherImportHasIt($player, $onProfile, $row->import->id->toString(), $day, $seconds, $precision)
+            )
         ) {
             return [...$none, 'refused' => ImportRowRefusal::SimilarResultExists->value];
         }

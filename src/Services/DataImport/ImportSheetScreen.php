@@ -134,7 +134,7 @@ final readonly class ImportSheetScreen
             // "Did we read your columns right?" is not one of the questions with choices: it is the notice at the top
             // of the page, answered by "Yes, this is right" or by saving the columns (ImportCheckFirst)
             'questions' => array_map(
-                fn (ImportQuestion $question): array => $this->question($question, $mapping, $submittedAnswers, $submitted?->getString('year_other') ?? '', $errors),
+                fn (ImportQuestion $question): array => $this->question($question, $mapping, $submittedAnswers, self::otherYear($submitted, $question->id()), $errors),
                 array_values(array_filter($mapping->questions, static fn (ImportQuestion $question): bool => $question->type !== ImportQuestionType::CheckColumns)),
             ),
             'check_first' => ImportCheckFirst::isAsked($mapping) ? (ImportCheckFirst::reason($mapping) ?? ImportCheckFirst::BECAUSE_UNSURE) : null,
@@ -163,6 +163,19 @@ final readonly class ImportSheetScreen
             'tables' => count($mapping->regions),
             'errors' => $errors,
         ];
+    }
+
+    /**
+     * The year typed beside "Another year" - a field per question: a sheet may ask for two.
+     *
+     * @param null|InputBag<string> $form
+     */
+    private static function otherYear(null|InputBag $form, string $questionId): string
+    {
+        $years = $form?->all()['year_other'] ?? null;
+        $year = is_array($years) ? $years[$questionId] ?? null : $years;
+
+        return is_string($year) ? trim($year) : '';
     }
 
     /**
@@ -259,7 +272,7 @@ final readonly class ImportSheetScreen
             }
 
             if ($answer === 'other') {
-                $answer = trim($form->getString('year_other'));
+                $answer = self::otherYear($form, (string) $id);
 
                 if (preg_match('/^(19[5-9]\d|20\d\d|2100)$/', $answer) !== 1) {
                     $errors['question.' . $id] = 'year';

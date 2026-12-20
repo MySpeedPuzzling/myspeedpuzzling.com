@@ -138,7 +138,7 @@
             {% set left_behind = run.status.value == 'running' %}
             <div class="d-flex flex-wrap gap-2">
                 {% if run.mayBeFollowedByAnother() and run.anotherTryAt is null %}
-                    <form method="post" action="{{ decide_url }}" data-mng-confirm="{{ 'online_advance.decide.another_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ (left_behind ? 'online_advance.decide.another_left_behind' : 'online_advance.decide.another_text')|trans }}" data-mng-confirm-yes="{{ 'online_advance.decide.another'|trans }}"{% if left_behind %} data-mng-confirm-danger{% endif %} data-advance-another>
+                    <form method="post" action="{{ decide_url }}" data-mng-confirm="{{ 'online_advance.decide.another_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ (left_behind ? 'online_advance.decide.another_left_behind' : 'online_advance.decide.another_text')|trans }}" data-mng-confirm-yes="{{ 'online_advance.decide.another'|trans }}" data-advance-another>
                         {{ _self.hidden(csrf_token(csrf_token_id), run.status.value, 'another') }}
                         <button type="submit" class="btn btn-outline-secondary">{{ 'online_advance.decide.another'|trans }}</button>
                     </form>

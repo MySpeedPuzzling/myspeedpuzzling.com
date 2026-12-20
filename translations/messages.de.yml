@@ -24968,6 +24968,7 @@ online_advance:
         another_try: "Die Veranstalter haben Ihnen noch einen Versuch gegeben."
         another_try_open: "Von dieser Seite kam eine Weile nichts, deshalb haben Ihnen die Veranstalter noch einen Versuch gegeben. Dieser Durchgang kann trotzdem zählen, wenn Sie ihn beenden und senden."
         start_again: "Stattdessen neu beginnen"
+        back_to_solve: "Zurück zum früheren Durchgang"
         earlier_lost: "Sobald Sie Ihren Code anzeigen, zählt Ihr früherer Durchgang nicht mehr."
         earlier_gone: "Ihr früherer Durchgang zählt nicht mehr, weil ein neuer Versuch begonnen wurde."
         consent: "{1}Ich bin einverstanden, dass Bilder von meinem Tisch aufgenommen werden und die Veranstalter sie ansehen. Die Bilder vom Puzzeln werden %count% Tag nach der Runde gelöscht, die von der Schachtel und vom Ende nach 12 Monaten.|[0,Inf[Ich bin einverstanden, dass Bilder von meinem Tisch aufgenommen werden und die Veranstalter sie ansehen. Die Bilder vom Puzzeln werden %count% Tage nach der Runde gelöscht, die von der Schachtel und vom Ende nach 12 Monaten."

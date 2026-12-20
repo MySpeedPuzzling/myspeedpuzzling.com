@@ -24964,6 +24964,7 @@ online_advance:
         another_try: "Les organisateurs vous ont donné un autre essai."
         another_try_open: "Rien n'est arrivé de cette page pendant un moment, alors les organisateurs vous ont donné un autre essai. Celui-ci peut encore compter si vous le terminez et l'envoyez."
         start_again: "Recommencer plutôt"
+        back_to_solve: "Revenir à l'essai précédent"
         earlier_lost: "Dès que vous affichez votre code, votre essai précédent ne compte plus."
         earlier_gone: "Votre essai précédent ne compte plus, car un nouvel essai a commencé."
         consent: "{1}J'accepte que des photos de ma table soient enregistrées et que les organisateurs les regardent. Les photos du puzzle en cours sont supprimées %count% jour après la manche, celles de la boîte et de la fin après 12 mois.|[0,Inf[J'accepte que des photos de ma table soient enregistrées et que les organisateurs les regardent. Les photos du puzzle en cours sont supprimées %count% jours après la manche, celles de la boîte et de la fin après 12 mois."

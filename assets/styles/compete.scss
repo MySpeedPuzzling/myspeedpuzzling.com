@@ -3265,6 +3265,15 @@ html:has(.compete) body {
 
 // ---- a solve recorded in advance (venue-parts.md §7): its own page, and the card on the personal link
 
+// Another try given while this page was silent: beside the clock, not edge to edge
+.compete-advance-still {
+    margin: 0.75rem 1rem 0;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
 .compete-advance-rules {
     display: grid;
     gap: 0.5rem;

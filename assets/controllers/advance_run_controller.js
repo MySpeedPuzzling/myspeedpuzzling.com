@@ -188,6 +188,14 @@ export default class extends Controller {
     }
 
     /**
+     * Tapped by mistake: until the new code is shown nothing is lost
+     */
+    backToSolve() {
+        this.again = false;
+        this.paint();
+    }
+
+    /**
      * The closed box beside the code: uploaded and checked in before Start is offered
      */
     async photographBox() {
@@ -814,6 +822,7 @@ export default class extends Controller {
         this.show('video', run?.video?.status === 'ready' && typeof run.video.watchUrl === 'string');
         this.show('anotherTry', step === 'prepare' && run !== null);
         this.show('refusedBefore', step === 'prepare' && run?.status === 'refused');
+        this.show('backToSolve', step === 'prepare' && this.again);
         this.show('earlierLost', step === 'prepare' && run?.status === 'running');
         this.show('stillCounts', ['running', 'undo', 'pieces', 'check'].includes(step) && run.anotherTry === true);
         this.show('startAgain', ['running', 'pieces', 'check'].includes(step) && run.anotherTry === true && !this.state.problem);

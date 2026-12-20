@@ -271,6 +271,9 @@ const scenarios = {
         assert.equal(page.step(), 'check');
         await page.tap('[data-action*="advance-run#startAgain"]');
         assert.equal(page.step(), 'prepare');
+        await page.tap('[data-action*="advance-run#backToSolve"]');
+        assert.equal(page.step(), 'check', 'tapped by mistake: nothing is lost yet');
+        await page.tap('[data-action*="advance-run#startAgain"]');
         assert.equal(page.shows('earlierLost'), true);
         await page.tap('[data-advance-step="prepare"] [data-action*="advance-run#openCamera"]');
         await page.tap('#advance-consent');

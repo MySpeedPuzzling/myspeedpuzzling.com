@@ -25229,6 +25229,7 @@ online_advance:
         another_try: "The organiser gave you another try."
         another_try_open: "Nothing came from this page for a while, so the organiser gave you another try. This solve can still count if you finish it and send it."
         start_again: "Start again instead"
+        back_to_solve: "Back to the earlier solve"
         earlier_lost: "Once you show your code, your earlier solve does not count any more."
         earlier_gone: "Your earlier solve does not count any more, because a new try was started."
         consent: "{1}I agree that the pictures of my table are recorded and that the organiser looks at them. The pictures of the solve are deleted %count% day after the round, the ones of the box and of the finish after 12 months.|[0,Inf[I agree that the pictures of my table are recorded and that the organiser looks at them. The pictures of the solve are deleted %count% days after the round, the ones of the box and of the finish after 12 months."

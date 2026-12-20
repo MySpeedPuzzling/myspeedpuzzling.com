@@ -24968,6 +24968,7 @@ online_advance:
         another_try: "Pořadatel ti dal další pokus."
         another_try_open: "Z téhle stránky chvíli nic nepřicházelo, a tak ti pořadatel dal další pokus. Tohle skládání se pořád může počítat, když ho dokončíš a pošleš."
         start_again: "Radši začít znovu"
+        back_to_solve: "Zpět k původnímu skládání"
         earlier_lost: "Jakmile si ukážeš kód, tvoje dřívější skládání se přestane počítat."
         earlier_gone: "Tvoje dřívější skládání se už nepočítá, protože začal nový pokus."
         consent: "{1}Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% den po kole, snímky krabice a konce po 12 měsících.|[2,4]Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dny po kole, snímky krabice a konce po 12 měsících.|[0,Inf[Souhlasím s tím, že se snímky mého stolu zaznamenají a pořadatel si je prohlédne. Snímky ze skládání se smažou %count% dní po kole, snímky krabice a konce po 12 měsících."

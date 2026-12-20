@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Value\LoungeLock;
  * (`byPerson`) - or their Done was undone (solving again, LoungeSolvingAgain: `byPerson` false, the row goes, nothing of
  * a choice remembered), or another device took over their entry's camera (`unlessFromDevice`, LoungeCameraTakenOver: a
  * camera turned on from any other device goes off, kept as their Off). A host's stop stays (it is not theirs to lift). Under the lounge's lock; answers whether anything
- * changed.
+ * changed. `solvedInAdvance`: the rule of a round recorded in advance took it off, not their tap (OnlineLoungeCamera::takenOff()).
  */
 readonly final class HideLoungeCamera implements SerializedByLock
 {
@@ -22,6 +22,7 @@ readonly final class HideLoungeCamera implements SerializedByLock
         public string $participantId,
         public bool $byPerson = true,
         public null|string $unlessFromDevice = null,
+        public bool $solvedInAdvance = false,
     ) {
     }
 

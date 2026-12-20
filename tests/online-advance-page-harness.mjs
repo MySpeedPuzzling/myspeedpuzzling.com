@@ -263,6 +263,34 @@ const scenarios = {
         }
     },
 
+    async 'once the result is on the profile the page says what it says - no question any more'() {
+        const official = (onProfile) => running({ status: 'accepted', official: true, finish: { eventId: 'e', momentMs: 1, lastMomentMs: 1 }, firstTry: false, onProfile });
+        const said = (page) => page.controller.element.querySelector('[data-advance-step="official"] [data-advance-field="onProfile"]').textContent;
+        const link = (page) => page.controller.element.querySelector('[data-advance-step="official"] [data-advance-result-link]');
+        const page = await open([official(null)], { asksFirstTry: true });
+        assert.equal(page.step(), 'official');
+        assert.deepEqual([page.shows('firstTry'), page.shows('onProfile')], [true, false], 'on its way: the answer still counts');
+
+        // It arrives while the page is open and looked at (jsdom's is hidden)
+        Object.defineProperty(window.document, 'visibilityState', { configurable: true, value: 'visible' });
+        page.server.runs[0].onProfile = { says: 'first', url: '/en/result/1' };
+        await clock.advance(16_000);
+        assert.deepEqual([page.shows('firstTry'), page.shows('onProfile'), said(page)], [false, true, 'On your profile this result is marked as your first try.']);
+        assert.deepEqual([link(page).hidden, link(page).getAttribute('href')], [false, '/en/result/1']);
+        const reads = page.server.calls.length;
+        await clock.advance(60_000);
+        assert.equal(page.server.calls.length, reads, 'nothing more to wait for');
+        delete window.document.visibilityState;
+        await page.close();
+
+        for (const [says, words] of [['not_first', /not marked/], ['taken', /already recorded/], ['gone', /any more/], ['refused', /couldn't be added/]]) {
+            const other = await open([official({ says, url: null })], { asksFirstTry: true });
+            assert.deepEqual([other.shows('firstTry'), other.shows('onProfile'), link(other).hidden], [false, true, true]);
+            assert.match(said(other), words);
+            await other.close();
+        }
+    },
+
     async 'where nobody knows of a consent it is asked once more - nobody is locked out, nothing starts without it'() {
         const page = await open([run({ status: 'prepared' })]);
         assert.equal(page.shows('consentAgain'), true);

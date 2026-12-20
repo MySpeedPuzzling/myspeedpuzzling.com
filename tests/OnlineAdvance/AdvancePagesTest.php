@@ -726,9 +726,12 @@ final class AdvancePagesTest extends WebTestCase
         // Not a word of it for the hosts
         self::getContainer()->get(Connection::class)->executeStatement('UPDATE online_advance_run SET first_try = true');
         TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
-        $this->get(self::RUNS . '/' . $run->id->toString());
-        self::assertResponseIsSuccessful();
-        self::assertStringNotContainsStringIgnoringCase('first try', $this->body());
+
+        foreach ([self::RUNS, self::RUNS . '/' . $run->id->toString(), '/en/online-rounds/' . AdvanceRunScene::ROUND . '/live.json', '/en/online-rounds/' . AdvanceRunScene::ROUND . '/review'] as $hosts) {
+            $this->get($hosts);
+            self::assertResponseIsSuccessful($hosts);
+            self::assertDoesNotMatchRegularExpression('/first[ _-]?try/i', $this->body(), $hosts);
+        }
     }
 
     public function testAnAcceptAfterTheEndSaysThatItBecomesOfficialNow(): void

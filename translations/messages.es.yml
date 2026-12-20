@@ -25108,6 +25108,13 @@ online_advance:
         official: "Oficiales"
         refused: "No aceptadas"
         dropped: "No cuentan"
+    # What the result on the profile says once a recorded solve is there (AdvanceRunOnProfile)
+    profile:
+        first: "En tu perfil, este resultado está marcado como tu primer intento."
+        not_first: "En tu perfil, este resultado no está marcado como tu primer intento."
+        taken: "En tu perfil, este resultado no está marcado como tu primer intento: ya había un primer intento registrado con este puzle."
+        gone: "Este resultado ya no está en tu perfil."
+        change: "Abrir el resultado para cambiarlo"
     release:
         button: "Hacerlas oficiales"
         question: "¿La ronda no se celebró?"

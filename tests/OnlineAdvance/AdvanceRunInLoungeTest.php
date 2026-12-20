@@ -568,6 +568,13 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
 
         self::assertNull($this->refusalOfCamera(self::ARTHUR));
         self::assertSame(['on', false, false], $this->cameraOnTheirPage($token), 'their tap');
+        $hide = fn (bool $byTheRule): mixed => self::getContainer()->get(MessageBusInterface::class)->dispatch(new HideLoungeCamera(self::EVENT, $this->day()->scope, self::ARTHUR, solvedInAdvance: $byTheRule));
+        $hide(false);
+        self::assertSame(['off', false, false], $this->cameraOnTheirPage($token), 'they turned it off: not said at every reload');
+        // Switched off by the rule (the round ran again): nobody's tap, so it is said once more
+        self::assertNull($this->refusalOfCamera(self::ARTHUR));
+        $hide(true);
+        self::assertSame(['off', false, true], $this->cameraOnTheirPage($token));
 
         $this->database->executeStatement('DELETE FROM online_lounge_camera');
         $this->database->executeStatement('UPDATE competition_round SET starts_at = :before, stopwatch_started_at = :before WHERE id = :round', ['before' => self::getContainer()->get(ClockInterface::class)->now()->modify('-1 day')->format('Y-m-d H:i:s'), 'round' => self::LATER]);

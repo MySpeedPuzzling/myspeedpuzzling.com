@@ -1968,7 +1968,8 @@ person alone, never on who looks, so nobody can compare two screens. One service
 - **When the round is over, nothing turns their camera on by itself**: "Camera as it was" (§4) never applies to who recorded a
   round of the lounge's day, at its end, after the release or on the next visit that day (the directory's
   `recordedRoundStartedAt`, `LoungeAccess::recordedRoundOfToday()`; 12 h before the lounge opens still count). The page says "The
-  round you solved in advance is over. Your camera can be turned on again" (`me.cameraAgain`) until they tap the camera button.
+  round you solved in advance is over. Your camera can be turned on again" (`me.cameraAgain`) until they used the camera button
+  once that day: the row of their camera keeps the device of a tap, on or off; switched off by this rule (`takenOff()`) it has none.
   For everybody else the line "Your camera stays on in the lounge as it was" is also a notice over the page, above the open
   result window, which covers the lounge right then.
 - The hosts' evidence camera of a live round is no part of it: hosts see it as ever.
@@ -2021,10 +2022,12 @@ filming:
 
 **First try.** The window after a live Done never opens for a recorded solve, so "Was this your first try of this puzzle?" stands on
 its own page: on "Check and send" (kept on the device, it goes with Send) and from then on on the same page while the recording
-waits, is accepted and is official, where it can be changed (`AnswerAdvanceFirstTry`). Asked only of somebody whose result goes to
+waits, is accepted and is official but not on the profile yet, where it can be changed (`AnswerAdvanceFirstTry`). Asked only of somebody whose result goes to
 a profile (`AdvanceRunState::asksFirstTry()`), never preselected, never in the way of Send. Until the release the answer is on the
 **run** (`online_advance_run.first_try`): nothing of it stands on the round's entry, and the hosts are not told. The release takes
-it to the entry (`result_first_try`) before the result goes to the profile; from then on it is the answer of a live round.
+it to the entry (`result_first_try`) before the result goes to the profile. Once the result is there the question is gone and an
+answer changes nothing: the page says what the result says now - first try, not one, not one because a first try of this puzzle was
+recorded before, deleted, or never added - with the way to it, where it is changed (`AdvanceRunOnProfile`, `run.onProfile`).
 
 **Another try while the phone was offline.** A solve that was finished honestly never vanishes without a word:
 - Another try is *begun* when its code is shown ("Show my code"), not when the host gives it. Until then the earlier run may be

@@ -112,8 +112,9 @@ final class ApiVenueController extends AbstractController
                 'camera' => $camera,
                 // ... not while a round they solved in advance has not ended: its name, told to them alone (AdvanceCamera)
                 'cameraStaysOff' => $cameraStaysOff,
-                // ... and once it has: their page says that the camera can be turned on again
-                'cameraAgain' => $refusal === null && $cameraStaysOff === null && $recordedToday && $camera === 'off',
+                // ... and once it has: their page says that the camera can be turned on again - until they used the camera
+                // button that day (a device of theirs is kept with the row, shown or turned off)
+                'cameraAgain' => $refusal === null && $cameraStaysOff === null && $recordedToday && $camera === 'off' && $this->loungeVenue->cameraDeviceOf($day, $self) === null,
                 // ... and the device it is shown from: on another one it is off (their laptop never takes over the camera of
                 // their phone by itself)
                 'cameraDevice' => $cameraOn ? $this->loungeVenue->cameraDeviceOf($day, $self) : null,

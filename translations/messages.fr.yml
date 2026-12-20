@@ -11353,7 +11353,7 @@ compete:
         hide: "Masquer cette personne"
         loading: "Ouverture du salon…"
         speaking: "Vous pouvez parler - tout le salon vous entend."
-        hands_only: "Les organisateurs donnent la parole un par un - lève la main."
+        hands_only: "Les organisateurs donnent la parole un par un - levez la main."
         mic: "Micro"
         mic_stop: "Couper le micro"
         hand: "Lever la main"
@@ -25101,6 +25101,13 @@ online_advance:
         official: "Officiels"
         refused: "Non acceptés"
         dropped: "Ne comptent pas"
+    # What the result on the profile says once a recorded solve is there (AdvanceRunOnProfile)
+    profile:
+        first: "Sur votre profil, ce résultat est marqué comme votre premier essai."
+        not_first: "Sur votre profil, ce résultat n'est pas marqué comme votre premier essai."
+        taken: "Sur votre profil, ce résultat n'est pas marqué comme votre premier essai : un premier essai de ce puzzle était déjà enregistré."
+        gone: "Ce résultat n'est plus sur votre profil."
+        change: "Ouvrir le résultat pour le modifier"
     release:
         button: "Les rendre officiels"
         question: "La manche n'a pas eu lieu ?"

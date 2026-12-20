@@ -433,9 +433,16 @@ export default class extends Controller {
     }
 
     polled() {
-        if (document.visibilityState === 'visible' && this.state.run !== null && !this.busy && !['official', 'blocked'].includes(this.step)) {
+        if (document.visibilityState === 'visible' && this.state.run !== null && !this.busy && this.step !== 'blocked' && (this.step !== 'official' || this.waitsForProfile())) {
             this.refresh();
         }
+    }
+
+    /**
+     * Official, and the result still on its way to the profile: the question goes once it is there
+     */
+    waitsForProfile() {
+        return this.state.asksFirstTry === true && !this.state.run?.onProfile;
     }
 
     /**
@@ -862,7 +869,8 @@ export default class extends Controller {
         this.enable('photographBox', live && !this.boxBusy && !this.busy && this.media !== null);
         this.enable('start', live && !this.busy && (!askAgain || this.agreedAgain()));
         this.enable('send', !this.busy);
-        this.firstTry(this.state.asksFirstTry === true && ['check', 'sent', 'accepted', 'official'].includes(step));
+        this.onProfile(step === 'official' ? run.onProfile ?? null : null);
+        this.firstTry(this.state.asksFirstTry === true && !run?.onProfile && ['check', 'sent', 'accepted', 'official'].includes(step));
         this.video(run?.video ?? null);
     }
 
@@ -876,6 +884,19 @@ export default class extends Controller {
         const key = { live: 'camera_live', opening: 'camera_opening', denied: 'camera_denied', unavailable: 'camera_unavailable', busy: 'camera_busy' }[this.camera.status];
 
         return this.t(key ?? 'camera_idle');
+    }
+
+    /**
+     * The result is on the profile: no question any more, but what the result says now and the way to it
+     */
+    onProfile(state) {
+        this.show('onProfile', state !== null);
+        this.field('onProfile', state === null ? '' : this.t(`profile_${state.says}`));
+
+        for (const link of this.element.querySelectorAll('[data-advance-result-link]')) {
+            link.hidden = typeof state?.url !== 'string';
+            link.href = state?.url ?? '#';
+        }
     }
 
     firstTry(asked) {

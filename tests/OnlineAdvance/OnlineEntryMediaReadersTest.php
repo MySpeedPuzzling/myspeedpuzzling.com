@@ -158,6 +158,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
      * The files none of the lists above has a method of
      */
     private const array ELSEWHERE = [
+        'Services/OnlineAdvance/AdvanceRunOnProfile.php' => self::PERSON,
         'Controller/Compete/ApiAdvanceMediaController.php' => self::PERSON,
         'Controller/Compete/ApiMediaController.php' => 'The address for one picture of the live round, just registered by the same phone.',
         'Controller/OnlineRounds/OnlineRoundSettingsController.php' => 'Counts finish photos to check again (OnlineEntryMediaRepository::finishPhotoIdsOfRound(), live ones only), for hosts.',

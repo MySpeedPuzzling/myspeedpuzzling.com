@@ -25105,6 +25105,13 @@ online_advance:
         official: "Oficiální"
         refused: "Neuznané"
         dropped: "Nepočítá se"
+    # What the result on the profile says once a recorded solve is there (AdvanceRunOnProfile)
+    profile:
+        first: "Na tvém profilu je tento výsledek označený jako první pokus."
+        not_first: "Na tvém profilu tento výsledek není označený jako první pokus."
+        taken: "Na tvém profilu tento výsledek není označený jako první pokus: první pokus s tímto puzzle už je zapsaný."
+        gone: "Tento výsledek už na tvém profilu není."
+        change: "Otevřít výsledek a změnit to"
     release:
         button: "Udělat z nich oficiální"
         question: "Kolo se nekonalo?"

@@ -222,6 +222,10 @@
                             <p class="compete-alert" data-advance-show="uploading" role="status" hidden>{{ 'online_advance.page.still_uploading'|trans }} <span data-advance-field="pictures"></span></p>
                             {% if step in ['sent', 'accepted', 'official'] %}
                                 {{ _self.first_try() }}
+                                {% if step == 'official' %}
+                                    {# On the profile it is changed there - what the result says now (AdvanceRunOnProfile) #}
+                                    <p class="mb-0" data-advance-show="onProfile" hidden><span data-advance-field="onProfile"></span> <a data-advance-result-link href="#" data-turbo="false" hidden>{{ 'online_advance.profile.change'|trans }}</a></p>
+                                {% endif %}
                                 <div data-advance-show="video" hidden>
                                     <h2 class="h5">{{ 'online_advance.page.video_title'|trans }}</h2>
                                     <video class="compete-advance-video" data-advance-run-target="playback" controls playsinline preload="metadata"></video>

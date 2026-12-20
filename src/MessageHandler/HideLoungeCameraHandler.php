@@ -35,7 +35,9 @@ readonly final class HideLoungeCameraHandler
             return false;
         }
 
-        if ($message->byPerson) {
+        if ($message->solvedInAdvance) {
+            $camera->takenOff($this->clock->now());
+        } elseif ($message->byPerson) {
             $camera->turnOff($this->clock->now());
         } else {
             $this->onlineLoungeCameraRepository->delete($camera);

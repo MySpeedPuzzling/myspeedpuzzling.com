@@ -27,6 +27,7 @@ final readonly class AdvanceRunState
     public function __construct(
         private AdvanceSolving $advanceSolving,
         private AdvanceRunResult $advanceRunResult,
+        private AdvanceRunOnProfile $advanceRunOnProfile,
         private OnlineAdvanceEventRepository $eventRepository,
         private OnlineEntryMediaRepository $mediaRepository,
         private OnlineTimelapseVideoRepository $videoRepository,
@@ -57,7 +58,7 @@ final readonly class AdvanceRunState
             'from' => $onlineRound->advanceFrom?->format('Y-m-d'),
             'frameEveryMs' => AdvanceRunEvidence::frameEveryMs($round->minutesLimit),
             'asksFirstTry' => self::asksFirstTry($participant),
-            'run' => $run === null ? null : $this->run($run),
+            'run' => $run === null ? null : $this->run($run, $participant),
             'goneRuns' => self::gone($runs),
         ];
     }
@@ -94,7 +95,7 @@ final readonly class AdvanceRunState
     /**
      * @return array<string, mixed>
      */
-    private function run(OnlineAdvanceRun $run): array
+    private function run(OnlineAdvanceRun $run, CompetitionParticipant $participant): array
     {
         $outcome = OnlineAdvanceOutcome::of($run, $run->startedAtMs === null ? [] : $this->eventRepository->ofRun($run->id->toString()));
         $result = $run->sentAt === null ? null : $this->advanceRunResult->of($run);
@@ -126,6 +127,8 @@ final readonly class AdvanceRunState
             // The result that counts, once it is sent - until then the device knows its own taps best (advance_flow.js)
             'result' => $result === null ? null : ['seconds' => $result['seconds'], 'piecesPlaced' => $result['piecesPlaced'], 'piecesLeft' => $result['piecesLeft']],
             'firstTry' => $run->releasedAt === null ? $run->firstTry : $run->onlineEntry->resultFirstTry,
+            // Once the result is there (or will not be): what it says now, in place of the question
+            'onProfile' => self::asksFirstTry($participant) ? $this->advanceRunOnProfile->of($run, $participant) : null,
             'video' => $this->video($run),
         ];
     }

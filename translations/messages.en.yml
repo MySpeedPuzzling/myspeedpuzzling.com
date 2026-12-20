@@ -25366,6 +25366,13 @@ online_advance:
         official: "Official"
         refused: "Not accepted"
         dropped: "Does not count"
+    # What the result on the profile says once a recorded solve is there (AdvanceRunOnProfile)
+    profile:
+        first: "On your profile this result is marked as your first try."
+        not_first: "On your profile this result is not marked as your first try."
+        taken: "On your profile this result is not marked as your first try: a first try of this puzzle was already recorded."
+        gone: "This result is not on your profile any more."
+        change: "Open the result to change it"
     release:
         button: "Make them official"
         question: "Did the round not take place?"

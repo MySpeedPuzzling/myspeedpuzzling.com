@@ -24713,8 +24713,8 @@ league_round:
 online_giveaways:
     title: "Verlosungen"
     more: "Gewinner unter den Teilnehmenden auslosen"
-    intro: "Lose Gewinner unter den Leuten dieses Events aus. Gelost wird auf unserem Server, und jede Ziehung wird mit der Liste gespeichert, aus der gezogen wurde."
-    intro_by: "Lose Gewinner unter den Leuten dieses Events aus - eine Verlosung von %organization%. Gelost wird auf unserem Server, und jede Ziehung wird mit der Liste gespeichert, aus der gezogen wurde."
+    intro: "Losen Sie Gewinner unter den Leuten dieses Events aus. Gelost wird auf unserem Server, und jede Ziehung wird mit der Liste gespeichert, aus der gezogen wurde."
+    intro_by: "Losen Sie Gewinner unter den Leuten dieses Events aus - eine Verlosung von %organization%. Gelost wird auf unserem Server, und jede Ziehung wird mit der Liste gespeichert, aus der gezogen wurde."
     no_addresses: "Wir fragen Gewinner nie nach einer Postadresse. Schreiben Sie ihnen selbst - ihre E-Mail steht in der Liste, wenn sie eine angegeben haben."
     new: "Neue Verlosung"
     removed: "Entfernte Verlosung (%count%)|Entfernte Verlosungen (%count%)"
@@ -25105,6 +25105,13 @@ online_advance:
         official: "Offiziell"
         refused: "Nicht angenommen"
         dropped: "Zählt nicht"
+    # What the result on the profile says once a recorded solve is there (AdvanceRunOnProfile)
+    profile:
+        first: "In Ihrem Profil ist dieses Ergebnis als Ihr erster Versuch markiert."
+        not_first: "In Ihrem Profil ist dieses Ergebnis nicht als Ihr erster Versuch markiert."
+        taken: "In Ihrem Profil ist dieses Ergebnis nicht als Ihr erster Versuch markiert: Ein erster Versuch mit diesem Puzzle war bereits eingetragen."
+        gone: "Dieses Ergebnis ist nicht mehr in Ihrem Profil."
+        change: "Ergebnis öffnen, um es zu ändern"
     release:
         button: "Offiziell machen"
         question: "Hat die Runde nicht stattgefunden?"

@@ -75,7 +75,7 @@ readonly final class SignalAdvanceRunMovedHandler
 
             try {
                 // Under the lounge's lock: a "Camera on" of the same moment is either refused or turned off here
-                $hidden = $this->resultOf($this->messageBus->dispatch(new HideLoungeCamera($camera['competition_id'], $camera['scope'], $camera['participant_id'])));
+                $hidden = $this->resultOf($this->messageBus->dispatch(new HideLoungeCamera($camera['competition_id'], $camera['scope'], $camera['participant_id'], solvedInAdvance: true)));
             } catch (\Throwable $e) {
                 // One lounge that does not answer keeps nobody else's camera on
                 $failed ??= $e;

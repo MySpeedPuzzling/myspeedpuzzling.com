@@ -1131,7 +1131,9 @@ out.
 - **The page** (`compete_video_runtime.js` `lounge({voices, hear, speak})`, `loungeStatus()`): publishes the microphone
   only while `speak` (the server lists the voice), subscribes and plays only `voices` while "Hear the talk" is on,
   closes both on `letGo` / unmount.
-- **The panel** `assets/online/lounge_panel.js` (screens waiting, finished, timeup, after, not_entered; texts
+- **The panel** `assets/online/lounge_panel.js` (screens waiting, finished, timeup, after, not_entered - and between two
+  rounds also welcome and checklist, `loungeApplies()`: who went on to their next round is as free to be in it, with the
+  chat only until that device is set up, so no camera or voice of theirs by itself; before 2026-12-20 it was gone there; texts
   `compete/panels/_lounge_texts.html.twig`): two `PacedReader`s - the venue on `online.venue`, the chat on
   `online.lounge` (data-free, the first round's stopwatch topic, `LoungeSignal`); Microphone / Raise hand / Lower hand
   and the place in line; "Hear the talk" (the device's one `hearTalk` key, below); video down (`video_reach.js`

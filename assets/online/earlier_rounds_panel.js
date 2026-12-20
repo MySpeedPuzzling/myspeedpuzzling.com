@@ -45,13 +45,13 @@ export function resultLine(result, { t, tc }) {
     if (Number.isInteger(result.seconds)) {
         parts.push(formatClock(result.seconds * 1000));
     } else if (Number.isInteger(result.pieces)) {
-        parts.push(tc('board_pieces', result.pieces, { '%count%': result.pieces }));
+        parts.push(tc('board_pieces', result.pieces));
     }
 
     if (result.state === 'waiting') {
         parts.push(t('board_waiting'));
     } else if (Number.isInteger(result.place)) {
-        parts.push(t('earlier_rounds_place', { '%place%': result.place }));
+        parts.push(t('earlier_rounds_place', { place: result.place }));
     }
 
     return parts.join(' · ');

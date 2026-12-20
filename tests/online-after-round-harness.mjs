@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import { ASK_AFTER_MS, ASK_AGAIN_MS, ASK_SPREAD_MS, createNextRoundPanel, isFromBeforeTheEnd, startsWhen } from '../assets/online/next_round_panel.js';
 import { createEarlierRoundsPanel, earlierRounds, resultLine } from '../assets/online/earlier_rounds_panel.js';
 import { POLL_FOR_MS } from '../assets/online/timelapse_video_panel.js';
-import { registeredPanels } from '../assets/online/panels.js';
+import { fill } from '../assets/online/compete_flow.js';
+import { chooseTranslation } from '../assets/translation_choice.js';
+import { panelTexts, registeredPanels } from '../assets/online/panels.js';
 
 process.env.TZ = 'Europe/Prague';
 
@@ -88,8 +90,12 @@ function fakeElement(tag) {
     };
 }
 
-const t = (key, params = {}) => [key, ...Object.values(params)].join(' ');
-const tc = (key, count) => `${key} ${count}`;
+// The page's own rules for placeholders and plurals (panelTexts()), so a parameter named wrongly shows
+const { t, tc } = panelTexts({
+    next_round_title: 'next_round_title %round%', next_round_today: 'next_round_today %time%', next_round_day: 'next_round_day %date% %time%',
+    next_round_soon: 'next_round_soon', next_round_help: 'next_round_help', next_round_button: 'next_round_button %round%', next_round_failed: 'next_round_failed',
+    earlier_rounds_place: 'earlier_rounds_place %place%', board_pieces: { message: 'board_pieces one|board_pieces %count%', locale: 'en' },
+}, () => ({}), { fill, choose: chooseTranslation });
 const TOPICS = { topics: ['/round-stopwatch/r1', '/round-stopwatch/r2', '/online-entry/e1'] };
 // The solo round ended a minute ago; the state was read since then
 const over = (extra = {}) => ({ asOfMs: NOW, round: { id: 'r1', startedAtMs: NOW - HOUR, stoppedAtMs: NOW - 60_000, minutesLimit: 90 }, mercure: TOPICS, ...extra });
@@ -168,7 +174,7 @@ const scenarios = {
     'the line and the button, once per change, gone with the next round': () => {
         const { panel, element, button, timers } = nextRound();
         panel.update(over({ nextRound: NEXT }));
-        assert.match(element.text(), /next_round_title Pairs\|next_round_today 4:00.PM\|next_round_help\|next_round_button Pairs/);
+        assert.match(element.text(), /next_round_title Pairs\|next_round_today 16:00\|next_round_help\|next_round_button Pairs/);
         const drawn = button();
         panel.update(over({ nextRound: NEXT }));
         assert.equal(button(), drawn, 'not drawn anew under a finger');

@@ -36,6 +36,13 @@ export function isFromBeforeTheEnd(state, serverNowMs) {
 }
 
 /**
+ * The page's language, English as the site writes it: day first, 24 hours (EventsPageDates::dateLocale())
+ */
+export function dateLocale(lang) {
+    return lang === 'en' ? 'en-GB' : (lang || undefined);
+}
+
+/**
  * When the next round starts, in this device's time: {day: 'today'|'other'|'soon', date, time}
  */
 export function startsWhen(startsAtMs, nowMs, locale = undefined) {
@@ -131,10 +138,10 @@ export function createNextRoundPanel({
             return;
         }
 
-        const when = startsWhen(next.startsAtMs, context.clock.serverNow(), element.ownerDocument.documentElement?.lang || undefined);
+        const when = startsWhen(next.startsAtMs, context.clock.serverNow(), dateLocale(element.ownerDocument.documentElement?.lang));
         const line = {
-            today: () => context.t('next_round_today', { '%time%': when.time }),
-            other: () => context.t('next_round_day', { '%date%': when.date, '%time%': when.time }),
+            today: () => context.t('next_round_today', { time: when.time }),
+            other: () => context.t('next_round_day', { date: when.date, time: when.time }),
             soon: () => context.t('next_round_soon'),
         }[when.day]();
         const key = JSON.stringify([next.id, next.name, line]);
@@ -150,7 +157,7 @@ export function createNextRoundPanel({
         const words = doc.createElement('div');
         const title = doc.createElement('h2');
         title.className = 'compete-next-round__title';
-        title.textContent = context.t('next_round_title', { '%round%': next.name });
+        title.textContent = context.t('next_round_title', { round: next.name });
         const start = doc.createElement('p');
         start.className = 'compete-next-round__start';
         start.textContent = line;
@@ -164,7 +171,7 @@ export function createNextRoundPanel({
             const button = doc.createElement('button');
             button.type = 'button';
             button.className = 'btn btn-primary compete-next-round__go';
-            button.textContent = context.t('next_round_button', { '%round%': next.name });
+            button.textContent = context.t('next_round_button', { round: next.name });
             button.addEventListener('click', () => goOn(button, next.id));
             card.append(button);
         }

@@ -129,6 +129,15 @@ await scenario('a swapped list keeps the rounds the host ticked', async () => {
     return JSON.stringify(swapped.map((box) => box.checked)) === '[false,true,true]' ? null : JSON.stringify(swapped);
 });
 
+await scenario('a swapped list keeps who the host said the partners are', async () => {
+    // Answers a selector the way a page does - by the types it names
+    const list = (radios) => ({ querySelectorAll: (selector) => (selector.includes('[type="radio"]') ? radios : []) });
+    const ticks = ticksOf(list([{ id: 'ben', checked: false }, { id: 'new', checked: true }]));
+    const swapped = [{ id: 'ben', checked: true }, { id: 'new', checked: false }];
+    restoreTicks(list(swapped), ticks);
+    return JSON.stringify(swapped.map((radio) => radio.checked)) === '[false,true]' ? null : JSON.stringify(swapped);
+});
+
 // The little of a page the swap needs: rows on the screen with a text field, an opened question and a button
 function page({ rowsAbove = 0, typed = 'Pat Twin', open = false, answered = false }) {
     const focused = [];

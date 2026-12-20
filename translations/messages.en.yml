@@ -24175,8 +24175,7 @@ online_venue:
         teams:
             question_pair: "Who is your partner?"
             question_team: "Who is on your team?"
-            later_pair: "I don't know yet"
-            later_team: "I don't know yet"
+            later: "I don't know yet"
             help_pair: "Your partner can check in on their own device too. If the organiser has put you in a pair, it stays as it is."
             help_team: "Your teammates can check in on their own devices too. If the organiser has put you on a team, it stays as it is."
         submit: "Check in"

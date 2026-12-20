@@ -680,6 +680,10 @@ final class DraftCanaryTest extends WebTestCase
         $browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
         $connection = self::getContainer()->get(Connection::class);
         OnlineVenueScene::build($connection, self::getContainer()->get(MessageBusInterface::class));
+        OnlineVenueScene::addTeamRound($connection, self::getContainer()->get(MessageBusInterface::class), 'Secret pairs');
+        // Its question about partners is on the form while it is public - else no canary
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
+        self::assertStringContainsString('Secret pairs', (string) $browser->getResponse()->getContent());
         $connection->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]);
         $connection->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OnlineVenueScene::SOLO]);
         $connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 3000 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
@@ -688,6 +692,7 @@ final class DraftCanaryTest extends WebTestCase
         $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
+        self::assertStringNotContainsString('Secret pairs', (string) $browser->getResponse()->getContent());
 
         $browser->request('POST', '/en/play/' . OnlineVenueScene::SLUG, ['_token' => 'csrf-token', 'action' => 'check_in', 'event' => OnlineVenueScene::COMPETITION, 'name' => 'Arthur Anonymous', 'passcode' => OnlineVenueScene::PASSCODE, 'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN]);
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);

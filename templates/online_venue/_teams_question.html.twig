@@ -42,7 +42,7 @@
                 {% if event.teamsOnly %}
                     <div class="form-check online-venue-later">
                         <input class="form-check-input" type="checkbox" name="teams[{{ round.id }}][later]" value="1" id="venue-later-{{ round.id }}"{% if typed.later %} checked{% endif %}>
-                        <label class="form-check-label" for="venue-later-{{ round.id }}">{{ ('online_venue.form.teams.later_' ~ (round.isPair ? 'pair' : 'team'))|trans }}</label>
+                        <label class="form-check-label" for="venue-later-{{ round.id }}">{{ 'online_venue.form.teams.later'|trans }}</label>
                     </div>
                 {% endif %}
                 <p class="online-join-why mb-0">{{ ('online_venue.form.teams.help_' ~ (round.isPair ? 'pair' : 'team'))|trans }}</p>

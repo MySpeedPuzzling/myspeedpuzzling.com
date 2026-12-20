@@ -47,6 +47,7 @@ use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
+use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 
 /**
  * The read side has no chokepoint - every query is hand-written SQL - so nothing but a test can
@@ -548,6 +549,14 @@ final class BlocklistCanaryTest extends WebTestCase
             self::assertResponseIsSuccessful();
             self::assertCount(1, $crawler->filter('select[name="members[0][pick]"] option[value="' . $other . '"]'), 'No pick offered - no canary.');
         }
+        // The venue's check-in offers the same co-puzzlers (venue-parts.md §9)
+        OnlineVenueScene::build($database, $bus);
+        $database->executeStatement('UPDATE competition_round SET starts_at = ' . TestClock::SQL_NOW . " + INTERVAL '3 hours' WHERE id = :id", ['id' => $pairsRound]);
+        $venue = '/en/play/' . OnlineVenueScene::SLUG;
+        foreach ([self::BLOCKER => self::BLOCKED, self::BLOCKED => self::BLOCKER] as $viewer => $other) {
+            TestingLogin::asPlayer($browser, $viewer);
+            self::assertCount(1, $browser->request('GET', $venue)->filter('option[value="' . $other . '"]'), 'No pick offered at check-in - no canary.');
+        }
         $bus->dispatch(new JoinOnlineRound($competitionId, $pairsRound, $token, self::BLOCKED, null, null, [new OnlineJoinMember(self::BLOCKER_NAME, self::BLOCKER)], null, null, null));
         $memberId = $database->fetchOne(
             'SELECT entry.participant_id FROM competition_join_invite invite INNER JOIN competition_participant_round entry ON entry.id = invite.participant_round_id WHERE invite.invited_player_id = :player',
@@ -566,6 +575,9 @@ final class BlocklistCanaryTest extends WebTestCase
             TestingLogin::asPlayer($browser, $viewer);
             $crawler = $browser->request('GET', $page);
             self::assertCount(0, $crawler->filter('option[value="' . $other . '"]'), 'The join page offers a player blocked either way.');
+            $crawler = $browser->request('GET', $venue);
+            self::assertCount(1, $crawler->filter('[data-venue-team="' . $pairsRound . '"]'), 'The check-in does not ask for a partner - no canary.');
+            self::assertCount(0, $crawler->filter('option[value="' . $other . '"]'), 'The check-in offers a player blocked either way.');
         }
         TestingLogin::asPlayer($browser, self::BLOCKER);
         $crawler = $browser->request('GET', '/en/notifications');

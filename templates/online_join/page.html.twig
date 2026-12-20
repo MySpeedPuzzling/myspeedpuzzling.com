@@ -101,7 +101,7 @@
                 {{ include('online_join/_partners.html.twig', {
                     slots: partner_slots,
                     is_pair: category == 'duo',
-                    members: values.members,
+                    members: values.members ?? [],
                     errors: partner_errors,
                     co_puzzlers: co_puzzlers,
                     field: 'members',

@@ -653,6 +653,8 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $connection = self::getContainer()->get(Connection::class);
         OnlineVenueScene::build($connection, self::getContainer()->get(MessageBusInterface::class));
         $connection->executeStatement('UPDATE competition SET name = :name WHERE id = :id', ['name' => 'Cup ' . self::PAYLOAD, 'id' => OnlineVenueScene::COMPETITION]);
+        $pairs = OnlineVenueScene::addTeamRound($connection, self::getContainer()->get(MessageBusInterface::class), 'Pairs ' . self::PAYLOAD);
+        OnlineVenueScene::enter($connection, $pairs, [OnlineVenueScene::addParticipant($connection, 'Pal ' . self::PAYLOAD), OnlineVenueScene::addParticipant($connection, 'Mate ' . self::PAYLOAD)], together: true);
         OnlineVenueScene::addParticipant($connection, 'Twin ' . self::PAYLOAD);
         OnlineVenueScene::addParticipant($connection, 'Twin ' . self::PAYLOAD);
 
@@ -666,12 +668,17 @@ final class HtmlEscapingCanaryTest extends WebTestCase
             'passcode' => OnlineVenueScene::PASSCODE,
             'name' => 'Twin ' . self::PAYLOAD,
             'instead_of' => '',
+            'teams' => [$pairs => ['members' => [['name' => 'Pal ' . self::PAYLOAD]], 'name' => 'Team ' . self::PAYLOAD]],
             'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN,
         ]);
         self::assertResponseStatusCodeSame(303);
+        $crawler = $browser->followRedirect();
+        self::assertCount(1, $crawler->filter('[data-venue-typed-partners]'), 'The waiting page does not say the partner - no canary');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue waiting page');
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
-        $browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance');
+        $crawler = $browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance');
+        self::assertCount(1, $crawler->filter('[data-venue-team-answer]'), 'The hosts are not asked about the partner - no canary');
         self::assertResponseIsSuccessful();
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue attendance');
     }

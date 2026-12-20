@@ -3381,7 +3381,7 @@ competition_referees:
         <li><strong>Qui voit quoi :</strong> les photos et les données de la manche ne sont vues que par les organisateurs de la compétition et l'équipe MySpeedPuzzling – jamais publiquement ; vous pouvez nous en demander une copie (section 17). Les organisateurs s'en servent pour confirmer les résultats officiels, qui sont ensuite publiés comme ceux de toute autre compétition (section 21). Si l'organisateur a choisi les résultats automatiques, le temps que vous validez devient de lui-même le résultat officiel, et les organisateurs peuvent le corriger. Le studio est public : tout le monde peut le regarder sur la page spectateurs de l'événement.</li>
         <li><strong>YouTube :</strong> un organisateur peut diffuser le studio sur sa propre chaîne YouTube, et la page spectateurs peut renvoyer vers ce direct. Cette diffusion et son enregistrement sur YouTube appartiennent à l'organisateur et relèvent des conditions de YouTube. Si vous rejoignez le studio, vous pouvez apparaître dans cette diffusion et son enregistrement.</li>
         <li><strong>Durée de conservation :</strong> les petites photos prises toutes les 30 secondes sont supprimées 30 jours après avoir été prises, toutes les autres photos et les images de fin 12 mois après avoir été prises – pour les litiges et les archives. Les résultats officiels restent. Les photos appartiennent à votre inscription à la compétition ; elles sont donc conservées pendant ces durées même si vous supprimez votre compte, sauf si vous vous y opposez et que votre opposition l'emporte, ou – pour les photos prises avec votre consentement – si vous le retirez.</li>
-        <li><strong>Une manche faite à l'avance :</strong> lorsque l'organisateur vous laisse faire une manche avant l'événement, la caméra prend une photo toutes les 3 secondes, ainsi qu'une photo de la boîte fermée et une de la fin. Seuls les organisateurs les voient, pour vérifier votre temps. Comme elles prouvent le résultat d'une manche qui n'a pas encore eu lieu, les jours comptent à partir de la fin de cette manche : les photos du puzzle en cours sont supprimées 7 jours après, la vidéo timelapse qui en est faite 30 jours après, et les photos de la boîte et de la fin 12 mois après. Le nom que vous écrivez à l'adresse privée de l'organisateur est supprimé après 12 mois.</li>
+        <li><strong>Une manche faite à l'avance :</strong> lorsque l'organisateur vous laisse faire une manche avant l'événement, la caméra prend une photo toutes les quelques secondes, ainsi qu'une photo de la boîte fermée et une de la fin. Seuls les organisateurs les voient, pour vérifier votre temps. Comme elles prouvent le résultat d'une manche qui n'a pas encore eu lieu, les jours comptent à partir de la fin de cette manche : les photos du puzzle en cours sont supprimées 7 jours après, la vidéo timelapse qui en est faite 30 jours après, et les photos de la boîte et de la fin 12 mois après. Si la manche n'a jamais lieu, les jours comptent à partir de sa fin prévue et les photos du puzzle en cours sont gardées 30 jours. Le nom que vous écrivez à l'adresse privée de l'organisateur est supprimé après 12 mois. La note que vous envoyez avec l'enregistrement et la réponse de l'organisateur sont conservées jusqu'à la suppression de votre compte.</li>
         <li><strong>Base juridique :</strong> pour les photos, notre intérêt légitime, et celui des organisateurs, à une compétition équitable et au règlement des litiges sur les temps (article 6, paragraphe 1, point f) du RGPD) ; vous pouvez vous y opposer en nous écrivant à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (section 17). Les photos prises avant le 4 décembre 2026 l'ont été avec votre consentement (article 6, paragraphe 1, point a) du RGPD), que vous pouvez retirer à tout moment de la même manière ; nous les supprimons alors, et un temps que les organisateurs n'ont pas encore confirmé risque alors de ne pas l'être. Le retrait n'affecte pas ce qui a eu lieu auparavant. Pour la vidéo en direct, les données de la manche et les résultats, notre intérêt légitime, et celui des organisateurs, à une compétition équitable (article 6, paragraphe 1, point f) du RGPD).</li>
     </ul>
     <p>Les photos et la vidéo en direct restent sur nos propres serveurs et chez notre hébergeur (section 13) ; nous ne les transmettons à aucune autre entreprise ; seul le studio peut arriver sur YouTube, lorsque l'organisateur le diffuse.</p>
@@ -25049,14 +25049,18 @@ online_advance:
         refused: "Le résultat n'a pas pu être saisi. Vérifiez que la personne est toujours dans la manche et que les pièces correspondent au puzzle."
     looks:
         title: "Regardez d'abord ceci"
+        box_checking: "La photo de la boîte est encore en cours de vérification. Revenez dans quelques minutes."
+        box_missing: "La photo de la boîte avec le code n'est pas arrivée. Rien ne prouve quand la manche a été faite."
+        pictures_checking: "Certaines photos sont encore en cours de vérification. Revenez dans quelques minutes."
         late: "Le téléphone a signalé la fin en retard. Comparez le temps avec les photos."
         clock_ahead: "L'horloge du téléphone était en avance."
         several_taps: "Terminé a été touché plusieurs fois."
         gaps: "Il y a des passages sans photos."
         no_finish_pictures: "Il n'y a aucune photo proche de la fin."
-        missing_pictures: "{0}Certaines photos manquent.|{1}%count% photo manque.|]1,Inf[%count% photos manquent."
+        missing_pictures: "Seules %arrived% photos sur environ %expected% sont arrivées."
     check:
         pictures: "L'enregistrement"
+        arrived: "%arrived% photos sur environ %expected% sont arrivées."
         box: "La feuille à côté de la boîte doit indiquer %code%"
         box_alt: "La boîte fermée avec le code"
         finish: "La fin"
@@ -25088,6 +25092,8 @@ online_advance:
         looked: "J'ai regardé tout ce qui est indiqué ci-dessus."
         accepted: "Accepté. Il devient officiel une fois la manche terminée."
         accepted_ended: "Accepté. Il devient officiel dans un instant."
+        withdrawn: "Cette personne n'accepte plus d'être enregistrée : l'enregistrement ne peut donc pas être accepté."
+        refuse_after_start: "La manche a déjà commencé. Si vous n'acceptez pas l'enregistrement, %name% ne pourra ni la faire en direct ni l'enregistrer à nouveau."
         reason: "Pourquoi vous ne l'acceptez pas (ils le liront)"
         refuse: "Ne pas accepter"
         another: "Donner un autre essai"
@@ -25115,6 +25121,7 @@ online_advance:
             not_allowed: "Ce n'est plus possible."
             changed_meanwhile: "Quelque chose a changé entre-temps. Regardez à nouveau."
             not_decidable: "On ne peut plus décider de cet enregistrement."
+            recording_withdrawn: "Cette personne n'accepte plus d'être enregistrée : l'enregistrement ne peut donc pas être accepté."
             needs_a_look: "Cochez que vous avez regardé ce qui est indiqué, puis acceptez."
             invalid_result: "Ce résultat ne correspond pas à la manche. Écrivez un temps comme 1:23:45, ou les pièces posées."
             no_reason: "Écrivez pourquoi vous ne l'acceptez pas."

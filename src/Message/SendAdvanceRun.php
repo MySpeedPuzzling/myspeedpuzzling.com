@@ -19,8 +19,6 @@ readonly final class SendAdvanceRun implements SerializedByLock
         public string $participantId,
         public string $runId,
         public null|string $note = null,
-        // Pictures the phone could not bring over, when the person sends without them
-        public int $missingPictures = 0,
     ) {
     }
 

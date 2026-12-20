@@ -249,7 +249,7 @@ export default class extends Controller {
     }
 
     async sendNow() {
-        // The Done itself must be there; pictures may follow - or are said to be missing
+        // The Done itself must be there; pictures may follow. What is missing the server works out from what arrived
         this.events?.retryNow();
         await this.events?.flush();
 
@@ -259,11 +259,9 @@ export default class extends Controller {
             return;
         }
 
-        const left = picturesLeft({ media: this.media, events: this.events });
         await this.ask(() => this.api.send({
             runId: this.runId,
             note: this.hasNoteTarget ? this.noteTarget.value : null,
-            missingPictures: left.pictures + left.lost,
         }));
     }
 

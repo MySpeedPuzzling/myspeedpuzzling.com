@@ -70,6 +70,8 @@ final class AdvanceRunController extends AbstractController
         $video = $run->startedAtMs === null ? null : $this->videoRepository->ofRun($run->onlineEntry->id->toString(), $run->startedAtMs);
         $piecesPlaced = $run->reportedPieces === null ? null : OnlineReviewAssessment::piecesPlaced($run->reportedMeasure?->value, $run->reportedPieces, $total);
 
+        $clock = RoundClock::fromRound($round, $this->clock->now());
+
         $response = $this->render('online_advance/run.html.twig', [
             'competition' => $round->competition,
             'round' => $round,
@@ -88,7 +90,9 @@ final class AdvanceRunController extends AbstractController
             'pieces_total' => $total,
             'looks' => $evidence['looks'],
             'late' => $outcome->late,
+            'arrived' => $evidence['pictures'],
             'gaps' => $evidence['gaps'],
+            'consent_withdrawn' => $run->isConsentWithdrawn(),
             'troubles' => $this->troubles($run),
             'box_url' => $evidence['box'] === null ? null : $this->onlineMediaStorage->presignGet($evidence['box'], self::MEDIA_URL_SECONDS),
             'finish_url' => $evidence['finish'] === null ? null : $this->onlineMediaStorage->presignGet($evidence['finish'], self::MEDIA_URL_SECONDS),
@@ -104,7 +108,8 @@ final class AdvanceRunController extends AbstractController
                 ], $evidence['chunks']),
             ],
             'may_drop' => $this->mayDrop($run),
-            'has_ended' => RoundClock::fromRound($round, $this->clock->now())->hasEnded(),
+            'has_started' => $clock->isWaiting() === false,
+            'has_ended' => $clock->hasEnded(),
             'csrf_token_id' => AdvanceHostActions::CSRF_TOKEN_ID,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');

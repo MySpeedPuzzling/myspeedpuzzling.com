@@ -3325,7 +3325,7 @@ badges:
         <li><strong>Quién ve qué:</strong> las fotos y los datos de la ronda solo los ven los organizadores de la competición y el equipo de MySpeedPuzzling: nunca son públicos; puedes pedirnos una copia (sección 17). Los organizadores los usan para confirmar los resultados oficiales, que después se publican como los de cualquier otra competición (sección 21). Si el organizador eligió resultados automáticos, el tiempo que marcas se convierte por sí solo en el resultado oficial, y los organizadores pueden corregirlo. El estudio es público: cualquiera puede verlo en la página del evento para espectadores.</li>
         <li><strong>YouTube:</strong> un organizador puede retransmitir el estudio en su propio canal de YouTube, y la página para espectadores puede enlazar a esa emisión. Esa retransmisión y su grabación en YouTube son del organizador y se rigen por las condiciones de YouTube. Si entras en el estudio, puedes aparecer en esa retransmisión y en su grabación.</li>
         <li><strong>Cuánto tiempo las conservamos:</strong> las fotos pequeñas tomadas cada 30 segundos se borran 30 días después de tomarse; todas las demás fotos y los fotogramas del final, 12 meses después de tomarse, para posibles disputas y registros. Los resultados oficiales permanecen. Las fotos pertenecen a tu entrada en la competición, así que se conservan durante estos plazos aunque elimines tu cuenta, salvo que te opongas y tu oposición prevalezca o, en el caso de las fotos tomadas con tu consentimiento, lo retires.</li>
-        <li><strong>Una ronda hecha por adelantado:</strong> cuando el organizador te deja hacer una ronda antes del evento, la cámara toma una foto cada 3 segundos, además de una de la caja cerrada y otra del final. Solo las ven los organizadores, para comprobar tu tiempo. Como prueban el resultado de una ronda que aún no se ha celebrado, los días cuentan desde el final de esa ronda: las fotos de mientras haces el puzzle se borran 7 días después, el vídeo timelapse hecho con ellas 30 días después, y las fotos de la caja y del final 12 meses después. El nombre que escribes en la dirección privada del organizador se borra a los 12 meses.</li>
+        <li><strong>Una ronda hecha por adelantado:</strong> cuando el organizador te deja hacer una ronda antes del evento, la cámara toma una foto cada pocos segundos, además de una de la caja cerrada y otra del final. Solo las ven los organizadores, para comprobar tu tiempo. Como prueban el resultado de una ronda que aún no se ha celebrado, los días cuentan desde el final de esa ronda: las fotos de mientras haces el puzzle se borran 7 días después, el vídeo timelapse hecho con ellas 30 días después, y las fotos de la caja y del final 12 meses después. Si la ronda no llega a celebrarse, los días cuentan desde su final previsto y las fotos de mientras haces el puzzle se guardan 30 días. El nombre que escribes en la dirección privada del organizador se borra a los 12 meses. La nota que envías con la grabación y la respuesta del organizador se guardan hasta que borres tu cuenta.</li>
         <li><strong>Base jurídica:</strong> para las fotos, nuestro interés legítimo, y el de los organizadores, en una competición justa y en resolver disputas sobre los tiempos (art. 6.1.f del RGPD); puedes oponerte escribiéndonos a <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (sección 17). Las fotos tomadas antes del 4 de diciembre de 2026 se tomaron con tu consentimiento (art. 6.1.a del RGPD), que puedes retirar en cualquier momento de la misma forma; entonces las borramos, y puede que un tiempo que los organizadores aún no han confirmado ya no se confirme. Retirarlo no afecta a lo ocurrido antes. Para el vídeo en directo, los datos de la ronda y los resultados, nuestro interés legítimo, y el de los organizadores, en una competición justa (art. 6.1.f del RGPD).</li>
     </ul>
     <p>Las fotos y el vídeo en directo se quedan en nuestros propios servidores y en nuestro proveedor de alojamiento (sección 13); no los cedemos a ninguna otra empresa; solo el estudio puede llegar a YouTube, cuando el organizador lo retransmite.</p>
@@ -25056,14 +25056,18 @@ online_advance:
         refused: "No se ha podido introducir el resultado. Comprueba que la persona sigue en la ronda y que las piezas encajan con el puzzle."
     looks:
         title: "Mira esto primero"
+        box_checking: "La foto de la caja todavía se está comprobando. Vuelve en unos minutos."
+        box_missing: "La foto de la caja con el código no ha llegado. Nada prueba cuándo se hizo."
+        pictures_checking: "Algunas fotos todavía se están comprobando. Vuelve en unos minutos."
         late: "El teléfono avisó tarde del final. Compara el tiempo con las fotos."
         clock_ahead: "El reloj del teléfono iba adelantado."
         several_taps: "Se tocó Terminado más de una vez."
         gaps: "Hay tramos sin fotos."
         no_finish_pictures: "No hay ninguna foto cerca del final."
-        missing_pictures: "{0}Faltan algunas fotos.|{1}Falta %count% foto.|]1,Inf[Faltan %count% fotos."
+        missing_pictures: "Solo han llegado %arrived% de unas %expected% fotos."
     check:
         pictures: "La grabación"
+        arrived: "Han llegado %arrived% de unas %expected% fotos."
         box: "En el papel junto a la caja debe poner %code%"
         box_alt: "La caja cerrada con el código"
         finish: "El final"
@@ -25095,6 +25099,8 @@ online_advance:
         looked: "He mirado todo lo que aparece arriba."
         accepted: "Aceptado. Será oficial cuando la ronda haya terminado."
         accepted_ended: "Aceptado. Será oficial en un momento."
+        withdrawn: "Ya no acepta que se le grabe, así que esta grabación no se puede aceptar."
+        refuse_after_start: "La ronda ya ha empezado. Si no la aceptas, %name% no podrá hacerla en directo ni grabarla otra vez."
         reason: "Por qué no la aceptas (lo van a leer)"
         refuse: "No aceptar"
         another: "Dar otro intento"
@@ -25122,6 +25128,7 @@ online_advance:
             not_allowed: "Eso ya no es posible."
             changed_meanwhile: "Algo ha cambiado mientras tanto. Vuelve a mirarlo."
             not_decidable: "Ya no se puede decidir sobre esta grabación."
+            recording_withdrawn: "Ya no acepta que se le grabe, así que esta grabación no se puede aceptar."
             needs_a_look: "Marca que has mirado lo que aparece en la lista y después acéptala."
             invalid_result: "Ese resultado no encaja con la ronda. Escribe un tiempo como 1:23:45 o las piezas colocadas."
             no_reason: "Escribe por qué no la aceptas."

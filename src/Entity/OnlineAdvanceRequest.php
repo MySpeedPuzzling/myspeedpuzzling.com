@@ -9,7 +9,6 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
-use Doctrine\ORM\Mapping\Index;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
@@ -24,7 +23,6 @@ use SpeedPuzzling\Web\Value\OnlineAdvanceRequestStatus;
  * to for the answer.
  */
 #[Entity]
-#[Index(name: 'online_advance_request_round_status', columns: ['round_id', 'status'])]
 class OnlineAdvanceRequest
 {
     public const int NAME_MAX_LENGTH = 255;

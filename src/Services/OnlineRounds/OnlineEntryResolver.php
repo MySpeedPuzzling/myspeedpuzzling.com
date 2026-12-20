@@ -74,7 +74,7 @@ readonly final class OnlineEntryResolver
                 firstSeenAt: $this->clock->now(),
             );
             $this->onlineEntryRepository->save($onlineEntry);
-        } elseif ($forAdvance === false && $this->advanceSolving->keepsOutOfTheLiveRound($entry->id->toString())) {
+        } elseif ($forAdvance === false && $onlineRound->advanceEverAllowed && $this->advanceSolving->keepsOutOfTheLiveRound($entry->id->toString())) {
             throw new OnlineParticipantNotEntered();
         }
 

@@ -3389,7 +3389,7 @@ recap_progress:
         <li><strong>Kdo co vidí:</strong> fotky a údaje o kole vidí jen organizátoři soutěže a tým MySpeedPuzzling – nikdy nejsou veřejné; můžete nás požádat o jejich kopii (bod 17). Organizátoři podle nich potvrzují oficiální výsledky, které se pak zveřejňují stejně jako výsledky každé jiné soutěže (bod 21). Pokud organizátor zvolil automatické výsledky, stane se čas, který odklepnete, oficiálním výsledkem sám a organizátoři ho mohou opravit. Studio je veřejné: sledovat ho může kdokoli na stránce akce pro diváky.</li>
         <li><strong>YouTube:</strong> organizátor může studio vysílat na svém vlastním kanálu na YouTube a stránka pro diváky může na tento přenos odkazovat. Takový přenos i jeho záznam na YouTube jsou organizátorovy vlastní a řídí se podmínkami YouTube. Pokud se připojíte do studia, můžete se v tomto přenosu i v jeho záznamu objevit.</li>
         <li><strong>Jak dlouho je uchováváme:</strong> malé fotky pořizované každých 30 sekund smažeme 30 dní po jejich pořízení, všechny ostatní fotky a snímky dokončení 12 měsíců po jejich pořízení – kvůli sporům a záznamům. Oficiální výsledky zůstávají. Fotky patří k vašemu záznamu v soutěži, takže je po tyto doby uchováváme, i když svůj účet smažete – ledaže vznesete námitku a ta bude oprávněná, nebo u fotek pořízených s vaším souhlasem tento souhlas odvoláte.</li>
-        <li><strong>Kolo složené předem:</strong> když vám organizátor dovolí složit kolo před akcí, kamera pořizuje snímek každé 3 sekundy a k tomu jeden snímek zavřené krabice a jeden na konci. Vidí je jen organizátoři, aby zkontrolovali váš čas. Protože dokládají výsledek kola, které se teprve uskuteční, počítají se dny od konce tohoto kola: snímky ze skládání smažeme 7 dní po něm, časosběrné video z nich 30 dní po něm a snímky krabice a konce 12 měsíců po něm. Jméno napsané na soukromé adrese organizátora smažeme po 12 měsících.</li>
+        <li><strong>Kolo složené předem:</strong> když vám organizátor dovolí složit kolo před akcí, kamera pořizuje snímek každých několik sekund a k tomu jeden snímek zavřené krabice a jeden na konci. Vidí je jen organizátoři, aby zkontrolovali váš čas. Protože dokládají výsledek kola, které se teprve uskuteční, počítají se dny od konce tohoto kola: snímky ze skládání smažeme 7 dní po něm, časosběrné video z nich 30 dní po něm a snímky krabice a konce 12 měsíců po něm. Pokud se kolo nikdy neuskuteční, počítají se dny od jeho plánovaného konce a snímky ze skládání zůstanou 30 dní. Jméno napsané na soukromé adrese organizátora smažeme po 12 měsících. Poznámku, kterou k záznamu pošlete, a odpověď organizátora uchováváme, dokud nesmažete svůj účet.</li>
         <li><strong>Právní základ:</strong> u fotek náš oprávněný zájem a oprávněný zájem organizátorů na férové soutěži a na řešení sporů o časy (čl. 6 odst. 1 písm. f) GDPR); můžete proti němu vznést námitku, když nám napíšete na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (bod 17). Fotky pořízené před 4. prosincem 2026 vznikly s vaším souhlasem (čl. 6 odst. 1 písm. a) GDPR), který můžete stejným způsobem kdykoli odvolat; fotky pak smažeme a čas, který organizátoři ještě nepotvrdili, pak nemusí být potvrzen. Odvolání nemá vliv na to, co proběhlo předtím. U živého videa, údajů o kole a výsledků náš oprávněný zájem a oprávněný zájem organizátorů na férovém průběhu soutěže (čl. 6 odst. 1 písm. f) GDPR).</li>
     </ul>
     <p>Fotky a živé video zůstávají na našich vlastních serverech a u našeho poskytovatele hostingu (bod 13); žádné jiné firmě je nepředáváme; na YouTube se může dostat jen studio, když ho organizátor vysílá.</p>
@@ -25053,14 +25053,18 @@ online_advance:
         refused: "Výsledek se nepodařilo zapsat. Zkontroluj, že je ten člověk pořád v kole a že počet dílků sedí k puzzle."
     looks:
         title: "Na tohle se podívej nejdřív"
+        box_checking: "Snímek krabice se ještě kontroluje. Vrať se za pár minut."
+        box_missing: "Snímek krabice s kódem nedorazil. Nic nedokládá, kdy se kolo skládalo."
+        pictures_checking: "Některé snímky se ještě kontrolují. Vrať se za pár minut."
         late: "Telefon nahlásil konec pozdě. Porovnej čas se snímky."
         clock_ahead: "Hodiny telefonu šly napřed."
         several_taps: "Na Hotovo se klepnulo víckrát."
         gaps: "Jsou tu úseky beze snímků."
         no_finish_pictures: "U konce není žádný snímek."
-        missing_pictures: "{0}Některé snímky chybí.|{1}%count% snímek chybí.|[2,4]%count% snímky chybí.|[5,Inf[%count% snímků chybí."
+        missing_pictures: "Dorazilo jen %arrived% z přibližně %expected% snímků."
     check:
         pictures: "Záznam"
+        arrived: "Dorazilo %arrived% z přibližně %expected% snímků."
         box: "Na papíru vedle krabice má být %code%"
         box_alt: "Zavřená krabice s kódem"
         finish: "Konec"
@@ -25092,6 +25096,8 @@ online_advance:
         looked: "Podíval(a) jsem se na všechno, co je uvedené výš."
         accepted: "Uznáno. Po konci kola bude výsledek oficiální."
         accepted_ended: "Uznáno. Za chvilku bude výsledek oficiální."
+        withdrawn: "Už nesouhlasí se zaznamenáváním, takže tenhle záznam nejde uznat."
+        refuse_after_start: "Kolo už začalo. Když záznam neuznáš, %name% už ho nemůže složit živě ani zaznamenat znovu."
         reason: "Proč ho neuznáváš (přečtou si to)"
         refuse: "Neuznat"
         another: "Dát další pokus"
@@ -25119,6 +25125,7 @@ online_advance:
             not_allowed: "To už nejde."
             changed_meanwhile: "Mezitím se něco změnilo. Podívej se na to znovu."
             not_decidable: "O tomhle záznamu už rozhodnout nejde."
+            recording_withdrawn: "Už nesouhlasí se zaznamenáváním, takže tenhle záznam nejde uznat."
             needs_a_look: "Zaškrtni, že ses na uvedené věci podíval(a), a pak uznej."
             invalid_result: "Tenhle výsledek ke kolu nesedí. Napiš čas jako 1:23:45, nebo počet položených dílků."
             no_reason: "Napiš, proč ho neuznáváš."

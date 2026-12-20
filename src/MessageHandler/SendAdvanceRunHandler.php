@@ -85,7 +85,6 @@ readonly final class SendAdvanceRunHandler
             pieces: $outcome->finish === null ? $outcome->pieces : null,
             measure: $outcome->finish === null ? $outcome->measure ?? OnlineUnfinishedMeasure::PiecesLeft : null,
             note: $note === '' ? null : mb_substr($note, 0, OnlineAdvanceRun::NOTE_MAX_LENGTH),
-            missingPictures: max(0, min(10_000, $message->missingPictures)),
             now: $now,
         );
 

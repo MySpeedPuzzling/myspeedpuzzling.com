@@ -114,10 +114,10 @@ final class AdvancePagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame([$tap['id']], self::json($this->browser)['acks']);
 
-        self::postJson($this->browser, $this->advanceApi('send'), [...$device, 'runId' => $runId, 'note' => '', 'missingPictures' => 0]);
+        self::postJson($this->browser, $this->advanceApi('send'), [...$device, 'runId' => $runId, 'note' => '']);
         self::assertRefusedWith('undo_open', $this->browser);
         $this->scene->pass(15);
-        self::postJson($this->browser, $this->advanceApi('send'), [...$device, 'runId' => $runId, 'note' => 'Hello', 'missingPictures' => 2]);
+        self::postJson($this->browser, $this->advanceApi('send'), [...$device, 'runId' => $runId, 'note' => 'Hello']);
         self::assertResponseIsSuccessful();
         self::assertSame('sent', $this->state()['status']);
         $this->get($this->advancePage());

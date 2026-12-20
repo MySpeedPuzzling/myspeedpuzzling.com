@@ -9,7 +9,6 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
-use Doctrine\ORM\Mapping\Index;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
@@ -31,7 +30,6 @@ use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
  * Changed only through its methods.
  */
 #[Entity]
-#[Index(name: 'online_advance_run_entry', columns: ['online_entry_id', 'created_at'])]
 class OnlineAdvanceRun
 {
     // "10 s countdown" - the box is opened on camera at the end of it
@@ -82,11 +80,6 @@ class OnlineAdvanceRun
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(length: self::NOTE_MAX_LENGTH, nullable: true)]
     public null|string $note = null;
-
-    // The pictures the phone said it could not send - "or says what is missing"
-    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
-    #[Column(options: ['default' => 0])]
-    public int $missingPictures = 0;
 
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[ManyToOne]
@@ -200,7 +193,7 @@ class OnlineAdvanceRun
     /**
      * Exactly one of `$finishedAtMs` and `$pieces` (with the measure they were counted in)
      */
-    public function send(null|int $finishedAtMs, null|int $pieces, null|OnlineUnfinishedMeasure $measure, null|string $note, int $missingPictures, DateTimeImmutable $now): void
+    public function send(null|int $finishedAtMs, null|int $pieces, null|OnlineUnfinishedMeasure $measure, null|string $note, DateTimeImmutable $now): void
     {
         $this->expect($this->status === OnlineAdvanceRunStatus::Running && ($finishedAtMs === null) !== ($pieces === null) && ($pieces === null) === ($measure === null));
         $this->status = OnlineAdvanceRunStatus::Sent;
@@ -209,7 +202,6 @@ class OnlineAdvanceRun
         $this->reportedPieces = $pieces;
         $this->reportedMeasure = $measure;
         $this->note = $note;
-        $this->missingPictures = $missingPictures;
     }
 
     /**
@@ -245,6 +237,16 @@ class OnlineAdvanceRun
         $this->releaseProblem = null;
         $this->decidedBy = $by;
         $this->decidedAt = $now;
+    }
+
+    /**
+     * Whoever is filmed (the holder of the entry, the member of a pair/team it was started by) withdrew the consent to
+     * online photos: the recording goes, and nobody can check it any more - never accepted from then on. A result accepted
+     * before stands, as a live round's does.
+     */
+    public function isConsentWithdrawn(): bool
+    {
+        return $this->onlineEntry->entry->participant->hasWithdrawnOnlineMediaConsent() || $this->startedBy?->hasWithdrawnOnlineMediaConsent() === true;
     }
 
     /**

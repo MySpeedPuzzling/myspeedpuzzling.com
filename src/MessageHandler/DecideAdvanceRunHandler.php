@@ -67,7 +67,12 @@ readonly final class DecideAdvanceRunHandler
             return $run;
         }
 
-        if ($message->looked === false && $this->advanceRunEvidence->of($run)['looks'] !== []) {
+        if ($run->isConsentWithdrawn()) {
+            throw new OnlineAdvanceRefused(OnlineAdvanceRefused::RECORDING_WITHDRAWN);
+        }
+
+        // What the host's page did not say (a picture that failed its check meanwhile) is looked at first
+        if (array_diff($this->advanceRunEvidence->of($run)['looks'], $message->looks) !== []) {
             throw new OnlineAdvanceRefused(OnlineAdvanceRefused::NEEDS_A_LOOK);
         }
 

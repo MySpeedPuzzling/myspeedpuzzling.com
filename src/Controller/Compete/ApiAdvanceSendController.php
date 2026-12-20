@@ -15,7 +15,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * "Send" of a solve recorded in advance (SendAdvanceRun): `{runId, note, missingPictures}` → the state
+ * "Send" of a solve recorded in advance (SendAdvanceRun): `{runId, note}` → the state
  */
 final class ApiAdvanceSendController extends AbstractController
 {
@@ -36,14 +36,13 @@ final class ApiAdvanceSendController extends AbstractController
 
         $runId = $access->runId();
         $note = $access->body['note'] ?? null;
-        $missing = $access->body['missingPictures'] ?? 0;
 
-        if ($runId === null || ($note !== null && (!is_string($note) || str_contains($note, "\0") || mb_check_encoding($note, 'UTF-8') === false)) || !is_int($missing)) {
+        if ($runId === null || ($note !== null && (!is_string($note) || str_contains($note, "\0") || mb_check_encoding($note, 'UTF-8') === false))) {
             return $this->advanceRunApi->invalid();
         }
 
         try {
-            $this->messageBus->dispatch(new SendAdvanceRun($access->competitionId, $access->roundId, $access->participant->id->toString(), $runId, $note, $missing));
+            $this->messageBus->dispatch(new SendAdvanceRun($access->competitionId, $access->roundId, $access->participant->id->toString(), $runId, $note));
         } catch (OnlineAdvanceRefused | OnlineAdvanceRunNotFound $refused) {
             return $this->advanceRunApi->refused($access, $refused);
         }

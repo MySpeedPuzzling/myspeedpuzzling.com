@@ -3915,7 +3915,7 @@ privacy_policy:
             <li><strong>Who sees what:</strong> the photos and the data about the round are seen only by the organisers of the competition and the MySpeedPuzzling team – never publicly; you can ask us for a copy (section 17). The organisers use them to confirm the official results, which are then published like the results of any other competition (section 21). When the organiser chose automatic results, the time you tap becomes the official result by itself, and the organisers can correct it. The studio is public: anyone can watch it on the event's watch page.</li>
             <li><strong>YouTube:</strong> an organiser can broadcast the studio on their own YouTube channel, and the watch page can link to that stream. Such a broadcast, and its recording on YouTube, are the organiser's own, under YouTube's terms. If you join the studio, you can appear in that broadcast and its recording.</li>
             <li><strong>How long we keep it:</strong> the small photos taken every 30 seconds are deleted 30 days after they were taken, all other photos and the finish frames 12 months after they were taken – for disputes and records. The official results stay. The photos belong to your entry in the competition, so they are kept for these periods even if you delete your account, unless you object and your objection prevails, or – for photos taken with your consent – you withdraw it.</li>
-            <li><strong>A round solved in advance:</strong> when the organiser lets you solve a round before the event, the camera takes a picture every 3 seconds, and one of the closed box and one of the finish. Only the organisers see them, to check your time. Because they check a result of a round that is still to come, the days count from the end of that round: the pictures of the solve are deleted 7 days after it, the time-lapse video made of them 30 days after it, and the pictures of the box and the finish 12 months after it. A name you type at the organiser's private address is deleted after 12 months.</li>
+            <li><strong>A round solved in advance:</strong> when the organiser lets you solve a round before the event, the camera takes a picture every few seconds, and one of the closed box and one of the finish. Only the organisers see them, to check your time. Because they check a result of a round that is still to come, the days count from the end of that round: the pictures of the solve are deleted 7 days after it, the time-lapse video made of them 30 days after it, and the pictures of the box and the finish 12 months after it. If the round never takes place, the days count from its planned end and the pictures of the solve stay for 30 days. A name you type at the organiser's private address is deleted after 12 months. The note you send with the recording and the organiser's answer to it are stored until you delete your account.</li>
             <li><strong>Legal basis:</strong> for the photos, our legitimate interest, and that of the organisers, in a fair competition and in resolving disputes about times (Art. 6(1)(f) GDPR); you can object to it by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (section 17). Photos taken before 4 December 2026 were taken with your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time in the same way; we then delete them, and a time the organisers have not confirmed yet may then not be confirmed. Withdrawing does not affect what happened before. For the live video, the data about the round and the results, our legitimate interest, and that of the organisers, in running a fair competition (Art. 6(1)(f) GDPR).</li>
         </ul>
         <p>The photos and the live video stay on our own servers and with our hosting provider (section 13); we pass them to no other company; only the studio can reach YouTube, when the organiser broadcasts it.</p>
@@ -25314,14 +25314,18 @@ online_advance:
         refused: "The result could not be entered. Check that the person is still in the round and that the pieces fit the puzzle."
     looks:
         title: "Look at this first"
+        box_checking: "The picture of the box is still being checked. Come back in a few minutes."
+        box_missing: "The picture of the box with the code did not arrive. Nothing proves when this was solved."
+        pictures_checking: "Some pictures are still being checked. Come back in a few minutes."
         late: "The phone reported the finish late. Compare the time with the pictures."
         clock_ahead: "The phone's clock was ahead."
         several_taps: "Done was tapped more than once."
         gaps: "There are stretches without pictures."
         no_finish_pictures: "There is no picture close to the finish."
-        missing_pictures: "{0}Some pictures are missing.|{1}%count% picture is missing.|]1,Inf[%count% pictures are missing."
+        missing_pictures: "Only %arrived% of about %expected% pictures arrived."
     check:
         pictures: "The recording"
+        arrived: "%arrived% of about %expected% pictures arrived."
         box: "The paper beside the box should say %code%"
         box_alt: "The closed box with the code"
         finish: "The finish"
@@ -25353,6 +25357,8 @@ online_advance:
         looked: "I have looked at what is listed above."
         accepted: "Accepted. It becomes official after the round has ended."
         accepted_ended: "Accepted. It becomes official in a moment."
+        withdrawn: "They no longer agree to being recorded, so this recording cannot be accepted."
+        refuse_after_start: "The round has already started. If you do not accept this, %name% can neither solve it live nor record it again."
         reason: "Why you do not accept it (they read this)"
         refuse: "Do not accept"
         another: "Give another try"
@@ -25380,6 +25386,7 @@ online_advance:
             not_allowed: "That is not possible any more."
             changed_meanwhile: "Something changed meanwhile. Look at it again."
             not_decidable: "This recording cannot be decided any more."
+            recording_withdrawn: "They no longer agree to being recorded, so this recording cannot be accepted."
             needs_a_look: "Tick that you have looked at what is listed, then accept."
             invalid_result: "That result does not fit the round. Type a time like 1:23:45, or the pieces placed."
             no_reason: "Write why you do not accept it."

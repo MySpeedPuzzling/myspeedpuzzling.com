@@ -30,6 +30,7 @@ final class OnlineAdvanceRefused extends ConflictHttpException
     // For the hosts
     public const string CHANGED_MEANWHILE = 'changed_meanwhile';
     public const string NOT_DECIDABLE = 'not_decidable';
+    public const string RECORDING_WITHDRAWN = 'recording_withdrawn';
     public const string NEEDS_A_LOOK = 'needs_a_look';
     public const string INVALID_RESULT = 'invalid_result';
     public const string NO_REASON = 'no_reason';

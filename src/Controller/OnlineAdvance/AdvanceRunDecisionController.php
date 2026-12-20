@@ -70,7 +70,7 @@ final class AdvanceRunDecisionController extends AbstractController
                     actingPlayerId: $playerId,
                     accept: $decision === 'accept',
                     seenStatus: OnlineAdvanceRunStatus::tryFrom($request->request->getString('seen')) ?? OnlineAdvanceRunStatus::Sent,
-                    looked: $request->request->getBoolean('looked'),
+                    looks: $request->request->getBoolean('looked') ? explode(',', $request->request->getString('looks')) : [],
                     seconds: $decision === 'accept' ? self::seconds($request->request->getString('time')) : null,
                     piecesPlaced: $decision === 'accept' ? self::pieces($request->request->getString('pieces')) : null,
                     reason: $decision === 'refuse' ? $request->request->getString('reason') : null,

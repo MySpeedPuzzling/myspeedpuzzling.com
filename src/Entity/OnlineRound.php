@@ -105,6 +105,14 @@ class OnlineRound
     #[Column(type: Types::SMALLINT, nullable: true)]
     public null|int $advanceLimit = null;
 
+    /**
+     * The hosts allowed it once - never taken back: whoever recorded a run meanwhile stays out of the live round although
+     * the choice is off again. A round that never used it is asked nothing about runs, with no statement of its live pages.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $advanceEverAllowed = false;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -166,6 +174,7 @@ class OnlineRound
     public function changeAdvanceSolving(OnlineAdvanceAccess $access, null|DateTimeImmutable $from, null|int $limit): void
     {
         $this->advanceAccess = $access;
+        $this->advanceEverAllowed = $this->advanceEverAllowed || $access !== OnlineAdvanceAccess::Off;
         $this->advanceFrom = $from;
         $this->advanceLimit = $access->mayBeLimited() ? $limit : null;
 

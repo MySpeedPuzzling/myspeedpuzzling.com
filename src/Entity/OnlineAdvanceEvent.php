@@ -8,7 +8,6 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
-use Doctrine\ORM\Mapping\Index;
 use Doctrine\ORM\Mapping\JoinColumn;
 use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
@@ -23,7 +22,6 @@ use SpeedPuzzling\Web\Value\OnlineEventType;
  * own, so no reader of a live round can meet one (a Done in advance would be a finish on the board).
  */
 #[Entity]
-#[Index(name: 'online_advance_event_run', columns: ['run_id', 'client_ms'])]
 class OnlineAdvanceEvent
 {
     /**

@@ -45,6 +45,9 @@ final readonly class AdvanceRunScene
     // Found nowhere else: whoever prints it has read the run
     public const string NOTE = 'Grandma watched me the whole time zqx';
 
+    // A host who confirms whatever their page may say
+    private const array EVERY_LOOK = ['late', 'clock_ahead', 'several_taps', 'box_checking', 'box_missing', 'pictures_checking', 'gaps', 'no_finish_pictures', 'missing_pictures'];
+
     public function __construct(
         private MessageBusInterface $bus,
         private ClockInterface $clock,
@@ -97,14 +100,41 @@ final readonly class AdvanceRunScene
         return $tap;
     }
 
-    public function send(OnlineAdvanceRun $run, null|string $note = self::NOTE, int $missingPictures = 0, string $participantId = self::PERSON): OnlineAdvanceRun
+    public function send(OnlineAdvanceRun $run, null|string $note = self::NOTE, string $participantId = self::PERSON): OnlineAdvanceRun
     {
-        return $this->handled(new SendAdvanceRun(self::COMPETITION, self::ROUND, $participantId, $run->id->toString(), $note, $missingPictures));
+        return $this->handled(new SendAdvanceRun(self::COMPETITION, self::ROUND, $participantId, $run->id->toString(), $note));
     }
 
     public function sent(int $seconds = 1800, string $participantId = self::PERSON): OnlineAdvanceRun
     {
         $run = $this->running($participantId);
+        $this->done($run, $seconds, participantId: $participantId);
+        $this->pass(15);
+
+        return $this->send($run, participantId: $participantId);
+    }
+
+    /**
+     * A recording nothing is missing of: filmed from the start to Done but for the holes (from and to in seconds of the clock)
+     *
+     * @param list<array{int, int}> $holes
+     */
+    public function filmed(int $seconds = 120, array $holes = [], string $participantId = self::PERSON): OnlineAdvanceRun
+    {
+        $run = $this->start($this->prepare($participantId), $participantId);
+        $this->pass(OnlineAdvanceRun::COUNTDOWN_SECONDS + $seconds);
+        $manifest = [];
+
+        for ($at = 0; $at < $seconds; $at += 3) {
+            if (array_any($holes, static fn (array $hole): bool => $at > $hole[0] && $at < $hole[1]) === false) {
+                $manifest[] = ['offset' => count($manifest) % 20 * 100, 'length' => 100, 'captureMs' => (int) $run->startedAtMs + $at * 1000];
+            }
+        }
+
+        foreach (array_chunk($manifest, 20) as $chunk) {
+            $this->picture($run, OnlineMediaKind::TimelapseChunk, $participantId, $chunk);
+        }
+
         $this->done($run, $seconds, participantId: $participantId);
         $this->pass(15);
 
@@ -121,7 +151,10 @@ final readonly class AdvanceRunScene
         return $this->decide($run, accept: false, reason: $reason);
     }
 
-    public function decide(OnlineAdvanceRun $run, bool $accept, null|int $seconds = null, null|int $pieces = null, null|string $reason = null, bool $looked = true, null|OnlineAdvanceRunStatus $seen = null): OnlineAdvanceRun
+    /**
+     * @param null|list<string> $looks what the host's page showed and they confirmed
+     */
+    public function decide(OnlineAdvanceRun $run, bool $accept, null|int $seconds = null, null|int $pieces = null, null|string $reason = null, bool $looked = true, null|array $looks = null, null|OnlineAdvanceRunStatus $seen = null): OnlineAdvanceRun
     {
         return $this->handled(new DecideAdvanceRun(
             competitionId: self::COMPETITION,
@@ -130,7 +163,7 @@ final readonly class AdvanceRunScene
             actingPlayerId: self::HOST,
             accept: $accept,
             seenStatus: $seen ?? $run->status,
-            looked: $looked,
+            looks: $looks ?? ($looked ? self::EVERY_LOOK : []),
             seconds: $seconds,
             piecesPlaced: $pieces,
             reason: $reason,

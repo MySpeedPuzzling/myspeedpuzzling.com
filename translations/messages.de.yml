@@ -3315,7 +3315,7 @@ badges:
         <li><strong>Wer was sieht:</strong> Die Fotos und die Daten zur Runde sehen nur die Veranstalter des Wettbewerbs und das MySpeedPuzzling-Team – nie öffentlich; Sie können bei uns eine Kopie anfordern (Abschnitt 17). Die Veranstalter bestätigen damit die offiziellen Ergebnisse, die dann wie die Ergebnisse jedes anderen Wettbewerbs veröffentlicht werden (Abschnitt 21). Wenn der Veranstalter automatische Ergebnisse gewählt hat, wird die Zeit, die Sie antippen, von selbst zum offiziellen Ergebnis, und die Veranstalter können sie korrigieren. Das Studio ist öffentlich: Jeder kann es auf der Zuschauerseite der Veranstaltung ansehen.</li>
         <li><strong>YouTube:</strong> Ein Veranstalter kann das Studio auf seinem eigenen YouTube-Kanal übertragen, und die Zuschauerseite kann auf diesen Stream verlinken. Eine solche Übertragung und ihre Aufzeichnung auf YouTube sind die des Veranstalters und unterliegen den Bedingungen von YouTube. Wenn Sie ins Studio kommen, können Sie in dieser Übertragung und ihrer Aufzeichnung zu sehen sein.</li>
         <li><strong>Wie lange wir sie aufbewahren:</strong> Die kleinen Fotos, die alle 30 Sekunden entstehen, werden 30 Tage nach ihrer Aufnahme gelöscht, alle anderen Fotos und die Bilder beim Fertigwerden 12 Monate nach ihrer Aufnahme – für Streitfälle und Aufzeichnungen. Die offiziellen Ergebnisse bleiben. Die Fotos gehören zu Ihrem Eintrag im Wettbewerb und werden daher für diese Fristen aufbewahrt, auch wenn Sie Ihr Konto löschen – es sei denn, Sie widersprechen und Ihr Widerspruch greift durch, oder Sie widerrufen bei Fotos, die mit Ihrer Einwilligung entstanden sind, diese Einwilligung.</li>
-        <li><strong>Eine im Voraus gepuzzelte Runde:</strong> Wenn der Veranstalter Sie eine Runde vor der Veranstaltung puzzeln lässt, macht die Kamera alle 3 Sekunden ein Bild, dazu eines von der geschlossenen Schachtel und eines am Ende. Nur die Veranstalter sehen sie, um Ihre Zeit zu prüfen. Weil sie ein Ergebnis einer Runde belegen, die erst noch stattfindet, zählen die Tage ab dem Ende dieser Runde: Die Bilder vom Puzzeln werden 7 Tage danach gelöscht, das daraus erstellte Zeitraffer-Video 30 Tage danach und die Bilder von der Schachtel und vom Ende 12 Monate danach. Ein Name, den Sie bei der privaten Adresse des Veranstalters eingeben, wird nach 12 Monaten gelöscht.</li>
+        <li><strong>Eine im Voraus gepuzzelte Runde:</strong> Wenn der Veranstalter Sie eine Runde vor der Veranstaltung puzzeln lässt, macht die Kamera alle paar Sekunden ein Bild, dazu eines von der geschlossenen Schachtel und eines am Ende. Nur die Veranstalter sehen sie, um Ihre Zeit zu prüfen. Weil sie ein Ergebnis einer Runde belegen, die erst noch stattfindet, zählen die Tage ab dem Ende dieser Runde: Die Bilder vom Puzzeln werden 7 Tage danach gelöscht, das daraus erstellte Zeitraffer-Video 30 Tage danach und die Bilder von der Schachtel und vom Ende 12 Monate danach. Findet die Runde nie statt, zählen die Tage ab ihrem geplanten Ende und die Bilder vom Puzzeln bleiben 30 Tage. Ein Name, den Sie bei der privaten Adresse des Veranstalters eingeben, wird nach 12 Monaten gelöscht. Die Notiz, die Sie mit der Aufnahme senden, und die Antwort des Veranstalters bleiben gespeichert, bis Sie Ihr Konto löschen.</li>
         <li><strong>Rechtsgrundlage:</strong> für die Fotos unser berechtigtes Interesse und das der Veranstalter an einem fairen Wettbewerb und an der Klärung von Streitfällen über Zeiten (Art. 6 Abs. 1 lit. f DSGVO); Sie können dem widersprechen, indem Sie uns an <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> schreiben (Abschnitt 17). Fotos, die vor dem 4. Dezember 2026 entstanden sind, wurden mit Ihrer Einwilligung aufgenommen (Art. 6 Abs. 1 lit. a DSGVO), die Sie auf demselben Weg jederzeit widerrufen können; wir löschen sie dann, und eine Zeit, die die Veranstalter noch nicht bestätigt haben, wird dann möglicherweise nicht bestätigt. Der Widerruf berührt nicht, was vorher geschehen ist. Für das Live-Video, die Daten zur Runde und die Ergebnisse unser berechtigtes Interesse und das der Veranstalter an einem fairen Wettbewerb (Art. 6 Abs. 1 lit. f DSGVO).</li>
     </ul>
     <p>Die Fotos und das Live-Video bleiben auf unseren eigenen Servern und bei unserem Hosting-Anbieter (Abschnitt 13); wir geben sie an kein anderes Unternehmen weiter; nur das Studio kann zu YouTube gelangen, wenn der Veranstalter es überträgt.</p>
@@ -25053,14 +25053,18 @@ online_advance:
         refused: "Das Ergebnis konnte nicht eingetragen werden. Prüfe, ob die Person noch in der Runde ist und ob die Teile zum Puzzle passen."
     looks:
         title: "Sieh dir das zuerst an"
+        box_checking: "Das Bild der Schachtel wird noch geprüft. Komm in ein paar Minuten wieder."
+        box_missing: "Das Bild der Schachtel mit dem Code ist nicht angekommen. Nichts belegt, wann gepuzzelt wurde."
+        pictures_checking: "Einige Bilder werden noch geprüft. Komm in ein paar Minuten wieder."
         late: "Das Handy hat das Ende zu spät gemeldet. Vergleiche die Zeit mit den Bildern."
         clock_ahead: "Die Uhr des Handys ging vor."
         several_taps: "Auf Fertig wurde mehrmals getippt."
         gaps: "Es gibt Abschnitte ohne Bilder."
         no_finish_pictures: "Kurz vor dem Ende gibt es kein Bild."
-        missing_pictures: "{0}Einige Bilder fehlen.|{1}%count% Bild fehlt.|]1,Inf[%count% Bilder fehlen."
+        missing_pictures: "Nur %arrived% von etwa %expected% Bildern sind angekommen."
     check:
         pictures: "Die Aufnahme"
+        arrived: "%arrived% von etwa %expected% Bildern sind angekommen."
         box: "Auf dem Papier neben der Schachtel sollte %code% stehen"
         box_alt: "Die geschlossene Schachtel mit dem Code"
         finish: "Das Ende"
@@ -25092,6 +25096,8 @@ online_advance:
         looked: "Ich habe mir alles angesehen, was oben steht."
         accepted: "Angenommen. Es wird nach dem Ende der Runde offiziell."
         accepted_ended: "Angenommen. Es wird gleich offiziell."
+        withdrawn: "Der Aufnahme wird nicht mehr zugestimmt, deshalb kann sie nicht angenommen werden."
+        refuse_after_start: "Die Runde hat schon begonnen. Wenn du die Aufnahme nicht annimmst, kann %name% sie weder live puzzeln noch neu aufnehmen."
         reason: "Warum du sie nicht annimmst (sie lesen das)"
         refuse: "Nicht annehmen"
         another: "Noch einen Versuch geben"
@@ -25119,6 +25125,7 @@ online_advance:
             not_allowed: "Das geht nicht mehr."
             changed_meanwhile: "Inzwischen hat sich etwas geändert. Sieh es dir noch einmal an."
             not_decidable: "Über diese Aufnahme kann nicht mehr entschieden werden."
+            recording_withdrawn: "Der Aufnahme wird nicht mehr zugestimmt, deshalb kann sie nicht angenommen werden."
             needs_a_look: "Hak an, dass du dir die Punkte angesehen hast, und nimm sie dann an."
             invalid_result: "Dieses Ergebnis passt nicht zur Runde. Gib eine Zeit wie 1:23:45 ein oder die gelegten Teile."
             no_reason: "Schreib, warum du sie nicht annimmst."

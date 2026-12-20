@@ -11918,6 +11918,7 @@ compete:
         studio_mic_blocked: "Your microphone is off - the studio sees you but cannot hear you."
         studio_hint: "You and your puzzle are live. Headphones help against echo."
         studio_leave: "Leave the studio"
+        studio_leave_short: "Leave"
         studio_back: "Go back to the studio"
         studio_back_title: "You were on air"
         studio_back_text: "The page was loaded again, so the studio neither sees nor hears you now."
@@ -12239,6 +12240,7 @@ online_rounds:
         row:
             late: "Came late"
             no_pictures: "No pictures"
+            finished_again: "Finished again"
             confirmed: "Confirmed"
             finished: "Finished"
             reported: "Pieces sent"
@@ -12386,6 +12388,7 @@ online_rounds:
             needs_look: "Needs a look"
             confirmed: "Confirmed"
             automatic: "Recorded automatically"
+            removed: "Result removed"
             unfinished: "Unfinished"
             no_finish: "No finish"
         list:
@@ -24076,6 +24079,12 @@ online_devices:
         result: "The organiser confirmed your result"
         did_not_start: "Recorded as: did not start"
         help: "Something wrong? Tell the organiser."
+    no_result:
+        title: "No result recorded"
+        text: "The organiser has no result recorded for you."
+        tap: "The Finished tap at %time% is saved."
+        again: "Your new result is saved and waits for the organiser. They removed the one before, so they look at this one and confirm it by hand. Your time does not change."
+        control: "Waits for you in the review: a new result after you removed the one before"
     pictures:
         waiting: "Your result is saved and waits for the organiser: no pictures of your puzzle reached us from around your finish. When they come, it is recorded by itself. Your time does not change."
         control: "Waits for you in the review: no pictures around the finish"

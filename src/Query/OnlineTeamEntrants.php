@@ -37,7 +37,9 @@ SELECT
     ct.id AS team_id,
     ct.result_seconds,
     ct.result_pieces_placed,
-    ct.result_did_not_start
+    ct.result_did_not_start,
+    ct.result_entered_by_id,
+    ct.result_entered_at
 FROM competition_team ct
 INNER JOIN LATERAL (
     SELECT m.id AS row_id, m.participant_id

@@ -104,7 +104,8 @@ readonly final class PublishOnlineRoundWhenDoneHandler
         }
 
         foreach ($board['rows'] as $row) {
-            if ($row['state'] !== OnlineBoard::OFFICIAL) {
+            // Without a result because a host removed it: decided
+            if ($row['state'] !== OnlineBoard::OFFICIAL && $row['state'] !== OnlineBoard::NO_RESULT) {
                 // A finish or the pieces without an official result: it waits for a host, or for its automatic confirmation
                 return false;
             }

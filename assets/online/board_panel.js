@@ -30,7 +30,7 @@
  *   (tests/online-board-harness.mjs).
  */
 
-import { personDecision } from './compete_flow.js';
+import { personDecision, resultSettled } from './compete_flow.js';
 import { register } from './panels.js';
 import { formatClock } from './round_state.js';
 import { MIN_BETWEEN_READS_MS, PacedReader, SPREAD_MS, WITHOUT_STREAM_MS } from './paced_reader.js';
@@ -136,14 +136,19 @@ export function ownResult(answer, self) {
  * - the page solves, the board has a result of theirs (a host entered it);
  * - the page shows its own Done (`seconds`, the time on the screen - context.result()), the board an official result that is
  *   not that time, or "did not start" (a host entered it). The own time recorded by itself is no news, and one that still
- *   waits is the page's own word;
+ *   waits is the page's own word - but a result the page says is recorded (`recorded`) and the board has no row of was
+ *   removed by a host;
  * - the page shows a person's decision (`decision`, compete_flow.js personDecision()), the board another one or none
  *   (taken back, corrected).
  */
-export function boardDiffers(own, { screen, decision, seconds = null }) {
+export function boardDiffers(own, { screen, decision, seconds = null, recorded = false }) {
     if (decision === null) {
-        if (screen === 'running' || own === null) {
+        if (screen === 'running') {
             return own !== null;
+        }
+
+        if (own === null) {
+            return recorded;
         }
 
         return own.state === DID_NOT_START || (own.state === OFFICIAL && own.seconds !== seconds);
@@ -320,6 +325,7 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
     let on = true;
     let parts = null;
     let decision = null;
+    let recorded = false;
     // What the state was already read for: the board's word against the page's
     let toldFor = null;
     let lookAgain = null;
@@ -328,7 +334,7 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
     const difference = () => {
         const own = ownResult(answer, context?.participantId);
 
-        return boardDiffers(own, { screen, decision, seconds: context?.result?.()?.seconds ?? null }) ? JSON.stringify([own, decision]) : null;
+        return boardDiffers(own, { screen, decision, seconds: context?.result?.()?.seconds ?? null, recorded }) ? JSON.stringify([own, decision]) : null;
     };
 
     // A host entered, corrected or took back this person's result: the state says it all. Read once per difference; one
@@ -524,6 +530,7 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
             const previousScreen = screen;
             screen = shown;
             decision = personDecision(state);
+            recorded = resultSettled(state, null);
             const round = state?.round ?? null;
             const nextRoundId = typeof round?.id === 'string' ? round.id.toLowerCase() : null;
             const nextStatus = typeof round?.status === 'string' ? round.status : null;

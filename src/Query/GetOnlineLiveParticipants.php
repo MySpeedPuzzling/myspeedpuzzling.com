@@ -43,6 +43,8 @@ use SpeedPuzzling\Web\Value\OnlineMediaKind;
  *     pieces_ms: null|int,
  *     pieces_received_ms: null|int,
  *     has_result: bool,
+ *     result_entered_by_person: bool,
+ *     result_entered_at: null|\DateTimeImmutable,
  *     tap_id: null|string,
  *     tap_ms: null|int,
  *     tap_received_ms: null|int,
@@ -112,6 +114,8 @@ SELECT
     oe.review_status,
     oe.flags,
     {$hasResult} AS has_result,
+    {$resultOf}.result_entered_by_id,
+    {$resultOf}.result_entered_at,
     pieces.client_ms AS pieces_ms,
     pieces.received_at_ms AS pieces_received_ms,
     tap.id AS tap_id,
@@ -249,6 +253,8 @@ SQL,
             'review_status' => self::string($row['review_status']),
             'flags' => self::flags($row['flags']),
             'has_result' => $row['has_result'] === true,
+            'result_entered_by_person' => $row['result_entered_by_id'] !== null,
+            'result_entered_at' => self::moment($row['result_entered_at']),
             'pieces_ms' => self::integer($row['pieces_ms']),
             'pieces_received_ms' => self::integer($row['pieces_received_ms']),
             'tap_id' => self::string($row['tap_id']),
@@ -290,6 +296,14 @@ SQL,
     private static function integer(mixed $value): null|int
     {
         return is_numeric($value) ? (int) $value : null;
+    }
+
+    /**
+     * A timestamp column - stored in UTC
+     */
+    public static function moment(mixed $value): null|\DateTimeImmutable
+    {
+        return is_string($value) ? new \DateTimeImmutable($value, new \DateTimeZone('UTC')) : null;
     }
 
     /**

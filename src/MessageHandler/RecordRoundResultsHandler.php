@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Value\NewRoundEntry;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\PickRoundRecords;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\TimeProposalResolver;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineDeskResultToProfile;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineHostResultTakenBack;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -80,7 +81,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * to none or did not start drops it (CompetitionTeam::lineUpKept()); it groups with `result` like `missing_pieces`.
  *
  * Online rounds that confirm by themselves: a host's result taken back lets the puzzler's own Done be recorded again
- * (OnlineHostResultTakenBack).
+ * (OnlineHostResultTakenBack). In every online round the result on the profile follows a host's change of it
+ * (OnlineDeskResultToProfile).
  *
  * @phpstan-type EntryState array{result: RoundEntryResult, table_number: null|int, qualified: bool, puzzles: null|RoundEntryPuzzles, missing_pieces: null|int, line_up: null|RoundEntryLineUp, enteredAt: null|DateTimeImmutable, enteredById: null|string, enteredByName: null|string}
  * @phpstan-type Plan array{outcomes: list<RoundResultChangeOutcome>, applied: list<int>, tableChanges: array<string, list<int>>, newEntries: array<string, NewRoundEntry>, state: array<string, EntryState>}
@@ -110,6 +112,7 @@ readonly final class RecordRoundResultsHandler
         private PickRoundRecords $pickRoundRecords,
         private TimeProposalResolver $timeProposalResolver,
         private OnlineHostResultTakenBack $onlineHostResultTakenBack,
+        private OnlineDeskResultToProfile $onlineDeskResultToProfile,
     ) {
     }
 
@@ -170,6 +173,8 @@ readonly final class RecordRoundResultsHandler
         $finishedResultRecorded = false;
         /** @var list<OnlineRemovedResult> $removed */
         $removed = [];
+        /** @var array<string, CompetitionParticipantRound|CompetitionTeam> $corrected */
+        $corrected = [];
 
         foreach ($plan['applied'] as $index) {
             $change = $message->changes[$index];
@@ -189,6 +194,11 @@ readonly final class RecordRoundResultsHandler
                 && $entry->officialResult()->isNone() === false
             ) {
                 $removed[] = new OnlineRemovedResult($entry, $entry->officialResult(), $entry->resultEnteredBy !== null);
+            }
+
+            // The online confirmation queues the profile itself
+            if ($change->field === RoundResultField::Result && $message->enteredAutomatically === false && $entry->officialResult()->isNone() === false) {
+                $corrected[$ref] = $entry;
             }
 
             match ($change->field) {
@@ -213,6 +223,7 @@ readonly final class RecordRoundResultsHandler
         }
 
         $this->onlineHostResultTakenBack->removed($round, $removed, $actor, $now);
+        $this->onlineDeskResultToProfile->changed($round, $corrected, $roundRows);
 
         // The ids of everything that went through or was there already - sent again, they change nothing any more
         foreach ($plan['outcomes'] as $outcome) {

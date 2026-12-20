@@ -18,7 +18,6 @@ use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
 use SpeedPuzzling\Web\Value\OnlineFinishRule;
-use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 
@@ -146,8 +145,8 @@ readonly final class OnlineAccess
      * than it ended less than END_HOLD_SECONDS ago (the most recent end first; overlapping rounds, such as
      * divisions, are each checked). It holds the page while the participant's end there is open: they are entered (the team's online entry in a pair/team round), their phone was ready
      * (`readyAt`), the round ran (a start), no Finished tap of the run counts (a tap not taken back, not followed by
-     * "Keep puzzling" - `finish.button.continued`), no pieces were reported, nothing was confirmed and the entry holds no
-     * official result. Whatever closes it - the pieces answer, a result entered by the organiser, the countdown of
+     * "Keep puzzling" - `finish.button.continued`), no pieces were reported and the entry holds no
+     * official result (a confirmed one a host removed is none). Whatever closes it - the pieces answer, a result entered by the organiser, the countdown of
      * the next round they are entered in, a Reset, the END_HOLD_SECONDS passing - lets the page move on. Costs a statement only in that narrow
      * window (the entry, its events).
      *
@@ -205,12 +204,8 @@ readonly final class OnlineAccess
 
         $onlineEntry = $this->onlineEntryRepository->ofEntry($row->id->toString());
 
-        if (
-            $onlineEntry === null
-            || $onlineEntry->readyAt === null
-            || $onlineEntry->reportedPieces !== null
-            || $onlineEntry->reviewStatus !== OnlineReviewStatus::Pending
-        ) {
+        // Confirmed without an official result (asked above): a host removed it - whoever kept puzzling owes the end as well
+        if ($onlineEntry === null || $onlineEntry->readyAt === null || $onlineEntry->reportedPieces !== null) {
             return null;
         }
 

@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultConfirmation;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineStoreBreaker;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
@@ -218,13 +219,17 @@ readonly final class RegisterOnlineMediaHandler
 
     /**
      * A picture of the run whose result was recorded automatically: the run goes on until the round ends ("Not complete?
-     * Keep puzzling"), and its last pictures may come a little later. A result a person confirmed closes the evidence.
+     * Keep puzzling"), and its last pictures may come a little later. A result a person confirmed closes the evidence -
+     * until a host removes it: the puzzler may go on and finish again, and the host needs that finish's pictures.
      */
     private static function isOfAnOpenRun(OnlineEntry $onlineEntry, RegisterOnlineMedia $message, DateTimeImmutable $now): bool
     {
         $clock = RoundClock::fromRound($onlineEntry->entry->round, $now);
 
-        if ($onlineEntry->autoConfirmedAt === null || $clock->startedAtMs === null || $clock->endsAtMs === null) {
+        $officialEntry = OnlineResultConfirmation::entryOf($onlineEntry->entry);
+        $removed = $officialEntry->officialResult()->isNone() && $officialEntry->resultEnteredBy !== null;
+
+        if (($onlineEntry->autoConfirmedAt === null && $removed === false) || $clock->startedAtMs === null || $clock->endsAtMs === null) {
             return false;
         }
 

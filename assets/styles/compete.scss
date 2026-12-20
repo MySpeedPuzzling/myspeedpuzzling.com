@@ -926,6 +926,11 @@ html:has(.compete) body {
     font-weight: 700;
 }
 
+// "No result recorded": neither the green of a finish nor a warning
+.compete-finished-title__none {
+    color: var(--compete-text);
+}
+
 .compete-undo {
     width: 100%;
     max-width: 24rem;
@@ -1505,11 +1510,42 @@ html:has(.compete) body {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
+    margin-left: auto;
 
     .btn {
-        flex: 1 1 auto;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        min-width: 2.75rem;
         min-height: 2.75rem;
         padding-inline: 0.75rem;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+}
+
+.compete-studio-short {
+    display: none;
+}
+
+// One row on a phone, in the longest language: the icon for Mute, one word for Leave - the full names stay for a screen
+// reader (visually hidden, never display: none)
+@media (max-width: 35.99rem) {
+    .compete-studio-label {
+        position: absolute;
+        overflow: hidden;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .compete-studio-short {
+        display: inline;
     }
 }
 

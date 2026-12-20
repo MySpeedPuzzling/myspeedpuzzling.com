@@ -787,6 +787,39 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   - **Published results are final here too**: a result a host removes from them never comes back by itself, nor when they
     are published in the 30 s before the queued confirmation (`OnlineAutoConfirmation` checks it again). A Done nobody touched, or one
     made after the host's removal, is still recorded although the host published meanwhile.
+    The one left out on purpose: a host types a time in the wrong row while the player solves, the player taps Done, the
+    host removes it afterwards and the results are published within about 30 s - the Done is not recorded and waits for the
+    review, because published results are final.
+  - **A removed result is no result, everywhere** (2026-12-20, `OnlineReviewAssessment::isWithoutResult()`): no official
+    result, and either the online entry is confirmed (a host removed it since) or a host's removal after the finish was the
+    last word of published results. The walk: the page went on saying "Your time is recorded" and the board kept them first -
+    both judged by the online entry, not by the official result. Now the state carries `entry.noResult` (every member's link
+    of a pair or team), the page says "No result recorded - the organiser has no result recorded for you. The Finished tap at
+    00:01:53 is saved. Something wrong? Tell the organiser.", shows no time as a result, closes the window after Done, and
+    keeps "Keep puzzling" while the clock runs. Nobody else is told: no row on their board, no name.
+    While the own time is about to come back (pending, the confirmation queued) the page says "saved", never this - no flicker.
+    The page hears of it from the board (its "recorded" result has no row: `boardDiffers()`), else by its own slow check.
+    The control room and the review say "Result removed" instead of "Confirmed".
+    **The profile follows the host** (`OnlineDeskResultToProfile` asks, `AddOnlineResultToProfileHandler` decides, whoever asks):
+    - *Results not published yet*: only a removal ("did not start" too) goes through, at once. **Every value a host typed waits
+      for the publishing** - the first one for a puzzler without a result and a correction of any result alike. A time of the
+      puzzler's own that is already on the profile stays there until then, and publishing replaces it by the host's.
+      What the online timing confirmed (by itself, or a host in the review) is the puzzler's own finish, never a typed value
+      (`OnlineResultConfirmation::isConfirmedResult()`): it goes to the profile at once, as before.
+    - *Results published*: every change follows at once.
+    - *The own time is about to come back* (a host took back what they had typed over it): the result stays and the handler
+      looks again 5 s after the queued confirmation. The same time: the same result, with its photo, reactions and place in the
+      feed. No time (the confirmation refused, published meanwhile): it goes.
+    - A result the player changed stays theirs.
+  - **Another finish after the removal waits for a host** (`OnlineReviewAssessment::isFinishAfterRemoval()`): a Done, or the
+    pieces, that reached the server after the host removed the confirmed result - also one tapped offline before it. Nobody has
+    seen it, so it is never recorded by itself and never passed over: the board row is `waiting`, the round does not publish
+    itself over it (the latest moment after the end stays as for any waiting finish), it counts in "to confirm", the review
+    shows it as still to decide, the control room says "Finished again", and the page says that the organiser looks at it
+    (`entry.waitsAfterRemoval`). Confirming it, or typing and removing a result again, decides it. Nothing is stored: the
+    finish's arrival is compared with the removal's time. Once the results are published, a finish made before the removal
+    changes nothing. While they go on after a removal their pictures are taken again (also when a host had confirmed the
+    removed result), and a page held on the end of the round still asks for the pieces.
   - Queued at once with the event (no 30 s), again by the round's end. Also when the round was switched to the review.
   - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), pieces missing / solved
     puzzles added, marked qualified, or the round's results published (a "Keep puzzling" from a phone offline till then)

@@ -39,6 +39,8 @@ use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
  *     result_seconds: null|int,
  *     result_pieces_placed: null|int,
  *     result_did_not_start: bool,
+ *     result_entered_by_person: bool,
+ *     result_entered_at: null|\DateTimeImmutable,
  *     online_entry_id: null|string,
  *     ready_at_ms: null|int,
  *     active_device_id: null|string,
@@ -109,6 +111,8 @@ SELECT
     cpr.result_seconds,
     cpr.result_pieces_placed,
     cpr.result_did_not_start,
+    cpr.result_entered_by_id,
+    cpr.result_entered_at,
     {$this->onlineEntryColumns()}
 FROM competition_participant_round cpr
 INNER JOIN competition_participant cp ON cp.id = cpr.participant_id
@@ -148,7 +152,7 @@ WHERE e.team_id = (
 SQL;
 
         $rows = $this->database->fetchAllAssociative(
-            'SELECT e.participant_id, e.name, e.country, e.entry_id, e.result_seconds, e.result_pieces_placed, e.result_did_not_start, '
+            'SELECT e.participant_id, e.name, e.country, e.entry_id, e.result_seconds, e.result_pieces_placed, e.result_did_not_start, e.result_entered_by_id, e.result_entered_at, '
             . $this->onlineEntryColumns()
             . "\nFROM (" . OnlineTeamEntrants::sql() . ") e\nLEFT JOIN online_entry oe ON oe.entry_id = e.online_row_id AND {$live}\n"
             . $oneTeam
@@ -193,6 +197,8 @@ SQL;
             'result_seconds' => self::integer($row['result_seconds']),
             'result_pieces_placed' => self::integer($row['result_pieces_placed']),
             'result_did_not_start' => $row['result_did_not_start'] === true,
+            'result_entered_by_person' => $row['result_entered_by_id'] !== null,
+            'result_entered_at' => GetOnlineLiveParticipants::moment($row['result_entered_at']),
             'online_entry_id' => self::string($row['online_entry_id']),
             'ready_at_ms' => self::integer($row['ready_at_ms']),
             'active_device_id' => self::string($row['active_device_id']),

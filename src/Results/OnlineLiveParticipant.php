@@ -55,6 +55,10 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
         public null|int $waitsLateMs = null,
         // ... or has no pictures around it in a camera round (OnlineFinishPictures)
         public bool $waitsForPictures = false,
+        // Confirmed, and a host removed the official result since
+        public bool $resultRemoved = false,
+        // ... and they finished again after it (OnlineReviewAssessment::isFinishAfterRemoval()) - a host decides
+        public bool $waitsAfterRemoval = false,
     ) {
     }
 
@@ -99,6 +103,8 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
             // Only then - every other row keeps its keys
             ...($this->waitsLateMs === null ? [] : ['waitsLateMs' => $this->waitsLateMs]),
             ...($this->waitsForPictures ? ['waitsForPictures' => true] : []),
+            ...($this->resultRemoved ? ['resultRemoved' => true] : []),
+            ...($this->waitsAfterRemoval ? ['waitsAfterRemoval' => true] : []),
         ];
     }
 }

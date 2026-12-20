@@ -42,6 +42,13 @@ final class OnlineBoardTest extends KernelTestCase
         $this->board()->forget(self::ROUND);
     }
 
+    protected function tearDown(): void
+    {
+        // Cached for 2 s in files, outside the rolled-back database - the next test would read it
+        $this->board()->forget(self::ROUND);
+        parent::tearDown();
+    }
+
     public function testBeforeTheStartNobodyHasARowAndTheCountsSayWhoIsEntered(): void
     {
         $board = $this->fresh();

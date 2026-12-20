@@ -77,6 +77,8 @@ export function createProfilePanel({
         busy: false,
         photoKey: null,
         photoSrc: null,
+        // A host removed the official result (the state's `entry.noResult`): what went to the profile is taken off it
+        noResult: false,
 
         mount(element, context) {
             this.element = element;
@@ -99,6 +101,18 @@ export function createProfilePanel({
 
             const changed = screen !== this.screen;
             this.screen = screen ?? this.screen;
+            const noResult = state?.entry?.noResult === true;
+
+            if (noResult !== this.noResult) {
+                this.noResult = noResult;
+                this.since = now();
+                this.draw();
+
+                // There is one again: what became of it
+                if (!noResult && !GET_READY.includes(this.screen) && !this.busy) {
+                    this.read();
+                }
+            }
 
             if (changed) {
                 this.since = now();
@@ -121,6 +135,7 @@ export function createProfilePanel({
             this.context = null;
             this.answer = null;
             this.screen = null;
+            this.noResult = false;
             this.photoKey = null;
             this.photoSrc = null;
         },
@@ -154,7 +169,7 @@ export function createProfilePanel({
         later() {
             this.stop();
 
-            const waiting = this.answer === null || (this.answer.offered === true && statusOf(this.answer) === 'on_its_way');
+            const waiting = this.answer === null || (this.answer.offered === true && !this.noResult && statusOf(this.answer) === 'on_its_way');
 
             if (!GET_READY.includes(this.screen) && waiting && now() - this.since < POLL_FOR_MS) {
                 this.timer = schedule(() => {
@@ -229,7 +244,8 @@ export function createProfilePanel({
 
             box.append(this.switchRow());
 
-            if (afterDone && this.answer.on !== false) {
+            // No result: nothing to say of a first try or a photo of it
+            if (afterDone && this.answer.on !== false && !this.noResult) {
                 box.append(this.firstTry());
                 const photo = this.photo();
 
@@ -246,7 +262,9 @@ export function createProfilePanel({
             const line = document.createElement('p');
             line.className = 'compete-profile__status';
             line.setAttribute('role', 'status');
-            const status = statusOf(this.answer);
+            const answered = statusOf(this.answer);
+            // "Once it is official" - not "on your profile" with a link to what is no longer there
+            const status = this.noResult && answered !== 'off' ? 'on_its_way' : answered;
             line.dataset.status = status;
             const words = {
                 added: t('profile_status_added'),

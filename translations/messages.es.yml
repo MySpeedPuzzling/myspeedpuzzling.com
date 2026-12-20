@@ -11672,6 +11672,7 @@ compete:
         studio_mic_blocked: "Tu micrófono está desactivado: el estudio te ve, pero no te oye."
         studio_hint: "Estás en directo con tu puzzle. Los auriculares ayudan a evitar el eco."
         studio_leave: "Salir del estudio"
+        studio_leave_short: "Salir"
         studio_back: "Volver al estudio"
         studio_back_title: "Estabas en antena"
         studio_back_text: "La página se ha vuelto a cargar: ahora el estudio no te ve ni te oye."
@@ -11993,6 +11994,7 @@ online_rounds:
         row:
             late: "Llegó tarde"
             no_pictures: "Sin fotos"
+            finished_again: "Terminó otra vez"
             confirmed: "Confirmado"
             finished: "Terminado"
             reported: "Piezas indicadas"
@@ -12140,6 +12142,7 @@ online_rounds:
             needs_look: "Por revisar"
             confirmed: "Confirmado"
             automatic: "Registrado automáticamente"
+            removed: "Resultado retirado"
             unfinished: "No terminó"
             no_finish: "Sin final registrado"
         list:
@@ -23818,6 +23821,12 @@ online_devices:
         result: "El organizador confirmó tu resultado"
         did_not_start: "Registrado: no empezó"
         help: "¿Algo no cuadra? Díselo al organizador."
+    no_result:
+        title: "Sin resultado registrado"
+        text: "El organizador no tiene ningún resultado registrado para ti."
+        tap: "El toque en «Terminado» a los %time% está guardado."
+        again: "Tu nuevo resultado está guardado y espera al organizador. Quitó el anterior, así que mira este y lo confirma a mano. Tu tiempo no cambia."
+        control: "Te espera en la revisión: un resultado nuevo después de quitar el anterior"
     pictures:
         waiting: "Tu resultado está guardado y espera al organizador: no nos ha llegado ninguna foto de tu puzzle de alrededor de tu final. Cuando lleguen, se registrará solo. Tu tiempo no cambia."
         control: "Te espera en la revisión: no hay fotos de alrededor del final"

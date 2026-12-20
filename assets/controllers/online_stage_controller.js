@@ -4,9 +4,10 @@ import { RoomLink } from '../online/console_room.js';
 import { PeopleDirectory, readPeople } from '../online/people.js';
 import { HostPublisher } from '../online/host_publisher.js';
 import { drawLoungeSound, LoungeSound, soundWanted, storeChoice, storedChoice } from '../online/lounge_sound.js';
-import { stageLayout } from '../online/stage_layout.js';
+import { LIVE_PUZZLES_COMPUTER, stageLayout } from '../online/stage_layout.js';
 import { keepFresh, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../online/stage_host_draw.js';
 import { drawStageResults, stageResults } from '../online/stage_results.js';
+import { STRIP_LAYER } from '../online/compete_video.js';
 import { deviceStorage } from '../online/round_settings.js';
 import { VenueLive } from '../online_venue_live.js';
 import { uuidv7 } from '../uuid_v7.js';
@@ -18,7 +19,10 @@ import { uuidv7 } from '../uuid_v7.js';
  *   click answers the new state. A click carries `version` (the number it was made on): another host's click in
  *   between = refused `outdated`, the page shows the stage as it is now - nobody's scene is overwritten unseen.
  * - **Preview** = stageLayout() (the pure layout of every compete page), drawn with this page's own room: the hosts'
- *   cameras and screens of the hall, the host's own camera from its track.
+ *   cameras and screens of the hall, the host's own camera from its track. Live: the puzzle cameras of the state's `wall`
+ *   (LoungeWall, video ids from `people`) at the small layer, as a computer shows them, let go when they leave the grid.
+ * - **The suggested scene** (`suggested`: Host before the start, Live while a round runs, Results after) is one solid
+ *   button above the scenes while another scene is on - a tap, never switched by itself.
  * - **The host's own camera, microphone and screen** (host_publisher.js, the studio's too) in the day's hall
  *   (RoomLink, `online_video_token` of the day's first round, room `hall`) - RealtimeKit only. "Off air" (the stage's
  *   `live` false) mutes this page's microphone at once; every compete page stops playing the stage's hosts too
@@ -39,7 +43,7 @@ const READ_FAILS_AFTER_MS = 2 * POLL_MS;
 const BEAT_MS = 10_000;
 
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'join', 'leave', 'mute', 'camera', 'share', 'stopShare', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking'];
+    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'suggest', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'join', 'leave', 'mute', 'camera', 'share', 'stopShare', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking'];
 
     static values = {
         urls: Object,
@@ -396,6 +400,14 @@ export default class extends Controller {
         this.act('scene', { scene: event.currentTarget.dataset.onlineStageScene });
     }
 
+    suggestedScene(event) {
+        const scene = event.currentTarget.dataset.suggested;
+
+        if (typeof scene === 'string' && scene !== '') {
+            this.act('scene', { scene });
+        }
+    }
+
     goLive() {
         this.act('go_live');
     }
@@ -516,6 +528,14 @@ export default class extends Controller {
             button.setAttribute('aria-pressed', button.dataset.onlineStageScene === state.scene ? 'true' : 'false');
         }
 
+        // One obvious button for what fits now - hidden while it is on already
+        if (this.hasSuggestTarget) {
+            const suggested = typeof state.suggested === 'string' ? state.suggested : null;
+            this.suggestTarget.hidden = suggested === null || suggested === (state.scene ?? 'host');
+            this.suggestTarget.dataset.suggested = suggested ?? '';
+            this.suggestTarget.textContent = suggested === null ? '' : this.t(`suggest_${suggested}`);
+        }
+
         if (this.videoValue && this.hasStartTarget) {
             const started = this.publisher.has('camera') || this.publisher.has('microphone');
             this.startTarget.hidden = started;
@@ -604,18 +624,34 @@ export default class extends Controller {
             return;
         }
 
-        const layout = stageLayout({ stage: state.stage, video: this.videoValue ? { inHall: this.session !== null, unreachable: false } : null });
+        const isLive = state.stage?.scene === 'live';
+        const layout = stageLayout({
+            stage: state.stage,
+            video: this.videoValue ? { inHall: this.session !== null, unreachable: false, ...(isLive ? { cameras: this.list.filter((one) => one.camera).map((one) => one.identity) } : {}) } : null,
+            wall: isLive ? this.wallRefs() : [],
+            puzzleSlots: LIVE_PUZZLES_COMPUTER,
+        });
         this.previewLineTarget.textContent = !layout.show
             ? this.t(state.live ? 'preview_empty' : 'preview_off_air')
             : (state.stage?.fallback === true ? this.t('fallback') : (layout.line !== null ? this.t('video_down')
                 // Several rounds a day: the preview names the one it shows, a phone shows the one of its own link
-                : (state.stage?.scene === 'results' && typeof state.results?.round === 'string' ? this.t('results_own_round') : '')));
+                : ((state.stage?.scene === 'results' || isLive) && typeof state.results?.round === 'string' ? this.t('results_own_round') : '')));
 
         if (!layout.show) {
             this.previewTarget.replaceChildren();
+            this.releasePuzzles([]);
 
             return;
         }
+
+        if (layout.main.kind === 'live') {
+            this.renderLivePreview(layout);
+
+            return;
+        }
+
+        this.releasePuzzles([]);
+        this.previewTarget.classList.remove('is-live');
 
         if (this.previewBox === undefined) {
             this.previewBox = document.createElement('div');
@@ -668,6 +704,81 @@ export default class extends Controller {
         patchChildren(this.previewTarget, [this.previewBox, this.previewTilesBox]);
     }
 
+    /**
+     * The Live scene as a computer shows it: the hosts' cameras, the puzzle cameras, the results - the same boxes every
+     * time, only their children change
+     */
+    renderLivePreview(layout) {
+        if (this.liveBox === undefined) {
+            this.liveBox = document.createElement('div');
+            this.liveBox.className = 'online-stage-live';
+            this.liveHosts = document.createElement('div');
+            this.liveHosts.className = 'online-stage-live-hosts';
+            this.livePuzzles = document.createElement('div');
+            this.livePuzzles.className = 'online-stage-live-puzzles';
+            this.liveResults = document.createElement('div');
+            this.liveResults.className = 'online-stage-live-results';
+            this.liveBox.append(this.liveHosts, this.livePuzzles, this.liveResults);
+        }
+
+        patchChildren(this.liveHosts, layout.tiles.map((tile) => this.videoOf(tile.video, 'camera')));
+        patchChildren(this.livePuzzles, layout.puzzles.map((tile) => this.videoOf(tile.video, 'puzzle')));
+        this.liveHosts.hidden = layout.tiles.length === 0;
+        this.livePuzzles.hidden = layout.puzzles.length === 0;
+        this.liveBox.dataset.puzzles = String(layout.puzzles.length);
+        this.releasePuzzles(layout.puzzles.map((tile) => tile.video));
+
+        const rows = this.resultRows();
+        const key = JSON.stringify([this.state.results?.round ?? null, rows]);
+
+        if (this.liveResults.dataset.key !== key) {
+            this.liveResults.dataset.key = key;
+            const title = document.createElement('p');
+            title.className = 'online-stage-results-title';
+            title.textContent = [this.t('results'), this.state.results?.round ?? ''].filter((part) => part !== '').join(' - ');
+            this.liveResults.replaceChildren(title, drawStageResults(document, rows, { block: 'online-stage', empty: this.t('no_results') }));
+        }
+
+        this.previewTarget.classList.add('is-live');
+        patchChildren(this.previewTarget, [this.liveBox]);
+    }
+
+    /** The state's wall with the video ids this page's `people` has for them (an id not known yet is asked for) */
+    wallRefs() {
+        this.offPeople ??= this.people.onChange(() => this.renderPreview());
+
+        return (Array.isArray(this.state?.wall) ? this.state.wall : [])
+            .filter((ref) => ref?.kind === 'participant' && typeof ref.id === 'string')
+            .map((ref) => {
+                const person = this.people.personById(ref.id.toLowerCase());
+
+                if (person === null) {
+                    this.people.missedId(ref.id.toLowerCase());
+                }
+
+                return { kind: 'participant', video: person?.video ?? null };
+            });
+    }
+
+    /** Puzzle cameras no longer in the grid: unsubscribed, never kept for later (a rotating grid would pile them up) */
+    releasePuzzles(shown) {
+        for (const [key, tile] of this.previewTiles) {
+            if (!key.endsWith('|puzzle') || shown.includes(key.slice(0, -'|puzzle'.length))) {
+                continue;
+            }
+
+            try {
+                tile.detach?.();
+                tile.publication?.setSubscribed?.(false);
+            } catch (e) {
+                // Gone already
+            }
+
+            tile.video.remove();
+            this.previewTiles.delete(key);
+        }
+    }
+
     /** The rows the phones show, by the organiser's names (theirs: each viewer's `people`) */
     resultRows() {
         this.offPeople ??= this.people.onChange(() => this.renderPreview());
@@ -716,6 +827,15 @@ export default class extends Controller {
                     tile.publication = publication;
                 } catch (e) {
                     // The next change attaches it again
+                }
+            }
+
+            // A puzzle camera of the Live scene: the small layer, like the control room's grid
+            if (kind === 'puzzle' && publication) {
+                try {
+                    publication.setVideoDimensions?.(STRIP_LAYER);
+                } catch (e) {
+                    // Said again with the next change
                 }
             }
         }

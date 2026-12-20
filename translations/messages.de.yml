@@ -11534,6 +11534,7 @@ compete:
         break: "Wir sind gleich zurück"
         on_air: "Die Gastgeber sprechen."
         video_down: "Das Video ist nicht erreichbar. Folien und Nachrichten funktionieren weiter."
+        live_puzzles: "Puzzeln noch"
     settings:
         title: "Während ich puzzle"
         intro: "Sie können das jederzeit ändern."
@@ -25094,6 +25095,11 @@ online_stage:
         presentation: "Präsentation"
         results: "Ergebnisse"
         break: "Pause"
+        live: "Live"
+    suggest:
+        host: "Gastgeber zeigen"
+        live: "Live zeigen"
+        results: "Ergebnisse zeigen"
     controls:
         label: "Bühnensteuerung"
         go_live: "Auf Sendung gehen"

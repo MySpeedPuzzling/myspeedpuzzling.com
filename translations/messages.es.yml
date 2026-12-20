@@ -11534,6 +11534,7 @@ compete:
         break: "Volvemos enseguida"
         on_air: "Los anfitriones están hablando."
         video_down: "No se puede conectar con el vídeo. Las diapositivas y los mensajes siguen funcionando."
+        live_puzzles: "Siguen montando"
     settings:
         title: "Mientras monto"
         intro: "Puedes cambiarlo cuando quieras."
@@ -25097,6 +25098,11 @@ online_stage:
         presentation: "Presentación"
         results: "Resultados"
         break: "Pausa"
+        live: "En directo"
+    suggest:
+        host: "Mostrar al anfitrión"
+        live: "Mostrar en directo"
+        results: "Mostrar los resultados"
     controls:
         label: "Controles del escenario"
         go_live: "Salir al aire"

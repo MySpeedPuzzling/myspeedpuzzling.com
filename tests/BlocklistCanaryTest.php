@@ -37,6 +37,7 @@ use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\Puzzled\EnsureYearRecap;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Component\Clock\MockClock;
@@ -3616,6 +3617,35 @@ final class BlocklistCanaryTest extends WebTestCase
         $content = (string) $browser->getResponse()->getContent();
         self::assertStringContainsString('"speaker":{"kind":"host","video":null,"hidden":true}', $content, 'the blocker is shown a host they blocked');
         self::assertStringContainsString('"cameras":[{"kind":"host","video":null,"hidden":true}]', $content);
+        self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $content);
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
+    }
+
+    /**
+     * The stage's Live scene (venue-parts.md §3 "As built: Live") shows a finisher the puzzle cameras of those still
+     * solving - the lounge's Puzzle wall: somebody the finisher blocked is not on it, in no form
+     */
+    public function testTheStagesLiveSceneShowsNoPuzzleCameraOfABlockedPlayer(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::live(self::getContainer(), PlayerFixture::PLAYER_ADMIN, self::BLOCKED);
+
+        $browser->request('GET', OnlineStageScene::READ);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('"wall":[{"kind":"participant","id":"' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"}]', (string) $browser->getResponse()->getContent(), 'the solver is not on the wall before the block - it is no canary.');
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => self::BLOCKED],
+        );
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineStageScene::COMPETITION);
+        $browser->request('GET', OnlineStageScene::READ);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringContainsString('"wall":[]', $content, 'the blocker is shown the puzzle camera of a player they blocked');
+        self::assertStringNotContainsStringIgnoringCase(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $content);
         self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $content);
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
     }

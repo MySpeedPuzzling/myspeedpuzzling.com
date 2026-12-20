@@ -16,6 +16,7 @@ namespace SpeedPuzzling\Web\Value;
  *   a camera whose page is open; nobody at all: "We'll be right back" (`Break`) with the event's logo. Slides stay.
  * - **The screen**: shown while its host's page is there and says it shares.
  * - **Presentation**: the screen, else the slide, big; neither = the Host scene's rule.
+ * - **Live**: always shown, like Results - with the hosts' cameras while on air.
  */
 final readonly class StageOnAir
 {
@@ -67,6 +68,8 @@ final readonly class StageOnAir
             StageScene::Presentation => $shownScreen !== null || $hasSlide ? StageScene::Presentation : $hostScene,
             StageScene::Results => StageScene::Results,
             StageScene::Break => StageScene::Break,
+            // The results and the puzzle cameras go on without a host (off air, nobody there): the hosts' tiles only go
+            StageScene::Live => StageScene::Live,
         };
 
         return new self($shown, $speaker, $cameras, $shown === StageScene::Presentation ? $shownScreen : null, $fallback);

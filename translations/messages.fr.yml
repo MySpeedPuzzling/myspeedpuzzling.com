@@ -11529,6 +11529,7 @@ compete:
         break: "On revient tout de suite"
         on_air: "Les animateurs parlent."
         video_down: "La vidéo est injoignable. Les diapositives et les messages fonctionnent toujours."
+        live_puzzles: "Encore en plein puzzle"
     settings:
         title: "Pendant que j'assemble"
         intro: "Vous pouvez le changer à tout moment."
@@ -25090,6 +25091,11 @@ online_stage:
         presentation: "Présentation"
         results: "Résultats"
         break: "Pause"
+        live: "En direct"
+    suggest:
+        host: "Montrer l'animateur"
+        live: "Montrer le direct"
+        results: "Montrer les résultats"
     controls:
         label: "Commandes de la scène"
         go_live: "Passer à l'antenne"

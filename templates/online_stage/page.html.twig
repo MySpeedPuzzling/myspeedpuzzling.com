@@ -77,8 +77,10 @@
                         <div class="online-stage-preview" data-online-stage-target="preview"></div>
                         <p class="small mb-2" data-online-stage-target="previewLine" role="status"></p>
 
+                        {#- What fits now (StageHostView `suggested`) - shown while another scene is on #}
+                        <button type="button" class="btn btn-primary online-stage-suggest" data-online-stage-target="suggest" data-action="online-stage#suggestedScene" hidden></button>
                         <div class="online-stage-scenes" role="group" aria-label="{{ 'online_stage.scenes.label'|trans }}">
-                            {% for scene in ['host', 'presentation', 'results', 'break'] %}
+                            {% for scene in ['host', 'live', 'presentation', 'results', 'break'] %}
                                 <button type="button" class="btn btn-outline-primary" data-online-stage-scene="{{ scene }}" data-action="online-stage#scene" aria-pressed="false">{{ ('online_stage.scenes.' ~ scene)|trans }}</button>
                             {% endfor %}
                         </div>

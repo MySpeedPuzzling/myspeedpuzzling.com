@@ -71,7 +71,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Before one of them is ever switched **off** again: its passage of the privacy policy must stay until its data is gone -
   `LegalTextTwigExtension` cannot do that yet (venue.md §7 "A part stays visible until its data is gone")
 - [ ] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts
-- [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall, PDF → pictures (pdf.js)
+- [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall the host picks by hand (the automatic one = scene Live, 2026-12-21), PDF → pictures (pdf.js)
+- [ ] Scene Live: order the puzzle cameras by progress ("closest to the end") once a cheap fact for it exists - today the directory's order (venue-parts.md §3 "As built: Live")
 - [ ] Counts (ready, solving, finished) and the hosts' message form on the Stage tab
 - [ ] "Duplicate" copies the slide deck
 - [ ] Slides move to the venue's own store (R2, `ONLINE_MEDIA_PRIMARY_*`) from the site's bucket - Jan 2026-12-19: later

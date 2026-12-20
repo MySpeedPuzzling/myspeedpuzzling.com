@@ -69,6 +69,27 @@ final class StageOnAirTest extends TestCase
         self::assertSame(StageScene::Break, StageOnAir::of(StageScene::Break, false, false, $onAir, null, $present)->scene);
     }
 
+    /**
+     * Live shows the results and the puzzle cameras whatever the hosts do - their cameras only while on air and there
+     */
+    public function testLiveStaysWithTheHostsCamerasOnlyOnAir(): void
+    {
+        $onAir = [StageSource::host(self::ANNA)];
+
+        $live = StageOnAir::of(StageScene::Live, true, false, $onAir, null, [self::ANNA => self::here()]);
+        self::assertSame(StageScene::Live, $live->scene);
+        self::assertTrue($live->speaker?->isHost(self::ANNA));
+        self::assertCount(1, $live->cameras);
+
+        $off = StageOnAir::of(StageScene::Live, false, false, $onAir, null, [self::ANNA => self::here()]);
+        self::assertSame(StageScene::Live, $off->scene, 'off air the results and puzzle cameras go on');
+        self::assertSame([], $off->cameras);
+
+        $nobody = StageOnAir::of(StageScene::Live, true, false, $onAir, null, []);
+        self::assertSame(StageScene::Live, $nobody->scene, 'no host there: no break, the round goes on');
+        self::assertSame([], $nobody->cameras);
+    }
+
     public function testAScreenShowsOnlyWhileItsHostShares(): void
     {
         $onAir = [StageSource::host(self::ANNA)];

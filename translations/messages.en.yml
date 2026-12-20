@@ -11780,6 +11780,7 @@ compete:
         break: "We'll be right back"
         on_air: "The hosts are speaking."
         video_down: "Video can't be reached. Slides and messages still work."
+        live_puzzles: "Still puzzling"
     settings:
         title: "While I puzzle"
         intro: "You can change this any time."
@@ -25355,6 +25356,11 @@ online_stage:
         presentation: "Presentation"
         results: "Results"
         break: "Break"
+        live: "Live"
+    suggest:
+        host: "Show the host"
+        live: "Show live"
+        results: "Show the results"
     controls:
         label: "Stage controls"
         go_live: "Go live"

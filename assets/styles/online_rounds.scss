@@ -1781,6 +1781,62 @@ $online-danger: #b92740;
     object-fit: cover;
 }
 
+// Live in the preview: as a computer shows it - the hosts and the puzzle cameras (up to 3 × 3), the results beside them
+.online-stage-live {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(10rem, 1fr);
+    grid-template-areas: "hosts results" "puzzles results";
+    gap: 0.5rem;
+    padding: 0.5rem;
+    align-items: start;
+}
+
+.online-stage-live-hosts {
+    grid-area: hosts;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: 0.25rem;
+}
+
+.online-stage-live-puzzles {
+    grid-area: puzzles;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+}
+
+.online-stage-live:is([data-puzzles="5"], [data-puzzles="6"], [data-puzzles="7"], [data-puzzles="8"], [data-puzzles="9"]) .online-stage-live-puzzles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.online-stage-live-hosts[hidden],
+.online-stage-live-puzzles[hidden] {
+    display: none;
+}
+
+.online-stage-live-hosts video,
+.online-stage-live-puzzles video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 0.375rem;
+    background: #2a3142;
+}
+
+.online-stage-live-results {
+    grid-area: results;
+    min-width: 0;
+}
+
+.online-stage-suggest {
+    margin-top: 0.75rem;
+}
+
+.online-stage-suggest[hidden] {
+    display: none;
+}
+
 .online-stage-scenes,
 .online-stage-controls {
     display: flex;

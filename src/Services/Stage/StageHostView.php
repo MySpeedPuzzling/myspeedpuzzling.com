@@ -7,10 +7,12 @@ namespace SpeedPuzzling\Web\Services\Stage;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\OnlineSlide;
 use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\Lounge\LoungeWall;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LoungeDay;
@@ -39,6 +41,8 @@ final readonly class StageHostView
         private StageDays $stageDays,
         private LoungeVenue $loungeVenue,
         private OnlineBoard $onlineBoard,
+        private LoungeWall $loungeWall,
+        private OnlineRoundRepository $onlineRoundRepository,
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
     ) {
@@ -90,7 +94,13 @@ final readonly class StageHostView
             // Whom a host's page may play (assets/online/lounge_sound.js): the same list every phone in the lounge gets, and
             // how long ago it was built - the page plays nobody by one too old
             'lounge' => ['open' => $venue['open'], 'heard' => $venue['heard'], 'ageMs' => max(0, RoundClock::milliseconds($this->clock->now()) - $venue['builtAtMs'])],
-            'results' => ($preview['scene'] ?? null) === StageScene::Results->value ? $this->results($day) : null,
+            'results' => in_array($preview['scene'] ?? null, [StageScene::Results->value, StageScene::Live->value], true) ? $this->results($day) : null,
+            // The Live scene's puzzle cameras as a finisher's phone has them (LoungeWall) - ids only, the page's `people` gives
+            // the video ids; none in any other scene
+            'wall' => ($preview['scene'] ?? null) === StageScene::Live->value ? $this->wall($day) : [],
+            // The scene a host most likely wants now - one obvious button on the page, never switched by itself: Host before
+            // the start, Live while a round runs, Results once one ended
+            'suggested' => $this->suggested($day)->value,
             'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
         ];
     }
@@ -107,5 +117,33 @@ final readonly class StageHostView
         $board = $this->onlineBoard->of($round->id->toString());
 
         return $board === null ? null : ['round' => count($day->rounds) > 1 ? $round->name : null, 'board' => OnlineBoard::forPages($board)];
+    }
+
+    /**
+     * @return list<array{kind: string, id: string}>
+     */
+    private function wall(LoungeDay $day): array
+    {
+        $round = $day->roundNow($this->clock->now());
+
+        return $this->loungeWall->forHosts($round, $this->onlineRoundRepository->ofRound($round->id->toString()));
+    }
+
+    private function suggested(LoungeDay $day): StageScene
+    {
+        $now = $this->clock->now();
+        $ended = false;
+
+        foreach ($day->rounds as $round) {
+            $status = RoundClock::fromRound($round, $now)->status;
+
+            if ($status === RoundClock::RUNNING) {
+                return StageScene::Live;
+            }
+
+            $ended = $ended || $status === RoundClock::ENDED;
+        }
+
+        return $ended ? StageScene::Results : StageScene::Host;
     }
 }

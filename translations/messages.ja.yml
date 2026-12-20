@@ -11525,6 +11525,7 @@ compete:
         break: "すぐに戻ります"
         on_air: "主催者が話しています。"
         video_down: "ビデオに接続できません。スライドとメッセージはそのまま使えます。"
+        live_puzzles: "パズル中"
     settings:
         title: "パズル中の設定"
         intro: "いつでも変更できます。"
@@ -25058,6 +25059,11 @@ online_stage:
         presentation: "プレゼンテーション"
         results: "結果"
         break: "休憩"
+        live: "ライブ"
+    suggest:
+        host: "主催者を映す"
+        live: "ライブを映す"
+        results: "結果を映す"
     controls:
         label: "ステージの操作"
         go_live: "オンエアにする"

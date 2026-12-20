@@ -11533,6 +11533,7 @@ compete:
         break: "Hned jsme zpátky"
         on_air: "Mluví pořadatelé."
         video_down: "Video se nedaří připojit. Snímky a zprávy fungují dál."
+        live_puzzles: "Ještě skládají"
     settings:
         title: "Během skládání"
         intro: "Můžete to kdykoli změnit."
@@ -25094,6 +25095,11 @@ online_stage:
         presentation: "Prezentace"
         results: "Výsledky"
         break: "Přestávka"
+        live: "Živě"
+    suggest:
+        host: "Ukázat pořadatele"
+        live: "Ukázat živě"
+        results: "Ukázat výsledky"
     controls:
         label: "Ovládání scény"
         go_live: "Vysílat"

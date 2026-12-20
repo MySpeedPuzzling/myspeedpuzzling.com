@@ -53,6 +53,16 @@ readonly final class RecordAdvanceRunEventsHandler
         OnlineEventType::TimeUpPieces,
     ];
 
+    // What the result is made of - Done, its undo, "Keep puzzling", the pieces, a picture that arrived: never refused because
+    // the page flickered too often before. They have as much room again, for a client gone mad
+    private const array THE_RESULT = [
+        OnlineEventType::FinishButton,
+        OnlineEventType::FinishButtonUndone,
+        OnlineEventType::FinishButtonContinued,
+        OnlineEventType::TimeUpPieces,
+        OnlineEventType::MediaUploaded,
+    ];
+
     public function __construct(
         private OnlineAdvanceRunRepository $runRepository,
         private OnlineAdvanceEventRepository $eventRepository,
@@ -164,7 +174,7 @@ readonly final class RecordAdvanceRunEventsHandler
 
     private function refusal(OnlineAdvanceRun $run, OnlineEventInput $input, int $count): null|string
     {
-        if ($count >= OnlineEntryQuota::MAX_EVENTS_PER_ENTRY) {
+        if ($count >= OnlineEntryQuota::MAX_EVENTS_PER_ENTRY * (in_array($input->type, self::THE_RESULT, true) ? 2 : 1)) {
             return 'too_many_events';
         }
 

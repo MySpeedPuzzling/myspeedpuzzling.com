@@ -33,6 +33,7 @@ use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineAdvanceOutcome;
 use SpeedPuzzling\Web\Value\OnlineAdvanceReleaseProblem;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -423,6 +424,109 @@ final class AdvanceRunTest extends KernelTestCase
     }
 
     /**
+     * Its clock never started: a host may still judge and release by hand, so the pictures stay 30 days after the planned
+     * end - and go then, whatever the planned end's kind of round
+     */
+    public function testARoundThatNeverRanKeepsThePicturesForThirtyDaysAfterItsPlannedEnd(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->sent();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement("UPDATE online_entry_media SET created_at = created_at - INTERVAL '400 days' WHERE advance_run_id = :run", ['run' => $run->id->toString()]);
+        $count = fn (string $kinds): mixed => $database->fetchOne("SELECT COUNT(*) FROM online_entry_media WHERE advance_run_id = :run AND kind {$kinds}", ['run' => $run->id->toString()]);
+        $plannedDaysAgo = function (int $days) use ($database): void {
+            $database->executeStatement('UPDATE competition_round SET starts_at = :at, stopwatch_started_at = NULL WHERE id = :id', ['at' => $this->now()->modify(sprintf('-%d days', $days))->modify('-70 minutes')->format('Y-m-d H:i:s'), 'id' => AdvanceRunScene::ROUND]);
+            $this->prune();
+        };
+
+        $plannedDaysAgo(29);
+        self::assertSame(1, $count("= 'timelapse_chunk'"), 'a live round would have lost them after 7');
+        $plannedDaysAgo(31);
+        self::assertSame(0, $count("= 'timelapse_chunk'"));
+        self::assertGreaterThan(0, $count("<> 'timelapse_chunk'"));
+        $plannedDaysAgo(366);
+        self::assertSame(0, $count("<> 'timelapse_chunk'"));
+    }
+
+    /**
+     * Ended early: the days count from there, not from the limit's end
+     */
+    public function testTheDaysCountFromTheRealEnd(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->sent();
+        $database = self::getContainer()->get(Connection::class);
+        $this->scene->roundRan(8 * 24 * 60);
+        $count = fn (): mixed => $database->fetchOne("SELECT COUNT(*) FROM online_entry_media WHERE advance_run_id = :run AND kind = 'timelapse_chunk'", ['run' => $run->id->toString()]);
+        // A round of 10 days' limit, stopped after one hour
+        $database->executeStatement('UPDATE competition_round SET minutes_limit = 14400 WHERE id = :id', ['id' => AdvanceRunScene::ROUND]);
+        $this->prune();
+        self::assertSame(1, $count());
+        $database->executeStatement("UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = stopwatch_started_at + INTERVAL '1 hour' WHERE id = :id", ['id' => AdvanceRunScene::ROUND]);
+        $this->prune();
+        self::assertSame(0, $count());
+    }
+
+    /**
+     * Twelve hours with a picture every 10.8 seconds: below every limit of an entry, at a busy picture's size
+     */
+    public function testTheLongestRunFitsItsQuota(): void
+    {
+        $everyMs = AdvanceRunEvidence::frameEveryMs(null);
+        $minutes = self::number(OnlineAdvanceRun::NO_LIMIT_MINUTES);
+        $frames = self::number((int) ceil($minutes * 60_000 / $everyMs));
+        $chunks = self::number((int) ceil($frames / 20));
+
+        self::assertLessThanOrEqual(4_000, $frames);
+        // A host's reload or a camera gone for a moment makes chunks shorter: twice as many still fit
+        self::assertLessThan(OnlineEntryQuota::MAX_TIMELAPSE_CHUNKS_PER_ENTRY, 2 * $chunks);
+        self::assertLessThan(OnlineEntryQuota::MAX_TIMELAPSE_BYTES_PER_ENTRY, self::number($frames * 200 * 1024));
+        // An event for every chunk and photo, a camera and a page that come and go every minute
+        self::assertLessThan(OnlineEntryQuota::MAX_EVENTS_PER_ENTRY, 2 * $chunks + 4 * $minutes);
+    }
+
+    /**
+     * A page that flickered five thousand times must not cost the person the result
+     */
+    public function testTheEventCapNeverRefusesWhatTheResultIsMadeOf(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->running();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO online_advance_event (id, device_id, type, client_ms, received_at_ms, payload, run_id)
+             SELECT gen_uuid_v7(), 'phone', 'page.hidden', :at, :at, '{}', :run FROM generate_series(1, :count)",
+            ['at' => $run->startedAtMs, 'run' => $run->id->toString(), 'count' => OnlineEntryQuota::MAX_EVENTS_PER_ENTRY],
+        );
+        $recorded = fn (string $type, int $clientMs, array $data = []): array => $this->scene->recorded($run, [$this->scene->body(Uuid::uuid7()->toString(), $type, $clientMs, $data)])['refused'];
+        self::assertSame('too_many_events', $recorded('page.hidden', $this->scene->nowMs())[0]['reason'] ?? null);
+
+        // Done with its photo, taken back, Done again, sent
+        $tap = $this->scene->done($run, 600);
+        $this->scene->event($run, 'finish.button.undone', data: ['eventId' => $tap]);
+        $this->scene->done($run, 1200);
+        self::assertSame([], $recorded('finish.button.continued', $this->scene->nowMs(), ['eventId' => $tap]));
+        self::assertSame([], $recorded('timeup.pieces', $this->scene->nowMs(), ['pieces' => 10, 'measure' => 'left']));
+        $this->scene->pass(15);
+        self::assertSame(OnlineAdvanceRunStatus::Sent, $this->scene->send($run)->status);
+    }
+
+    /**
+     * … while a client gone mad with Dones stops somewhere
+     */
+    public function testTheResultsOwnEventsHaveALimitToo(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->running();
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO online_advance_event (id, device_id, type, client_ms, received_at_ms, payload, run_id)
+             SELECT gen_uuid_v7(), 'phone', 'finish.button', :at, :at, '{}', :run FROM generate_series(1, :count)",
+            ['at' => $run->startedAtMs, 'run' => $run->id->toString(), 'count' => 2 * OnlineEntryQuota::MAX_EVENTS_PER_ENTRY],
+        );
+
+        self::assertSame('too_many_events', $this->scene->recorded($run, [$this->scene->body(Uuid::uuid7()->toString(), 'finish.button', $this->scene->nowMs())])['refused'][0]['reason'] ?? null);
+    }
+
+    /**
      * A pair has one run: on the captain's row, seen by both, one result for both
      */
     public function testAPairHasOneRunAndOneResult(): void
@@ -506,6 +610,12 @@ final class AdvanceRunTest extends KernelTestCase
         $this->dispatch(new PruneOnlineMedia(olderThanDays: 30));
 
         self::assertSame(['018d0050-0000-7000-8000-000000000903'], $database->fetchFirstColumn('SELECT id FROM online_advance_request'));
+    }
+
+    // Not a constant for the analyser, which would do the sums itself
+    private static function number(int $number): int
+    {
+        return $number;
     }
 
     private function prune(): void

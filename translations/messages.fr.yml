@@ -8275,8 +8275,8 @@ favorite_puzzlers:
       "title": "Enregistré deux fois : %count% puzzle|Enregistrés deux fois : %count% puzzles"
       "removed_own": "Tu as aussi enregistré ces puzzles toi-même. Une fois confirmé, chacun ne restera qu'une fois, comme résultat de %player% avec toi, et ta propre copie sera supprimée :"
       "removed_other": "%player% a aussi enregistré ces puzzles. Quand tu confirmes, chacun ne reste qu'une fois, comme ton résultat avec %player%, et sa propre copie est supprimée :"
-      "kept_own": "%count% de tes copies a un commentaire, une photo ou un événement, elle reste donc. Tu peux la supprimer toi-même.|%count% de tes copies ont un commentaire, une photo ou un événement, elles restent donc. Tu peux les supprimer toi-même."
-      "kept_other": "%count% de ses copies a un commentaire, une photo ou un événement, elle reste donc.|%count% de ses copies ont un commentaire, une photo ou un événement, elles restent donc."
+      "kept_own": "%count% de tes copies a quelque chose à elle, comme un commentaire, une photo ou un événement, elle reste donc. Tu peux la supprimer toi-même.|%count% de tes copies ont quelque chose à elles, comme un commentaire, une photo ou un événement, elles restent donc. Tu peux les supprimer toi-même."
+      "kept_other": "%count% de ses copies a quelque chose à elle, comme un commentaire, une photo ou un événement, elle reste donc.|%count% de ses copies ont quelque chose à elles, comme un commentaire, une photo ou un événement, elles restent donc."
       "review_link": "Vérifier tes résultats"
     "flash":
       "asked": "Nous avons demandé à %player% de confirmer. Ce sera plus rapide si tu le préviens aussi."

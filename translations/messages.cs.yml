@@ -8283,8 +8283,8 @@ favorite_puzzlers:
       "title": "Uloženo dvakrát: %count% složení|Uloženo dvakrát: %count% složení|Uloženo dvakrát: %count% složení"
       "removed_own": "Tato složení máš uložená i sám/sama. Po potvrzení zůstane každé jen jednou, jako výsledek %player%, kde jsi ty, a tvoje vlastní kopie se smaže:"
       "removed_other": "%player% má tato složení uložená i sám/sama. Když potvrdíš, zůstane každé jen jednou, jako tvůj výsledek, kde je %player%, a jeho vlastní kopie se smaže:"
-      "kept_own": "%count% tvoje kopie má komentář, fotku nebo akci, takže zůstane. Smazat ji můžeš sám/sama.|%count% tvoje kopie mají komentář, fotku nebo akci, takže zůstanou. Smazat je můžeš sám/sama.|%count% tvých kopií má komentář, fotku nebo akci, takže zůstanou. Smazat je můžeš sám/sama."
-      "kept_other": "%count% jeho kopie má komentář, fotku nebo akci, takže zůstane.|%count% jeho kopie mají komentář, fotku nebo akci, takže zůstanou.|%count% jeho kopií má komentář, fotku nebo akci, takže zůstanou."
+      "kept_own": "%count% tvoje kopie má něco svého, třeba komentář, fotku nebo akci, takže zůstane. Smazat ji můžeš sám/sama.|%count% tvoje kopie mají něco svého, třeba komentář, fotku nebo akci, takže zůstanou. Smazat je můžeš sám/sama.|%count% tvých kopií má něco svého, třeba komentář, fotku nebo akci, takže zůstanou. Smazat je můžeš sám/sama."
+      "kept_other": "%count% jeho kopie má něco svého, třeba komentář, fotku nebo akci, takže zůstane.|%count% jeho kopie mají něco svého, třeba komentář, fotku nebo akci, takže zůstanou.|%count% jeho kopií má něco svého, třeba komentář, fotku nebo akci, takže zůstanou."
       "review_link": "Zkontrolovat výsledky"
     "flash":
       "asked": "Požádali jsme %player% o potvrzení. Rychlejší bude, když mu dáš vědět i ty."

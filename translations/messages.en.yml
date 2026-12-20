@@ -8718,8 +8718,8 @@ pairs_and_teams:
             title: "Saved twice: %count% solve|Saved twice: %count% solves"
             removed_own: "You saved these solves yourself too. Once it's confirmed, each stays once, as %player%'s result with you in it, and your own copy is removed:"
             removed_other: "%player% saved these solves themselves too. When you confirm, each stays once, as your result with %player% in it, and their own copy is removed:"
-            kept_own: "%count% of your copies has a comment, a photo or an event, so it stays. You can remove it yourself.|%count% of your copies have a comment, a photo or an event, so they stay. You can remove them yourself."
-            kept_other: "%count% of their copies has a comment, a photo or an event, so it stays.|%count% of their copies have a comment, a photo or an event, so they stay."
+            kept_own: "%count% of your copies has something of its own, like a comment, a photo or an event, so it stays. You can remove it yourself.|%count% of your copies have something of their own, like a comment, a photo or an event, so they stay. You can remove them yourself."
+            kept_other: "%count% of their copies has something of its own, like a comment, a photo or an event, so it stays.|%count% of their copies have something of their own, like a comment, a photo or an event, so they stay."
             review_link: "Review your results"
         flash:
             asked: "We asked %player% to confirm. It's quicker if you tell them too."

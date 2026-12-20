@@ -69,9 +69,13 @@ player's own copy goes** (`GuestClaimDoubles`, `SolvingTimeDeletedVia::GuestLink
 - Only a copy the player saw listed: for a claim the copies that existed when the player asked (`tracked_at <=
   requested_at`; the member may answer weeks later), for a member's question the ones listed on the page where the
   player says yes.
-- Only a copy that carries nothing of its own: no comment, no photo (cover or `result_photo`), no event or round, no
-  other registered person in it, tracked by the player (`canBeDeletedBy()`). Anything else stays and the page says so;
-  the player can delete it on "Review your results".
+- Only a copy that carries nothing of its own: no comment, no photo (cover or `result_photo`), no event, round or
+  series pick, no comment or applause from others (`result_comment`, `result_reaction`), no first try or unboxed mark
+  the kept result does not carry, no other registered person in it, tracked by the player (`canBeDeletedBy()`).
+  Anything else stays and the page says so ("has something of its own, like…"); the player can delete it on "Review
+  your results".
+- A block either way made after the question leaves it unanswerable (`AnswerGuestLinkHandler`, the same 404 the page
+  and the hidden notification give).
 - The player's private field values and album entries move to the kept result first (`CustomValuesOfRemovedCopy`,
   `GalleryEntriesOfRemovedCopy`, as for a duplicate). Each copy's XP is compensated and achievements recalculated.
 - Everything is read before the first change: the plan before `guestToPlayer()`, which rewrites the kept result by SQL.

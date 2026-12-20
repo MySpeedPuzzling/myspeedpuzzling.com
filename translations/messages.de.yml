@@ -8217,8 +8217,8 @@ favorite_puzzlers:
       "title": "Doppelt gespeichert: %count% Lösung|Doppelt gespeichert: %count% Lösungen"
       "removed_own": "Du hast diese Lösungen auch selbst gespeichert. Nach der Bestätigung bleibt jede nur einmal, als Ergebnis von %player% mit dir darin, und deine eigene Kopie wird gelöscht:"
       "removed_other": "%player% hat diese Lösungen auch selbst gespeichert. Wenn du bestätigst, bleibt jede nur einmal, als dein Ergebnis mit %player% darin, und die eigene Kopie von %player% wird gelöscht:"
-      "kept_own": "%count% deiner Kopien hat einen Kommentar, ein Foto oder ein Event und bleibt. Du kannst sie selbst löschen.|%count% deiner Kopien haben einen Kommentar, ein Foto oder ein Event und bleiben. Du kannst sie selbst löschen."
-      "kept_other": "%count% der Kopien hat einen Kommentar, ein Foto oder ein Event und bleibt.|%count% der Kopien haben einen Kommentar, ein Foto oder ein Event und bleiben."
+      "kept_own": "%count% deiner Kopien hat etwas Eigenes, etwa einen Kommentar, ein Foto oder ein Event und bleibt. Du kannst sie selbst löschen.|%count% deiner Kopien haben etwas Eigenes, etwa einen Kommentar, ein Foto oder ein Event und bleiben. Du kannst sie selbst löschen."
+      "kept_other": "%count% der Kopien hat etwas Eigenes, etwa einen Kommentar, ein Foto oder ein Event und bleibt.|%count% der Kopien haben etwas Eigenes, etwa einen Kommentar, ein Foto oder ein Event und bleiben."
       "review_link": "Deine Ergebnisse prüfen"
     "flash":
       "asked": "Wir haben %player% um eine Bestätigung gebeten. Schneller geht es, wenn du auch Bescheid sagst."

@@ -8218,8 +8218,8 @@ favorite_puzzlers:
       "title": "Guardado dos veces: %count% puzle|Guardado dos veces: %count% puzles"
       "removed_own": "Tú también guardaste estos puzles. Cuando se confirme, cada uno quedará una sola vez, como resultado de %player% contigo, y se borrará tu propia copia:"
       "removed_other": "%player% también guardó estos puzles. Cuando lo confirmes, cada uno quedará una sola vez, como tu resultado con %player%, y se borrará su propia copia:"
-      "kept_own": "%count% de tus copias tiene un comentario, una foto o un evento, así que se queda. Puedes borrarla tú.|%count% de tus copias tienen un comentario, una foto o un evento, así que se quedan. Puedes borrarlas tú."
-      "kept_other": "%count% de sus copias tiene un comentario, una foto o un evento, así que se queda.|%count% de sus copias tienen un comentario, una foto o un evento, así que se quedan."
+      "kept_own": "%count% de tus copias tiene algo propio, como un comentario, una foto o un evento, así que se queda. Puedes borrarla tú.|%count% de tus copias tienen algo propio, como un comentario, una foto o un evento, así que se quedan. Puedes borrarlas tú."
+      "kept_other": "%count% de sus copias tiene algo propio, como un comentario, una foto o un evento, así que se queda.|%count% de sus copias tienen algo propio, como un comentario, una foto o un evento, así que se quedan."
       "review_link": "Revisar tus resultados"
     "flash":
       "asked": "Hemos pedido a %player% que lo confirme. Será más rápido si se lo dices tú también."

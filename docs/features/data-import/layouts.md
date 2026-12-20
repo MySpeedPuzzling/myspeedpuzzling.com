@@ -104,6 +104,24 @@ when the player confirms it as it is. **Unless the player changed that export's 
 is): then `import_layout.changes_known_export` is set, and their layout is applied over the export the next time -
 the sheet is still that export (`mapping.layout`, its roles, its tags and status words).
 
+### Read before we knew it
+
+A sheet that was read by guessing, whose header row is a known export's **today** (`ImportReadBetterNow`), can be read
+again. Nothing is ever added by it - the player looks at it and taps "Add":
+
+- **The player brings the same file again**: an import read before we knew its export does not stand for the file any
+  more (`RecordImportFileHashHandler`), so the new one is read instead of being closed. A third upload is closed in
+  favour of the good one.
+- **We do it** - `myspeedpuzzling:reread-import <importId>` (`RereadImport`), one import at a time:
+  - nothing added yet, or results only → `in_place`: "Start over" for its sheets. Rows that were added keep what they
+    are, decisions about puzzles stay. A finished import goes on again;
+  - puzzles added as "owned" → `as_new_import`: those rows can not say more (what they made is what Undo takes back),
+    so the kept file is read as a new import, and "never twice" adds only the missing results;
+  - otherwise `nothing_better`, `file_gone` (files are kept 30 days), `no_free_place`, `can_not_go_on`.
+
+It only adds: a wish that went into the collection stays there until the player moves it. A result the old reading made
+as solo and the new one reads as a pair's is asked about (`similar_result_exists`), never added beside it.
+
 ## Answers
 
 Remembered - only what the **player** answered (`by: player`), never what the rows settled:

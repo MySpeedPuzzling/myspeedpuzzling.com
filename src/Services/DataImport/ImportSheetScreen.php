@@ -146,6 +146,8 @@ final readonly class ImportSheetScreen
             // the brand (a barcode finds the puzzle by itself)
             'brand_hint' => $mapping->isImported() && $mapping->layout === null && $mapping->has(ImportField::PuzzleName)
                 && $mapping->has(ImportField::Brand) === false && $mapping->has(ImportField::Barcode) === false,
+            // Read as "puzzles I own" although it has a time or a solve date: what is lost is said, never dropped silently
+            'drops_solves' => $mapping->rowMeaning === DataImportRowMeaning::Owned && $mapping->isImported() && ($mapping->has(ImportField::Time) || $mapping->has(ImportField::SolvedOn)),
             'sure_columns' => $sure,
             'open_columns' => $open,
             'field_groups' => self::fieldGroups(),
@@ -537,6 +539,7 @@ final readonly class ImportSheetScreen
                 ImportQuestionType::ShortDates => 'data_import.columns.answer.short_dates.' . $choice,
                 ImportQuestionType::TypedDates => 'data_import.columns.answer.typed_dates.' . $choice,
                 ImportQuestionType::Year => $choice === ImportQuestion::YEAR_AS_STORED ? 'data_import.columns.answer.year.stored' : null,
+                ImportQuestionType::UndatedSolves => 'data_import.columns.answer.undated_solves.' . $choice,
                 ImportQuestionType::SheetSolvingType => 'data_import.columns.answer.sheet_solving_type.' . $choice,
                 ImportQuestionType::CheckColumns => 'data_import.columns.sheet.check_first.confirm',
             },

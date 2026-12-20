@@ -34,12 +34,16 @@ final class PendingQuestionRows
     /** A row of a sheet whose columns the player has not checked yet (ImportCheckFirst) - every row of it waits */
     public const string COLUMNS_OPEN = 'columns_open';
 
+    /** A row an app calls solved, without a day: when was it? (ImportQuestionType::UndatedSolves) */
+    public const string UNDATED_OPEN = 'date_none_open';
+
     private const array DECIDED_BY = [
         'time_two_readings' => ImportQuestionType::DurationShape,
         'date_day_or_month_open' => ImportQuestionType::ShortDates,
         'date_order_open' => ImportQuestionType::DateOrder,
         'date_no_year' => ImportQuestionType::Year,
         self::TYPE_OPEN => ImportQuestionType::SheetSolvingType,
+        self::UNDATED_OPEN => ImportQuestionType::UndatedSolves,
     ];
 
     /**

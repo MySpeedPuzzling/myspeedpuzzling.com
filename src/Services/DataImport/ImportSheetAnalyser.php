@@ -59,6 +59,10 @@ final readonly class ImportSheetAnalyser
         $rows = array_filter($sample->rows, static fn (int $number): bool => $table->holdsRow($number), ARRAY_FILTER_USE_KEY);
         $columns = $this->columnRecogniser->recognise($table, $headers, $rows, $layout);
 
+        if ($layout === null) {
+            $columns = ColumnRecogniser::withStatusByValues($columns, $rows);
+        }
+
         if ($layout === null && $brandsOf !== null) {
             $columns = ColumnRecogniser::withBrandByValues($columns, $rows, $brandsOf);
         }

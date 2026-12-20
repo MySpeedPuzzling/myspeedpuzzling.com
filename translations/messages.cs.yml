@@ -15171,6 +15171,7 @@ data_import:
             examples: "Z vašeho listu:"
             question_rows: "Řádky, o kterých to rozhodne: %number%"
             year_other: "Jiný rok"
+            owned_drops_solves: "Tento list se přidá jako puzzle, které vlastníš, takže se jeho časy a data složení neimportují."
             kind_title: "Co je tento list?"
             row_title: "Co je jeden jeho řádek?"
             solving_title: "Kdo to skládal?"
@@ -15231,6 +15232,7 @@ data_import:
             typed_dates: "U některých dat ve sloupci „%column%“ mohla tabulka prohodit den a měsíc. Stalo se to?"
             year: "Data ve sloupci „%column%“ neukazují rok. Ze kterého roku jsou?"
             sheet_solving_type: "Tento list se jmenuje „%title%“. Jsou to výsledky dvojic nebo týmů?"
+            undated_solves: "Některé puzzle jsou označené jako složené, ale nemají datum. Ve kterém roce to bylo?"
         answer:
             duration:
                 minutes_seconds: "Minuty a sekundy"
@@ -15256,6 +15258,8 @@ data_import:
                 "no": "Ne, jsou správně tak, jak jsou"
             year:
                 stored: "Rok, který má každá buňka uložený"
+            undated_solves:
+                collection_only: "Přidat je jen do mojí sbírky, bez výsledku"
             sheet_solving_type:
                 solo: "Ne - skládal(a) jsem je sólo"
                 duo: "Ano - výsledky dvojic"
@@ -15341,6 +15345,7 @@ data_import:
             date_day_or_month_open: "Nevíme, jestli je to den v měsíci, nebo měsíc v roce."
             date_other_order: "Toto datum je zapsané obráceně než ostatní na listu - přečetli jsme ho tak, jak jedině jde."
             date_no_year: "Toto datum nemá rok."
+            date_none_open: "Složené, ale bez data - list se ptá na rok, nejdřív odpověz."
             barcode_scientific_notation: "Tabulka z tohoto čárového kódu udělala zaokrouhlené číslo - poslední číslice jsou ztracené."
             barcode_digits_lost: "Tabulka tento čárový kód zaokrouhlila - poslední číslice jsou ztracené."
             barcode_damaged: "Tento čárový kód se v tabulce nezachoval celý."
@@ -15348,6 +15353,7 @@ data_import:
             attempt_unreadable: "Tady jsme nedokázali přečíst číslo pokusu."
             copies_unreadable: "Tady jsme nedokázali přečíst počet kusů - celé číslo od 1 do 99."
             status_unknown: "Nevíme, co tento stav znamená."
+            status_with_date: "Toto puzzle má datum složení, ale jeho stav neříká, že je složené. Co to je?"
             yes_no_unknown: "Nepoznali jsme, jestli je to ano, nebo ne."
             type_open: "List se ptá, jestli jde o výsledky dvojic nebo týmů - nejdřív na to odpovězte."
     home:

@@ -982,6 +982,25 @@ SQL, $parameters, $types)->fetchAssociative();
     }
 
     /**
+     * Whether rows of the import stand as "a puzzle I own" and nothing more - added, or found in the collection.
+     */
+    public function hasAddedOwnedOnly(DataImport $import): bool
+    {
+        return $this->entityManager->createQueryBuilder()
+            ->select('r.id')
+            ->from(DataImportRow::class, 'r')
+            ->where('r.import = :import')
+            ->andWhere('r.kind = :owned')
+            ->andWhere('r.state IN (:done)')
+            ->setParameter('import', $import)
+            ->setParameter('owned', DataImportRowKind::Owned->value)
+            ->setParameter('done', [DataImportRowState::Added->value, DataImportRowState::AlreadyYours->value])
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getArrayResult() !== [];
+    }
+
+    /**
      * A batch is stopped: its rows that still wait for their turn wait again, as before the "Add". A bulk statement
      * on purpose (DQL): up to a whole import's rows, one column each.
      */

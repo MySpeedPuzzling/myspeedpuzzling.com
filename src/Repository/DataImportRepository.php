@@ -76,12 +76,15 @@ readonly final class DataImportRepository
     }
 
     /**
-     * Another import of the player that was read - or is being read - from the very same bytes. Not one that is
+     * The other imports of the player that were read - or are being read - from the very same bytes, the oldest
+     * first. Not one that is
      * discarded, nor one whose reading failed (the new upload is then the player's next try).
+     *
+     * @return list<DataImport>
      */
-    public function findLiveOfSameFile(DataImport $import, string $sha256): null|DataImport
+    public function liveOfSameFile(DataImport $import, string $sha256): array
     {
-        /** @var null|DataImport $same */
+        /** @var list<DataImport> $same */
         $same = $this->entityManager->createQueryBuilder()
             ->select('i')
             ->from(DataImport::class, 'i')
@@ -94,9 +97,9 @@ readonly final class DataImportRepository
             ->setParameter('id', $import->id)
             ->setParameter('statuses', [DataImportStatus::Reading, DataImportStatus::SettingUp, DataImportStatus::Reviewing, DataImportStatus::Done])
             ->orderBy('i.createdAt', 'ASC')
-            ->setMaxResults(1)
+            ->setMaxResults(20)
             ->getQuery()
-            ->getOneOrNullResult();
+            ->getResult();
 
         return $same;
     }

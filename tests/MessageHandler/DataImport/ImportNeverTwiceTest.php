@@ -311,6 +311,22 @@ final class ImportNeverTwiceTest extends KernelTestCase
         self::assertCount(4, $this->resultsOf($player));
     }
 
+    public function testTheSameDayAndTimeAsAnotherKindIsAskedAboutNeverAddedBesideIt(): void
+    {
+        $player = $this->seedPairingPlayer('other-kind');
+        [$puzzle] = $this->seedCataloguePuzzles('Zqkind', ['Zq Other Kind']);
+        // A pair's result, read as a solo one by an earlier import
+        $this->typedResult($player, $puzzle, '2024-05-05', 3600);
+
+        [$import, $sheet] = $this->importOf($player);
+        $pair = $this->resultRow($import, $sheet, 'Zq Other Kind', 500, 'Zqkind', '2024-05-05', 3600, ['type' => 'duo', 'people' => ['Zq Partner']]);
+        $this->pair($import);
+        $this->addAndWork($import, $player);
+
+        self::assertSame(['waiting', 'similar_result_exists'], [$this->rowNow($pair)['state'], $this->rowNow($pair)['failure']]);
+        self::assertCount(1, $this->resultsOf($player));
+    }
+
     public function testEqualRowsAreOneResultUnlessThePlayerSaysTwo(): void
     {
         $player = $this->seedPairingPlayer('equal');

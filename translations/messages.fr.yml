@@ -15167,6 +15167,7 @@ data_import:
             examples: "Dans votre feuille :"
             question_rows: "Lignes concernées : %number%"
             year_other: "Une autre année"
+            owned_drops_solves: "Cette feuille est ajoutée comme puzzles que tu possèdes, donc ses temps et ses dates ne seront pas importés."
             kind_title: "Qu'est-ce que cette feuille ?"
             row_title: "Qu'est-ce qu'une de ses lignes ?"
             solving_title: "Qui les a résolus ?"
@@ -15227,6 +15228,7 @@ data_import:
             typed_dates: "Pour certaines dates de « %column% », le tableur a peut-être inversé le jour et le mois. Est-ce le cas ?"
             year: "Les dates de « %column% » n'affichent pas l'année. De quelle année sont-elles ?"
             sheet_solving_type: "Cette feuille s'appelle « %title% ». Est-ce que ce sont des résultats en duo ou en équipe ?"
+            undated_solves: "Certains puzzles sont marqués comme terminés, mais n'ont pas de date. En quelle année les as-tu terminés ?"
         answer:
             duration:
                 minutes_seconds: "Minutes et secondes"
@@ -15252,6 +15254,8 @@ data_import:
                 "no": "Non, elles sont justes telles quelles"
             year:
                 stored: "L'année que chaque cellule enregistre"
+            undated_solves:
+                collection_only: "Les ajouter seulement à ma collection, sans résultat"
             sheet_solving_type:
                 solo: "Non - je les ai faits en solo"
                 duo: "Oui - des résultats en duo"
@@ -15337,6 +15341,7 @@ data_import:
             date_day_or_month_open: "Nous ne savons pas s'il s'agit d'un jour d'un mois ou d'un mois d'une année."
             date_other_order: "Cette date est écrite dans l'autre sens que le reste de la feuille - nous l'avons lue de la seule façon possible."
             date_no_year: "Cette date n'a pas d'année."
+            date_none_open: "Terminé, mais sans date - la feuille demande l'année, réponds d'abord à cette question."
             barcode_scientific_notation: "Le tableur a transformé ce code-barres en nombre arrondi - ses derniers chiffres sont perdus."
             barcode_digits_lost: "Le tableur a arrondi ce code-barres - ses derniers chiffres sont perdus."
             barcode_damaged: "Ce code-barres n'a pas été conservé en entier par le tableur."
@@ -15344,6 +15349,7 @@ data_import:
             attempt_unreadable: "Nous n'avons pas pu lire un numéro d'essai ici."
             copies_unreadable: "Nous n'avons pas pu lire un nombre d'exemplaires ici - un nombre entier de 1 à 99."
             status_unknown: "Nous ne savons pas ce que signifie ce statut."
+            status_with_date: "Ce puzzle a une date de résolution, mais son statut ne dit pas qu'il est terminé. Qu'est-ce que c'est ?"
             yes_no_unknown: "Nous n'avons pas pu savoir si c'est un oui ou un non."
             type_open: "La feuille demande s'il s'agit de résultats en duo ou en équipe - répondez d'abord."
     home:

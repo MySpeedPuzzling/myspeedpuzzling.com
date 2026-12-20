@@ -147,7 +147,7 @@
                             {% endfor %}
                         </label>
                     {% endfor %}
-                    {% if question.type == 'year' %}
+                    {% if question.type in ['year', 'undated_solves'] %}
                         <input type="radio" class="btn-check" name="answers[{{ question.id }}]" id="answer-{{ loop.index }}-other" value="other" autocomplete="off"
                                {% if question.selected == 'other' %}checked{% endif %}>
                         <label class="btn btn-outline-primary text-start text-wrap" for="answer-{{ loop.index }}-other" style="min-height: 44px;">
@@ -190,6 +190,9 @@
                         <label class="btn btn-outline-primary text-start text-wrap" for="row-meaning-{{ choice }}" style="min-height: 44px;">{{ ('data_import.columns.row_meaning.' ~ choice)|trans }}</label>
                     {% endfor %}
                 </div>
+                {% if drops_solves %}
+                    <p class="fs-sm mb-0 mt-2" data-testid="import-sheet-drops-solves"><i class="bi bi-exclamation-circle text-warning me-1" aria-hidden="true"></i>{{ 'data_import.columns.sheet.owned_drops_solves'|trans }}</p>
+                {% endif %}
             </div>
 
             {% if kind == 'results' %}

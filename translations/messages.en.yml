@@ -15419,6 +15419,7 @@ data_import:
             examples: "From your sheet:"
             question_rows: "Rows this decides: %number%"
             year_other: "Another year"
+            owned_drops_solves: "This sheet is added as puzzles you own, so its solving times and dates will not be imported."
             kind_title: "What is this sheet?"
             row_title: "What is a row of it?"
             solving_title: "Who solved these?"
@@ -15479,6 +15480,7 @@ data_import:
             typed_dates: "Some dates in “%column%” may have had their day and month swapped by the spreadsheet. Were they?"
             year: "The dates in “%column%” show no year. Which year are they from?"
             sheet_solving_type: "This sheet is called “%title%”. Are these pair or team results?"
+            undated_solves: "Some puzzles are marked as solved but have no date. Which year did you solve them?"
         answer:
             duration:
                 minutes_seconds: "Minutes and seconds"
@@ -15504,6 +15506,8 @@ data_import:
                 "no": "No, they are right as they are"
             year:
                 stored: "The year each cell stores"
+            undated_solves:
+                collection_only: "Only add them to my collection, without a result"
             sheet_solving_type:
                 solo: "No - I solved these solo"
                 duo: "Yes - pair results"
@@ -15589,6 +15593,7 @@ data_import:
             date_day_or_month_open: "We do not know whether this is a day of a month or a month of a year."
             date_other_order: "This date is written the other way round than the rest of the sheet - we read it as it must be."
             date_no_year: "This date has no year."
+            date_none_open: "Solved, but without a date - the sheet asks for the year, answer it first."
             barcode_scientific_notation: "The spreadsheet turned this barcode into a rounded number - its last digits are lost."
             barcode_digits_lost: "The spreadsheet rounded this barcode - its last digits are lost."
             barcode_damaged: "This barcode did not survive the spreadsheet whole."
@@ -15596,6 +15601,7 @@ data_import:
             attempt_unreadable: "We could not read an attempt number here."
             copies_unreadable: "We could not read a number of copies here - a whole number from 1 to 99."
             status_unknown: "We do not know what this status means."
+            status_with_date: "This puzzle has a solve date, but its status does not say it is solved. What is it?"
             yes_no_unknown: "We could not tell whether this is a yes or a no."
             type_open: "The sheet asks whether these are pair or team results - answer it first."
     home:

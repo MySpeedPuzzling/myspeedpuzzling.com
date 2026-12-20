@@ -162,7 +162,8 @@ readonly final class ImportNeverTwice
 
     /**
      * A free result that may be this row written differently (README step 4) - the player is asked, nothing is added
-     * by itself. Two exact days: the same time on another day, or the same day with another time. A month or a year
+     * by itself. Two exact days: the same time on another day, the same day with another time - or both the same but
+     * solo against pair or team (a pair's result once read as solo). A month or a year
      * on either side: the same time - in another period, or in the same one where the result knows less than the row
      * ("another time in the same year" says nothing: a puzzle is solved again and again).
      *
@@ -174,7 +175,8 @@ readonly final class ImportNeverTwice
             $sameTime = $seconds !== null && $result['seconds'] === $seconds;
 
             if ($precision === DatePrecision::Day && $result['precision'] === DatePrecision::Day) {
-                if (($result['day'] === $day) !== $sameTime) {
+                // (Both the same: equal() took it - unless it stands there as another kind, solo instead of a pair)
+                if ($sameTime || $result['day'] === $day) {
                     return $result['id'];
                 }
 

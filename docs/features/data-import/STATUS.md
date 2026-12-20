@@ -56,6 +56,14 @@ committed with `git add -A`; one destructive command per call, never the dev dat
 
 ## Log
 
+- 2026-12-20 - **Puzzle Tracker's new export is known (folders), and imports read before can be read again.** The app
+  changed its export in autumn 2026 ("Folder" instead of "Status", other headers, in the app's language): files were
+  guessed at and "Completed" puzzles became "puzzles I own" without their results. Now: layout
+  `puzzle_tracker_folders` (en / sv / hu, wrong encoding repaired), the question `undated_solves`, the status found by
+  its values in any file, a warning when a Puzzle Tracker file is not recognised, brands without "Games / Puzzle Co.",
+  fewer wrong similar names (columns.md "Known exports", pairing.md), and `myspeedpuzzling:reread-import` /
+  "bring the same file again" (layouts.md "Read before we knew it").
+
 - 2026-12-07 - **A Copies column sets the collection item's real number of copies.** With `collection_item.copies`
   (the home collection, D4) the ready-made field "Copies" overlapped it: `ImportField::Copies` takes the field's
   header words in six languages (picker group "Owning and lists"), `CopiesReader` reads 1-99 (`2`, `2x`, `x2`),

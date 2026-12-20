@@ -177,6 +177,14 @@ final readonly class ImportFileStorage
     }
 
     /**
+     * @throws FilesystemException
+     */
+    public function copy(string $key, string $toKey): void
+    {
+        $this->filesystem->copy($key, $toKey);
+    }
+
+    /**
      * A missing object counts as deleted.
      *
      * @throws FilesystemException

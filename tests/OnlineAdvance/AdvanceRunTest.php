@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Message\ChooseAdvanceSolvers;
 use SpeedPuzzling\Web\Message\DropAdvanceRun;
 use SpeedPuzzling\Web\Message\GiveAnotherAdvanceTry;
+use SpeedPuzzling\Web\Message\ClaimOnlineTeamCaptain;
+use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\PruneOnlineMedia;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
@@ -20,11 +22,11 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunEvidence;
-use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunRelease;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
@@ -298,7 +300,7 @@ final class AdvanceRunTest extends KernelTestCase
             $delays[$envelope->getMessage()::class] = $envelope->last(DelayStamp::class)?->getDelay();
         }
 
-        self::assertSame(3_600_000 + AdvanceRunRelease::AFTER_END_MS, $delays[ReleaseAdvanceRuns::class] ?? null);
+        self::assertSame(3_600_000 + ReleaseAdvanceRuns::AFTER_END_MS, $delays[ReleaseAdvanceRuns::class] ?? null);
         self::assertGreaterThan($delays[ReleaseAdvanceRuns::class], $delays[PublishOnlineRoundWhenDone::class] ?? null);
     }
 
@@ -374,6 +376,92 @@ final class AdvanceRunTest extends KernelTestCase
         $this->prune();
         self::assertSame(0, $count());
         self::assertGreaterThan(0, $database->fetchOne('SELECT COUNT(*) FROM online_entry_media WHERE advance_run_id = :run', ['run' => $run->id->toString()]), 'the box and the finish are evidence, kept longer');
+    }
+
+    /**
+     * A pair has one run: on the captain's row, seen by both, one result for both
+     */
+    public function testAPairHasOneRunAndOneResult(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $team = '018d0050-0000-7000-8000-000000000901';
+        $database->executeStatement("UPDATE competition_round SET category = 'duo', team_size = 2 WHERE id = :round", ['round' => AdvanceRunScene::ROUND]);
+        $database->executeStatement('INSERT INTO competition_team (id, round_id, name) VALUES (:id, :round, :name)', ['id' => $team, 'round' => AdvanceRunScene::ROUND, 'name' => 'Two Corners']);
+        $database->executeStatement('UPDATE competition_participant_round SET team_id = :team WHERE id IN (:first, :second)', ['team' => $team, 'first' => OnlineRoundsFixture::ENTRY_ANONYMOUS, 'second' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $this->scene->allow();
+        // The prepare API's first step, as at any first contact of a pair's phone
+        $this->dispatch(new ClaimOnlineTeamCaptain(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, OnlineRoundsFixture::PARTICIPANT_CONNECTED));
+        $run = $this->scene->running(OnlineRoundsFixture::PARTICIPANT_CONNECTED);
+        self::assertSame(OnlineAdvanceRefused::ONE_TRY, $this->refusal(fn () => $this->scene->prepare()), 'the partner gets no try of their own');
+        $this->scene->done($run);
+        $this->scene->pass(15);
+        $run = $this->scene->accept($this->scene->send($run));
+        $this->scene->roundRan(61);
+        $this->release();
+
+        self::assertSame(OnlineAdvanceRunStatus::Accepted, $this->fresh($run)->status);
+        self::assertNotNull($this->fresh($run)->releasedAt);
+        self::assertSame(1800, $database->fetchOne('SELECT result_seconds FROM competition_team WHERE id = :id', ['id' => $team]));
+    }
+
+    /**
+     * "Somebody solved it in advance": one unread line for each organiser of the event, whatever the number of recordings
+     */
+    public function testTheOrganisersAreToldOnceWhileUnread(): void
+    {
+        $this->scene->allow();
+        $this->scene->sent();
+        $told = fn (): mixed => self::getContainer()->get(Connection::class)->fetchOne("SELECT COUNT(*) || ' of ' || COUNT(DISTINCT player_id) FROM notification WHERE type = 'AdvanceRecordingSent' AND target_competition_round_id = :round", ['round' => AdvanceRunScene::ROUND]);
+        $first = $told();
+        self::assertIsString($first);
+        self::assertMatchesRegularExpression('/^([1-9]\d*) of \1$/', $first);
+
+        $this->scene->sent(participantId: OnlineRoundsFixture::PARTICIPANT_CONNECTED);
+        self::assertSame($first, $told());
+    }
+
+    /**
+     * An account deleted before the release: its recording counts for nothing, its words, names asked with and chunks go
+     */
+    public function testADeletedAccountLeavesNoRecordingBehind(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+        $this->scene->allow();
+        $run = $this->scene->accept($this->scene->sent(participantId: OnlineRoundsFixture::PARTICIPANT_CONNECTED));
+        $database->executeStatement(
+            "INSERT INTO online_advance_request (id, status, typed_name, wait_token, created_at, round_id, player_id) VALUES (:id, 'pending', 'Robin', 'SomeWaitTokenOfTheTest', '2026-01-01 00:00:00', :round, :player)",
+            ['id' => '018d0050-0000-7000-8000-000000000902', 'round' => AdvanceRunScene::ROUND, 'player' => PlayerFixture::PLAYER_REGULAR],
+        );
+
+        $this->dispatch(new DeletePlayer(PlayerFixture::PLAYER_REGULAR));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $run = $this->fresh($run);
+        self::assertSame(OnlineAdvanceRunStatus::Dropped, $run->status);
+        self::assertNull($run->note);
+        self::assertSame(0, $database->fetchOne("SELECT COUNT(*) FROM online_entry_media WHERE advance_run_id = :run AND kind = 'timelapse_chunk'", ['run' => $run->id->toString()]));
+        self::assertSame(0, $database->fetchOne('SELECT COUNT(*) FROM online_advance_request'));
+    }
+
+    /**
+     * Names typed at the private address go after a year
+     */
+    public function testOldRequestsArePruned(): void
+    {
+        $database = self::getContainer()->get(Connection::class);
+
+        foreach ([['902', 366], ['903', 364]] as [$id, $days]) {
+            $database->executeStatement(
+                "INSERT INTO online_advance_request (id, status, typed_name, wait_token, created_at, round_id) VALUES (:id, 'pending', 'Robin', :token, :at, :round)",
+                ['id' => '018d0050-0000-7000-8000-000000000' . $id, 'token' => 'SomeWaitTokenOfTheTes' . substr($id, 2), 'at' => $this->now()->modify(sprintf('-%d days', $days))->format('Y-m-d H:i:s'), 'round' => AdvanceRunScene::ROUND],
+            );
+        }
+
+        $this->dispatch(new PruneOnlineMedia(olderThanDays: 30));
+
+        self::assertSame(['018d0050-0000-7000-8000-000000000903'], $database->fetchFirstColumn('SELECT id FROM online_advance_request'));
     }
 
     private function prune(): void

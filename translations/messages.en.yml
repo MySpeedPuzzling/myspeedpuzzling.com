@@ -3915,6 +3915,7 @@ privacy_policy:
             <li><strong>Who sees what:</strong> the photos and the data about the round are seen only by the organisers of the competition and the MySpeedPuzzling team – never publicly; you can ask us for a copy (section 17). The organisers use them to confirm the official results, which are then published like the results of any other competition (section 21). When the organiser chose automatic results, the time you tap becomes the official result by itself, and the organisers can correct it. The studio is public: anyone can watch it on the event's watch page.</li>
             <li><strong>YouTube:</strong> an organiser can broadcast the studio on their own YouTube channel, and the watch page can link to that stream. Such a broadcast, and its recording on YouTube, are the organiser's own, under YouTube's terms. If you join the studio, you can appear in that broadcast and its recording.</li>
             <li><strong>How long we keep it:</strong> the small photos taken every 30 seconds are deleted 30 days after they were taken, all other photos and the finish frames 12 months after they were taken – for disputes and records. The official results stay. The photos belong to your entry in the competition, so they are kept for these periods even if you delete your account, unless you object and your objection prevails, or – for photos taken with your consent – you withdraw it.</li>
+            <li><strong>A round solved in advance:</strong> when the organiser lets you solve a round before the event, the camera takes a picture every 3 seconds, and one of the closed box and one of the finish. Only the organisers see them, to check your time. Because they check a result of a round that is still to come, the days count from the end of that round: the pictures of the solve are deleted 7 days after it, the time-lapse video made of them 30 days after it, and the pictures of the box and the finish 12 months after it. A name you type at the organiser's private address is deleted after 12 months.</li>
             <li><strong>Legal basis:</strong> for the photos, our legitimate interest, and that of the organisers, in a fair competition and in resolving disputes about times (Art. 6(1)(f) GDPR); you can object to it by writing to us at <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> (section 17). Photos taken before 4 December 2026 were taken with your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time in the same way; we then delete them, and a time the organisers have not confirmed yet may then not be confirmed. Withdrawing does not affect what happened before. For the live video, the data about the round and the results, our legitimate interest, and that of the organisers, in running a fair competition (Art. 6(1)(f) GDPR).</li>
         </ul>
         <p>The photos and the live video stay on our own servers and with our hosting provider (section 13); we pass them to no other company; only the studio can reach YouTube, when the organiser broadcasts it.</p>
@@ -25113,7 +25114,9 @@ online_stage:
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:
-    held: "{1}%count% result comes in after the end.|]1,Inf[%count% results come in after the end."
+    notification:
+        sent: "Somebody solved %round% (%competition%) in advance. Check the recording."
+    held: "{1}%count% result comes in after the end.|[0,Inf[%count% results come in after the end."
     access:
         off: "Nobody"
         chosen: "The people I choose"
@@ -25171,11 +25174,11 @@ online_advance:
         rule_clock: "Our clock counts your time. It does not stop when you close this page."
         rule_camera: "The camera films the whole solve, from above, with all the pieces in view."
         rule_secret: "The organiser checks the recording. Please keep the puzzle secret until the event is over."
-        limit: "{1}The time limit is %count% minute.|]1,Inf[The time limit is %count% minutes."
+        limit: "{1}The time limit is %count% minute.|[0,Inf[The time limit is %count% minutes."
         team: "You solve it together, and this one recording counts for the whole team: %team%"
         charger: "Plug this device into its charger and keep this page open. The screen stays on."
         another_try: "The organiser gave you another try."
-        consent: "{1}I agree that the pictures of my table are recorded and that the organiser looks at them. They are deleted %count% day after the round.|]1,Inf[I agree that the pictures of my table are recorded and that the organiser looks at them. They are deleted %count% days after the round."
+        consent: "{1}I agree that the pictures of my table are recorded and that the organiser looks at them. The pictures of the solve are deleted %count% day after the round, the ones of the box and of the finish after 12 months.|[0,Inf[I agree that the pictures of my table are recorded and that the organiser looks at them. The pictures of the solve are deleted %count% days after the round, the ones of the box and of the finish after 12 months."
         show_code: "Show my code"
         camera_on: "Turn on the camera"
         camera_idle: "The camera is off."
@@ -25205,7 +25208,7 @@ online_advance:
         pieces_left: "{0}No pieces left|{1}%count% piece left|]1,Inf[%count% pieces left"
         check_title: "Check and send"
         note: "A note for the organiser (optional)"
-        pictures_waiting: "{1}%count% picture is still on its way.|]1,Inf[%count% pictures are still on their way."
+        pictures_waiting: "{1}%count% picture is still on its way.|[0,Inf[%count% pictures are still on their way."
         pictures_sent: "All pictures are sent."
         pictures_lost: "Some pictures could not be sent. The organiser will see that they are missing."
         keep_open: "Keep this page open until all pictures are sent. Then you can send your recording."
@@ -25333,7 +25336,7 @@ online_advance:
         to_finish: "To the finish"
         gaps: "Without pictures"
         video: "The time-lapse"
-        troubles: "{1}What happened on their device (%count%)|]1,Inf[What happened on their device (%count%)"
+        troubles: "{1}What happened on their device (%count%)|[0,Inf[What happened on their device (%count%)"
     troubles:
         camera_lost: "The camera went off"
         camera_back: "The camera is back"

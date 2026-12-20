@@ -57,6 +57,10 @@ enum NotificationType: string
     case UnofficialResultAccepted = 'UnofficialResultAccepted';
     case UnofficialResultRefused = 'UnofficialResultRefused';
 
+    // Somebody sent a solve of a round recorded in advance (docs/features/online-competitions/venue-parts.md §7): to each
+    // organiser of the event, one while unread per round, in-app only (no push), naming nobody - no actor. Target = the round
+    case AdvanceRecordingSent = 'AdvanceRecordingSent';
+
     // "I'd like to puzzle with you" on the player's partner finder listing (PartnerRequest), actor = the sender
     case PartnerRequest = 'PartnerRequest';
 

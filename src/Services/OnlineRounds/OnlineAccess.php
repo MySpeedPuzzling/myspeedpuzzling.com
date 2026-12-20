@@ -114,8 +114,7 @@ readonly final class OnlineAccess
 
         // Solved in advance (venue-parts.md §7): no entry of the live round - the page says so instead, and everything that asks
         // for the entry (the clock's buttons, the camera, the hall's "still solving") has its answer
-        $onlineEntry = $entry === null ? null : $this->onlineEntryRepository->ofEntry($entry->id->toString());
-        $solvedInAdvance = $onlineEntry !== null && $this->advanceSolving->keepsOutOfTheLiveRound($onlineEntry->id->toString());
+        $solvedInAdvance = $entry !== null && $this->advanceSolving->keepsOutOfTheLiveRound($entry->id->toString());
 
         if ($solvedInAdvance) {
             $entry = null;

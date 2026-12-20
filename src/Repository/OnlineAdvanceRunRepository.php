@@ -56,6 +56,26 @@ readonly final class OnlineAdvanceRunRepository
     }
 
     /**
+     * The runs of a round entry (the team's captain's row) - one statement, asked with every reading of a personal link
+     *
+     * @return list<OnlineAdvanceRun>
+     */
+    public function ofRoundEntry(string $entryId): array
+    {
+        /** @var list<OnlineAdvanceRun> $runs */
+        $runs = $this->entityManager->createQueryBuilder()
+            ->select('run')
+            ->from(OnlineAdvanceRun::class, 'run')
+            ->innerJoin('run.onlineEntry', 'onlineEntry')
+            ->where('onlineEntry.entry = :entry')
+            ->setParameter('entry', $entryId)
+            ->getQuery()
+            ->getResult();
+
+        return $runs;
+    }
+
+    /**
      * @return list<OnlineAdvanceRun> the newest first
      */
     public function ofOnlineEntry(string $onlineEntryId): array

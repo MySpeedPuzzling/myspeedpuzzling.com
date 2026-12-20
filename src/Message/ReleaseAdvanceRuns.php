@@ -15,6 +15,10 @@ use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
  */
 readonly final class ReleaseAdvanceRuns implements SerializedByLock
 {
+    // The first try after the end: an "End now" tapped by mistake can still be taken back with a Reset, which an official
+    // result would refuse (ResetRoundStopwatchHandler) - and before the round publishes itself (5 minutes)
+    public const int AFTER_END_MS = 120_000;
+
     public function __construct(
         public string $competitionId,
         public string $roundId,

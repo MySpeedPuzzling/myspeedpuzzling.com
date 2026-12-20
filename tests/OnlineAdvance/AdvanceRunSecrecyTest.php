@@ -127,8 +127,12 @@ final class AdvanceRunSecrecyTest extends WebTestCase
         $run = $this->scene->accept($this->scene->sent(participantId: OnlineRoundsFixture::PARTICIPANT_CONNECTED));
 
         self::assertSame(OnlineAdvanceRunStatus::Accepted, $run->status);
-        self::assertSame([], array_map(static fn (\Symfony\Component\Mercure\Update $update): array => $update->getTopics(), $hub->getPublishedUpdates()));
+        // Only the organisers' own bell counts (private topics) move
+        $topics = array_merge(...array_map(static fn (\Symfony\Component\Mercure\Update $update): array => $update->getTopics(), $hub->getPublishedUpdates()));
+        self::assertSame([], array_values(array_filter($topics, static fn (mixed $topic): bool => is_string($topic) === false || str_starts_with($topic, '/notifications-count/') === false)));
         self::assertSame($before, $this->counts());
+        // Only the organisers know, from a line naming nobody
+        self::assertGreaterThan(0, $this->database()->fetchOne("SELECT COUNT(*) FROM notification WHERE type = 'AdvanceRecordingSent' AND actor_player_id IS NULL"));
     }
 
     private function make(string $participantId, OnlineAdvanceRunStatus $status): OnlineAdvanceRun
@@ -331,7 +335,9 @@ final class AdvanceRunSecrecyTest extends WebTestCase
     {
         $counts = [];
 
-        foreach (['notification', 'feed_event', 'puzzle_solving_time', 'online_entry_event', 'online_message'] as $table) {
+        $counts['notification'] = $this->database()->fetchOne("SELECT COUNT(*) FROM notification WHERE type <> 'AdvanceRecordingSent'");
+
+        foreach (['feed_event', 'puzzle_solving_time', 'online_entry_event', 'online_message'] as $table) {
             $counts[$table] = $this->database()->fetchOne('SELECT COUNT(*) FROM ' . $table);
         }
 

@@ -92,9 +92,9 @@ readonly final class AdvanceSolving
      * The entry solved the round in advance (or began to): no live run beside it - the round's page says so, and nothing of
      * a live run is taken (OnlineAccess, OnlineEntryResolver)
      */
-    public function keepsOutOfTheLiveRound(string $onlineEntryId): bool
+    public function keepsOutOfTheLiveRound(string $roundEntryId): bool
     {
-        return array_any($this->runRepository->ofOnlineEntry($onlineEntryId), static fn (OnlineAdvanceRun $run): bool => $run->keepsOutOfTheLiveRound());
+        return array_any($this->runRepository->ofRoundEntry($roundEntryId), static fn (OnlineAdvanceRun $run): bool => $run->keepsOutOfTheLiveRound());
     }
 
     /**

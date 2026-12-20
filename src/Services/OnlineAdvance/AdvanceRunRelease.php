@@ -36,10 +36,6 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  */
 readonly final class AdvanceRunRelease
 {
-    // The first try after the end: an "End now" tapped by mistake can still be taken back with a Reset, which an
-    // official result would refuse (ResetRoundStopwatchHandler)
-    public const int AFTER_END_MS = 120_000;
-
     public function __construct(
         private OnlineAdvanceRunRepository $runRepository,
         private OnlineEntryMediaRepository $mediaRepository,

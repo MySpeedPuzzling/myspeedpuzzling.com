@@ -233,6 +233,11 @@
     {%- set testid = 'online-timelapse-notification' -%}
     {%- set who = {name: null, icon: 'bi-camera-video'} -%}
     {%- set text = m.sentence(path('online_timelapse_of_round', {roundId: n.roundId}), 'online_timelapse.notification.ready'|trans({'%round%': n.roundName, '%competition%': n.roundCompetitionName})) -%}
+{%- elseif n.isAdvanceRecordingSentNotification -%}
+    {#- A solve recorded in advance waits for a host (venue-parts.md §7) - names nobody, opens the hosts' page -#}
+    {%- set testid = 'advance-recording-notification' -%}
+    {%- set who = {name: null, icon: 'bi-camera-video'} -%}
+    {%- set text = m.sentence(path('online_advance_runs', {roundId: n.roundId}), 'online_advance.notification.sent'|trans({'%round%': n.roundName, '%competition%': n.roundCompetitionName})) -%}
 {%- elseif n.isUnofficialResultAnsweredNotification -%}
     {#- A host answered the unofficial result the player sent (venue-parts.md §5) - opens the venue's page where it is -#}
     {%- set testid = 'unofficial-result-notification' -%}

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\RenderOnlineTimelapse;
 use SpeedPuzzling\Web\Message\SendAdvanceRun;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceEventRepository;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRecordingNotifications;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Value\OnlineAdvanceOutcome;
@@ -36,6 +37,7 @@ readonly final class SendAdvanceRunHandler
         private OnlineTimelapseSettings $onlineTimelapseSettings,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private AdvanceRecordingNotifications $notifications,
     ) {
     }
 
@@ -86,6 +88,8 @@ readonly final class SendAdvanceRunHandler
             missingPictures: max(0, min(10_000, $message->missingPictures)),
             now: $now,
         );
+
+        $this->notifications->sent($run, $now);
 
         // The video the person may keep and the host looks at first; without one the pictures stand for themselves
         if ($this->onlineTimelapseSettings->isOn()) {

@@ -495,6 +495,14 @@ readonly final class PlayerNotification
         return $this->notificationType === NotificationType::UnofficialResultAccepted;
     }
 
+    /**
+     * A solve recorded in advance waits for a host's check (venue-parts.md §7) - told to the event's organisers only
+     */
+    public function isAdvanceRecordingSentNotification(): bool
+    {
+        return $this->notificationType === NotificationType::AdvanceRecordingSent && $this->roundId !== null;
+    }
+
     public function isOnlineTimelapseReadyNotification(): bool
     {
         return $this->notificationType === NotificationType::OnlineTimelapseReady && $this->roundId !== null;

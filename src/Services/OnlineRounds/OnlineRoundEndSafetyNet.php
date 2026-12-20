@@ -13,7 +13,6 @@ use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
 use SpeedPuzzling\Web\MessageHandler\PlanOnlineTimelapseRenderHandler;
 use SpeedPuzzling\Web\MessageHandler\PublishOnlineRoundWhenDoneHandler;
 use SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds;
-use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunRelease;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -90,7 +89,7 @@ readonly final class OnlineRoundEndSafetyNet
 
         $this->messageBus->dispatch(
             new ReleaseAdvanceRuns($round->competition->id->toString(), $round->id->toString(), $clock->endsAtMs),
-            [new DelayStamp(max(0, $clock->endsAtMs + AdvanceRunRelease::AFTER_END_MS - RoundClock::milliseconds($now))), new DispatchAfterCurrentBusStamp()],
+            [new DelayStamp(max(0, $clock->endsAtMs + ReleaseAdvanceRuns::AFTER_END_MS - RoundClock::milliseconds($now))), new DispatchAfterCurrentBusStamp()],
         );
     }
 

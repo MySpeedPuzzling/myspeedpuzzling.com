@@ -246,9 +246,10 @@ final class ApiHeartbeatControllerTest extends WebTestCase
         $this->startCountingQueries($this->browser);
         self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'heartbeat'), self::beat(OnlineRoundsFixture::DEVICE_CONNECTED));
         self::assertResponseIsSuccessful();
-        // The link, the competition's online rounds (the round's clock comes with them), the entry, the online entry - and
-        // the round's puzzle as the public sees it, for the state hash (the puzzle at GO, join-link.md §3.5)
-        self::assertCount(5, $this->executedSql($this->browser), 'A heartbeat of a link not cached yet');
+        // The link, the competition's online rounds (the round's clock comes with them), the entry, the online entry,
+        // whether they solved it in advance (venue-parts.md §7) - and the round's puzzle as the public sees it, for the
+        // state hash (the puzzle at GO, join-link.md §3.5)
+        self::assertCount(6, $this->executedSql($this->browser), 'A heartbeat of a link not cached yet');
 
         $this->startCountingQueries($this->browser);
         self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'heartbeat'), self::beat(OnlineRoundsFixture::DEVICE_CONNECTED));

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Entity\DataImport;
 use SpeedPuzzling\Web\Entity\DataImportPuzzle;
 use SpeedPuzzling\Web\Entity\DataImportRow;
 use SpeedPuzzling\Web\Entity\DataImportSheet;
+use SpeedPuzzling\Web\Services\DataImport\ImportRowAnswers;
 use SpeedPuzzling\Web\Value\DataImportRowKind;
 use SpeedPuzzling\Web\Value\DataImportRowState;
 use SpeedPuzzling\Web\Value\ImportPuzzleChoice;
@@ -1073,6 +1074,25 @@ SQL, [
             'settled' => [DataImportRowState::Added->value, DataImportRowState::AlreadyYours->value],
             'from' => $from->id->toString(),
         ], ['settled' => ArrayParameterType::STRING]);
+    }
+
+    /**
+     * The puzzle of the player's own (unlisted) list that another row of the same puzzle made when the file was read
+     * before (copyAsRead()): a row that made nothing then names none itself. An id - whether it is there is the
+     * caller's question.
+     */
+    public function ownListPuzzleOfAnotherRow(DataImportRow $row): null|string
+    {
+        if ($row->importPuzzleId === null) {
+            return null;
+        }
+
+        $id = $this->entityManager->getConnection()->fetchOne(
+            'SELECT answers ->> :answer FROM data_import_row WHERE import_puzzle_id = :puzzle AND answers ->> :answer IS NOT NULL ORDER BY id LIMIT 1',
+            ['answer' => ImportRowAnswers::OWN_LIST_PUZZLE, 'puzzle' => $row->importPuzzleId->toString()],
+        );
+
+        return is_string($id) ? $id : null;
     }
 
     /**

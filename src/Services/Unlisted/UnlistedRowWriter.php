@@ -79,8 +79,10 @@ readonly final class UnlistedRowWriter
         }
 
         // The same row, read before (DataImportRowRepository::copyAsRead()): its puzzle, whatever the key says now
-        $unlistedPuzzle = $this->puzzleOfRowReadBefore($row, $player)
-            ?? $this->unlistedRepository->ofPlayerByKey($player, $importPuzzle->puzzleKey);
+        // - else the one of the key, else the one another row of this puzzle made then
+        $unlistedPuzzle = $this->ownListPuzzle($row->answers[ImportRowAnswers::OWN_LIST_PUZZLE] ?? null, $player)
+            ?? $this->unlistedRepository->ofPlayerByKey($player, $importPuzzle->puzzleKey)
+            ?? $this->ownListPuzzle($this->rowRepository->ownListPuzzleOfAnotherRow($row), $player);
         $alreadyHow = $resultIsAnotherRows ? 'equal_row' : null;
         $alreadyTimeId = null;
         $newResult = false;
@@ -247,9 +249,8 @@ readonly final class UnlistedRowWriter
         return true;
     }
 
-    private function puzzleOfRowReadBefore(DataImportRow $row, Player $player): null|UnlistedPuzzle
+    private function ownListPuzzle(mixed $id, Player $player): null|UnlistedPuzzle
     {
-        $id = $row->answers[ImportRowAnswers::OWN_LIST_PUZZLE] ?? null;
         $puzzle = is_string($id) ? $this->unlistedRepository->find($id) : null;
 
         return $puzzle?->isOwnedBy($player->id->toString()) === true ? $puzzle : null;

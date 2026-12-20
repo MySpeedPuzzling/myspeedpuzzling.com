@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler\DataImport;
 
 use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Value\DataImportLimits;
+use SpeedPuzzling\Web\Entity\DataImportSheet;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\ConfirmImportMapping;
 use SpeedPuzzling\Web\Message\ConfirmImportUploaded;
@@ -286,7 +288,7 @@ final class RereadImportTest extends KernelTestCase
     public function testAPuzzleOfTheirOwnListIsNotPutThereTwiceWhenItsBrandIsReadNow(): void
     {
         $player = $this->playerWithCatalogue('ownlist');
-        $import = $this->uploaded($player, self::HEADER . "\n1,Zq Reread Nowhere,Completed,Zqnobrand,750,03.03.2026,0:45:10,#PairsSpeed\n2,Zq Reread Alpha,Waiting list,Zqreread,500,,,\n");
+        $import = $this->uploaded($player, self::HEADER . "\n1,Zq Reread Nowhere,Completed,Zqnobrand,750,03.03.2026,0:45:10,#PairsSpeed\n2,Zq Reread Alpha,Waiting list,Zqreread,500,,,\n3,Zq Reread Nowhere,Completed,Zqnobrand,750,04.04.2026,0:40:00,\n");
         // Read as solo solves, and the brand was not seen
         $this->asReadBefore($import, 'both', ['Folder', 'Brand', 'Tags']);
         $this->pair($import);
@@ -302,11 +304,14 @@ final class RereadImportTest extends KernelTestCase
         $new = $this->newestImport($player);
         $this->pair($new);
         $this->keepUnlisted($new, $player, 'Zq Reread Nowhere');
+        // The second solve made nothing the first time - and is added first now
+        $this->addAndWork($new, $player, $this->rowIds($new, [4]));
         $this->addAndWork($new, $player, $this->rowIds($new, [2]));
 
+        self::assertSame('added', $this->rowNow($this->rowIds($new, [4])[0])['state']);
         self::assertSame('already_yours', $this->rowNow($this->rowIds($new, [2])[0])['state']);
         self::assertSame(1, $this->pairingCount('SELECT COUNT(*) FROM unlisted_puzzle WHERE player_id = :id', ['id' => $player->id->toString()]));
-        self::assertCount(1, $this->unlistedResults($puzzle['id']));
+        self::assertEqualsCanonicalizing([2710, 2400], array_column($this->unlistedResults($puzzle['id']), 'seconds_to_solve'));
         self::assertCount(1, $this->unlistedMarks($puzzle['id']));
     }
 
@@ -320,8 +325,10 @@ final class RereadImportTest extends KernelTestCase
 
         self::assertSame(RereadImportOutcome::AsNewImport, $this->reread($import));
         $stuck = $this->newestImport($player);
-        // Its set-up never came to anything: reread() empties the queue before it asks again
         self::assertNull($this->layoutOf($stuck));
+        // Given up after all its attempts (reread() empties the queue before it asks again)
+        $this->pairingDatabase()->update('data_import_sheet', ['set_up_failure' => DataImportSheet::SET_UP_PROPOSAL_FAILED, 'set_up_attempts' => DataImportLimits::MAX_SET_UP_ATTEMPTS], ['import_id' => $stuck]);
+        $this->pairingEntityManager()->clear();
         self::assertSame(RereadImportOutcome::AsNewImport, $this->reread($import));
         $this->workImportsQueue();
 

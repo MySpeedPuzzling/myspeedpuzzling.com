@@ -8,7 +8,6 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\DataImport;
-use SpeedPuzzling\Web\Entity\DataImportSheet;
 use SpeedPuzzling\Web\Exceptions\DataImportNotFound;
 use SpeedPuzzling\Web\Message\ProposeImportMappings;
 use SpeedPuzzling\Web\Message\RereadImport;
@@ -81,10 +80,14 @@ readonly final class RereadImportHandler
         );
 
         if ($good !== null) {
-            $goodSheets = $this->sheets->ofImport($good);
+            $neverSetUp = $this->betterNow->neverSetUp($good);
 
-            // Not one of its sheets was set up: the proposal failed, or is still on its way - asking again does no harm
-            if ($goodSheets !== [] && array_all($goodSheets, static fn (DataImportSheet $sheet): bool => $sheet->mappingVersion === 0 && $sheet->setUpFailure === null)) {
+            // Copied, but its set-up failed or is still on its way: it goes on, no second copy is made
+            if ($neverSetUp !== []) {
+                foreach ($neverSetUp as $sheet) {
+                    $sheet->proposalStartsOver();
+                }
+
                 $this->messageBus->dispatch(new ProposeImportMappings($good->id->toString()));
 
                 return RereadImportOutcome::AsNewImport;

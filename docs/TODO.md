@@ -3509,6 +3509,12 @@ looked at. To try on a phone (390 px) and a desktop, with an import that has all
 - [ ] The puzzles / people / "What will be added" screens return to the top of the list when the screen has no
   anchor for the row (only `add_list` has `#row-<id>`).
 
+## Data import - reading an import again (`docs/features/data-import/layouts.md` "Read before we knew it")
+
+- [ ] Read again **in place** (nothing was added as "owned"), a waiting row whose brand is seen only now does not find the
+  puzzle another row put on the player's own (unlisted) list without it: the puzzle may stand there twice. A re-read as
+  a new import does find it. Matching by name and pieces alone would merge puzzles of two brands.
+
 ## Data import - a guessed sheet is checked first (docs/features/data-import/guided-flow.md "As built - a guessed sheet is checked first")
 
 - [ ] Look at it in a real browser at 390 px: the notice and "Yes, this is right" on a sheet's page, the "Our guess"

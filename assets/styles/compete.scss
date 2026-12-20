@@ -2503,17 +2503,6 @@ html:has(.compete) body {
         }
     }
 
-    // Readable in both schemes (the page's text on its surface) - .btn-light alone keeps its dark text in the dark one
-    &__ok.btn {
-        --bs-btn-color: var(--compete-text);
-        --bs-btn-hover-color: var(--compete-text);
-        --bs-btn-active-color: var(--compete-text);
-        --bs-btn-bg: var(--compete-surface);
-        --bs-btn-hover-bg: var(--compete-surface);
-        --bs-btn-active-bg: var(--compete-surface);
-        color: var(--compete-text);
-    }
-
     &__notice-actions {
         display: flex;
         flex-wrap: wrap;
@@ -2535,18 +2524,25 @@ html:has(.compete) body {
 
     // OK the other way round - the notice's colour on the page's surface: the same 6.5:1 / 8.8:1, and a button that
     // stands out of the notice in both schemes (Bootstrap's light button almost vanishes on the dark scheme's blue)
+    // Said as properties: the theme's .btn-light keeps its --cz-btn-* values with !important
     &__notice &__ok {
-        --cz-btn-bg: var(--compete-surface);
-        --cz-btn-color: var(--compete-info);
-        --cz-btn-border-color: var(--compete-surface);
-        --cz-btn-hover-bg: var(--compete-info-bg);
-        --cz-btn-hover-color: var(--compete-info);
-        --cz-btn-hover-border-color: var(--compete-info-bg);
-        --cz-btn-active-bg: var(--compete-info-bg);
-        --cz-btn-active-color: var(--compete-info);
-        --cz-btn-active-border-color: var(--compete-info-bg);
         min-width: 8rem;
         min-height: 2.75rem;
+
+        &,
+        &:hover,
+        &:focus-visible,
+        &:active {
+            border-color: var(--compete-surface);
+            background-color: var(--compete-surface);
+            color: var(--compete-info);
+        }
+
+        &:hover,
+        &:active {
+            border-color: var(--compete-info-bg);
+            background-color: var(--compete-info-bg);
+        }
     }
 }
 

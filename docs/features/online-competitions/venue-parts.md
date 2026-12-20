@@ -1632,9 +1632,10 @@ counts), the lounge's end; every close but the empty one shows a 30 s countdown 
 **No cron**: the venue answer carries a fingerprint of what is due, and whoever reads it first dispatches
 `TidyOnlineTables` (`LoungeTablesTidy`, claimed like the lapses before the work, so 150 pages tidy once, and given back
 when the work fails, so the next read tries again), queues taking whoever no longer counts out of the table's video room
-(`LoungeRemoval::fromTables()` → `RemoveFromLoungeTables` on `async`: a RealtimeKit call per member never waits in a
-phone's read - until the worker ran, the read rule already left them out of every page's voices and of the key) and
-signals the venue. A live-video ban (`BanFromLiveVideo`) deletes the person's seats and knocks as a take-out does.
+(`LoungeRemoval::fromTables(queued: true)` → `RemoveFromLoungeTables` on `async`: up to 25 × 8 RealtimeKit calls never
+wait in a phone's read - until the worker ran, the read rule already left them out of every page's voices and of the key)
+and signals the venue. After a person's own act (a host's Leave or Close, somebody leaving or moving) the same message
+runs at once (`sync`): an old key must not keep hearing the table once its pages no longer show that person. A live-video ban (`BanFromLiveVideo`) deletes the person's seats and knocks as a take-out does.
 
 **No flooding** (2026-12-21): only tables somebody sits at count toward the 25 (`LoungeTables::countingTowardsTheCap()`,
 the open write and `tablesOpenable` alike) - an empty table waiting its 2 minutes holds none; a table its opener leaves
@@ -1649,10 +1650,12 @@ logged): it closes at once, its pages see it closed and go back to the hall - no
 **A block counts both ways at a table** (in the hall it is one way: the blocker never sees the blocked). Whom the viewer
 blocked and who blocked them (`GetOnlinePeople::relationsOf()` `blockers`, read in the same statement as the blocks) is
 left out of a table's seats, knocks, voices, cameras, the table mates `people` meets and the table's chat. The two never
-sit together: sitting down, knocking and being let in are refused while somebody at the table is blocked either way, as
-a full table (`table_full`, "This table is full or closed to you" - never which, never who). So the viewer does not see
-such a table listed at all - a listed table of two that refuses would hint at a hidden third - unless they sit or knock
-there themselves (a block made while both sat there: the table stays, the other is gone from it for them).
+sit together, and nothing tells a block apart from what happens anyway: such a table is not listed to the viewer at all
+(a listed table of two that refuses would hint at a hidden third) unless they sit or knock there themselves (a block made
+while both sat there: the table stays, the other is gone from it for them); sitting down or knocking there is answered as
+at a closed table (`table_gone`); letting in a knocker blocked either way by somebody sitting there (a block made since the
+knock) does not seat them - the knock goes, as a "Not now" ("Not this time" to them, a knock that went to whoever
+answered), never a "full" at a table that is not.
 
 **Answers.** `…/venue`: `lounge.tables` (refs `{id, number, name, knock, seats, knocks, hosts, closesAtMs, countdownFromMs}`
 - ids only, never a name; a table with somebody the viewer blocked or who blocked them is not listed, at their own table

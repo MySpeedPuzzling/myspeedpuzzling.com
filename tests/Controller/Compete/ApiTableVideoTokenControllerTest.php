@@ -119,16 +119,15 @@ final class ApiTableVideoTokenControllerTest extends WebTestCase
         );
         self::assertNotEmpty($deletes, 'the worker deletes the table\'s member');
 
-        // A closed table (here a host's Close) leaves no room behind: the worker empties it and forgets the row - no
-        // meeting nobody ends and no `live_video_room` for a table nobody can sit at
+        // A closed table (here a host's Close) leaves no room behind: emptied and its row forgotten - no meeting nobody
+        // ends and no `live_video_room` for a table nobody can sit at. After a person's own act (a host's Close or
+        // Leave, somebody leaving) at once, never queued: an old key must not keep hearing the table (no silent listening)
         $roomsOfTheTable = fn (): mixed => $this->connection()->fetchOne('SELECT COUNT(*) FROM live_video_room WHERE scope = :scope', ['scope' => 'table:' . $this->tableId]);
         self::assertSame(1, $roomsOfTheTable(), 'the table has its room - no test otherwise');
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\CloseOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), $this->tableId, PlayerFixture::PLAYER_ADMIN));
         $async->reset();
         self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeRemoval::class)->fromTables(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, [], [$this->tableId]);
-        $closing = $async->getSent()[0]->getMessage();
-        self::assertInstanceOf(\SpeedPuzzling\Web\Message\RemoveFromLoungeTables::class, $closing);
-        self::getContainer()->get(\SpeedPuzzling\Web\MessageHandler\RemoveFromLoungeTablesHandler::class)($closing);
+        self::assertSame([], $async->getSent(), 'a person\'s own act is not queued');
         self::assertSame(0, $roomsOfTheTable(), 'the closed table\'s room is forgotten');
     }
 

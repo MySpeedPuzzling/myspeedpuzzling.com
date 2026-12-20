@@ -72,7 +72,8 @@ final readonly class LoungeTablesTidy
             return;
         }
 
-        $this->loungeRemoval->fromTables($day->competitionId, $tidied->leaving, $tidied->closed);
+        // Queued: this runs inside a phone's venue read (up to 25 × 8 RealtimeKit calls)
+        $this->loungeRemoval->fromTables($day->competitionId, $tidied->leaving, $tidied->closed, queued: true);
         $this->loungeSignal->venueChanged($day);
     }
 }

@@ -25146,6 +25146,8 @@ online_advance:
         drop: "Live puzzeln lassen"
         drop_question: "Soll %name% die Runde live puzzeln?"
         drop_text: "Diese Aufnahme zählt dann nicht."
+        solving_now: "Die Person puzzelt gerade. Sie können entscheiden, sobald die Aufnahme geschickt wurde."
+        left_behind: "Von der Seite kommt seit Langem nichts mehr. Falls die Person noch ohne Verbindung puzzelt, verliert sie diesen Durchgang: Zeit und Bilder zählen dann nicht."
     flash:
         expired: "Die Seite war zu lange offen. Versuche es noch einmal."
         accept: "Angenommen. Es wird nach dem Ende der Runde offiziell."
@@ -25164,10 +25166,12 @@ online_advance:
         refused:
             not_allowed: "Das geht nicht mehr."
             changed_meanwhile: "Inzwischen hat sich etwas geändert. Sieh es dir noch einmal an."
+            still_solving: "Die Person puzzelt gerade, deshalb wurde nichts geändert."
             not_decidable: "Über diese Aufnahme kann nicht mehr entschieden werden."
             recording_withdrawn: "Der Aufnahme wird nicht mehr zugestimmt, deshalb kann sie nicht angenommen werden."
             needs_a_look: "Hak an, dass du dir die Punkte angesehen hast, und nimm sie dann an."
             invalid_result: "Dieses Ergebnis passt nicht zur Runde. Gib eine Zeit wie 1:23:45 ein oder die gelegten Teile."
+            no_puzzle: "Diese Runde hat noch kein Puzzle, deshalb lässt sich nicht sagen, wie viele Teile gelegt wurden. Fügen Sie der Runde das Puzzle hinzu oder korrigieren Sie das Ergebnis auf die gelegten Teile."
             no_reason: "Schreib, warum du sie nicht annimmst."
             has_done: "Sie haben schon auf Fertig getippt, deshalb können sie die Runde nicht mehr live puzzeln."
             answered: "Jemand hat das schon beantwortet."

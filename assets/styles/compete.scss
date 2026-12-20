@@ -842,6 +842,20 @@ html:has(.compete) body {
     color: var(--compete-go);
 }
 
+// A solve in advance: the result is a time (the clock's size, advance_run_controller.js) or words ("150 pieces left") in
+// the size of words
+.compete-advance-result:not(.compete-clock) {
+    max-width: 100%;
+    font-size: 1.5rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+// Not a success: the green is for a result that goes on
+[data-advance-step='refused'] .compete-clock--result {
+    color: var(--compete-text);
+}
+
 .compete-clock--small,
 .compete[data-clock='short'] .compete-clock--small {
     font-size: min(12vw, 10vh);

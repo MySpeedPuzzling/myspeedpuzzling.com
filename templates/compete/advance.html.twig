@@ -149,7 +149,7 @@
 
                     <section class="compete-screen compete-screen--finished" data-advance-step="undo" hidden>
                         <p class="compete-finished-title" tabindex="-1" data-advance-heading><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>{{ 'compete.finish.recorded'|trans }}</p>
-                        <div class="compete-clock compete-clock--result" data-advance-field="result"></div>
+                        <div class="compete-advance-result" data-advance-field="result"></div>
                         <p class="compete-clock-caption">{{ 'online_advance.page.undo_text'|trans }}</p>
                         <button type="button" class="btn btn-outline-danger btn-lg compete-undo" data-action="advance-run#undo"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i><span data-advance-field="undo"></span></button>
                     </section>
@@ -167,7 +167,7 @@
 
                     <section class="compete-screen compete-screen--after" data-advance-step="check" hidden>
                         <h1 class="compete-title" tabindex="-1" data-advance-heading>{{ 'online_advance.page.check_title'|trans }}</h1>
-                        <div class="compete-clock compete-clock--result" data-advance-field="result"></div>
+                        <div class="compete-advance-result" data-advance-field="result"></div>
                         <div>
                             <label class="form-label" for="advance-note">{{ 'online_advance.page.note'|trans }}</label>
                             <textarea class="form-control" id="advance-note" rows="3" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\OnlineAdvanceRun::NOTE_MAX_LENGTH') }}" data-advance-run-target="note"></textarea>
@@ -185,7 +185,7 @@
                         <section class="compete-screen compete-screen--after" data-advance-step="{{ step }}" hidden>
                             <h1 class="compete-title" tabindex="-1" data-advance-heading>{{ ('online_advance.page.' ~ step ~ '_title')|trans }}</h1>
                             {% if step != 'dropped' %}
-                                <div class="compete-clock compete-clock--result" data-advance-field="result"></div>
+                                <div class="compete-advance-result" data-advance-field="result"></div>
                             {% endif %}
                             <p>{{ ('online_advance.page.' ~ step ~ '_text')|trans }}</p>
                             {% if step == 'refused' %}

@@ -26,6 +26,7 @@ final readonly class AdvanceRunState
 {
     public function __construct(
         private AdvanceSolving $advanceSolving,
+        private AdvanceRunResult $advanceRunResult,
         private OnlineAdvanceEventRepository $eventRepository,
         private OnlineEntryMediaRepository $mediaRepository,
         private OnlineTimelapseVideoRepository $videoRepository,
@@ -64,6 +65,7 @@ final readonly class AdvanceRunState
     private function run(OnlineAdvanceRun $run): array
     {
         $outcome = OnlineAdvanceOutcome::of($run, $run->startedAtMs === null ? [] : $this->eventRepository->ofRun($run->id->toString()));
+        $result = $run->sentAt === null ? null : $this->advanceRunResult->of($run);
         $prepared = $run->status === OnlineAdvanceRunStatus::Prepared;
 
         return [
@@ -86,11 +88,9 @@ final readonly class AdvanceRunState
             'anotherTry' => $run->anotherTryAt !== null,
             // Their own, said to them only
             'reason' => $run->status === OnlineAdvanceRunStatus::Refused ? $run->reason : null,
-            'result' => $run->status !== OnlineAdvanceRunStatus::Accepted ? null : [
-                'seconds' => $run->acceptedSeconds,
-                'pieces' => $run->acceptedPiecesPlaced,
-                'official' => $run->releasedAt !== null,
-            ],
+            'official' => $run->releasedAt !== null,
+            // The result that counts, once it is sent - until then the device knows its own taps best (advance_flow.js)
+            'result' => $result === null ? null : ['seconds' => $result['seconds'], 'piecesPlaced' => $result['piecesPlaced'], 'piecesLeft' => $result['piecesLeft']],
             'video' => $this->video($run),
         ];
     }

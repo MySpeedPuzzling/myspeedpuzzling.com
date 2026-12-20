@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRunNotFound;
 use SpeedPuzzling\Web\Message\GiveAnotherAdvanceTry;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunGoing;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -18,6 +19,7 @@ readonly final class GiveAnotherAdvanceTryHandler
     public function __construct(
         private OnlineAdvanceRunRepository $runRepository,
         private PlayerRepository $playerRepository,
+        private AdvanceRunGoing $advanceRunGoing,
         private ClockInterface $clock,
     ) {
     }
@@ -32,6 +34,15 @@ readonly final class GiveAnotherAdvanceTryHandler
 
         if ($run->onlineEntry->entry->round->competition->id->toString() !== strtolower($message->competitionId)) {
             throw new OnlineAdvanceRunNotFound();
+        }
+
+        if ($run->status !== $message->seenStatus) {
+            throw new OnlineAdvanceRefused(OnlineAdvanceRefused::CHANGED_MEANWHILE);
+        }
+
+        // They are at it: their solve is not taken away from them
+        if ($this->advanceRunGoing->isGoing($run)) {
+            throw new OnlineAdvanceRefused(OnlineAdvanceRefused::STILL_SOLVING);
         }
 
         $latest = $this->runRepository->latestOf($run->onlineEntry->id->toString());

@@ -60,6 +60,7 @@ final class AdvanceRunDecisionController extends AbstractController
         }
 
         $decision = $request->request->getString('decision');
+        $seen = OnlineAdvanceRunStatus::tryFrom($request->request->getString('seen')) ?? OnlineAdvanceRunStatus::Sent;
 
         try {
             match ($decision) {
@@ -69,14 +70,14 @@ final class AdvanceRunDecisionController extends AbstractController
                     runId: $runId,
                     actingPlayerId: $playerId,
                     accept: $decision === 'accept',
-                    seenStatus: OnlineAdvanceRunStatus::tryFrom($request->request->getString('seen')) ?? OnlineAdvanceRunStatus::Sent,
+                    seenStatus: $seen,
                     looks: $request->request->getBoolean('looked') ? explode(',', $request->request->getString('looks')) : [],
                     seconds: $decision === 'accept' ? self::seconds($request->request->getString('time')) : null,
                     piecesPlaced: $decision === 'accept' ? self::pieces($request->request->getString('pieces')) : null,
                     reason: $decision === 'refuse' ? $request->request->getString('reason') : null,
                 )),
-                'another' => $this->messageBus->dispatch(new GiveAnotherAdvanceTry($competitionId, $roundId, $runId, $playerId)),
-                'drop' => $this->drop($competitionId, $roundId, $runId, $playerId),
+                'another' => $this->messageBus->dispatch(new GiveAnotherAdvanceTry($competitionId, $roundId, $runId, $playerId, $seen)),
+                'drop' => $this->drop($competitionId, $roundId, $runId, $playerId, $seen),
                 default => null,
             };
         } catch (OnlineAdvanceRefused $refused) {
@@ -92,9 +93,9 @@ final class AdvanceRunDecisionController extends AbstractController
         return $this->redirectToRoute('online_advance_runs', ['roundId' => $roundId], Response::HTTP_SEE_OTHER);
     }
 
-    private function drop(string $competitionId, string $roundId, string $runId, string $playerId): void
+    private function drop(string $competitionId, string $roundId, string $runId, string $playerId, OnlineAdvanceRunStatus $seen): void
     {
-        $participantIds = $this->messageBus->dispatch(new DropAdvanceRun($competitionId, $roundId, $runId, $playerId))->last(HandledStamp::class)?->getResult();
+        $participantIds = $this->messageBus->dispatch(new DropAdvanceRun($competitionId, $roundId, $runId, $playerId, $seen))->last(HandledStamp::class)?->getResult();
 
         // Committed: their round page opens again with the next beat, not with the cached one
         foreach (is_array($participantIds) ? $participantIds : [] as $participantId) {

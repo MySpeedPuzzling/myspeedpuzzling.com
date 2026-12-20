@@ -3,6 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { codeRanOut, emptyProgress, filmsHere, finishOf, mayPrepare, picturesLeft, readProgress, secondsOf, stepOf, STEPS, writeProgress } from '../assets/online/advance_flow.js';
+import * as flow from '../assets/online/advance_flow.js';
 import { frameAt, framesOf } from '../assets/online/advance_frames.js';
 import { cardsOf, createAdvancePanel } from '../assets/online/advance_panel.js';
 import { ScreenWakeLock } from '../assets/online/wake_lock.js';
@@ -11,7 +12,7 @@ const T0 = 1_000_000;
 const LIMIT = 3_600_000;
 const run = (extra = {}) => ({
     id: 'r1', status: 'running', code: null, codeValid: false, codeValidUntilMs: null, boxPicture: true, startedAtMs: T0, endsAtMs: T0 + LIMIT, deviceId: 'a',
-    finish: null, pieces: null, measure: null, anotherTry: false, reason: null, result: null, video: null, ...extra,
+    finish: null, pieces: null, measure: null, anotherTry: false, reason: null, result: null, official: false, video: null, ...extra,
 });
 const prepared = (extra = {}) => run({ status: 'prepared', startedAtMs: null, endsAtMs: null, code: 'ACEF', codeValid: true, codeValidUntilMs: T0, boxPicture: false, ...extra });
 const step = (theRun, nowMs, progress = emptyProgress(), problem = null) => stepOf({ state: { run: theRun, problem }, progress, nowMs });
@@ -220,8 +221,8 @@ const scenarios = {
 
     async 'after the sending: the server\'s word, official only once it is'() {
         assert.equal(step(run({ status: 'sent' }), T0), 'sent');
-        assert.equal(step(run({ status: 'accepted', result: { seconds: 1, pieces: null, official: false } }), T0), 'accepted');
-        assert.equal(step(run({ status: 'accepted', result: { seconds: 1, pieces: null, official: true } }), T0), 'official');
+        assert.equal(step(run({ status: 'accepted', official: false }), T0), 'accepted');
+        assert.equal(step(run({ status: 'accepted', official: true }), T0), 'official');
         assert.equal(step(run({ status: 'dropped' }), T0), 'dropped');
         assert.ok(STEPS.includes(step(run({ status: 'something new' }), T0)));
     },
@@ -295,6 +296,21 @@ const scenarios = {
         assert.equal(page.attributes['data-solved-in-advance'], '1');
         panel.unmount();
         assert.equal(page.attributes['data-solved-in-advance'], undefined);
+    },
+
+    async 'the result that counts is the one the server says, and only a time is drawn as a clock'() {
+        const counts = (extra) => ({ seconds: null, piecesPlaced: null, piecesLeft: null, ...extra });
+        const solved = { eventId: 'e1', momentMs: T0 + 126_000, lastMomentMs: T0 + 126_000 };
+        const shown = (theRun, theProgress = emptyProgress()) => flow.resultOf(theRun, theProgress);
+        // Corrected to pieces: neither the Done of the server nor the one this device remembers
+        assert.deepEqual(shown(run({ status: 'accepted', finish: solved, result: counts({ piecesPlaced: 480 }) }), progress(tap('e1', T0 + 126_000))), counts({ piecesPlaced: 480 }));
+        assert.deepEqual(shown(run({ status: 'sent', finish: solved, result: counts({ seconds: 125 }) }), progress(tap('e1', T0 + 126_000))), counts({ seconds: 125 }));
+        // Not sent yet: what this device knows
+        assert.deepEqual(shown(run(), progress(tap('e1', T0 + 126_900))), counts({ seconds: 126 }));
+        assert.deepEqual(shown(run(), { ...emptyProgress(), pieces: { count: 150, measure: 'left' } }), counts({ piecesLeft: 150 }));
+        assert.deepEqual(shown(run({ pieces: 12 })), counts({ piecesLeft: 12 }));
+        assert.deepEqual(shown(run()), counts());
+        assert.deepEqual(shown(null), counts());
     },
 
     async 'the panel without cards draws nothing'() {

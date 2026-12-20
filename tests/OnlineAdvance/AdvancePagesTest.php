@@ -276,6 +276,68 @@ final class AdvancePagesTest extends WebTestCase
         self::assertCount(1, $page->filter('[data-advance-refuse]'));
     }
 
+    public function testAHostReadsThatTheyAreSolvingInsteadOfAButtonThatEndsIt(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->running();
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        $page = $this->get(self::RUNS . '/' . $run->id->toString());
+        self::assertCount(0, $page->filter('[data-advance-another], [data-advance-drop]'));
+        self::assertStringContainsString('They are solving right now', $page->filter('[data-advance-solving-now]')->text());
+
+        $this->scene->pass(31 * 60);
+        $page = $this->get(self::RUNS . '/' . $run->id->toString());
+        self::assertCount(0, $page->filter('[data-advance-solving-now]'));
+
+        foreach (['another', 'drop'] as $act) {
+            self::assertStringContainsString('lose this solve', (string) $page->filter('[data-advance-' . $act . ']')->attr('data-mng-confirm-text'));
+        }
+
+        // They came back while the host was reading the question
+        $this->scene->event($run, 'page.visible');
+        $this->browser->submit($page->filter('[data-advance-another]')->form());
+        self::assertNull($this->runOf($run->id->toString())->anotherTryAt);
+        self::assertStringContainsString('They are solving right now', $this->browser->followRedirect()->text());
+    }
+
+    /**
+     * The result that counts is the same everywhere: the host's list, their page, the person's page
+     */
+    public function testAResultCorrectedToPiecesIsShownEverywhere(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->sent();
+        $this->scene->decide($run, accept: true, pieces: 480);
+
+        $this->get(self::api(AdvanceRunScene::TOKEN, 'advance/' . AdvanceRunScene::ROUND));
+        $result = $this->state()['result'];
+        self::assertIsArray($result);
+        self::assertSame(['seconds' => null, 'piecesPlaced' => 480, 'piecesLeft' => null], $result);
+
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+
+        foreach ([self::RUNS => '[data-advance-run]', self::RUNS . '/' . $run->id->toString() => '[data-advance-result]'] as $url => $where) {
+            $shown = $this->get($url)->filter($where)->text();
+            self::assertStringContainsString('480 pieces placed', $shown);
+            self::assertStringNotContainsString('00:30:00', $shown);
+        }
+    }
+
+    /**
+     * "150 pieces left" in the clock's size was cut off on every screen: only a time is set as a clock
+     */
+    public function testWordsAreNeverSetInTheSizeOfAClock(): void
+    {
+        $this->scene->allow();
+        $results = $this->get($this->advancePage())->filter('[data-advance-field="result"]');
+        self::assertGreaterThan(4, $results->count());
+
+        foreach ($results as $result) {
+            self::assertInstanceOf(\DOMElement::class, $result);
+            self::assertStringNotContainsString('compete-clock', $result->getAttribute('class'));
+        }
+    }
+
     public function testARunThatWasNeverSentIsListedAndDropped(): void
     {
         $this->scene->allow();

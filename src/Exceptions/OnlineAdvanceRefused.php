@@ -29,10 +29,12 @@ final class OnlineAdvanceRefused extends ConflictHttpException
     public const string NO_PIECES = 'no_pieces';
     // For the hosts
     public const string CHANGED_MEANWHILE = 'changed_meanwhile';
+    public const string STILL_SOLVING = 'still_solving';
     public const string NOT_DECIDABLE = 'not_decidable';
     public const string RECORDING_WITHDRAWN = 'recording_withdrawn';
     public const string NEEDS_A_LOOK = 'needs_a_look';
     public const string INVALID_RESULT = 'invalid_result';
+    public const string NO_PUZZLE = 'no_puzzle';
     public const string NO_REASON = 'no_reason';
     public const string HAS_DONE = 'has_done';
     public const string ANSWERED = 'answered';

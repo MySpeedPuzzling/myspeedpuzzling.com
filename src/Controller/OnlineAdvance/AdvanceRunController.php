@@ -15,11 +15,12 @@ use SpeedPuzzling\Web\Repository\OnlineTimelapseVideoRepository;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHostActions;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHosts;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunEvidence;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunGoing;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunResult;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
 use SpeedPuzzling\Web\Value\OnlineAdvanceOutcome;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineEventType;
-use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,6 +39,8 @@ final class AdvanceRunController extends AbstractController
     public function __construct(
         private readonly AdvanceHosts $advanceHosts,
         private readonly AdvanceRunEvidence $advanceRunEvidence,
+        private readonly AdvanceRunResult $advanceRunResult,
+        private readonly AdvanceRunGoing $advanceRunGoing,
         private readonly OnlineAdvanceRunRepository $runRepository,
         private readonly OnlineAdvanceEventRepository $eventRepository,
         private readonly OnlineMediaStorage $onlineMediaStorage,
@@ -66,10 +69,9 @@ final class AdvanceRunController extends AbstractController
         $run = $this->runRepository->getOfRound($round->id->toString(), $runId);
         $evidence = $this->advanceRunEvidence->of($run);
         $outcome = $evidence['outcome'];
-        $total = $round->singlePuzzlePiecesCount();
+        $result = $this->advanceRunResult->of($run, $outcome);
         $video = $run->startedAtMs === null ? null : $this->videoRepository->ofRun($run->onlineEntry->id->toString(), $run->startedAtMs);
-        $piecesPlaced = $run->reportedPieces === null ? null : OnlineReviewAssessment::piecesPlaced($run->reportedMeasure?->value, $run->reportedPieces, $total);
-
+        $tries = $this->runRepository->ofOnlineEntry($run->onlineEntry->id->toString());
         $clock = RoundClock::fromRound($round, $this->clock->now());
 
         $response = $this->render('online_advance/run.html.twig', [
@@ -78,16 +80,10 @@ final class AdvanceRunController extends AbstractController
             'run' => $run,
             'list' => $this->advanceHosts->listOf($run),
             'name' => $this->advanceHosts->nameOf($run),
-            'tries' => array_reverse(array_values(array_filter(
-                $this->runRepository->ofOnlineEntry($run->onlineEntry->id->toString()),
-                static fn (OnlineAdvanceRun $one): bool => $one->startedAtMs !== null,
-            ))),
-            'is_latest' => $this->runRepository->latestOf($run->onlineEntry->id->toString()) === $run,
+            'tries' => array_reverse(array_values(array_filter($tries, static fn (OnlineAdvanceRun $one): bool => $one->startedAtMs !== null))),
+            'is_latest' => ($tries[0] ?? null) === $run,
             'started_at' => $run->startedAtMs === null ? null : new DateTimeImmutable('@' . intdiv($run->startedAtMs, 1000)),
-            'seconds' => $run->acceptedSeconds ?? $run->sentSeconds() ?? ($outcome->finish !== null && $run->startedAtMs !== null ? intdiv($outcome->finish->momentMs - $run->startedAtMs, 1000) : null),
-            'pieces_placed' => $run->acceptedPiecesPlaced ?? $piecesPlaced,
-            'reported_pieces' => $run->reportedPieces ?? $outcome->pieces,
-            'pieces_total' => $total,
+            'result' => $result,
             'looks' => $evidence['looks'],
             'late' => $outcome->late,
             'arrived' => $evidence['pictures'],
@@ -107,7 +103,8 @@ final class AdvanceRunController extends AbstractController
                     'frames' => array_map(static fn (array $frame): array => [$frame['offset'], $frame['length'], $frame['captureMs']], $chunk->manifest ?? []),
                 ], $evidence['chunks']),
             ],
-            'may_drop' => $this->mayDrop($run),
+            'solving_now' => array_any($tries, $this->advanceRunGoing->isGoing(...)),
+            'may_drop' => $this->mayDrop($tries, $run),
             'has_started' => $clock->isWaiting() === false,
             'has_ended' => $clock->hasEnded(),
             'csrf_token_id' => AdvanceHostActions::CSRF_TOKEN_ID,
@@ -142,10 +139,12 @@ final class AdvanceRunController extends AbstractController
 
     /**
      * Offered as the handler would allow it (DropAdvanceRunHandler): no Done in any run of theirs
+     *
+     * @param list<OnlineAdvanceRun> $tries
      */
-    private function mayDrop(OnlineAdvanceRun $run): bool
+    private function mayDrop(array $tries, OnlineAdvanceRun $run): bool
     {
-        foreach ($this->runRepository->ofOnlineEntry($run->onlineEntry->id->toString()) as $one) {
+        foreach ($tries as $one) {
             if (
                 $one->finishedAtMs !== null
                 || $one->status === OnlineAdvanceRunStatus::Accepted

@@ -9,7 +9,7 @@ import {
     finishOf,
     picturesLeft,
     readProgress,
-    secondsOf,
+    resultOf,
     stepOf,
     UNDO_WINDOW_MS,
     writeProgress,
@@ -631,9 +631,7 @@ export default class extends Controller {
         this.field('remaining', step === 'running' ? this.t('remaining', { time: countdownText(Math.max(0, run.endsAtMs - now)) }) : '');
         this.field('code', run?.code ?? '');
         this.field('undo', step === 'undo' ? this.t('undo', { seconds: Math.max(1, Math.ceil((finish.lastMs + UNDO_WINDOW_MS - now) / 1000)) }) : '');
-        const seconds = run?.result?.seconds ?? secondsOf(run, finish);
-        const pieces = this.progress.pieces?.count ?? run?.pieces ?? null;
-        this.field('result', seconds !== null ? clockText(seconds * 1000, { limitMs }) : (pieces !== null ? this.tc('pieces_left', pieces) : ''));
+        this.result(resultOf(run, this.progress), limitMs);
         this.field('problem', this.problemText());
         this.field('reason', run?.reason ?? '');
         this.field('pictures', left.waiting > 0 ? this.tc('pictures_waiting', Math.max(1, left.pictures)) : this.t('pictures_sent'));
@@ -714,6 +712,20 @@ export default class extends Controller {
             if (element.textContent !== text) {
                 element.textContent = text;
             }
+        }
+    }
+
+    /**
+     * A time in the clock's size, pieces in words in the size of words
+     */
+    result({ seconds, piecesPlaced, piecesLeft }, limitMs) {
+        const isTime = seconds !== null;
+        const words = piecesPlaced !== null ? this.tc('pieces_placed', piecesPlaced) : (piecesLeft !== null ? this.tc('pieces_left', piecesLeft) : '');
+        this.field('result', isTime ? clockText(seconds * 1000, { limitMs }) : words);
+
+        for (const element of this.element.querySelectorAll('[data-advance-field="result"]')) {
+            element.classList.toggle('compete-clock', isTime);
+            element.classList.toggle('compete-clock--result', isTime);
         }
     }
 

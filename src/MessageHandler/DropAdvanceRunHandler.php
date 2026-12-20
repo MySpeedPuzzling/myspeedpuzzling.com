@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunGoing;
 use SpeedPuzzling\Web\Value\OnlineAdvanceOutcome;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineEventType;
@@ -27,6 +28,7 @@ readonly final class DropAdvanceRunHandler
         private OnlineAdvanceRunRepository $runRepository,
         private OnlineAdvanceEventRepository $eventRepository,
         private PlayerRepository $playerRepository,
+        private AdvanceRunGoing $advanceRunGoing,
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
     ) {
@@ -46,6 +48,10 @@ readonly final class DropAdvanceRunHandler
             throw new OnlineAdvanceRunNotFound();
         }
 
+        if ($run->status !== $message->seenStatus) {
+            throw new OnlineAdvanceRefused(OnlineAdvanceRefused::CHANGED_MEANWHILE);
+        }
+
         $runs = $this->runRepository->ofOnlineEntry($run->onlineEntry->id->toString());
 
         // Every run of theirs: somebody who tapped Done once has solved the puzzle, whatever came after it
@@ -58,6 +64,11 @@ readonly final class DropAdvanceRunHandler
             if ($one->finishedAtMs !== null || $one->status === OnlineAdvanceRunStatus::Accepted || ($tapped && OnlineAdvanceOutcome::of($one, $this->eventRepository->ofRun($one->id->toString()))->finish !== null)) {
                 throw new OnlineAdvanceRefused(OnlineAdvanceRefused::HAS_DONE);
             }
+        }
+
+        // They are at one of them now (another try after this recording, too): their solve is not taken away from them
+        if (array_any($runs, $this->advanceRunGoing->isGoing(...))) {
+            throw new OnlineAdvanceRefused(OnlineAdvanceRefused::STILL_SOLVING);
         }
 
         $host = $this->playerRepository->get($message->actingPlayerId);

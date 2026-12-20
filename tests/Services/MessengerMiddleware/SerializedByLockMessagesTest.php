@@ -511,8 +511,8 @@ final class SerializedByLockMessagesTest extends TestCase
             new StartAdvanceRun($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', 'device'),
             new SendAdvanceRun($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA'),
             new DecideAdvanceRun($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', true, OnlineAdvanceRunStatus::Sent),
-            new GiveAnotherAdvanceTry($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host'),
-            new DropAdvanceRun($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host'),
+            new GiveAnotherAdvanceTry($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', OnlineAdvanceRunStatus::Refused),
+            new DropAdvanceRun($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', OnlineAdvanceRunStatus::Running),
             ] as $message
         ) {
             self::assertSame($event, $message->lockKey(), $message::class);

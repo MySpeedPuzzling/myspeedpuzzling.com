@@ -41,6 +41,7 @@ final readonly class AdvanceHosts
         private CompetitionRoundRepository $competitionRoundRepository,
         private OnlineRoundRepository $onlineRoundRepository,
         private OnlineAdvanceRunRepository $runRepository,
+        private AdvanceRunResult $advanceRunResult,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private AuthorizationCheckerInterface $authorizationChecker,
         private ClockInterface $clock,
@@ -66,7 +67,7 @@ final readonly class AdvanceHosts
     /**
      * Every run of the round, broken ones too - a run that was only prepared has nothing to show yet
      *
-     * @return array<string, list<array{run: OnlineAdvanceRun, name: string, try: int, tries: int}>> list => the newest first
+     * @return array<string, list<array{run: OnlineAdvanceRun, name: string, result: null|string, try: int, tries: int}>> list => the newest first
      */
     public function lists(string $roundId): array
     {
@@ -84,6 +85,7 @@ final readonly class AdvanceHosts
             $lists[$this->listOf($run)][] = [
                 'run' => $run,
                 'name' => $this->nameOf($run),
+                'result' => $this->advanceRunResult->of($run)['text'] ?? null,
                 'try' => count($own) - (int) array_search($run, $own, true),
                 'tries' => count($own),
             ];

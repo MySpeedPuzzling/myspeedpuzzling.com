@@ -25142,6 +25142,8 @@ online_advance:
         drop: "Laisser faire la manche en direct"
         drop_question: "Laisser %name% faire la manche en direct ?"
         drop_text: "Cet enregistrement ne comptera pas."
+        solving_now: "Le puzzle est en cours en ce moment. Vous pourrez décider une fois l’enregistrement envoyé."
+        left_behind: "Rien n’est arrivé de sa page depuis longtemps. Si la personne est encore en train de faire le puzzle sans connexion, elle perd cet essai : ni le temps ni les photos ne compteront."
     flash:
         expired: "La page est restée ouverte trop longtemps. Réessayez."
         accept: "Accepté. Il devient officiel une fois la manche terminée."
@@ -25160,10 +25162,12 @@ online_advance:
         refused:
             not_allowed: "Ce n'est plus possible."
             changed_meanwhile: "Quelque chose a changé entre-temps. Regardez à nouveau."
+            still_solving: "Le puzzle est en cours en ce moment, rien n’a donc été modifié."
             not_decidable: "On ne peut plus décider de cet enregistrement."
             recording_withdrawn: "Cette personne n'accepte plus d'être enregistrée : l'enregistrement ne peut donc pas être accepté."
             needs_a_look: "Cochez que vous avez regardé ce qui est indiqué, puis acceptez."
             invalid_result: "Ce résultat ne correspond pas à la manche. Écrivez un temps comme 1:23:45, ou les pièces posées."
+            no_puzzle: "Cette manche n’a pas encore de puzzle, on ne peut donc pas savoir combien de pièces ont été placées. Ajoutez le puzzle à la manche ou corrigez le résultat avec les pièces placées."
             no_reason: "Écrivez pourquoi vous ne l'acceptez pas."
             has_done: "Terminé a déjà été touché, la manche ne peut donc plus être faite en direct."
             answered: "Quelqu'un a déjà répondu."

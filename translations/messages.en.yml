@@ -25407,6 +25407,8 @@ online_advance:
         drop: "Let them solve it live"
         drop_question: "Should %name% solve the round live?"
         drop_text: "This recording will not count."
+        solving_now: "They are solving right now. You can decide once they have sent the recording."
+        left_behind: "Nothing has come from their page for a long time. If they are still solving without a connection, they lose this solve: its time and its pictures will not count."
     flash:
         expired: "The page was open for too long. Try again."
         accept: "Accepted. It becomes official after the round has ended."
@@ -25425,10 +25427,12 @@ online_advance:
         refused:
             not_allowed: "That is not possible any more."
             changed_meanwhile: "Something changed meanwhile. Look at it again."
+            still_solving: "They are solving right now, so nothing was changed."
             not_decidable: "This recording cannot be decided any more."
             recording_withdrawn: "They no longer agree to being recorded, so this recording cannot be accepted."
             needs_a_look: "Tick that you have looked at what is listed, then accept."
             invalid_result: "That result does not fit the round. Type a time like 1:23:45, or the pieces placed."
+            no_puzzle: "This round has no puzzle yet, so nobody can tell how many pieces were placed. Add the puzzle to the round, or correct the result to the pieces placed."
             no_reason: "Write why you do not accept it."
             has_done: "They have tapped Done, so they cannot solve the round live any more."
             answered: "Somebody has already answered this."

@@ -225,9 +225,10 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     public function testADroppedRunLeavesThemSolvingTheLiveRound(): void
     {
         $run = $this->scene->running();
+        $this->scene->pass(31 * 60);
         $this->scene->roundRan(5);
         self::assertNotContains(self::ARTHUR, $this->cameras());
-        self::getContainer()->get(MessageBusInterface::class)->dispatch(new DropAdvanceRun(self::EVENT, self::LATER, $run->id->toString(), AdvanceRunScene::HOST));
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new DropAdvanceRun(self::EVENT, self::LATER, $run->id->toString(), AdvanceRunScene::HOST, $run->status));
 
         self::assertSame([self::ARTHUR => true], $this->access()->stillSolvingAmong($this->day(), [self::ARTHUR]));
         self::assertNotContains(self::ARTHUR, $this->cameras());

@@ -84,8 +84,7 @@
                             <div class="mng-row-main">
                                 <div class="mng-row-title"><span>{{ row.name }}</span></div>
                                 <ul class="mng-facts mng-facts--small">
-                                    {% set seconds = row.run.acceptedSeconds ?? row.run.sentSeconds() %}
-                                    {% if seconds is not null %}<li>{{ seconds|puzzlingTime }}</li>{% elseif row.run.acceptedPiecesPlaced is not null %}<li>{{ 'online_advance.hosts.pieces_placed'|trans({'%count%': row.run.acceptedPiecesPlaced}) }}</li>{% elseif list == 'to_check' %}<li>{{ 'online_advance.hosts.not_finished'|trans }}</li>{% endif %}
+                                    {% if row.result is not null %}<li>{{ row.result }}</li>{% elseif list == 'to_check' %}<li>{{ 'online_advance.hosts.not_finished'|trans }}</li>{% endif %}
                                     <li>{{ organizer_moment(row.run.sentAt ?? row.run.createdAt, zone, round.timezoneAssumed) }}</li>
                                     {% if row.tries > 1 %}<li>{{ 'online_advance.hosts.try'|trans({'%try%': row.try, '%tries%': row.tries}) }}</li>{% endif %}
                                     {% if row.run.anotherTryAt is not null %}<li>{{ 'online_advance.hosts.another_given'|trans }}</li>{% endif %}

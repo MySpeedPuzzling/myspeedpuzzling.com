@@ -78,7 +78,8 @@ export function finishOf(run, progress) {
 }
 
 /**
- * A new run may be prepared: there is none, or a host gave another try after the last one
+ * A new run may be prepared: there is none, or a host gave another try after the last one (after a running one only when
+ * nobody has been at it for long - the server's rule, AdvanceRunGoing)
  */
 export function mayPrepare(run) {
     return run === null || run === undefined || (run.anotherTry === true && ['running', 'refused', 'dropped'].includes(run.status));
@@ -118,7 +119,7 @@ export function stepOf({ state, progress, nowMs }) {
     }
 
     if (run.status === 'accepted') {
-        return run.result?.official === true ? 'official' : 'accepted';
+        return run.official === true ? 'official' : 'accepted';
     }
 
     return STEPS.includes(run.status) ? run.status : 'sent';
@@ -143,6 +144,22 @@ export function filmsHere({ run, deviceId, chosen }) {
  */
 export function secondsOf(run, finish) {
     return finish === null || !Number.isFinite(run?.startedAtMs) ? null : Math.max(0, Math.floor((finish.ms - run.startedAtMs) / 1000));
+}
+
+/**
+ * The result that counts, one of the three: what the server says once it was sent (the host may have corrected a time to
+ * pieces) - until then this device's own Done, or the pieces reported
+ */
+export function resultOf(run, progress) {
+    const none = { seconds: null, piecesPlaced: null, piecesLeft: null };
+
+    if (run?.result) {
+        return { ...none, seconds: run.result.seconds ?? null, piecesPlaced: run.result.piecesPlaced ?? null, piecesLeft: run.result.piecesLeft ?? null };
+    }
+
+    const seconds = secondsOf(run, finishOf(run, progress));
+
+    return seconds !== null ? { ...none, seconds } : { ...none, piecesLeft: progress.pieces?.count ?? run?.pieces ?? null };
 }
 
 /**

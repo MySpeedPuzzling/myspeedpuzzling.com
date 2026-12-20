@@ -29,10 +29,7 @@
     <section class="mng-section">
         {{ include('organizer/_section_head.html.twig', {title: name, help: ('online_advance.lists.' ~ list)|trans}, with_context: false) }}
         <p class="online-advance-result" data-advance-result>
-            {%- if seconds is not null -%}{{ seconds|puzzlingTime }}
-            {%- elseif pieces_placed is not null -%}{{ 'online_advance.hosts.pieces_placed'|trans({'%count%': pieces_placed}) }}
-            {%- elseif reported_pieces is not null -%}{{ 'online_advance.hosts.pieces_left'|trans({'%count%': reported_pieces}) }}
-            {%- else -%}{{ 'online_advance.hosts.not_finished'|trans }}{%- endif -%}
+            {{- result.text ?? 'online_advance.hosts.not_finished'|trans -}}
         </p>
         <ul class="mng-facts">
             {% if started_at is not null %}<li>{{ 'online_advance.hosts.started'|trans({'%when%': organizer_moment(started_at, zone, round.timezoneAssumed)}) }}</li>{% endif %}
@@ -103,7 +100,7 @@
             {% elseif run.status.value != 'accepted' and run.anotherTryAt is null %}
                 <form method="post" action="{{ decide_url }}" class="mng-card mb-3" data-advance-accept>
                     {{ _self.hidden(csrf_token(csrf_token_id), run.status.value, 'accept') }}
-                    <details class="mng-more"{% if seconds is null and pieces_placed is null %} open{% endif %}><summary>{{ 'online_advance.decide.correct'|trans }}</summary>
+                    <details class="mng-more"{% if result.seconds ?? result.piecesPlaced ?? null is null %} open{% endif %}><summary>{{ 'online_advance.decide.correct'|trans }}</summary>
                         <div class="row g-2 mt-1">
                             <div class="col-sm-6"><label class="form-label" for="advance-time">{{ 'online_advance.decide.time'|trans }}</label><input type="text" class="form-control" id="advance-time" name="time" placeholder="1:23:45" inputmode="numeric" autocomplete="off" maxlength="9"></div>
                             <div class="col-sm-6"><label class="form-label" for="advance-pieces">{{ 'online_advance.decide.pieces'|trans }}</label><input type="text" class="form-control" id="advance-pieces" name="pieces" inputmode="numeric" autocomplete="off" maxlength="5"></div>
@@ -128,20 +125,26 @@
                 </form>
             {% endif %}
         {% endif %}
-        <div class="d-flex flex-wrap gap-2">
-            {% if is_latest and run.mayBeFollowedByAnother() and run.anotherTryAt is null %}
-                <form method="post" action="{{ decide_url }}" data-mng-confirm="{{ 'online_advance.decide.another_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ 'online_advance.decide.another_text'|trans }}" data-mng-confirm-yes="{{ 'online_advance.decide.another'|trans }}" data-advance-another>
-                    {{ _self.hidden(csrf_token(csrf_token_id), run.status.value, 'another') }}
-                    <button type="submit" class="btn btn-outline-secondary">{{ 'online_advance.decide.another'|trans }}</button>
-                </form>
-            {% endif %}
-            {% if is_latest and may_drop %}
-                <form method="post" action="{{ decide_url }}" data-mng-confirm="{{ 'online_advance.decide.drop_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ 'online_advance.decide.drop_text'|trans }}" data-mng-confirm-yes="{{ 'online_advance.decide.drop'|trans }}" data-mng-confirm-danger data-advance-drop>
-                    {{ _self.hidden(csrf_token(csrf_token_id), run.status.value, 'drop') }}
-                    <button type="submit" class="btn btn-outline-danger">{{ 'online_advance.decide.drop'|trans }}</button>
-                </form>
-            {% endif %}
-        </div>
+        {% if is_latest and solving_now %}
+            <p data-advance-solving-now>{{ 'online_advance.decide.solving_now'|trans }}</p>
+        {% elseif is_latest %}
+            {# Their clock still runs, yet nothing has come from them for long (AdvanceRunGoing): what is lost is said #}
+            {% set left_behind = run.status.value == 'running' %}
+            <div class="d-flex flex-wrap gap-2">
+                {% if run.mayBeFollowedByAnother() and run.anotherTryAt is null %}
+                    <form method="post" action="{{ decide_url }}" data-mng-confirm="{{ 'online_advance.decide.another_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ (left_behind ? 'online_advance.decide.left_behind' : 'online_advance.decide.another_text')|trans }}" data-mng-confirm-yes="{{ 'online_advance.decide.another'|trans }}"{% if left_behind %} data-mng-confirm-danger{% endif %} data-advance-another>
+                        {{ _self.hidden(csrf_token(csrf_token_id), run.status.value, 'another') }}
+                        <button type="submit" class="btn btn-outline-secondary">{{ 'online_advance.decide.another'|trans }}</button>
+                    </form>
+                {% endif %}
+                {% if may_drop %}
+                    <form method="post" action="{{ decide_url }}" data-mng-confirm="{{ 'online_advance.decide.drop_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ (left_behind ? 'online_advance.decide.left_behind' : 'online_advance.decide.drop_text')|trans }}" data-mng-confirm-yes="{{ 'online_advance.decide.drop'|trans }}" data-mng-confirm-danger data-advance-drop>
+                        {{ _self.hidden(csrf_token(csrf_token_id), run.status.value, 'drop') }}
+                        <button type="submit" class="btn btn-outline-danger">{{ 'online_advance.decide.drop'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
     </section>
     <p><a href="{{ runs_url }}" class="web-back">{{ 'online_advance.hosts.back'|trans }}</a></p>
 </div>

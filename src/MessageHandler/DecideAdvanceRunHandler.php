@@ -111,6 +111,11 @@ readonly final class DecideAdvanceRunHandler
 
         if ($seconds === null && $pieces === null) {
             [$seconds, $pieces] = self::sentResult($run);
+
+            // "150 left" of a puzzle nobody has added yet
+            if ($seconds === null && $pieces === null && $run->reportedPieces !== null) {
+                throw new OnlineAdvanceRefused(OnlineAdvanceRefused::NO_PUZZLE);
+            }
         }
 
         $mostSeconds = min(RoundEntryResult::MAX_SECONDS, ($round->minutesLimit ?? OnlineAdvanceRun::NO_LIMIT_MINUTES) * 60);

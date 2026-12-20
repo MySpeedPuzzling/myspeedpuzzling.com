@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Message;
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLocks;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunLock;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 
 /**
  * A host gives another try at a solve recorded in advance (docs/features/online-competitions/venue-parts.md §7 "One try") -
@@ -19,6 +20,8 @@ readonly final class GiveAnotherAdvanceTry implements SerializedByLocks
         public string $roundId,
         public string $runId,
         public string $actingPlayerId,
+        // What the host's page showed: a run that has moved on since is looked at again
+        public OnlineAdvanceRunStatus $seenStatus,
     ) {
     }
 

@@ -25146,6 +25146,8 @@ online_advance:
         drop: "Nechat složit živě"
         drop_question: "Nechat složit kolo živě? %name%"
         drop_text: "Tenhle záznam se nebude počítat."
+        solving_now: "Právě skládá. Rozhodnout můžeš, až ti nahrávku pošle."
+        left_behind: "Z jejich stránky už dlouho nic nepřišlo. Jestli ještě skládají bez připojení, o tohle skládání přijdou: čas ani fotky se nebudou počítat."
     flash:
         expired: "Stránka byla otevřená moc dlouho. Zkus to znovu."
         accept: "Uznáno. Po konci kola bude výsledek oficiální."
@@ -25164,10 +25166,12 @@ online_advance:
         refused:
             not_allowed: "To už nejde."
             changed_meanwhile: "Mezitím se něco změnilo. Podívej se na to znovu."
+            still_solving: "Právě skládá, takže se nic nezměnilo."
             not_decidable: "O tomhle záznamu už rozhodnout nejde."
             recording_withdrawn: "Už nesouhlasí se zaznamenáváním, takže tenhle záznam nejde uznat."
             needs_a_look: "Zaškrtni, že ses na uvedené věci podíval(a), a pak uznej."
             invalid_result: "Tenhle výsledek ke kolu nesedí. Napiš čas jako 1:23:45, nebo počet položených dílků."
+            no_puzzle: "Tohle kolo ještě nemá puzzle, takže se nedá říct, kolik dílků je složených. Přidej ke kolu puzzle, nebo výsledek oprav na počet složených dílků."
             no_reason: "Napiš, proč ho neuznáváš."
             has_done: "Už klepli na Hotovo, takže kolo živě složit nemůžou."
             answered: "Někdo už na to odpověděl."

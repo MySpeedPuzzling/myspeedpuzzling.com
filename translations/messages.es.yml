@@ -25149,6 +25149,8 @@ online_advance:
         drop: "Dejar que la haga en directo"
         drop_question: "¿Dejar que %name% haga la ronda en directo?"
         drop_text: "Esta grabación no contará."
+        solving_now: "Está haciendo el puzzle ahora mismo. Podrás decidir cuando envíe la grabación."
+        left_behind: "Hace mucho que no llega nada de su página. Si todavía está con el puzzle sin conexión, perderá este intento: ni el tiempo ni las fotos contarán."
     flash:
         expired: "La página ha estado abierta demasiado tiempo. Inténtalo de nuevo."
         accept: "Aceptado. Será oficial cuando la ronda haya terminado."
@@ -25167,10 +25169,12 @@ online_advance:
         refused:
             not_allowed: "Eso ya no es posible."
             changed_meanwhile: "Algo ha cambiado mientras tanto. Vuelve a mirarlo."
+            still_solving: "Está haciendo el puzzle ahora mismo, así que no se ha cambiado nada."
             not_decidable: "Ya no se puede decidir sobre esta grabación."
             recording_withdrawn: "Ya no acepta que se le grabe, así que esta grabación no se puede aceptar."
             needs_a_look: "Marca que has mirado lo que aparece en la lista y después acéptala."
             invalid_result: "Ese resultado no encaja con la ronda. Escribe un tiempo como 1:23:45 o las piezas colocadas."
+            no_puzzle: "Esta ronda todavía no tiene puzzle, así que no se sabe cuántas piezas se colocaron. Añade el puzzle a la ronda o corrige el resultado con las piezas colocadas."
             no_reason: "Escribe por qué no la aceptas."
             has_done: "Ya tocó Terminado, así que no puede hacer la ronda en directo."
             answered: "Alguien ya ha respondido a esto."

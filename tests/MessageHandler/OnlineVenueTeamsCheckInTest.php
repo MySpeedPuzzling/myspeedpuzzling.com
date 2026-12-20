@@ -17,7 +17,9 @@ use SpeedPuzzling\Web\Message\ClaimOnlineTeamCaptain;
 use SpeedPuzzling\Web\Message\ConfirmVenuePartners;
 use SpeedPuzzling\Web\Message\DisableOnlineJoin;
 use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
+use SpeedPuzzling\Web\Query\GetVenueAttendance;
 use SpeedPuzzling\Web\Query\GetVenueNameCandidates;
+use SpeedPuzzling\Web\Results\VenueWaitingCheckIn;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
@@ -630,6 +632,10 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         self::assertNull($this->participant($michael)['checked_in_at']);
         $candidates = array_column(self::getContainer()->get(GetVenueNameCandidates::class)->ofCompetition(OnlineVenueScene::COMPETITION), null, 'id');
         self::assertTrue($candidates[$michael]['invited'] ?? false, 'and reads why');
+        $asked = array_find(self::getContainer()->get(GetVenueAttendance::class)->ofCompetition(OnlineVenueScene::COMPETITION)['waiting'], static fn (VenueWaitingCheckIn $waiting): bool => $waiting->id === $stranger->checkInId);
+        self::assertNotNull($asked);
+        self::assertSame([$michael], array_column($asked->candidates, 'participantId'));
+        self::assertNull($asked->suggested, 'Nothing is chosen for the host');
         $nora = $this->checkIn('Nora Notoken', [$more => ['Michael Johnson']]);
         self::assertSame([$more], $this->toConfirm($nora->checkInId));
 

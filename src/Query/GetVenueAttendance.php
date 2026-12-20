@@ -223,7 +223,8 @@ SQL,
                 teams: self::teamsOf($rounds === [] ? [] : VenueTeam::listFrom(json_decode($row['teams'], true, flags: JSON_THROW_ON_ERROR)), $rounds, $candidates),
                 suggested: match (true) {
                     $mayBe === [] => VenueTeamPlanner::NEW_PERSON,
-                    $single !== null && ($single->linked === false || $row['signed_in']) => $single->participantId,
+                    // A place kept for an invited account is taken only by a host's own choice
+                    $single !== null && $single->invited === false && ($single->linked === false || $row['signed_in']) => $single->participantId,
                     default => null,
                 },
             );

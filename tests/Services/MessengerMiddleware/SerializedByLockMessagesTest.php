@@ -74,6 +74,7 @@ use SpeedPuzzling\Web\Message\AddTableRow;
 use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\AnnounceRankingChange;
 use SpeedPuzzling\Web\Message\AnswerAdvanceFirstTry;
+use SpeedPuzzling\Web\Message\AnswerOnlineResultWindow;
 use SpeedPuzzling\Web\Message\AnswerRankingEventPair;
 use SpeedPuzzling\Web\Message\AnswerRankingWho;
 use SpeedPuzzling\Web\Message\ApplyEventResultsTab;
@@ -172,6 +173,7 @@ use SpeedPuzzling\Web\Message\RecalculateRanking;
 use SpeedPuzzling\Web\Message\RecalculateRankingRound;
 use SpeedPuzzling\Web\Message\ReconcileRoundResults;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
+use SpeedPuzzling\Web\Message\RecordOnlineProfileResult;
 use SpeedPuzzling\Web\Message\RefuseParticipantClaimInvitations;
 use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
 use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
@@ -247,6 +249,7 @@ use SpeedPuzzling\Web\Value\League\LeagueRules;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingPairAnswer;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
+use SpeedPuzzling\Web\Value\OnlineProfileResultStatus;
 use SpeedPuzzling\Web\Value\ParticipantImportRows;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
@@ -403,6 +406,10 @@ final class SerializedByLockMessagesTest extends TestCase
         self::assertSame($key, (new CopyRoundPeople($competitionId, 'round', null, 'player', dryRun: true))->lockKey());
         // The online review's confirmation records the official result - the same lock as every other official result
         self::assertSame($key, (new ConfirmOnlineResult($competitionId, 'round', $participantId, null, OnlineConfirmedSource::Reviewer, 1200, 'player', RoundEntryResult::none()))->lockKey());
+        // What went to a profile and the window's answers about it take turns: an answer reads the link of now
+        // (docs/features/online-competitions/venue-parts.md §1)
+        self::assertSame($key, (new AnswerOnlineResultWindow($competitionId, 'round', $participantId, firstTry: true, keepPhoto: null, photoPublic: null))->lockKey());
+        self::assertSame($key, (new RecordOnlineProfileResult($competitionId, 'round', 'entry', 'player', 'time', OnlineProfileResultStatus::Added))->lockKey());
         // Back to draft only while nobody joined - a join waits for the check (docs/features/organizations/README.md)
         self::assertSame($key, (new UnpublishCompetition($competitionId))->lockKey());
         // A Reset of an online round checks the round's official results and starts a fresh run
@@ -765,7 +772,6 @@ final class SerializedByLockMessagesTest extends TestCase
         RecordAdvanceRunEvents::class => 'a phone recording in advance (venue-parts.md 7): reads the participant to check the run is theirs, writes only online_advance_event and its own online_entry_media under the run\'s key - never a participant, entry, team or official result; a decided run refuses it, and the decision holds the event\'s key and the run\'s',
         RegisterAdvanceMedia::class => 'a picture of a solve recorded in advance (venue-parts.md 7): reads the participant to check the run is theirs, writes one online_entry_media under the run\'s key - never a participant, entry, team or official result',
         \SpeedPuzzling\Web\Message\AddOnlineResultToProfile::class => 'the online result to the profile (venue-parts.md §1): handled outside a transaction, reads the entry and its participants and dispatches the add/hidden-save/edit/delete messages of the player\'s own results plus RecordOnlineProfileResult - never writes a participant, entry, team or official result',
-        \SpeedPuzzling\Web\Message\RecordOnlineProfileResult::class => 'writes only the online_profile_result row of an entry (what went to the profile) - never a participant, entry, team or official result',
         AnnounceRankingChange::class => 'a ranking over time (leagues/ranking.md): after the commit, only tells the league\'s open pages and forgets its cached answers - reads no participant row, writes nothing',
         EditRanking::class => 'a ranking over time: counts its rounds again under LeagueLock - reads entries and participants of published rounds, writes only league_ranking_* rows, never a participant, entry or result',
         RecalculateRanking::class => 'a ranking over time: reads entries and participants of published rounds under LeagueLock and writes only league_ranking_* rows - never a participant, entry or result',

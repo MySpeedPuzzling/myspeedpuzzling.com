@@ -305,8 +305,13 @@ Nothing here needs video. The switches are kept on the device and sent when it i
   "went to a teammate's profile" and have nothing to answer; a late answer of theirs changes nothing
   (`OnlineProfileResult::isTeammatesOf()`, also solving in advance). Until it is there the first try is the pair's, anybody's to
   answer; the photo and "Show to others" are asked only of the one whose profile it goes to (`OnlineProfileMembers::goesTo()`).
+  **Who decided** about the photo is kept beside the choice (`online_entry.result_photo_decided_by_id`) and it counts for that
+  one's profile alone (`OnlineEntry::photoAnswersOf()`, the only way to read it: the window and the add): if the result goes to a
+  teammate after all (the switch off, an account unlinked), the photo is unchosen again and that player's own default for new
+  photos holds. Nobody known (answers from before): a solo entry's own person, for a pair or team not chosen. An answer and the
+  record of what went to a profile take turns (both under the event's lock), so a teammate's answer never lands half way.
 - Data: `competition_participant.online_result_to_profile`, `online_entry.result_photo_media_id` / `result_photo_choice` /
-  `result_photo_public` / `result_first_try`, table `online_profile_result`. Messages `ChangeOnlineResultToProfile`,
+  `result_photo_public` / `result_photo_decided_by_id` / `result_first_try`, table `online_profile_result`. Messages `ChangeOnlineResultToProfile`,
   `AnswerOnlineResultWindow` (first try, keep photo, show to others - instead of `ChooseOnlineResultPhoto`),
   `AddOnlineResultToProfile`, `RecordOnlineProfileResult` (no `FollowCorrectedOnlineResult`: the reconcile follows).
 

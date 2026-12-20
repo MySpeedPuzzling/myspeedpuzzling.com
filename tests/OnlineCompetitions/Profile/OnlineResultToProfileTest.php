@@ -757,23 +757,10 @@ final class OnlineResultToProfileTest extends KernelTestCase
      */
     public function testAPartnerIsToldNothingOfTheOtherOnesResultAndChangesNothingOfIt(): void
     {
-        $team = $this->seedTeam(RoundCategory::Duo, ['Olivia Duo', 'Mike Duo']);
+        [$team, $entryId] = $this->pairWithAFinishPhoto();
         [$olivia, $mike] = $team['members'];
-        $this->linkMember($olivia['participantId'], PlayerFixture::PLAYER_REGULAR);
-        $this->linkMember($mike['participantId'], PlayerFixture::PLAYER_WITH_FAVORITES);
-        $this->connection->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => $team['competitionId']]);
-        $this->connection->executeStatement('UPDATE competition_team SET online_captain_round_id = :captain, result_seconds = 1500 WHERE id = :id', ['captain' => $olivia['rowId'], 'id' => $team['teamId']]);
-        $this->entityManager()->clear();
-        $momentMs = TestClock::now()->getTimestamp() * 1000 - 600_000;
-        $entryId = $this->onlineEntryOf($olivia['rowId'])->id->toString();
-        $this->connection->executeStatement('UPDATE online_entry SET confirmed_moment_ms = :moment WHERE id = :id', ['moment' => $momentMs, 'id' => $entryId]);
-        $this->entityManager()->clear();
-        $this->evidence($this->onlineEntryOf($olivia['rowId']), OnlineMediaKind::Button, $momentMs, verified: true);
 
-        $window = function (array $member): array {
-            $this->entityManager()->clear();
-            return self::getContainer()->get(OnlineProfileWindow::class)->of(self::getContainer()->get(OnlineAccess::class)->forToken($member['token']));
-        };
+        $window = fn (array $member): array => $this->windowOf($member['token']);
         $answers = fn (): array => (array) $this->connection->fetchAssociative('SELECT result_first_try, result_photo_choice, result_photo_public FROM online_entry WHERE id = :id', ['id' => $entryId]);
         $answer = function (array $member, bool $yes) use ($team): void {
             $this->transport()->reset();
@@ -810,7 +797,117 @@ final class OnlineResultToProfileTest extends KernelTestCase
 
         // Taken off: the next one may be his
         $this->connection->executeStatement("UPDATE online_profile_result SET status = 'removed' WHERE round_id = :round", ['round' => $team['roundId']]);
-        self::assertSame('removed', $window($mike)['result']['status'] ?? null);
+        self::assertSame('removed', $this->windowOf($mike['token'])['result']['status'] ?? null);
+    }
+
+    /**
+     * What one of a pair decided about the photo is never applied on the other one's profile: the next one's own default
+     * holds - before the result was anywhere, and after it was taken off again
+     */
+    #[DataProvider('provideAnswersOfTheOneBefore')]
+    public function testThePhotoOnTheNextOnesProfileIsNotDecidedByTheOneBefore(null|bool $keep, null|bool $public, bool $wasOnTheirProfile): void
+    {
+        [$team, $entryId] = $this->pairWithAFinishPhoto();
+        [$olivia, $mike] = $team['members'];
+        $result = new AddOnlineResultToProfile($team['roundId'], $mike['participantId']);
+        // Their first one, else the add refuses "first try"
+        $this->connection->executeStatement('UPDATE puzzle_solving_time SET first_attempt = false WHERE puzzle_id = :puzzle', ['puzzle' => PuzzleFixture::PUZZLE_500_01]);
+
+        $this->bus()->dispatch(new AnswerOnlineResultWindow($team['competitionId'], $team['roundId'], $olivia['participantId'], firstTry: true, keepPhoto: $keep, photoPublic: $public));
+        $this->entityManager()->clear();
+
+        if ($wasOnTheirProfile) {
+            $this->handle($result);
+            self::assertSame($keep === false ? null : $public, $this->photoShownOn(PlayerFixture::PLAYER_REGULAR, $team['roundId']), 'her own choice holds on her profile');
+        }
+
+        $this->bus()->dispatch(new ChangeOnlineResultToProfile($team['competitionId'], $olivia['participantId'], false));
+        $this->entityManager()->clear();
+
+        if ($wasOnTheirProfile) {
+            $this->handle($result);
+            self::assertNull($this->photoShownOn(PlayerFixture::PLAYER_REGULAR, $team['roundId']), 'taken off');
+        }
+
+        // His window offers the photo with his own default
+        $photo = $this->windowOf($mike['token'])['photo'];
+        self::assertSame([true, false], [$photo['kept'] ?? null, $photo['public'] ?? null]);
+
+        $this->handle($result);
+        self::assertFalse($this->photoShownOn(PlayerFixture::PLAYER_WITH_FAVORITES, $team['roundId']), 'the photo is there, as his own default has it: not shown to others');
+        self::assertTrue($this->connection->fetchOne('SELECT first_attempt FROM puzzle_solving_time WHERE competition_round_id = :round', ['round' => $team['roundId']]), 'the first try is the pair\'s');
+
+        // A later message changes nothing of it, his own answer does - and leaves nothing of hers behind
+        $this->handle($result);
+        self::assertFalse($this->photoShownOn(PlayerFixture::PLAYER_WITH_FAVORITES, $team['roundId']));
+        $this->transport()->reset();
+        $this->bus()->dispatch(new AnswerOnlineResultWindow($team['competitionId'], $team['roundId'], $mike['participantId'], firstTry: null, keepPhoto: $public === null ? null : true, photoPublic: $public === null ? true : null));
+        $this->entityManager()->clear();
+        $this->handle($this->queuedProfileMessages()[0]);
+        self::assertSame($public === null, $this->photoShownOn(PlayerFixture::PLAYER_WITH_FAVORITES, $team['roundId']));
+        self::assertSame(
+            ['choice' => $public === null ? null : 'auto', 'public' => $public === null ? true : null, 'by' => $mike['participantId']],
+            $this->connection->fetchAssociative('SELECT result_photo_choice AS choice, result_photo_public AS public, result_photo_decided_by_id AS by FROM online_entry WHERE id = :id', ['id' => $entryId]),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{null|bool, null|bool, bool}>
+     */
+    public static function provideAnswersOfTheOneBefore(): iterable
+    {
+        yield 'shown to others, not added yet' => [null, true, false];
+        yield 'removed, not added yet' => [false, null, false];
+        yield 'shown to others, taken off again' => [null, true, true];
+        yield 'removed, taken off again' => [false, null, true];
+    }
+
+    public function testAReplacedResultThatMovesToAnotherProfileLeavesShownToOthersBehind(): void
+    {
+        [$team] = $this->pairWithAFinishPhoto();
+        [$olivia, $mike] = $team['members'];
+        $result = new AddOnlineResultToProfile($team['roundId'], $mike['participantId']);
+        $this->connection->executeStatement('UPDATE competition_participant SET online_result_to_profile = false WHERE id = :id', ['id' => $olivia['participantId']]);
+        $this->entityManager()->clear();
+        $this->bus()->dispatch(new AnswerOnlineResultWindow($team['competitionId'], $team['roundId'], $mike['participantId'], firstTry: null, keepPhoto: null, photoPublic: true));
+        $this->entityManager()->clear();
+        $this->handle($result);
+        self::assertTrue($this->photoShownOn(PlayerFixture::PLAYER_WITH_FAVORITES, $team['roundId']));
+
+        // Her switch on again, then the time corrected: hers now, and nobody asked her about the photo
+        $this->switchOn($olivia['participantId']);
+        $this->connection->executeStatement('UPDATE competition_team SET result_seconds = 1505 WHERE id = :id', ['id' => $team['teamId']]);
+        $this->handle($result);
+        self::assertNull($this->photoShownOn(PlayerFixture::PLAYER_WITH_FAVORITES, $team['roundId']));
+        self::assertFalse($this->photoShownOn(PlayerFixture::PLAYER_REGULAR, $team['roundId']));
+    }
+
+    /**
+     * Answers stored before the one who gave them was: a solo entry's are its person's, a pair's are nobody's
+     */
+    public function testAnAnswerOfNobodyKnownCountsForASoloEntryOnly(): void
+    {
+        [$team, $entryId] = $this->pairWithAFinishPhoto();
+        $this->connection->executeStatement("UPDATE online_entry SET result_photo_choice = 'none', result_photo_public = true WHERE id = :id", ['id' => $entryId]);
+        $photo = $this->windowOf($team['members'][0]['token'])['photo'];
+        self::assertSame([true, false], [$photo['kept'] ?? null, $photo['public'] ?? null]);
+
+        $this->publishEvent();
+        $this->switchOn(self::OLIVIA);
+        $this->seedFinishBurst();
+        $answered = function (string $choice): null|bool {
+            $this->connection->executeStatement(
+                'UPDATE online_entry SET result_photo_choice = :choice, result_photo_public = true WHERE id = :id',
+                ['choice' => $choice, 'id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED],
+            );
+            $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished($choice === 'auto' ? 10800 : 10805));
+            $this->profile(self::OLIVIA);
+            $time = $this->timesOf(self::OLIVIA_PLAYER)[0];
+
+            return $time['finished_puzzle_photo'] === null ? null : $this->shownToEveryone($time['id']);
+        };
+        self::assertTrue($answered('auto'));
+        self::assertNull($answered('none'));
     }
 
     public function testTheSharpestStillAfterDoneBecomesThePhotoAndRemoveTakesItOff(): void
@@ -919,6 +1016,58 @@ final class OnlineResultToProfileTest extends KernelTestCase
         self::assertNotSame($time['id'], $replaced[0]['id'], 'replaced');
         self::assertNotNull($replaced[0]['finished_puzzle_photo']);
         self::assertFalse($this->shownToEveryone($replaced[0]['id']), 'the replacement keeps the hide');
+    }
+
+    /**
+     * A pair with its finish confirmed and the photo of it, Olivia the captain
+     *
+     * @return array{array{competitionId: string, roundId: string, teamId: string, members: list<array{participantId: string, rowId: string, token: string, name: string}>}, string} the pair, its online entry
+     */
+    private function pairWithAFinishPhoto(): array
+    {
+        $team = $this->seedTeam(RoundCategory::Duo, ['Olivia Duo', 'Mike Duo']);
+        [$olivia, $mike] = $team['members'];
+        $this->linkMember($olivia['participantId'], PlayerFixture::PLAYER_REGULAR);
+        $this->linkMember($mike['participantId'], PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->connection->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => $team['competitionId']]);
+        $this->connection->executeStatement('UPDATE competition_team SET online_captain_round_id = :captain, result_seconds = 1500 WHERE id = :id', ['captain' => $olivia['rowId'], 'id' => $team['teamId']]);
+        $this->entityManager()->clear();
+        $momentMs = TestClock::now()->getTimestamp() * 1000 - 600_000;
+        $entryId = $this->onlineEntryOf($olivia['rowId'])->id->toString();
+        $this->connection->executeStatement('UPDATE online_entry SET confirmed_moment_ms = :moment WHERE id = :id', ['moment' => $momentMs, 'id' => $entryId]);
+        $this->entityManager()->clear();
+        $photo = $this->evidence($this->onlineEntryOf($olivia['rowId']), OnlineMediaKind::Button, $momentMs, verified: true);
+        self::getContainer()->get(FakeOnlineMediaStorage::class)->putContent($photo->store, $photo->objectKey, self::jpeg(sharp: true, seed: 1));
+
+        return [$team, $entryId];
+    }
+
+    /**
+     * The photo of the round's result on this player's profile: is it shown to others? null = no result there, or no photo
+     *
+     * @phpstan-impure
+     */
+    private function photoShownOn(string $playerId, string $roundId): null|bool
+    {
+        foreach ($this->timesOf($playerId, PuzzleFixture::PUZZLE_500_01) as $time) {
+            if ($time['competition_round_id'] === $roundId && $time['finished_puzzle_photo'] !== null) {
+                return $this->shownToEveryone($time['id']);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @phpstan-impure
+     *
+     * @return array{offered: bool, on: null|bool, result: null|array{status: string, url: null|string, showsAtMs: null|int, reason: null|string}, firstTry: null|bool, photo: null|array{url: string, offset: null|int, length: null|int, kept: bool, public: bool}}
+     */
+    private function windowOf(string $token): array
+    {
+        $this->entityManager()->clear();
+
+        return self::getContainer()->get(OnlineProfileWindow::class)->of(self::getContainer()->get(OnlineAccess::class)->forToken($token));
     }
 
     /**

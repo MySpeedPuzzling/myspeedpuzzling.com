@@ -71,14 +71,11 @@ readonly final class AnswerOnlineResultWindowHandler
         }
 
         if ($message->keepPhoto !== null && $decidesAboutPhoto) {
-            $onlineEntry->chooseResultPhoto(
-                $onlineEntry->resultPhotoMedia,
-                $message->keepPhoto ? OnlineResultPhotoChoice::Auto : OnlineResultPhotoChoice::None,
-            );
+            $onlineEntry->chooseResultPhoto($message->keepPhoto ? OnlineResultPhotoChoice::Auto : OnlineResultPhotoChoice::None, $participant);
         }
 
         if ($message->photoPublic !== null && $decidesAboutPhoto) {
-            $onlineEntry->showResultPhotoToOthers($message->photoPublic);
+            $onlineEntry->showResultPhotoToOthers($message->photoPublic, $participant);
         }
 
         $this->messageBus->dispatch(

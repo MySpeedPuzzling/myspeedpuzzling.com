@@ -11,7 +11,6 @@ use SpeedPuzzling\Web\Repository\OnlineProfileResultRepository;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
 use SpeedPuzzling\Web\Value\OnlineProfileResultStatus;
-use SpeedPuzzling\Web\Value\OnlineResultPhotoChoice;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -99,7 +98,8 @@ readonly final class OnlineProfileWindow
         }
 
         // Removed = gone from the window too (bringing it back is not built - venue-parts.md §1 "As built: B")
-        $kept = $onlineEntry->resultPhotoChoice !== OnlineResultPhotoChoice::None;
+        $photoAnswers = $onlineEntry->photoAnswersOf($participant);
+        $kept = $photoAnswers->isRemoved() === false;
         $theirs = ($link !== null && $link->status !== OnlineProfileResultStatus::Removed) || $this->profileMembers->goesTo($participant, $access->entry);
         $still = $kept && $theirs ? $this->photos->stillOf($onlineEntry, $holder->participant) : null;
 
@@ -109,7 +109,7 @@ readonly final class OnlineProfileWindow
                 'offset' => $still->offset,
                 'length' => $still->length,
                 'kept' => $kept,
-                'public' => $onlineEntry->resultPhotoPublic ?? $player->showNewResultPhotos,
+                'public' => $photoAnswers->public ?? $player->showNewResultPhotos,
             ];
         }
 

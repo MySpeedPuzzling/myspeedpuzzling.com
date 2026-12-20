@@ -22,7 +22,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
 final readonly class OnlinePeopleDirectory
 {
     // v4: kept as SharedAnswers does - never read an answer of the release before
-    public const string KEY_PREFIX = 'online_people.v5.';
+    public const string KEY_PREFIX = 'online_people.v6.';
     public const string GENERATION_KEY_PREFIX = 'online_people_generation.';
     public const int TTL_SECONDS = 3;
 

@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Exceptions\OnlineParticipantNotEntered;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotOnline;
 use SpeedPuzzling\Web\Message\PrepareAdvanceRun;
+use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -20,6 +21,8 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultConfirmation;
 use SpeedPuzzling\Web\Value\OnlineAdvanceCode;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class PrepareAdvanceRunHandler
@@ -31,6 +34,7 @@ readonly final class PrepareAdvanceRunHandler
         private OnlineEntryResolver $onlineEntryResolver,
         private AdvanceSolving $advanceSolving,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -61,6 +65,7 @@ readonly final class PrepareAdvanceRunHandler
         if ($latest !== null && $latest->status === OnlineAdvanceRunStatus::Prepared) {
             if ($latest->isCodeValid($now) === false) {
                 $latest->renewCode(OnlineAdvanceCode::generate(), $now);
+                $this->cameraGoes($latest);
             }
 
             return $latest;
@@ -80,7 +85,16 @@ readonly final class PrepareAdvanceRunHandler
             createdAt: $now,
         );
         $this->runRepository->save($run);
+        $this->cameraGoes($run);
 
         return $run;
+    }
+
+    /**
+     * From now on nobody but the hosts sees their camera (AdvanceCamera) - after the commit
+     */
+    private function cameraGoes(OnlineAdvanceRun $run): void
+    {
+        $this->messageBus->dispatch(new SignalAdvanceRunMoved($run->id->toString(), cameraGoes: true), [new DispatchAfterCurrentBusStamp()]);
     }
 }

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\SharedAnswers;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\EventLogo;
@@ -67,6 +68,7 @@ final readonly class OnlineStageView
         private StagePresence $stagePresence,
         private OnlineSlideFiles $slideFiles,
         private StageDays $stageDays,
+        private AdvanceCamera $advanceCamera,
         private ImageThumbnailTwigExtension $thumbnails,
         private ClockInterface $clock,
     ) {
@@ -225,7 +227,11 @@ final readonly class OnlineStageView
     {
         return match ($source->kind) {
             StageSourceKind::Host => ['kind' => $source->kind->value, 'video' => $this->hostVideo($stage, $source->id), '_player' => $source->id],
-            StageSourceKind::Participant => ['kind' => $source->kind->value, 'id' => $source->id, 'video' => $this->liveVideoKeys->identityOf($day->firstRound(), $source->id)],
+            StageSourceKind::Participant => [
+                'kind' => $source->kind->value,
+                'id' => $source->id,
+                'video' => $this->advanceCamera->staysOffNowFor($source->id) === null ? $this->liveVideoKeys->identityOf($day->firstRound(), $source->id) : null,
+            ],
             // Reserved (§3 "Keep the door open"): a venue camera - no room id yet
             StageSourceKind::Camera => ['kind' => $source->kind->value, 'id' => $source->id, 'video' => null],
         };

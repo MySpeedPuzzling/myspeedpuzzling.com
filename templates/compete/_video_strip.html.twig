@@ -11,4 +11,6 @@
     <div class="compete-strip-tiles" id="compete-strip-tiles" data-compete-show="videoStripTiles" data-compete-video="strip" hidden></div>
     <p class="compete-strip-empty" data-compete-show="videoStripEmpty" hidden>{{ 'compete.video.strip_empty'|trans }}</p>
 </aside>
+{#- Whose camera nobody but the hosts sees now (a round solved in advance - people.js cameraHostsOnly) - told to them alone -#}
+<p class="compete-strip-empty" data-compete-show="videoHostsOnly" data-compete-field="videoHostsOnly" hidden></p>
 <div class="compete-audio" data-compete-video="audio" hidden></div>

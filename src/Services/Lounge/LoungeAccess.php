@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
@@ -52,6 +53,7 @@ final readonly class LoungeAccess
         private OnlineBoard $onlineBoard,
         private LiveVideoBanRepository $liveVideoBanRepository,
         private OnlinePeopleDirectory $onlinePeopleDirectory,
+        private AdvanceCamera $advanceCamera,
         private ClockInterface $clock,
     ) {
     }
@@ -70,27 +72,27 @@ final readonly class LoungeAccess
      */
     public function stillSolvingAmong(LoungeDay $day, array $participantIds): array
     {
-        return array_map(static fn (array $rounds): true => true, $this->solving($day, $participantIds, told: false));
+        return array_map(static fn (array $rounds): true => true, $this->solving($day, $participantIds, inAdvanceToo: true));
     }
 
     /**
      * The same with the rounds they are solving (lowercase ids) - the strip of a round keeps those solving that very round.
-     * Others are sent what comes of it, so a solve in advance counts only for somebody whose camera is on in the lounge (it
-     * goes or stays before their eyes); anybody else is told of as if there was none.
+     * Others are sent what comes of it, so it knows nothing of a solve in advance: whose camera stays off for one is
+     * AdvanceCamera's.
      *
      * @param list<string> $participantIds
      * @return array<string, non-empty-list<string>> participant id (lowercase) => round ids
      */
     public function solvingRoundsAmong(LoungeDay $day, array $participantIds): array
     {
-        return $this->solving($day, $participantIds, told: true);
+        return $this->solving($day, $participantIds, inAdvanceToo: false);
     }
 
     /**
      * @param list<string> $participantIds
      * @return array<string, non-empty-list<string>>
      */
-    private function solving(LoungeDay $day, array $participantIds, bool $told): array
+    private function solving(LoungeDay $day, array $participantIds, bool $inAdvanceToo): array
     {
         if ($participantIds === []) {
             return [];
@@ -125,9 +127,9 @@ final readonly class LoungeAccess
                 continue;
             }
 
-            $advanceCounts = $told === false || $person['loungeCamera'];
+            $solvedAhead = $inAdvanceToo ? self::solvedAhead($person) : [];
 
-            if ($advanceCounts && $person['filmingUntilMs'] !== null && $person['filmingUntilMs'] > $nowMs) {
+            if ($inAdvanceToo && $person['filmingUntilMs'] !== null && $person['filmingUntilMs'] > $nowMs) {
                 $solving[$participantId][] = self::FILMING_IN_ADVANCE;
             }
 
@@ -135,7 +137,7 @@ final readonly class LoungeAccess
                 if (
                     !isset($finished[$participantId])
                     && in_array($roundId, $person['rounds'], true)
-                    && ($advanceCounts === false || !in_array($roundId, $person['advance'], true))
+                    && !in_array($roundId, $solvedAhead, true)
                 ) {
                     $solving[$participantId][] = $roundId;
                 }
@@ -154,6 +156,45 @@ final readonly class LoungeAccess
         $person = $this->personOf($participant);
 
         return $person !== null && $person['filmingUntilMs'] !== null && $person['filmingUntilMs'] > RoundClock::milliseconds($this->clock->now());
+    }
+
+    /**
+     * The round until whose end this person's camera is shown to nobody (AdvanceCamera) - for their own page
+     */
+    public function cameraStaysOffFor(CompetitionParticipant $participant): null|string
+    {
+        $person = $this->personOf($participant);
+
+        return $person === null ? null : $this->advanceCamera->staysOffFor($person);
+    }
+
+    /**
+     * Of these participants, whose camera the lounge shows nobody now: still solving (stillSolvingAmong()), or solving a
+     * round in advance that has not ended (AdvanceCamera)
+     *
+     * @param list<string> $participantIds
+     * @return array<string, true> by participant id (lowercase)
+     */
+    public function withoutCameraAmong(LoungeDay $day, array $participantIds): array
+    {
+        $without = $this->stillSolvingAmong($day, $participantIds);
+
+        foreach ($participantIds === [] ? [] : $this->onlinePeopleDirectory->of($day->competitionId)['people'] as $person) {
+            if (in_array($person['id'], $participantIds, true) && $this->advanceCamera->staysOffFor($person) !== null) {
+                $without[$person['id']] = true;
+            }
+        }
+
+        return $without;
+    }
+
+    /**
+     * @param OnlinePersonRow $person
+     * @return list<string>
+     */
+    private static function solvedAhead(array $person): array
+    {
+        return array_column(array_filter($person['ahead'], static fn (array $run): bool => $run['started']), 'round');
     }
 
     /**
@@ -319,7 +360,9 @@ final readonly class LoungeAccess
             }
         }
 
+        $person = $this->personOf($participant);
+
         // Solved before the round ran: not solving it now
-        return in_array(strtolower($roundId), $this->personOf($participant)['advance'] ?? [], true) === false;
+        return $person === null || in_array(strtolower($roundId), self::solvedAhead($person), true) === false;
     }
 }

@@ -243,8 +243,9 @@ final class ApiLoungeControllerTest extends WebTestCase
         self::assertNull($read['refused']);
         self::assertStringContainsString('The sky was the hardest part', $read['text']);
         $me = $this->venueMe();
-        self::assertSame([null, false, 'off', false], [$me['refused'] ?? null, $me['video'] ?? null, $me['camera'] ?? null, $me['cameraAsItWas'] ?? null]);
-        self::assertSame('not_in_room', $this->camera('on')['refused'] ?? null);
+        self::assertSame([null, false, true, 'off', false], [$me['refused'] ?? null, $me['video'] ?? null, $me['roundVideo'] ?? null, $me['camera'] ?? null, $me['cameraAsItWas'] ?? null]);
+        self::assertSame('Online Round', $me['cameraStaysOff'] ?? null, 'the round, told to them alone');
+        self::assertSame('solved_ahead', $this->camera('on')['refused'] ?? null);
         self::assertSame('not_in_room', $this->voice('open')['refused'] ?? null);
     }
 

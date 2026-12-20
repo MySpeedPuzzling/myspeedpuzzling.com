@@ -152,6 +152,11 @@ export class CompeteVideoPage {
             cameraLive: ['live', 'muted'].includes(input.cameraStatus),
         });
 
+        // A round solved in advance has not ended: only the hosts may watch, whatever the round lets the others
+        if (this.people.cameraHostsOnly !== null) {
+            this.hall.subscribers = 'moderators';
+        }
+
         // The lounge's camera (F2) keeps it running past the round's window - published only by the runtime's own rule
         return videoHoldsCamera({ hall: this.hall, inStudio, screen: input.screen, view: input.view, serverNowMs: input.serverNowMs })
             || (this.loungeHoldsCamera && this.hall.room === 'camera');
@@ -435,6 +440,10 @@ export class CompeteVideoPage {
         shown('videoStripTiles', strip.tiles);
         shown('videoStripEmpty', strip.tiles && snapshot.cameras === 0 && !snapshot.namesLoading);
         field('videoStripTitle', snapshot.namesLoading ? t('video_names_loading') : tc('video_strip_title', snapshot.cameras));
+        // Never let them think that the others see them
+        const hostsOnly = hall.room === 'camera' && !inStudio ? this.people.cameraHostsOnly : null;
+        shown('videoHostsOnly', hostsOnly !== null);
+        field('videoHostsOnly', hostsOnly === null ? '' : t('video_hosts_only', { round: hostsOnly }));
         field('videoStripToggle', t(this.stripHidden ? 'video_strip_show' : 'video_strip_hide'));
 
         // The invitation

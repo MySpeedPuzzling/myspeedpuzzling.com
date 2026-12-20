@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Value\LiveKitIdentity;
@@ -94,6 +95,7 @@ final class OnlinePeople implements ResetInterface
         private readonly GetLoungeMessages $getLoungeMessages,
         private readonly LoungeVenue $loungeVenue,
         private readonly LoungeAccess $loungeAccess,
+        private readonly AdvanceCamera $advanceCamera,
         private readonly GetPlayerRatingRanking $getPlayerRatingRanking,
         private readonly GetXpProfile $getXpProfile,
         private readonly UrlGeneratorInterface $urlGenerator,
@@ -186,10 +188,13 @@ final class OnlinePeople implements ResetInterface
      * `stripChangesAtMs`: the next moment the strip's people may change by the clock alone (another round's start comes near) -
      * the page reads again then (people.js); null while nobody but the own team may be on it
      *
+     * `cameraHostsOnly`: the round until whose end nobody but the hosts sees this person's own camera (AdvanceCamera) -
+     * told to them alone, null for everybody else
+     *
      * `asOfMs`: as of when the strip's people are true - the oldest of what they are worked out from, the cached directory
      * and the boards that say who is done (ApiPeopleController sends it as the answer's age)
      *
-     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string, stripChangesAtMs: null|int, asOfMs: int}
+     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string, cameraHostsOnly: null|string, stripChangesAtMs: null|int, asOfMs: int}
      */
     public function forParticipant(OnlineAccessContext $access): array
     {
@@ -226,6 +231,7 @@ final class OnlinePeople implements ResetInterface
             'people' => $people,
             'hosts' => $answer['hosts'],
             'self' => $self,
+            'cameraHostsOnly' => $this->loungeAccess->cameraStaysOffFor($access->participant),
             'stripChangesAtMs' => $stripChangesAtMs,
             'asOfMs' => min($directoryAsOfMs, $boardsAsOfMs ?? $directoryAsOfMs),
         ];
@@ -357,7 +363,8 @@ final class OnlinePeople implements ResetInterface
      * in the link's round. Never by a voice or a lounge camera: the strip shows a camera without asking the lounge, so a
      * solver of another round met in the lounge must not be on it (venue-parts.md §4 "As built: F2"). For the same reason
      * somebody of the link's round who is solving ANOTHER round of the day now (LoungeAccess::solvingRoundsAmong(): its
-     * clock runs or starts within a minute) is left out until they are done there - never the own pair or team.
+     * clock runs or starts within a minute) is left out until they are done there - never the own pair or team. Whose
+     * camera stays off for a round solved in advance (AdvanceCamera) is on no strip, the own pair or team neither.
      *
      * The strip fails closed on the page (people.js onStrip()): when no newer answer comes, only whoever is marked true here
      * stays - the own pair or team and whoever solves the link's own round now; anybody else may have started another round.
@@ -387,7 +394,7 @@ final class OnlinePeople implements ResetInterface
         $others = [];
 
         foreach ($people as $row) {
-            if ($row['id'] === $self) {
+            if ($row['id'] === $self || $this->advanceCamera->isLeftOutOf($round, $row)) {
                 continue;
             }
 

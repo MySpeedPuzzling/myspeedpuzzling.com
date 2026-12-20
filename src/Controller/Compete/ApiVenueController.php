@@ -81,6 +81,7 @@ final class ApiVenueController extends AbstractController
         }
 
         $refusal = $this->loungeAccess->refusal($access, $day);
+        $cameraStaysOff = $this->loungeAccess->cameraStaysOffFor($access->participant);
 
         // Not let into the lounge: their page shows nobody's camera, so it is not told which connection one is either
         if ($refusal !== null) {
@@ -103,8 +104,12 @@ final class ApiVenueController extends AbstractController
                 'hand' => $place === false ? null : $place + 1,
                 // Without video on their day (a simple-timer round): chat only - no microphone, no hand
                 'video' => $this->liveVideoKeys->mayBeInTheHall($access),
+                // ... though the round has one: somebody who solved it in advance (the words for chat only differ)
+                'roundVideo' => $access->onlineRound?->videoEnabled === true && $this->liveVideoSettings->isAvailable(),
                 // Their camera for the lounge (F2): `on` (the lounge may see it), `stopped` (a host stopped it), `off`
                 'camera' => $cameraOn ? 'on' : (in_array($self, $this->loungeVenue->stoppedOf($day), true) ? 'stopped' : 'off'),
+                // ... not while a round they solved in advance has not ended: its name, told to them alone (AdvanceCamera)
+                'cameraStaysOff' => $cameraStaysOff,
                 // ... and the device it is shown from: on another one it is off (their laptop never takes over the camera of
                 // their phone by itself)
                 'cameraDevice' => $cameraOn ? $this->loungeVenue->cameraDeviceOf($day, $self) : null,
@@ -117,6 +122,7 @@ final class ApiVenueController extends AbstractController
                 // shown from a device of theirs (another one shows it now, or that one was gone: their own tap brings it
                 // back), nor while another round of theirs runs or starts within a minute (ShowLoungeCamera would refuse it)
                 'cameraAsItWas' => $refusal === null
+                    && $cameraStaysOff === null
                     && $access->entry !== null
                     && in_array($access->clock?->status, [RoundClock::RUNNING, RoundClock::ENDED], true)
                     && !in_array($self, $this->loungeVenue->turnedOffOf($day), true)

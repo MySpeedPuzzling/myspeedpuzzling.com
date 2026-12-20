@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Lounge;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
@@ -18,7 +19,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * see each other" on (the get-ready page told them others may watch; LiveKit lets nobody else subscribe anyway), only
  * entrants without a standing finish on the live board (OnlineBoard). The viewer solved the same puzzle, so no secret
  * leaks; someone of another round never sees this round's puzzle cameras here. Whom the viewer blocked is left out, with
- * the rest of their pair or team (OnlinePeople::hiddenParticipants()), and the viewer's own line-up.
+ * the rest of their pair or team (OnlinePeople::hiddenParticipants()), and the viewer's own line-up - and whose camera
+ * stays off for a round solved in advance (AdvanceCamera).
  *
  * Typed source references, like every "who is shown" list (venue-parts.md §3 "Keep the door open").
  */
@@ -27,6 +29,7 @@ final readonly class LoungeWall
     public function __construct(
         private OnlineBoard $onlineBoard,
         private OnlinePeopleDirectory $onlinePeopleDirectory,
+        private AdvanceCamera $advanceCamera,
         private ClockInterface $clock,
     ) {
     }
@@ -77,6 +80,7 @@ final readonly class LoungeWall
                 || $row['id'] === $self
                 || isset($finished[$row['id']])
                 || isset($hidden[$row['id']])
+                || $this->advanceCamera->isLeftOutOf($round, $row)
                 || ($ownTeam !== null && ($row['teams'][$roundId] ?? null) === $ownTeam)
             ) {
                 continue;

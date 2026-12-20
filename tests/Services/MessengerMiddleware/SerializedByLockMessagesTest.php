@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Services\MessengerMiddleware;
 use Closure;
 use Error;
 use SpeedPuzzling\Web\Events\PuzzleListedForSale;
+use SpeedPuzzling\Web\Message\AnswerStudioInvite;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
@@ -759,6 +760,7 @@ final class SerializedByLockMessagesTest extends TestCase
      * Messages whose handler touches the participant model and that deliberately do not take the event's lock.
      */
     private const array NOT_LOCKED = [
+        AnswerStudioInvite::class => 'a guest\'s own answer: reads whether a round solved in advance keeps their camera off (AdvanceCamera), writes only the invitation under its row\'s lock',
         RecordAdvanceRunEvents::class => 'a phone recording in advance (venue-parts.md 7): reads the participant to check the run is theirs, writes only online_advance_event and its own online_entry_media under the run\'s key - never a participant, entry, team or official result; a decided run refuses it, and the decision holds the event\'s key and the run\'s',
         RegisterAdvanceMedia::class => 'a picture of a solve recorded in advance (venue-parts.md 7): reads the participant to check the run is theirs, writes one online_entry_media under the run\'s key - never a participant, entry, team or official result',
         \SpeedPuzzling\Web\Message\AddOnlineResultToProfile::class => 'the online result to the profile (venue-parts.md §1): handled outside a transaction, reads the entry and its participants and dispatches the add/hidden-save/edit/delete messages of the player\'s own results plus RecordOnlineProfileResult - never writes a participant, entry, team or official result',

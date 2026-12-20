@@ -2329,6 +2329,23 @@ const scenarios = {
         page.page.tick({ wakeTapShown: false });
         assert.equal(page.shown.get('videoAudioTap'), true);
     },
+
+    'a round solved in advance has not ended: only the hosts may watch, and the page says so to its person': async () => {
+        const page = videoPage();
+        const input = { ...pageInput(), state: state({ startedAtMs: START, seeEachOther: true }) };
+        page.page.plan(input);
+        page.page.tick();
+        assert.equal(page.applied.at(-1).subscribers, 'all');
+        assert.equal(page.shown.get('videoHostsOnly'), false);
+
+        page.page.people.take({ people: [], hosts: [], self: 'a', cameraHostsOnly: 'Heat 1' });
+        page.page.plan(input);
+        page.page.tick();
+        assert.equal(page.applied.at(-1).subscribers, 'moderators');
+        assert.equal(page.applied.at(-1).publish, true, 'the hosts\' picture stays');
+        assert.equal(page.shown.get('videoHostsOnly'), true);
+        assert.equal(page.fields.get('videoHostsOnly'), 'video_hosts_only round=Heat 1');
+    },
 };
 
 /**

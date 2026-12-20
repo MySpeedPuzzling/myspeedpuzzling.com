@@ -137,7 +137,9 @@ readonly final class VenueTeamPlanner
                 $question = VenuePartnerQuestion::of($team, self::namesOf($mates), $round->category, $round->teamSize, $this->areTogetherByAForm($ownRow, $mates), self::mayChange($round, $now));
 
                 if ($question === null) {
-                    $plans[] = new VenueTeamPlan($round, $ownRow, $ownRow->team, alreadyIn: true);
+                    // A name they typed for these people - not for whom they asked and the organiser's pair has no place for
+                    $isAboutThem = self::mayChange($round, $now) && VenuePartnerQuestion::namesNobodyOf($team, self::namesOf($mates)) === false;
+                    $plans[] = new VenueTeamPlan($round, $ownRow, $ownRow->team, alreadyIn: true, teamName: $isAboutThem ? $team->teamName : null);
                 } else {
                     $toConfirm[] = $team->roundId;
                 }
@@ -284,7 +286,8 @@ readonly final class VenueTeamPlanner
 
             if ($members === []) {
                 if ($ownTeam !== null) {
-                    $plans[] = new VenueTeamPlan($round, $ownRow, $ownTeam, alreadyIn: true);
+                    // With nobody of those they named: the team name was not meant for this pair/team
+                    $plans[] = new VenueTeamPlan($round, $ownRow, $ownTeam, alreadyIn: true, teamName: $stays ? $team->teamName : null);
                 } else {
                     $alone[] = $roundId;
                 }

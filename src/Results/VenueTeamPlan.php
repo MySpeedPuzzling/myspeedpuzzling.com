@@ -24,7 +24,7 @@ readonly final class VenueTeamPlan
         public null|CompetitionParticipantRound $ownRow,
         // The pair/team they are in already, or the partner's they join - null: a new one
         public null|CompetitionTeam $team,
-        // They are in it already: nothing changes
+        // They are in it already: nothing changes but its name, while it has none ($teamName)
         public bool $alreadyIn = false,
         public array $members = [],
         public null|string $teamName = null,

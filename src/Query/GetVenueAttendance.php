@@ -565,7 +565,7 @@ SQL,
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT cp.id, cp.country, cp.external_id, entry.team_id, round.name AS round_name, COALESCE(entry.table_number, team.table_number) AS table_number,
+SELECT cp.id, cp.country, cp.external_id, entry.team_id, round.id AS round_id, round.name AS round_name, COALESCE(entry.table_number, team.table_number) AS table_number,
     (
         SELECT string_agg(person.name, ', ' ORDER BY person.name)
         FROM competition_participant_round mate
@@ -592,12 +592,12 @@ SQL,
         $people = [];
 
         foreach ($rows as $row) {
-            /** @var array{id: string, country: null|string, external_id: null|string, round_name: null|string, table_number: null|int, plays_with: null|string, team_id: null|string} $row */
+            /** @var array{id: string, country: null|string, external_id: null|string, round_id: null|string, round_name: null|string, table_number: null|int, plays_with: null|string, team_id: null|string} $row */
             $id = strtolower($row['id']);
             $people[$id] ??= ['country' => $row['country'], 'externalId' => $row['external_id'], 'rounds' => [], 'replacedBy' => $replacedBy[$id] ?? null];
 
-            if ($row['round_name'] !== null) {
-                $people[$id]['rounds'][] = ['name' => $row['round_name'], 'table' => $row['table_number'], 'with' => $row['plays_with'], 'by' => $row['plays_with'] === null ? null : $placements->placedBy($id, $row['team_id'] ?? '')];
+            if ($row['round_id'] !== null && $row['round_name'] !== null) {
+                $people[$id]['rounds'][] = ['id' => strtolower($row['round_id']), 'name' => $row['round_name'], 'table' => $row['table_number'], 'with' => $row['plays_with'], 'by' => $row['plays_with'] === null ? null : $placements->placedBy($id, $row['team_id'] ?? '')];
             }
         }
 

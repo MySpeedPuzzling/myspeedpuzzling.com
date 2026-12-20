@@ -8,6 +8,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk it on two phones and in both apps: a pair by names, the partner later on their own phone, a host's answer, take back
 - [ ] A pair confirmed with one tap has no Undo (the answer at the door has one): two buttons can both say "Sam Double". Today: Take back or the participants sheet
 - [ ] A POST to `/play/{slug}` from a second tab while the first one waits is answered 200 with the waiting page (part A) - Turbo drops it; make it a redirect
+- [ ] A solve in advance and a new pair: somebody who solved ahead in a pair they were taken out of since, and is paired again, plays the round live in the new pair; their recording then cannot become official and the hosts read why (`AdvanceRunRelease`). §7 says nothing about it - decide whether the host should be asked first
+- [ ] 200 forms with a partner's name from one address in 10 minutes still end the naming there (`online_venue_partners_ip`) - people get in alone
 - [ ] "Without a partner" names people only; pairing two of them is done on the participants sheet - a button here if hosts ask
 - [ ] The check-in button and links have the brand coral's 2.82:1 - part of the decision in "Hosts' page contrast" below
 

@@ -2229,7 +2229,8 @@ event's lock:
 - "I'm playing instead of…" for a pair: the host's answer moves the place in the pair (part A does that already).
 - The host's answer is one for the whole team: Let in all / let in only Anna / Don't let in. "Take back" frees the person;
   a pair made by this check-in is dissolved while the round has not started.
-- A round running or over never changes.
+- Nothing of a running round changes by what a guest types. **A host's yes still makes the pair while the round runs** (review
+  of #1100): with 150 people not every pair is confirmed at GO. Only a round that is over never changes.
 
 ### Data, messages, files
 
@@ -2280,6 +2281,10 @@ The writer reads the online entries once more and makes no team with two of them
 | similar, several, waitlisted, taken back, replaced, in another pair, a team with an account in it, full, begun, closed | `testEveryDoubtIsOneQuestionToTheHostWithAllNames`, `testAPartnersUnclearNameDoesNotKeepThePersonAtTheDoor` |
 | "I don't know yet" / empty | `testWithoutAPartnerTheyAreInAsBefore` |
 | who joins a team is not its captain | `testWhoJoinsATeamIsNotItsCaptainAndTheTeamStillGetsOne` |
+| the round began and nobody confirmed the pair | `testAHostConfirmsAPairOfARunningRoundAndTheLaterOneWaitsOn`, `testARunningRoundTakesThoseTheHostLetsInAndOneThatIsOverDoesNot` |
+| the account says yes after somebody else came under that place | `testAnAccountsYesDoesNotLinkAPlaceSomebodyElseCameTo`, `testAnAccountsYesLinksAPlaceNobodyIsIn` |
+| a solve recorded in advance | `testASolveRecordedInAdvanceChangesNoAnswer`, `testATakeBackKeepsASolveRecordedInAdvance`, `AdvanceRunInLoungeTest::testWhoComesIntoALineUpWithARecordingIsSwitchedOff` (camera) |
+| no room for new people left | `OnlineVenueTeamsPagesTest::testPeopleAFormMakesAreCountedForTheAddress`, `testTheLastRoomOfAnAddressIsUsed` |
 
 - **Never by a name alone.** Somebody who came is in a pair only by their own word, by a host's or by their own invitation.
   "Their own word" = their own check-in, or their own signed-in one, named this person for this round and no host closed it
@@ -2300,12 +2305,15 @@ The writer reads the online entries once more and makes no team with two of them
   | a device (signed cookie `msp_venue_device`) or an account | 10 forms | `online_venue_partners` |
   | all browsers of one address without such a cookie, together | 60 forms | `online_venue_partners_unknown` |
   | an address | 200 forms | `online_venue_partners_ip` |
-  | an address | 400 **people** its forms brought (the person + every new one) | `online_venue_partners_people` |
+  | an address | 400 **people** its forms brought (the person + every new one) - **refuses nobody** | `online_venue_partners_people` |
 
   The cookie is set only by a form with such a question. It is our number with our signature: another value is no device, the
   next form gives a new one. A form can be opened as often as one likes, so the signature alone holds nobody; the 400 people
   do: one address makes at most about 400 new people and 200 tries in 10 minutes (before: 2,000), each try with the passcode and a
-  robot check of its own. A hall has room: 150 people in teams of four within one window are 150 forms and at most 262 people,
+  robot check of its own. **When the 400 are used up no form is refused**: it makes nobody new (`roomForNewPeople()`), the person is let in
+  alone and a name nobody has goes to a host; names of the list make pairs as ever. A round that would need more new people than are
+  left waits as a whole. So one prankster with forty forms stops nobody from coming in; with 200 forms of an address he still stops the
+  naming there for 10 minutes. In that time "in with" tells apart a name of the list from one nobody has, which is accepted as above. A hall has room: 150 people in teams of four within one window are 150 forms and at most 262 people,
   with a prankster's ten forms of eleven people next to them 372 (`OnlineVenueAttemptsTest`). A repeat of the same form and a
   check-in without a name never count. The cookies of people who are in (`msp_venue`, `msp_venue_wait`) are untouched.
 - **The puzzler's page** says it above the screen, a line for each pair or team round to come: "Round 2: you are in with Ben",
@@ -2314,20 +2322,29 @@ The writer reads the online entries once more and makes no team with two of them
   every 20 s without a stream, so a host's answer changes it by itself. The round the page is about has its own team box and
   is left out of "in with". No element for an event without such rounds. Another answer than the one held makes the page ask for
   its state too.
-  A round that has begun changes no more: its line goes at the start itself, known from the round's clock on the stream (no read);
-  a reset asks again.
+  At the start itself "in with" and "no partner yet" go, known from the round's clock on the stream (no read); "the organiser will
+  confirm" stays until the round is over; a reset asks again.
 - **The page opens at their round.** `OnlineAccess`: live round of theirs, an end they still owe, their next one, then **the
   first round to come whose partner a host still confirms**, their last one, the first round they have nobody for, and only then
   a round of others. State `round.awaits` = `to_confirm` / `nobody`, only then; `entry` stays null. The screen is still
   `not_entered`, with "You are checked in", the round with its time and what comes next. Who is in no round and waits for
   nothing reads "You are not entered in this round" as before. Somebody with an individual round still to come opens at that one,
-  the pair stands in the line above. A round that began without an answer is not theirs
-  (`testThePageOpensAtTheRoundThatWaitsForAHostAndMovesOnByItself`).
+  the pair stands in the line above.
+- **The round begins and no host has confirmed the pair.** The page goes to that round, before any later one of theirs, and
+  says it: "The round has started. The organiser has not confirmed who you play with yet", with the running clock and "Message the
+  hosts" (messages_panel.js; without "I'm done", there is no entry yet). After the yes it turns into the round by itself and
+  they start at once; their time counts from the round's start, like everybody's who comes late
+  (`testThePageOpensAtTheRoundThatWaitsForAHostAndMovesOnByItself`, `testAPairConfirmedWhileItsRoundRunsPlaysAtOnce`).
+- **A solve recorded in advance (§7)** changes no answer here: an entry that exists only for a recording is none (`HasOnlineEntry`, with
+  `LiveOnlineEntry`), so its person is clear, in, joined and confirmed exactly as without it (`testASolveRecordedInAdvanceChangesNoAnswer`).
+  A recording hangs on the pair's one row, so whoever joins such a pair has the round behind them too: their page says "You have solved this
+  round already", their camera goes off (`SignalOnlineEventPeopleChanged`, sent by the check-in, the confirmation - also the late one - and
+  the take-back). A take-back never deletes a round entry with a recording, and such an entry is not handed to a substitute.
 - **One read for a hall.** Every check-in tells every page of the event (`online.people`); each reads its lines at most every
   3 s, spread over 2 s (`paced_reader.js`). `PartnersOfEvent` works the answer out once for the event (`SharedAnswers`, 3 s, anew
   after every change of its people and every check-in that said something about partners). 150 check-ins in 15 minutes = 10 a
   minute: at the end 150 open pages make up to 1,500 reads a minute. Each on its own would be 3,000 statements a minute; shared
-  it is two for each answer worked out, so about 20 to 60 a minute (worst case 100: one every 3 s plus three changes for each
+  it is two for each answer worked out (the state of somebody who is not in the round reads the same shared answer), so about 20 to 60 a minute (worst case 100: one every 3 s plus three changes for each
   check-in). `testAHallSharesOneReadOfThePartners`, `SharedAnswersOfAnEventTest`, `online-partners-panel-harness.mjs`.
 - **Who may enter a round by a name.** Somebody without an entry in the round needs it to take people by link
   (`OnlineJoinWindow`, not with managed registration), the partner of the list as much as a new person. Two people the
@@ -2341,9 +2358,28 @@ The writer reads the online entries once more and makes no team with two of them
   "Change"; only the rest is open. "Let in all", "Let in only ...", "Don't let in" in one row.
 - **Pairs and teams to confirm** below (`_partners_to_confirm.html.twig`, `ConfirmVenuePartners`, POST `online_venue_partners`):
   these people are in. One name in one round = one tap on the right person; several = the same questions and "Confirm".
-  "No partner for now" closes it and the round counts as "no partner yet". A round that begins unanswered: nothing
-  changes, its question and with it the person's card go by themselves. Who still waits at the door keeps the line "the round has
-  begun", because that answer still matters. A question closes by itself when the pair comes about another way (`VenuePartnerQuestion::isOpen()`).
+  "No partner for now" closes it and the round counts as "no partner yet". A question closes by itself when the pair comes about
+  another way (`VenuePartnerQuestion::isOpen()`).
+- **A round that runs comes first** ("Pairs has started"), above the door, in a marked box of its own. Each running round is a
+  question of its own (`ConfirmVenuePartners::$roundIds`), the later rounds of the same check-in wait on below. The same yes as before
+  the start, with the same guards: nobody whose phone plays in the round, no second entry, no official result, no place in a full team
+  (`VenueTeamPlanner::hostMayChange()`). It goes by itself when the round is over. At the door "let in all" makes the pairs of a running
+  round too, and who waits there for a running round stands first. A wrong tap in a running round is put right on the participants
+  sheet; "Take back" leaves such a round alone.
+- **Said before the start**, never in the way of it: "3 pairs or teams to confirm" on this page, on the control room and on the Round
+  Stopwatch (`_pairs_to_confirm.html.twig`, `pairs_to_confirm.js`, the live answer's `partnersToConfirm`; for an event with pair or team
+  rounds only).
+- **The list turns by the clock itself.** Every stopwatch write of a pair or team round tells the page; the moment it begins or its
+  time runs out is no write, so the list says when that is (`data-venue-changes-at`, by the server's clock) and the page reads
+  again right then.
+- **Two people, one place.** A host let somebody in as the place kept for a picked account, and later the account says yes to its
+  invitation. That links nobody (`AnswerCompetitionJoinInviteHandler`): a guest's result must not become the account's. The yes becomes
+  a claim on the participants sheet, the account reads "Somebody has come under this name - the organiser will sort it out", and the
+  person's row here says "... this place is theirs, but somebody else came under this name" with the way to the sheet. Approved = the
+  account is linked **to the row the guest's link plays on**, so a host who learns that it is somebody else declines, or takes the guest
+  back first; declined = the invitation is not available any more, and is never asked again. The guest's link goes on working either
+  way. After a take-back a yes links as always. The other way round - the account said yes first - a guest cannot be let in as that row
+  (`linked_to_account`).
 - **Nothing is taken by default but what is clear**: an answer without a choice for an account holder, somebody who came or
   one of several is refused (`partner_not_chosen`). A host never moves somebody out of another pair (`partner_in_a_team`) and
   never pairs a phone that has its own online entry in the round (`partner_is_playing`; rare, as a person without teammates has no

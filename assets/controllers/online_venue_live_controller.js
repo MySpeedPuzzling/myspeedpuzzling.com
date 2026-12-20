@@ -13,8 +13,8 @@ const TOUCHES = ['pointerdown', 'keydown', 'input'];
 /**
  * The hosts' attendance view follows its event (templates/online_venue/attendance.html.twig, docs/features/
  * online-competitions/venue.md §3): the list part (`?part=list`) is fetched on the venue's Mercure signal and every 20 s
- * behind it (and when a round somebody waits for begins or is over: data-venue-changes-at, nothing is pushed then), and swapped in only when the server sent something else than last time - and then what the host is in the
- * middle of stays (stateOf()). A host's answer is sent from here too: they stay at their place in the queue, and the
+ * behind it (and when a round somebody waits for begins or is over: data-venue-changes-at, nothing is pushed then), and
+ * swapped in only when the server sent something else than last time - and then what the host is in the middle of stays (stateOf()). A host's answer is sent from here too: they stay at their place in the queue, and the
  * answered row says in its own place what was done ("Sophia Thomas is in", with Undo) at the height it had. Nothing moves under a
  * finger: the list is swapped once the host left it alone for 3 s (HeldList), and a tap on a button that appeared or moved
  * less than 700 ms ago does nothing (FreshControls) - it was the second half of a double tap. Answers to different people

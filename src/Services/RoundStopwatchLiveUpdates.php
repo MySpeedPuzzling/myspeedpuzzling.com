@@ -86,8 +86,8 @@ final readonly class RoundStopwatchLiveUpdates
 
     /**
      * The hosts' attendance page: the pairs and teams nobody confirmed of a round that starts are urgent now, those of one
-     * that ended go (venue-parts.md §9). The start itself comes seconds after a scheduling, the time limit without any write -
-     * the page asks again every 20 s. Only called for an event with online timing
+     * that ended go (venue-parts.md §9). The start itself comes seconds after a scheduling, the time limit without any write:
+     * the list says when (GetVenueAttendance changesAtMs) and the page reads again then. Only called for an event with online timing
      */
     private function attendanceChanged(CompetitionRound $round): void
     {

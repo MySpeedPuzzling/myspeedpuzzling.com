@@ -44,6 +44,8 @@ script refuses to run there.
   its own (a clone of main's brought up to its lock by `composer install`). `node_modules/` and `public/build/` are
   borrowed from the main checkout the same way when the worktree has none.
 - **Test database**: `sp_<worktree>_test` (ParaTest clones `…_test_<N>` from `…_test_template`, `tests/bootstrap.php`).
+  Tests run through `bin/worktree phpunit` / `test`, never `bin/worktree run vendor/bin/phpunit`: that one gets the
+  development database's address. The bootstrap replaces its database, so it refuses a name without `_test`.
   An older worktree's own `.env.test.local` `DATABASE_URL` wins.
 - **No Xdebug**: the container skips the image's entrypoint, so the extension is not loaded.
 - **Ctrl-C / a killed session** stops the container too (`docker kill` in a trap), so a slot is never held by an

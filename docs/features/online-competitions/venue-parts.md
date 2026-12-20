@@ -1636,6 +1636,16 @@ when the work fails, so the next read tries again), queues taking whoever no lon
 phone's read - until the worker ran, the read rule already left them out of every page's voices and of the key) and
 signals the venue. A live-video ban (`BanFromLiveVideo`) deletes the person's seats and knocks as a take-out does.
 
+**No flooding** (2026-12-21): only tables somebody sits at count toward the 25 (`LoungeTables::countingTowardsTheCap()`,
+the open write and `tablesOpenable` alike) - an empty table waiting its 2 minutes holds none; a table its opener leaves
+within 60 s of opening it, with nobody else sitting or knocking, closes at once (`closesAsItsOpenerLeaves()`, in
+`LoungeTableWrites::leaveOthers()` - also when they open or join another). The worker (`RemoveFromLoungeTables`) empties
+the room of every closed table (whoever queued it: the tidy, the opener's leave, a host's Close) and then forgets its
+`live_video_room` row (`ForgetLiveVideoRoom`, members cascade) - only when every deletion succeeded, a failed one keeps
+the row for its retry and the 7-day prune. The RealtimeKit meeting is not ended: it bills only participants' minutes and
+nobody is left in it. Hosts get **Close** per table on the moderation page (`close_table` act → `CloseOnlineTable`,
+logged): it closes at once, its pages see it closed and go back to the hall - nothing else, no reason, nobody named.
+
 **A block counts both ways at a table** (in the hall it is one way: the blocker never sees the blocked). Whom the viewer
 blocked and who blocked them (`GetOnlinePeople::relationsOf()` `blockers`, read in the same statement as the blocks) is
 left out of a table's seats, knocks, voices, cameras, the table mates `people` meets and the table's chat. The two never

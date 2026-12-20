@@ -167,6 +167,48 @@ final class LoungeTablesTest extends KernelTestCase
     }
 
     /**
+     * One person cannot hold the 25 tables by opening and leaving: a table its opener left within a minute, with nobody
+     * else there, closes at once; an empty table waiting its 2 minutes holds none of the 25 (only tables somebody sits at
+     * count). A host closes one table at once (logged) - it is gone for whoever wants to sit down.
+     */
+    public function testOpeningAndLeavingHoldsNoTablesAndAHostClosesOne(): void
+    {
+        $first = $this->open(self::OLIVIA, 'Gone at once');
+        $this->dispatch(new LeaveOnlineTable(self::COMPETITION, $this->scope, self::OLIVIA));
+        self::assertNotFalse($this->connection->fetchOne('SELECT closed_at FROM online_table WHERE id = :id AND closed_at IS NOT NULL', ['id' => $first]), 'closed at once');
+        self::assertSame([], $this->venueTables());
+
+        // Opening another one also leaves the first at once
+        $second = $this->open(self::OLIVIA, 'Second');
+        $third = $this->open(self::OLIVIA, 'Third');
+        self::assertSame([$third], array_column($this->venueTables(), 'id'), 'the second closed as its opener moved on');
+
+        // After a minute it is an ordinary empty table: open for 2 minutes, somebody may come - but it holds none of the 25
+        $this->advance('+61 seconds');
+        $this->dispatch(new LeaveOnlineTable(self::COMPETITION, $this->scope, self::OLIVIA));
+        self::assertSame([[$third, []]], array_map(static fn (array $table): array => [$table['id'], $table['seats']], $this->venueTables()));
+
+        for ($i = 1; $i <= LoungeTables::MAX_TABLES; $i++) {
+            $this->open($this->participant('Opener ' . $i), 'Table ' . $i);
+        }
+
+        $venue = $this->venue();
+        self::assertCount(LoungeTables::MAX_TABLES + 1, $venue['tables'], '25 tables somebody sits at, and the empty one');
+        self::assertFalse($venue['tablesOpenable']);
+        $this->assertRefused('too_many_tables', fn () => $this->open($this->participant('Opener 26'), 'One more'));
+        self::assertNotSame($second, $third);
+
+        // A host's Close: at once, logged; nobody sits down there any more
+        $tables = $this->venueTables();
+        $closing = $tables[1]['id'];
+        self::assertTrue($this->dispatch(new \SpeedPuzzling\Web\Message\CloseOnlineTable(self::COMPETITION, $this->scope, $closing, self::HOST)));
+        self::assertNotContains($closing, array_column($this->venueTables(), 'id'));
+        self::assertContains('close_table', $this->logged());
+        $this->assertRefused('table_gone', fn () => $this->join(self::ARTHUR, $closing));
+        self::assertFalse($this->dispatch(new \SpeedPuzzling\Web\Message\CloseOnlineTable(self::COMPETITION, $this->scope, $closing, self::HOST)), 'closed already: nothing more');
+    }
+
+    /**
      * Nobody solving is at a table: a start (within its last minute) takes them away by the read rule, and after their
      * Done the seat from before does not count - only their own tap seats them again
      */
@@ -217,6 +259,8 @@ final class LoungeTablesTest extends KernelTestCase
     public function testATableClosesTwoMinutesAfterItEmptiedAndTheTidyClosesIt(): void
     {
         $table = $this->open(self::OLIVIA, 'Short one');
+        // Sat there over a minute (left sooner, it would close at once - testOpeningAndLeavingHoldsNoTablesAndAHostClosesOne)
+        $this->advance('+61 seconds');
         $this->dispatch(new LeaveOnlineTable(self::COMPETITION, $this->scope, self::OLIVIA));
 
         $this->advance('+119 seconds');
@@ -490,6 +534,7 @@ final class LoungeTablesTest extends KernelTestCase
     }
 
     /**
+     * @phpstan-impure read anew each time
      * @return list<array{id: string, number: int, name: string, knock: bool, seats: list<string>, knocks: list<string>, hosts: int, closesAtMs: int, countdownFromMs: null|int}>
      */
     private function venueTables(): array

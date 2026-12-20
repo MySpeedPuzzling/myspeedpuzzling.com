@@ -101,9 +101,24 @@ final readonly class LoungeTableWrites
         }
 
         foreach ($this->loungeTables->of($day) as $open) {
-            if (isset($left[$open['table']->id->toString()]) && self::nobodyElse($open['seats'], $participant)) {
-                $open['table']->becameEmpty($now);
+            if (!isset($left[$open['table']->id->toString()]) || !self::nobodyElse($open['seats'], $participant)) {
+                continue;
             }
+
+            // Its opener left within a minute and nobody else sits or knocks there: closed at once - opening and leaving
+            // over and over makes no tables nobody sits at (the worker then forgets its video room)
+            $others = array_values(array_filter(
+                [...$open['seats'], ...$open['knocks']],
+                static fn (OnlineTableSeat $seat): bool => $seat->participant === null || !$seat->participant->id->equals($participant->id),
+            ));
+
+            if (LoungeTables::closesAsItsOpenerLeaves($open['table'], $participant, $others, $now)) {
+                $open['table']->close($now);
+
+                continue;
+            }
+
+            $open['table']->becameEmpty($now);
         }
 
         // A table read closed meanwhile needs nothing more: it is due anyway

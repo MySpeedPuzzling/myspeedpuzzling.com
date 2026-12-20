@@ -24801,6 +24801,7 @@ online_moderation:
             visit_table: "visited a table"
             leave_table: "left a table"
             call_tables_back: "called the tables back"
+            close_table: "closed a table"
     tables:
         title: "Tables (%count%)"
         empty: "No tables are open."
@@ -24814,6 +24815,7 @@ online_moderation:
         visit: "Visit"
         leave: "Leave the table"
         call_back: "Call tables back"
+        close: "Close"
         call_back_help: "Every table closes in 30 seconds and everybody is back in the lounge."
         chat: "The table's chat"
         write: "Write to the table"

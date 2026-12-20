@@ -24504,6 +24504,7 @@ online_moderation:
             visit_table: "テーブルを訪問した"
             leave_table: "テーブルを離れた"
             call_tables_back: "テーブルを呼び戻した"
+            close_table: "テーブルを閉じた"
     tables:
         title: "テーブル（%count%）"
         empty: "開いているテーブルはありません。"
@@ -24517,6 +24518,7 @@ online_moderation:
         visit: "訪問する"
         leave: "テーブルを離れる"
         call_back: "テーブルを呼び戻す"
+        close: "閉じる"
         call_back_help: "すべてのテーブルが30秒後に閉じ、全員がラウンジに戻ります。"
         chat: "テーブルのチャット"
         write: "テーブルに書く"

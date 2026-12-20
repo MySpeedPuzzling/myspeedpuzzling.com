@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\Lounge;
 
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineTable;
 use SpeedPuzzling\Web\Entity\OnlineTableSeat;
 use SpeedPuzzling\Web\Repository\OnlineTableRepository;
@@ -40,6 +41,33 @@ final readonly class LoungeTables
     public const int CALL_BACK_MS = 30_000;
     public const int ROUND_CALLS_BACK_MS = 5 * 60_000;
     public const int OVERDUE_ROUND_MS = 15 * 60_000;
+    // A table its opener left this soon after opening it, with nobody else there, closes at once (opening and leaving
+    // over and over makes no tables nobody sits at)
+    public const int OPENER_LEFT_CLOSES_WITHIN_MS = 60_000;
+
+    /**
+     * How many tables count toward MAX_TABLES: only those somebody counts at (sitting) - an empty table waiting its
+     * 2 minutes does not hold one of the 25 (one person opening and leaving cannot take them all)
+     *
+     * @param list<array{seats: list<mixed>, ...}> $tables open tables (of()) or the venue's refs
+     */
+    public static function countingTowardsTheCap(array $tables): int
+    {
+        return count(array_filter($tables, static fn (array $table): bool => $table['seats'] !== []));
+    }
+
+    /**
+     * Does the table close at once as its opener leaves? Within 60 s of opening it and nobody else sits or knocks there
+     *
+     * @param list<OnlineTableSeat> $othersSeatsAndKnocks
+     */
+    public static function closesAsItsOpenerLeaves(OnlineTable $table, CompetitionParticipant $leaving, array $othersSeatsAndKnocks, DateTimeImmutable $now): bool
+    {
+        return $table->openedBy !== null
+            && $table->openedBy->id->equals($leaving->id)
+            && $othersSeatsAndKnocks === []
+            && RoundClock::milliseconds($now) - RoundClock::milliseconds($table->openedAt) < self::OPENER_LEFT_CLOSES_WITHIN_MS;
+    }
 
     public function __construct(
         private OnlineTableRepository $onlineTableRepository,

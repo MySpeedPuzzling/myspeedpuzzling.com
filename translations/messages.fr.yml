@@ -24536,6 +24536,7 @@ online_moderation:
             visit_table: "a visité une table"
             leave_table: "a quitté une table"
             call_tables_back: "a rappelé les tables"
+            close_table: "a fermé une table"
     tables:
         title: "Tables (%count%)"
         empty: "Aucune table n'est ouverte."
@@ -24549,6 +24550,7 @@ online_moderation:
         visit: "Visiter"
         leave: "Quitter la table"
         call_back: "Rappeler les tables"
+        close: "Fermer"
         call_back_help: "Chaque table se ferme dans 30 secondes et tout le monde revient au salon."
         chat: "Discussion de la table"
         write: "Écrire à la table"

@@ -21,7 +21,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *
  * 1. Who gets in (LoungeTableWrites::admit()): `closed`, `taken_out`, `still_solving`.
  * 2. The name: trimmed, 1-40 characters (`empty`, `too_long`) - the opener's text, shown by `textContent` only.
- * 3. Not while the tables are called back for a round (`round_soon`), at most 25 open tables (`too_many_tables`).
+ * 3. Not while the tables are called back for a round (`round_soon`), at most 25 tables somebody sits at
+ *    (`too_many_tables`; an empty one waiting its 2 minutes holds none).
  * 4. The same id again is the same table (a double tap) - its opener gets it back, anybody else `taken`.
  * 5. The table is "Table n+1" of the day; the opener sits at it and leaves any other.
  */
@@ -71,7 +72,8 @@ readonly final class OpenOnlineTableHandler
             throw new LoungeRefused('round_soon');
         }
 
-        if (count($this->loungeTables->of($day)) >= LoungeTables::MAX_TABLES) {
+        // Only tables somebody sits at count - an empty one waiting its 2 minutes holds none of the 25
+        if (LoungeTables::countingTowardsTheCap($this->loungeTables->of($day)) >= LoungeTables::MAX_TABLES) {
             throw new LoungeRefused('too_many_tables');
         }
 

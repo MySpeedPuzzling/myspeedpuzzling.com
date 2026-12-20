@@ -32,4 +32,5 @@ enum OnlineModerationActionType: string
     case VisitTable = 'visit_table';
     case LeaveTable = 'leave_table';
     case CallTablesBack = 'call_tables_back';
+    case CloseTable = 'close_table';
 }

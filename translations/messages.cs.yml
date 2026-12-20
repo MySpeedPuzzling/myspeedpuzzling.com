@@ -24540,6 +24540,7 @@ online_moderation:
             visit_table: "navštívil(a) stůl"
             leave_table: "odešel(a) od stolu"
             call_tables_back: "zavolal(a) stoly zpět"
+            close_table: "zavřel(a) stůl"
     tables:
         title: "Stoly (%count%)"
         empty: "Žádný stůl není otevřený."
@@ -24553,6 +24554,7 @@ online_moderation:
         visit: "Navštívit"
         leave: "Odejít od stolu"
         call_back: "Zavolat stoly zpět"
+        close: "Zavřít"
         call_back_help: "Všechny stoly se za 30 sekund zavřou a všichni jsou zpátky v salonku."
         chat: "Chat stolu"
         write: "Napsat ke stolu"

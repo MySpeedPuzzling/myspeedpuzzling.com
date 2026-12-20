@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -117,6 +118,18 @@ final class ApiTableVideoTokenControllerTest extends WebTestCase
             static fn (array $request): bool => $request['method'] === 'DELETE',
         );
         self::assertNotEmpty($deletes, 'the worker deletes the table\'s member');
+
+        // A closed table (here a host's Close) leaves no room behind: the worker empties it and forgets the row - no
+        // meeting nobody ends and no `live_video_room` for a table nobody can sit at
+        $roomsOfTheTable = fn (): mixed => $this->connection()->fetchOne('SELECT COUNT(*) FROM live_video_room WHERE scope = :scope', ['scope' => 'table:' . $this->tableId]);
+        self::assertSame(1, $roomsOfTheTable(), 'the table has its room - no test otherwise');
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\CloseOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), $this->tableId, PlayerFixture::PLAYER_ADMIN));
+        $async->reset();
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeRemoval::class)->fromTables(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, [], [$this->tableId]);
+        $closing = $async->getSent()[0]->getMessage();
+        self::assertInstanceOf(\SpeedPuzzling\Web\Message\RemoveFromLoungeTables::class, $closing);
+        self::getContainer()->get(\SpeedPuzzling\Web\MessageHandler\RemoveFromLoungeTablesHandler::class)($closing);
+        self::assertSame(0, $roomsOfTheTable(), 'the closed table\'s room is forgotten');
     }
 
     /**

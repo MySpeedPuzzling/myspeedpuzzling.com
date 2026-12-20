@@ -24543,6 +24543,7 @@ online_moderation:
             visit_table: "visitó una mesa"
             leave_table: "dejó una mesa"
             call_tables_back: "llamó a las mesas de vuelta"
+            close_table: "cerró una mesa"
     tables:
         title: "Mesas (%count%)"
         empty: "No hay mesas abiertas."
@@ -24556,6 +24557,7 @@ online_moderation:
         visit: "Visitar"
         leave: "Dejar la mesa"
         call_back: "Llamar a las mesas de vuelta"
+        close: "Cerrar"
         call_back_help: "Todas las mesas se cierran en 30 segundos y todos vuelven a la sala."
         chat: "Chat de la mesa"
         write: "Escribir a la mesa"

@@ -722,7 +722,7 @@ final readonly class LoungeVenue
             'cameras' => $cameras,
             'seen' => [LiveVideoVoices::EVERY_HOST, ...$seen],
             'tables' => $open ? $tables : [],
-            'tablesOpenable' => $open && count($tables) < LoungeTables::MAX_TABLES && $this->loungeTables->mayOpenNow($day),
+            'tablesOpenable' => $open && LoungeTables::countingTowardsTheCap($tables) < LoungeTables::MAX_TABLES && $this->loungeTables->mayOpenNow($day),
             'maxTables' => LoungeTables::MAX_TABLES,
             'maxSeats' => LoungeTables::MAX_SEATS,
             'builtAtMs' => $builtAtMs,

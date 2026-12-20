@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Message\AllowLoungeCamera;
 use SpeedPuzzling\Web\Message\AnswerOnlineMessageReport;
 use SpeedPuzzling\Web\Message\CallTablesBack;
+use SpeedPuzzling\Web\Message\CloseOnlineTable;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\DeleteOnlineMessage;
 use SpeedPuzzling\Web\Message\LowerRaisedHand;
@@ -52,7 +53,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * A host's action on the moderation page (venue-parts.md §4 "Moderation") - one form post `{act, day, …}`:
  * `let_speak` / `lower_hand` / `mute` / `stop_camera` / `allow_camera` (participant), the switches (`mute_everyone`, `hands_only`, `hands_free`,
  * `chat_open|slow|closed`, `close_lounge`, `reopen_lounge`), `delete_message` (message), `host_message` (text),
- * `answer_report` (report + answer deleted|kept|removed), `take_out` / `ban` (participant - by person), the tables (F3): `visit_table` / `leave_table` (table_id), `call_tables_back`. Every write is
+ * `answer_report` (report + answer deleted|kept|removed), `take_out` / `ban` (participant - by person), the tables (F3): `visit_table` / `leave_table` / `close_table` (table_id), `call_tables_back`. Every write is
  * its message (logged by its handler); after the commit the pages get `online.venue` / `online.lounge` and the people
  * taken out are removed from the video rooms (LoungeRemoval). The page's script gets `{level, message}` (422 for a
  * refusal), a plain form a flash + 303 back. Stateless CSRF `submit` like the venue's host forms.
@@ -213,6 +214,18 @@ final class OnlineModerationActController extends AbstractController
                 case $action === 'call_tables_back':
                     $this->dispatch(new CallTablesBack($competitionId, $day->scope, $host));
                     $this->signal->venueChanged($day);
+                    break;
+
+                // One table closed at once: its pages see it closed (back to the hall), nothing else; its room is emptied
+                // and forgotten by the worker
+                case $action === 'close_table':
+                    $tableId = strtolower($request->request->getString('table_id'));
+
+                    if ($this->dispatch(new CloseOnlineTable($competitionId, $day->scope, $tableId, $host)) === true) {
+                        $this->removal->fromTables($competitionId, [], [$tableId]);
+                        $this->signal->venueChanged($day);
+                    }
+
                     break;
 
                 case $action === 'take_out' || $action === 'ban':

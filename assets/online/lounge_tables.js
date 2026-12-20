@@ -538,7 +538,8 @@ export function createLoungeTables({
 
         create.disabled = busy;
         const notOpenable = !view.openable && ownTable === null
-            ? (view.tables.length >= view.maxTables ? t('lounge_table_all_taken', { max: view.maxTables }) : t('lounge_table_round_soon'))
+            // Only tables somebody sits at count toward the cap (LoungeTables::countingTowardsTheCap())
+            ? (view.tables.filter((table) => table.seats.length > 0).length >= view.maxTables ? t('lounge_table_all_taken', { max: view.maxTables }) : t('lounge_table_round_soon'))
             : '';
         line.textContent = [said, notOpenable].filter((text) => text !== '').join(' ');
 

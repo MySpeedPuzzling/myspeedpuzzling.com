@@ -24540,6 +24540,7 @@ online_moderation:
             visit_table: "besuchte einen Tisch"
             leave_table: "verließ einen Tisch"
             call_tables_back: "rief die Tische zurück"
+            close_table: "schloss einen Tisch"
     tables:
         title: "Tische (%count%)"
         empty: "Kein Tisch ist offen."
@@ -24553,6 +24554,7 @@ online_moderation:
         visit: "Besuchen"
         leave: "Tisch verlassen"
         call_back: "Tische zurückrufen"
+        close: "Schließen"
         call_back_help: "Jeder Tisch schließt in 30 Sekunden und alle sind wieder in der Lounge."
         chat: "Chat des Tisches"
         write: "An den Tisch schreiben"

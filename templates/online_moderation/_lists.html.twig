@@ -101,6 +101,7 @@
                             {% else %}
                                 {{ moderation.act_form(act, day, 'visit_table', 'online_moderation.tables.visit'|trans, {table_id: table.id}) }}
                             {% endif %}
+                            {{ moderation.act_form(act, day, 'close_table', 'online_moderation.tables.close'|trans, {table_id: table.id}, 'btn-outline-danger') }}
                         </li>
                     {% endfor %}
                 </ul>

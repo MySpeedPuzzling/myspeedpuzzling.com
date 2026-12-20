@@ -6,7 +6,9 @@ namespace SpeedPuzzling\Web\Tests\OnlineVenue;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\ChangeOnlineRoundJoining;
 use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
+use SpeedPuzzling\Web\Message\EnableOnlineJoin;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\SetUpOnlineVenue;
 use SpeedPuzzling\Web\Message\UpdateOnlineVenue;
@@ -14,6 +16,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\OnlineJoinCloses;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -93,6 +96,70 @@ final class OnlineVenueScene
         }
 
         return $roundId;
+    }
+
+    /**
+     * A pair (or team) round of the event with online timing; the event gets its join link (people may join it)
+     */
+    public static function addTeamRound(Connection $database, MessageBusInterface $messageBus, string $name = 'Pairs', null|int $teamSize = 2, int $startsInMinutes = 150, bool $joinLink = true): string
+    {
+        $roundId = Uuid::uuid7()->toString();
+        $pairs = $teamSize === 2;
+        $database->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category, team_size) VALUES (:id, :competition, :name, 60, " . TestClock::SQL_NOW . " + INTERVAL '{$startsInMinutes} minutes', :slug, :category, :size)",
+            ['id' => $roundId, 'competition' => self::COMPETITION, 'name' => $name, 'slug' => 'r-' . $roundId, 'category' => $pairs ? 'duo' : 'team', 'size' => $pairs ? null : $teamSize],
+        );
+        $messageBus->dispatch(new EnableOnlineRound(self::COMPETITION, $roundId, PlayerFixture::PLAYER_ADMIN));
+
+        if ($joinLink) {
+            $messageBus->dispatch(new EnableOnlineJoin(self::COMPETITION));
+            // Offered by the first switch-on only
+            $messageBus->dispatch(new ChangeOnlineRoundJoining(self::COMPETITION, $roundId, true, OnlineJoinCloses::AtStart));
+        }
+
+        return $roundId;
+    }
+
+    /**
+     * The organiser's list: these people in the round - with $together as one pair/team
+     *
+     * @param list<string> $participantIds
+     */
+    public static function enter(Connection $database, string $roundId, array $participantIds, bool $together = false, null|string $teamName = null): null|string
+    {
+        $teamId = $together ? Uuid::uuid7()->toString() : null;
+
+        if ($teamId !== null) {
+            $database->executeStatement('INSERT INTO competition_team (id, round_id, name) VALUES (:id, :round, :name)', ['id' => $teamId, 'round' => $roundId, 'name' => $teamName]);
+        }
+
+        foreach ($participantIds as $participantId) {
+            $database->executeStatement(
+                'INSERT INTO competition_participant_round (id, participant_id, round_id, team_id, result_did_not_start) VALUES (:id, :participant, :round, :team, false)',
+                ['id' => Uuid::uuid7()->toString(), 'participant' => $participantId, 'round' => $roundId, 'team' => $teamId],
+            );
+        }
+
+        return $teamId;
+    }
+
+    /**
+     * Two players who puzzled together: each is offered to the other as a partner (OnlineJoinCoPuzzlers)
+     */
+    public static function coPuzzlers(Connection $database, string $playerA, string $playerB): void
+    {
+        $teamId = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            'INSERT INTO puzzling_team (id, composition_key, size, created_at, name) VALUES (:id, :key, 2, ' . TestClock::SQL_NOW . ", 'Old pair')",
+            ['id' => $teamId, 'key' => sha1($teamId)],
+        );
+
+        foreach ([$playerA, $playerB] as $position => $playerId) {
+            $database->executeStatement(
+                'INSERT INTO puzzling_team_member (id, team_id, member_key, player_id, guest_name, position) VALUES (:id, :team, :key, :player, NULL, :position)',
+                ['id' => Uuid::uuid7()->toString(), 'team' => $teamId, 'key' => $playerId, 'player' => $playerId, 'position' => $position],
+            );
+        }
     }
 
     /**

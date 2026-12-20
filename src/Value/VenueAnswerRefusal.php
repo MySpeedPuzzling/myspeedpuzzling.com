@@ -22,4 +22,8 @@ enum VenueAnswerRefusal: string
     // A new person would have the name of somebody at the event already: what tells them apart is missing
     case NameTaken = 'name_taken';
     case NameTooLong = 'name_too_long';
+    // A partner they named may be several people, or only a similar name: the host says who it is
+    case PartnerNotChosen = 'partner_not_chosen';
+    // The pair/team can not be made: a partner is in another one, it has no place left, or there is a result already
+    case PartnerInATeam = 'partner_in_a_team';
 }

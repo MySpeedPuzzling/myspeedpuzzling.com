@@ -28,11 +28,16 @@ readonly final class OnlineJoinPartnerSlots
 
     public static function of(CompetitionRound $round): self
     {
-        return match ($round->category) {
+        return self::ofCategory($round->category, $round->teamSize);
+    }
+
+    public static function ofCategory(RoundCategory $category, null|int $teamSize): self
+    {
+        return match ($category) {
             RoundCategory::Solo => new self(0, 0, 0),
             RoundCategory::Duo => new self(1, 1, 1),
-            RoundCategory::Team => $round->teamSize !== null
-                ? new self($round->teamSize - 1, $round->teamSize - 1, 1)
+            RoundCategory::Team => $teamSize !== null
+                ? new self($teamSize - 1, $teamSize - 1, 1)
                 : new self(self::MAX, 1, 1),
         };
     }

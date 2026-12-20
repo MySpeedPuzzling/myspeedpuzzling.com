@@ -10,6 +10,10 @@ namespace SpeedPuzzling\Web\Results;
  */
 readonly final class VenueCheckInOutcome
 {
+    /**
+     * @param list<string> $changedTokens the links of a pair/team this check-in changed - the caller forgets their cached
+     *                                    heartbeat lookups once committed (OnlineAccessLight::forget())
+     */
     public function __construct(
         public string $checkInId,
         public null|string $participantId = null,
@@ -17,6 +21,7 @@ readonly final class VenueCheckInOutcome
         public null|string $waitToken = null,
         // A guest's own row - the browser may keep its link (OnlineVenueCookie); never a row linked to an account
         public bool $guestRow = false,
+        public array $changedTokens = [],
     ) {
     }
 

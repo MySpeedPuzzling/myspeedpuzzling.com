@@ -125,7 +125,8 @@ readonly final class OnlineCheckInRequestRepository
     }
 
     /**
-     * Every check-in that may hold the account's name: made with it, or of (or instead of) a participant linked to it
+     * Every check-in that may hold the account's name: made with it, of (or instead of) a participant linked to it, or one
+     * that named the player as a partner they picked (venue-parts.md §9)
      *
      * @return list<OnlineCheckInRequest>
      */
@@ -141,12 +142,29 @@ readonly final class OnlineCheckInRequestRepository
             ->from(OnlineCheckInRequest::class, 'request')
             ->leftJoin('request.participant', 'participant')
             ->leftJoin('request.replaces', 'replaces')
-            ->where('request.player = :playerId OR participant.player = :playerId OR replaces.player = :playerId')
+            ->where('request.player = :playerId OR participant.player = :playerId OR replaces.player = :playerId OR request.id IN (:picking)')
             ->setParameter('playerId', strtolower($playerId))
+            ->setParameter('picking', $this->idsPicking(strtolower($playerId)))
             ->getQuery()
             ->getResult();
 
         return $requests;
+    }
+
+    /**
+     * The check-ins whose named partners hold the player (OnlineCheckInRequest::$teams) - jsonb containment is not DQL
+     *
+     * @return list<string>
+     */
+    private function idsPicking(string $playerId): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->entityManager->getConnection()->fetchFirstColumn(
+            'SELECT id FROM online_check_in_request WHERE teams @> CAST(:picked AS jsonb)',
+            ['picked' => json_encode([['members' => [['player' => $playerId]]]], JSON_THROW_ON_ERROR)],
+        );
+
+        return $ids;
     }
 
     /**

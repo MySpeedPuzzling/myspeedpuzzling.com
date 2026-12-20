@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\VenueTeam;
 
 /**
  * A check-in at an organisation's online venue (docs/features/online-competitions/venue.md §3): the passcode, then a
@@ -14,10 +15,14 @@ use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
  * the caller: the id of the check-in's record, and the secret of the form it was sent with - the waiting browser holds it
  * should the check-in need a host, and a second request of the same form (a double tap) is known by it and gets the outcome
  * of the first (VenueCheckInRepeat). $repeatOnly: that and nothing new - the caller left the robot check out for it.
+ * $teams: the partners they named for the event's pair and team rounds (venue-parts.md §9; none = as without them).
  * Serialised with every other participant write of the event. The handler answers VenueCheckInOutcome.
  */
 readonly final class CheckInToVenue implements SerializedByLock
 {
+    /**
+     * @param list<VenueTeam> $teams
+     */
     public function __construct(
         public string $checkInId,
         public string $venueId,
@@ -30,6 +35,7 @@ readonly final class CheckInToVenue implements SerializedByLock
         // The language a personal link would be mailed in (the join's e-mail - none is asked here)
         public string $locale = 'en',
         public bool $repeatOnly = false,
+        public array $teams = [],
     ) {
     }
 

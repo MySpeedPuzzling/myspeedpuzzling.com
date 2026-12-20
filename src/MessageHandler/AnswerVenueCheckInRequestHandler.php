@@ -26,10 +26,14 @@ use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
+use SpeedPuzzling\Web\Results\VenueTeamPlan;
+use SpeedPuzzling\Web\Results\VenueTeamsMade;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueSubstitution;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamPlanner;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamWriter;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
@@ -62,6 +66,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *   link and the other rounds, and their personal link while a round is left; with none left they get a new one and the
  *   old stops. Nothing to hand over = refused; the host may still let them in as a new person ($asNewPerson - also when
  *   the name they replace matched nobody).
+ * - **The partners they named** (venue-parts.md §9) come in with any of these yeses, unless the host lets in this person
+ *   alone: who each one is the host says (VenueTeamPlanner::byHost(), before the first write), the pairs/teams are made with
+ *   the yes (VenueTeamWriter). Nobody is taken out of another pair/team, and a round that began stays as it is.
  * A yes hands over the personal link (given when missing), sets `checkedInAt` and records who decided. Returns the
  * links it replaced: the caller forgets their cached heartbeat lookups once committed.
  */
@@ -79,6 +86,8 @@ readonly final class AnswerVenueCheckInRequestHandler
         private VenueSubstitution $venueSubstitution,
         private VenueNameMatcher $nameMatcher,
         private GetVenueReplacement $getVenueReplacement,
+        private VenueTeamPlanner $teamPlanner,
+        private VenueTeamWriter $teamWriter,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
@@ -111,17 +120,19 @@ readonly final class AnswerVenueCheckInRequestHandler
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($request->competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
 
         if ($request->isSubstitution() && $message->asNewPerson === false) {
-            return $this->substitute($request, $message->participantId ?? $request->replaces?->id->toString(), $message->roundIds, $message->shownName, $host, $now);
+            return $this->substitute($request, $message, $message->participantId ?? $request->replaces?->id->toString(), $host, $now);
         }
 
         if ($message->asNewPerson || $message->participantId === null) {
             $own = $this->rowToKeep($request);
-            $participant = $own ?? $this->newPerson($request, $this->nameOfNewPerson($request, $message->shownName));
+            $name = $own === null ? $this->nameOfNewPerson($request, $message->shownName) : $own->name;
+            $teams = $this->teams($request, $message, $own, $name, $now);
+            $participant = $own ?? $this->newPerson($request, $name);
             $this->confirm($request, $participant, $now);
             $this->enterOpenSoloRounds($request->competition, $participant, $now);
-            $this->letIn($request, $participant, $host, $now, created: $own === null);
+            $made = $this->letIn($request, $participant, $host, $now, $teams['plans'], created: $own === null);
 
-            return new VenueCheckInAnswer($participant->id->toString(), $participant->name);
+            return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, startedRounds: $teams['unchanged']);
         }
 
         $participant = $this->participantRepository->getActiveOfCompetition($message->competitionId, $message->participantId);
@@ -136,6 +147,7 @@ readonly final class AnswerVenueCheckInRequestHandler
             throw new VenueAnswerRefused(VenueAnswerRefusal::LinkedToAccount);
         }
 
+        $teams = $this->teams($request, $message, $participant, $participant->name, $now);
         $linkedAccount = false;
 
         if ($player !== null && $participant->player === null) {
@@ -151,18 +163,49 @@ readonly final class AnswerVenueCheckInRequestHandler
             $this->enterOpenSoloRounds($request->competition, $participant, $now);
         }
 
-        $this->letIn($request, $participant, $host, $now, created: false, linkedAccount: $linkedAccount);
+        $made = $this->letIn($request, $participant, $host, $now, $teams['plans'], created: false, linkedAccount: $linkedAccount);
 
-        return new VenueCheckInAnswer($participant->id->toString(), $participant->name);
+        return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, startedRounds: $teams['unchanged']);
     }
 
     /**
-     * @param list<string> $roundIds the rounds the host ticked
+     * What becomes of the partners the request names - worked out before anything is written
+     *
+     * @param null|CompetitionParticipant $own null: a new person, called $ownName
+     * @param list<CompetitionParticipantRound> $takenOver the entries a substitute takes over with this answer
+     *
+     * @return array{plans: list<VenueTeamPlan>, unchanged: list<string>}
      *
      * @throws CompetitionParticipantNotFound
      * @throws VenueAnswerRefused
      */
-    private function substitute(OnlineCheckInRequest $request, null|string $originalId, array $roundIds, null|string $shownName, Player $host, DateTimeImmutable $now): VenueCheckInAnswer
+    private function teams(
+        OnlineCheckInRequest $request,
+        AnswerVenueCheckInRequest $message,
+        null|CompetitionParticipant $own,
+        string $ownName,
+        DateTimeImmutable $now,
+        array $takenOver = [],
+        null|CompetitionParticipant $replaced = null,
+    ): array {
+        if ($message->withoutPartners) {
+            return ['plans' => [], 'unchanged' => []];
+        }
+
+        $byRound = [];
+
+        foreach ($takenOver as $entry) {
+            $byRound[$entry->round->id->toString()] = $entry;
+        }
+
+        return $this->teamPlanner->byHost($request->competition, $own, $ownName, $byRound, $replaced, $request->player, $request->teams(), $message->partners, $message->partnerNames, $now);
+    }
+
+    /**
+     * @throws CompetitionParticipantNotFound
+     * @throws VenueAnswerRefused
+     */
+    private function substitute(OnlineCheckInRequest $request, AnswerVenueCheckInRequest $message, null|string $originalId, Player $host, DateTimeImmutable $now): VenueCheckInAnswer
     {
         if ($originalId === null) {
             throw new CompetitionParticipantNotFound();
@@ -176,7 +219,7 @@ readonly final class AnswerVenueCheckInRequestHandler
             throw new VenueAnswerRefused(VenueAnswerRefusal::SamePerson);
         }
 
-        $roundIds = array_values(array_unique(array_map(strtolower(...), $roundIds)));
+        $roundIds = array_values(array_unique(array_map(strtolower(...), $message->roundIds)));
 
         if ($roundIds === []) {
             throw new VenueAnswerRefused(VenueAnswerRefusal::NoRoundChosen);
@@ -194,7 +237,8 @@ readonly final class AnswerVenueCheckInRequestHandler
         }
 
         $keepsARound = $this->venueSubstitution->keepsARound($original, $entries, $now);
-        $newName = $own === null ? $this->nameOfNewPerson($request, $shownName) : $request->typedName;
+        $newName = $own === null ? $this->nameOfNewPerson($request, $message->shownName) : $request->typedName;
+        $teams = $this->teams($request, $message, $own, $newName, $now, $entries, $original);
 
         // Nothing has changed so far - from here on, the writes
         $substitute = $own ?? $this->newPerson($request, $newName);
@@ -216,9 +260,9 @@ readonly final class AnswerVenueCheckInRequestHandler
         // Links that stay: the original's is about their next round now, the substitute's own about the one taken over
         $changed = array_values(array_filter([$keepsARound ? $original->onlineToken : null, $own?->onlineToken]));
 
-        $this->letIn($request, $substitute, $host, $now, created: $own === null, replaced: $original);
+        $made = $this->letIn($request, $substitute, $host, $now, $teams['plans'], created: $own === null, replaced: $original);
 
-        return new VenueCheckInAnswer($substitute->id->toString(), $substitute->name, $replaced, someRoundsStayed: count($entries) < count($roundIds), changedTokens: $changed);
+        return new VenueCheckInAnswer($substitute->id->toString(), $substitute->name, $replaced, someRoundsStayed: count($entries) < count($roundIds), changedTokens: [...$changed, ...$made->changedTokens], partners: $made->partners, startedRounds: $teams['unchanged']);
     }
 
     /**
@@ -321,15 +365,19 @@ readonly final class AnswerVenueCheckInRequestHandler
         }
     }
 
+    /**
+     * @param list<VenueTeamPlan> $plans
+     */
     private function letIn(
         OnlineCheckInRequest $request,
         CompetitionParticipant $participant,
         Player $host,
         DateTimeImmutable $now,
+        array $plans,
         bool $created,
         null|CompetitionParticipant $replaced = null,
         bool $linkedAccount = false,
-    ): void {
+    ): VenueTeamsMade {
         if ($participant->onlineToken === null) {
             $participant->assignOnlineToken(OnlineToken::generate(), $now);
         }
@@ -339,5 +387,9 @@ readonly final class AnswerVenueCheckInRequestHandler
         }
 
         $request->accept($participant, $host, $now, $created, $replaced, $linkedAccount);
+        $made = $this->teamWriter->write($plans, $participant, $request->player, $request->competition->registrationManaged ? RegistrationStatus::Reserved : null);
+        $request->broughtAlong($made->cameWith);
+
+        return $made;
     }
 }

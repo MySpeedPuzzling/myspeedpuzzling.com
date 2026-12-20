@@ -67,10 +67,10 @@ final class OnlineVenueTakeBackController extends AbstractController
             return $this->answerTheHost($request, $back, 'warning', $this->translator->trans('online_venue.attendance.flash.expired'));
         }
 
-        $replaced = $this->messageBus->dispatch(new TakeBackVenueCheckIn($competitionId, $participantId, $profile->playerId))->last(HandledStamp::class)?->getResult();
+        $changed = $this->messageBus->dispatch(new TakeBackVenueCheckIn($competitionId, $participantId, $profile->playerId))->last(HandledStamp::class)?->getResult();
 
-        if (is_string($replaced)) {
-            $this->onlineAccessLight->forget($replaced);
+        foreach (is_array($changed) ? array_filter($changed, is_string(...)) : [] as $token) {
+            $this->onlineAccessLight->forget($token);
         }
 
         $this->liveUpdates->attendanceChanged($competitionId);

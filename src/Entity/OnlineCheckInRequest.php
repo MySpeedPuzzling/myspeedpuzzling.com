@@ -17,6 +17,7 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\VenueCheckInStatus;
+use SpeedPuzzling\Web\Value\VenueTeam;
 
 /**
  * One check-in to an online venue (docs/features/online-competitions/venue.md §3): who typed what, and how it ended.
@@ -32,8 +33,19 @@ use SpeedPuzzling\Web\Value\VenueCheckInStatus;
  * - `waitToken`: the secret of the form it was sent with, never in a URL: the waiting browser's (OnlineVenueCookie - the yes
  *   hands that browser the link), and what a second request of the same form is known by (VenueCheckInRepeat).
  * - `createdParticipant`: the check-in made the participant - "not on the list" in the attendance view.
+ * - `teams`: the partners they named for the pair and team rounds, as typed (VenueTeam, venue-parts.md §9); `cameWith`:
+ *   what came of it once they were in - the pairs/teams they got into and what the check-in itself made for that, which is
+ *   exactly what a take-back undoes (VenueTeamWriter).
  *
  * Changed only through admit(), accept(), decline() and takeBack().
+ *
+ * @phpstan-type CameWith array{
+ *     round: string,
+ *     team: string,
+ *     made: bool,
+ *     entered: bool,
+ *     participants: list<array{id: string, created: bool, entered: bool}>,
+ * }
  */
 #[Entity]
 #[Index(name: 'online_check_in_request_competition_status', columns: ['competition_id', 'status'])]
@@ -65,6 +77,28 @@ class OnlineCheckInRequest
     #[Column(options: ['default' => false])]
     public bool $linkedAccount = false;
 
+    /**
+     * Per round: the pair/team they are in, whether this check-in made it, whether it entered them in the round, and the
+     * people it brought along (`created` = new participants, `entered` = it entered them in the round)
+     *
+     * @var list<CameWith>
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::JSONB, options: ['default' => '[]'])]
+    public array $cameWith = [];
+
+    /**
+     * VenueTeam::toArray() - read through teams()
+     *
+     * @var list<array<string, mixed>>
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::JSONB, options: ['default' => '[]'])]
+    public array $teams;
+
+    /**
+     * @param list<VenueTeam> $teams
+     */
     public function __construct(
         #[Id]
         #[Immutable]
@@ -102,7 +136,29 @@ class OnlineCheckInRequest
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|CompetitionParticipant $replaces = null,
+        array $teams = [],
     ) {
+        $this->teams = array_map(static fn (VenueTeam $team): array => $team->toArray(), $teams);
+    }
+
+    /**
+     * Whom they named for the pair and team rounds
+     *
+     * @return list<VenueTeam>
+     */
+    public function teams(): array
+    {
+        return VenueTeam::listFrom($this->teams);
+    }
+
+    /**
+     * What came of the partners they named - written with the check-in itself (admit(), accept())
+     *
+     * @param list<CameWith> $cameWith
+     */
+    public function broughtAlong(array $cameWith): void
+    {
+        $this->cameWith = $cameWith;
     }
 
     /**
@@ -174,8 +230,23 @@ class OnlineCheckInRequest
             $this->insteadOfName = '';
         }
 
+        // A co-puzzler picked as a partner: the name came from their profile
+        $this->teams = array_map(static function (VenueTeam $team) use ($player): array {
+            $kept = $team->toArray();
+
+            foreach ($kept['members'] as $index => $member) {
+                if ($member['player'] === $player->id->toString()) {
+                    $kept['members'][$index] = ['name' => '', 'player' => null];
+                }
+            }
+
+            return $kept;
+        }, $this->teams());
+
         if ($theirs) {
             $this->player = null;
+            // The people they named are nobody's business any more; what came of it (ids) stays for a take-back
+            $this->teams = [];
 
             if ($this->isPending()) {
                 $this->withdraw($at);

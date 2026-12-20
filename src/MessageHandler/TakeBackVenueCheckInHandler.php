@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamWriter;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
@@ -33,7 +34,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * in on the competition page): the wrong account would keep the row, its result and the real person out. One the
  * participant had before the check-in stays - the participants sheet changes it - but no longer counts as confirmed, so the event page stops handing that
  * player the new link (the venue's next tap, a host's yes or opening the link signed in confirms it again).
- * Returns the token it replaced: the caller forgets its cached heartbeat lookup once committed.
+ * The pairs and teams the check-in got into go with it while their round has not started (VenueTeamWriter::takeBack()).
+ * Returns the token it replaced and those of the pairs/teams it changed: the caller forgets their cached heartbeat
+ * lookups once committed.
  */
 #[AsMessageHandler]
 readonly final class TakeBackVenueCheckInHandler
@@ -44,15 +47,18 @@ readonly final class TakeBackVenueCheckInHandler
         private OnlineVenueRepository $venueRepository,
         private PlayerRepository $playerRepository,
         private ParticipantLinks $participantLinks,
+        private VenueTeamWriter $teamWriter,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
     }
 
     /**
+     * @return list<string>
+     *
      * @throws CompetitionParticipantNotFound
      */
-    public function __invoke(TakeBackVenueCheckIn $message): null|string
+    public function __invoke(TakeBackVenueCheckIn $message): array
     {
         $now = $this->clock->now();
         $participant = $this->participantRepository->getActiveOfCompetition($message->competitionId, $message->participantId);
@@ -76,6 +82,8 @@ readonly final class TakeBackVenueCheckInHandler
             // The account's name goes with the link: the event's open online pages read who is who again (after the commit)
             $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($participant->competition->id->toString()), [new DispatchAfterCurrentBusStamp()]);
         }
+
+        $changed = $this->teamWriter->takeBack($records, $participant, $now);
 
         foreach ($records as $record) {
             $record->takeBack($host, $now);
@@ -101,7 +109,7 @@ readonly final class TakeBackVenueCheckInHandler
             }
         }
 
-        return $replaced;
+        return $replaced !== null ? [$replaced, ...$changed] : $changed;
     }
 
     /**

@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Results;
+
+use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
+
+/**
+ * What came of the partners somebody named at check-in (VenueTeamWriter): what the check-in's record keeps for a
+ * take-back, the personal links that lead to another pair/team now, and whom they are in with, per round
+ *
+ * @phpstan-import-type CameWith from OnlineCheckInRequest
+ */
+readonly final class VenueTeamsMade
+{
+    /**
+     * @param list<CameWith> $cameWith
+     * @param list<string> $changedTokens
+     * @param list<array{round: string, names: list<string>}> $partners the organiser's names - only for somebody who is in
+     */
+    public function __construct(
+        public array $cameWith = [],
+        public array $changedTokens = [],
+        public array $partners = [],
+    ) {
+    }
+}

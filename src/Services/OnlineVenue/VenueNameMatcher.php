@@ -97,6 +97,14 @@ readonly final class VenueNameMatcher
         return array_values(array_unique(array_filter($keys, static fn (string $one): bool => trim($one) !== '')));
     }
 
+    /**
+     * The same name as a check-in compares it - also with the first and the last name swapped
+     */
+    public static function areSame(string $a, string $b): bool
+    {
+        return array_intersect(self::keysOf($a), self::keysOf($b)) !== [];
+    }
+
     public static function areSimilar(string $a, string $b): bool
     {
         if ($a === $b) {

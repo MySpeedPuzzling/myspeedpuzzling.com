@@ -14,6 +14,8 @@ readonly final class VenueCheckInAnswer
     /**
      * @param list<string> $replacedTokens
      * @param list<string> $changedTokens
+     * @param list<array{round: string, names: list<string>}> $partners whom they are in with now, per pair/team round
+     * @param list<string> $startedRounds pair/team rounds that had begun: no pair/team was made there
      */
     public function __construct(
         public null|string $participantId,
@@ -23,6 +25,8 @@ readonly final class VenueCheckInAnswer
         // A ticked round had started or got a result meanwhile: it stayed with the original
         public bool $someRoundsStayed = false,
         public array $changedTokens = [],
+        public array $partners = [],
+        public array $startedRounds = [],
     ) {
     }
 }

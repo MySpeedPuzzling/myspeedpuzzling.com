@@ -26,4 +26,6 @@ enum VenueAnswerRefusal: string
     case PartnerNotChosen = 'partner_not_chosen';
     // The pair/team can not be made: a partner is in another one, it has no place left, or there is a result already
     case PartnerInATeam = 'partner_in_a_team';
+    // A partner's phone holds an entry of its own in this round: never two entries in one pair/team
+    case PartnerIsPlaying = 'partner_is_playing';
 }

@@ -27,7 +27,7 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
-use SpeedPuzzling\Web\Results\VenueTeamPlan;
+use SpeedPuzzling\Web\Results\VenueGuestTeams;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
@@ -66,9 +66,10 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *    transaction - its every check runs before its first write) while the event's join link is on, a solo round takes
  *    people by it (OnlineJoinWindow) and the event does not manage registration; otherwise a request.
  * 6. the partners named for pair and team rounds (venue-parts.md §9, VenueTeamPlanner): worked out for every round before
- *    the first write. One that needs a host makes the whole check-in a request, with every name; else the pairs/teams are
- *    made with the check-in (VenueTeamWriter). An event whose rounds open by link are for pairs and teams only takes a new
- *    person together with a partner.
+ *    the first write; the clear pairs/teams are made with the check-in (VenueTeamWriter). **A partner's unclear name never
+ *    keeps the person at the door**: whoever has a place here (on the list, or a round that takes them alone) is in at
+ *    once, and a host answers for that round later (`partnersToConfirm`, ConfirmVenuePartners). Only an event whose rounds
+ *    open by link are for pairs and teams takes a new person together with a partner - without a clear one they wait.
  * In = a personal link (given when missing), `checkedInAt` set (after any join - register() empties it) and the record
  * `admitted`. A request = the record `pending` with the waiting browser's secret.
  */
@@ -177,16 +178,12 @@ readonly final class CheckInToVenueHandler
                     return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, $teams, $participant->id->toString(), $now);
                 }
 
-                $plans = $this->teamPlanner->forGuest($competition, $participant, $player, $teams, $now);
-
-                if ($plans === null) {
-                    return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, $teams, $participant->id->toString(), $now);
-                }
+                $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, $player, $teams, $now);
 
                 // Their account is the proof they hold this row's link (CompetitionSelfJoin::handOwnLink()'s rule)
                 $participant->confirmOnlineLink($now);
 
-                return $this->admit($message, $formSecret, $venue, $competition, $player, $typedName, $teams, $plans, $participant, $now, created: false);
+                return $this->admit($message, $formSecret, $venue, $competition, $player, $typedName, $teams, $theirTeams, $participant, $now, created: false);
             }
         }
 
@@ -202,11 +199,9 @@ readonly final class CheckInToVenueHandler
 
                 // Read again under the lock: somebody else may have taken it since the matcher looked
                 if ($participant->player === null && $participant->checkedInAt === null && $participant->isGoing()) {
-                    $plans = $this->teamPlanner->forGuest($competition, $participant, null, $teams, $now);
+                    $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, null, $teams, $now);
 
-                    return $plans === null
-                        ? $this->request($message, $formSecret, $venue, $competition, null, $typedName, $teams, $participant->id->toString(), $now)
-                        : $this->admit($message, $formSecret, $venue, $competition, null, $typedName, $teams, $plans, $participant, $now, created: false);
+                    return $this->admit($message, $formSecret, $venue, $competition, null, $typedName, $teams, $theirTeams, $participant, $now, created: false);
                 }
             }
         }
@@ -216,14 +211,14 @@ readonly final class CheckInToVenueHandler
         }
 
         // 5. Nobody of that name - a new participant while the round takes people by link
-        $plans = $this->teamPlanner->forGuest($competition, null, $player, $teams, $now);
-        $joined = $plans === null ? null : $this->joinAsNew($competition, $player, $typedName, $message->locale, withPartner: $plans !== []);
+        $theirTeams = $this->teamPlanner->forGuest($competition, null, $typedName, $player, $teams, $now);
+        $joined = $this->joinAsNew($competition, $player, $typedName, $message->locale, withPartner: $theirTeams->plans !== []);
 
-        if ($plans === null || $joined === null) {
+        if ($joined === null) {
             return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, $teams, null, $now);
         }
 
-        return $this->admit($message, $formSecret, $venue, $competition, $player, $typedName, $teams, $plans, $joined, $now, created: true);
+        return $this->admit($message, $formSecret, $venue, $competition, $player, $typedName, $teams, $theirTeams, $joined, $now, created: true);
     }
 
     /**
@@ -293,7 +288,6 @@ readonly final class CheckInToVenueHandler
 
     /**
      * @param list<VenueTeam> $teams
-     * @param list<VenueTeamPlan> $plans
      */
     private function admit(
         CheckInToVenue $message,
@@ -303,7 +297,7 @@ readonly final class CheckInToVenueHandler
         null|Player $player,
         string $typedName,
         array $teams,
-        array $plans,
+        VenueGuestTeams $theirTeams,
         CompetitionParticipant $participant,
         DateTimeImmutable $now,
         bool $created,
@@ -329,8 +323,15 @@ readonly final class CheckInToVenueHandler
             teams: $teams,
         );
         $record->admit($participant, $now, $created);
-        $made = $this->teamWriter->write($plans, $participant, $player);
+
+        // Checked in once more (a player's second tap, with a partner this time): the last word about a round counts
+        foreach ($teams === [] ? [] : $this->requestRepository->inOfParticipant($participant->id->toString()) as $earlier) {
+            $earlier->answeredAgain(array_map(static fn (VenueTeam $team): string => $team->roundId, $teams));
+        }
+
+        $made = $this->teamWriter->write($theirTeams->plans, $participant, $player);
         $record->broughtAlong($made->cameWith);
+        $record->leavePartnersToConfirm([...$theirTeams->toConfirm, ...$made->notMade]);
         $this->requestRepository->save($record);
 
         return new VenueCheckInOutcome(

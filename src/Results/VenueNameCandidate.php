@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Query\GetVenueNameCandidates;
+
 /**
  * A participant of the event whose name matches what somebody typed at the online venue (VenueNameMatcher). Never
  * shown to the guest - the host's attendance view names them.
+ *
+ * @phpstan-import-type VenuePerson from GetVenueNameCandidates
  */
 readonly final class VenueNameCandidate
 {
@@ -20,7 +24,19 @@ readonly final class VenueNameCandidate
         public bool $used,
         // Going (not removed, not on the waitlist)
         public bool $going,
+        // Checked in now
+        public bool $arrived = false,
+        // A check-in as them was taken back or declined before
+        public bool $turnedAway = false,
     ) {
+    }
+
+    /**
+     * @param VenuePerson $person
+     */
+    public static function of(array $person): self
+    {
+        return new self($person['id'], $person['name'], $person['linked'], $person['used'], $person['going'], $person['arrived'], $person['turnedAway']);
     }
 
     /**

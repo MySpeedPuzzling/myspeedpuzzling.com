@@ -11,14 +11,19 @@ use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
 use SpeedPuzzling\Web\Exceptions\VenueCheckInRefused;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
+use SpeedPuzzling\Web\Message\ClaimOnlineTeamCaptain;
+use SpeedPuzzling\Web\Message\ConfirmVenuePartners;
 use SpeedPuzzling\Web\Message\DisableOnlineJoin;
 use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamPlanner;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineToken;
@@ -77,11 +82,11 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         self::assertTrue($outcome->isIn());
         self::assertSame([self::ARTHUR, self::NORA], $this->membersOf((string) $alone));
         self::assertSame('The Corner Pieces', $this->database->fetchOne('SELECT name FROM competition_team WHERE id = :id', ['id' => $alone]));
-        self::assertSame(self::ARTHUR, $this->captainOf((string) $alone));
-
-        // The place is taken now: the next one needs a host
+        // The place is taken now: the next one needs a host for the pair
         OnlineVenueScene::addParticipant($this->database, 'Rosa Third');
-        self::assertFalse($this->checkIn('Rosa Third', [$pairs => ['Nora Notoken']])->isIn());
+        $third = $this->checkIn('Rosa Third', [$pairs => ['Nora Notoken']]);
+        self::assertTrue($third->isIn());
+        self::assertSame([$pairs], $this->toConfirm($third->checkInId));
         self::assertSame([self::ARTHUR, self::NORA], $this->membersOf((string) $alone));
     }
 
@@ -123,16 +128,103 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
 
         $outcome = $this->checkIn('Arthur Anonymous', [$pairs => ['Olivia Online']]);
 
-        self::assertFalse($outcome->isIn());
-        self::assertNull($this->participant(self::ARTHUR)['checked_in_at'], 'The whole check-in waits');
+        self::assertTrue($outcome->isIn());
+        self::assertSame([$pairs], $this->toConfirm($outcome->checkInId));
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
 
-        // The host knows them: the one clear answer needs no word
-        $answer = $this->answer($outcome->checkInId, self::ARTHUR);
+        // Only a host who says so
+        self::assertSame(VenueAnswerRefusal::PartnerNotChosen, $this->confirmRefusal($outcome->checkInId));
+        self::assertSame([$pairs], $this->toConfirm($outcome->checkInId), 'A refused answer leaves the question');
+        $this->resetHub();
+
+        $answer = $this->confirm($outcome->checkInId, [$pairs => [self::OLIVIA]]);
 
         self::assertSame([['round' => 'Pairs', 'names' => ['Olivia Online']]], $answer->partners);
         self::assertSame([self::OLIVIA, self::ARTHUR], $this->membersOf($this->teamOf(self::ARTHUR, $pairs)));
         self::assertContains(OnlineRoundsFixture::TOKEN_CONNECTED, $answer->changedTokens);
+        self::assertContains(OnlineRoundsFixture::TOKEN_ANONYMOUS, $answer->changedTokens);
+        self::assertContains('online.people', $this->signals());
+        self::assertSame([], $this->toConfirm($outcome->checkInId));
+        self::assertSame(VenueAnswerRefusal::NotPending, $this->confirmRefusal($outcome->checkInId, [$pairs => [self::OLIVIA]]), 'Another host was first');
+
+        // Part of the check-in now: a take-back undoes it
+        $this->takeBack(self::ARTHUR);
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
+    }
+
+    /**
+     * The person is in and has nobody: the page and the host's list say so, whatever came of the question
+     */
+    public function testANoOrARoundThatBeganClosesTheQuestionAndChangesNobody(): void
+    {
+        $pairs = $this->pairRound();
+        $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
+        $arthur = $this->checkIn('Arthur Anonymous', [$pairs => ['Olivia Online'], $teams => ['Wren Newcomer']]);
+        self::assertSame([$pairs], $this->toConfirm($arthur->checkInId), 'The clear team is made, only the pair waits');
+        self::assertSame(['Arthur Anonymous', 'Wren Newcomer'], $this->namesOf($this->teamOf(self::ARTHUR, $teams)));
+        $before = $this->snapshot();
+        $this->resetHub();
+
+        $no = $this->confirm($arthur->checkInId, accept: false);
+
+        self::assertSame([[], []], [$no->partners, $no->startedRounds]);
+        self::assertSame([OnlineRoundsFixture::TOKEN_ANONYMOUS], $no->changedTokens, 'Their page stops saying "will confirm"');
+        self::assertContains('online.people', $this->signals());
+        self::assertSame($before, $this->snapshot());
+        self::assertSame([[], [$pairs]], [$this->toConfirm($arthur->checkInId), $this->withNobodyYet($arthur->checkInId)]);
+        self::assertSame(['Olivia Online'], $this->storedNames($arthur->checkInId), 'What they typed stays: the same form again is the same check-in');
+
+        // A yes after the round began: nothing changes, and the host is told
+        $nora = $this->checkIn('Nora Notoken', [$pairs => ['Olivia Online']]);
+        OnlineVenueScene::start($this->database, $pairs);
+        $before = $this->snapshot();
+        self::assertSame(['Pairs'], $this->confirm($nora->checkInId, [$pairs => [self::OLIVIA]])->startedRounds);
+        self::assertSame([], $this->toConfirm($nora->checkInId));
+        self::assertSame($before, $this->snapshot());
+
+        // Taken back: nothing is left to confirm
+        $rosa = OnlineVenueScene::addParticipant($this->database, 'Rosa Third');
+        $again = $this->checkIn('Rosa Third', [$teams => ['Olivia Online']]);
+        self::assertSame([$teams], $this->toConfirm($again->checkInId));
+        $this->takeBack($rosa);
+        self::assertSame(VenueAnswerRefusal::NotPending, $this->confirmRefusal($again->checkInId, [$teams => [self::OLIVIA]]));
+    }
+
+    public function testATeamThatCameTogetherInPartStillGetsTheRestFromTheHost(): void
+    {
+        $this->pairRound();
+        $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
+        $arthur = $this->checkIn('Arthur Anonymous', [$teams => ['Nora Notoken', 'Olivia Online']]);
+        self::assertSame([$teams], $this->toConfirm($arthur->checkInId));
+
+        // Nora names him too: the two are a team, the third name is still the host's
+        self::assertTrue($this->checkIn('Nora Notoken', [$teams => ['Arthur Anonymous']])->isIn());
+        $team = $this->teamOf(self::ARTHUR, $teams);
+        self::assertSame([$teams], $this->toConfirm($arthur->checkInId));
+
+        $this->confirm($arthur->checkInId, [$teams => [self::NORA, self::OLIVIA]]);
+
+        self::assertSame(['Arthur Anonymous', 'Nora Notoken', 'Olivia Online'], $this->namesOf($team));
+        self::assertSame([], $this->toConfirm($arthur->checkInId));
+    }
+
+    /**
+     * Twelve new names on one form: so many people never come out of nothing
+     */
+    public function testOneFormMakesOnlySoManyNewPeople(): void
+    {
+        $this->pairRound();
+        $small = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
+        $big = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Big teams', 10, 400);
+
+        $outcome = $this->checkIn('Arthur Anonymous', [
+            $small => ['New Aa', 'New Bb', 'New Cc'],
+            $big => ['New Dd', 'New Ee', 'New Ff', 'New Gg', 'New Hh', 'New Ii', 'New Jj', 'New Kk'],
+        ]);
+
+        self::assertTrue($outcome->isIn());
+        self::assertSame(3, $this->number("SELECT COUNT(*) FROM competition_participant WHERE name LIKE 'New %'"));
+        self::assertSame([$big], $this->toConfirm($outcome->checkInId));
     }
 
     public function testAPartnerPickedFromTheCoPuzzlersIsAskedAndPlaysMeanwhileAsAName(): void
@@ -183,9 +275,12 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         $team = $this->teamOf(self::ARTHUR, $teams);
         self::assertSame(['Arthur Anonymous', 'Nora Notoken', 'Wren Newcomer'], $this->namesOf($team));
 
-        // The fourth names two of them, both in the same team
+        // The fourth names two of them, both in the same team - Arthur has come, so a host says yes
         OnlineVenueScene::addParticipant($this->database, 'Fern Fourth');
-        self::assertTrue($this->checkIn('Fern Fourth', [$teams => ['Wren Newcomer', 'Arthur Anonymous']])->isIn());
+        $fern = $this->checkIn('Fern Fourth', [$teams => ['Wren Newcomer', 'Arthur Anonymous']]);
+        self::assertTrue($fern->isIn());
+        self::assertSame(['Arthur Anonymous', 'Nora Notoken', 'Wren Newcomer'], $this->namesOf($team));
+        $this->confirm($fern->checkInId, [$teams => [$this->idOf('Wren Newcomer'), self::ARTHUR]]);
         self::assertSame(['Arthur Anonymous', 'Fern Fourth', 'Nora Notoken', 'Wren Newcomer'], $this->namesOf($team));
         self::assertSame(self::ARTHUR, $this->captainOf($team));
     }
@@ -209,10 +304,10 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
     }
 
     /**
-     * Every doubt is a host's, and every one looks the same to the person at the door: a request, nothing written, no word
-     * of the reason
+     * Every doubt is a host's, and every one looks the same to the person at the door: they are in, nobody is their partner
+     * yet, no word of the reason
      */
-    public function testEveryDoubtIsOneRequestToTheHostWithAllNames(): void
+    public function testEveryDoubtIsOneQuestionToTheHostWithAllNames(): void
     {
         $pairs = $this->pairRound();
         $running = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Running pairs', startsInMinutes: 200);
@@ -232,7 +327,6 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         $this->takeBack($takenBack);
         $replaced = OnlineVenueScene::addParticipant($this->database, 'Rita Replaced');
         $this->answer($this->send([], name: 'Kai Stand-in', insteadOf: 'Rita Replaced')->checkInId, $replaced, rounds: [OnlineVenueScene::SOLO]);
-        $before = $this->snapshot();
 
         $doubts = [
             'a similar name' => [$pairs, ['Nora']],
@@ -247,19 +341,30 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
             'a round that began' => [$running, ['Wren Newcomer']],
         ];
 
-        foreach ($doubts as $doubt => [$round, $names]) {
-            $outcome = $this->checkIn('Arthur Anonymous', [$round => $names]);
+        $people = ['Gus Harbour', 'Hilda Meadow', 'Ivo Quarry', 'Jana Orchard', 'Karl Lantern', 'Lena Whistle', 'Milo Tundra', 'Nils Cobbler', 'Orla Fjord', 'Pavel Zephyr'];
+        $answers = [];
 
-            self::assertFalse($outcome->isIn(), $doubt);
-            self::assertSame([null, null, []], [$outcome->participantId, $outcome->onlineToken, $outcome->changedTokens], $doubt);
-            self::assertSame($before, $this->snapshot(), $doubt . ': nothing written');
+        foreach ($doubts as $doubt => [$round, $names]) {
+            $name = array_shift($people);
+            self::assertIsString($name);
+            $person = OnlineVenueScene::addParticipant($this->database, $name);
+            $outcome = $this->checkIn($name, [$round => $names]);
+
+            self::assertTrue($outcome->isIn(), $doubt);
+            self::assertSame($person, $outcome->participantId, $doubt);
+            self::assertSame([OnlineVenueScene::SOLO], $this->database->fetchFirstColumn('SELECT round_id FROM competition_participant_round WHERE participant_id = :id', ['id' => $person]), $doubt . ': no entry, no pair');
+            self::assertSame([$round], $this->toConfirm($outcome->checkInId), $doubt);
             self::assertSame($names, $this->storedNames($outcome->checkInId), $doubt . ': the host gets every name');
+            $answers[] = [$outcome->onlineToken !== null, count($outcome->changedTokens), $outcome->guestRow];
         }
+
+        self::assertCount(1, array_unique($answers, SORT_REGULAR), 'Every doubt is answered alike');
+        self::assertSame(0, $this->people('Wren Newcomer'));
 
         // Joining closed: nobody new comes in by a name
         $this->messageBus->dispatch(new DisableOnlineJoin(OnlineVenueScene::COMPETITION));
-        self::assertFalse($this->checkIn('Arthur Anonymous', [$pairs => ['Wren Newcomer']])->isIn());
-        self::assertSame($before, $this->snapshot());
+        self::assertSame([$pairs], $this->toConfirm($this->checkIn('Arthur Anonymous', [$pairs => ['Wren Newcomer']])->checkInId));
+        self::assertSame(0, $this->people('Wren Newcomer'));
     }
 
     public function testWithoutAPartnerTheyAreInAsBefore(): void
@@ -301,7 +406,7 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
     public function testAHostAnswersForThePersonAlone(): void
     {
         $pairs = $this->pairRound();
-        $outcome = $this->checkIn('Arthur Anonymous', [$pairs => ['Nora']]);
+        $outcome = $this->checkIn('Arthur', [$pairs => ['Nora']]);
 
         $answer = $this->answer($outcome->checkInId, self::ARTHUR, withoutPartners: true);
 
@@ -316,7 +421,7 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
         $busy = OnlineVenueScene::addParticipant($this->database, 'Bea Busy');
         OnlineVenueScene::enter($this->database, $pairs, [$busy, OnlineVenueScene::addParticipant($this->database, 'Cleo Company')], together: true);
-        $outcome = $this->checkIn('Arthur Anonymous', [$pairs => ['Nora'], $teams => ['Nora', 'Wren Newcomer', 'Bea Busy']]);
+        $outcome = $this->checkIn('Arthur', [$pairs => ['Nora'], $teams => ['Nora', 'Wren Newcomer', 'Bea Busy']]);
         self::assertFalse($outcome->isIn());
         $before = $this->snapshot();
 
@@ -344,7 +449,7 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
     public function testARoundThatBeganWhileTheHostWasDecidingStaysAsItIs(): void
     {
         $pairs = $this->pairRound();
-        $outcome = $this->checkIn('Arthur Anonymous', [$pairs => ['Nora']]);
+        $outcome = $this->checkIn('Arthur', [$pairs => ['Nora']]);
         OnlineVenueScene::start($this->database, $pairs);
 
         $answer = $this->answer($outcome->checkInId, self::ARTHUR, partners: [$pairs => [self::NORA]]);
@@ -391,9 +496,9 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         $later = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Late teams', 4, 400);
         self::assertTrue($this->checkIn('Arthur Anonymous', [$pairs => ['Wren Newcomer'], $teams => ['Wren Newcomer'], $later => ['Wren Newcomer']])->isIn());
         $wren = $this->idOf('Wren Newcomer');
-        // Wren came herself, Nora joined the team since, and the pairs have begun
+        // Wren came herself, a host let Nora join the team since, and the pairs have begun
         self::assertTrue($this->checkIn('Wren Newcomer')->isIn());
-        self::assertTrue($this->checkIn('Nora Notoken', [$teams => ['Wren Newcomer']])->isIn());
+        $this->confirm($this->checkIn('Nora Notoken', [$teams => ['Wren Newcomer']])->checkInId, [$teams => [$wren]]);
         $team = $this->teamOf($wren, $teams);
         OnlineVenueScene::start($this->database, $pairs);
 
@@ -403,6 +508,140 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         self::assertSame(['Nora Notoken', 'Wren Newcomer'], $this->namesOf($team));
         self::assertNull($this->database->fetchOne('SELECT team_id FROM competition_participant_round WHERE participant_id = :p AND round_id = :round', ['p' => $wren, 'round' => $later]), 'Wren keeps her entry, the pair is gone');
         self::assertNull($this->participant($wren)['deleted_at']);
+    }
+
+    /**
+     * Ben has come and plays: a stranger who knows his name never gets him into a pair - whatever it is that shows he came
+     * (or that a host had a word with him before)
+     */
+    public function testAPartnerWhoHasComeIsNeverTakenByAName(): void
+    {
+        $pairs = $this->pairRound();
+        $people = [];
+
+        foreach (['Ben Checkedin', 'Ida Confirmed', 'Otto Entry', 'Tara Taken', 'Dora Declined', 'Rita Replaced'] as $name) {
+            $people[$name] = OnlineVenueScene::addParticipant($this->database, $name);
+        }
+
+        self::assertTrue($this->checkIn('Ben Checkedin')->isIn());
+        $this->database->executeStatement('UPDATE competition_participant SET online_link_confirmed_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $people['Ida Confirmed']]);
+        $this->onlineEntry($people['Otto Entry'], OnlineVenueScene::SOLO);
+        self::assertTrue($this->checkIn('Tara Taken')->isIn());
+        $this->takeBack($people['Tara Taken']);
+        $this->checkIn('Kai Stranger');
+        $this->database->executeStatement("UPDATE online_check_in_request SET participant_id = :id, status = 'declined' WHERE typed_name = 'Kai Stranger'", ['id' => $people['Dora Declined']]);
+        $this->answer($this->send([], name: 'Sky Substitute', insteadOf: 'Rita Replaced')->checkInId, $people['Rita Replaced'], rounds: [OnlineVenueScene::SOLO]);
+
+        $strangers = ['Zed Unknown', 'Yves Nobody', 'Xenia Passing', 'Walt Outsider', 'Vera Elsewhere', 'Ugo Anyone'];
+
+        foreach (array_keys($people) as $index => $name) {
+            $outcome = $this->checkIn($strangers[$index], [$pairs => [$name]]);
+
+            self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]), $name);
+            self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_participant_round WHERE participant_id = :id AND round_id = :round', ['id' => $people[$name], 'round' => $pairs]), $name);
+            self::assertTrue($outcome->isIn(), $name . ': their own place is clear');
+        }
+    }
+
+    public function testATeamSomebodyPlaysInAlreadyIsNotJoinedByNamingAnotherMember(): void
+    {
+        $this->pairRound();
+        $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
+        self::assertTrue($this->checkIn('Arthur Anonymous', [$teams => ['Wren Newcomer']])->isIn());
+        $team = $this->teamOf(self::ARTHUR, $teams);
+
+        // Wren has not come yet, Arthur has - and he knows nothing about this one
+        $this->checkIn('Zed Unknown', [$teams => ['Wren Newcomer']]);
+
+        self::assertSame(['Arthur Anonymous', 'Wren Newcomer'], $this->namesOf($team));
+    }
+
+    /**
+     * Both gave their word: each typed the other one's name at their own check-in
+     */
+    public function testTwoWhoHaveComeAndNameEachOtherAreAPairWithoutAHost(): void
+    {
+        $pairs = $this->pairRound();
+
+        // Olivia has an account: Arthur's word alone is not enough
+        $arthur = $this->checkIn('Arthur Anonymous', [$pairs => ['Olivia Online']]);
+        self::assertTrue($arthur->isIn());
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
+
+        $olivia = $this->send(self::teams([$pairs => ['anonymous ARTHUR']], null), playerId: $this->playerOf(self::OLIVIA));
+
+        self::assertSame(self::OLIVIA, $olivia->participantId);
+        self::assertSame([self::OLIVIA, self::ARTHUR], $this->membersOf($this->teamOf(self::ARTHUR, $pairs)));
+    }
+
+    /**
+     * The team's online entry lives on its captain's row: never two entries in one team
+     */
+    public function testAPartnerWhosePhonePlaysInTheRoundAlreadyIsRefusedToTheHostToo(): void
+    {
+        $pairs = $this->pairRound();
+        OnlineVenueScene::enter($this->database, $pairs, [self::NORA]);
+        $this->onlineEntry(self::NORA, $pairs);
+        // Only a similar name of their own: the whole check-in is the host's
+        $outcome = $this->checkIn('Arthur', [$pairs => ['Nora Notoken']]);
+        self::assertFalse($outcome->isIn());
+
+        self::assertNotNull($this->answerRefusal($outcome->checkInId, self::ARTHUR, [$pairs => [self::NORA]]));
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
+    }
+
+    public function testWhoJoinsATeamIsNotItsCaptainAndTheTeamStillGetsOne(): void
+    {
+        $pairs = $this->pairRound();
+        $alone = (string) OnlineVenueScene::enter($this->database, $pairs, [self::NORA], together: true);
+
+        self::assertTrue($this->checkIn('Arthur Anonymous', [$pairs => ['Nora Notoken']])->isIn());
+        self::assertSame([self::ARTHUR, self::NORA], $this->membersOf($alone));
+        self::assertFalse($this->captainOf($alone), 'Nora was there before');
+
+        // The first phone that plays, here Nora's
+        $claimed = $this->messageBus->dispatch(new ClaimOnlineTeamCaptain(OnlineVenueScene::COMPETITION, $pairs, self::NORA))->last(HandledStamp::class)?->getResult();
+        self::assertTrue($claimed);
+        self::assertSame(self::NORA, $this->captainOf($alone));
+        // ... and Arthur's phone writes to the team's one entry
+        $participant = self::getContainer()->get(CompetitionParticipantRepository::class)->get(self::ARTHUR);
+        $entry = self::getContainer()->get(OnlineEntryResolver::class)->resolve($participant, $pairs);
+        self::assertSame(self::NORA, $entry->entry->participant->id->toString());
+    }
+
+    /**
+     * Their own name is clear: they are in, whatever there is about the partner - only an event with no place for them
+     * alone keeps a new person waiting
+     */
+    public function testAPartnersUnclearNameDoesNotKeepThePersonAtTheDoor(): void
+    {
+        $pairs = $this->pairRound();
+
+        $listed = $this->checkIn('Arthur Anonymous', [$pairs => ['Olivia Online']]);
+        self::assertTrue($listed->isIn());
+        self::assertNotNull($this->participant(self::ARTHUR)['checked_in_at']);
+        self::assertTrue($this->checkIn('Quinn Newcomer', [$pairs => ['Olivia Online']])->isIn(), 'The individual round takes them alone');
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
+
+        // Pairs only: somebody of the list has a place, a new person has none without the partner
+        $this->database->executeStatement("UPDATE competition_round SET category = 'duo' WHERE id = :id", ['id' => OnlineVenueScene::SOLO]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertTrue($this->checkIn('Nora Notoken', [$pairs => ['Olivia Online']])->isIn());
+        self::assertFalse($this->checkIn('Rowan Newcomer', [$pairs => ['Olivia Online']])->isIn());
+        self::assertSame(0, $this->people('Rowan Newcomer'));
+    }
+
+    public function testAHostTakesAnAccountHolderOnlyWhenTheySaySo(): void
+    {
+        $pairs = $this->pairRound();
+        $outcome = $this->checkIn('Arthur', [$pairs => ['Olivia Online']]);
+        self::assertFalse($outcome->isIn());
+
+        self::assertSame(VenueAnswerRefusal::PartnerNotChosen, $this->answerRefusal($outcome->checkInId, self::ARTHUR));
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
+
+        $this->answer($outcome->checkInId, self::ARTHUR, partners: [$pairs => [self::OLIVIA]]);
+        self::assertSame([self::OLIVIA, self::ARTHUR], $this->membersOf($this->teamOf(self::ARTHUR, $pairs)));
     }
 
     private function pairRound(bool $joinLink = true): string
@@ -509,6 +748,68 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         }
 
         return null;
+    }
+
+    /**
+     * @param array<string, list<string>> $partners
+     */
+    private function confirm(string $requestId, array $partners = [], bool $accept = true): VenueCheckInAnswer
+    {
+        $answer = $this->messageBus->dispatch(new ConfirmVenuePartners(OnlineVenueScene::COMPETITION, $requestId, $accept, $partners))->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(VenueCheckInAnswer::class, $answer);
+
+        return $answer;
+    }
+
+    /**
+     * @param array<string, list<string>> $partners
+     */
+    private function confirmRefusal(string $requestId, array $partners = []): null|VenueAnswerRefusal
+    {
+        try {
+            $this->confirm($requestId, $partners);
+        } catch (HandlerFailedException $failed) {
+            $previous = $failed->getPrevious();
+
+            return $previous instanceof VenueAnswerRefused ? $previous->refusal : null;
+        }
+
+        return null;
+    }
+
+    private function toConfirm(string $checkInId): mixed
+    {
+        return json_decode($this->column('partners_to_confirm', $checkInId), true);
+    }
+
+    /**
+     * @return list<string> round ids
+     */
+    private function withNobodyYet(string $checkInId): array
+    {
+        return array_values(array_map(
+            static fn (VenueTeam $team): string => $team->roundId,
+            array_filter(VenueTeam::listFrom(json_decode($this->column('teams', $checkInId), true)), static fn (VenueTeam $team): bool => $team->later),
+        ));
+    }
+
+    /**
+     * The person's phone has played in the round
+     */
+    private function onlineEntry(string $participantId, string $roundId): void
+    {
+        $this->database->executeStatement(
+            'INSERT INTO online_entry (id, entry_id, first_seen_at, review_status) SELECT :id, id, ' . TestClock::SQL_NOW . ", 'pending' FROM competition_participant_round WHERE participant_id = :participant AND round_id = :round",
+            ['id' => Uuid::uuid7()->toString(), 'participant' => $participantId, 'round' => $roundId],
+        );
+    }
+
+    private function playerOf(string $participantId): string
+    {
+        $id = $this->participant($participantId)['player_id'];
+        self::assertIsString($id);
+
+        return $id;
     }
 
     private function takeBack(string $participantId): void

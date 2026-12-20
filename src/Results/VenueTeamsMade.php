@@ -18,11 +18,13 @@ readonly final class VenueTeamsMade
      * @param list<CameWith> $cameWith
      * @param list<string> $changedTokens
      * @param list<array{round: string, names: list<string>}> $partners the organiser's names - only for somebody who is in
+     * @param list<string> $notMade round ids: a partner's phone joined the round a moment ago - a host decides
      */
     public function __construct(
         public array $cameWith = [],
         public array $changedTokens = [],
         public array $partners = [],
+        public array $notMade = [],
     ) {
     }
 }

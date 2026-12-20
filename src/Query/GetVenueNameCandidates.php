@@ -13,7 +13,11 @@ use SpeedPuzzling\Web\Value\VenueCheckInStatus;
  * The people of an event a name typed at its online venue is compared with (VenueNameMatcher, docs/features/
  * online-competitions/venue.md §3) - every participant not removed, with what decides whether a name alone may let
  * somebody in: linked to an account, already used (checked in, the link confirmed, an online entry, a check-in taken
- * back or declined before), going. Organiser names only, no player identity - never shown to the guest. One statement.
+ * back or declined before), going. What "used" comes from is told apart for the hosts only: they came (`arrived`), or a
+ * host turned them away before (`turnedAway`). Organiser names only, no player identity - never shown to the guest. One
+ * statement.
+ *
+ * @phpstan-type VenuePerson array{id: string, name: string, linked: bool, used: bool, going: bool, arrived: bool, turnedAway: bool}
  */
 readonly final class GetVenueNameCandidates
 {
@@ -23,7 +27,7 @@ readonly final class GetVenueNameCandidates
     }
 
     /**
-     * @return list<array{id: string, name: string, linked: bool, used: bool, going: bool}>
+     * @return list<VenuePerson>
      */
     public function ofCompetition(string $competitionId): array
     {
@@ -42,6 +46,13 @@ SELECT
     cp.id,
     cp.name,
     cp.player_id IS NOT NULL AS linked,
+    cp.checked_in_at IS NOT NULL AS arrived,
+    EXISTS (
+        SELECT 1
+        FROM online_check_in_request request
+        WHERE request.participant_id = cp.id
+            AND request.status IN ({$refused})
+    ) AS turned_away,
     (
         cp.checked_in_at IS NOT NULL
         OR cp.online_link_confirmed_at IS NOT NULL
@@ -71,13 +82,15 @@ SQL,
         $candidates = [];
 
         foreach ($rows as $row) {
-            /** @var array{id: string, name: string, linked: bool, used: bool, going: bool} $row */
+            /** @var array{id: string, name: string, linked: bool, used: bool, going: bool, arrived: bool, turned_away: bool} $row */
             $candidates[] = [
                 'id' => strtolower($row['id']),
                 'name' => $row['name'],
                 'linked' => (bool) $row['linked'],
                 'used' => (bool) $row['used'],
                 'going' => (bool) $row['going'],
+                'arrived' => (bool) $row['arrived'],
+                'turnedAway' => (bool) $row['turned_away'],
             ];
         }
 

@@ -24,7 +24,7 @@ final class VenueTeamNames
      * @param array<string, string> $offered the co-puzzlers they may pick (OnlineJoinCoPuzzlers) - a pick carries the name
      *                                       they saw; one that is not offered (any more) stays the name that was sent with it
      *
-     * @return list<VenueTeam> the rounds with somebody named
+     * @return list<VenueTeam> the rounds with somebody named, or with "I don't know yet"
      *
      * @throws VenueCheckInRefused
      */
@@ -71,6 +71,8 @@ final class VenueTeamNames
 
             if ($members !== []) {
                 $checked[] = new VenueTeam($team->roundId, $members, $teamName !== '' ? $teamName : null);
+            } elseif ($team->later) {
+                $checked[] = new VenueTeam($team->roundId, [], later: true);
             }
         }
 

@@ -42,6 +42,7 @@ use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\VenueAnswerRefusal;
+use SpeedPuzzling\Web\Value\VenueTeam;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -130,7 +131,7 @@ readonly final class AnswerVenueCheckInRequestHandler
             $participant = $own ?? $this->newPerson($request, $name);
             $this->confirm($request, $participant, $now);
             $this->enterOpenSoloRounds($request->competition, $participant, $now);
-            $made = $this->letIn($request, $participant, $host, $now, $teams['plans'], created: $own === null);
+            $made = $this->letIn($request, $participant, $host, $now, $teams, created: $own === null);
 
             return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, startedRounds: $teams['unchanged']);
         }
@@ -163,7 +164,7 @@ readonly final class AnswerVenueCheckInRequestHandler
             $this->enterOpenSoloRounds($request->competition, $participant, $now);
         }
 
-        $made = $this->letIn($request, $participant, $host, $now, $teams['plans'], created: false, linkedAccount: $linkedAccount);
+        $made = $this->letIn($request, $participant, $host, $now, $teams, created: false, linkedAccount: $linkedAccount);
 
         return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, startedRounds: $teams['unchanged']);
     }
@@ -174,7 +175,7 @@ readonly final class AnswerVenueCheckInRequestHandler
      * @param null|CompetitionParticipant $own null: a new person, called $ownName
      * @param list<CompetitionParticipantRound> $takenOver the entries a substitute takes over with this answer
      *
-     * @return array{plans: list<VenueTeamPlan>, unchanged: list<string>}
+     * @return array{plans: list<VenueTeamPlan>, unchanged: list<string>, alone: list<string>}
      *
      * @throws CompetitionParticipantNotFound
      * @throws VenueAnswerRefused
@@ -189,7 +190,8 @@ readonly final class AnswerVenueCheckInRequestHandler
         null|CompetitionParticipant $replaced = null,
     ): array {
         if ($message->withoutPartners) {
-            return ['plans' => [], 'unchanged' => []];
+            // They still want to play there, and have nobody
+            return ['plans' => [], 'unchanged' => [], 'alone' => array_map(static fn (VenueTeam $team): string => $team->roundId, $request->teams())];
         }
 
         $byRound = [];
@@ -260,7 +262,7 @@ readonly final class AnswerVenueCheckInRequestHandler
         // Links that stay: the original's is about their next round now, the substitute's own about the one taken over
         $changed = array_values(array_filter([$keepsARound ? $original->onlineToken : null, $own?->onlineToken]));
 
-        $made = $this->letIn($request, $substitute, $host, $now, $teams['plans'], created: $own === null, replaced: $original);
+        $made = $this->letIn($request, $substitute, $host, $now, $teams, created: $own === null, replaced: $original);
 
         return new VenueCheckInAnswer($substitute->id->toString(), $substitute->name, $replaced, someRoundsStayed: count($entries) < count($roundIds), changedTokens: [...$changed, ...$made->changedTokens], partners: $made->partners, startedRounds: $teams['unchanged']);
     }
@@ -366,14 +368,14 @@ readonly final class AnswerVenueCheckInRequestHandler
     }
 
     /**
-     * @param list<VenueTeamPlan> $plans
+     * @param array{plans: list<VenueTeamPlan>, unchanged: list<string>, alone: list<string>} $teams
      */
     private function letIn(
         OnlineCheckInRequest $request,
         CompetitionParticipant $participant,
         Player $host,
         DateTimeImmutable $now,
-        array $plans,
+        array $teams,
         bool $created,
         null|CompetitionParticipant $replaced = null,
         bool $linkedAccount = false,
@@ -387,8 +389,8 @@ readonly final class AnswerVenueCheckInRequestHandler
         }
 
         $request->accept($participant, $host, $now, $created, $replaced, $linkedAccount);
-        $made = $this->teamWriter->write($plans, $participant, $request->player, $request->competition->registrationManaged ? RegistrationStatus::Reserved : null);
-        $request->broughtAlong($made->cameWith);
+        $made = $this->teamWriter->write($teams['plans'], $participant, $request->player, $request->competition->registrationManaged ? RegistrationStatus::Reserved : null);
+        $request->partnersAnswered($made->notMade, $teams['alone'], $made->cameWith);
 
         return $made;
     }

@@ -8,7 +8,8 @@ namespace SpeedPuzzling\Web\Value;
  * Whom somebody named as their partner(s) in one pair or team round when they checked in at the online venue
  * (docs/features/online-competitions/venue-parts.md §9): the names as typed - or picked from their co-puzzlers - and the
  * pair's/team's own name. Sent with CheckInToVenue and kept on the check-in's record (OnlineCheckInRequest::$teams) as
- * toArray() writes it: what a waiting page repeats and what a host answers. No members = "I don't know yet".
+ * toArray() writes it: what a waiting page repeats and what a host answers. No members and $later = "I don't know
+ * yet"; names and $later = a host said no to them: the person plays and has nobody.
  */
 readonly final class VenueTeam
 {
@@ -21,18 +22,25 @@ readonly final class VenueTeam
         string $roundId,
         public array $members,
         public null|string $teamName = null,
+        public bool $later = false,
     ) {
         $this->roundId = strtolower($roundId);
     }
 
+    public function withLater(bool $later): self
+    {
+        return new self($this->roundId, $this->members, $this->teamName, $later);
+    }
+
     /**
-     * @return array{round: string, name: null|string, members: list<array{name: string, player: null|string}>}
+     * @return array{round: string, name: null|string, later: bool, members: list<array{name: string, player: null|string}>}
      */
     public function toArray(): array
     {
         return [
             'round' => $this->roundId,
             'name' => $this->teamName,
+            'later' => $this->later,
             'members' => array_map(static fn (OnlineJoinMember $member): array => [
                 'name' => $member->name,
                 'player' => $member->pickedPlayerId,
@@ -63,7 +71,7 @@ readonly final class VenueTeam
                 }
             }
 
-            $teams[] = new self($team['round'], $members, is_string($team['name'] ?? null) ? $team['name'] : null);
+            $teams[] = new self($team['round'], $members, is_string($team['name'] ?? null) ? $team['name'] : null, ($team['later'] ?? false) === true);
         }
 
         return $teams;

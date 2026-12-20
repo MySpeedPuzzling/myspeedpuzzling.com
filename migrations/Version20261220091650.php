@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20261220082225 extends AbstractMigration
+final class Version20261220091650 extends AbstractMigration
 {
     public function getDescription(): string
     {
@@ -21,6 +21,7 @@ final class Version20261220082225 extends AbstractMigration
     {
         // this up() migration is auto-generated, please modify it to your needs
         $this->addSql('ALTER TABLE online_check_in_request ADD came_with JSONB DEFAULT \'[]\' NOT NULL');
+        $this->addSql('ALTER TABLE online_check_in_request ADD partners_to_confirm JSONB DEFAULT \'[]\' NOT NULL');
         $this->addSql('ALTER TABLE online_check_in_request ADD teams JSONB DEFAULT \'[]\' NOT NULL');
     }
 
@@ -28,6 +29,7 @@ final class Version20261220082225 extends AbstractMigration
     {
         // this down() migration is auto-generated, please modify it to your needs
         $this->addSql('ALTER TABLE online_check_in_request DROP came_with');
+        $this->addSql('ALTER TABLE online_check_in_request DROP partners_to_confirm');
         $this->addSql('ALTER TABLE online_check_in_request DROP teams');
     }
 }

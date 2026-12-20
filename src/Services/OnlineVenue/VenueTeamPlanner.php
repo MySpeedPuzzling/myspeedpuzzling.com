@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineVenue;
 
+use Closure;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
@@ -21,10 +22,14 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
+use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Results\VenueGuestTeams;
+use SpeedPuzzling\Web\Results\VenueNameCandidate;
 use SpeedPuzzling\Web\Results\VenueTeamPlan;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
+use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineJoinPartnerSlots;
 use SpeedPuzzling\Web\Value\OnlineJoinWindow;
@@ -39,24 +44,33 @@ use SpeedPuzzling\Web\Value\VenueTeam;
  * a host's answer either does everything or leaves the event as it was. The rounds are read again and locked
  * (CompetitionRoundRepository::lockForChange()): a round that started while the request waited never changes.
  *
- * forGuest() - the person at the door decides alone, and only where nothing is in doubt:
+ * forGuest() - the person at the door decides alone, round by round, and only where nothing is in doubt:
  * - they are in a pair/team of the round already: that one, whatever names they typed;
- * - a partner is exactly one person of the event's list, without an account, going: their pair/team when it has a free
- *   place (and nobody in it has an account), else a new one of the two entries;
- * - a partner nobody is called like: a new person - where the round takes people by link, as the join link does;
+ * - a partner is exactly one person of the event's list, without an account, going, and **has not come** (mayBeTaken()):
+ *   their pair/team when it has a free place and nobody in it has come either, else a new one of the two entries;
+ * - the partner has come, or has an account, and **named this person themselves** for the round - a question still open
+ *   in their own check-in (VenueTeamPlanner::namedThem()): both gave their word;
+ * - a partner nobody is called like: a new person - where the round takes people by link, as the join link does, and
+ *   never more than MAX_NEW_PEOPLE of one form;
  * - a partner picked from their co-puzzlers: a name and a question to that player (CompetitionJoinInvite);
- * - anything else (an account, a similar name, several, another pair, no free place, joining closed, the round begun):
- *   null - a host decides about the whole check-in. Never why: every round is worked out, whatever the first one said.
+ * - anything else (somebody who came, an account, a similar name, several, another pair, no free place, joining closed, the
+ *   round begun): a host says who it is (VenueGuestTeams::$toConfirm). Never why: every round is worked out, whatever the
+ *   first one said.
  * An entry of the list is enough to be paired; whoever has none in the round needs it to take people by link.
  *
- * byHost() - the same places, with who is who decided by the host: an account holder too (they know them), never somebody
- * out of another pair. A round that began, or is gone, is left out and told.
+ * byHost() - the same places, with who is who decided by the host: an account holder or somebody who came too, but only when
+ * they chose them; never somebody out of another pair, never somebody whose phone has an online entry of its own in the
+ * round (a pair/team has one). A round that began, or is gone, is left out and told.
+ *
+ * @phpstan-import-type VenuePerson from GetVenueNameCandidates
  */
 readonly final class VenueTeamPlanner
 {
     // A host's choice for a named partner besides a participant's id (the attendance view's form)
     public const string NEW_PERSON = 'new';
     public const string NOBODY = 'none';
+    // So many people of nobody's list may come in by the names of one form - the rest is a host's word
+    public const int MAX_NEW_PEOPLE = 10;
 
     public function __construct(
         private GetVenueNameCandidates $getVenueNameCandidates,
@@ -66,6 +80,7 @@ readonly final class VenueTeamPlanner
         private CompetitionParticipantRepository $participantRepository,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private OnlineCheckInRequestRepository $requestRepository,
+        private OnlineEntryRepository $onlineEntryRepository,
         private OnlineJoinCoPuzzlers $coPuzzlers,
         private CompetitionSelfJoin $competitionSelfJoin,
     ) {
@@ -73,23 +88,24 @@ readonly final class VenueTeamPlanner
 
     /**
      * @param null|CompetitionParticipant $own  who they are at the event - null: a new person
+     * @param string $ownName                   what they typed (a player's own name)
      * @param list<VenueTeam> $teams
-     *
-     * @return null|list<VenueTeamPlan> null = a host decides
      */
-    public function forGuest(Competition $competition, null|CompetitionParticipant $own, null|Player $player, array $teams, DateTimeImmutable $now): null|array
+    public function forGuest(Competition $competition, null|CompetitionParticipant $own, string $ownName, null|Player $player, array $teams, DateTimeImmutable $now): VenueGuestTeams
     {
         $teams = self::named($teams);
 
         if ($teams === []) {
-            return [];
+            return new VenueGuestTeams();
         }
 
         $people = $this->others($competition, $own);
         $offered = $player !== null && self::anyPicked($teams) ? $this->coPuzzlers->offeredTo($player->id->toString()) : [];
         $rounds = $this->roundsOf($competition);
+        $ownNames = array_values(array_unique([$ownName, ...($own !== null ? [$own->name] : [])]));
         $plans = [];
-        $needsAHost = false;
+        $toConfirm = [];
+        $newPeople = [];
 
         foreach ($teams as $team) {
             $onlineRound = $rounds[$team->roundId] ?? null;
@@ -108,24 +124,38 @@ readonly final class VenueTeamPlanner
                 continue;
             }
 
+            $mayBeTaken = fn (VenueNameCandidate $candidate): bool => $candidate->isFree() || $this->namedThem($candidate, $round, $ownNames, $player);
             $members = [];
 
             foreach ($team->members as $member) {
-                $members[] = $this->whoIs($member, $people, $offered, $round);
+                $members[] = $this->whoIs($member, $people, $offered, $round, $mayBeTaken);
             }
 
             $known = array_values(array_filter($members, static fn (null|OnlineJoinMember $member): bool => $member !== null));
             $takesPeople = $competition->onlineJoinToken !== null && $competition->registrationManaged === false && OnlineJoinWindow::isOpen($onlineRound, $now);
-            $plan = self::mayChange($round, $now) ? $this->place($round, $ownRow, $known, $team->teamName, takesPeople: $takesPeople, byHost: false) : null;
+            $plan = self::mayChange($round, $now) ? $this->place($round, $ownRow, $known, $team->teamName, takesPeople: $takesPeople) : null;
+            $brought = $newPeople;
 
-            if ($plan instanceof VenueTeamPlan && count($known) === count($members)) {
+            foreach ($known as $member) {
+                if ($member->participantId === null) {
+                    $brought[$member->pickedPlayerId ?? ParticipantNameKey::of($member->name)] = true;
+                }
+            }
+
+            if (
+                $plan instanceof VenueTeamPlan
+                && count($known) === count($members)
+                && count($brought) <= self::MAX_NEW_PEOPLE
+                && $this->nobodyIsSurprised($plan, $people, $mayBeTaken)
+            ) {
                 $plans[] = $plan;
+                $newPeople = $brought;
             } else {
-                $needsAHost = true;
+                $toConfirm[] = $team->roundId;
             }
         }
 
-        return $needsAHost ? null : $plans;
+        return new VenueGuestTeams($plans, $toConfirm);
     }
 
     /**
@@ -136,7 +166,8 @@ readonly final class VenueTeamPlanner
      * @param array<string, array<int, string>> $choices round id => per named partner: a participant's id, 'new' or 'none'
      * @param array<string, array<int, string>> $names   round id => per named partner: what a new one is called
      *
-     * @return array{plans: list<VenueTeamPlan>, unchanged: list<string>} unchanged = the names of the rounds that began
+     * @return array{plans: list<VenueTeamPlan>, unchanged: list<string>, alone: list<string>} unchanged = the names of the
+     *     rounds that began, alone = the ids of those where the host chose none of the partners
      *
      * @throws CompetitionParticipantNotFound
      * @throws VenueAnswerRefused
@@ -156,7 +187,7 @@ readonly final class VenueTeamPlanner
         $teams = self::named($teams);
 
         if ($teams === []) {
-            return ['plans' => [], 'unchanged' => []];
+            return ['plans' => [], 'unchanged' => [], 'alone' => []];
         }
 
         $people = $this->others($competition, $own);
@@ -164,6 +195,7 @@ readonly final class VenueTeamPlanner
         $rounds = $this->roundsOf($competition);
         $plans = [];
         $unchanged = [];
+        $alone = [];
 
         foreach ($teams as $team) {
             $onlineRound = $rounds[$team->roundId] ?? null;
@@ -177,8 +209,12 @@ readonly final class VenueTeamPlanner
             $this->competitionRoundRepository->lockForChange($round);
             $ownRow = $takenOver[$roundId] ?? ($own === null ? null : $this->participantRoundRepository->findOfParticipantInRound($own->id->toString(), $roundId));
 
-            if ($ownRow?->team !== null) {
-                $plans[] = new VenueTeamPlan($round, $ownRow, $ownRow->team, alreadyIn: true);
+            $ownTeam = $ownRow?->team;
+            $inIt = $ownTeam === null ? [] : array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->id->toString(), $this->membersOf($ownTeam));
+
+            // In it already: only the free places are left to talk about
+            if ($ownTeam !== null && (count($inIt) > OnlineJoinPartnerSlots::of($round)->count || self::mayChange($round, $now) === false)) {
+                $plans[] = new VenueTeamPlan($round, $ownRow, $ownTeam, alreadyIn: true);
 
                 continue;
             }
@@ -202,18 +238,26 @@ readonly final class VenueTeamPlanner
                     throw new VenueAnswerRefused(VenueAnswerRefusal::SamePerson);
                 }
 
-                $members[] = $chosen;
+                if ($chosen->participantId === null || in_array($chosen->participantId, $inIt, true) === false) {
+                    $members[] = $chosen;
+                }
             }
 
             if ($members === []) {
+                if ($ownTeam !== null) {
+                    $plans[] = new VenueTeamPlan($round, $ownRow, $ownTeam, alreadyIn: true);
+                } else {
+                    $alone[] = $roundId;
+                }
+
                 continue;
             }
 
-            $plan = $this->place($round, $ownRow, $members, $team->teamName, takesPeople: true, byHost: true);
+            $plan = $this->place($round, $ownRow, $members, $team->teamName, takesPeople: true);
             $plans[] = $plan instanceof VenueTeamPlan ? $plan : throw new VenueAnswerRefused($plan);
         }
 
-        return ['plans' => $plans, 'unchanged' => $unchanged];
+        return ['plans' => $plans, 'unchanged' => $unchanged, 'alone' => $alone];
     }
 
     /**
@@ -229,22 +273,30 @@ readonly final class VenueTeamPlanner
     /**
      * Who a named partner is, without asking anybody - null: only a host can tell
      *
-     * @param list<array{id: string, name: string, linked: bool, used: bool, going: bool}> $people
+     * @param list<VenuePerson> $people
      * @param array<string, string> $offered
+     * @param Closure(VenueNameCandidate): bool $mayBeTaken
      */
-    private function whoIs(OnlineJoinMember $member, array $people, array $offered, CompetitionRound $round): null|OnlineJoinMember
+    private function whoIs(OnlineJoinMember $member, array $people, array $offered, CompetitionRound $round, Closure $mayBeTaken): null|OnlineJoinMember
     {
         $picked = $member->pickedPlayerId;
 
         // Not offered (any more): only the name is left - an error here would tell somebody that they were blocked
         if ($picked !== null && isset($offered[$picked])) {
+            $same = VenueNameMatcher::matchAmong($people, $offered[$picked])->single();
+
+            // The picked player is here under their name, and named them too
+            if ($same !== null && $same->linked && $this->isPlayer($same, $picked) && $mayBeTaken($same)) {
+                return new OnlineJoinMember($same->name, participantId: $same->participantId);
+            }
+
             if ($this->competitionSelfJoin->isPlayerEnteredInRound($picked, $round->id->toString())) {
                 return null;
             }
 
             foreach (VenueNameMatcher::matchAmong($people, $offered[$picked])->all() as $candidate) {
                 // Somebody of the list has the name and is not (known to be) the picked player
-                if ($this->participantRepository->get($candidate->participantId)->player?->id->toString() !== $picked) {
+                if ($this->isPlayer($candidate, $picked) === false) {
                     return null;
                 }
             }
@@ -260,23 +312,72 @@ readonly final class VenueTeamPlanner
 
         $candidate = $matches->similar === [] ? $matches->single() : null;
 
-        if (
-            $candidate === null
-            || $candidate->linked
-            || $candidate->going === false
-            || $this->requestRepository->wasLastTakenBack($candidate->participantId)
-            || $this->getVenueReplacement->isReplaced($candidate->participantId)
-        ) {
-            return null;
-        }
+        return $candidate !== null && $mayBeTaken($candidate) ? new OnlineJoinMember($candidate->name, participantId: $candidate->participantId) : null;
+    }
 
-        return new OnlineJoinMember($candidate->name, participantId: $candidate->participantId);
+    private function isPlayer(VenueNameCandidate $candidate, string $playerId): bool
+    {
+        return $this->participantRepository->get($candidate->participantId)->player?->id->toString() === $playerId;
     }
 
     /**
-     * Who the host says a named partner is - null: they leave that one out. Without a word from them the one clear answer.
+     * Whether somebody who came (or has an account) named this person for the round themselves, at their own check-in, and
+     * the question is still open: the same name exactly or a pick of their account, never a similar one. What a host
+     * answered since counts - a no, or another partner, closed it. An account holder's word is one given signed in.
      *
-     * @param list<array{id: string, name: string, linked: bool, used: bool, going: bool}> $people
+     * @param list<string> $names
+     */
+    private function namedThem(VenueNameCandidate $candidate, CompetitionRound $round, array $names, null|Player $player): bool
+    {
+        if ($candidate->arrived === false || $candidate->going === false || $this->getVenueReplacement->isReplaced($candidate->participantId)) {
+            return false;
+        }
+
+        foreach ($this->requestRepository->inOfParticipant($candidate->participantId) as $record) {
+            if ($candidate->linked && ($record->player === null || $record->participant?->isConnectedTo($record->player) !== true)) {
+                continue;
+            }
+
+            foreach ($record->teamsToConfirm() as $team) {
+                if ($team->roundId === $round->id->toString() && array_any(
+                    $team->members,
+                    static fn (OnlineJoinMember $member): bool => ($player !== null && $member->pickedPlayerId === $player->id->toString())
+                        || array_any($names, static fn (string $name): bool => VenueNameMatcher::areSame($member->name, $name)),
+                )) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Joining the pair/team of somebody they named: everybody in it could have been named alike - nobody who came finds a
+     * stranger in it, nobody gets an account holder as their partner by typing another member's name
+     *
+     * @param list<VenuePerson> $people
+     * @param Closure(VenueNameCandidate): bool $mayBeTaken
+     */
+    private function nobodyIsSurprised(VenueTeamPlan $plan, array $people, Closure $mayBeTaken): bool
+    {
+        if ($plan->team === null) {
+            return true;
+        }
+
+        $inIt = array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->id->toString(), $this->membersOf($plan->team));
+
+        return array_all(
+            array_filter($people, static fn (array $person): bool => in_array($person['id'], $inIt, true)),
+            static fn (array $person): bool => $mayBeTaken(VenueNameCandidate::of($person)),
+        );
+    }
+
+    /**
+     * Who the host says a named partner is - null: they leave that one out. Without a word from them only
+     * what needs none: a new person, or the one free name of the list - never an account holder or somebody who came.
+     *
+     * @param list<VenuePerson> $people
      * @param array<string, string> $offered
      *
      * @throws CompetitionParticipantNotFound
@@ -300,7 +401,7 @@ readonly final class VenueTeamPlanner
             $matches = VenueNameMatcher::matchAmong($people, $member->name);
             $choice = match (true) {
                 $matches->isEmpty() => self::NEW_PERSON,
-                $matches->similar === [] && $matches->single() !== null => $matches->single()->participantId,
+                $matches->theOneFree() !== null => $matches->theOneFree()->participantId,
                 default => throw new VenueAnswerRefused(VenueAnswerRefusal::PartnerNotChosen),
             };
         }
@@ -344,9 +445,8 @@ readonly final class VenueTeamPlanner
         array $members,
         null|string $teamName,
         bool $takesPeople,
-        bool $byHost,
     ): VenueTeamPlan|VenueAnswerRefusal {
-        $team = null;
+        $team = $ownRow?->team;
         $joining = [];
         $somebodyEnters = $ownRow === null;
 
@@ -365,9 +465,15 @@ readonly final class VenueTeamPlanner
 
             if ($row?->team !== null) {
                 $team = $row->team;
-            } else {
-                $joining[] = $member;
+
+                continue;
             }
+
+            if ($row !== null && $this->holdsAnEntry($row)) {
+                return VenueAnswerRefusal::PartnerIsPlaying;
+            }
+
+            $joining[] = $member;
         }
 
         if ($somebodyEnters && $takesPeople === false) {
@@ -377,16 +483,21 @@ readonly final class VenueTeamPlanner
         $inIt = $team === null ? [] : $this->membersOf($team);
         $size = OnlineJoinPartnerSlots::of($round)->count + 1;
 
-        if ($team?->hasOfficialData() === true || count($inIt) + count($joining) + 1 > $size) {
+        if ($team?->hasOfficialData() === true || count($inIt) + count($joining) + ($ownRow?->team === null ? 1 : 0) > $size) {
             return VenueAnswerRefusal::PartnerInATeam;
         }
 
-        // Nobody gets an account holder as their partner by typing a name
-        if ($byHost === false && array_any($inIt, static fn (CompetitionParticipantRound $row): bool => $row->participant->player !== null)) {
-            return VenueAnswerRefusal::PartnerInATeam;
+        // The pair/team they join plays on its captain's row
+        if ($ownRow !== null && $team !== null && $ownRow->team === null && $this->holdsAnEntry($ownRow)) {
+            return VenueAnswerRefusal::PartnerIsPlaying;
         }
 
         return new VenueTeamPlan($round, $ownRow, $team, members: $joining, teamName: $teamName);
+    }
+
+    private function holdsAnEntry(CompetitionParticipantRound $row): bool
+    {
+        return $this->onlineEntryRepository->ofEntry($row->id->toString()) !== null;
     }
 
     /**
@@ -403,7 +514,7 @@ readonly final class VenueTeamPlanner
     /**
      * The event's people without themselves: nobody is their own partner
      *
-     * @return list<array{id: string, name: string, linked: bool, used: bool, going: bool}>
+     * @return list<VenuePerson>
      */
     private function others(Competition $competition, null|CompetitionParticipant $own): array
     {

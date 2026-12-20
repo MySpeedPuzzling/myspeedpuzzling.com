@@ -17,6 +17,8 @@ use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
  *   most a typo or two apart (Levenshtein 1 up to 7 characters, 2 from 8 on).
  * The rules on top (one free exact match = in, anything else that matches = a host) are CheckInToVenue's; this class
  * only finds. Reads the event's people once (GetVenueNameCandidates) - hundreds of names cost milliseconds.
+ *
+ * @phpstan-import-type VenuePerson from GetVenueNameCandidates
  */
 readonly final class VenueNameMatcher
 {
@@ -31,7 +33,7 @@ readonly final class VenueNameMatcher
     }
 
     /**
-     * @param list<array{id: string, name: string, linked: bool, used: bool, going: bool}> $people
+     * @param list<VenuePerson> $people
      */
     public static function matchAmong(array $people, string $typedName): VenueNameMatches
     {
@@ -51,7 +53,7 @@ readonly final class VenueNameMatcher
                 continue;
             }
 
-            $candidate = new VenueNameCandidate($person['id'], $person['name'], $person['linked'], $person['used'], $person['going']);
+            $candidate = VenueNameCandidate::of($person);
 
             if (in_array($key, $keys, true)) {
                 $exact[] = $candidate;

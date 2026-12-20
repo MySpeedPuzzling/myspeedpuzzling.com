@@ -28,9 +28,11 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * Does what VenueTeamPlanner decided (docs/features/online-competitions/venue-parts.md §9), and undoes it when a host takes
- * the check-in back. Inside a handler under the event's participants lock, nothing is checked here any more. Whatever it
- * changes is told to the event's open pages after the commit (SignalOnlineEventPeopleChanged, the live boards too); the
- * caller forgets the cached heartbeat lookups of the links it returns (OnlineAccessLight::forget()).
+ * the check-in back. Inside a handler under the event's participants lock. The one thing looked at again here are the online
+ * entries, which the phones write without that lock: a pair/team that would hold two is not made, its round is a host's
+ * question (VenueTeamsMade::$notMade). Whatever it changes is told to the event's open pages after the commit
+ * (SignalOnlineEventPeopleChanged, the live boards too); the caller forgets the cached heartbeat lookups of the links it
+ * returns (OnlineAccessLight::forget()).
  *
  * @phpstan-import-type CameWith from OnlineCheckInRequest
  */
@@ -53,6 +55,8 @@ readonly final class VenueTeamWriter
      */
     public function write(array $plans, CompetitionParticipant $own, null|Player $player, null|RegistrationStatus $registration = null): VenueTeamsMade
     {
+        // Before the first write: a phone may have made an entry of its own since the plan (the phones' writes take another lock)
+        $notMade = array_values(array_filter($plans, $this->wouldHoldTwoEntries(...)));
         $cameWith = [];
         $tokens = [];
         $partners = [];
@@ -61,6 +65,10 @@ readonly final class VenueTeamWriter
 
         foreach ($plans as $plan) {
             $round = $plan->round;
+
+            if (in_array($plan, $notMade, true)) {
+                continue;
+            }
 
             if ($plan->alreadyIn && $plan->team !== null) {
                 $partners[] = ['round' => $round->name, 'names' => $this->othersIn($plan->team, $own)];
@@ -112,7 +120,7 @@ readonly final class VenueTeamWriter
                 'participants' => $people,
             ];
             $together = [
-                ...array_map(static fn (CompetitionParticipantRound $row): CompetitionParticipant => $row->participant, $inIt),
+                ...array_map(static fn (CompetitionParticipantRound $row): CompetitionParticipant => $row->participant, array_values(array_filter($inIt, static fn (CompetitionParticipantRound $row): bool => $row->participant !== $own))),
                 ...array_column($added, 'participant'),
             ];
             $tokens = [...$tokens, ...self::tokensOf([$own, ...$together])];
@@ -123,7 +131,12 @@ readonly final class VenueTeamWriter
             $this->tellThePages($own);
         }
 
-        return new VenueTeamsMade($cameWith, array_values(array_unique($tokens)), $partners);
+        return new VenueTeamsMade(
+            $cameWith,
+            array_values(array_unique($tokens)),
+            $partners,
+            array_map(static fn (VenueTeamPlan $plan): string => $plan->round->id->toString(), $notMade),
+        );
     }
 
     /**
@@ -207,6 +220,10 @@ readonly final class VenueTeamWriter
         return array_values(array_unique($tokens));
     }
 
+    /**
+     * Somebody joins a pair/team that is there already. Never as its captain, though it may have none yet: the first phone
+     * that writes becomes it (ClaimOnlineTeamCaptain), whoever was there before them included
+     */
     private function join(CompetitionTeam $team, CompetitionParticipantRound $ownRow, null|string $teamName): void
     {
         $ownRow->assignToTeam($team);
@@ -214,10 +231,21 @@ readonly final class VenueTeamWriter
         if ($team->name === null && $teamName !== null) {
             $team->rename($teamName);
         }
+    }
 
-        // The first device is the captain - unless the pair/team has one
-        $captain = $team->onlineEntryRow();
-        $team->claimOnlineCaptain($ownRow, $captain !== null && $this->onlineEntryRepository->ofEntry($captain->id->toString()) !== null);
+    /**
+     * Whether somebody who would join the pair/team holds an online entry of their own in the round - the maker of a new one
+     * may: they are its captain, the entry is the pair's/team's
+     */
+    private function wouldHoldTwoEntries(VenueTeamPlan $plan): bool
+    {
+        $rows = $plan->team !== null && $plan->ownRow !== null && $plan->ownRow->team !== $plan->team ? [$plan->ownRow] : [];
+
+        foreach ($plan->members as $member) {
+            $rows[] = $member->participantId === null ? null : $this->participantRoundRepository->findOfParticipantInRound($member->participantId, $plan->round->id->toString());
+        }
+
+        return array_any($rows, fn (null|CompetitionParticipantRound $row): bool => $row !== null && $this->onlineEntryRepository->ofEntry($row->id->toString()) !== null);
     }
 
     /**

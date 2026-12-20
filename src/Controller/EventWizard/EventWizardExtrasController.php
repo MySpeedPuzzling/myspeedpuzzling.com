@@ -358,6 +358,8 @@ final class EventWizardExtrasController extends AbstractController
             enableOnlineRounds: $enableOnlineRounds,
             onlineCameraMode: $enableOnlineRounds !== [] && $data->onlineCameraMode === OnlineCameraMode::Required ? OnlineCameraMode::Required : null,
             onlineConfirmation: $enableOnlineRounds !== [] && $form->has('onlineConfirmation') ? $data->onlineConfirmation : null,
+            onlineVideo: $enableOnlineRounds !== [] && $form->has('onlineVideo') && $data->onlineVideo,
+            onlineSeeEachOther: $enableOnlineRounds !== [] && $form->has('onlineSeeEachOther') && $data->onlineVideo && $data->onlineSeeEachOther,
             enableOnlineJoin: $enableOnlineRounds !== [] && $data->onlineJoin ? new EnableOnlineJoin($competitionId) : null,
         );
 

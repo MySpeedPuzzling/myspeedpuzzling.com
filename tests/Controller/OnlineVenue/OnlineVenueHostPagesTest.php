@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineVenue;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\ChangeOnlineVenueOpening;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -278,6 +279,109 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         self::assertCount(1, $menu->filter('a[href="/en/organization-online-venue/' . OrganizationFixture::ORGANIZATION_RIVERBEND . '"]'));
         $menu = $this->browser->request('GET', '/en/event-actions/competition/' . OnlineVenueScene::COMPETITION);
         self::assertCount(1, $menu->filter('a[href="' . $attendance . '"]'));
+    }
+
+    /**
+     * "1 person is waiting at check-in" on the control room and the event's Overview: rendered with the page, asked again on
+     * the Check-ins page's signal
+     */
+    public function testHostsAreToldThatSomebodyWaitsAtCheckIn(): void
+    {
+        // The event's own creator: the organisation comes only with the scene
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
+        $waiting = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/waiting-at-check-in';
+        $control = '/en/online-rounds/' . OnlineVenueScene::SOLO . '/control';
+        $overview = '/en/manage-event/' . OnlineVenueScene::COMPETITION;
+
+        // Without a venue neither page has the line, and there is nothing to ask for
+        self::assertCount(0, $this->browser->request('GET', $control)->filter('[data-venue-waiting-now], [data-controller~="online-venue-waiting"]'));
+        $this->browser->request('GET', $waiting);
+        self::assertResponseStatusCodeSame(404);
+
+        $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $topic = '/online-venue/attendance/' . OnlineVenueScene::COMPETITION;
+
+        foreach (['Nobody is waiting at check-in', '1 person is waiting at check-in', '2 people are waiting at check-in'] as $count => $said) {
+            foreach ([$control => 'a[data-online-tool="check-ins"]', $overview => '[data-venue-today] .mng-row'] as $page => $line) {
+                $crawler = $this->browser->request('GET', $page);
+                self::assertResponseIsSuccessful();
+                self::assertStringContainsString($said, $crawler->filter($line)->text(), $page);
+                self::assertSame([(string) $count], $crawler->filter('[data-online-venue-waiting-target="text"] [data-venue-waiting-now]')->extract(['data-venue-waiting-now']));
+                self::assertCount($count > 0 ? 1 : 0, $crawler->filter('[data-venue-waiting-now].is-waiting'));
+                self::assertSame([[$waiting, $topic]], $crawler->filter('[data-controller~="online-venue-waiting"]')->extract(['data-online-venue-waiting-url-value', 'data-online-venue-waiting-topic-value']));
+                self::assertSame($attendance, $crawler->filter($page === $control ? $line : '[data-venue-today] a')->attr('href'));
+            }
+
+            $this->browser->request('GET', $waiting);
+            self::assertResponseIsSuccessful();
+            self::assertSame($said, strip_tags(trim((string) $this->browser->getResponse()->getContent())));
+            self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
+
+            $this->messageBus->dispatch(new CheckInToVenue(Uuid::uuid7()->toString(), $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Stand-in ' . $count, 'Arthur Anonymous', OnlineToken::generate()));
+        }
+
+        // A host of another event, and a guest of this one, hears nothing
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', $waiting);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    /**
+     * What the organiser sends out, on the event's Overview ("Get ready") and on the wizard's "All set": the check-in address,
+     * from when people can check in, and the passcode - the last one only for the organisation's team
+     */
+    public function testTheCheckInAddressStandsWhereTheEventIsGotReady(): void
+    {
+        $overview = '/en/manage-event/' . OnlineVenueScene::COMPETITION;
+        $done = '/en/new-event/' . OnlineVenueScene::COMPETITION . '/done';
+        $places = [$overview => '[data-get-ready-row="venue_address"]', $done => '[data-wizard-done-venue]'];
+        $settings = '/en/organization-online-venue/' . OnlineVenueScene::ORGANIZATION;
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+
+        foreach ($places as $page => $place) {
+            self::assertCount(0, $this->browser->request('GET', $page)->filter($place), 'no venue, no address');
+            self::assertResponseIsSuccessful();
+        }
+
+        OnlineVenueScene::build($this->database, $this->messageBus, open: false);
+        $this->database->insert('competition_maintainer', ['competition_id' => OnlineVenueScene::COMPETITION, 'player_id' => PlayerFixture::PLAYER_REGULAR]);
+
+        foreach ([false, true] as $open) {
+            if ($open) {
+                $this->messageBus->dispatch(new ChangeOnlineVenueOpening(OnlineVenueScene::ORGANIZATION, true));
+            }
+
+            // The team, then somebody who helps with this one event only
+            foreach ([PlayerFixture::PLAYER_WITH_STRIPE => true, PlayerFixture::PLAYER_REGULAR => false] as $player => $isTeam) {
+                TestingLogin::asPlayer($this->browser, $player);
+
+                foreach ($places as $page => $place) {
+                    $crawler = $this->browser->request('GET', $page);
+                    self::assertResponseIsSuccessful();
+                    $card = $crawler->filter($place);
+                    self::assertStringEndsWith('/play/' . OnlineVenueScene::SLUG, $card->filter('[data-get-ready-copy-url]')->text());
+                    self::assertStringContainsString('from 3 hours before', $card->text());
+                    self::assertSame($open === false, str_contains($card->text(), 'Check-in is still closed'));
+                    self::assertSame($isTeam ? [OnlineVenueScene::PASSCODE] : [], $card->filter('[data-get-ready-passcode]')->extract(['data-online-join-copy-url-value']));
+                    self::assertSame($isTeam, str_contains((string) $this->browser->getResponse()->getContent(), OnlineVenueScene::PASSCODE));
+                    self::assertCount($isTeam ? 1 : 0, $card->filter('a[href^="' . $settings . '"]'));
+                }
+
+                self::assertStringNotContainsString('Once the event is published', $crawler->text(), 'it is published');
+                self::assertSame($open ? 'done' : 'todo', $this->browser->request('GET', $overview)->filter($places[$overview])->attr('data-get-ready-state'));
+            }
+        }
+
+        // The venue lists only what everybody may see, so nothing else is promised a check-in
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        foreach (['is_draft = true' => 'Once the event is published', 'approved_at = NULL' => 'an admin has to approve this event first', 'is_draft = false' => 'an admin has to approve this event first'] as $change => $said) {
+            $this->database->executeStatement('UPDATE competition SET ' . $change . ' WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]);
+            self::assertStringContainsString($said, $this->browser->request('GET', $overview)->filter($places[$overview])->text(), $change);
+        }
     }
 
     public function testAHostPicksTheRoundsASubstituteTakesOver(): void

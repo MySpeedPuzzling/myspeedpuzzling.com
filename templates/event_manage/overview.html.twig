@@ -31,10 +31,11 @@
 
     {{ include('event_manage/_rounds_outside.html.twig', {head: head, rounds: rounds}, with_context: false) }}
 
-    {# On the day: who arrives at the organisation's online venue (docs/features/online-competitions/venue.md §3) #}
-    {% if setup.hasOnlineVenue and head.isOnline and rounds|filter(item => item.today) is not empty and is_granted('ONLINE_ROUNDS_MANAGE', competition.id) %}
-        <div class="mng-card mng-card--list" data-venue-today>
-            <ul class="mng-list">{{ include('event_manage/_link_row.html.twig', {icon: 'bi-person-check', label: 'online_venue.attendance.title', value: 'online_venue.attendance.what'|trans, url: path('online_venue_attendance', {competitionId: competition.id}), attr: 'data-venue-attendance-link'}, with_context: false) }}</ul>
+    {# On the day, or while somebody waits there: who arrives at the organisation's online venue, live (docs/features/online-competitions/venue.md §3) #}
+    {% if setup.hasOnlineVenue and head.isOnline and (setup.checkInsWaiting > 0 or rounds|filter(item => item.today) is not empty) and is_granted('ONLINE_ROUNDS_MANAGE', competition.id) %}
+        {% set check_ins_now %}<span role="status" data-online-venue-waiting-target="text">{{ include('online_venue/_waiting_now.html.twig', {count: setup.checkInsWaiting}, with_context: false)|trim|raw }}</span>{% endset %}
+        <div class="mng-card mng-card--list" data-venue-today {{ include('online_venue/_waiting_live.html.twig', {competition_id: competition.id}, with_context: false)|trim|raw }}>
+            <ul class="mng-list">{{ include('event_manage/_link_row.html.twig', {icon: 'bi-person-check', label: 'online_venue.attendance.title', value: check_ins_now, url: path('online_venue_attendance', {competitionId: competition.id}), attr: 'data-venue-attendance-link'}, with_context: false) }}</ul>
         </div>
     {% endif %}
 

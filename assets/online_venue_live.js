@@ -15,6 +15,11 @@ import { OfficialResultsEvents } from './official_results_events.js';
 
 // A row of the hosts' list: somebody waiting, somebody whose partners wait for a word, a person of the event
 export const ROW = '[data-venue-waiting], [data-venue-confirm], [data-venue-person]';
+/** How many people a "1 person is waiting at check-in" counts (_waiting_now.html.twig) - null when the text has no number */
+export function waitingCountOf(html) {
+    return /data-venue-waiting-now="(\d+)"/.exec(html)?.[1] ?? null;
+}
+
 export const SIGNAL_TYPE = 'venue.signal';
 export const SIGNAL_JITTER_MS = 1500;
 export const POLL_SPREAD = 0.2;
@@ -29,7 +34,7 @@ export class VenueLive {
      * @param {string} options.hubUrl                    '' = no stream, polling only
      * @param {string} options.topic
      * @param {string[]} [options.moreTopics]            other data-free topics that mean "ask again" too
-     * @param {number} options.pollMs
+     * @param {number|null} options.pollMs               null = the stream alone, with one ask once it is open
      * @param {function(): Promise<boolean>} options.ask  asks once; true = the page moved on (stop)
      * @param {function(): boolean} [options.isVisible]
      * @param {function(function(), number): *} [options.schedule]
@@ -85,6 +90,8 @@ export class VenueLive {
                 },
                 schedule: this.scheduleFn,
                 cancel: this.cancelFn,
+                // Nothing behind the stream would notice what was sent before it was open
+                refreshOnFirstOpen: this.pollMs === null,
             });
             this.events.start();
         }
@@ -166,7 +173,7 @@ export class VenueLive {
     }
 
     schedulePoll() {
-        if (this.stopped) {
+        if (this.stopped || this.pollMs === null) {
             return;
         }
 

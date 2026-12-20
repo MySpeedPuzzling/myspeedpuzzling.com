@@ -662,8 +662,18 @@ retention rule yet (they go with the event, `ON DELETE CASCADE`; deleting an acc
 - **No promise of one tap:** the passcode is needed the first time, so a signed-in player reads "Type the passcode and you
   are in" and the button says "Check in".
 - **Where organisers find it:** "Online venue" in the organisation's ⋯ menu, "Check-ins" in the event's ⋯ menu and on
-  its More page (only with a venue), and on the event's Overview on a day with a round. The organisation page's card is a
-  link row named "Online venue" (one name per page).
+  its More page (only with a venue), and on the event's Overview on a day with a round or while somebody waits. The
+  organisation page's card is a link row named "Online venue" (one name per page).
+- **What to send people** (2026-12-20): "Get ready" on the event's Overview and the wizard's "All set" show the check-in
+  address with Copy, from when people can check in (`GetVenueEvents::OPENS_BEFORE_HOURS`) and - only for who has
+  `ORGANIZATION_EDIT` - the passcode with Copy (`VenueAddressItem`, done once the venue is open; an event nobody approved yet says that instead of promising a check-in - the venue lists only what is public; a closed one says so with
+  "Open check-in"). Only for an online event with online timing.
+- **"1 person is waiting at check-in"** (2026-12-20) - on the control room (under the start buttons, always there with a
+  venue: "Nobody is waiting at check-in") and on the Overview's "Check-ins" row. Rendered with the page
+  (`GetVenueCheckInsWaiting`, a subselect of `GetEventSetupFacts`), then `online_venue_waiting_controller.js` asks
+  `online_venue_waiting` (the line in words, never a name) on the Check-ins page's own signal - `VenueLive` without its poll:
+  once when the stream opens, on each signal, on a page shown again. Only people who wait for a host's answer at check-in
+  are counted, not the pairs of "ask to play together".
 - **The label:** "Copy for the label" (address + passcode as text), QR downloads (`online_venue_qr`, PNG 1200 px and
   SVG, error correction Q), a copy button for the results link; the suggested address is cut at a word boundary.
 - **Guests:** the only open event over = "This event is over" with the way to its page (no form, a POST = 422); the

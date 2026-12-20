@@ -29,6 +29,8 @@ readonly final class GetReadyRow
         // A link to copy or share, shown under the label (the join link) - an absolute URL of this route
         public null|string $copyRoute = null,
         public array $copyRouteParameters = [],
+        // The passcode that goes with that link - only for who may read it
+        public null|string $passcode = null,
     ) {
     }
 

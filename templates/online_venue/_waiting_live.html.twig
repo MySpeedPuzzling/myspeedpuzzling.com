@@ -1,0 +1,5 @@
+{#-
+    The attributes of an element whose text says how many people wait at check-in, kept current on the Check-ins page's signal
+    (online_venue_waiting_controller.js). Its `text` target holds online_venue/_waiting_now.html.twig. Variable: competition_id
+-#}
+data-controller="online-venue-waiting" data-online-venue-waiting-url-value="{{ path('online_venue_waiting', {competitionId: competition_id}) }}" data-online-venue-waiting-topic-value="{{ online_venue_attendance_topic(competition_id) }}" data-online-venue-waiting-hub-value="{{ mercure_public_url }}"

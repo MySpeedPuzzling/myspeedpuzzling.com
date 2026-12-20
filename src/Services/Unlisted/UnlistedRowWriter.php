@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Entity\UnlistedPuzzle;
 use SpeedPuzzling\Web\Entity\UnlistedResult;
 use SpeedPuzzling\Web\Repository\DataImportRowRepository;
 use SpeedPuzzling\Web\Repository\UnlistedPuzzleRepository;
+use SpeedPuzzling\Web\Services\DataImport\ImportRowAnswers;
 use SpeedPuzzling\Web\Services\DataImport\ImportedResultWriter;
 use SpeedPuzzling\Web\Services\DataImport\ImportRowAdder;
 use SpeedPuzzling\Web\Value\DataImport\ImportRowRefusal;
@@ -77,7 +78,11 @@ readonly final class UnlistedRowWriter
             return self::answer(refused: ImportRowRefusal::CommentTooLong->value);
         }
 
-        $unlistedPuzzle = $this->unlistedRepository->ofPlayerByKey($player, $importPuzzle->puzzleKey);
+        // The same row, read before (DataImportRowRepository::copyAsRead()): its puzzle, whatever the key says now
+        // - else the one of the key, else the one another row of this puzzle made then
+        $unlistedPuzzle = $this->ownListPuzzle($row->answers[ImportRowAnswers::OWN_LIST_PUZZLE] ?? null, $player)
+            ?? $this->unlistedRepository->ofPlayerByKey($player, $importPuzzle->puzzleKey)
+            ?? $this->ownListPuzzle($this->rowRepository->ownListPuzzleOfAnotherRow($row), $player);
         $alreadyHow = $resultIsAnotherRows ? 'equal_row' : null;
         $alreadyTimeId = null;
         $newResult = false;
@@ -244,6 +249,13 @@ readonly final class UnlistedRowWriter
         return true;
     }
 
+    private function ownListPuzzle(mixed $id, Player $player): null|UnlistedPuzzle
+    {
+        $puzzle = is_string($id) ? $this->unlistedRepository->find($id) : null;
+
+        return $puzzle?->isOwnedBy($player->id->toString()) === true ? $puzzle : null;
+    }
+
     /**
      * What the row says of its result - **as it says it**: a day known to the month or the year only stays that.
      *
@@ -284,6 +296,13 @@ readonly final class UnlistedRowWriter
         // The row's own unlisted result is still there
         if ($this->unlistedRepository->resultOfRow($row->id) !== null) {
             return ['how' => 'this_row', 'timeId' => null];
+        }
+
+        // ... or the one this very row made when it was read before
+        $before = $row->answers[ImportRowAnswers::OWN_LIST_RESULT] ?? null;
+
+        if (is_string($before) && $this->unlistedRepository->findResult($before)?->player === $player) {
+            return ['how' => 'earlier_import', 'timeId' => null];
         }
 
         // The same data in another import of the player made a real result that exists - asked of the results only

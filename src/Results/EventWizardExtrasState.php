@@ -54,6 +54,10 @@ readonly final class EventWizardExtrasState
         public bool $onlineJoinLinkOn = false,
         // Its organisation has an online venue (OnlineRoundSetUp::hasVenue()) - the camera with automatic results is proposed
         public bool $hasVenue = false,
+        // This server has live video (LiveVideoSettings) - asked about only with a venue
+        public bool $liveVideoAvailable = false,
+        // Live video is on for the first of its online rounds
+        public bool $onlineVideoOn = false,
     ) {
     }
 

@@ -17754,6 +17754,7 @@ event_wizard:
         online_timing_refused: "Le chronométrage en ligne n'a pas pu être activé – une manche a changé entre-temps (son horloge a démarré, ou on y choisit désormais ses puzzles). Rien n'a été enregistré. Réessayez, ou activez-le sur la page « Réglages du chronométrage en ligne » de la manche."
         online_timing_added: "{1}Chronométrage en ligne sur 1 manche|[0,Inf[Chronométrage en ligne sur %count% manches"
         online_join_on: "lien d'inscription activé"
+        online_video_on: "vidéo en direct"
     structure:
         title: "Comment se déroule-t-elle ?"
         how_played: "Les concurrents se qualifient-ils pour des manches suivantes ?"
@@ -17934,6 +17935,11 @@ event_wizard:
         stopwatch_test: "Essai : démarrez le chronomètre sans cocher « Révéler »"
         participant_links: "Aidez les gens à relier leur profil"
         participant_links_note: "{1}1 personne de votre liste n'a pas encore de profil MySpeedPuzzling relié – distribuez les liens de rattachement ou consultez les suggestions.|[0,Inf[%count% personnes de votre liste n'ont pas encore de profil MySpeedPuzzling relié – distribuez les liens de rattachement ou consultez les suggestions."
+        venue: "Salle en ligne : partagez l'adresse d'entrée"
+        venue_open: "Les participants peuvent entrer à partir de %hours% heures avant la première manche en ligne."
+        venue_open_draft: "Une fois l'événement publié, les participants peuvent entrer à partir de %hours% heures avant sa première manche en ligne."
+        venue_unapproved: "Personne ne peut encore entrer : un administrateur doit d'abord approuver l'événement. Ensuite, les participants peuvent entrer à partir de %hours% heures avant sa première manche en ligne."
+        venue_closed: "L'entrée est encore fermée : aucun mot de passe ne fait entrer personne. Ouvrez-la : les participants pourront entrer à partir de %hours% heures avant la première manche en ligne d'un événement publié."
         join_link: "Lien d'inscription – partagez-le"
         online_test_run: "Faites un essai"
         online_test_run_note: "Inscrivez-vous via votre propre lien sur un téléphone, démarrez la manche « dans 10 s » et appuyez sur « Terminé ». Votre appui devient un vrai résultat : nettoyez donc dans cet ordre – au Bureau des résultats, passez votre résultat de test sur « Aucun résultat », puis réinitialisez le chronomètre (une manche avec des résultats ne peut pas être réinitialisée) et retirez votre inscription de test dans la feuille des participants."
@@ -24097,6 +24103,7 @@ online_venue:
     attendance:
         title: "Entrées"
         what: "Qui est arrivé, qui manque et qui vous attend"
+        waiting_now: "{0}Personne n'attend à l'entrée|{1}1 personne attend à l'entrée|]1,Inf[%count% personnes attendent à l'entrée"
         not_sent: "Cela n'est peut-être pas passé. Regardez la liste et réessayez."
         no_venue: "L'organisateur de cette compétition n'a pas de salle en ligne. Les entrées de la feuille des participants s'affichent aussi ici."
         waiting: "En attente de votre réponse (%count%)"
@@ -25383,6 +25390,7 @@ online_advance:
         request_yes: "Cette personne peut commencer maintenant."
         request_no: "Cette personne voit que vous ne l'avez pas confirmée."
         refused:
+            no_recording: "Pour faire une manche à l'avance, il faut la caméra sur le puzzle et les enregistrements en timelapse. Cette manche ne peut pas être faite à l'avance."
             not_allowed: "Ce n'est plus possible."
             changed_meanwhile: "Quelque chose a changé entre-temps. Regardez à nouveau."
             still_solving: "Le puzzle est en cours en ce moment, rien n’a donc été modifié."

@@ -1,0 +1,2 @@
+{# How many people wait at check-in for a host, in words (OnlineVenueWaitingController; docs/features/online-competitions/venue.md §3). Variable: count #}
+<span class="mng-waiting{{ count > 0 ? ' is-waiting' }}" data-venue-waiting-now="{{ count }}">{{ 'online_venue.attendance.waiting_now'|trans({'%count%': count}) }}</span>

@@ -2702,7 +2702,9 @@ online series. Reached from the series' ⋯ menu, its Dates page ("More"), the O
   in it with an entry, a team, an unofficial result of the round, or - a solo round - a check-in waiting for a host at the
   event (a request names the event only; a yes enters the person in its solo rounds).
 
-**What is proposed for an organisation with a venue**: camera + automatic results, on this page
+**What is proposed for an organisation with a venue**: camera + automatic results + live video (while the server has it;
+"Participants see each other" stands beside it, visible and off: the hosts' pages show the cameras, the participants'
+pages only once the organiser says so, §2.7 of venue.md), on this page
 (`OnlineRoundSettingsFormData::proposed()`) and in the wizard's Extras, behind its switch (off as for everybody:
 creation-wizard.md "Extras"). "With a venue" = the organisation has one, open or
 not - the rule `EnableOnlineRound` already had: a venue is opened on the day, a season is set up weeks before. Only a

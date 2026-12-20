@@ -129,7 +129,8 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
   (Simple timer / Camera on the puzzle - beta), "Anyone with the link can join" (on by default once timing is on),
   written through `SaveEventWizardExtras` in its one transaction via `EnableOnlineRound` + the new settings / join
   messages. Already enabled → "added - Manage". In an organisation with an online venue the
-  camera and automatic results are proposed once the switch is on, and "Results" (automatic or by a host) is asked too (venue-parts.md "As built: season").
+  camera, automatic results and live video are proposed once the switch is on, and "Results" (automatic or by a host), "Live
+  video" and "Participants see each other" are asked too (venue-parts.md "As built: season").
 - Get ready: "Join link - share it" row (copy, x joined) when the join link is on; "Do a test run" tip.
 
 ## 4. Streams (orchestrated, one worktree + agent each, `bin/worktree` gates, a read-only review per stream)

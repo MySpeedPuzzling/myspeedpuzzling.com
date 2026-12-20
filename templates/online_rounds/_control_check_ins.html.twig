@@ -1,0 +1,3 @@
+
+                {# "1 person is waiting at check-in" → the Check-ins page, live and always there with a venue: the line changes its words, never its place (venue.md §3) #}
+                <li {{ include('online_venue/_waiting_live.html.twig', {competition_id: competition_id}, with_context: false)|trim|raw }}><a href="{{ path('online_venue_attendance', {competitionId: competition_id}) }}" class="mng-quiet" data-online-tool="check-ins"><i class="bi bi-person-check me-1" aria-hidden="true"></i><span role="status" data-online-venue-waiting-target="text">{{ include('online_venue/_waiting_now.html.twig', {count: count}, with_context: false)|trim|raw }}</span></a></li>

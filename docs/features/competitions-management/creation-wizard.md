@@ -253,7 +253,9 @@ settings, `EnableOnlineJoin` in the same transaction; once a round uses it, "add
 Stream W"). The two ways are radios written by hand (one label each, the Beta badge in it): Bootstrap 5's
 `form_widget()` of a radio prints its own label, so a widget + a hand-written label showed every way twice (fixed
 2026-12-12, `EventWizardOnlineTimingTest`). In an organisation with an online venue the switch is off as well,
-but behind it the camera and automatic results are proposed and the row also asks how results are confirmed. The switch
+but behind it the camera, automatic results and live video are proposed (`OnlineRoundSettingsFormData::proposed()`, the
+same as on "Online timing for all dates"), and the row also asks how results are confirmed and - with the camera, while
+the server has live video (`LiveVideoSettings`) - "Live video" (on) and "Participants see each other" (off). The switch
 does not start on: the wizard stores nothing about a visited step, so somebody who switched it off would get it back on
 the next visit (`EventWizardExtrasState::$hasVenue`; venue-parts.md "As built: season").
 

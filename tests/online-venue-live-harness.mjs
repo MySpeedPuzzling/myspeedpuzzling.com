@@ -1,8 +1,8 @@
 // Drives assets/online_venue_live.js (the online venue's waiting page and attendance view, docs/features/
 // online-competitions/venue.md §3) with a fake clock, fake timers and a fake stream - prints {scenario: "ok"|reason}.
-import { formControlKeyOf, FreshControls, HeldList, restoreState, restoreTicks, stateOf, swallowFreshTap, ticksOf, VenueLive, SIGNAL_TYPE } from '../assets/online_venue_live.js';
+import { formControlKeyOf, FreshControls, HeldList, restoreState, restoreTicks, stateOf, swallowFreshTap, ticksOf, VenueLive, SIGNAL_TYPE, waitingCountOf } from '../assets/online_venue_live.js';
 
-function world({ visible = true, movesOnAt = Infinity } = {}) {
+function world({ visible = true, movesOnAt = Infinity, pollMs = 5000 } = {}) {
     const timers = [];
     let now = 0;
     let stream = null;
@@ -12,7 +12,7 @@ function world({ visible = true, movesOnAt = Infinity } = {}) {
     const live = new VenueLive({
         hubUrl: 'https://hub.example/.well-known/mercure',
         topic: '/online-venue/check-in/x',
-        pollMs: 5000,
+        pollMs,
         ask: async () => {
             asks += 1;
 
@@ -85,6 +85,20 @@ await scenario('a signal asks within the jitter, nothing else does', async () =>
     w.stream.options.onMessage({ type: SIGNAL_TYPE });
     await w.advance(1000);
     return w.asks === 1 ? null : `asked ${w.asks} times after a signal`;
+});
+
+await scenario('without a poll only the stream asks, once when it opens and on each signal', async () => {
+    const w = world({ pollMs: null });
+    w.live.start();
+    if (w.stream.options.refreshOnFirstOpen !== true) return 'a signal sent before the stream was open is never noticed';
+    await w.advance(3600000);
+    if (w.asks !== 0) return `asked ${w.asks} times by itself`;
+    w.stream.options.onMessage({ type: SIGNAL_TYPE });
+    await w.advance(2000);
+    if (w.asks !== 1) return `asked ${w.asks} times after a signal`;
+    const polled = world();
+    polled.live.start();
+    return polled.stream.options.refreshOnFirstOpen === false ? null : 'a polled page asks on the first open too';
 });
 
 await scenario('polling asks behind the stream', async () => {
@@ -433,6 +447,28 @@ await scenario('a tap the moved list ignored is told to the host, and the words 
     fresh = false;
     tap();
     if (!page.changedTarget.hidden) return 'the words stayed over a tap that worked';
+
+    return null;
+});
+
+await scenario('the waiting line is said again only when its number changed', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('../assets/controllers/online_venue_waiting_controller.js', import.meta.url), 'utf8');
+    const method = /\n    (show\(html\) \{[\s\S]*?\n    \})\n/.exec(source);
+    if (method === null) return 'the controller has no show()';
+
+    const { show } = new Function('waitingCountOf', `return { ${method[1]} }`)(waitingCountOf);
+    const line = (count, apostrophe) => `<span class="mng-waiting" data-venue-waiting-now="${count}">${count} personne attend à l${apostrophe}entrée</span>`;
+    let html = line(1, "'");
+    let writes = 0;
+    const page = { textTarget: { get innerHTML() { return html; }, set innerHTML(value) { writes += 1; html = value; } } };
+
+    show.call(page, line(1, '&#039;'));
+    if (writes !== 0) return 'the same number was written again';
+    show.call(page, line(12, '&#039;'));
+    if (writes !== 1 || !html.includes('12 personne')) return 'a new number was not shown';
+    show.call(page, '<p>Something else</p>');
+    if (writes !== 1) return 'an answer without the number replaced the line';
 
     return null;
 });

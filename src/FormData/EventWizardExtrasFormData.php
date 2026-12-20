@@ -64,6 +64,12 @@ final class EventWizardExtrasFormData
     // Asked only in an organisation with an online venue - for everybody else it follows the camera
     public OnlineConfirmation $onlineConfirmation = OnlineConfirmation::Automatic;
 
+    // Live video and "Participants see each other" - asked with the camera in an organisation with an online venue, while
+    // the server has live video
+    public bool $onlineVideo = false;
+
+    public bool $onlineSeeEachOther = false;
+
     public bool $onlineJoin = true;
 
     // Competition toolkit rows (COMPETITION_TOOLKIT_MANAGE) - ChangeCompetitorPageSettings
@@ -137,11 +143,15 @@ final class EventWizardExtrasFormData
         $data->liveResultsBeforePublishing = $state->competitorPageSettings->liveResultsBeforePublishing;
         $data->timeProposals = $state->competitorPageSettings->timeProposals;
 
-        // An organisation with an online venue is proposed the camera with automatic results (venue-parts.md "As built:
-        // season"). The switch stays off as for everybody: the wizard keeps no note that somebody switched it off, so an
+        // An organisation with an online venue is proposed what "Online timing for all dates" proposes: the camera with
+        // automatic results and live video (venue-parts.md "As built: season"). The switch stays off as for everybody: the wizard keeps no note that somebody switched it off, so an
         // "on" would come back on every visit of the step - and online timing cannot be turned off later
         if ($state->hasVenue) {
-            $data->onlineCameraMode = OnlineCameraMode::Required;
+            $proposed = OnlineRoundSettingsFormData::proposed(true);
+            $data->onlineCameraMode = $proposed->cameraMode ?? OnlineCameraMode::None;
+            $data->onlineConfirmation = $proposed->confirmation ?? OnlineConfirmation::Automatic;
+            $data->onlineVideo = $state->liveVideoAvailable && $proposed->videoEnabled;
+            $data->onlineSeeEachOther = $state->liveVideoAvailable && $proposed->participantsSeeEachOther;
         }
 
         return $data;

@@ -35,6 +35,7 @@ readonly final class GetEventSetupFacts
     {
         $going = CompetitionParticipantGoing::sql('cp');
         $official = EventPhotoKind::Official->value;
+        $checkInsWaiting = GetVenueCheckInsWaiting::countSql('c.id');
 
         $query = <<<SQL
 SELECT
@@ -48,13 +49,14 @@ SELECT
     (SELECT COUNT(*) FROM competition_display d WHERE d.competition_id = c.id) AS displays,
     (SELECT ec.who_can_add FROM event_collection ec WHERE ec.competition_id = c.id AND ec.enabled) AS collection_adders,
     EXISTS (SELECT 1 FROM event_collection ec WHERE ec.series_id = c.series_id AND ec.enabled) AS series_has_collection,
-    EXISTS (SELECT 1 FROM online_venue v WHERE v.organization_id = COALESCE(c.organization_id, cs.organization_id)) AS has_online_venue
+    EXISTS (SELECT 1 FROM online_venue v WHERE v.organization_id = COALESCE(c.organization_id, cs.organization_id)) AS has_online_venue,
+    {$checkInsWaiting} AS check_ins_waiting
 FROM competition c
 LEFT JOIN competition_series cs ON cs.id = c.series_id
 WHERE c.id = :competitionId
 SQL;
 
-        /** @var false|array{date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, registration_opens_at: null|string, registration_closes_at: null|string, registration_timezone: null|string, location_country_code: null|string, series_country_code: null|string, participant_names: null|string, participants: int, referees: int, page_sections: int, hidden_page_sections: int, official_photos: int, displays: int, collection_adders: null|string, series_has_collection: bool, has_online_venue: bool} $row */
+        /** @var false|array{date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, registration_opens_at: null|string, registration_closes_at: null|string, registration_timezone: null|string, location_country_code: null|string, series_country_code: null|string, participant_names: null|string, participants: int, referees: int, page_sections: int, hidden_page_sections: int, official_photos: int, displays: int, collection_adders: null|string, series_has_collection: bool, has_online_venue: bool, check_ins_waiting: int} $row */
         $row = $this->database->executeQuery($query, ['competitionId' => $competitionId])->fetchAssociative();
 
         if ($row === false) {
@@ -81,6 +83,7 @@ SQL;
             collectionAdders: $row['collection_adders'] !== null ? EventCollectionAdders::tryFrom($row['collection_adders']) : null,
             seriesHasCollection: $row['series_has_collection'],
             hasOnlineVenue: $row['has_online_venue'],
+            checkInsWaiting: $row['check_ins_waiting'],
         );
     }
 }

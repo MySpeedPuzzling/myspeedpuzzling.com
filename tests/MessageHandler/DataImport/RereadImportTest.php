@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler\DataImport;
 
 use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Value\DataImportLimits;
+use SpeedPuzzling\Web\Entity\DataImportSheet;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\ConfirmImportMapping;
 use SpeedPuzzling\Web\Message\ConfirmImportUploaded;
@@ -34,6 +36,7 @@ final class RereadImportTest extends KernelTestCase
 {
     use ImportAddingScenario;
     use ImportedWorkbookScenario;
+    use UnlistedScenario;
 
     private const string HEADER = 'ID,Name,Folder,Brand,Piece count,End date,Time,Tags';
     private const string FILE = self::HEADER . "\n"
@@ -282,6 +285,58 @@ final class RereadImportTest extends KernelTestCase
         self::assertSame(0, $this->pairingCount('SELECT COUNT(*) FROM wish_list_item WHERE player_id = :id', ['id' => $player->id->toString()]));
     }
 
+    public function testAPuzzleOfTheirOwnListIsNotPutThereTwiceWhenItsBrandIsReadNow(): void
+    {
+        $player = $this->playerWithCatalogue('ownlist');
+        $import = $this->uploaded($player, self::HEADER . "\n1,Zq Reread Nowhere,Completed,Zqnobrand,750,03.03.2026,0:45:10,#PairsSpeed\n2,Zq Reread Alpha,Waiting list,Zqreread,500,,,\n3,Zq Reread Nowhere,Completed,Zqnobrand,750,04.04.2026,0:40:00,\n");
+        // Read as solo solves, and the brand was not seen
+        $this->asReadBefore($import, 'both', ['Folder', 'Brand', 'Tags']);
+        $this->pair($import);
+        $this->keepUnlisted($import, $player, 'Zq Reread Nowhere');
+        $this->addAndWork($import, $player, $this->rowIds($import, [2]));
+        $this->pairingDatabase()->executeStatement("UPDATE data_import_row SET kind = 'owned' WHERE import_id = :id AND row_number = 2", ['id' => $import]);
+        $puzzle = $this->unlistedPuzzle($player, 'Zq Reread Nowhere');
+        self::assertNull($puzzle['brand_text']);
+        self::assertSame(['solo'], array_column($this->unlistedResults($puzzle['id']), 'puzzling_type'));
+
+        self::assertSame(RereadImportOutcome::AsNewImport, $this->reread($import));
+        $this->workImportsQueue();
+        $new = $this->newestImport($player);
+        $this->pair($new);
+        $this->keepUnlisted($new, $player, 'Zq Reread Nowhere');
+        // The second solve made nothing the first time - and is added first now
+        $this->addAndWork($new, $player, $this->rowIds($new, [4]));
+        $this->addAndWork($new, $player, $this->rowIds($new, [2]));
+
+        self::assertSame('added', $this->rowNow($this->rowIds($new, [4])[0])['state']);
+        self::assertSame('already_yours', $this->rowNow($this->rowIds($new, [2])[0])['state']);
+        self::assertSame(1, $this->pairingCount('SELECT COUNT(*) FROM unlisted_puzzle WHERE player_id = :id', ['id' => $player->id->toString()]));
+        self::assertEqualsCanonicalizing([2710, 2400], array_column($this->unlistedResults($puzzle['id']), 'seconds_to_solve'));
+        self::assertCount(1, $this->unlistedMarks($puzzle['id']));
+    }
+
+    public function testACopyWhoseSetUpFailedIsSetUpWhenAskedForAgain(): void
+    {
+        $player = $this->playerWithCatalogue('stuck');
+        $import = $this->uploaded($player);
+        $this->asReadBefore($import, 'owned');
+        $this->pair($import);
+        $this->addAndWork($import, $player);
+
+        self::assertSame(RereadImportOutcome::AsNewImport, $this->reread($import));
+        $stuck = $this->newestImport($player);
+        self::assertNull($this->layoutOf($stuck));
+        // Given up after all its attempts (reread() empties the queue before it asks again)
+        $this->pairingDatabase()->update('data_import_sheet', ['set_up_failure' => DataImportSheet::SET_UP_PROPOSAL_FAILED, 'set_up_attempts' => DataImportLimits::MAX_SET_UP_ATTEMPTS], ['import_id' => $stuck]);
+        $this->pairingEntityManager()->clear();
+        self::assertSame(RereadImportOutcome::AsNewImport, $this->reread($import));
+        $this->workImportsQueue();
+
+        self::assertSame($stuck, $this->newestImport($player));
+        self::assertSame(KnownExportLayout::PUZZLE_TRACKER_FOLDERS, $this->layoutOf($stuck));
+        self::assertSame(RereadImportOutcome::NothingBetter, $this->reread($import));
+    }
+
     /**
      * @param list<int> $numbers
      *
@@ -334,8 +389,10 @@ final class RereadImportTest extends KernelTestCase
 
     /**
      * The import as it was read before the export was known: nothing made of "Folder", every row one and the same.
+     *
+     * @param list<string> $unseen the columns nothing was made of
      */
-    private function asReadBefore(string $importId, string $rowMeaning): void
+    private function asReadBefore(string $importId, string $rowMeaning, array $unseen = ['Folder']): void
     {
         $sheet = $this->sheetOf($importId);
         $json = $this->pairingDatabase()->fetchOne('SELECT mapping FROM data_import_sheet WHERE id = :id', ['id' => $sheet]);
@@ -345,8 +402,9 @@ final class RereadImportTest extends KernelTestCase
         $mapping = [...$mapping, 'layout' => null, 'kind' => $rowMeaning === 'owned' ? 'owned' : 'results', 'rowMeaning' => $rowMeaning, 'questions' => []];
 
         foreach ($mapping['columns'] as $index => $column) {
-            if ($column['header'] === 'Folder') {
+            if (in_array($column['header'], $unseen, true)) {
                 $mapping['columns'][$index]['field'] = null;
+                $mapping['columns'][$index]['readyMade'] = null;
             }
         }
 

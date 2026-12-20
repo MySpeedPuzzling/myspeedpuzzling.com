@@ -22,7 +22,6 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultConfirmation;
 use SpeedPuzzling\Web\Value\OnlineAdvanceReleaseProblem;
 use SpeedPuzzling\Web\Value\OnlineResultPhotoChoice;
 use SpeedPuzzling\Web\Value\RoundClock;
-use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\RoundResultChange;
 use SpeedPuzzling\Web\Value\RoundResultChangeStatus;
 use SpeedPuzzling\Web\Value\RoundResultField;
@@ -103,9 +102,7 @@ readonly final class AdvanceRunRelease
             return $this->failed($run, OnlineAdvanceReleaseProblem::Refused, 'no entry or nobody to act');
         }
 
-        $result = $run->acceptedSeconds !== null
-            ? RoundEntryResult::finished($run->acceptedSeconds)
-            : RoundEntryResult::unfinished($run->acceptedPiecesPlaced ?? 0);
+        $result = $run->acceptedResult();
         $standing = $officialEntry->officialResult();
 
         if ($standing->isNone() === false && $standing->equals($result) === false) {

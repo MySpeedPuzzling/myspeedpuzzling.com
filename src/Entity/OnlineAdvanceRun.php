@@ -17,6 +17,7 @@ use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\OnlineAdvanceReleaseProblem;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
+use SpeedPuzzling\Web\Value\RoundEntryResult;
 
 /**
  * One try at solving a round in advance (docs/features/online-competitions/venue-parts.md §7): the code shown beside the
@@ -313,6 +314,16 @@ class OnlineAdvanceRun
     public function isHeld(): bool
     {
         return $this->status === OnlineAdvanceRunStatus::Accepted && $this->releasedAt === null;
+    }
+
+    /**
+     * What the host accepted - the official result its release writes
+     */
+    public function acceptedResult(): RoundEntryResult
+    {
+        return $this->acceptedSeconds !== null
+            ? RoundEntryResult::finished($this->acceptedSeconds)
+            : RoundEntryResult::unfinished($this->acceptedPiecesPlaced ?? 0);
     }
 
     public function release(DateTimeImmutable $now): void

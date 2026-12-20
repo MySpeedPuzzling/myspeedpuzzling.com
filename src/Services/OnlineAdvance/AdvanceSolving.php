@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\RoundEntryResult;
 
 /**
  * Who may solve a round in advance, and what stands in the way now (docs/features/online-competitions/venue-parts.md §7) -
@@ -86,6 +87,17 @@ readonly final class AdvanceSolving
         }
 
         return $this->isAllowed($onlineRound, $participant) && RoundClock::fromRound($onlineRound->round, $this->clock->now())->isWaiting();
+    }
+
+    /**
+     * The official result is the one a released recording wrote - a host's later correction is not
+     */
+    public function isReleasedResult(string $onlineEntryId, RoundEntryResult $official): bool
+    {
+        return array_any(
+            $this->runRepository->ofOnlineEntry($onlineEntryId),
+            static fn (OnlineAdvanceRun $run): bool => $run->releasedAt !== null && $run->acceptedResult()->equals($official),
+        );
     }
 
     /**

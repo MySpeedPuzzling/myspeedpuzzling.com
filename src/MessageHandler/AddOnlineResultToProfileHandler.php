@@ -59,6 +59,7 @@ use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\ResultMediaRepository;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineProfileFingerprint;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultConfirmation;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultPhotos;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
@@ -176,6 +177,7 @@ readonly final class AddOnlineResultToProfileHandler
         private GetOnlineProfileFacts $facts,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private OnlineResultPhotos $photos,
+        private AdvanceSolving $advanceSolving,
         private OnlineProfileFingerprint $fingerprint,
         private MessageBusInterface $messageBus,
         private ManagerRegistry $doctrine,
@@ -244,7 +246,8 @@ readonly final class AddOnlineResultToProfileHandler
     }
 
     /**
-     * A host's value nobody was told yet
+     * A host's value nobody was told yet - a solve recorded in advance is the player's own result, confirmed by a host
+     * (venue-parts.md §7), and goes at once
      */
     private function waitsForPublishing(CompetitionParticipantRound|CompetitionTeam $entry, null|OnlineEntry $onlineEntry, CompetitionRound $round): bool
     {
@@ -252,7 +255,8 @@ readonly final class AddOnlineResultToProfileHandler
 
         return $round->areResultsPublished() === false
             && ($official->isFinished() || $official->isUnfinished())
-            && OnlineResultConfirmation::isConfirmedResult($entry, $onlineEntry, $round, $this->clock->now()) === false;
+            && OnlineResultConfirmation::isConfirmedResult($entry, $onlineEntry, $round, $this->clock->now()) === false
+            && ($onlineEntry === null || $this->advanceSolving->isReleasedResult($onlineEntry->id->toString(), $official) === false);
     }
 
     /**

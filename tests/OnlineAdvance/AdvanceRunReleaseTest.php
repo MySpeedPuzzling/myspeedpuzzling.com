@@ -155,6 +155,38 @@ final class AdvanceRunReleaseTest extends KernelTestCase
     /**
      * The captain holds the team's entry; their account is gone (a self-joined row is emptied), the partner's result is not
      */
+    /**
+     * A value a host types at the desk waits for the publishing before it goes to the profile (venue.md §4) - the released
+     * recording is the player's own result, confirmed by a host: it goes at once, as after a live round. A value typed over it
+     * waits again.
+     */
+    public function testAReleaseBeforeThePublishingGoesToTheProfileAtOnce(): void
+    {
+        $this->database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => AdvanceRunScene::COMPETITION]);
+        $this->database->executeStatement('UPDATE competition_round SET minutes_limit = 240 WHERE id = :id', ['id' => AdvanceRunScene::ROUND]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $run = $this->scene->sent(10_854, self::OLIVIA);
+        $this->aRealPhoto($run);
+        $this->scene->accept($this->fresh($run));
+        $this->scene->roundRan(250);
+        $this->queue()->reset();
+        self::assertCount(1, $this->released());
+
+        $profile = $this->queued(AddOnlineResultToProfile::class);
+        self::assertNotEmpty($profile);
+        $this->dispatch($profile[0]->getMessage(), received: true);
+        $onProfile = fn (): mixed => $this->database->fetchOne(
+            'SELECT seconds_to_solve FROM puzzle_solving_time WHERE player_id = :player AND competition_round_id = :round',
+            ['player' => PlayerFixture::PLAYER_REGULAR, 'round' => AdvanceRunScene::ROUND],
+        );
+        self::assertSame(10_854, $onProfile());
+
+        $this->database->executeStatement('UPDATE competition_participant_round SET result_seconds = 11000 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->dispatch($profile[0]->getMessage(), received: true);
+        self::assertSame(10_854, $onProfile());
+    }
+
     public function testATeamGetsItsResultAlthoughTheCaptainDeletedTheAccount(): void
     {
         $this->pair();

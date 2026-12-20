@@ -10,9 +10,8 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\HandledOutsideTransaction;
  * Bring the revenue ledger up to date (docs/features/revenue.md): exchange rates, Stripe subscriptions and payments,
  * store payments. Only reads (Stripe API, the Czech National Bank) - the writes are RecordExchangeRates,
  * RecordStripeSubscriptions and RecordRevenuePayments, dispatched as it goes. Queued (`async`) by the Stripe webhook and
- * the store sync, run by the cron every 10 minutes, `--full` once for the whole history. Never SerializedByLock: the
- * lock is taken at the dispatch too, so a Stripe webhook would wait for a running sync (minutes for --full) before it
- * could even queue its own. Two syncs may overlap - their writes take turns and are idempotent.
+ * the store sync, run by the cron every 10 minutes, `--full` once for the whole history. Never SerializedByLock: a
+ * sync only reads for minutes (--full), and nothing may wait for it - least of all a Stripe webhook. Two syncs may overlap - their writes take turns and are idempotent.
  */
 readonly final class SyncRevenue implements HandledOutsideTransaction
 {

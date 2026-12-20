@@ -13,6 +13,8 @@ namespace SpeedPuzzling\Web\Services\MessengerMiddleware;
  * next handler for the key only starts once the previous one's changes are committed.
  * A lock taken inside the handler cannot do that: it is released when the handler returns,
  * before the middleware flushes and commits, which leaves the next handler reading stale data.
+ *
+ * A message routed to a queue takes the lock only in the worker, never at its dispatch.
  */
 interface SerializedByLock
 {

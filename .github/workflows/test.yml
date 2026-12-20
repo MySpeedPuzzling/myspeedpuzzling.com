@@ -167,12 +167,12 @@ jobs:
           image: ghcr.io/myspeedpuzzling/postgres-pgvector:18.7-pgvector1.0.0@sha256:8bb3cada7a4ec4358e72522af757c91d6958378b9073830f9e5f81453369983d
           env:
               POSTGRES_PASSWORD: postgres
-              POSTGRES_DB: speedpuzzling
+              POSTGRES_DB: speedpuzzling_test
           options: --shm-size=1g --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
           ports:
               - 5432:5432
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/speedpuzzling?serverVersion=18&charset=utf8
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/speedpuzzling_test?serverVersion=18&charset=utf8
     steps:
       -   uses: actions/checkout@v7
       -   uses: actions/cache@v6

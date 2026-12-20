@@ -478,6 +478,34 @@ const tableScenarios = {
         assert.equal(video.lastPlan().speak, false);
     },
 
+    'F3: on the way to the table\'s room the page says "Moving to", never "No video now"; a device without a part in the video has a chat': async () => {
+        const sitting = venue({ tables: [tableRef(3, { seats: [ME] })], table: ownTable(3) });
+        // The room is being joined: no session yet, the device has its part (walk of 2026-12-20: "No video now" all the way)
+        const video = fakeVideo({ status: { inHall: false, videoRole: true, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false } });
+        const { element, timers } = await mounted({ video, venues: [sitting] });
+        const own = tablesPart(element).find(byClass('compete-lounge__own-table'));
+        button(own, 'lounge_table_sit_down').click();
+        await timers.advance(0);
+        assert.equal(video.lastPlan().table, 't-3');
+        const note = () => own.find(byClass('compete-lounge__own-note')).textContent;
+        assert.match(note(), /lounge_table_moving/);
+        assert.doesNotMatch(note(), /lounge_table_video_down/);
+        assert.equal(button(own, 'lounge_table_mic').hidden, false, 'the microphone can be readied on the way');
+
+        // Joined: neither
+        video.status = { ...video.status, inHall: true };
+        own.find(byClass('compete-lounge__table-mic')).click();
+        await timers.advance(0);
+        assert.doesNotMatch(note(), /lounge_table_moving|lounge_table_video_down/);
+
+        // A device without a part in the video (a second screen): the table is a chat there
+        video.status = { ...video.status, inHall: false, videoRole: false };
+        own.find(byClass('compete-lounge__table-mic')).click();
+        await timers.advance(0);
+        assert.match(note(), /lounge_table_video_down/);
+        assert.equal(own.find(byClass('compete-lounge__table-mic')).hidden, true);
+    },
+
     'F3: Join sits down at once - the video goes there; a refused table key goes back to the hall and says why': async () => {
         const sitting = venue({ tables: [tableRef(2, { seats: [ID(1), ME] })], table: ownTable(2) });
         const { element, log, video, timers } = await mounted({ venues: [venue({ tables: [tableRef(2, { seats: [ID(1)] })] }), sitting] });
@@ -503,7 +531,10 @@ const tableScenarios = {
         await timers.advance(0);
         assert.equal(video.lastPlan().table ?? null, null, 'the room ended: the hall again');
         assert.equal(part.find(byClass('compete-lounge__tables-line')).textContent, '', 'a close says nothing by itself');
-        assert.equal(log.venue.length, reads + 1, 'the venue is read at once - it tells why');
+        // A close ends the room of every seated page at one moment: their reads are spread like a signal's, never at once
+        assert.equal(log.venue.length, reads, 'no read at once after a close');
+        await timers.advance(SPREAD_MS + MIN_BETWEEN_READS_MS);
+        assert.equal(log.venue.length, reads + 1, 'the venue is read within the spread - it tells why');
     },
 
     'F3: a knock waits; the people at the table see it with Let in / Not now': async () => {

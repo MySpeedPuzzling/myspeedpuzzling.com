@@ -572,7 +572,9 @@ export function createLoungeTables({
         /**
          * The table's key was refused or its room ended: back to the hall (the venue tells the rest). `ended` (the table
          * closed - Call tables back, a start, the lounge's end - or the person was moved out) says nothing: the venue read
-         * right after shows why, while "not at this table" stood after every close (walk of 2026-12-20)
+         * after it shows why, while "not at this table" stood after every close (walk of 2026-12-20). That read is the
+         * signal's (spread): a close ends the room of every seated page at one moment - up to 25 × 8 - and the tidy
+         * signals the venue anyway; a refused key is this page's alone and reads at once
          */
         refused(tableId, code = null) {
             if (tapped === tableId) {
@@ -580,7 +582,7 @@ export function createLoungeTables({
                 tappedSeen = false;
                 micOn = false;
                 said = code === 'ended' ? '' : t('lounge_table_refused_not_at_table');
-                changed({ atOnce: true });
+                changed({ atOnce: code !== 'ended' });
             }
         },
 

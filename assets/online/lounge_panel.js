@@ -1277,13 +1277,17 @@ export function createLoungePanel({
 
         if (tables !== null) {
             const status = context.video?.()?.loungeStatus?.() ?? {};
+            // Tapped and on its way: the table's room is not joined yet, but this device has a part in it. The walk of
+            // 2026-12-20 said "No video now" through every move (the room joined is `inHall`): not joined yet is no video down
+            const movingToTable = tableOfVideo() !== null && status.inHall !== true && status.videoRole === true;
             tables.update(tablesShown ? answer : null, {
-                // No video, chat only, or the round's camera goes out (Get ready): the table is a chat
-                down: down || view.state === 'chat_only' || status.roundCamera === true,
+                // No video (the server away, none on this device), chat only, or the round's camera goes out (Get ready):
+                // the table is a chat
+                down: video === 'down' || video === 'none' || (video === 'away' && !movingToTable)
+                    || view.state === 'chat_only' || status.roundCamera === true,
                 // A host in the table's room: "A moderator is here" also before the venue read says so
                 moderatorHere: (status.tableModerators ?? 0) > 0,
-                // Tapped and on its way: the table's room is not joined yet
-                moving: tableOfVideo() !== null && status.inHall !== true,
+                moving: movingToTable,
             });
             tables.element.hidden = !tablesShown;
         }

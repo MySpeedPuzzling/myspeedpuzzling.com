@@ -1521,6 +1521,9 @@ export class ParticipantVideo {
     loungeStatus() {
         return {
             inHall: this.hall.role !== null && this.hall.session !== null,
+            // F3: this device has a part in the room (hall or table) - joining it may only take a moment. Without one (a
+            // second screen, not ready) the video never comes here: a table is a chat
+            videoRole: this.hall.role !== null,
             // video_reach.js: the server could not be reached UNREACHABLE_AFTER times in a row
             unreachable: this.hall.status === 'unreachable',
             micOn: this.hall.micPublished,

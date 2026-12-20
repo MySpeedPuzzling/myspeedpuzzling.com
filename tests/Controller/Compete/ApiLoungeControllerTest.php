@@ -317,6 +317,32 @@ final class ApiLoungeControllerTest extends WebTestCase
     }
 
     /**
+     * The people at the viewer's lounge table (F3) are met: the table's room plays them by their video id - without it the
+     * page knows nobody there and hears nobody (walk of 2026-12-20: 0 bytes at a table of two). Only while both sit there.
+     */
+    public function testPeopleNameTheOthersAtTheViewersTable(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true, participants_see_each_other = false WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        // No other round of the cup calls the tables back today
+        $this->connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'not met before - no test');
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $tableId = \Ramsey\Uuid\Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Two of us', false));
+        self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'a table the viewer does not sit at meets nobody');
+
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $tableId));
+        self::assertSame(self::VIDEO_ANONYMOUS, $this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'at the same table: met');
+        self::assertArrayNotHasKey('strip', $this->personOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'a table is no reason for the strip of the round');
+
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\LeaveOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::PARTICIPANT_ANONYMOUS));
+        self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'left the table: not met any more');
+    }
+
+    /**
      * Which connection is somebody's lounge camera is told only to whom the lounge shows it - the lounge's answer and
      * `people` (the strip) alike: nowhere in the answers of a viewer who blocked them, whom they blocked, or who is solving
      */

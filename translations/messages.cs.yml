@@ -23967,6 +23967,8 @@ online_venue:
     partners_by_organiser: "%round%: pořadatel vás dal dohromady s: %names%"
     partners_nobody: "%round%: zatím nemáte s kým hrát. Až to budete vědět, řekněte to pořadateli."
     partners_not_confirmed: "%round%: s vámi %names% - pořadatel to nepotvrdil"
+    partners_asked: "%round%: chcete hrát s: %names%. Dokud pořadatel neodpoví, váš tým zůstává, jak je."
+    partners_team_name: "Váš tým se jmenuje %name% - tohle jméno už měl."
     not_found:
         title: "Tahle adresa nikam nevede"
         line: "Ověřte si adresu u pořadatele."
@@ -24130,6 +24132,7 @@ online_venue:
         instead_of: "Hraje místo: %name%"
         instead_unknown: "Nikdo na seznamu se tak nejmenuje. Můžete ho pustit jako nového, nebo ho nepouštět."
         takes_over: "Která kola převezme?"
+        takes_over_count: "Kola k převzetí: %count%. Zaškrtněte všechna, která tento člověk odehraje."
         takes_over_help: "Kola, která nezaškrtnete, zůstanou: %name%."
         takes_over_one: "Převezme: %round%"
         no_rounds_left: "Převzít už nejde nic: nezbývá žádné kolo."

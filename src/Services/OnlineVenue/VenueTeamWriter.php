@@ -68,6 +68,7 @@ readonly final class VenueTeamWriter
         $tokens = [];
         $partners = [];
         $leftAlone = [];
+        $isNamed = false;
         // One new person, however many rounds they were named for
         $created = [];
 
@@ -80,6 +81,9 @@ readonly final class VenueTeamWriter
 
             if ($plan->alreadyIn && $plan->team !== null) {
                 $partners[] = ['round' => $round->name, 'names' => $this->othersIn($plan->team, $own)];
+                $named = $this->nameTheTeam($plan, $plan->team, $own, $typedAt);
+                $tokens = [...$tokens, ...self::tokensOf($named)];
+                $isNamed = $isNamed || $named !== [];
 
                 continue;
             }
@@ -148,7 +152,7 @@ readonly final class VenueTeamWriter
             $partners[] = ['round' => $round->name, 'names' => self::namesOf($together)];
         }
 
-        if ($cameWith !== []) {
+        if ($cameWith !== [] || $isNamed) {
             $this->tellThePages($own);
         }
 
@@ -316,6 +320,23 @@ readonly final class VenueTeamWriter
     }
 
     /**
+     * They are in the pair/team already and typed a name for it, which nobody had done: no member changes, only what it is called
+     *
+     * @return list<CompetitionParticipant> everybody whose page shows it - none: it stays as it is
+     */
+    private function nameTheTeam(VenueTeamPlan $plan, CompetitionTeam $team, CompetitionParticipant $own, DateTimeImmutable $typedAt): array
+    {
+        if ($plan->teamName === null || $team->name !== null || $team->hasOfficialData()) {
+            return [];
+        }
+
+        $rows = $this->participantRoundRepository->findByTeam($team);
+        $team->rename($this->nameFor($plan, $rows, $own, $typedAt));
+
+        return array_map(static fn (CompetitionParticipantRound $row): CompetitionParticipant => $row->participant, $rows);
+    }
+
+    /**
      * What a pair/team without a name is called: the first name one of them typed for this round, whoever's form completes it
      *
      * @param array<CompetitionParticipantRound> $inIt
@@ -369,10 +390,19 @@ readonly final class VenueTeamWriter
 
     /**
      * Whether somebody who would join the pair/team holds an online entry of their own in the round - the maker of a new one
-     * may: they are its captain, the entry is the pair's/team's
+     * may: they are its captain, the entry is the pair's/team's. And nobody leaves a pair/team in which somebody recorded
+     * something since the plan (VenueTeamPlanner::leaves() asks the same of everybody in it: it hangs on one row, whoever goes)
      */
     private function wouldHoldTwoEntries(VenueTeamPlan $plan): bool
     {
+        foreach ($plan->leaving as $leaving) {
+            $inIt = $leaving->team === null ? [$leaving] : $this->participantRoundRepository->findByTeam($leaving->team);
+
+            if (array_any($inIt, fn (CompetitionParticipantRound $row): bool => $this->onlineEntryRepository->hasRecorded($row->id->toString()))) {
+                return true;
+            }
+        }
+
         $rows = $plan->team !== null && $plan->ownRow !== null && $plan->ownRow->team !== $plan->team ? [$plan->ownRow] : [];
 
         foreach ($plan->members as $member) {

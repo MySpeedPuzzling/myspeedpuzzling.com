@@ -24228,6 +24228,8 @@ online_venue:
     partners_by_organiser: "%round%: the organiser put you together with %names%"
     partners_nobody: "%round%: no partner yet. Tell the organiser once you know."
     partners_not_confirmed: "%round%: with %names% - was not confirmed"
+    partners_asked: "%round%: you asked to play with %names%. Your team stays as it is until the organiser answers."
+    partners_team_name: "Your team is called %name% - it already had that name."
     not_found:
         title: "This address leads nowhere"
         line: "Check the address with the organiser."
@@ -24391,6 +24393,7 @@ online_venue:
         instead_of: "Playing instead of: %name%"
         instead_unknown: "Nobody on the list has that name. You can let them in as a new person, or not let them in."
         takes_over: "Which rounds do they take over?"
+        takes_over_count: "Rounds to take over: %count%. Tick every one this person will play."
         takes_over_help: "%name% keeps the rounds you don't tick."
         takes_over_one: "Takes over: %round%"
         no_rounds_left: "Nobody can take over: no round is left to hand over."

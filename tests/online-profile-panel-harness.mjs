@@ -298,10 +298,23 @@ const scenarios = {
         assert.equal(statusLine(element).textContent, 'profile_status_teammates');
         assert.equal(element.find((node) => node.tagName === 'a'), null);
         assert.deepEqual(buttons(element), []);
-        assert.equal(input(element, 'compete-profile-switch').checked, true, 'their own switch stays');
+        assert.equal(element.find((node) => node.id === 'compete-profile-switch'), null, 'it would say that the result goes to their own profile');
         const reads = calls.length;
         await timers.advance(POLL_MS * 2);
         assert.equal(calls.length, reads);
+        // It decides about their next rounds: there again when they get ready for one, and while nobody has the result
+        panel.update({}, { screen: 'checklist' });
+        assert.equal(input(element, 'compete-profile-switch').checked, true);
+        panel.update({ entry: { noResult: true } }, { screen: 'finished' });
+        assert.equal(statusLine(element).dataset.status, 'on_its_way');
+        assert.equal(input(element, 'compete-profile-switch').checked, true);
+
+        // Turned off before: the same, nothing to turn on for this result
+        const off = setUp({ answers: [{ ...ON_ITS_WAY, on: false, result: { status: 'teammates', url: null, showsAtMs: null, reason: null } }] });
+        await flush();
+        off.panel.update({}, { screen: 'finished' });
+        assert.equal(statusLine(off.element).textContent, 'profile_status_teammates');
+        assert.equal(off.element.find((node) => node.id === 'compete-profile-switch'), null);
     },
 
     'an organiser\'s preview shows nothing': async () => {

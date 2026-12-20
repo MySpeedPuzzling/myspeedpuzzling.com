@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Results\VenueTeamPlan;
 use SpeedPuzzling\Web\Results\VenueTogetherQuestion;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamWriter;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\ChecksInAtTheVenue;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
+use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\VenueAnswerRefusal;
 use SpeedPuzzling\Web\Value\VenueCheckInRefusal;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -374,6 +379,79 @@ final class OnlineVenueOwnWordTest extends KernelTestCase
         $named = (string) OnlineVenueScene::enter($this->database, $later, [$rosa], together: true, teamName: 'Of the list');
         self::assertTrue($this->checkIn('Gus Meadow', [$later => ['Rosa Field']], teamName: 'Ours')->isIn());
         self::assertSame('Of the list', $this->nameOfTeam($named));
+    }
+
+    /**
+     * The first one named the partner and no team name, the partner types one: it is the first, so the pair has it - in a team
+     * of the list too, as long as it has none. Never a name meant for other people, nor once the round has begun
+     */
+    public function testTheNameOfTheSecondOneCountsWhileNobodyNamedTheTeam(): void
+    {
+        $pairs = $this->pairRound();
+        $this->checkIn('Uma Larch', [$pairs => ['Wim Aspen']]);
+        $team = $this->teamOf($this->idOf('Uma Larch'), $pairs);
+        $this->resetHub();
+
+        $wim = $this->checkIn('Wim Aspen', [$pairs => ['uma larch']], teamName: 'Late Namers');
+
+        self::assertSame('Late Namers', $this->nameOfTeam($team));
+        self::assertContains('online.people', $this->signals());
+        self::assertContains($this->participant($this->idOf('Uma Larch'))['online_token'], $wim->changedTokens);
+        self::assertSame([], $this->cameWith($wim->checkInId), 'A take back of Wim takes the name of nobody');
+
+        // Named for somebody else than the organiser put them with
+        $later = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Later pairs', 2, 400);
+        $rosa = OnlineVenueScene::addParticipant($this->database, 'Rosa Field');
+        $gus = OnlineVenueScene::addParticipant($this->database, 'Gus Meadow');
+        $listed = (string) OnlineVenueScene::enter($this->database, $later, [$rosa, $gus], together: true);
+        $this->checkIn('Gus Meadow', [$later => ['Ivo Quarry']], teamName: 'Gus and Ivo');
+        self::assertNull($this->nameOfTeam($listed));
+
+        OnlineVenueScene::start($this->database, $later);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->checkIn('Rosa Field', [$later => ['Gus Meadow']], teamName: 'Too Late');
+        self::assertNull($this->nameOfTeam($listed), 'The round runs');
+    }
+
+    /**
+     * A phone that starts to record between the plan and the write - of the one who leaves, or of the one who stays: nothing is
+     * taken apart, the round stays the host's question
+     */
+    #[DataProvider('whoRecords')]
+    public function testNobodyLeavesAPairThatBeganToRecordSinceThePlan(null|string $recording): void
+    {
+        $pairs = $this->pairRound();
+        $this->checkIn('Hilda Brook', [$pairs => ['Gus Meadow']]);
+        $this->checkIn('Gus Meadow', [$pairs => ['Jana Orchard']]);
+        $gus = $this->idOf('Gus Meadow');
+        $team = $this->teamOf($gus, $pairs);
+
+        if ($recording !== null) {
+            OnlineVenueScene::solvedInAdvance($this->database, $this->idOf($recording), $pairs, $team);
+        }
+
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $ownRow = self::getContainer()->get(CompetitionParticipantRoundRepository::class)->findOfParticipantInRound($gus, $pairs);
+        self::assertNotNull($ownRow);
+        // As VenueTeamPlanner::byHost() decided it a moment before
+        $plan = new VenueTeamPlan($ownRow->round, $ownRow, null, members: [new OnlineJoinMember('Jana Orchard')], leaving: [$ownRow]);
+
+        $made = self::getContainer()->get(VenueTeamWriter::class)->write([$plan], $ownRow->participant, null, byHost: true, typedAt: new DateTimeImmutable('2026-01-01 10:00:00'));
+        $entityManager->flush();
+
+        self::assertSame($recording === null ? [] : [$pairs], $made->notMade);
+        self::assertSame($recording === null ? [] : ['Gus Meadow', 'Hilda Brook'], $this->namesOf($team));
+    }
+
+    /**
+     * @return iterable<string, array{null|string}>
+     */
+    public static function whoRecords(): iterable
+    {
+        yield 'nobody: they leave' => [null];
+        yield 'the one who leaves' => ['Gus Meadow'];
+        yield 'the one who stays' => ['Hilda Brook'];
     }
 
     /**

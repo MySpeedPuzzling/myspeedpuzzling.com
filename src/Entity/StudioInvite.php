@@ -89,6 +89,22 @@ class StudioInvite
     ) {
     }
 
+    // A stage guest's lounge camera when they joined: false = the stage turned it on, so leaving turns it off again;
+    // true = their own choice before, left alone; null = not a stage guest (yet)
+    #[Immutable]
+    #[Column(nullable: true)]
+    public null|bool $loungeCameraBefore = null;
+
+    /**
+     * Joining the stage: remember whether their lounge camera was already their own choice (StageGuestLeaves)
+     */
+    public function joinedWithLoungeCamera(bool $shownBefore): void
+    {
+        if ($this->loungeCameraBefore === null) {
+            $this->loungeCameraBefore = $shownBefore;
+        }
+    }
+
     public function expiresAt(): DateTimeImmutable
     {
         return $this->invitedAt->modify('+' . self::EXPIRES_AFTER_SECONDS . ' seconds');

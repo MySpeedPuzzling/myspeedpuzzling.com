@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\StudioInviteNotFound;
 use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Message\AnswerStageInvite;
+use SpeedPuzzling\Web\Repository\OnlineLoungeCameraRepository;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Services\Stage\StageGuestRules;
 use SpeedPuzzling\Web\Services\Stage\StageGuests;
@@ -43,6 +44,7 @@ readonly final class AnswerStageInviteHandler
         private StageGuestLeaves $stageGuestLeaves,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private OnlineLoungeCameraRepository $onlineLoungeCameraRepository,
     ) {
     }
 
@@ -104,6 +106,8 @@ readonly final class AnswerStageInviteHandler
 
         $invite->join($now);
         $invite->cameOnAir($now);
+        // Their page turns the lounge camera on for the stage: leaving turns off only one they had not on already
+        $invite->joinedWithLoungeCamera($this->onlineLoungeCameraRepository->of($message->scope, $message->participantId)?->isShown() === true);
 
         // Their voice - the lounge's "Let speak" by the host who asked (logged as theirs)
         $this->messageBus->dispatch(new AllowLiveVideoVoice(

@@ -16,9 +16,11 @@ use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use SpeedPuzzling\Web\Message\AnswerStageInvite;
 use SpeedPuzzling\Web\Message\AskToStage;
 use SpeedPuzzling\Web\Message\EndStageGuest;
+use SpeedPuzzling\Web\Message\ShowLoungeCamera;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
 use SpeedPuzzling\Web\Query\GetStudioInvites;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineLoungeCameraRepository;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
@@ -223,6 +225,39 @@ final class StageGuestHandlersTest extends KernelTestCase
         self::assertNull($repository->latestOf(self::ROUND, self::OLIVIA), 'no studio key for a stage guest');
         self::assertFalse($repository->isJoinedNow(self::ROUND, self::OLIVIA));
         self::assertSame([], self::getContainer()->get(GetStudioInvites::class)->latestOfRound(self::ROUND, $this->clock->now()));
+    }
+
+    /**
+     * The guest's page turns the lounge camera on for the stage; a host's Thank you turns it off again on the server -
+     * also with their page closed (a page opened later shows the lounge nothing they did not choose there). A camera
+     * they had on before the stage stays theirs.
+     */
+    public function testTheLoungeCameraTheStageTurnedOnGoesOffWithItOneTheyHadStays(): void
+    {
+        foreach ([false, true] as $hadItBefore) {
+            $participantId = $this->participant($hadItBefore ? 'Camera Already' : 'Camera For Stage');
+            $cameraOn = fn (): mixed => $this->dispatch(new ShowLoungeCamera(self::COMPETITION, $this->day->scope, self::ROUND, $participantId, 'p:' . $participantId, 'phone-' . $participantId));
+
+            if ($hadItBefore) {
+                $cameraOn();
+            }
+
+            $invite = $this->ask($participantId);
+            $this->answer($invite, $participantId, StageGuestAnswer::Join);
+            $cameraOn();
+            self::assertTrue($this->loungeCameraShown($participantId), 'on for the stage');
+
+            $this->dispatch(new EndStageGuest(self::COMPETITION, $this->day->scope, $invite->id->toString(), self::HOST));
+
+            self::assertSame($hadItBefore, $this->loungeCameraShown($participantId), $hadItBefore ? 'their own camera stays' : 'the stage\'s camera goes with it');
+        }
+    }
+
+    private function loungeCameraShown(string $participantId): bool
+    {
+        $this->entityManager->clear();
+
+        return self::getContainer()->get(OnlineLoungeCameraRepository::class)->of($this->day->scope, $participantId)?->isShown() === true;
     }
 
     private function ask(string $participantId, null|string $identity = 'default'): StudioInvite

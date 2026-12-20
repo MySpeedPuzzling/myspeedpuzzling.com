@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Stage;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\StudioInvite;
+use SpeedPuzzling\Web\Message\HideLoungeCamera;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
@@ -16,8 +17,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * A guest leaves the stage (venue-parts.md §3 "People on the stage": "Thank you or Leave the stage takes both back"),
  * for the guest's own "Leave the stage" (AnswerStageInvite) and a host's "Thank you" or withdrawal (EndStageGuest), under
  * the stage's and the lounge's locks: the invitation ends (one that ran out is written as expired), they go off the
- * spotlight and their voice is taken back (StopLiveVideoVoice, not logged as a host's mute). Their camera is their own
- * page's: it turns off the lounge camera the stage turned on (stage_panel.js). They stay in the hall.
+ * spotlight and their voice is taken back (StopLiveVideoVoice, not logged as a host's mute), and the lounge camera the stage
+ * turned on goes off (HideLoungeCamera - one they had on before stays). They stay in the hall.
  */
 final readonly class StageGuestLeaves
 {
@@ -57,6 +58,12 @@ final readonly class StageGuestLeaves
                 competitionId: $day->competitionId,
                 participantId: $participantId,
             ));
+
+            // The lounge camera the stage turned on goes off with it - also with their page closed, so a page opened
+            // later never shows the lounge a camera they did not choose there; one they had on before stays
+            if ($invite->loungeCameraBefore === false) {
+                $this->messageBus->dispatch(new HideLoungeCamera($day->competitionId, $day->scope, $participantId, byPerson: false));
+            }
         }
 
         return true;

@@ -341,6 +341,13 @@
     &:has(input[value='new']:checked) .online-venue-new-name {
         display: block;
     }
+
+    // A browser without :has() shows it always: a new person of a taken name is refused without it
+    @supports not selector(:has(*)) {
+        .online-venue-new-name {
+            display: block;
+        }
+    }
 }
 
 .online-venue-partners {

@@ -121,6 +121,7 @@ readonly final class OnlineAccess
             awaitsCaptain: $awaitsCaptain,
             heldForEnd: $held !== null,
             onlineRoundIds: array_map(static fn (OnlineRound $onlineRound): string => $onlineRound->round->id->toString(), $onlineRounds),
+            hasTeamRounds: array_any($onlineRounds, static fn (OnlineRound $onlineRound): bool => $onlineRound->round->category !== RoundCategory::Solo),
         );
     }
 

@@ -174,6 +174,22 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         self::assertSame((string) $outcome->participantId, $this->captainOf($this->teamOf($wren, $teams)));
     }
 
+    public function testATeamOfFourStartsWithTwoNamesAndTheFourthTakesTheFreePlace(): void
+    {
+        $this->pairRound();
+        $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
+
+        self::assertTrue($this->checkIn('Arthur Anonymous', [$teams => ['Nora Notoken', '', 'Wren Newcomer']])->isIn());
+        $team = $this->teamOf(self::ARTHUR, $teams);
+        self::assertSame(['Arthur Anonymous', 'Nora Notoken', 'Wren Newcomer'], $this->namesOf($team));
+
+        // The fourth names two of them, both in the same team
+        OnlineVenueScene::addParticipant($this->database, 'Fern Fourth');
+        self::assertTrue($this->checkIn('Fern Fourth', [$teams => ['Wren Newcomer', 'Arthur Anonymous']])->isIn());
+        self::assertSame(['Arthur Anonymous', 'Fern Fourth', 'Nora Notoken', 'Wren Newcomer'], $this->namesOf($team));
+        self::assertSame(self::ARTHUR, $this->captainOf($team));
+    }
+
     public function testAnEventOfPairsOnlyTakesANewPersonTogetherWithAPartner(): void
     {
         $pairs = $this->pairRound();

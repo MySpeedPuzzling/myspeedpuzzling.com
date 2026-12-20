@@ -149,7 +149,7 @@ final class CompetePageController extends AbstractController
             // "Make my time-lapse" (venue.md §5): its panel and texts are on the page only while it is offered
             'timelapse_offered' => $this->onlineTimelapseSettings->isOn(),
             // "You are in with Ben" for the event's later pair and team rounds (venue-parts.md §9)
-            'partners' => $this->getPartnersAtEvent->ofParticipant($context->participant->id->toString(), $this->clock->now()),
+            'partners' => $context->hasTeamRounds ? $this->getPartnersAtEvent->ofParticipant($context->participant->id->toString(), $this->clock->now()) : [],
         ]));
     }
 

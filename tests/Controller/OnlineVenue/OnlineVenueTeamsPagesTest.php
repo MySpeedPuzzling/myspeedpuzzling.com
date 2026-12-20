@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
+use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -25,6 +26,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
  */
 final class OnlineVenueTeamsPagesTest extends WebTestCase
 {
+    use QueryCountAssertions;
+
     private const string PAGE = '/en/play/' . OnlineVenueScene::SLUG;
     private const string ATTENDANCE = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
 
@@ -46,6 +49,10 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         // Individual rounds only: the form is what it was
         $crawler = $this->browser->request('GET', self::PAGE);
         self::assertCount(0, $crawler->filter('[data-venue-teams]'));
+        // ... and so is the competition page: nobody asks whom they play with
+        $this->startCountingQueries($this->browser);
+        $this->browser->request('GET', '/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        self::assertStringNotContainsString('own.team_id', implode("\n", $this->executedSql($this->browser)));
 
         $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
         $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);

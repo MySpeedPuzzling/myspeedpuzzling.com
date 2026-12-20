@@ -41,6 +41,8 @@ final readonly class OnlineAccessContext
         // (OnlineAccess), so the page follows them all (OfficialResultsSubscription::forOnlineParticipantOfEvent())
         /** @var list<string> */
         public array $onlineRoundIds = [],
+        // One of them is for pairs or teams: only then the page asks whom the participant plays with (GetPartnersAtEvent)
+        public bool $hasTeamRounds = false,
     ) {
     }
 }

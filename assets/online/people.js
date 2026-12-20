@@ -51,6 +51,11 @@ export const SPREAD_MS = 2000;
 export const UNKNOWN_SPREAD_MS = 700;
 export const NET_MS = 60_000;
 export const UNKNOWN_TRIES = 3;
+// A voice nobody is named for has to be closed this long before its next opening gets fresh tries: one that goes on and off
+// all the time must not keep the whole hall reading
+export const VOICE_CLOSED_MS = 15_000;
+// The same look at the room lists a person's other device without a voice: not a closed voice
+const SAME_LOOK_MS = 100;
 // Somebody the page would not show or play yet
 export const UNSEEN_DELAY_MS = 10_000;
 export const UNSEEN_SPREAD_MS = 5000;
@@ -389,7 +394,7 @@ export class PeopleDirectory {
      * Somebody given up on who now matters more - a camera nobody showed that is shown, and above all a microphone: a
      * voice opened in the lounge, whom the server names only from that moment - gets fresh tries, once per step up;
      * otherwise their name and sound waited for the NET_MS read (venue-parts.md §4: a phone subscribed a minute late). A
-     * voice that closed steps down again: opened once more it is another step up
+     * voice closed for VOICE_CLOSED_MS counts as a new one when it opens again
      *
      * @param {{soon?: boolean, voice?: boolean}} [options]  soon: the page would show or play them now; voice: their
      *                                                        microphone is listed (the server's voices)
@@ -398,9 +403,13 @@ export class PeopleDirectory {
         const key = withoutDevice(identity);
         const known = this.unknown.get(key);
         const level = voice ? 2 : (soon ? 1 : 0);
+        const now = this.now();
         const steppedUp = known !== undefined && level > (known.level ?? 0);
-        const reads = steppedUp ? 0 : (known?.reads ?? 0);
-        this.unknown.set(key, { reads, soon, level: Math.max(level, Math.min(known?.level ?? 0, 1)) });
+        const openedAgain = voice && (known?.voiceClosedAt ?? null) !== null && now - known.voiceClosedAt >= VOICE_CLOSED_MS;
+        const reads = steppedUp || openedAgain ? 0 : (known?.reads ?? 0);
+        const voiceAt = voice ? now : (known?.voiceAt ?? null);
+        const voiceClosedAt = voice ? null : (known?.voiceClosedAt ?? (voiceAt !== null && now - voiceAt >= SAME_LOOK_MS ? now : null));
+        this.unknown.set(key, { reads, soon, level: Math.max(level, known?.level ?? 0), voiceAt, voiceClosedAt });
 
         if (reads < UNKNOWN_TRIES) {
             this.askForUnknown(soon);

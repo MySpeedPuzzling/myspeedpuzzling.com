@@ -516,6 +516,31 @@ const scenarios = {
         assert.equal(setup.hears(peer), true);
     },
 
+    async 'on the Puzzle wall, then solving a later round in advance: the camera being watched goes within seconds, however the answer says it'() {
+        // Still named for an open voice (none of her connections is a camera), or not named any more
+        for (const answer of ['noCamera', 'unnamed']) {
+            const setup = await world({ wall: true });
+            await pass(8000);
+            const peer = setup.meeting.come('eve-1', EVE.video);
+            [...setup.element.querySelectorAll('button')].find((button) => button.textContent === 'lounge_tab_wall').click();
+            await pass(8000);
+            assert.equal(setup.plays(peer), true, 'watched - no test otherwise');
+
+            setup.server.noCamera = answer === 'noCamera';
+            setup.server.voices = answer === 'noCamera' ? [EVE.video] : [];
+            setup.server.named = answer === 'noCamera';
+            setup.people.changed();
+            setup.panel.received({ type: 'online.venue' });
+            await pass(6000);
+            setup.meeting.received.length = 0;
+            await pass(40_000, () => assert.deepEqual(
+                [setup.plays(peer), peer.videoTrack, setup.meeting.received.some((entry) => entry.startsWith('eve-1:video'))],
+                [false, undefined, false],
+                answer,
+            ));
+        }
+    },
+
     async 'waiting for another round: a voice opened in the lounge is heard within seconds, whoever it is - also the second time'() {
         for (const camera of [true, false]) {
             // Nobody this viewer may meet: her camera in the hall has been looked up and given up on long ago

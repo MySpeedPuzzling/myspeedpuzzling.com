@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
 use SpeedPuzzling\Web\Message\PruneLiveVideoPeople;
 use SpeedPuzzling\Web\Message\RecordLiveVideoMember;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
+use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Message\SignalOnlinePeopleChanged;
 use SpeedPuzzling\Web\Message\SyncLiveVideoRoles;
 use SpeedPuzzling\Web\Message\RefreshResultInFeed;
@@ -51,6 +52,16 @@ use SpeedPuzzling\Web\Message\AddCompetitionReferee;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
 use SpeedPuzzling\Web\Message\AddCompetitionSeries;
 use SpeedPuzzling\Web\Message\AddImportRows;
+use SpeedPuzzling\Web\Message\RecordAdvanceRunEvents;
+use SpeedPuzzling\Web\Message\RegisterAdvanceMedia;
+use SpeedPuzzling\Web\Message\StartAdvanceRun;
+use SpeedPuzzling\Web\Message\SendAdvanceRun;
+use SpeedPuzzling\Web\Message\DecideAdvanceRun;
+use SpeedPuzzling\Web\Message\GiveAnotherAdvanceTry;
+use SpeedPuzzling\Web\Message\DropAdvanceRun;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunLock;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Message\AddLeagueEntrant;
 use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
 use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
@@ -481,6 +492,34 @@ final class SerializedByLockMessagesTest extends TestCase
         self::assertContains(\SpeedPuzzling\Web\Services\MessengerMiddleware\HandledOutsideTransaction::class, (array) class_implements(\SpeedPuzzling\Web\Message\AddOnlineSlides::class));
     }
 
+    /**
+     * A solve recorded in advance (venue-parts.md §7): every batch of events and every picture of a phone takes its run's key
+     * only - the event's key is for the steps that may touch official results. Whoever needs both takes the event's first.
+     */
+    public function testAPhoneRecordingInAdvanceHoldsItsOwnRunAndNotTheEvent(): void
+    {
+        $competitionId = '018D0004-0000-0000-0000-000000000002';
+        $event = CompetitionParticipantsLock::key($competitionId);
+        $run = OnlineAdvanceRunLock::key('018D0004-0000-0000-0000-0000000000AA');
+
+        self::assertSame($run, OnlineAdvanceRunLock::key('018d0004-0000-0000-0000-0000000000aa'));
+        self::assertSame($run, (new RecordAdvanceRunEvents($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', 'device', []))->lockKey());
+        self::assertSame($run, (new RegisterAdvanceMedia('media', $competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', OnlineMediaKind::Button, 1, 1, 'image/jpeg'))->lockKey());
+
+        foreach (
+            [
+            new StartAdvanceRun($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', 'device'),
+            new SendAdvanceRun($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA'),
+            new DecideAdvanceRun($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', true, OnlineAdvanceRunStatus::Sent),
+            new GiveAnotherAdvanceTry($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', OnlineAdvanceRunStatus::Refused),
+            new DropAdvanceRun($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', OnlineAdvanceRunStatus::Running),
+            ] as $message
+        ) {
+            self::assertSame($event, $message->lockKey(), $message::class);
+            self::assertSame([$run], $message->moreLockKeys(), $message::class);
+        }
+    }
+
     public function testDivisionWritesLockTheEvent(): void
     {
         $competitionId = '018D0004-0000-0000-0000-000000000002';
@@ -720,6 +759,8 @@ final class SerializedByLockMessagesTest extends TestCase
      * Messages whose handler touches the participant model and that deliberately do not take the event's lock.
      */
     private const array NOT_LOCKED = [
+        RecordAdvanceRunEvents::class => 'a phone recording in advance (venue-parts.md 7): reads the participant to check the run is theirs, writes only online_advance_event and its own online_entry_media under the run\'s key - never a participant, entry, team or official result; a decided run refuses it, and the decision holds the event\'s key and the run\'s',
+        RegisterAdvanceMedia::class => 'a picture of a solve recorded in advance (venue-parts.md 7): reads the participant to check the run is theirs, writes one online_entry_media under the run\'s key - never a participant, entry, team or official result',
         \SpeedPuzzling\Web\Message\AddOnlineResultToProfile::class => 'the online result to the profile (venue-parts.md §1): handled outside a transaction, reads the entry and its participants and dispatches the add/hidden-save/edit/delete messages of the player\'s own results plus RecordOnlineProfileResult - never writes a participant, entry, team or official result',
         \SpeedPuzzling\Web\Message\RecordOnlineProfileResult::class => 'writes only the online_profile_result row of an entry (what went to the profile) - never a participant, entry, team or official result',
         AnnounceRankingChange::class => 'a ranking over time (leagues/ranking.md): after the commit, only tells the league\'s open pages and forgets its cached answers - reads no participant row, writes nothing',
@@ -728,6 +769,7 @@ final class SerializedByLockMessagesTest extends TestCase
         RecalculateRankingRound::class => 'a ranking over time: one round\'s lines - reads its entries and participants under LeagueLock, writes only league_ranking_* rows',
         BanFromLiveVideo::class => 'live video (venue.md 2.6): reads a participant only to check it belongs to the event, writes one live_video_ban row - never a participant, entry, team or official result',
         RecordLiveVideoMember::class => 'live video (venue.md 2.3): reads a participant only to link their number of the day to them, writes one live_video_member row - never a participant, entry, team or official result',
+        SignalAdvanceRunMoved::class => 'a solve recorded in advance began or ended (venue-parts.md 7): reads in which events the people of the run are and forgets their shared answer, tells the pages only where a lounge shows their camera - nothing is written',
         SignalOnlinePeopleChanged::class => 'online people (venue-parts.md 0): reads the rounds around now a player is in and tells their pages to read the names again - nothing is written',
         RemoveFromLiveVideo::class => 'live video: deletes the stored video participants (live_video_member) of some people at the video provider - never a participant, entry, team or official result',
         PruneLiveVideoPeople::class => 'live video (venue.md 2.8): deletes people of ended events at the video provider and forgets their rooms (live_video_room, live_video_member) - never a participant, entry, team or official result',

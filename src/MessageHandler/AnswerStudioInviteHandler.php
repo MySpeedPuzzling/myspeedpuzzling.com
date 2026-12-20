@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use SpeedPuzzling\Web\Message\AnswerStudioInvite;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -30,6 +31,7 @@ readonly final class AnswerStudioInviteHandler
     public function __construct(
         private StudioInviteRepository $studioInviteRepository,
         private OnlineRoundRepository $onlineRoundRepository,
+        private AdvanceCamera $advanceCamera,
         private ClockInterface $clock,
     ) {
     }
@@ -70,6 +72,11 @@ readonly final class AnswerStudioInviteHandler
 
         if ($this->onlineRoundRepository->ofRound($invite->round->id->toString())?->videoEnabled !== true) {
             throw StudioInviteRefused::because(StudioInviteRefused::VIDEO_UNAVAILABLE);
+        }
+
+        // They began a round in advance since: as if it was withdrawn (nobody but the hosts sees their camera now)
+        if ($this->advanceCamera->staysOffNowFor($message->participantId) !== null) {
+            throw StudioInviteRefused::because(StudioInviteRefused::NOT_OPEN);
         }
 
         $invite->join($now);

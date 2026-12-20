@@ -15,6 +15,10 @@ request moves its item from here to the version's lines below when it merges; a 
 - **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
   prompt after a happy moment (both), the iPhone microphone text naming the lounge and the microphone test (before the
   Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first)
+- **The next version after 1.3.0 (its builds are sent):** the bundled path configuration knows the pages of a solve recorded
+  in advance - no pull to refresh while the camera films, on the typed name and on the host's check; never a kept copy of
+  the recording page. The server's rules bring it to every installed version already *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §7
 - **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in
   a row inside the apps
 

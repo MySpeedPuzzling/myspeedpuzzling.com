@@ -181,6 +181,8 @@ final readonly class NativePathConfiguration
         'round_stopwatch',
         'manage_round_stopwatch',
         'compete_page',
+        // A solve recorded in advance: the same clock and camera (venue-parts.md §7)
+        'compete_advance',
         'competitor_page',
         'live_results',
         'live_results_shell',
@@ -216,6 +218,9 @@ final readonly class NativePathConfiguration
         'online_venue_page',
         // "Send your time" on the venue (venue-parts.md §5)
         'online_venue_send_time',
+        // A solve in advance (venue-parts.md §7): the typed name, the host's check with a reason
+        'online_advance_ask',
+        'online_advance_run',
         'request_api_access',
         'claim_voucher',
         // Library, lists and the marketplace

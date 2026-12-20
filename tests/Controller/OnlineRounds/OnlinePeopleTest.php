@@ -86,7 +86,7 @@ final class OnlinePeopleTest extends WebTestCase
 
         $answer = $this->asOlivia();
 
-        self::assertSame(['serverNowMs', 'people', 'hosts', 'self', 'stripChangesAtMs', 'ageMs'], array_keys($answer));
+        self::assertSame(['serverNowMs', 'people', 'hosts', 'self', 'cameraHostsOnly', 'stripChangesAtMs', 'ageMs'], array_keys($answer));
         self::assertSame(self::OLIVIA, $answer['self'], 'her other device is not one of the others');
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
         self::assertSame([], $answer['hosts'], 'LiveKit, our own server, names the hosts itself');

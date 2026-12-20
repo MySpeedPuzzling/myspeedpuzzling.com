@@ -24,7 +24,8 @@
 <div class="compete-panel" data-compete-panel="lounge" data-compete-panel-texts="{{ include('compete/panels/_lounge_texts.html.twig')|e('html_attr') }}"{% if lounge_block|default(false) %} data-compete-lounge-block-token="{{ csrf_token(constant('SpeedPuzzling\\Web\\Controller\\Compete\\CompeteLoungeBlockController::CSRF_TOKEN_ID'))|e('html_attr') }}"{% endif %} hidden></div>
 <div class="compete-panel" data-compete-panel="messages" data-compete-panel-texts="{{ include('compete/panels/_messages_texts.html.twig')|e('html_attr') }}" hidden></div>
 <div class="compete-panel" data-compete-panel="winner" data-compete-panel-texts="{{ include('compete/panels/_winner_texts.html.twig')|e('html_attr') }}" hidden></div>
-<div class="compete-panel" data-compete-panel="advance" hidden></div>
+{# Solving in advance (part J, §7): its cards and words only for whoever may - the empty element says nothing #}
+<div class="compete-panel" data-compete-panel="advance"{% if advance_cards|default([]) is not empty %} data-compete-panel-texts="{{ include('compete/panels/_advance_texts.html.twig')|e('html_attr') }}" data-compete-advance-cards="{{ advance_cards|json_encode|e('html_attr') }}" data-compete-advance-cards-url="{{ path('compete_api_advance_cards', {token: participant.onlineToken, _locale: app.request.locale})|e('html_attr') }}"{% endif %} hidden></div>
 {# A person's card (part B, venue-parts.md §1): a tap on a name with data-person-card opens it here #}
 <div class="compete-panel" data-compete-panel="player_card" data-compete-panel-texts="{{ include('compete/panels/_player_card_texts.html.twig')|e('html_attr') }}" hidden></div>
 {# "Add my result to my profile" (part B, venue-parts.md §1): Get ready's switch, the window's first try and photo #}

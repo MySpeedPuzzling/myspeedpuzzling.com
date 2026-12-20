@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
@@ -47,8 +48,10 @@ final class PublishRoundResultsController extends AbstractController
             // The first publish of an unboxed round lets its pictures out (world-series-rules.md §7) - read before the dispatch
             $picturesComeOut = $round->keepsPicturesUnboxed();
 
-            $this->messageBus->dispatch(new PublishRoundResults($competitionId, $roundId));
+            $released = $this->messageBus->dispatch(new PublishRoundResults($competitionId, $roundId))->last(HandledStamp::class)?->getResult();
             $this->liveUpdates->roundChanged($roundId);
+            // Solved in advance: their results came in with the publishing (venue-parts.md §7)
+            $this->liveUpdates->entriesChanged($roundId, array_values(array_filter(is_array($released) ? $released : [], is_string(...))));
 
             if ($picturesComeOut) {
                 $this->liveUpdates->puzzlesRevealed($roundId);

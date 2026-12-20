@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCards;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineDetectorAssets;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
@@ -82,6 +83,7 @@ final class CompetePageController extends AbstractController
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly OnlineDetectorAssets $onlineDetectorAssets,
         private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
+        private readonly AdvanceCards $advanceCards,
     ) {
     }
 
@@ -144,6 +146,8 @@ final class CompetePageController extends AbstractController
             'organiser_stopwatch_url' => $this->organiserStopwatchUrl($context),
             // "Make my time-lapse" (venue.md §5): its panel and texts are on the page only while it is offered
             'timelapse_offered' => $this->onlineTimelapseSettings->isOn(),
+            // Solving in advance (venue-parts.md §7): nothing for whoever may not
+            'advance_cards' => $this->advanceCards->of($context->participant, $token),
         ]));
     }
 

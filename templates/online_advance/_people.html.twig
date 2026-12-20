@@ -1,0 +1,24 @@
+{#
+    Who may solve a round in advance, ticked at the personal links (venue-parts.md §7). Variables: advance ({round, chosen
+    (participant ids)}), links (list of {row: OnlineLinkRow}), csrf.
+#}
+{% set round = advance.round %}
+<section class="mng-section" id="advance-people-{{ round.id }}" data-advance-people="{{ round.id }}">
+    {{ include('organizer/_section_head.html.twig', {title: 'online_advance.people.title'|trans({'%round%': round.name}), help: 'online_advance.people.help'|trans}, with_context: false) }}
+    <form method="post" action="{{ path('online_advance_solvers', {roundId: round.id}) }}" class="mng-card">
+        <input type="hidden" name="_token" value="{{ csrf }}">
+        <div class="online-advance-people">
+            {% for item in links|filter(item => item.row.participantId in advance.entered) %}
+                <div class="form-check">
+                    <input type="hidden" name="shown[]" value="{{ item.row.participantId }}">
+                    <input class="form-check-input" type="checkbox" name="chosen[]" value="{{ item.row.participantId }}" id="advance-{{ round.id }}-{{ item.row.participantId }}"{% if item.row.participantId in advance.chosen %} checked{% endif %}>
+                    <label class="form-check-label" for="advance-{{ round.id }}-{{ item.row.participantId }}">{{ item.row.name }}</label>
+                </div>
+            {% else %}
+                <p class="mb-0">{{ 'online_advance.people.nobody'|trans }}</p>
+            {% endfor %}
+        </div>
+        {% if advance.entered is not empty %}<button type="submit" class="btn btn-primary mt-3">{{ 'organizer.save'|trans }}</button>{% endif %}
+        <a href="{{ path('online_advance_runs', {roundId: round.id}) }}" class="mng-quiet mt-3">{{ 'online_advance.hosts.title'|trans }}</a>
+    </form>
+</section>

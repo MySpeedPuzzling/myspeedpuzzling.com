@@ -20,6 +20,7 @@ import {
     BURST_CONTENT_TYPE,
     createMediaMemoryStorage,
     createMediaStorage,
+    GROWING_MS,
     MAX_AGE_MS,
     MAX_PRESIGNS_IN_A_ROW,
     MEDIA_DATABASE,
@@ -1451,6 +1452,34 @@ const scenarios = {
     },
     // ---- the time-lapse (timelapse.js + its lane in media_outbox.js, venue.md §5)
 
+    async 'timelapse: a bundle that cannot be put together is a gap - a page going away never stumbles over it'() {
+        const w = world();
+        const handed = [];
+        const capture = new TimelapseCapture({
+            grab: async () => ({ blob: photo('f'), captureMs: w.clock.now }),
+            enqueue: async (item) => handed.push(item),
+            schedule: w.schedule,
+            cancel: w.cancel,
+        });
+        capture.update({ capturing: true, consent: true, roundId: ROUND, runStartedAtMs: START });
+        await settle();
+        const RealBlob = globalThis.Blob;
+        globalThis.Blob = class {
+            constructor() {
+                throw new Error('no memory for it');
+            }
+        };
+
+        try {
+            capture.flush();
+            capture.close();
+        } finally {
+            globalThis.Blob = RealBlob;
+        }
+
+        assert.deepEqual(handed, []);
+    },
+
     async 'timelapse: a picture every 3 s while the round runs; 20 make one chunk - frames one after another + manifest, with its run'() {
         const w = world();
         const chunks = [];
@@ -1505,6 +1534,77 @@ const scenarios = {
         await w.advance(60_000);
         assert.equal(shots, FRAMES_PER_CHUNK + 2);
         assert.equal(w.timers.length, 0);
+    },
+
+    async 'timelapse: an unfinished chunk is handed over after every picture under one id; a page that goes away sends it, the next one has another id'() {
+        const w = world();
+        const handed = [];
+        let shots = 0;
+        let ids = 0;
+        const capture = new TimelapseCapture({
+            grab: async () => ({ blob: photo(`f${++shots}`), captureMs: w.clock.now }),
+            enqueue: async (item) => handed.push(item),
+            schedule: w.schedule,
+            cancel: w.cancel,
+            framesPerChunk: 3,
+            growing: () => `chunk-${++ids}`,
+        });
+        const seen = () => handed.map((item) => `${item.id}:${item.manifest.length}${item.growing ? '+' : ''}`);
+
+        capture.update({ capturing: true, consent: true, roundId: ROUND, runStartedAtMs: START });
+        await settle();
+
+        for (let beat = 0; beat < 3; beat++) {
+            await w.advance(TIMELAPSE_EVERY_MS);
+            await settle();
+        }
+
+        assert.deepEqual(seen(), ['chunk-1:1+', 'chunk-1:2+', 'chunk-1:3', 'chunk-2:1+']);
+
+        // In the very same task: a page that goes away runs no other one
+        capture.flush();
+        assert.equal(seen().at(-1), 'chunk-2:1');
+        capture.flush();
+        assert.equal(handed.length, 5, 'nothing twice');
+        await w.advance(TIMELAPSE_EVERY_MS);
+        await settle();
+        assert.equal(seen().at(-1), 'chunk-3:1+', 'the page was only hidden: the pictures go on');
+        capture.flush();
+        capture.close();
+        assert.equal(seen().at(-1), 'chunk-3:1');
+    },
+
+    async 'timelapse outbox: a chunk that still grows is kept, not sent; the page that opens the outbox after it sends what there is, once'() {
+        const storage = createMediaMemoryStorage();
+        const { w, api, outbox } = mediaSetup({ storage, autoFlush: true });
+        const picture = (more) => outbox.enqueue({ kind: 'timelapse_chunk', takenMs: START, runStartedAtMs: START, roundId: ROUND, id: 'grows', ...more });
+
+        assert.equal((await picture({ blob: photo('1', 50), growing: true })).persisted, true);
+        await picture({ blob: photo('2', 90), growing: true });
+        await outbox.flush();
+        await w.advance(GROWING_MS * 2);
+        assert.equal(api.presigns.length, 0, 'never by the page that still adds to it');
+        assert.equal(outbox.timelapsePendingCount(), 0);
+        assert.deepEqual((await storage.getAll()).map((item) => item.bytes), [90], 'the newest only');
+
+        // The same page finishes it: sent at once, once
+        await picture({ blob: photo('3', 120) });
+        await outbox.flush();
+        await settle();
+        assert.equal(api.presigns.length, 1);
+        assert.equal(api.reports.length, 1);
+        assert.equal((await storage.getAll()).length, 0);
+
+        // Another page, closed for ever while its chunk grew
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('4', 70), takenMs: START + 60_000, runStartedAtMs: START, roundId: ROUND, id: 'left', growing: true });
+        outbox.close();
+        const next = mediaSetup({ storage, w, autoFlush: true });
+        await next.outbox.flush();
+        assert.equal(next.api.presigns.length, 0, 'perhaps that page still lives');
+        await w.advance(GROWING_MS + 1);
+        await settle();
+        assert.equal(next.api.reports.length, 1);
+        assert.equal((await storage.getAll()).length, 0);
     },
 
     async 'timelapse: a slow phone skips a beat instead of piling pictures up; a failing grab is swallowed'() {
@@ -1923,6 +2023,63 @@ const scenarios = {
         const later = mediaSetup({ storage: kept, w });
         assert.equal(await later.outbox.prune(), 1);
         assert.deepEqual((await kept.getAll()).map((item) => item.kind), ['button'], 'evidence keeps its own week');
+    },
+    async 'both: forget() - only its own scope leaves the device, not while something waits unless told so, and nothing in flight is stored again'() {
+        const w = world();
+        const media = mediaWorld(w);
+        const files = createMediaMemoryStorage();
+        const photos = (scope) => new MediaOutbox({ storage: files, presign: media.presign, put: media.put, reportUploaded: media.reportUploaded, scope, now: w.now, schedule: w.schedule, cancel: w.cancel, autoFlush: false, isOnline: () => true });
+        const own = photos('advance:r1');
+        const others = photos('advance:r2');
+        await others.enqueue({ kind: 'button', blob: photo('theirs'), takenMs: START });
+        await own.enqueue({ kind: 'button', blob: photo('b'), takenMs: START });
+        assert.equal(await own.forget(), false, 'a picture waits');
+        assert.equal(own.closed, false);
+        assert.equal((await files.getAll()).length, 2);
+
+        // A chunk that still grows waits too, though no counter says so
+        const growing = photos('advance:r3');
+        await growing.enqueue({ kind: 'timelapse_chunk', blob: photo('g'), takenMs: START, runStartedAtMs: START, roundId: ROUND, id: 'growing', growing: true });
+        assert.equal(growing.timelapsePendingCount(), 0);
+        assert.equal(await growing.forget(), false);
+
+        // Its presign is in flight as the run is dropped: the late answer is never uploaded, reported or stored
+        let release = null;
+        own.presign = (input) => new Promise((resolve) => { release = () => resolve(media.presign(input)); });
+        const flushing = own.flush();
+        await settle();
+        assert.equal(typeof release, 'function');
+        assert.equal(await own.forget({ evenUnsent: true }), true);
+        release();
+        await settle();
+        await flushing;
+        assert.deepEqual((await files.getAll()).map((item) => item.scope).sort(), ['advance:r2', 'advance:r3']);
+        assert.equal(media.store.puts.length, 0);
+        assert.deepEqual(media.api.reports, []);
+        assert.deepEqual(await own.enqueue({ kind: 'button', blob: photo('late'), takenMs: START }).then(({ persisted, dropped }) => [persisted, dropped]), [false, true]);
+
+        // Everybody's on this device: never without a scope
+        assert.equal(await photos(null).forget({ evenUnsent: true }), false);
+
+        // The events: a refused one is no reason to stay, one on its way is
+        const told = createMemoryStorage();
+        const events = new EventOutbox({ storage: told, send: async (batch) => ({ kind: 'ok', data: { acks: [], refused: batch.map(({ id }) => ({ id, reason: 'closed' })) } }), scope: 'advance:r1', now: w.now, schedule: w.schedule, cancel: w.cancel, autoFlush: false });
+        await events.enqueue({ id: 'one', type: 'network.online' });
+        assert.equal(await events.forget(), false);
+        await events.flush();
+        assert.equal((await told.getAll())[0].state, 'refused');
+        assert.equal(await events.forget(), true);
+        assert.equal((await told.getAll()).length, 0);
+
+        const late = new EventOutbox({ storage: told, send: () => new Promise((resolve) => { release = () => resolve({ kind: 'server', status: 500 }); }), scope: 'advance:r1', now: w.now, schedule: w.schedule, cancel: w.cancel, autoFlush: false });
+        await late.enqueue({ id: 'two', type: 'finish.button' });
+        const sending = late.flush();
+        await settle();
+        assert.equal(await late.forget({ evenUnsent: true }), true);
+        release();
+        await sending;
+        await late.enqueue({ id: 'three', type: 'network.online' });
+        assert.equal((await told.getAll()).length, 0, 'what failed is not put back');
     },
 };
 

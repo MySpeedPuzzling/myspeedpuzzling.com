@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\GetRefusedParticipantLinks;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
@@ -18,6 +19,8 @@ use SpeedPuzzling\Web\Value\ParticipantClaimPolicy;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * The one policy decision of a claim - a player saying "this participant is me" from a name, without proof
@@ -39,6 +42,7 @@ readonly final class ParticipantClaims
         private CompetitionParticipantRepository $participantRepository,
         private CompetitionSelfJoin $competitionSelfJoin,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -85,6 +89,8 @@ readonly final class ParticipantClaims
 
         $this->competitionSelfJoin->releaseOtherParticipants($competitionId, $player, keep: $participant);
         $this->participantLinks->link($participant, $player, ParticipantLinkMethod::Claim, $player, $now);
+        // Their name may be another now, and their account one of a pair with a solve recorded in advance (AdvanceCameraOff)
+        $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competitionId), [new DispatchAfterCurrentBusStamp()]);
 
         return ClaimOutcome::Linked;
     }

@@ -90,6 +90,12 @@ class OnlineTimelapseVideo
         // The attempt holding the claim (random, set at every claim)
         #[Column(length: 32)]
         public string $claimToken,
+        // Of a solve recorded in advance (venue-parts.md §7): nobody but its person and the hosts watch it before the run
+        // became an official result
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
+        public null|OnlineAdvanceRun $advanceRun = null,
     ) {
     }
 

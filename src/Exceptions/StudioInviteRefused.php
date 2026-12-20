@@ -13,6 +13,7 @@ use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
  * committed. `reason` is the endpoints' error code (409):
  * - `video_unavailable`: the round's live video is off;
  * - `not_entered`: the participant is not entered in the round;
+ * - `solved_ahead`: their camera stays off until a round they solved in advance has ended (AdvanceCamera);
  * - `already_invited`: the participant has an open invitation in the round (`invite` = that one) - one at a time;
  * - `invite_not_open`: the invitation was answered differently or ended already;
  * - `invite_expired`: nobody answered it within StudioInvite::EXPIRES_AFTER_SECONDS.
@@ -22,6 +23,7 @@ final class StudioInviteRefused extends ConflictHttpException
 {
     public const string VIDEO_UNAVAILABLE = 'video_unavailable';
     public const string NOT_ENTERED = 'not_entered';
+    public const string SOLVED_AHEAD = 'solved_ahead';
     public const string ALREADY_INVITED = 'already_invited';
     public const string NOT_OPEN = 'invite_not_open';
     public const string EXPIRED = 'invite_expired';

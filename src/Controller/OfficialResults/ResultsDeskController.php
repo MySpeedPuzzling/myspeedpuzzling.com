@@ -8,18 +8,21 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Query\GetCompetitionAdvancementSteps;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Query\GetRoundStandingRules;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
-use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Results\AdvancementStepsView;
+use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueUnfinishedTimes;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\PlannedRoundPuzzles;
 use SpeedPuzzling\Web\Services\Leagues\SubstituteNightsNotCounted;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use SpeedPuzzling\Web\Services\OfficialResultsRounds;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHosts;
 use SpeedPuzzling\Web\Value\CountryCode;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,6 +52,8 @@ final class ResultsDeskController extends AbstractController
         private readonly PlannedRoundPuzzles $plannedRoundPuzzles,
         private readonly LeagueUnfinishedTimes $leagueUnfinishedTimes,
         private readonly SubstituteNightsNotCounted $substituteNightsNotCounted,
+        private readonly GetOnlineAdvanceRounds $getOnlineAdvanceRounds,
+        private readonly AdvanceHosts $advanceHosts,
     ) {
     }
 
@@ -113,6 +118,8 @@ final class ResultsDeskController extends AbstractController
         // Absent otherwise; a page-level key, so a refreshed round overview never drops it
         $leagueUnfinished = $overview->isLeagueNight ? $this->leagueUnfinishedTimes->forRound($roundId, $overview->minutesLimit) : [];
 
+        $isOnlineHost = $this->isGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId);
+
         $response = $this->render('official_results/results_desk.html.twig', [
             'advancement_steps' => $advancementSteps,
             'competition' => $competition,
@@ -142,6 +149,10 @@ final class ResultsDeskController extends AbstractController
                 'mercure' => $this->subscription->forRound($roundId),
             ],
             'countries' => $countries,
+            // Solved in advance and held until the round has ended (venue-parts.md §7), for the hosts only: how many, and that
+            // the question before publishing does not call them missing
+            'advance_held' => $isOnlineHost ? $this->getOnlineAdvanceRounds->heldEntries($roundId) : [],
+            'advance_problems' => $isOnlineHost ? $this->advanceHosts->couldNotComeIn($roundId) : [],
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
 

@@ -478,7 +478,7 @@ const scenarios = {
             participant({ reported: { measure: 'left', pieces: 12 }, presence: { ...participant().presence, lastSeenMs: now - 120_000 } }),
         ].map((item) => participantView(item, { serverNowMs: now, startedAtMs: START - 3_600_000 }));
 
-        assert.deepEqual(countsOf(views), { entered: 5, seen: 4, ready: 3, online: 3, cameraOff: 0, finished: 1, reported: 1 });
+        assert.deepEqual(countsOf(views), { entered: 5, seen: 4, ready: 3, online: 3, cameraOff: 0, finished: 1, reported: 1, ahead: 0 });
         assert.deepEqual(views.map((view) => matchesFilter(view, 'not_ready')), [false, true, true, false, false]);
         assert.deepEqual(views.map((view) => matchesFilter(view, 'offline')), [false, false, true, false, true]);
         assert.deepEqual(views.map((view) => matchesFilter(view, 'finished')), [false, false, false, true, false]);
@@ -785,13 +785,41 @@ scenarios['control room: the number beside the clock and "Review · N"'] = () =>
         { finished: false, reported: null, readiness: 'ready', online: true },
     ];
 
-    assert.deepEqual(summaryOf(counts, 'waiting', views), { key: 'ready', count: 20, of: 24, offline: 2 });
-    assert.deepEqual(summaryOf(counts, 'scheduled', views), { key: 'ready', count: 20, of: 24, offline: 2 });
-    assert.deepEqual(summaryOf(counts, 'running', views), { key: 'finished', count: 9, of: 24, offline: 2 });
+    assert.deepEqual(summaryOf(counts, 'waiting', views), { key: 'ready', count: 20, of: 24, ahead: 0, offline: 2 });
+    assert.deepEqual(summaryOf(counts, 'scheduled', views), { key: 'ready', count: 20, of: 24, ahead: 0, offline: 2 });
+    assert.deepEqual(summaryOf(counts, 'running', views), { key: 'finished', count: 9, of: 24, ahead: 0, offline: 2 });
     assert.equal(summaryOf(counts, 'ended', views).offline, 0, 'after the end nobody is chased');
     assert.equal(summaryOf(counts, 'running').offline, 0);
     assert.equal(waitingForReview([{ finished: true, confirmed: false }, { finished: true, confirmed: true }, { finished: false, confirmed: false }]), 1);
     assert.equal(waitingForReview(null), 0);
+};
+
+scenarios['control room: whoever solved the round in advance is nobody to wait for - no alarm, counted apart'] = () => {
+    const at = { serverNowMs: START, startedAtMs: START - 600_000 };
+    // Their page never opened on the day; one whose page is open and silent since; one whose clock still runs
+    const people = [
+        participant({ readyAtMs: null, seen: false, presence: null, ahead: 'solved' }),
+        participant({ ahead: 'solved', presence: { ...participant().presence, lastSeenMs: START - 120_000, camera: { ok: false } }, otherDevice: { deviceId: 'b', lastSeenMs: START } }),
+        participant({ readyAtMs: null, seen: false, presence: null, ahead: 'solving' }),
+        participant({ readyAtMs: null, seen: false, presence: null }),
+    ];
+    const views = people.map((item) => participantView(item, at));
+    const counts = countsOf(views);
+
+    for (const screen of ['waiting', 'running', 'ended']) {
+        const states = views.map((view, index) => rowState(view, people[index], { screen }));
+        assert.deepEqual(states.slice(0, 3).map((state) => state.word), ['solved_ahead', 'solved_ahead', 'solving_ahead'], screen);
+        assert.ok(states.slice(0, 3).every((state) => state.kind === 'info' && state.group !== GROUP_PROBLEM), screen);
+        assert.equal(summaryOf(counts, screen, views).ahead, 3);
+        assert.equal(summaryOf(counts, screen, views).of, 1, 'the number beside the clock can be reached');
+    }
+
+    assert.equal(rowState(views[3], people[3], { screen: 'running' }).word, 'not_opened', 'anybody else still alarms');
+    assert.deepEqual(counts, { entered: 4, seen: 0, ready: 0, online: 0, cameraOff: 0, finished: 0, reported: 0, ahead: 3 });
+    assert.deepEqual(views.map((view) => matchesFilter(view, 'offline')), [false, false, false, true]);
+    assert.deepEqual(views.map((view) => matchesFilter(view, 'not_ready')), [false, false, false, true]);
+    assert.deepEqual(views.map((view) => offlineToCome(view, 'running')), [false, false, false, false]);
+    assert.deepEqual(startReach(views.map((view, index) => ({ name: String(index), view }))).missing, []);
 };
 
 scenarios['review: something to check first, then the rest as they were; which confirmation is the main one'] = () => {

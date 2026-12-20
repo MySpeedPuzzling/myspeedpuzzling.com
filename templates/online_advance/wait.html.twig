@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{# Waiting for a host's yes after the private address, or their no - the same words for every name (SolveAheadWaitController) #}
+
+{% set hide_comparison_launcher = true %}
+{# The address is the key to the page: never sent to the analytics, never in the feedback link #}
+{% set no_analytics = true %}
+{% block title %}{{ 'online_advance.ask.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join" data-advance-wait="{{ is_pending ? 'pending' : 'answered' }}"{% if is_pending %} data-controller="online-venue-wait" data-online-venue-wait-status-url-value="{{ page_url }}" data-online-venue-wait-topic-value="" data-online-venue-wait-hub-value=""{% endif %}>
+        <header class="online-join-head"><p class="online-join-eyebrow">{{ asked.round.competition.name }}</p><h1>{{ 'online_advance.ask.title'|trans }}</h1></header>
+        <section class="online-join-card text-center" aria-live="polite">
+            {% if is_pending %}
+                <h2 class="h4">{{ 'online_advance.wait.title'|trans }}</h2>
+                <p>{{ 'online_advance.wait.text'|trans }}</p>
+                <p class="mb-0 text-break"><strong>{{ asked.typedName }}</strong></p>
+            {% else %}
+                <h2 class="h4">{{ 'online_advance.wait.no_title'|trans }}</h2>
+                <p class="mb-0">{{ 'online_advance.wait.no_text'|trans }}</p>
+            {% endif %}
+        </section>
+        {% if is_pending %}<p class="alert alert-warning text-center" role="status" data-online-venue-wait-target="offline" hidden>{{ 'online_venue.waiting.offline'|trans }}</p>{% endif %}
+    </div>
+{% endblock %}

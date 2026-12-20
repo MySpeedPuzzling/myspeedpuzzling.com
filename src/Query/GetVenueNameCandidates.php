@@ -34,6 +34,8 @@ readonly final class GetVenueNameCandidates
         $waitlisted = RegistrationStatus::Waitlisted->value;
         // Who gave every round to a substitute has no place to walk into: a host decides
         $replaced = GetVenueReplacement::sqlIsReplaced('cp.id');
+        // A solve recorded in advance is the hosts' secret: "ask a host" for that name alone would tell (venue-parts.md §7)
+        $tookPartLive = LiveOnlineEntry::condition('oe');
         $refused = "'" . VenueCheckInStatus::TakenBack->value . "', '" . VenueCheckInStatus::Declined->value . "'";
 
         $rows = $this->database->fetchAllAssociative(
@@ -50,6 +52,7 @@ SELECT
             FROM online_entry oe
             INNER JOIN competition_participant_round entry ON entry.id = oe.entry_id
             WHERE entry.participant_id = cp.id
+                AND {$tookPartLive}
         )
         OR EXISTS (
             SELECT 1

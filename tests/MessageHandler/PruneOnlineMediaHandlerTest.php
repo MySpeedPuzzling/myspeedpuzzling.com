@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
-use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -14,6 +13,8 @@ use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Message\PruneOnlineMedia;
 use SpeedPuzzling\Web\MessageHandler\PruneOnlineMediaHandler;
+use SpeedPuzzling\Web\Query\GetAdvanceMediaPastRetention;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineTimelapseVideoRepository;
 use SpeedPuzzling\Web\Results\PrunedOnlineMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
@@ -21,6 +22,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStores;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReferenceImages;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineMediaObject;
@@ -217,6 +219,8 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
             $logger,
             $container->get(OnlineTimelapseVideoRepository::class),
             $container->get(MessageBusInterface::class),
+            $container->get(GetAdvanceMediaPastRetention::class),
+            $container->get(OnlineAdvanceRequestRepository::class),
         );
     }
 

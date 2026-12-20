@@ -220,11 +220,11 @@ function directory(names, { state = 'ready' } = {}) {
 
 function venue({
     voice = false, hand = null, refused = null, handsForced = false, voices = [], heard = ['h:*'], chat = 'open', open = true, video = true,
-    cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraViewers = null, cameraAsItWas = true, changesAtMs = null, cameraDevice = null,
+    cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraViewers = null, cameraAsItWas = true, changesAtMs = null, cameraDevice = null, cameraStaysOff = null, roundVideo = true,
 } = {}) {
     return {
         lounge: { open, opensAtMs: 0, closesAtMs: 1, changesAtMs, chat, handsForced, maxVoices: 12, voices, hands: [], heard, cameras, seen },
-        me: { id: ME, refused, voice, hand, video, camera, cameraViewers, cameraAsItWas, cameraDevice },
+        me: { id: ME, refused, voice, hand, video, camera, cameraViewers, cameraAsItWas, cameraDevice, cameraStaysOff, roundVideo },
         wall,
     };
 }
@@ -529,7 +529,7 @@ const scenarios = {
     },
 
     'no video for this person today (a simple-timer round): no microphone, no hand, a calm line, the chat open': async () => {
-        const { panel, element, video } = await mounted({ venues: [venue({ video: false })] });
+        const { panel, element, video } = await mounted({ venues: [venue({ video: false, roundVideo: false })] });
         assert.deepEqual(voiceView(venue({ video: false })), { state: 'chat_only' });
         assert.equal(element.find(byClass('compete-lounge__voice')).hidden, true, 'neither Microphone nor Raise hand');
         assert.equal(element.find(byClass('compete-lounge__line')).textContent, 'lounge_chat_only');
@@ -537,6 +537,24 @@ const scenarios = {
         assert.equal(video.last().speak, false);
         assert.equal(video.last().hear, false, 'nothing to hear without a room');
         panel.unmount();
+    },
+
+    'a round solved in advance: no camera button, the round by its name - also without video of their own, where the words are true': async () => {
+        const ahead = await mounted({ venues: [venue({ cameraStaysOff: 'Heat 1', camera: 'off' })] });
+        assert.equal(ahead.element.find(byClass('compete-lounge__camera')).hidden, true);
+        assert.equal(ahead.element.find(byClass('compete-lounge__mic')).hidden, false, 'the microphone is theirs');
+        assert.match(ahead.element.find(byClass('compete-lounge__camera-line')).textContent, /^lounge_camera_solved_ahead.*Heat 1|^lounge_camera_solved_ahead$/);
+        assert.deepEqual(ahead.log.camera, []);
+
+        const chatOnly = await mounted({ venues: [venue({ video: false, cameraStaysOff: 'Heat 1' })] });
+        assert.equal(chatOnly.element.find(byClass('compete-lounge__line')).textContent, 'lounge_chat_only_here', 'the round has a video');
+        assert.equal(chatOnly.element.find(byClass('compete-lounge__voice')).hidden, true);
+        assert.match(chatOnly.element.find(byClass('compete-lounge__camera-line')).textContent, /^lounge_camera_solved_ahead/);
+
+        const refused = await mounted({ cameraAnswers: [{ done: false, refused: 'solved_ahead' }] });
+        refused.element.find(byClass('compete-lounge__camera')).click();
+        await refused.timers.advance(0);
+        assert.match(refused.element.find(byClass('compete-lounge__line')).textContent, /lounge_refused_solved_ahead/);
     },
 
     'let back in (a ban lifted): the next venue read that allows them joins the room again - no reload': async () => {
@@ -1412,6 +1430,27 @@ const scenarios = {
 
         const noWall = await mounted({ venues: [venue()] });
         assert.equal(noWall.element.find((node) => node.getAttribute?.('data-lounge-tab') === 'wall').hidden, true);
+    },
+
+    'the Puzzle wall: somebody who solved ahead (no video id in the answer) is drawn exactly as somebody whose camera is off': async () => {
+        const draw = async ({ ref, cameras }) => {
+            const setup = await mounted({ venues: [venue({ wall: [cameraRef(1), ref] })], names: { [ID(1)]: 'Ann', [ID(2)]: 'Bob' }, video: fakeVideo({ cameras: [roomCamera(1), ...cameras] }) });
+            setup.element.find((node) => node.getAttribute?.('data-lounge-tab') === 'wall').click();
+
+            return {
+                tiles: setup.video.lastPlan().tiles.map((tile) => tile.identity),
+                tab: setup.element.find((node) => node.getAttribute?.('data-lounge-tab') === 'wall').hidden,
+                names: setup.element.findAll(byClass('compete-lounge__tile-name')).map((node) => node.textContent),
+                empty: setup.element.find(byClass('compete-lounge__tiles-empty')).hidden,
+                missed: setup.people.missed.length,
+            };
+        };
+        const cameraOff = await draw({ ref: cameraRef(2), cameras: [] });
+        const { video: _, ...unnamed } = cameraRef(2);
+        assert.deepEqual(await draw({ ref: unnamed, cameras: [] }), cameraOff);
+        // Their camera goes out all the same (an old page): the room has it under a number nobody is told
+        assert.deepEqual(await draw({ ref: unnamed, cameras: [{ identity: '7731', kind: 'participant', id: null, name: '', country: null, avatar: null }] }), cameraOff);
+        assert.deepEqual(cameraOff.tiles, [`v-${ID(1)}`]);
     },
 
     'tiles (F2) pure parts: pages, the session\'s list, flags, typed sources': () => {

@@ -316,7 +316,7 @@ final readonly class LoungeVenue
         $toSolveAny = false;
 
         foreach ($cameraRounds as $roundId) {
-            if (($rounds[$roundId]['started'] ?? false) === true) {
+            if (isset($rounds[$roundId]) && $rounds[$roundId]['started']) {
                 $shown = [...$shown, ...$rounds[$roundId]['puzzles']];
                 $shownAny = $shownAny || $rounds[$roundId]['puzzles'] === [];
             }
@@ -509,15 +509,16 @@ final readonly class LoungeVenue
         $open = $day->isOpenAt($this->clock->now());
         // Shown only while its person may be in the lounge NOW (LoungeAccess): a camera turned on while they waited for
         // their round is out the moment its clock runs - their puzzle on it - and back after their Done; a closed lounge
-        // shows none. A rule of reading - the row stays as it was written
+        // shows none. A rule of reading - the row stays as it was written. And nobody's who solves a round in advance
+        // that has not ended (AdvanceCamera), whoever looks
         $shown = $open ? $this->shownNow($day, $rows) : [];
-        $solving = $this->loungeAccess->stillSolvingAmong($day, array_map(
+        $without = $this->loungeAccess->withoutCameraAmong($day, array_map(
             static fn (OnlineLoungeCamera $camera): string => strtolower($camera->participant->id->toString()),
             $shown,
         ));
         $shownNow = array_values(array_filter(
             $shown,
-            static fn (OnlineLoungeCamera $camera): bool => !isset($solving[strtolower($camera->participant->id->toString())]),
+            static fn (OnlineLoungeCamera $camera): bool => !isset($without[strtolower($camera->participant->id->toString())]),
         ));
         $deviceOf = [];
 

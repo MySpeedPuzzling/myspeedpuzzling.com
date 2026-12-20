@@ -53,8 +53,8 @@ readonly final class DeleteOnlineMediaOfParticipantHandler
     {
         $participantId = strtolower($message->participantId);
         // No video is made or kept any more for these entries - also one being rendered right now
-        $this->messageBus->dispatch(new ForgetOnlineTimelapseVideos($participantId));
-        $objects = $this->getParticipantOnlineMedia->objects($participantId, $message->timelapseOnly);
+        $this->messageBus->dispatch(new ForgetOnlineTimelapseVideos($participantId, keepAdvance: $message->timelapseOnly && $message->withAdvance === false));
+        $objects = $this->getParticipantOnlineMedia->objects($participantId, $message->timelapseOnly, $message->withAdvance);
 
         // Only the time-lapse, and there is none: no store is asked (the switch turned off before any picture)
         if ($message->timelapseOnly && $objects === []) {

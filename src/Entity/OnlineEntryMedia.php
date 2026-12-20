@@ -100,6 +100,13 @@ class OnlineEntryMedia
         #[Immutable]
         #[Column(type: Types::BIGINT, nullable: true)]
         public null|int $runStartedAtMs = null,
+        // The try of a solve recorded in advance it belongs to (docs/features/online-competitions/venue-parts.md §7) -
+        // null for everything of the live round. Every reader of an entry's media filters by it
+        // (OnlineEntryMediaReadersTest): such a picture is nobody's business but the hosts' before the round is over
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
+        public null|OnlineAdvanceRun $advanceRun = null,
     ) {
     }
 

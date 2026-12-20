@@ -44,4 +44,8 @@ final readonly class OnlineEntryQuota
     // uplink never ends a time-lapse by its cap - but their objects may still have arrived, so they have a cap of their
     // own: about one retry for every chunk of a 3.5-hour round. Worst case per entry: 1 GiB + 200 × 8 MiB.
     public const int MAX_TIMELAPSE_RETRIES_PER_ENTRY = 200;
+    // A solve recorded in advance sends chunks of 10 pictures (what never comes back to the device is lost), and a shorter
+    // one whenever its page goes away: at most 400 + those. The bytes and the pending ones have the limits above
+    public const int MAX_ADVANCE_CHUNKS_PER_RUN = 1_000;
+    public const int MAX_ADVANCE_CHUNK_RETRIES_PER_RUN = 400;
 }

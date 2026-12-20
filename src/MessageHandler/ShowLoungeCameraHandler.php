@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -27,6 +28,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *
  * 1. Who gets in (LoungeAccess, the board read fresh): `closed`, `taken_out` (a ban too), `still_solving` are refused -
  *    also an entrant of a round whose scheduled start is a minute or less away (the read rule's window).
+ *    Whoever solves a round in advance that has not ended: `solved_ahead` (AdvanceCamera).
  * 2. Without a number in the day's rooms (no video for them - a simple timer, no entry) nobody could see it: `not_in_room`.
  * 3. A host stopped their camera: `camera_stopped` until a host allows it again.
  *    Another device of theirs holds the camera that is in the hall now (LoungeCameraDevices): `not_camera_device`.
@@ -48,6 +50,7 @@ readonly final class ShowLoungeCameraHandler
         private LoungeDays $loungeDays,
         private LoungeAccess $loungeAccess,
         private LoungeVenue $loungeVenue,
+        private AdvanceCamera $advanceCamera,
         private ClockInterface $clock,
     ) {
     }
@@ -72,6 +75,11 @@ readonly final class ShowLoungeCameraHandler
 
         if ($refusal !== null) {
             throw new LoungeRefused($refusal);
+        }
+
+        // Before "no video": the true reason for whoever solved their round in advance
+        if ($this->advanceCamera->staysOffNowFor($participantId) !== null) {
+            throw new LoungeRefused('solved_ahead');
         }
 
         if ($message->identity === null) {

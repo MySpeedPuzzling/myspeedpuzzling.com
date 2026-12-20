@@ -57,6 +57,7 @@ readonly final class GetOnlineEntryRecordedMoments
         ) AS frame
         WHERE m.online_entry_id = :onlineEntryId
             AND m.kind = :burst
+            AND m.advance_run_id IS NULL
             AND jsonb_typeof(frame->'captureMs') = 'number'
             AND round((frame->>'captureMs')::numeric) = :momentMs
     )

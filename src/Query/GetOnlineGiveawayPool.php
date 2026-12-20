@@ -47,6 +47,9 @@ readonly final class GetOnlineGiveawayPool
 
         $going = CompetitionParticipantGoing::sql('cp');
         $notKeptOut = self::notKeptOutSql('cp');
+        // A solve recorded in advance is no coming - and nobody may tell from the pool that there is one (venue-parts.md §7)
+        $ownLive = LiveOnlineEntry::condition('oe');
+        $mateLive = LiveOnlineEntry::condition('mate_entry');
         $query = <<<SQL
 WITH organisers AS (
     SELECT c.added_by_player_id AS player_id FROM competition c WHERE c.id = :competitionId
@@ -81,10 +84,10 @@ SELECT
             INNER JOIN competition_round r ON r.id = cpr.round_id AND r.competition_id = cp.competition_id
             WHERE cpr.participant_id = cp.id
               AND (
-                  EXISTS (SELECT 1 FROM online_entry oe WHERE oe.entry_id = cpr.id)
+                  EXISTS (SELECT 1 FROM online_entry oe WHERE oe.entry_id = cpr.id AND {$ownLive})
                   OR (cpr.team_id IS NOT NULL AND EXISTS (
                       SELECT 1 FROM competition_participant_round mate INNER JOIN online_entry mate_entry ON mate_entry.entry_id = mate.id
-                      WHERE mate.team_id = cpr.team_id
+                      WHERE mate.team_id = cpr.team_id AND {$mateLive}
                   ))
               )
         )

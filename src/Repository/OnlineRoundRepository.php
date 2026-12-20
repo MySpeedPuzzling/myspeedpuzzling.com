@@ -53,6 +53,14 @@ readonly final class OnlineRoundRepository
     }
 
     /**
+     * The round behind a private address for solving in advance (venue-parts.md §7) - null for a renewed one
+     */
+    public function ofAdvanceToken(string $token): null|OnlineRound
+    {
+        return $this->entityManager->getRepository(OnlineRound::class)->findOneBy(['advanceToken' => $token]);
+    }
+
+    /**
      * Every round of the competition that uses online timing, by start - with the rounds and their puzzles in the same
      * statement (a participant's state names the round's piece count).
      *

@@ -70,6 +70,7 @@ import {
     saveProgress,
     SCREENS,
     screenFor,
+    startBanner,
     shortClock,
     TAKEOVER_GRACE_MS,
     takeoverVerdict,
@@ -240,6 +241,21 @@ function simulateDevices({ devices, claims, untilMs, ackMs = 300, rttMs = 200 })
 }
 
 const scenarios = {
+    async 'who is not ready reads that the round starts or runs - on the welcome screen as on the checklist'() {
+        const scheduled = state({ startedAtMs: START });
+
+        for (const screen of ['welcome', 'checklist']) {
+            assert.equal(startBanner(screen, deriveView(state(), START - 9_000)), null, 'no start yet');
+            assert.equal(startBanner(screen, deriveView(scheduled, START - 9_000)), 'countdown');
+            assert.equal(startBanner(screen, deriveView(scheduled, START + MINUTE)), 'live');
+            assert.equal(startBanner(screen, deriveView(scheduled, START + 61 * MINUTE)), null, 'over');
+        }
+
+        for (const screen of ['waiting', 'countdown', 'running', 'after']) {
+            assert.equal(startBanner(screen, deriveView(scheduled, START - 9_000)), null, screen);
+        }
+    },
+
     async 'the screens of a round: welcome → checklist → waiting → countdown → GO → running → finished → after'() {
         const waiting = state();
         const scheduled = state({ startedAtMs: START });

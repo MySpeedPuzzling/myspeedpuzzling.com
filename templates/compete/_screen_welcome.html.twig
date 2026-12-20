@@ -4,6 +4,7 @@
    (data-timer-only / data-camera-only, switched by the root's data-camera-mode) #}
 <section class="compete-screen compete-screen--welcome" data-compete-screen="welcome" aria-labelledby="compete-welcome-title"{% if initial_screen != 'welcome' %} hidden{% endif %}>
     <h1 class="compete-title" id="compete-welcome-title">{{ competition.name }}</h1>
+    {{ include('compete/_start_banners.html.twig') }}
 
     <p class="compete-subtitle" data-compete-show="round"{% if round is null %} hidden{% endif %}>
         <span data-compete-field="roundName">{{ round is not null ? round.name : '' }}</span> · <span data-compete-field="timeLimit">{{ round is not null ? 'compete.page.time_limit'|trans({'%count%': minutes_limit}) : '' }}</span>

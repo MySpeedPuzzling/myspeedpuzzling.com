@@ -16,10 +16,7 @@
 <section class="compete-screen compete-screen--checklist" data-compete-screen="checklist" aria-labelledby="compete-checklist-title" hidden>
     <h1 class="compete-title" id="compete-checklist-title">{{ 'compete.checklist.title'|trans }}</h1>
 
-    <p class="compete-alert compete-alert--live" data-compete-show="liveBanner" role="status" hidden>
-        {{ 'compete.checklist.live_banner'|trans }} <strong class="compete-mono" data-compete-field="elapsed">00:00:00</strong>
-    </p>
-    <p class="compete-alert compete-alert--live" data-compete-show="countdownBanner" role="status" hidden>{{ 'compete.checklist.countdown_banner'|trans }}</p>
+    {{ include('compete/_start_banners.html.twig') }}
     <div class="compete-alert" data-compete-show="otherDevice" role="status" hidden>
         <p class="mb-2">{{ 'compete.checklist.other_device'|trans }}</p>
         {# Two devices (venue.md §4): paired with a code, both may be used #}

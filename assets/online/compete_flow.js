@@ -481,6 +481,18 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
 }
 
 /**
+ * What a page that is not ready yet says of the start: 'countdown' / 'live', null = nothing. On the welcome screen too -
+ * a start ahead of its time finds people there whose page stayed with the round before (README §5.4 "After a round")
+ */
+export function startBanner(screen, view) {
+    if (!['welcome', 'checklist'].includes(screen)) {
+        return null;
+    }
+
+    return { countdown: 'countdown', running: 'live' }[view?.screen] ?? null;
+}
+
+/**
  * The next moment (server time) the round's clock on screen changes: the countdown's next digit (GO at the start
  * itself), the stopwatch's next second, the end of GO_SHOWN_MS - null while nothing counts (no start, ended). The page
  * renders at that very frame instead of within its usual 50 ms, so GO and every second appear on time

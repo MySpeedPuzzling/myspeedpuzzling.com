@@ -79,6 +79,7 @@ import {
     saveProgress,
     screenFor,
     shortClock,
+    startBanner,
     TAKEOVER_GRACE_MS,
     TapHold,
     takeoverVerdict,
@@ -3123,8 +3124,9 @@ export default class extends Controller {
         this.setShown('preview', this.preview);
         this.setShown('offline', navigator.onLine === false);
         this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !['live', 'opening'].includes(this.camera.status));
-        this.setShown('liveBanner', screen === 'checklist' && view.screen === 'running');
-        this.setShown('countdownBanner', screen === 'checklist' && view.screen === 'countdown');
+        const startBannerShown = startBanner(screen, view);
+        this.setShown('liveBanner', startBannerShown === 'live');
+        this.setShown('countdownBanner', startBannerShown === 'countdown');
         const plan = this.devices();
         // A device of the same pairing is no surprise - the devices panel names it
         this.setShown('otherDevice', screen === 'checklist' && this.otherDeviceActive && plan.mode !== 'controls' && !this.isLinked());

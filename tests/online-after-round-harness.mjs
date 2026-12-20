@@ -57,7 +57,8 @@ async function flush() {
     }
 }
 
-const doc = { documentElement: { lang: 'en' }, createElement: (tag) => fakeElement(tag) };
+const scrolls = [];
+const doc = { documentElement: { lang: 'en' }, createElement: (tag) => fakeElement(tag), defaultView: { scrollTo: (...to) => scrolls.push(to) } };
 
 function fakeElement(tag) {
     const listeners = {};
@@ -181,6 +182,20 @@ const scenarios = {
         assert.equal(timers.pending(), 0);
         panel.update(over());
         assert.equal(element.children.length, 0);
+    },
+
+    'the page that goes on starts at its top - only where the card stood': () => {
+        scrolls.length = 0;
+        const { panel } = nextRound();
+        panel.update(over(), { screen: 'after' });
+        panel.unmount();
+        assert.deepEqual(scrolls, [], 'no next round: the page is left as it is');
+
+        const second = nextRound();
+        second.panel.update(over({ nextRound: NEXT }), { screen: 'after' });
+        assert.deepEqual(scrolls, []);
+        second.panel.unmount();
+        assert.deepEqual(scrolls, [[0, 0]]);
     },
 
     'an organiser\'s preview says it without the button': () => {

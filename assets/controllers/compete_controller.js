@@ -1908,9 +1908,9 @@ export default class extends Controller {
     }
 
     /**
-     * This device (re)joined the video hall under another id: told at once, not with the next beat - the others see its lounge
-     * camera only by the id the server has (LoungeCameraDevices::connectionsOf()). One beat a (re)join; one under way has
-     * the id before, so another one follows it
+     * This page's camera goes out into the video hall (again): told at once, not with the next beat - the others see a lounge
+     * camera only by the id the server has (LoungeCameraDevices::connectionsOf()). A beat under way was sent before it, so
+     * another one follows
      */
     beatAgain() {
         if (this.beating) {
@@ -1965,7 +1965,7 @@ export default class extends Controller {
                 startedAtMs: readClock(this.state)?.startedAtMs ?? null,
                 ready: this.progress.ready === true,
                 screen: this.screen,
-                // {id, joinedAtMs}, null while it is not in the video hall
+                // {id, sinceMs}, null while this page sends no camera into the video hall
                 connection: this.videoPage?.ownConnection?.() ?? null,
             });
 

@@ -293,7 +293,7 @@ final class ApiLoungeControllerTest extends WebTestCase
             OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,
             'phone-a',
             RoundClock::milliseconds(TestClock::now()),
-            OnlineVideoConnection::read(['id' => 'hall-of-arthur', 'joinedAtMs' => 1]),
+            OnlineVideoConnection::read(['id' => 'hall-of-arthur', 'sinceMs' => 1]),
         );
         $answers = function (): array {
             $person = $this->personOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS);

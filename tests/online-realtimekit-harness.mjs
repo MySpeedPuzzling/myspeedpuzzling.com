@@ -1506,30 +1506,31 @@ const scenarios = {
         assert.equal(win.timers.filter((timer) => timer.kind === 'interval').every((timer) => timer.cleared), true);
     },
 
-    async 'this page\'s own connection: the id it joined with, never one it only tried - told at every join, none while it is away'() {
-        let at = 5000;
-        const { meeting, session } = await joined({ now: () => at }, (made) => { made.self.id = 'first'; });
-        const told = [];
-        const off = session.onOwnConnection((connection) => told.push(connection));
-        assert.deepEqual(told.splice(0), [{ id: 'first', joinedAtMs: 5000 }], 'joined before anybody listened');
-
-        meeting.self.emit('roomLeft', { state: 'disconnected' });
-        assert.equal(session.ownConnection(), null);
-
-        // Measured: a try of the SDK that fails had an id too
-        for (const id of ['tried-1', 'tried-2', 'second']) {
-            meeting.self.id = id;
+    async 'this page\'s own connection: the id it joined with, never one it only tried, none while it is away or about to join anew'() {
+        const { meeting, session } = await joined({}, (made) => { made.self.id = 'first'; });
+        assert.equal(session.ownConnection(), 'first');
+        const away = (id) => {
+            meeting.self.emit('roomLeft', { state: 'disconnected' });
             assert.equal(session.ownConnection(), null);
-        }
 
-        at = 9000;
-        assert.deepEqual(told, []);
-        meeting.self.emit('roomJoined', { reconnected: true });
-        assert.deepEqual([told.splice(0), session.ownConnection()], [[{ id: 'second', joinedAtMs: 9000 }], { id: 'second', joinedAtMs: 9000 }]);
+            // Measured: a try of the SDK that fails had an id too
+            for (const tried of ['tried-1', 'tried-2', id]) {
+                meeting.self.id = tried;
+                assert.equal(session.ownConnection(), null);
+            }
 
-        off();
-        meeting.self.emit('roomJoined', { reconnected: true });
-        assert.deepEqual(told, []);
+            meeting.self.emit('roomJoined', { reconnected: true });
+        };
+
+        away('second');
+        assert.equal(session.ownConnection(), 'second', 'it never published: it stays');
+
+        // It did: nobody sees what it sends under the next id, and the page is about to join anew - that id is never said
+        await session.publish(new FakeMediaStreamTrack('video'));
+        const reasons = [];
+        session.onConnectionState(({ reason }) => reasons.push([reason, session.ownConnection()]));
+        away('third');
+        assert.deepEqual([reasons.at(-1), session.ownConnection()], [[REJOIN_NEEDED, null], null]);
     },
 
     async 'connection: back under another peer id after publishing = the page joins again; the others never see it otherwise'() {

@@ -57,6 +57,7 @@ export class CompeteVideoPage {
      * @param {function(): number} options.serverNow
      * @param {function(): void} options.requestRender
      * @param {function(object): object} [options.createVideo]   new ParticipantVideo(options) - replaced in tests
+     * @param {function(): void} [options.onOwnConnection]  ownConnection() is another one now: worth a heartbeat at once
      * @param {object} [options.timers]            {set, clear}
      */
     constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, onOwnConnection = () => {}, createVideo = (options) => new ParticipantVideo(options), timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) } }) {
@@ -104,6 +105,7 @@ export class CompeteVideoPage {
             onInvite: (inviteId) => this.dispatch({ type: 'learned', inviteId, source: 'data' }),
             onStudio: (event) => this.dispatch(event),
             onOwnConnection,
+            serverNow,
         });
     }
 
@@ -370,7 +372,7 @@ export class CompeteVideoPage {
         return this.video.loungeCameras?.() ?? [];
     }
 
-    /** This device's place in the hall, for the heartbeat - compete_video_runtime.js ownConnection() */
+    /** As what this page's camera is in the hall, for the heartbeat - compete_video_runtime.js ownConnection() */
     ownConnection() {
         return this.video.ownConnection?.() ?? null;
     }

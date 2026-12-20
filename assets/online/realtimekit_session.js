@@ -375,9 +375,8 @@ export async function joinRoom({
     const hadCamera = new Set();
     // Since when this page itself is (again) in the room: whoever is there then did not come, the page did
     let joinedAtMs = null;
-    // The id the others see this page under, and since when: {id, joinedAtMs} - null while it is not in the room
+    // The id the others see this page under - null while it is not in the room
     let ownConnection = null;
-    const ownConnectionListeners = new Set();
     const noteCamera = (identity, group) => {
         // First: it looks at whether a camera of theirs was here before
         noteConnections(identity, group);
@@ -952,8 +951,7 @@ export async function joinRoom({
 
         joinedAtMs = now();
         // Never read before this: while it tries to come back `self.id` runs through ids that never join (measured)
-        ownConnection = typeof meeting.self.id === 'string' && meeting.self.id !== '' ? { id: meeting.self.id, joinedAtMs } : null;
-        ownConnectionListeners.forEach((listener) => listener(ownConnection));
+        ownConnection = typeof meeting.self.id === 'string' && meeting.self.id !== '' ? meeting.self.id : null;
         reportConnection('connected');
         emitRoom('connectionQualityChanged', 'good', roomFacade.localParticipant);
         peersChanged();
@@ -1496,17 +1494,6 @@ export async function joinRoom({
 
         ownConnection: () => ownConnection,
 
-        // Told at every (re)join - at once when it is in the room already
-        onOwnConnection(fn) {
-            ownConnectionListeners.add(fn);
-
-            if (ownConnection !== null) {
-                fn(ownConnection);
-            }
-
-            return () => ownConnectionListeners.delete(fn);
-        },
-
         attach(publication, element) {
             if (!publication || typeof publication.trackSid !== 'string' || publication.trackSid.startsWith('local|')) {
                 return () => {};
@@ -1579,7 +1566,6 @@ export async function joinRoom({
             win?.removeEventListener?.('pagehide', onPageHide);
             // `roomLeft: left` was reported by the SDK before this - nothing listens any more
             connectionListeners.clear();
-            ownConnectionListeners.clear();
             sdkOffs.splice(0).forEach((off) => off());
         },
     };

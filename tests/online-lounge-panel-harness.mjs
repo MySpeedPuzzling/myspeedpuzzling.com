@@ -944,7 +944,7 @@ const scenarios = {
             assert.equal(tiles(setup), 1, 'no test otherwise');
             setup.panel.resumed({ sinceMs: setup.timers.now() - 6000, atOnce: true });
             assert.equal(tiles(setup), 0, `${next}: at once, without a tick`);
-            assert.deepEqual(setup.video.lastPlan().cameras, []);
+            assert.deepEqual(setup.video.lastPlan().cameras, ['h:*'], 'nobody who may be solving - the hosts are on the stage too');
             const reads = setup.log.venue.length;
             await setup.timers.advance(0);
             assert.equal(setup.log.venue.length, reads + 1, 'read at once, no spread');
@@ -1257,7 +1257,7 @@ const scenarios = {
             assert.equal(shown(setup).length, 2, `${trouble}: a short trouble blinks nothing`);
             await setup.timers.advance(TILES_REFRESH_MS + 1);
             assert.deepEqual(shown(setup), [], `${trouble}: no tile`);
-            assert.deepEqual(setup.video.lastPlan().cameras, [], `${trouble}: no subscription - an empty list, never null (= unfiltered)`);
+            assert.deepEqual(setup.video.lastPlan().cameras, ['h:*'], `${trouble}: no participant's subscription - never null (= unfiltered); the hosts are on the stage too`);
             assert.equal(setup.element.findAll(byClass('compete-lounge__tile')).length, 0);
             assert.equal(setup.element.find(byClass('compete-lounge__tiles-empty')).textContent, 'lounge_offline');
 
@@ -1275,7 +1275,7 @@ const scenarios = {
         await byClock.timers.advance(30_000);
         assert.equal(shown(byClock).length, 2);
         await byClock.timers.advance(CHANGE_READ_AFTER_MS + STALE_CAMERAS_MS + TILES_REFRESH_MS);
-        assert.deepEqual([shown(byClock), byClock.video.lastPlan().cameras], [[], []]);
+        assert.deepEqual([shown(byClock), byClock.video.lastPlan().cameras], [[], ['h:*']]);
 
         // Without the stream nothing says it is old. "Start in 10 s" pressed right after a read: the next one fails, hangs or
         // answers - every time the solver is gone before GO

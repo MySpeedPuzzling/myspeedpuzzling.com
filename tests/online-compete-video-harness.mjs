@@ -259,6 +259,8 @@ function fakeLiveKit({ failFirst = 0 } = {}) {
             room,
             calls: [],
             audible: [],
+            // RealtimeKit: the id the others see this page under - another one in every session
+            ownConnection: () => `hall-${sessions.indexOf(session) + 1}`,
             slowPublish: null,
             left: false,
             list: [],
@@ -379,7 +381,7 @@ function runtime({ isVisible = () => true, answers = {}, failFirst = 0, micropho
     const livekit = fakeLiveKit({ failFirst });
     const server = tokenServer(answers);
     const timers = fakeTimers();
-    const events = { invites: [], studio: [], changes: 0 };
+    const events = { invites: [], studio: [], changes: 0, own: [] };
     const containers = { audio: new FakeElement('div'), strip: new FakeElement('div'), host: new FakeElement('div'), studio: new FakeElement('div') };
     const microphones = [];
     const video = new ParticipantVideo({
@@ -409,6 +411,8 @@ function runtime({ isVisible = () => true, answers = {}, failFirst = 0, micropho
         },
         onInvite: (inviteId) => events.invites.push(inviteId),
         onStudio: (event) => events.studio.push(event),
+        onOwnConnection: () => events.own.push(video.ownConnection()),
+        serverNow: () => START + timers.now() + 0.4,
     });
 
     return { video, livekit, server, timers, events, containers, microphones };
@@ -1134,6 +1138,98 @@ const scenarios = {
         await settle();
         assert.equal(box.children.length, 0);
         assert.equal(camera.isDesired, false);
+    },
+
+    async 'the stage and the lounge on one page: a host both show stays on the stage - large - when their tile in the lounge goes or is small'() {
+        const { video, livekit } = runtime();
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        const [session] = livekit.sessions;
+        const identity = 'h:stagehost0001';
+        const camera = remotePublication('cam-stage');
+        const host = { ...moderator({ camera }), identity };
+        const box = new FakeElement('div');
+        const tile = { key: 'host:1', identity, element: new FakeElement('video'), high: false };
+        session.setList([host]);
+
+        // First the lounge's Speaker view, a small tile - then the host goes on the stage
+        video.lounge({ cameras: ['h:*'], tiles: [tile] });
+        assert.deepEqual([camera.isDesired, camera.dimensions], [true, STRIP_LAYER]);
+        video.lounge({});
+        video.stage({ cameras: [identity], screen: null, quiet: [], container: box });
+        assert.deepEqual([camera.dimensions, box.children.length], [SPOTLIGHT_LAYER, 1], 'the small tile is gone, its size is not kept');
+        video.lounge({ cameras: ['h:*'], tiles: [tile] });
+        session.setList([{ ...host }]);
+        assert.deepEqual(camera.dimensions, SPOTLIGHT_LAYER, 'the small tile does not make it small again');
+
+        // Another view of the lounge, the lounge gone: no tile of theirs there
+        for (const lounge of [{ cameras: ['h:*'], tiles: [] }, {}]) {
+            video.lounge({ cameras: ['h:*'], tiles: [tile] });
+            video.lounge(lounge);
+            assert.deepEqual([camera.isDesired, box.children.length, camera.dimensions], [true, 1, SPOTLIGHT_LAYER]);
+        }
+
+        // Off the stage: received for nobody
+        video.stage({});
+        assert.equal(camera.isDesired, false);
+    },
+
+    async 'as what this page\'s camera is in the hall: only while it sends one, since when by the server\'s clock - told once each time it goes out, never from the studio'() {
+        const { video, livekit, events, timers } = runtime();
+        const camera = new FakeTrack();
+
+        // In the hall without a camera (busy, refused): another tab of this device may send one - nothing is said
+        video.apply({ ...HALL_CAMERA, camera: null });
+        await settle();
+        assert.equal(livekit.sessions.length, 1);
+        assert.deepEqual([video.ownConnection(), events.own], [null, []]);
+
+        // Not before it goes out, then at once
+        let out;
+        livekit.sessions[0].slowPublish = new Promise((resolve) => { out = resolve; });
+        await timers.advance(1000);
+        video.apply({ ...HALL_CAMERA, camera });
+        await settle();
+        assert.equal(video.ownConnection(), null);
+        out();
+        await settle();
+        const first = { id: 'hall-1', sinceMs: START + 1000 };
+        assert.deepEqual([video.ownConnection(), events.own.splice(0)], [first, [first]]);
+
+        // Another lens is the same camera
+        const lens = new FakeTrack();
+        await timers.advance(1000);
+        video.apply({ ...HALL_CAMERA, camera: lens });
+        await settle();
+        assert.deepEqual([video.ownConnection(), events.own], [first, []]);
+
+        // Off and on
+        video.apply({ ...HALL_CAMERA, camera: null });
+        await settle();
+        assert.equal(video.ownConnection(), null);
+        video.apply({ ...HALL_CAMERA, camera: lens });
+        await settle();
+        assert.deepEqual(events.own.splice(0), [{ id: 'hall-1', sinceMs: START + 2000 }]);
+
+        // Joined anew after a lost connection: the new id, said once
+        livekit.sessions[0].disconnect(REJOIN_NEEDED);
+        await settle();
+        assert.equal(video.ownConnection(), null);
+        await timers.advance(RETRY_MS[0]);
+        await settle();
+        const again = { id: 'hall-2', sinceMs: START + 2000 + RETRY_MS[0] };
+        assert.deepEqual([video.ownConnection(), events.own.splice(0)], [again, [again]]);
+
+        // On air: the studio is another room, nobody in the hall would find that id
+        video.apply({ ...HALL_CAMERA, camera: lens, hall: null, publish: false, studio: true });
+        await settle();
+        assert.deepEqual(livekit.sessions[2].published()[0], { track: lens, source: 'camera' });
+        assert.deepEqual([livekit.sessions[2].options.vouches, livekit.sessions[2].options.connectionOf], [undefined, undefined], 'nor do the lounge\'s rules hide anybody there');
+        await timers.advance(60_000);
+        assert.deepEqual([video.ownConnection(), events.own], [null, []]);
+        video.apply({ ...HALL_CAMERA, camera: lens });
+        await settle();
+        assert.deepEqual(events.own.map(({ id }) => id), ['hall-4']);
     },
 
     async 'only the server\'s own data messages invite'() {
@@ -2025,6 +2121,7 @@ const scenarios = {
         const ended = state({ startedAtMs: START, stoppedAtMs: START - 20 * MINUTE, seeEachOther: true });
         const at = START + 60 * MINUTE;
         const input = { ...pageInput(), state: ended, screen: 'finished', view: deriveView(ended, at), serverNowMs: at };
+        assert.equal(page.events.serverNow(), page.now(), 'since when the camera goes out is said by the server\'s clock');
         page.page.plan(input);
         page.page.tick();
         const held = page.page.plan(input);

@@ -50,9 +50,11 @@ interface OnlinePresence
      * entered in (no beat() then). What the lounge holds for a person (a camera, a voice - LiveVideoVoices) goes by this:
      * the page moves from round to round by itself, the person and their device stay. The last MAX_DEVICES devices only.
      *
-     * `$connection`: the device's own place in the video hall, kept beside it - a report of one device never touches what
-     * another one said. Null says nothing new (what is known stays). Of one device the connection joined last counts: a
-     * late report of the one before, or of a second tab, is ignored while the newer one is still reported (GONE_AFTER_MS).
+     * `$connection`: the connection its camera is in the video hall with, kept beside it - a report of one device never
+     * touches what another one said. Null says nothing new (what is known stays). Of one device the camera that went out
+     * last counts: a late report of the one before, or of a second tab, is ignored while the newer one is still reported
+     * (GONE_AFTER_MS). `sinceMs` is kept as `$nowMs` at the latest: a page whose clock was never synced can not keep the
+     * next connection of its device out.
      */
     public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null): void;
 

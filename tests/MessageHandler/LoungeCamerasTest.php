@@ -531,7 +531,7 @@ final class LoungeCamerasTest extends KernelTestCase
     {
         $this->secondsLater(1);
         $nowMs = RoundClock::milliseconds($this->clock->now());
-        self::getContainer()->get(OnlinePresence::class)->seen(self::COMPETITION, $participantId, $deviceId, $nowMs, OnlineVideoConnection::read(['id' => $connection, 'joinedAtMs' => $nowMs]));
+        self::getContainer()->get(OnlinePresence::class)->seen(self::COMPETITION, $participantId, $deviceId, $nowMs, OnlineVideoConnection::read(['id' => $connection, 'sinceMs' => $nowMs]));
     }
 
     /**

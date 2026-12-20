@@ -81,6 +81,7 @@ const { CONFIRM_AFTER_MS: PEOPLE_CONFIRM_AFTER_MS, NET_MS, PEOPLE_AGE_MAX_MS, Pe
 
 const ME = { id: 'aaaa-1', video: 'p:aaaa' };
 const EVE = { id: 'eeee-5', name: 'Eve', video: 'p:eeee' };
+const HOST = { name: 'Hannah', video: 'h:hhhh' };
 const ROOM = { identity: ME.video, voices: ['h:*'], provider: 'realtimekit', token: 'x' };
 
 class Emitter {
@@ -154,7 +155,7 @@ async function world({ lounge = true, ownCamera = false, strip = true, wall = fa
         load: async () => {
             server.peopleReads++;
 
-            return { ageMs: server.ageMs, people: [{ id: ME.id, name: 'Me', video: ME.video }, { ...EVE, ...(server.strip ? { strip: true } : {}), ...(server.inLounge ? { cameraConnection: server.connections[server.holder] ?? null } : {}) }], hosts: [], self: ME.id };
+            return { ageMs: server.ageMs, people: [{ id: ME.id, name: 'Me', video: ME.video }, { ...EVE, ...(server.strip ? { strip: true } : {}), ...(server.inLounge ? { cameraConnection: server.connections[server.holder] ?? null } : {}) }], hosts: [HOST], self: ME.id };
         },
     });
     const stripElement = w.document.createElement('div');
@@ -330,6 +331,34 @@ const scenarios = {
         setup.server.answers = false;
         const back = setup.meeting.come('eve-2', EVE.video);
         await neverShown(setup, back, 60_000);
+    },
+
+    async 'the stage on the same page: its host is seen and stays whatever the lounge\'s rules hide - their reads hang, the host\'s page came back as another one'() {
+        const setup = await shownAndGone();
+        const box = w.document.createElement('div');
+        const onStage = (peer) => [setup.receives(peer), [...box.querySelectorAll('video')].some((node) => node.srcObject?.getTracks().some(({ id }) => id === `track-${peer.id}`))];
+        setup.video.stage({ cameras: [HOST.video], screen: null, quiet: [], container: box });
+        const host = setup.meeting.come('host-1', HOST.video, { reportMs: null });
+        await settle();
+        assert.deepEqual(onStage(host), [true, true], 'at once: nobody vouches for a host');
+
+        // A signal whose read hangs: every participant's camera goes - the host does not
+        setup.server.answers = false;
+        setup.panel.received({ type: 'online.venue', roundId: 'r1' });
+        await pass(30_000, () => assert.deepEqual(onStage(host), [true, true]));
+        assert.deepEqual([setup.eve(), setup.plays(setup.before)], [0, false], 'no test otherwise');
+
+        setup.meeting.go(host);
+        const back = setup.meeting.come('host-2', HOST.video, { reportMs: null });
+        await settle();
+        assert.deepEqual(onStage(back), [true, true]);
+    },
+
+    async 'a second tab of her device without a camera: the one that sends stays, not a moment without it'() {
+        const setup = await shownAndGone();
+        const tab = setup.meeting.come('eve-tab', EVE.video, { reportMs: null });
+        tab.producers = [];
+        await pass(60_000, () => assert.deepEqual([setup.eve(), setup.plays(setup.before)], [1, true]));
     },
 
     async 'the spotlight: hers goes with her camera, and the one that comes back is not received in its place'() {

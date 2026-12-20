@@ -417,7 +417,8 @@ export class ParticipantVideo {
      * @param {function(): number} [options.random]
      * @param {function(): void} [options.onChange]         something the page shows changed
      * @param {function(string): void} [options.onInvite]   a studio invitation from the server (topic `studio`)
-     * @param {function(): void} [options.onOwnConnection]  this device (re)joined the hall: ownConnection() is another one
+     * @param {function(): void} [options.onOwnConnection]  this device's camera goes out into the hall: ownConnection() says as what
+     * @param {function(): number} [options.serverNow]      the server's time, as the page knows it
      * @param {function(object): void} [options.onStudio]   {type: connected | refused_studio {code} | left {reason}}
      */
     constructor({
@@ -436,6 +437,7 @@ export class ParticipantVideo {
         onInvite = () => {},
         onStudio = () => {},
         onOwnConnection = () => {},
+        serverNow = now,
     }) {
         this.requestToken = requestToken;
         this.people = people;
@@ -453,6 +455,7 @@ export class ParticipantVideo {
         this.onInvite = onInvite;
         this.onStudio = onStudio;
         this.onOwnConnection = onOwnConnection;
+        this.serverNow = serverNow;
 
         this.closed = false;
         this.plan = {
@@ -511,6 +514,8 @@ export class ParticipantVideo {
             status: 'off',
             quality: 'unknown',
             published: null,
+            // Since when a camera goes out without a gap (the server's time) - ownConnection()
+            publishedSinceMs: null,
             busy: false,
             dirty: false,
             publishFailedAt: null,
@@ -722,9 +727,6 @@ export class ParticipantVideo {
             this.syncHallSubscriptions(hall);
             this.changed();
         }));
-        // Its id in the hall: the server tells the others which connection this device's camera is
-        const offOwn = session.onOwnConnection?.(() => this.onOwnConnection());
-        hall.offs.push(() => offOwn?.());
         hall.offs.push(session.onData('studio', (data, { from }) => {
             // Only the server's own messages (LiveKitApi::sendData()) - nobody in the room may invite
             if (from === null && typeof data?.inviteId === 'string') {
@@ -816,6 +818,7 @@ export class ParticipantVideo {
         room.cameraLimit = null;
         room.session = null;
         room.published = null;
+        room.publishedSinceMs = null;
         room.busy = false;
         room.dirty = false;
         room.subscribers = null;
@@ -954,6 +957,11 @@ export class ParticipantVideo {
             if (room.session === session) {
                 room.published = camera;
                 room.publishFailedAt = null;
+                room.publishedSinceMs = camera === null ? null : (before === null ? Math.round(this.serverNow()) : room.publishedSinceMs);
+
+                if (room === this.hall && before === null && this.ownConnection() !== null) {
+                    this.onOwnConnection();
+                }
             }
         } catch (e) {
             // LiveKit refused or the connection went meanwhile: again in a while (or with the next session)
@@ -1007,8 +1015,9 @@ export class ParticipantVideo {
             }
 
             // On the stage: the host's camera and shared screen in the stage's own element
-            if (moderator.camera && this.stageContainer !== null && stage?.cameras.includes(moderator.identity)) {
+            if (moderator.camera && this.isOnStage(moderator.identity)) {
                 subscribe(moderator.camera);
+                sized(moderator.camera, SPOTLIGHT_LAYER);
                 const key = `${moderator.identity}:stage-camera`;
                 wanted.add(key);
                 this.ensureTile(hall, key, moderator, moderator.camera, session, this.stageContainer);
@@ -1044,12 +1053,7 @@ export class ParticipantVideo {
         for (const person of hall.people.cameras) {
             if (this.plan.strip) {
                 subscribe(person.camera);
-
-                try {
-                    person.camera.setVideoDimensions?.(STRIP_LAYER);
-                } catch (e) {
-                    // Not subscribed yet - adaptive stream sizes it by its tile
-                }
+                sized(person.camera, STRIP_LAYER);
 
                 const key = `${person.identity}:camera`;
                 wanted.add(key);
@@ -1142,12 +1146,8 @@ export class ParticipantVideo {
             }
 
             subscribe(publication);
-
-            try {
-                publication.setVideoDimensions?.(tile.high ? SPOTLIGHT_LAYER : STRIP_LAYER);
-            } catch (e) {
-                // Not subscribed yet - sized again with the next change
-            }
+            // One camera, one layer: a host on the stage stays large, however small their tile here is
+            sized(publication, tile.high || this.isOnStage(identity) ? SPOTLIGHT_LAYER : STRIP_LAYER);
 
             hall.loungeCams.set(identity, publication);
             keep.add(tile.key);
@@ -1165,8 +1165,8 @@ export class ParticipantVideo {
             if (!loungeWanted.has(identity) || available.get(identity) !== publication) {
                 hall.loungeCams.delete(identity);
 
-                // Not the strip's or a second screen's either - nobody here receives it any more
-                if (!this.plan.strip && !(this.plan.hostVideo && hall.people.moderators.some((moderator) => moderator.identity === identity))) {
+                // Not the strip's, the stage's or a second screen's either - nobody here receives it any more
+                if (!this.plan.strip && !this.isOnStage(identity) && !(this.plan.hostVideo && hall.people.moderators.some((moderator) => moderator.identity === identity))) {
                     unsubscribe(publication);
                 }
             }
@@ -1355,9 +1355,16 @@ export class ParticipantVideo {
         return this.plan.cameraConnections?.get(identity);
     }
 
-    /** This device's own place in the hall: {id, joinedAtMs}, null while it has none (or the provider gives none) */
+    /**
+     * Under which connection this page's camera is in the hall: {id, sinceMs}, `sinceMs` = since when it goes out, by the
+     * server's clock (this device's own may step back over a reload). Null while this page sends none - never the one of a
+     * tab whose camera is busy or refused: the others would look for a camera there and show nobody -, while it is in the
+     * studio, and when the provider gives no id.
+     */
     ownConnection() {
-        return this.hall.session?.ownConnection?.() ?? null;
+        const id = this.hall.session?.ownConnection?.() ?? null;
+
+        return id === null || this.hall.published === null || this.hall.publishedSinceMs === null ? null : { id, sinceMs: this.hall.publishedSinceMs };
     }
 
     /** The cameras the lounge lists that wait for an answer of their own: [{identity, sinceMs}] */
@@ -1605,6 +1612,11 @@ export class ParticipantVideo {
         if (moved) {
             this.syncHall();
         }
+    }
+
+    /** Does the stage show this host's camera now? */
+    isOnStage(identity) {
+        return this.stageContainer !== null && this.plan.stage?.cameras.includes(identity) === true;
     }
 
     /** Before the studio is joined: whether the microphone starts off (a reload on air, it was off) */
@@ -2051,6 +2063,15 @@ function subscribe(publication) {
         }
     } catch (e) {
         // Asked again with the next change
+    }
+}
+
+// One size a camera, whoever of the page shows it: what is said last holds
+function sized(publication, layer) {
+    try {
+        publication.setVideoDimensions?.(layer);
+    } catch (e) {
+        // Not subscribed yet - said again with the next change
     }
 }
 

@@ -1259,10 +1259,24 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   person are one RealtimeKit participant under one video id, and either may send a camera: also an old device cut off from our
   server whose video still runs, while the phone that took over has lost its own. The server cannot take one of the two
   out of the room, so it says which one it means:
-  - The page's heartbeat carries `connection: {id, joinedAtMs}`, its own id in the hall (`OnlineVideoConnection`), and one
-    more beat goes out at every (re)join of the hall, also after one that was under way. Only an id that joined is sent. It is kept
-    **beside its device** (`OnlinePresence::seen()`, Redis, no statement), so whatever another device reports, however late, never touches
-    it. Of one device the connection joined last counts (two tabs, a late report), until it was not reported for 62 s.
+  - The page's heartbeat carries `connection: {id, sinceMs}`: the id its camera is in the hall under (`OnlineVideoConnection`) and
+    since when the camera goes out. One more beat goes out each time it does, also after one that was under way. `null` while
+    the page sends none or is in the studio. It is kept **beside its device** (`OnlinePresence::seen()`, Redis, no statement),
+    so whatever another device reports, however late, never touches it.
+  - **Two tabs on one device** are one device to the server: the tab whose camera went out last counts. A tab whose camera is busy
+    or refused sends none, reports none, and the other one stays shown. When the tab that counted stops sending while the other one
+    still does, the lounge shows nobody until it was not reported for 62 s (`GONE_AFTER_MS`), or at once when the other
+    tab's camera goes out anew.
+  - `sinceMs` is the **server's** time as the page knows it (`clock_sync.js`), and the server never keeps one later than its own now:
+    a device whose own clock steps back over a reload is not refused for it. Only a page that never got one answer of the
+    server's time would still say its own, and at most 62 s long.
+  - **Back after a lost connection** the page joins anew (`REJOIN_NEEDED`, §3): what it sent before is seen by nobody, so the
+    id it came back under is never reported. The participant's link waits its usual first retry (2 s, growing up to 30 s while a
+    connection did not hold a minute; the hosts' link joins at once), then joins, reads the venue, publishes and beats with the new id.
+  - **The stage, the studio and the hosts' pages are outside of these rules**: only a participant's camera in the hall is vouched
+    for or named, the studio and the hosts' pages join without them. Too old an answer of the lounge takes the participants'
+    cameras off and leaves the hosts' (`h:*`): the stage on the same page shows them. A host shown by the stage and
+    by the Speaker view is received once, at the large layer, until neither shows them.
   - The answer takes the id of the device the camera was turned on from (`LoungeCameraDevices::connectionsOf()`):
     `cameras[].connection`, and `cameraConnection` in `people`, only for a person whose lounge camera this viewer may see -
     never across a block, for a viewer who may not be in the lounge now (solving, taken out: `ApiVenueController` leaves it `null`)
@@ -1283,7 +1297,9 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   back with the round's puzzle camera under the same video id, and a page holding the old list showed it for 3 minutes):
   - The RealtimeKit adapter notes since when each connection's camera is in the room. Another connection, or the same one
     on again after it was off starts anew (its producer's id stays the same, venue.md §2.1: off and on between two looks, 2 s
-    apart, goes unseen - the same device's camera either way); the session asks `ParticipantVideo.vouches()`, and
+    apart, goes unseen - the same device's camera either way. So **the same connection going from the lounge camera to the puzzle
+    camera is not bounded by the vouching**, but by the signal and its read, about 2-3 s, or by the next re-read, 30-35 s,
+    when the signal is lost); the session asks `ParticipantVideo.vouches()`, and
     a camera nobody vouches for is reported as none and not received. Enforced below the tiles, so it holds for every
     view of the lounge, the spotlight and the Puzzle wall at once.
   - In the lounge only a venue answer **built after** the camera came vouches for it. The shared answer may be a second old

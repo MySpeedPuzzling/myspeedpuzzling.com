@@ -28,7 +28,7 @@ final class InMemoryOnlinePresence implements OnlinePresence
     /** @var array<string, array<string, array<string, array{sinceMs: int, lastMs: int, connection: null|string}>>> competition id => participant id => device id */
     private array $people = [];
 
-    /** @var array<string, array{joinedAtMs: int, reportedAtMs: int}> "competition participant device" => of its connection */
+    /** @var array<string, array{sinceMs: int, reportedAtMs: int}> "competition participant device" => of its connection */
     private array $connections = [];
 
     /** How many reads of people were asked (one per call, whatever it asks for) - what a test counts round trips by */
@@ -79,11 +79,11 @@ final class InMemoryOnlinePresence implements OnlinePresence
             $connection !== null
             && ($known === null
                 || $devices[$deviceId]['connection'] === $connection->id
-                || $connection->joinedAtMs >= $known['joinedAtMs']
+                || min($connection->sinceMs, $nowMs) >= $known['sinceMs']
                 || $nowMs - $known['reportedAtMs'] > self::GONE_AFTER_MS)
         ) {
             $devices[$deviceId]['connection'] = $connection->id;
-            $this->connections[$key] = ['joinedAtMs' => $connection->joinedAtMs, 'reportedAtMs' => $nowMs];
+            $this->connections[$key] = ['sinceMs' => min($connection->sinceMs, $nowMs), 'reportedAtMs' => $nowMs];
         }
 
         uasort($devices, static fn (array $a, array $b): int => $b['lastMs'] <=> $a['lastMs']);

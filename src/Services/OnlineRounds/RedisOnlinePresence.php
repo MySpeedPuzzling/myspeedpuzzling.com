@@ -46,7 +46,7 @@ return 1
 LUA;
 
     // One field per person: device id => [since when without a gap, the last beat, and once it reported one: its connection to
-    // the video hall, when that joined, when it was reported last] - strings, cjson rounds a millisecond clock
+    // the video hall, since when its camera goes out, when it was reported last] - strings, cjson rounds a millisecond clock
     private const string SEEN_SCRIPT = <<<'LUA'
 local known = redis.call('HGET', KEYS[1], ARGV[1])
 local ok, devices = pcall(cjson.decode, known or '{}')
@@ -180,7 +180,7 @@ LUA;
             (string) self::MAX_DEVICES,
             (string) self::GONE_AFTER_MS,
             $connection === null ? '' : $connection->id,
-            $connection === null ? '' : (string) $connection->joinedAtMs,
+            $connection === null ? '' : (string) min($connection->sinceMs, $nowMs),
         ]);
     }
 

@@ -161,10 +161,12 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         mercure: { url: 'https://msp.test/hub', topics: [`/round-stopwatch/${ROUND}`, `/round-stopwatch/${OTHER_ROUND}`], public: true },
     });
     const page = { people: { people, hosts: [], self: ME, stripChangesAtMs }, trouble: null, reads: [], streams: [], hubDown, beats: [], slowBeat: null };
-    // This page's place in the video hall - RealtimeKit's adapter tells of every (re)join
-    let connection = { id: 'join-1', joinedAtMs: Date.now() };
-    const told = new Set();
-    page.rejoins = (id) => { connection = { id, joinedAtMs: Date.now() }; told.forEach((listener) => listener(connection)); };
+    // This page's camera goes out into the video hall under another id (compete_video_runtime.js - this page has none itself)
+    page.goesOut = (id) => {
+        const { video } = page.app.getControllerForElementAndIdentifier(w.document.body.firstElementChild, 'compete').videoPage;
+        video.ownConnection = () => ({ id, sinceMs: Date.now() });
+        video.onOwnConnection();
+    };
 
     // The room: everybody's camera goes out all the time - who is shown is the page's decision alone
     const camera = (id) => ({ source: 'camera', isMuted: false, isDesired: false, setSubscribed(on) { this.isDesired = on; }, setVideoDimensions() {} });
@@ -179,8 +181,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
             onData: off, onConnectionState: off, attach: off,
             publish: async () => {}, unpublish: async () => {}, replaceTrack: async () => {}, leave: async () => {},
             setSubscribers() {}, setVoices() {}, setCameras() {},
-            ownConnection: () => connection,
-            onOwnConnection: (listener) => { told.add(listener); listener(connection); return () => told.delete(listener); },
+            ownConnection: () => 'watching',
         };
     };
 
@@ -273,9 +274,9 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
 }
 
 const scenarios = {
-    async 'the heartbeat says which connection of the video hall is this device\'s: with every beat, at once after a rejoin, and once more when a beat was under way'() {
+    async 'the heartbeat says as what this page\'s camera is in the video hall: nothing while it sends none, at once when it goes out, and once more when a beat was under way'() {
         const page = await openPage();
-        assert.ok(page.beats.length > 0 && page.beats.at(-1).connection?.id === 'join-1', JSON.stringify(page.beats));
+        assert.ok(page.beats.length > 0 && page.beats.every(({ connection }) => connection === null), 'in the hall, without a camera');
 
         // Quiet: no beat but the usual ones
         await pass(60_000);
@@ -283,7 +284,7 @@ const scenarios = {
         assert.ok(gaps.every((gap) => gap >= 2900), JSON.stringify(gaps));
 
         const before = page.beats.length;
-        page.rejoins('join-2');
+        page.goesOut('join-2');
         await settle();
         assert.deepEqual(page.beats.slice(before).map(({ at, connection }) => [at, connection.id]), [[now, 'join-2']], 'at once, one beat');
 
@@ -291,8 +292,8 @@ const scenarios = {
         await pass(1000);
         let answered;
         page.slowBeat = new Promise((resolve) => { answered = resolve; });
-        page.rejoins('join-3');
-        page.rejoins('join-4');
+        page.goesOut('join-3');
+        page.goesOut('join-4');
         await settle();
         assert.equal(page.beats.length, before + 2);
         page.slowBeat = null;

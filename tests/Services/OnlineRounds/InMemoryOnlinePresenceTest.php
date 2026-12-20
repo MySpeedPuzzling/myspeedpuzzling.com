@@ -87,14 +87,14 @@ final class InMemoryOnlinePresenceTest extends TestCase
     }
 
     /**
-     * Each device speaks for itself only, whenever its report comes; of one device the connection joined last counts
+     * Each device speaks for itself only, whenever its report comes; of one device the camera that went out last counts
      */
     public function testEachDeviceKeepsTheConnectionItReported(): void
     {
         $presence = new InMemoryOnlinePresence();
         $at = 1_792_000_000_000;
-        $said = static function (string $id, int $joinedAtMs): OnlineVideoConnection {
-            $connection = OnlineVideoConnection::read(['id' => $id, 'joinedAtMs' => $joinedAtMs]);
+        $said = static function (string $id, int $sinceMs): OnlineVideoConnection {
+            $connection = OnlineVideoConnection::read(['id' => $id, 'sinceMs' => $sinceMs]);
             self::assertNotNull($connection);
 
             return $connection;
@@ -110,7 +110,7 @@ final class InMemoryOnlinePresenceTest extends TestCase
         $presence->seen('event-1', 'person-a', 'phone', $at + 3_000);
         self::assertSame('phone-1', self::connectionOf($presence, 'phone'));
 
-        // Reconnected; its report of the connection before comes late - and a second tab of it, joined earlier, beats on
+        // Reconnected; its report of the connection before comes late - and a second tab of it, on for longer, beats on
         $presence->seen('event-1', 'person-a', 'phone', $at + 4_000, $said('phone-2', 3_500));
         $presence->seen('event-1', 'person-a', 'phone', $at + 4_100, $said('phone-1', 500));
         self::assertSame(['phone-2', 'laptop-1'], [self::connectionOf($presence, 'phone'), self::connectionOf($presence, 'laptop')]);
@@ -121,6 +121,11 @@ final class InMemoryOnlinePresenceTest extends TestCase
         self::assertSame('phone-2', self::connectionOf($presence, 'phone'));
         $presence->seen('event-1', 'person-a', 'phone', $gone + 1, $said('phone-1', 500));
         self::assertSame('phone-1', self::connectionOf($presence, 'phone'));
+
+        // A page whose clock runs an hour ahead: the next connection of the device is not kept out by it
+        $presence->seen('event-1', 'person-a', 'phone', $gone + 2, $said('phone-3', $gone + 3_600_000));
+        $presence->seen('event-1', 'person-a', 'phone', $gone + 5_000, $said('phone-4', $gone + 4_000));
+        self::assertSame('phone-4', self::connectionOf($presence, 'phone'));
     }
 
     /**

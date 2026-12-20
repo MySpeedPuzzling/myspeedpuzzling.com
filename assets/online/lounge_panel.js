@@ -54,6 +54,8 @@ export const VENUE_SIGNAL = 'online.venue';
 export const CHAT_SIGNAL = 'online.lounge';
 export const HIDDEN_KEY = 'msp:compete:lounge-hidden';
 export const MAX_TEXT = 500;
+// Every host, in a list of whose camera may be seen (realtimekit_session.js EVERY_HOST - not imported, that is a chunk)
+const EVERY_HOST = 'h:*';
 export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered']);
 // F2: the views of the cameras, the tiles of one page, how often the cameras of the room are looked at again
 export const TABS = Object.freeze(['speaker', 'everyone', 'wall']);
@@ -674,8 +676,8 @@ export function createLoungePanel({
             speakAsOfMs: answerAsOfMs,
             onHallJoined: leaving ? null : () => askVenue(),
             // F2: whose camera the session reports, this person's camera for the lounge (as of the same read), the tiles
-            // (an empty list = none; null would lift the filter)
-            cameras: inside ? (toldStale ? [] : sessionCameras(answer, (id) => people?.personById?.(id)?.video ?? null)) : null,
+            // (too old an answer = no participant's - the hosts' stay: the stage shows them too; null would lift the filter)
+            cameras: inside ? (toldStale ? [EVERY_HOST] : sessionCameras(answer, (id) => people?.personById?.(id)?.video ?? null)) : null,
             cameraConnections: inside ? cameraConnections(answer) : null,
             // ... as of when: the list speaks for no camera that came since
             camerasAsOfMs,

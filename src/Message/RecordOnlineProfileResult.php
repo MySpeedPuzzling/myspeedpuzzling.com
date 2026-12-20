@@ -6,16 +6,20 @@ namespace SpeedPuzzling\Web\Message;
 
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
+use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
 use SpeedPuzzling\Web\Value\OnlineProfileResultStatus;
 
 /**
  * What became of an online result on its way to the profile (OnlineProfileResult) - written by
  * AddOnlineResultToProfileHandler after the add, edit or delete it dispatched, in a transaction of its own, under the
- * entry's lock (two members of a team finishing at once write one after the other).
+ * event's lock: two members of a team finishing at once write one after the other, and an answer of the window
+ * (AnswerOnlineResultWindow) comes either before the result is on a profile or after it, never half way - then a
+ * teammate's changes nothing of it.
  */
 readonly final class RecordOnlineProfileResult implements SerializedByLock
 {
     public function __construct(
+        public string $competitionId,
         public string $roundId,
         public string $entryRef,
         public string $playerId,
@@ -34,6 +38,6 @@ readonly final class RecordOnlineProfileResult implements SerializedByLock
 
     public function lockKey(): string
     {
-        return 'online-profile-result:' . strtolower($this->roundId) . ':' . $this->entryRef;
+        return CompetitionParticipantsLock::key($this->competitionId);
     }
 }

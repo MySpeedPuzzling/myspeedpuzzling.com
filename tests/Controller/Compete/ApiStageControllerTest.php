@@ -360,6 +360,43 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertSame([], self::at($this->read(), 'stage', 'guests'));
     }
 
+    /**
+     * A guest on the stage takes their Done back (undo, "Keep puzzling") and taps Done again: they are not back on the
+     * stage by themselves - never after a Done without a tap of theirs (the invitation ends with the undo: voice taken
+     * back, off the spotlight)
+     */
+    public function testAGuestWhoTakesTheirDoneBackIsNotOnTheStageAgainByItself(): void
+    {
+        $this->publish();
+        $this->round("starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00'");
+        self::resetLiveVideoDoubles();
+        self::turnRoundVideoOn($this->connection);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:stageguest01');
+        $this->hostOnAir();
+        $tapId = Uuid::uuid7()->toString();
+        $this->send('finish.button', $tapId, []);
+
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+        $invite = self::at($this->read(), 'me', 'invite');
+        self::assertIsString($invite);
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => $invite, 'answer' => 'join']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([OnlineRoundsFixture::PARTICIPANT_CONNECTED], self::at($this->read(), 'stage', 'guests'));
+
+        $this->send('finish.button.undone', Uuid::uuid7()->toString(), ['eventId' => $tapId]);
+        self::assertSame('still_solving', $this->refused());
+        $this->send('finish.button', Uuid::uuid7()->toString(), []);
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+
+        self::assertSame([], self::at($this->read(), 'stage', 'guests'), 'back on the stage without a tap');
+        self::assertSame('ended', $this->connection->fetchOne('SELECT status FROM studio_invite WHERE id = :id', ['id' => $invite]));
+        self::assertSame(0, $this->connection->fetchOne('SELECT COUNT(*) FROM live_video_voice WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]));
+    }
+
     private function refused(): null|string
     {
         $answer = $this->read();

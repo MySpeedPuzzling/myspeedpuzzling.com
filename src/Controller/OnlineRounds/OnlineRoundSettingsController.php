@@ -34,7 +34,6 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReferenceImages;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSetUp;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
-use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
@@ -264,6 +263,8 @@ final class OnlineRoundSettingsController extends AbstractController
             $finishPhotos = count($this->onlineEntryMediaRepository->finishPhotoIdsOfRound($roundId, withoutVerdictOnly: false));
         }
 
+        $advanceAddressToken = $onlineRound === null ? null : $this->advanceSolving->addressTokenOf($onlineRound);
+
         $response = $this->render('online_rounds/settings.html.twig', [
             'competition' => $competition,
             'round' => $round,
@@ -285,8 +286,9 @@ final class OnlineRoundSettingsController extends AbstractController
             'back' => $back,
             // "Can be solved in advance" (venue-parts.md §7)
             'advance_recording_possible' => $onlineRound !== null && $this->advanceSolving->isRecordingPossible($onlineRound),
-            'advance_address' => $onlineRound !== null && $onlineRound->advanceAccess === OnlineAdvanceAccess::Link && $onlineRound->advanceToken !== null
-                ? $this->generateUrl('online_advance_ask', ['token' => $onlineRound->advanceToken], UrlGeneratorInterface::ABSOLUTE_URL)
+            // Not while nothing can be recorded: the address answers 404 then
+            'advance_address' => $advanceAddressToken !== null
+                ? $this->generateUrl('online_advance_ask', ['token' => $advanceAddressToken], UrlGeneratorInterface::ABSOLUTE_URL)
                 : null,
             'join_link' => $onlineRound !== null ? $this->joinLinkCard($competition, $onlineRound) : null,
         ]);

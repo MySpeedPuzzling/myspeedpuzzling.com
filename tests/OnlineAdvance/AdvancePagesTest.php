@@ -8,6 +8,8 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
+use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
+use SpeedPuzzling\Web\Message\AskToSolveInAdvance;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -18,9 +20,11 @@ use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The pages and answers of a solve recorded in advance (venue-parts.md §7): the person's own page and its API, the hosts'
@@ -556,6 +560,13 @@ final class AdvancePagesTest extends WebTestCase
         }
 
         $this->browser->submit($this->get(self::SETTINGS)->filter('#online-advance form')->form(), ['access' => 'link', 'from' => '', 'limit' => '5']);
+        // A simple timer records nothing: the address is not handed out, and it answers nothing
+        self::assertCount(0, $this->get(self::SETTINGS)->filter('[data-advance-address]'));
+        $this->get('/en/solve-ahead/' . $this->address());
+        self::assertResponseStatusCodeSame(404);
+
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE online_round SET camera_mode = 'required' WHERE round_id = :round", ['round' => AdvanceRunScene::ROUND]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
         $page = $this->get(self::SETTINGS);
         self::assertCount(1, $page->filter('[data-advance-address]'));
         $address = $this->address();
@@ -567,6 +578,48 @@ final class AdvancePagesTest extends WebTestCase
         // The round's own settings form never touches it
         $this->browser->submit($this->get(self::SETTINGS)->filter('form[name]')->first()->form());
         self::assertSame('link', $this->advanceAccess());
+    }
+
+    /**
+     * Without the time-lapse (the privacy policy says nothing of the typed name then, venue.md §7) the private address
+     * answers like one that never was, no host is offered it, and the handler keeps neither a name nor a permission
+     */
+    public function testWithoutTheTimeLapseThePrivateAddressKeepsNothing(): void
+    {
+        $this->scene->allow(OnlineAdvanceAccess::Link);
+        $url = '/en/solve-ahead/' . $this->address();
+        $page = $this->get($url);
+        self::assertResponseIsSuccessful();
+        $token = $page->filter('[name="_token"]')->attr('value');
+
+        $this->overrideFeatureFlagEnvValue('ONLINE_TIMELAPSE', '0');
+        $this->get($url);
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('POST', $url, ['_token' => $token, 'name' => 'Arthur Anonymous', 'cf-turnstile-response' => TurnstileHttpMock::PASSING_ADVANCE_TOKEN]);
+        self::assertResponseStatusCodeSame(404);
+
+        foreach ([['Arthur Anonymous', null], [null, AdvanceRunScene::HOST]] as [$name, $playerId]) {
+            try {
+                self::getContainer()->get(MessageBusInterface::class)->dispatch(new AskToSolveInAdvance(Uuid::uuid7()->toString(), AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $name, $playerId, OnlineToken::generate()));
+                self::fail('Nothing can be recorded, so nothing is asked for');
+            } catch (OnlineAdvanceRefused $refused) {
+                self::assertSame(OnlineAdvanceRefused::NO_RECORDING, $refused->reason);
+            }
+        }
+
+        $database = self::getContainer()->get(Connection::class);
+        self::assertSame(0, $database->fetchOne('SELECT COUNT(*) FROM online_advance_request'));
+        self::assertSame(0, $database->fetchOne('SELECT COUNT(*) FROM online_advance_permission'));
+
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+
+        foreach ([self::SETTINGS, self::RUNS] as $hostPage) {
+            $shown = $this->get($hostPage);
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $shown->filter('[data-advance-no-recording]'), $hostPage);
+            self::assertCount(0, $shown->filter('[data-advance-address]'), $hostPage);
+            self::assertStringNotContainsString('/solve-ahead/', $this->body(), $hostPage);
+        }
     }
 
     /**

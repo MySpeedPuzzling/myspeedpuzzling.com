@@ -193,6 +193,11 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   by `store_key` - the iOS app links only Apple's, Android only Google's); the web part says its refund terms cover
   Stripe payments only; "Who We Are" adds that Apple's standard EULA applies to the iOS app together with the Terms.
   There is no EU 14-day withdrawal clause in V1 or V2 (nothing to reconcile - adding one is Jan's call).
+  **The online venue (branch `venue-privacy`, 2026-12-17; merged only in the release that switches the venue on - go-live
+  list in `docs/features/online-competitions/venue.md` §7):** section 22 (and 13, 15, 16, 19, 23,
+  `data_deletion.content`) says live video runs through Cloudflare RealtimeKit (not recorded), photos and time-lapses
+  of online rounds are stored at Cloudflare R2 in the EU, who can see the puzzle camera, the lounge and the retention table -
+  only in the V2 keys (the texts in force have no online section).
 - **Flag:** env var `LEGAL_TEXTS_V2` → parameter `legalTextsV2` (`config/services.php`, default `0` as the parameter
   `env(LEGAL_TEXTS_V2)` - no `.env` line needed), injected into `PrivacyPolicyController` and
   `TermsOfServiceController`, passed to the templates as `legal_texts_v2`. Not a Twig global.
@@ -684,6 +689,9 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   (`OnlineMediaStores::hasDedicated()`) - switched on without `ONLINE_MEDIA_PRIMARY_*` it still counts as off, so no chunk
   ever lands in `S3_BUCKET` (`OnlineTimelapseSettingsTest`). Not a Twig global - the compete page gets it as
   `timelapse_offered`.
+- **The privacy policy follows it:** with the switch (or with the own bucket at R2's `eu` endpoint, `ONLINE_MEDIA_PRIMARY_*`) the policy and the
+  data deletion page say more (`legal_text_parts`, venue.md §7) - move `PrivacyPolicyController::UPDATED_ON` when you flip it.
+  Turning it off must not hide the promises about data that still exists: read venue.md §7 first.
 - **Default:** **OFF** (`.env`, dev, tests, production). The person's own consent stays off by default when it is on.
 - **Off means:**
   - the state's `participant.timelapseOffered` and `participant.timelapse` are false - the phone takes no pictures,

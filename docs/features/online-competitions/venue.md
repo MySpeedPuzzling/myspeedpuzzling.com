@@ -266,7 +266,8 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   person's only while we heard others. More than 32 s (two missed rounds of heartbeats) without a sign from anybody = an
   outage (redis-state or the server stuck, a deploy gone wrong); each one is kept, and who was silent in it has the full
   62 s from its end to come back - so nobody is ended while the event is silent, nor in the first 62 s after, and several
-  outages all count. A record that was emptied begins like the end of an outage. A lounge camera's device "stays there"
+  outages all count. A record that was emptied begins like the end of an outage
+  (a worker's connection to a Redis that was away longer is opened anew, `LostRedisConnections`). A lounge camera's device "stays there"
   through an outage by the same rule; while it lasts the camera is not shown.
   **The sign that we work, where only one person is beating** (their own silence looks like an outage): the hosts' console
   reading the studio's invitations (`LostStudioGuests::endOf()` → `hostsLooked()`, every 3 s while a guest is

@@ -17,7 +17,7 @@ live video is **Cloudflare RealtimeKit**; our own LiveKit and everything the app
 - **All three set = live video is on. Any of them empty = off** - the default of `.env`. Off is a normal state: online
   rounds run without video, every video endpoint answers 409 `video_unavailable`, the organiser sees no video switches.
   **Emptying `REALTIMEKIT_APP_ID` is the kill switch** (and the restart that brings the new value in).
-- On every container that runs the app's PHP: web, API, the Messenger consumer (it deletes the people of a deleted event)
+- On every container that runs the app's PHP: web, API, the Messenger consumer (it deletes the people of a deleted event and tries a failed removal again)
   and whatever runs the crons.
 - `ONLINE_WATCH_MAX_SPECTATORS` (empty = 200) is unchanged: how many may watch a studio on our page.
 - `LIVE_VIDEO_PROVIDER` and every `LIVEKIT_*` are **not read any more**. Left over or with any value they do nothing.

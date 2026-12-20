@@ -308,7 +308,11 @@ that would otherwise be forgotten. Newest section on top.
       (venue.md §2.7; `OnlineRealtimeKitSdkScriptTest` fails until its version is changed on purpose), and measure
       the layers again (§2.1 "Layers": our calls inside the SDK; the build stops when they no longer fit).
 - [x] lily.srv: the daily cron of `myspeedpuzzling:prune-live-video-people` runs on production and the sandbox (does nothing
-  while `REALTIMEKIT_*` is empty). With production's keys the messenger consumer needs `REALTIMEKIT_*` too (deleted events).
+  while `REALTIMEKIT_*` is empty). With production's keys the messenger consumer needs `REALTIMEKIT_*` too (deleted events, a
+  removal that is tried again: `RetryLiveVideoRemoval`).
+- [ ] The cache pools' Redis connection (`cache.app`, framework config) is given up for good after a longer silence of the
+  cache Redis, like redis-state's was (`LostRedisConnections` covers redis-state and the rate limits): each FrankenPHP
+  worker then runs without its cache until it is restarted. Measured for redis-state on 2026-12-20.
 - [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
       otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18).
 - [ ] `venue-studio`: buttons for "Remove from video" and "Let speak" in the studio itself - the lounge's Moderation page

@@ -1518,6 +1518,42 @@ const scenarios = {
         assert.equal(studio.link.status, 'ended');
     },
 
+    async 'a key of the release before (a deploy): nothing joined, never "cannot be reached", joined with the next container\'s key'() {
+        const timers = fakeTimers();
+        const old = { kind: 'ok', data: { provider: 'livekit', url: 'wss://old', token: 'old', identity: 'p:1' } };
+        const statuses = [];
+        const refused = [];
+        const joins = [];
+        let asked = 0;
+        const link = new RoomLink({
+            requestToken: async () => (++asked <= 4 ? old : { kind: 'ok', data: { provider: 'realtimekit', token: 'new' } }),
+            join: async (options) => {
+                joins.push(options.token);
+
+                return { leave: async () => {}, onConnectionState: () => () => {} };
+            },
+            joinOptions: () => ({}),
+            onSession: () => {},
+            onRefused: (code) => refused.push(code),
+            onStatus: (status) => statuses.push(status),
+            timers,
+            random: () => 0.5,
+        }).start();
+        await settle();
+        assert.deepEqual([asked, joins.length, link.status], [1, 0, 'retrying']);
+
+        for (let i = 0; i < 4; i++) {
+            await timers.advance(60000);
+            await settle();
+        }
+
+        assert.deepEqual(joins, ['new']);
+        assert.equal(link.status, 'connected');
+        assert.deepEqual(refused, []);
+        assert.equal(statuses.includes('unreachable'), false);
+        await link.close();
+    },
+
     async 'a room that never connects says the video server cannot be reached, keeps trying and tries at once on a tap'() {
         const timers = fakeTimers();
         const statuses = [];

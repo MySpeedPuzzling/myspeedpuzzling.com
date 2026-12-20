@@ -60,6 +60,9 @@ The first two are still to be added on the server (`docs/TODO.md`). No webhook, 
 - The site sends no Content-Security-Policy with `connect-src`, so nothing has to be allowed in the app. If the edge ever
   gets one: `connect-src https://api.realtime.cloudflare.com wss://api.realtime.cloudflare.com` (and the R2 host of
   venue.md §6 for the pictures). The SDK itself is served from our own `/build`.
+- The SDK's file also contains its former maker's hosts (`turn.dyte.in`, `api.cluster.dyte.in`). They belong to a
+  connectivity test of its statistics part which the SDK itself switches off (`skipConnectivityChecks: true`, read in 2.2.0):
+  nothing should go there. Look again with a new version, and in the network tab of the live check.
 - The allowlist also names `r2.cloudflarestorage.com` for RealtimeKit's chat: we do not use it (our roles have no chat).
 - An organiser whose hall blocks video: the table above is what their network has to allow; Cloudflare's test page is
   `https://test.realtime.cloudflare.com/`.

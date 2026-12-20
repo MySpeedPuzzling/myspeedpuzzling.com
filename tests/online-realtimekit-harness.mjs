@@ -1890,6 +1890,59 @@ const scenarios = {
         }
     },
 
+    async 'the hosts\' room link: a key of the release before (a deploy) is asked for again, never "cannot be reached"'() {
+        const before = { window: globalThis.window, fetch: globalThis.fetch };
+        let next = null;
+        let asked = 0;
+        globalThis.window = {
+            setTimeout: (callback) => {
+                next = callback;
+
+                return 7;
+            },
+            clearTimeout() {},
+            addEventListener() {},
+            removeEventListener() {},
+        };
+        globalThis.fetch = async () => {
+            asked += 1;
+            const key = asked <= 3 ? { provider: 'livekit', url: 'wss://old', token: 'old' } : { provider: 'realtimekit', token: 'new' };
+
+            return new Response(JSON.stringify(key), { status: 200, headers: { 'Content-Type': 'application/json' } });
+        };
+
+        try {
+            const statuses = [];
+            const joins = [];
+            const link = new RoomLink({
+                tokenUrl: '/token',
+                room: 'hall',
+                csrfToken: 't',
+                join: async (options) => {
+                    joins.push(options.token);
+
+                    return { leave: async () => {}, onConnectionState: () => () => {} };
+                },
+                onStatus: (status) => statuses.push(status),
+            });
+            await link.connect();
+            assert.deepEqual([asked, joins.length, statuses.at(-1)], [1, 0, 'failed']);
+
+            for (let i = 0; i < 3; i++) {
+                next();
+                await settle();
+                await settle();
+            }
+
+            assert.deepEqual(joins, ['new']);
+            assert.equal(statuses.at(-1), 'connected');
+            assert.equal(statuses.includes('unreachable'), false);
+            link.close();
+        } finally {
+            Object.assign(globalThis, before);
+        }
+    },
+
     async 'live_session: the key answer picks the adapter'() {
         assert.equal(keyOptions(null), null);
         // A container of the release before (both answer for some minutes of a deploy): not joined, asked again

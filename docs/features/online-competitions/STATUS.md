@@ -13,8 +13,10 @@ The living record of where the prototype stands and what comes next. Updated by 
 **Cost rule (Jan, 2026-10-13):** we pay only for servers; every tool is open source and self-hosted.
 **Changed 2026-12-17 (Jan):** live video goes to Cloudflare RealtimeKit and the venue's files to Cloudflare R2 -
 [venue.md](venue.md) = the plan of the online venue, the work from now on.
-**2026-12-17, branch `venue-video`:** RealtimeKit behind the video keys (`LIVE_VIDEO_PROVIDER`, LiveKit stays the
-default) - venue.md §2.6 "As built", loose ends in `docs/TODO.md`.
+**2026-12-17, branch `venue-video`:** RealtimeKit behind the video keys - venue.md §2.6 "As built", loose ends in
+`docs/TODO.md`. **2026-12-20, branch `venue-without-livekit`:** LiveKit is removed, RealtimeKit is the only live video -
+[live-video-operations.md](live-video-operations.md) (settings, crons, deploy, what the servers can drop). Everything about
+LiveKit in the tables below is history.
 
 ---
 
@@ -22,12 +24,12 @@ default) - venue.md §2.6 "As built", loose ends in `docs/TODO.md`.
 
 | | |
 |---|---|
-| **Phase** | 1 built (6 locales, end-to-end tested + fixed, follow-ups done); **1B complete** (foundation, moderator console + studio, spectator page, participant video - proven against a local LiveKit; production waits for ADR D78); **Phase 2 integrated + reviewed** (the detector on the participant page, control room, review, accuracy report; the review's fixes merged; 6 locales); **Phase 3 built** (the advisory completeness check - off in production until Jan's yes for the worker on lily) |
+| **Phase** | 1 built (6 locales, end-to-end tested + fixed, follow-ups done); **1B complete** (foundation, moderator console + studio, spectator page, participant video; carried by RealtimeKit now); **Phase 2 integrated + reviewed** (the detector on the participant page, control room, review, accuracy report; the review's fixes merged; 6 locales); **Phase 3 built** (the advisory completeness check - off in production until Jan's yes for the worker on lily) |
 | **Open to everybody (2026-12-10)** | No flag any more: every organiser of an online event turns on online timing (also in the wizard's Extras). Simple timer by default (camera = Beta), automatic results, pairs and teams on one phone, the join link (guests or MSP accounts, team invites), the puzzle shown at GO - [join-link.md](join-link.md) |
 | **Every phone starts at the same instant (2026-12-16)** | Phones hear of a start before GO even behind a dead stream, online rounds start with a countdown only, the press counts from the click, the control room says who has the start - measured under seven kinds of bad connection: [start-precision.md](start-precision.md) |
 | **Resumed** | 2026-10-14 after the pause of 2026-10-13 |
 | **Next milestone** | M1 → Test Cup #1 (was targeted Tue 2026-11-10 - **not run yet**: production has never had an online round, checked 2026-11-17) - runbook [test-cup-1.md](test-cup-1.md) |
-| **Live video** | **LiveKit live on lily since 2026-11-17** (lily D106 - production `live.` / `turn.` + sandbox `sandbox-live.` / `sandbox-turn.`; media UDP 7882 / 7883, ICE/TCP 7882 / 7883, TURN/UDP 7884 / 7885, TURN/TLS 443); both apps run with `LIVEKIT_*` set. Checked from a real Chrome: relay-only over TURN/TLS and TURN/UDP and direct UDP carry video on both servers, every webhook 200 |
+| **Live video** | **Cloudflare RealtimeKit only** (2026-12-20). On where `REALTIMEKIT_*` is set; production and the sandbox get an app each - [live-video-operations.md](live-video-operations.md). LiveKit (live on lily 2026-11-17 to the release of this change, never used by an event) can be removed from the servers: §5 there |
 | **Sandbox demo** | draft event "Online timing demo" on sandbox.myspeedpuzzling.com (15-minute solo round, detection `on`, video + see each other on, Demo Phone 1-3) - how to run it: [sandbox-demo.md](sandbox-demo.md) |
 
 ## Next
@@ -43,7 +45,7 @@ default) - venue.md §2.6 "As built", loose ends in `docs/TODO.md`.
 
 - **Jan's answers, 2026-10-14** (done or in `test-cup-1.md`): the cup stays a **draft only Jan sees** - that was the proof of concept's goal (volunteers see no results page and add no time to their profile); the volunteers' e-mail goes out **only after the cup is fully tested** (real-device pass + rehearsal on production); the detector's model files are served by us, nothing to note about their licences; yes to the lily.srv changes - **all live and verified 2026-10-14** (lily.srv `2b90668`, journal): the bucket CORS rule, `online/` refused by the images proxy, the personal links redacted in Loki, `/api/compete/*` + `/-/time` past the bot-blocker, the completeness worker on lily (the check is on in production).
 - Before Test Cup #1: the real-device pass on phones (`device-test.md`, now 65 steps - 1-24 for this cup), volunteers, a deploy freeze on the day.
-- For Test Cup #2: ~~the OK for ADR D78~~ (done 2026-11-17: Jan approved, lily D106 live - [lily-livekit-proposal.md](lily-livekit-proposal.md)); the production load run at a quiet hour (`tools/online-load/README.md`: a draft event with made-up participants, generators allowlisted in CrowdSec, stop rules).
+- For Test Cup #2: the production load run at a quiet hour (`tools/online-load/README.md`: a draft event with made-up participants, generators allowlisted in CrowdSec, stop rules).
 - S1 footage (spikes.md) - the bench scores it the same day.
 - Small decisions: the control room plays no other moderator's voice (only "X is talking", against echo) - OK? A round's YouTube link has no form field yet (SQL only) - add it to the online timing page? Referees reviewing online rounds (TODO.md). The second screen stays view-only - Finished stays on the camera phone (its burst comes from that camera) - OK?
 

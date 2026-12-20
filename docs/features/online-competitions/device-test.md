@@ -60,11 +60,11 @@ Record per device: model, OS + browser version, pass / fail per step, a screensh
 
 ## Live video (rounds with "Live video" on)
 
-Needs a media server the phones reach (LiveKit, contract phase-1b.md) and the round's "Live video", "See each other"
+Needs `REALTIMEKIT_*` set on the server (live-video-operations.md) and the round's "Live video", "See each other"
 and "Studio" switches on. Devices: an iPhone in Safari and an Android phone in Chrome as the two participants (one of
 them on **mobile data**, Wi-Fi off), the organiser's laptop on the control room, a second laptop (or a tablet) on the
 studio page as the host. Headphones on the host. After any change to `assets/online/compete_video*.js`,
-`assets/online/livekit_session.js` or the video parts of `compete_controller.js`.
+`assets/online/realtimekit_session.js` or the video parts of `compete_controller.js`.
 
 | # | Do | Must happen |
 |---|----|-------------|
@@ -77,7 +77,7 @@ studio page as the host. Headphones on the host. After any change to `assets/onl
 | 31 | Join | The microphone permission prompt (the microphone only - never the camera); "On air" with the host's picture and voice; the host sees the finished puzzle and hears the participant. The camera preview stays live the whole time |
 | 32 | Host: "Thank you" | Within ~1 s the phone is back: "Thank you for joining the studio!", still "Finish recorded" with the same time, "Video on"; the microphone indicator of the phone (iOS orange dot / Android icon) goes off |
 | 33 | Invite again, "Not now"; invite once more and let it run out | "Not now": the prompt goes; run out: "The invitation to the studio has expired." - never offered again |
-| 34 | During a running round, stop the media server (or block it on the phone's network) for a minute, tap Finished meanwhile | The bar says "Video: reconnecting" - no banner, nothing else changes: the clock, Finished (time, photo, burst on the server), the photos. Once the server is back the phone is "Video on" again by itself within ~30 s, never reloading |
+| 34 | During a running round, block Cloudflare's hosts (live-video-operations.md §3) on the phone's network for a minute, tap Finished meanwhile | The bar says "Video: reconnecting" - no banner, nothing else changes: the clock, Finished (time, photo, burst on the server), the photos. Once the server is back the phone is "Video on" again by itself within ~30 s, never reloading |
 | 35 | Open a phone's link on the laptop while the phone is ready | The checklist says the link is in use on another device and offers "Use as a second screen"; there: the round's clock, the host's voice, the others (not while still puzzling), "Watch the studio" opens the watch page, **no Finished**. "Use this device for the camera instead" goes back to the checklist |
 | 36 | "I'm ready" on the laptop (takeover) | The phone's bar says "Video off" at once, "Opened on another device" within ~15 s, and its camera leaves the hall (the control room shows the laptop's camera instead) |
 | 37 | Organiser switches "See each other" or "Live video" off and back on (online timing page) during the round | Within ~1 s of the save (the push; steps 57-65): the strip goes / the phone leaves the hall and competes on - the clock, Finished and the photos unchanged, the preview never blinks - then comes back |

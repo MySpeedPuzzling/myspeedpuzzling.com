@@ -267,7 +267,7 @@ name), reads in `Query\GetSandboxDemoData`. Test: `tests/Services/Sandbox/Sandbo
 - Newsletter off: empty `LISTMONK_*` — `ListmonkClient::isEnabled()` is false and every caller checks it.
 - Off by empty settings, set to `""` explicitly in lily's compose (the image's own `.env` has real defaults for some):
   WJPF (their side stores pairings permanently), social login (no button, no route — `SocialLoginSettings`), Google
-  Analytics, Turnstile, LiveKit, the CV worker, the puzzle-puzzle.cz login.
+  Analytics, Turnstile, the CV worker, the puzzle-puzzle.cz login.
 
 ## 7. Sentry
 
@@ -292,7 +292,8 @@ What lily's `apps/msp-sandbox/compose.yaml` sets, against production:
 | `UPLOADS_BASE_URL`, `NGINX_PROXY_BASE_URL` | `https://sandbox-img.myspeedpuzzling.com` | `https://img.myspeedpuzzling.com` |
 | `PREDICTION_SHOWN_MODEL` | `v7` | `v13` |
 | `PREDICTION_CANDIDATE_ROWS`, `PREDICTION_GROUP_ROWS` | `0` | `1` |
-| `LISTMONK_*`, `WJPF_*`, social login, `GA_TRACKING`, `TURNSTILE_*`, `SES_EVENTS_TOPIC_ARNS`, `LIVEKIT_*`, `ONLINE_CV_URL`, `PUZZLE_PUZZLE_*` | `""` | set |
+| `LISTMONK_*`, `WJPF_*`, social login, `GA_TRACKING`, `TURNSTILE_*`, `SES_EVENTS_TOPIC_ARNS`, `ONLINE_CV_URL`, `PUZZLE_PUZZLE_*` | `""` | set |
+| `REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID`, `REALTIMEKIT_API_TOKEN` | an app and a token of its own, or `""` = no live video | its own ([live-video-operations.md](../online-competitions/live-video-operations.md)) |
 | `KARMA_INFINITE_PLAYER_IDS`, `INTERNAL_API_REVIEWER_PLAYER_ID`, `STRIPE_PLAN_SWITCH_PORTAL_CONFIGURATION` | `""` (production ids mean nothing there) | set |
 | `STRIPE_API_KEY`, `STRIPE_WEBHOOK_SECRET` | dummy, or a test-mode pair | live |
 | `APP_SECRET`, `MERCURE_JWT_SECRET`, `OAUTH2_*`, `POSTGRES_PASSWORD` | own, minted for the sandbox | own |

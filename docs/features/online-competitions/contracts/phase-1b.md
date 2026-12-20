@@ -1,5 +1,8 @@
 # Phase 1B contract - live room and studio
 
+> **History.** Written for our own LiveKit, which carried the live video until 2026-12-20. Since then it is Cloudflare
+> RealtimeKit only: [../venue.md](../venue.md) §2 and [../live-video-operations.md](../live-video-operations.md). The streams, the studio model (§4) and the screens still hold; the settings, tokens, webhook, client wrapper and dev server here are gone.
+
 Binding names, shapes and file ownership for the parallel streams of Phase 1B (implementation-plan.md §4 "Phase 1B", design README §5.12). Same working rules as [phase-1.md](phase-1.md) §9. A stream that needs to change anything here stops and tells the orchestrator.
 
 **Scope:**

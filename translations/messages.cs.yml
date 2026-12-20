@@ -25026,6 +25026,8 @@ online_advance:
     hosts:
         title: "Složeno předem"
         intro: "Tuhle stránku vidí jen pořadatelé. Výsledky se stanou oficiálními po konci kola."
+        not_run_title: "Kolo v plánovaný den neproběhlo"
+        not_run: "Jestli se odložilo, změň jeho datum. Jinak se záznamy od %date% začnou mazat."
         who_may: "Kdo může: %who%"
         empty_title: "Předem to zatím nikdo nesložil"
         empty: "Záznam se tu objeví, jakmile někdo začne."

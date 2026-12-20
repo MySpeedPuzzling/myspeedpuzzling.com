@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRequest;
+use SpeedPuzzling\Web\Query\GetAdvanceMediaPastRetention;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRequestRepository;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHostActions;
@@ -70,6 +71,8 @@ final class AdvanceRunsController extends AbstractController
             'requests' => $this->requests($round),
             'has_ended' => $clock->hasEnded(),
             'may_release_by_hand' => AdvanceRunRelease::mayReleaseByHand($round, $now),
+            // Put off without a new date: the pictures go, counted from the planned end
+            'deleted_from' => AdvanceRunRelease::plannedEnd($round)->modify(sprintf('+%d days', GetAdvanceMediaPastRetention::NEVER_RAN_DAYS)),
             'address' => $onlineRound->advanceAccess === OnlineAdvanceAccess::Link && $onlineRound->advanceToken !== null
                 ? $this->generateUrl('online_advance_ask', ['token' => $onlineRound->advanceToken], UrlGeneratorInterface::ABSOLUTE_URL)
                 : null,

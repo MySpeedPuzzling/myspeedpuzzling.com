@@ -25029,6 +25029,8 @@ online_advance:
     hosts:
         title: "Hechas por adelantado"
         intro: "Solo los organizadores ven esta página. Los resultados pasan a ser oficiales cuando la ronda ha terminado."
+        not_run_title: "Esta ronda no se hizo el día previsto"
+        not_run: "Si se ha aplazado, cambia su fecha. Si no, las grabaciones se borrarán a partir del %date%."
         who_may: "Quién puede: %who%"
         empty_title: "Nadie la ha hecho todavía por adelantado"
         empty: "Una grabación aparece aquí en cuanto alguien empieza."

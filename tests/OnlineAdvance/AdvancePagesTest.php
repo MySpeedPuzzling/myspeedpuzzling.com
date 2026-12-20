@@ -450,6 +450,25 @@ final class AdvancePagesTest extends WebTestCase
         self::assertCount(0, $this->get(self::RUNS)->filter('[data-advance-release]'), 'the round has not been yet');
     }
 
+    /**
+     * Put off and its date left as it was: the recordings would go 30 days after the old one - said while there are some
+     */
+    public function testTheHostIsToldToChangeTheDateOfARoundThatWasPutOff(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->accept($this->scene->sent());
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        self::assertCount(0, $this->get(self::RUNS)->filter('[data-advance-not-run]'), 'the day is still to come');
+
+        $planned = self::getContainer()->get(\Psr\Clock\ClockInterface::class)->now()->modify('-2 days');
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_round SET starts_at = :at WHERE id = :id', ['at' => $planned->format('Y-m-d H:i:s'), 'id' => AdvanceRunScene::ROUND]);
+        $deletedFrom = $planned->modify('+60 minutes +30 days')->format('j F Y');
+        self::assertStringContainsString('deleted from ' . $deletedFrom, $this->get(self::RUNS)->filter('[data-advance-not-run]')->text());
+
+        $this->scene->refuse($run);
+        self::assertCount(0, $this->get(self::RUNS)->filter('[data-advance-not-run]'), 'nothing waits for a host');
+    }
+
     private function answer(Crawler $list, string $name, string $answer, string $person = ''): void
     {
         $row = $list->filter('[data-advance-request]')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), $name));

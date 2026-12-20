@@ -53,7 +53,12 @@ readonly final class AdvanceRunRelease
     public static function mayReleaseByHand(CompetitionRound $round, DateTimeImmutable $now): bool
     {
         return RoundClock::fromRound($round, $now)->isWaiting()
-            && $round->startsAt->modify(sprintf('+%d minutes', $round->minutesLimit ?? OnlineAdvanceRun::NO_LIMIT_MINUTES)) <= $now;
+            && self::plannedEnd($round) <= $now;
+    }
+
+    public static function plannedEnd(CompetitionRound $round): DateTimeImmutable
+    {
+        return $round->startsAt->modify(sprintf('+%d minutes', $round->minutesLimit ?? OnlineAdvanceRun::NO_LIMIT_MINUTES));
     }
 
     /**

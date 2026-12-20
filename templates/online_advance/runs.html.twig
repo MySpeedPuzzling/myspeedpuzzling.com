@@ -24,6 +24,9 @@
         {% if not recording_possible %}
             {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'online_advance.settings.no_recording'|trans, attr: 'data-advance-no-recording'}, with_context: false) }}
         {% endif %}
+        {% if may_release_by_hand and (lists.to_check is not empty or lists.accepted is not empty) %}
+            {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'online_advance.hosts.not_run_title'|trans, text: 'online_advance.hosts.not_run'|trans({'%date%': deleted_from|events_date('yMMMMd')}), attr: 'data-advance-not-run'}, with_context: false) }}
+        {% endif %}
         <p class="online-ways"><a href="{{ path('online_round_settings', {roundId: round_id}) }}#online-advance" class="mng-quiet" data-advance-settings>{{ 'online_advance.hosts.who_may'|trans({'%who%': ('online_advance.access.' ~ online_round.advanceAccess.value)|trans}) }}</a></p>
         {% if address is not null %}
             <p class="mng-section-help text-break" data-advance-address>{{ 'online_advance.settings.address'|trans }}: {{ address }}</p>

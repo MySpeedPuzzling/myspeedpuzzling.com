@@ -25022,6 +25022,8 @@ online_advance:
     hosts:
         title: "Faites à l'avance"
         intro: "Seuls les organisateurs voient cette page. Les résultats deviennent officiels une fois la manche terminée."
+        not_run_title: "Cette manche n'a pas eu lieu le jour prévu"
+        not_run: "Si elle a été reportée, changez sa date. Sinon, les enregistrements seront supprimés à partir du %date%."
         who_may: "Qui peut : %who%"
         empty_title: "Personne ne l'a encore faite à l'avance"
         empty: "Un enregistrement apparaît ici dès que quelqu'un commence."

@@ -25287,6 +25287,8 @@ online_advance:
     hosts:
         title: "Solved in advance"
         intro: "Only the hosts see this page. The results become official after the round has ended."
+        not_run_title: "This round has not run on its planned day"
+        not_run: "If it was put off, change its date. Otherwise the recordings are deleted from %date%."
         who_may: "Who may: %who%"
         empty_title: "Nobody has solved it in advance yet"
         empty: "A recording shows up here as soon as somebody starts."

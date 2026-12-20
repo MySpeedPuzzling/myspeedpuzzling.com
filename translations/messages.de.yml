@@ -25026,6 +25026,8 @@ online_advance:
     hosts:
         title: "Im Voraus gepuzzelt"
         intro: "Nur die Veranstalter sehen diese Seite. Die Ergebnisse werden nach dem Ende der Runde offiziell."
+        not_run_title: "Diese Runde hat am geplanten Tag nicht stattgefunden"
+        not_run: "Wurde sie verschoben, ändere ihr Datum. Sonst werden die Aufnahmen ab dem %date% gelöscht."
         who_may: "Wer darf: %who%"
         empty_title: "Noch niemand hat sie im Voraus gepuzzelt"
         empty: "Eine Aufnahme erscheint hier, sobald jemand startet."

@@ -677,6 +677,7 @@ scenario('an automatic camera round: the page asks whether its finish was confir
     assert.equal(waitsForHost({ state: waiting, finish, progress: emptyProgress(), isPending: () => false, serverNowMs: 1_000_000 }), true);
     assert.equal(waitReason(waiting), 'pictures');
     assert.equal(waitReason({ ...waiting, entry: { ...waiting.entry, waitsForPictures: undefined } }), 'late');
+    assert.equal(waitReason({ ...waiting, entry: { ...waiting.entry, waitsForPictures: undefined, waitsAfterRemoval: true } }), 'removal');
 });
 
 process.stdout.write(JSON.stringify(results));

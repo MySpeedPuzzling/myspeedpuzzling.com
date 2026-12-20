@@ -698,6 +698,7 @@ const scenarios = {
         assert.deepEqual(resultStatus({ caption: 'recorded' }), { status: 'final', detail: null });
         assert.deepEqual(resultStatus({ caption: 'waiting', forPictures: false }), { status: 'waiting', detail: 'late' });
         assert.deepEqual(resultStatus({ caption: 'waiting', forPictures: true }), { status: 'waiting', detail: 'pictures' });
+        assert.deepEqual(resultStatus({ caption: 'waiting', afterRemoval: true }), { status: 'waiting', detail: 'removal' });
         assert.deepEqual(resultStatus({ caption: 'verifying' }), { status: 'waiting', detail: 'verifying' });
         assert.deepEqual(resultStatus({ caption: 'saved', pictures: false }), { status: 'saved', detail: 'saved' });
     },
@@ -740,6 +741,10 @@ const scenarios = {
         await timers.advance(250);
         assert.match(text(dialog().querySelector('.compete-window__detail')), new RegExp(escape(texts.en.result.result_waiting_pictures)));
 
+        setResult({ seconds: 754, limitMs: 3_600_000, undoLeftMs: 0, caption: 'waiting', forPictures: false, afterRemoval: true, pictures: false, decided: false });
+        await timers.advance(250);
+        assert.equal(text(dialog().querySelector('.compete-window__detail')), texts.en.result.result_waiting_removal);
+
         share.set({ status: 'finished', rows: [{ ids: ['p-own'], state: 'official', place: 2, seconds: 754 }] });
         setResult({ seconds: 754, limitMs: 3_600_000, undoLeftMs: 0, caption: 'decided', forPictures: false, pictures: false, decided: true });
         await timers.advance(250);
@@ -747,6 +752,22 @@ const scenarios = {
         assert.equal(text(dialog().querySelector('.compete-window__place')), 'Place 2');
 
         assert.equal(lent.board.parentElement.classList.contains('compete-window__slot'), true);
+        cleanup();
+    },
+
+    'result: a result a host removed closes the window and "My result" goes - the screen under it says so': async () => {
+        const { element, panel, dialog, setResult, timers, cleanup } = resultWindow();
+        setResult({ seconds: 113, limitMs: null, undoLeftMs: 0, caption: 'recorded', forPictures: false, pictures: false, decided: false });
+        panel.update({}, { screen: 'finished' });
+        assert.equal(dialog().open, true);
+        setResult(null);
+        await timers.advance(250);
+        assert.equal(dialog().open, false);
+        assert.equal(element.querySelector('.compete-result-entry').hidden, true);
+        setResult({ seconds: 160, limitMs: null, undoLeftMs: 0, caption: 'decided', forPictures: false, pictures: false, decided: true });
+        await timers.advance(250);
+        assert.equal(dialog().open, false, 'never opens by itself later');
+        assert.equal(element.querySelector('.compete-result-entry').hidden, false);
         cleanup();
     },
 

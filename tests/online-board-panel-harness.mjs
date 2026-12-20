@@ -433,7 +433,7 @@ const scenarios = {
             let seconds = shown.own ?? null;
             let late = lateReads;
             const status = ended ? 'finished' : 'running';
-            const adopt = (panel, { decided, screen }) => panel.update({ round: { id: 'r-1', status }, entry: decided === null ? {} : { decidedByPerson: decided } }, { screen });
+            const adopt = (panel, { decided, screen, entry = {} }) => panel.update({ round: { id: 'r-1', status }, entry: decided === null ? entry : { decidedByPerson: decided } }, { screen });
             const page = setUpPanel({
                 answers: [shown.board, now.board],
                 timers,
@@ -504,6 +504,16 @@ const scenarios = {
         const unfinished = { board: board(row('unfinished', null, 412)), decided: null, screen: 'after' };
         assert.deepEqual(await run({ shown: unfinished, now: { ...unfinished, board: board(row('official', null, 412)) }, ended: true }), [], 'the pieces at time-up, recorded by itself: everybody\'s page at once otherwise');
         assert.deepEqual(await run({ shown: unfinished, now: { ...final, screen: 'after' }, ended: true }), [at], 'a host entered a time');
+
+        // Recorded by itself and removed by a host: no row of theirs any more - asked once, not again once the page says so
+        const recorded = { board: board(row('official', 150)), decided: null, screen: 'finished', own: 150, entry: { review: 'confirmed' } };
+        const removed = { board: board(null), decided: null, screen: 'finished', entry: { review: 'confirmed', noResult: true } };
+        assert.deepEqual(await run({ shown: recorded, now: removed }), [at]);
+        assert.deepEqual(await run({ shown: recorded, now: removed, streamLive: false }), [WITHOUT_STREAM_MS]);
+        assert.deepEqual(await run({ shown: removed, now: removed }), [], 'the page says it already');
+        assert.deepEqual(await run({ shown: removed, now: final }), [at], 'a host typed one again');
+        const pieces = { ...recorded, board: board(row('official', null, 412)), own: null, screen: 'after' };
+        assert.deepEqual(await run({ shown: pieces, now: { ...removed, screen: 'after' }, ended: true }), [at], 'the pieces at time-up too');
     },
 
     'a failed read keeps the last rows and says the time is saved': async () => {

@@ -95,6 +95,7 @@ import {
     confirmationPollMs,
     mergeFinishTaps,
     ownTapMoment,
+    resultRemoved,
     resultSettled,
     deskPollMs,
     personDecision,
@@ -1775,7 +1776,7 @@ export default class extends Controller {
         const decided = personDecision(this.state) !== null;
 
         const asks = [
-            confirmationPollMs({ state: this.state, report, settled: this.isSettled(), serverNowMs, decided }),
+            confirmationPollMs({ state: this.state, report, settled: this.isSettled() || resultRemoved(this.state, this.shownFinish()), serverNowMs, decided }),
             deskPollMs({ decided, report, view: this.view, serverNowMs, boardRead: settingOn(this.storage, 'liveResults') }),
         ].filter((ms) => ms !== null);
 
@@ -2980,9 +2981,13 @@ export default class extends Controller {
         // final - no undo, no "Keep puzzling", nothing "saved"; a tap that still came changes nothing of it
         const decision = personDecision(this.state);
         const decided = decision !== null;
-        const seconds = decided
-            ? (Number.isFinite(decision.seconds) ? decision.seconds : null)
-            : (momentMs !== null ? resultSeconds(momentMs, startedAtMs) : null);
+        // The undo window of the finish's last tap (another device's may be part of it) - on every device of a pairing
+        const undoLeft = finish === null || decided ? 0 : undoLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
+        // A host removed the result (resultRemoved()): no time as a result, only that their tap is saved
+        const removed = resultRemoved(this.state, finish);
+        const noResult = removed && (screen !== 'finished' || undoLeft <= 0);
+        const ownSeconds = momentMs !== null ? resultSeconds(momentMs, startedAtMs) : null;
+        const seconds = decided ? (Number.isFinite(decision.seconds) ? decision.seconds : null) : (noResult ? null : ownSeconds);
 
         this.setField('finishTime', seconds === null ? '' : clockText(seconds * 1000, { limitMs: view.limitMs }));
         this.setShown('afterTime', screen === 'after' && seconds !== null);
@@ -2992,14 +2997,10 @@ export default class extends Controller {
         this.setShown('afterDecidedTime', decided && seconds !== null);
         this.setShown('finishDecidedPieces', decided && Number.isFinite(decision.piecesPlaced));
         this.setShown('finishDecidedDidNotStart', decided && decision.didNotStart === true);
-        this.setShown('finishDecidedHelp', decided);
         this.setShown('afterDecidedResult', decided && seconds === null);
         this.setShown('afterDecidedPieces', decided && Number.isFinite(decision.piecesPlaced));
         this.setShown('afterDecidedDidNotStart', decided && decision.didNotStart === true);
-        this.setShown('afterDecidedHelp', decided);
 
-        // The undo window of the finish's last tap (another device's may be part of it) - on every device of a pairing
-        const undoLeft = finish === null || decided ? 0 : undoLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
         this.setShown('undo', screen === 'finished' && undoLeft > 0);
         // The Finished tap's own click must not undo it (UNDO_GUARD_MS): until then the button says so - disabled
         const undoGuard = finish === null || decided ? 0 : undoGuardLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
@@ -3014,6 +3015,7 @@ export default class extends Controller {
         const report = resultReport(finish, this.progress);
         const result = {
             decided,
+            removed,
             autoConfirm: autoConfirmOf(this.state),
             waiting: this.isWaitingForHost(serverNow),
             settled: this.isSettled(),
@@ -3022,21 +3024,32 @@ export default class extends Controller {
         const caption = finishCaption({ ...result, undoLeft });
         this.setShown('finishVerifying', caption === 'verifying');
         const forPictures = result.waiting && waitReason(this.state) === 'pictures';
+        const afterRemoval = result.waiting && waitReason(this.state) === 'removal';
         // The round's camera, not this device's: the Done button of a pairing waits for the same pictures
         const pictures = cameraModeOf(this.state) !== CAMERA_NONE;
         this.setShown('finishSaved', caption === 'saved' && !pictures);
         this.setShown('finishSavedPictures', caption === 'saved' && pictures);
-        this.setShown('finishWaiting', caption === 'waiting' && !forPictures);
+        this.setShown('finishWaiting', caption === 'waiting' && !forPictures && !afterRemoval);
+        this.setShown('finishWaitingRemoval', caption === 'waiting' && afterRemoval);
         this.setShown('finishWaitingPictures', caption === 'waiting' && forPictures);
         // "Your time is recorded" once the server recorded it - a person's decision of a time too, so publishing the
         // results changes nothing at the top; over a person's pieces or "did not start" no title (they say it under it)
         const titleRecorded = caption === 'recorded' || (caption === 'decided' && seconds !== null);
-        this.setShown('finishTitleTap', !titleRecorded && caption !== 'decided');
+        this.setShown('finishTitleCheck', !noResult);
+        this.setShown('finishTitleTap', !titleRecorded && caption !== 'decided' && !noResult);
         this.setShown('finishTitleRecorded', titleRecorded);
+        const noResultTap = noResult && finish !== null && ownSeconds !== null;
+        this.setField('noResultTap', noResultTap ? this.t('no_result_tap', { time: clockText(ownSeconds * 1000, { limitMs: view.limitMs }) }) : '');
+        for (const at of ['finish', 'after']) {
+            this.setShown(`${at}NoResult`, noResult);
+            this.setShown(`${at}NoResultTap`, noResultTap);
+            this.setShown(`${at}DecidedHelp`, decided || noResult);
+        }
         const after = finishCaption(result);
         this.setShown('afterVerifying', after === 'verifying');
         this.setShown('afterRecorded', after === 'recorded');
-        this.setShown('afterWaiting', after === 'waiting' && !forPictures);
+        this.setShown('afterWaiting', after === 'waiting' && !forPictures && !afterRemoval);
+        this.setShown('afterWaitingRemoval', after === 'waiting' && afterRemoval);
         this.setShown('afterWaitingPictures', after === 'waiting' && forPictures);
         this.setShown('afterSaved', after === 'saved' && finish !== null && !pictures);
         this.setShown('afterSavedPictures', after === 'saved' && finish !== null && pictures);
@@ -3051,6 +3064,7 @@ export default class extends Controller {
                 undoGuardLeftMs: screen === 'finished' ? undoGuard : 0,
                 caption: screen === 'finished' ? caption : after,
                 forPictures,
+                afterRemoval,
                 pictures,
                 decided,
             })

@@ -1519,6 +1519,17 @@ const scenarios = {
         assert.equal(page.data.get('studio'), 'on_air');
         assert.equal(page.fields.get('videoStudioTitle'), 'video_studio_on_air');
 
+        // Mute is its icon on a phone: the microphone as it is now, the name what a tap does
+        for (const muted of [false, true]) {
+            page.snapshot.micMuted = muted;
+            page.page.plan(finished);
+            page.page.tick();
+            assert.deepEqual([page.shown.get('videoStudioMicOn'), page.shown.get('videoStudioMicOff')], [!muted, muted]);
+            assert.equal(page.fields.get('videoStudioMic'), muted ? 'video_studio_unmute' : 'video_studio_mute');
+        }
+
+        page.snapshot.micMuted = false;
+
         // "Thank you": said once, back in the hall
         page.events.onStudio({ type: 'left', reason: PARTICIPANT_REMOVED });
         assert.deepEqual(page.notices, [['video_outcome_thanks', 'success']]);

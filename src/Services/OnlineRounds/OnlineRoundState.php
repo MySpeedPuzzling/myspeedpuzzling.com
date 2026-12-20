@@ -72,7 +72,9 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *   showed it, the one that typed it (OnlineDevicePairs): a page whose device is in none is a device alone. `waitsForHost: true`, only then: in
  *   a round that confirms by itself, the finish (or the pieces) came too late after its own moment to be confirmed so
  *   (OnlineLateReport) and nobody decided yet. `waitsForPictures: true` besides it when the reason is a camera round without
- *   pictures around the finish (OnlineFinishPictures) - once the confirmation had its turn. `decidedByPerson`, only then: the
+ *   pictures around the finish (OnlineFinishPictures) - once the confirmation had its turn; `waitsAfterRemoval: true` when it came after a host
+ *   removed the confirmed result (OnlineReviewAssessment::isFinishAfterRemoval() - `review` is then pending, whatever was
+ *   decided before it). `decidedByPerson`, only then: the
  *   official result a person decided (OnlineReviewAssessment::decidedByPerson() - confirmed, typed, qualified, published),
  *   as RoundEntryResult::toWire() - the page shows it as final.
  * - `team` (join-link.md §3.3): the participant's pair/team in a pair/team round - null in a solo round or when not in
@@ -110,6 +112,8 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     pairs: list<array{string, string}>,
  *     waitsForHost?: bool,
  *     waitsForPictures?: bool,
+ *     waitsAfterRemoval?: true,
+ *     noResult?: true,
  *     decidedByPerson?: null|array{seconds: int}|array{piecesPlaced: int}|array{didNotStart: true},
  * }
  * @phpstan-type OnlineState array{
@@ -251,15 +255,27 @@ readonly final class OnlineRoundState
         usort($runTaps, static fn (OnlineFinishTap $a, OnlineFinishTap $b): int => [$a->arrivalMs, $a->momentMs, $a->eventId] <=> [$b->arrivalMs, $b->momentMs, $b->eventId]);
         $rule = OnlineFinishRule::of($runTaps, keepPuzzlingTakesBack: true, confirmedMomentMs: $confirmed ? $onlineEntry->confirmedMomentMs : null);
         $finish = $rule->finish;
+        $resultHolder = $context->team ?? $context->entry;
+        $finishedMs = $finish->momentMs ?? ($onlineEntry?->reportedPieces === null ? null : $context->clock->endsAtMs ?? $context->asOfMs);
+        // Another finish after a host removed the confirmed result: nothing is decided about this one
+        $afterRemoval = OnlineReviewAssessment::isFinishAfterRemoval(
+            $resultHolder->officialResult(),
+            $confirmed,
+            $resultHolder->round->areResultsPublished(),
+            $resultHolder->resultEnteredBy !== null,
+            $resultHolder->resultEnteredAt,
+            $finishedMs,
+            OnlineReviewAssessment::arrivalOf($rule, $events),
+        );
         $devices = $onlineEntry === null ? [] : $this->onlineEntryDeviceRepository->ofOnlineEntry($onlineEntry->id->toString());
         $lastSeen = $devices === [] ? [] : $this->lastSeen($context);
 
         $data = [
-            'confirmedMomentMs' => $onlineEntry?->confirmedMomentMs,
+            'confirmedMomentMs' => $afterRemoval ? null : $onlineEntry?->confirmedMomentMs,
             'candidates' => $counts[OnlineEventType::FinishCandidate->value] ?? 0,
             'taps' => max(0, $taps),
             'reportedPieces' => $onlineEntry?->reportedPieces,
-            'review' => ($onlineEntry->reviewStatus ?? OnlineReviewStatus::Pending)->value,
+            'review' => ($afterRemoval ? OnlineReviewStatus::Pending : ($onlineEntry->reviewStatus ?? OnlineReviewStatus::Pending))->value,
             'finish' => $finish?->toArray(),
             'runTaps' => array_map(static fn (OnlineFinishTap $tap): array => [
                 'eventId' => $tap->eventId,
@@ -281,22 +297,39 @@ readonly final class OnlineRoundState
         ];
 
         // Only then - every other entry keeps its keys
-        $waitsFor = $onlineEntry === null || $runStartedAtMs === null ? null : $this->waitsForHost($context, $onlineEntry, $rule, $events, $runStartedAtMs);
+        $waitsFor = $onlineEntry === null || $runStartedAtMs === null ? null : $this->waitsForHost($context, $onlineEntry, $rule, $events, $runStartedAtMs, $afterRemoval);
 
-        // The page has words for these two only - on the others it says "saved" until a host decides (OnlineWaitsForHost)
-        if ($waitsFor === OnlineWaitsForHost::LATE || $waitsFor === OnlineWaitsForHost::PICTURES) {
+        // The page has no words for a wrong clock - it says "saved" until a host decides (OnlineWaitsForHost)
+        if ($waitsFor !== null && $waitsFor !== OnlineWaitsForHost::CLOCK) {
             $data['waitsForHost'] = true;
         }
 
-        // A person decided (OnlineReviewAssessment::decidedByPerson()): the page shows it as final, no "Keep puzzling"
-        $resultHolder = $context->team ?? $context->entry;
+        if ($waitsFor === OnlineWaitsForHost::AFTER_REMOVAL) {
+            $data['waitsAfterRemoval'] = true;
+        }
 
+        // A person decided (OnlineReviewAssessment::decidedByPerson()): the page shows it as final, no "Keep puzzling"
         if (OnlineReviewAssessment::decidedByPerson($resultHolder, $onlineEntry?->autoConfirmedAt !== null)) {
             $data['decidedByPerson'] = $resultHolder->officialResult()->toWire();
         }
 
         if ($waitsFor === OnlineWaitsForHost::PICTURES) {
             $data['waitsForPictures'] = true;
+        }
+
+        // A host removed it (OnlineReviewAssessment::isWithoutResult()): the page says that there is none, never "recorded"
+        if (
+            $afterRemoval === false
+            && OnlineReviewAssessment::isWithoutResult(
+                $resultHolder->officialResult(),
+                $confirmed,
+                $resultHolder->round->areResultsPublished(),
+                $resultHolder->resultEnteredBy !== null,
+                $resultHolder->resultEnteredAt,
+                $finishedMs,
+            )
+        ) {
+            $data['noResult'] = true;
         }
 
         return $data;
@@ -329,9 +362,9 @@ readonly final class OnlineRoundState
      * it waits for the organiser.
      *
      * @param list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|OnlineFinishPictures}> $events
-     * @return null|OnlineWaitsForHost::LATE|OnlineWaitsForHost::CLOCK|OnlineWaitsForHost::PICTURES
+     * @return null|OnlineWaitsForHost::AFTER_REMOVAL|OnlineWaitsForHost::LATE|OnlineWaitsForHost::CLOCK|OnlineWaitsForHost::PICTURES
      */
-    private function waitsForHost(OnlineAccessContext $context, OnlineEntry $onlineEntry, OnlineFinishRule $rule, array $events, int $runStartedAtMs): null|string
+    private function waitsForHost(OnlineAccessContext $context, OnlineEntry $onlineEntry, OnlineFinishRule $rule, array $events, int $runStartedAtMs, bool $afterRemoval): null|string
     {
         $resultHolder = $context->team ?? $context->entry;
 
@@ -343,6 +376,7 @@ readonly final class OnlineRoundState
             confirmsAutomatically: $context->onlineRound?->confirmsAutomatically() === true,
             // Decided - by itself or by a person
             decided: $onlineEntry->reviewStatus === OnlineReviewStatus::Confirmed || $resultHolder->officialResult()->isNone() === false,
+            afterRemoval: $afterRemoval,
             cameraRound: $context->onlineRound?->cameraMode === OnlineCameraMode::Required,
             reportedPieces: $onlineEntry->reportedPieces,
             rule: $rule,

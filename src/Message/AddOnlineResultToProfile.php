@@ -14,8 +14,8 @@ use SpeedPuzzling\Web\Services\MessengerMiddleware\HandledOutsideTransaction;
  * result. Nothing is decided when it is queued: the handler reads everything again.
  *
  * Queued after the commit by OnlineResultConfirmation (every confirmed or withdrawn online result), by the switch and
- * the window's answers (ChangeOnlineResultToProfile, AnswerOnlineResultWindow) and, for every entry
- * of a round whose results are published, by QueueOnlineResultsToProfileWhenPublished (results entered at the desk).
+ * the window's answers (ChangeOnlineResultToProfile, AnswerOnlineResultWindow), by a host's change of a result at the
+ * desk (OnlineDeskResultToProfile) and, for every entry of a round whose results are published, by QueueOnlineResultsToProfileWhenPublished (results entered at the desk).
  * Asynchronous and outside a transaction: it reads the photo from the store, and every write is a message of its own -
  * the existing add, edit and delete messages, then RecordOnlineProfileResult. A refusal never fails the confirmation.
  */

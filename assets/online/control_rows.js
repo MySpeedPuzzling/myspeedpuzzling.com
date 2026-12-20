@@ -17,7 +17,8 @@ const BEFORE_START = ['waiting', 'scheduled', 'countdown'];
 /**
  * One word of a person's state, its colour and its group - the first that applies:
  *
- * - finished: waits for a host's decision because it came late, or waits for pictures (a problem), else confirmed /
+ * - finished: again after a host removed the result, or waits for a host's decision because it came late, or waits for
+ *   pictures (a problem), else confirmed /
  *   finished (done);
  * - reported their pieces when time was up (done);
  * - their page never opened, offline, not ready before the start ("not started - time runs" once it runs: their time
@@ -72,7 +73,18 @@ export function offlineToCome(view, screen) {
 }
 
 function stateOf(view, participant, { screen, camera }) {
+    const reported = view.reported !== null && view.reported !== undefined;
+
+    // A host removed the official result of their finish (or pieces): decided, and not "Confirmed"
+    if (participant?.resultRemoved === true && (view.finished || reported)) {
+        return { word: 'removed', kind: 'muted', group: GROUP_DONE };
+    }
+
     if (view.finished) {
+        if (participant?.waitsAfterRemoval === true) {
+            return { word: 'finished_again', kind: 'warn', group: GROUP_PROBLEM };
+        }
+
         if (Number.isFinite(participant?.waitsLateMs)) {
             return { word: 'late', kind: 'warn', group: GROUP_PROBLEM };
         }
@@ -86,7 +98,7 @@ function stateOf(view, participant, { screen, camera }) {
             : { word: 'finished', kind: 'ok', group: GROUP_DONE };
     }
 
-    if (view.reported !== null && view.reported !== undefined) {
+    if (reported) {
         return { word: 'reported', kind: 'info', group: GROUP_DONE };
     }
 

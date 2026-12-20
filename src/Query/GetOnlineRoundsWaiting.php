@@ -15,7 +15,8 @@ use SpeedPuzzling\Web\Value\RoundCategory;
  * What waits for the organiser in the rounds of an event that use online timing (the "Online timing" page) - one statement
  * for all of them:
  * - `to_confirm`: who finished in the round's current run (a tap not taken back; with detection on raised hands too) or
- *   reported their pieces, and is not confirmed yet - what the review still has to decide. A pair/team counts once, by
+ *   reported their pieces, and is not confirmed yet - or did so after a host removed the confirmed result
+ *   (OnlineReviewAssessment::isFinishAfterRemoval()) -, what the review still has to decide. A pair/team counts once, by
  *   the row its online entry hangs on (OnlineTeamEntrants);
  * - `not_entered`: people going to the event who are not in the round - the rule of GetOnlineRoundSetup.
  */
@@ -51,7 +52,6 @@ SELECT
         INNER JOIN online_entry oe ON oe.entry_id = cpr.id
         LEFT JOIN competition_team ct ON ct.id = cpr.team_id
         WHERE cpr.round_id = r.id
-            AND oe.review_status <> :confirmed
             AND CASE WHEN r.category = :solo THEN {$going} ELSE ct.online_captain_round_id = cpr.id AND EXISTS (
                 SELECT 1
                 FROM competition_participant_round m
@@ -59,7 +59,7 @@ SELECT
                 WHERE m.team_id = ct.id
                     AND {$memberGoing}
             ) END
-            AND (
+            AND ((oe.review_status <> :confirmed AND (
                 oe.reported_pieces IS NOT NULL
                 OR EXISTS (
                     SELECT 1
@@ -75,7 +75,32 @@ SELECT
                                 AND lower(undone.payload->>'eventId') = e.id::text
                         )
                 )
-            )
+            )) OR (oe.review_status = :confirmed AND EXISTS (
+                SELECT 1
+                FROM online_entry_event e
+                CROSS JOIN LATERAL (
+                    SELECT
+                        COALESCE(ct.result_seconds, cpr.result_seconds) IS NULL
+                            AND COALESCE(ct.result_pieces_placed, cpr.result_pieces_placed) IS NULL
+                            AND NOT COALESCE(ct.result_did_not_start, cpr.result_did_not_start)
+                            AND COALESCE(ct.result_entered_by_id, cpr.result_entered_by_id) IS NOT NULL AS by_person,
+                        -- Stored in whole seconds
+                        EXTRACT(EPOCH FROM COALESCE(ct.result_entered_at, cpr.result_entered_at)) * 1000 + 1000 AS over_ms
+                ) removal
+                WHERE e.online_entry_id = oe.id
+                    AND e.type IN (:tap, :pieces)
+                    AND e.client_ms >= EXTRACT(EPOCH FROM r.stopwatch_started_at) * 1000
+                    AND removal.by_person
+                    AND e.received_at_ms >= removal.over_ms
+                    AND (r.results_published_at IS NULL OR e.client_ms >= removal.over_ms)
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM online_entry_event taken_back
+                        WHERE taken_back.online_entry_id = e.online_entry_id
+                            AND taken_back.type IN (:undone, :continued)
+                            AND lower(taken_back.payload->>'eventId') = e.id::text
+                    )
+            )))
     ) AS to_confirm,
     (
         SELECT COUNT(*)
@@ -99,6 +124,8 @@ SQL,
                 'solo' => RoundCategory::Solo->value,
                 'tap' => OnlineEventType::FinishButton->value,
                 'undone' => OnlineEventType::FinishButtonUndone->value,
+                'continued' => OnlineEventType::FinishButtonContinued->value,
+                'pieces' => OnlineEventType::TimeUpPieces->value,
                 'candidate' => OnlineEventType::FinishCandidate->value,
                 'detectionOn' => OnlineDetectionMode::On->value,
             ],

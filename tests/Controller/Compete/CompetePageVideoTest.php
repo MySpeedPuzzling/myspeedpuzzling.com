@@ -105,6 +105,12 @@ final class CompetePageVideoTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.compete-studio-bar [data-compete-field="videoStudioTitle"]'));
         self::assertCount(1, $crawler->filter('.compete-studio-bar [data-action="compete#studioMute"]'));
         self::assertCount(1, $crawler->filter('.compete-studio-bar [data-action="compete#studioLeave"]'));
+        // One row on a phone: the icon of the microphone's state and one word - the full names stay for a screen reader
+        self::assertCount(1, $crawler->filter('[data-action="compete#studioMute"] > .compete-studio-label[data-compete-field="videoStudioMic"]'));
+        self::assertCount(1, $crawler->filter('[data-action="compete#studioMute"] > .bi-mic[data-compete-show="videoStudioMicOn"]'));
+        self::assertCount(1, $crawler->filter('[data-action="compete#studioMute"] > .bi-mic-mute[data-compete-show="videoStudioMicOff"]'));
+        self::assertSame('Leave the studio', $crawler->filter('.compete-studio-bar [data-action="compete#studioLeave"] > .compete-studio-label')->text());
+        self::assertSame('true', $crawler->filter('.compete-studio-bar [data-action="compete#studioLeave"] > .compete-studio-short')->attr('aria-hidden'));
         self::assertCount(1, $crawler->filter('.compete-studio > [data-compete-field="videoStudioMicError"]'), 'not in the sticky part - it would grow on a phone held sideways');
         self::assertCount(1, $crawler->filter('.compete > .compete-studio-bar ~ .compete-stage .compete-studio'));
 

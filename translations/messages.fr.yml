@@ -11666,6 +11666,7 @@ compete:
         studio_mic_blocked: "Votre micro est coupé – le studio vous voit mais ne vous entend pas."
         studio_hint: "Vous et votre puzzle êtes en direct. Un casque évite l'écho."
         studio_leave: "Quitter le studio"
+        studio_leave_short: "Quitter"
         studio_back: "Revenir au studio"
         studio_back_title: "Vous étiez à l'antenne"
         studio_back_text: "La page a été rechargée : le studio ne vous voit plus et ne vous entend plus pour l'instant."
@@ -11987,6 +11988,7 @@ online_rounds:
         row:
             late: "Arrivé en retard"
             no_pictures: "Sans photos"
+            finished_again: "Terminé à nouveau"
             confirmed: "Confirmé"
             finished: "Terminé"
             reported: "Pièces déclarées"
@@ -12134,6 +12136,7 @@ online_rounds:
             needs_look: "À examiner"
             confirmed: "Confirmé"
             automatic: "Enregistré automatiquement"
+            removed: "Résultat retiré"
             unfinished: "Non terminé"
             no_finish: "Sans arrivée"
         list:
@@ -23810,6 +23813,12 @@ online_devices:
         result: "L'organisateur a confirmé votre résultat"
         did_not_start: "Enregistré : n'a pas pris le départ"
         help: "Un problème ? Prévenez l'organisateur."
+    no_result:
+        title: "Aucun résultat enregistré"
+        text: "L'organisateur n'a aucun résultat enregistré pour vous."
+        tap: "L'appui sur « Terminé » à %time% est conservé."
+        again: "Votre nouveau résultat est enregistré et attend l'organisateur. Il a retiré le précédent : il regarde donc celui-ci et le confirme à la main. Votre temps ne change pas."
+        control: "Vous attend dans la vérification : un nouveau résultat après le retrait du précédent"
     pictures:
         waiting: "Votre résultat est enregistré et attend l'organisateur : aucune photo de votre puzzle autour de votre arrivée ne nous est parvenue. Dès qu'elles arrivent, il est validé tout seul. Votre temps ne change pas."
         control: "Vous attend dans la vérification : pas de photos autour de l'arrivée"

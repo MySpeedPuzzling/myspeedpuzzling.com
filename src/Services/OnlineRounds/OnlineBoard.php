@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetOnlineBoardRows;
@@ -34,6 +35,11 @@ use Symfony\Contracts\Cache\ItemInterface;
  * | just_now   | the finish that stands (OnlineFinishRule: undo running, or not confirmed)  | yes   | yes           |
  * | waiting    | OnlineWaitsForHost, or the round is in review mode                         | no    | yes           |
  * | unfinished | the pieces reported at time-up, not official yet - after everybody with a time | yes | pieces      |
+ *
+ * A finish (or the pieces) whose result a host removed (OnlineReviewAssessment::isWithoutResult()) is `no_result`: no
+ * place, no time, counted neither as finished nor as still puzzling - a row for the server only (who is still solving -
+ * LoungeAccess; what holds the publishing), forPages() leaves it out: the own page says it (OnlineRoundState `noResult`),
+ * nobody else is told whose result was removed.
  *
  * Undone, taken back, taken out of the round, did not start: no row (the official "did not start" are named in
  * `didNotStart`, so their own page hears of it). Places are OfficialResultsRanking's over the rows
@@ -72,6 +78,8 @@ final readonly class OnlineBoard
     public const string JUST_NOW = 'just_now';
     public const string WAITING = 'waiting';
     public const string UNFINISHED = 'unfinished';
+    // For the server only - forPages()
+    public const string NO_RESULT = 'no_result';
 
     public function __construct(
         private CacheInterface $cache,
@@ -135,6 +143,19 @@ final readonly class OnlineBoard
     }
 
     /**
+     * The answer as the pages get it
+     *
+     * @param OnlineBoardAnswer $board
+     * @return OnlineBoardAnswer
+     */
+    public static function forPages(array $board): array
+    {
+        $board['rows'] = array_values(array_filter($board['rows'], static fn (array $row): bool => $row['state'] !== self::NO_RESULT));
+
+        return $board;
+    }
+
+    /**
      * @return null|OnlineBoardAnswer
      */
     private function compute(string $roundId): null|array
@@ -158,19 +179,27 @@ final readonly class OnlineBoard
         $rows = [];
         $done = 0;
         $didNotStart = [];
+        $withoutResult = [];
 
         foreach ($entries as $entry) {
             if ($entry['ready']) {
                 $counts['ready']++;
             }
 
-            $row = self::rowOf($entry, ['confirmation' => $round['confirmation'], 'cameraMode' => $round['cameraMode'], 'piecesTotal' => $round['piecesTotal']], $clock, $fromMs, $toMs, $review, $nowMs);
+            $row = self::rowOf($entry, ['confirmation' => $round['confirmation'], 'cameraMode' => $round['cameraMode'], 'piecesTotal' => $round['piecesTotal'], 'resultsPublished' => $round['resultsPublished']], $clock, $fromMs, $toMs, $review, $nowMs);
 
             if ($row === null) {
                 if ($entry['resultDidNotStart']) {
                     $done++;
                     $didNotStart = [...$didNotStart, ...$entry['participantIds']];
                 }
+
+                continue;
+            }
+
+            if ($row['state'] === self::NO_RESULT) {
+                $done++;
+                $withoutResult[] = ['ids' => $row['ids'], 'state' => self::NO_RESULT, 'place' => null, 'seconds' => null, 'pieces' => null];
 
                 continue;
             }
@@ -212,20 +241,20 @@ final readonly class OnlineBoard
             'status' => $clock->status,
             'review' => $review,
             'counts' => $counts,
-            'rows' => array_map(static fn (int $index): array => [
+            'rows' => [...array_map(static fn (int $index): array => [
                 'ids' => $rows[$index]['ids'],
                 'state' => $rows[$index]['state'],
                 'place' => $places[$index] ?? null,
                 'seconds' => $rows[$index]['result']->seconds,
                 'pieces' => $rows[$index]['result']->piecesPlaced,
-            ], $order),
+            ], $order), ...$withoutResult],
             'didNotStart' => $didNotStart,
         ];
     }
 
     /**
-     * @param array{entryId: string, participantIds: list<string>, resultSeconds: null|int, resultPiecesPlaced: null|int, resultDidNotStart: bool, onlineEntryId: null|string, ready: bool, reviewStatus: null|string, confirmedMomentMs: null|int, autoConfirmed: bool, reportedMeasure: null|string, reportedPieces: null|int, events: list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|\SpeedPuzzling\Web\Value\OnlineFinishPictures}>} $entry
-     * @param array{confirmation: string, cameraMode: string, piecesTotal: null|int} $round
+     * @param array{entryId: string, participantIds: list<string>, resultSeconds: null|int, resultPiecesPlaced: null|int, resultDidNotStart: bool, resultEnteredByPerson: bool, resultEnteredAt: null|DateTimeImmutable, onlineEntryId: null|string, ready: bool, reviewStatus: null|string, confirmedMomentMs: null|int, autoConfirmed: bool, reportedMeasure: null|string, reportedPieces: null|int, events: list<array{id: string, type: string, device_id: string, client_ms: int, received_at_ms: int, payload: array<string, mixed>, pictures: null|\SpeedPuzzling\Web\Value\OnlineFinishPictures}>} $entry
+     * @param array{confirmation: string, cameraMode: string, piecesTotal: null|int, resultsPublished: bool} $round
      * @return null|array{ids: list<string>, state: string, result: RoundEntryResult, ranked: bool}
      */
     private static function rowOf(array $entry, array $round, RoundClock $clock, null|int $fromMs, null|int $toMs, bool $review, int $nowMs): null|array
@@ -262,9 +291,26 @@ final readonly class OnlineBoard
             return null;
         }
 
-        $waits = $review || OnlineWaitsForHost::of(
+        $finishedMs = $rule->finish->momentMs ?? $clock->endsAtMs ?? $nowMs;
+
+        $afterRemoval = OnlineReviewAssessment::isFinishAfterRemoval(
+            $official,
+            $confirmed,
+            $round['resultsPublished'],
+            $entry['resultEnteredByPerson'],
+            $entry['resultEnteredAt'],
+            $finishedMs,
+            OnlineReviewAssessment::arrivalOf($rule, $entry['events']),
+        );
+
+        if ($afterRemoval === false && OnlineReviewAssessment::isWithoutResult($official, $confirmed, $round['resultsPublished'], $entry['resultEnteredByPerson'], $entry['resultEnteredAt'], $finishedMs)) {
+            return ['ids' => $entry['participantIds'], 'state' => self::NO_RESULT, 'result' => $official, 'ranked' => false];
+        }
+
+        $waits = $review || $afterRemoval || OnlineWaitsForHost::of(
             confirmsAutomatically: $round['confirmation'] === OnlineConfirmation::Automatic->value,
             decided: $confirmed,
+            afterRemoval: $afterRemoval,
             cameraRound: $round['cameraMode'] === OnlineCameraMode::Required->value,
             reportedPieces: $entry['reportedPieces'],
             rule: $rule,

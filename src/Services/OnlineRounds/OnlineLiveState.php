@@ -17,9 +17,11 @@ use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineDevicePairs;
 use SpeedPuzzling\Web\Value\OnlineLateReport;
+use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\RoundEntryResult;
 
 /**
  * What the control room of an online round shows (`online_live`, docs/features/online-competitions/implementation-plan.md
@@ -99,6 +101,18 @@ readonly final class OnlineLiveState
             // The participant's phone - or any member's of a team (OnlineAccessLightContext::presenceKey())
             $beat = $presence[strtolower($row['presence_key'])] ?? null;
 
+            $removed = $row['has_result'] === false && $row['review_status'] === OnlineReviewStatus::Confirmed->value;
+            // Another finish after it: nothing is decided about this one
+            $afterRemoval = $removed && OnlineReviewAssessment::isFinishAfterRemoval(
+                RoundEntryResult::none(),
+                true,
+                $round->areResultsPublished(),
+                $row['result_entered_by_person'],
+                $row['result_entered_at'],
+                $row['tap_ms'] ?? ($row['reported_pieces'] === null ? null : $clock->endsAtMs ?? RoundClock::milliseconds($asOf)),
+                $row['tap_ms'] !== null ? $row['tap_received_ms'] : $row['pieces_received_ms'],
+            );
+
             $participants[] = new OnlineLiveParticipant(
                 participantId: $row['participant_id'],
                 entryId: $row['entry_id'],
@@ -116,7 +130,7 @@ readonly final class OnlineLiveState
                 finishReceivedAtMs: $row['tap_received_ms'],
                 reportedMeasure: $row['reported_measure'],
                 reportedPieces: $row['reported_pieces'],
-                review: $row['review_status'] ?? OnlineReviewStatus::Pending->value,
+                review: $afterRemoval ? OnlineReviewStatus::Pending->value : ($row['review_status'] ?? OnlineReviewStatus::Pending->value),
                 flags: $row['flags'],
                 photoMediaId: $row['photo_id'],
                 photoTakenMs: $row['photo_taken_ms'],
@@ -129,6 +143,8 @@ readonly final class OnlineLiveState
                 waitsForPictures: $onlineRound->confirmsAutomatically()
                     && $onlineRound->cameraMode === OnlineCameraMode::Required
                     && self::waitsForPictures($row, RoundClock::milliseconds($asOf)),
+                resultRemoved: $removed && $afterRemoval === false,
+                waitsAfterRemoval: $afterRemoval,
             );
         }
 

@@ -45,7 +45,8 @@ import {
 import { LEAVE_WAIT_MS, ParticipantVideo, RoomLink } from '../assets/online/compete_video_runtime.js';
 import { UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 import { REJOIN_NEEDED } from '../assets/online/realtimekit_session.js';
-import { CompeteVideoPage, LEFT_RETRY_MS } from '../assets/online/compete_video_page.js';
+import { CompeteVideoPage } from '../assets/online/compete_video_page.js';
+import { LEFT_RETRY_MS, LeftStudios } from '../assets/online/studio_left.js';
 import { memoryStorage, SCREENS, screenFor } from '../assets/online/compete_flow.js';
 import { createCompeteApi, STUDIO_INVITE_PLACEHOLDER } from '../assets/online/compete_api.js';
 import { deriveView } from '../assets/online/round_state.js';
@@ -1650,7 +1651,7 @@ const scenarios = {
 
         // The controller says whose link it is before it hands over the invitations it heard of meanwhile
         const controller = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
-        assert.match(controller, /this\.videoPage\.of\(this\.participantId\);\s+for \(const \[kind, \.\.\.args\] of this\.videoHints/);
+        assert.match(controller, /this\.videoPage\.of\(this\.leftStudios\);\s+for \(const \[kind, \.\.\.args\] of this\.videoHints/);
 
         // A device that keeps nothing still leaves
         const broken = { getItem: () => { throw new Error('off'); }, setItem: () => { throw new Error('off'); }, removeItem: () => { throw new Error('off'); } };
@@ -1660,6 +1661,72 @@ const scenarios = {
         bare.page.leave();
         await settle();
         assert.equal(bare.answers.length, 1);
+    },
+
+    async 'the page: a Leave told before the video chunk came is not offered either - the state may be older than it'() {
+        const storage = memoryStorage();
+        const earlier = videoPage({ storage, kinds: ['offline'] });
+        earlier.page.leftStudios.left(INVITE);
+        await settle();
+        earlier.page.close();
+
+        // The controller tells it at the page's start, the chunk is still loading
+        const told = new LeftStudios({ api: { studioAnswer: async () => ({ kind: 'ok' }) }, storage, participantId: PARTICIPANT });
+        await settle();
+        const late = videoPage();
+        late.page.of(told);
+        late.page.stateStudio({ inviteId: INVITE, status: 'joined' });
+        late.page.plan({ ...pageInput(), screen: 'finished' });
+        late.page.tick();
+        assert.equal(late.page.studioOnScreen, null);
+    },
+
+    async 'a Leave the server never heard of is told by a page without live video too: no media server, no chunk'() {
+        const storage = memoryStorage();
+        const asked = [];
+        const waits = [];
+        const kinds = ['server', 'offline'];
+        const timers = { set: (task, ms) => waits.push({ task, ms }), clear: () => {} };
+        const page = () => new LeftStudios({
+            api: createCompeteApi({
+                urls: { studioAnswer: `/api/compete/t/studio-invites/${STUDIO_INVITE_PLACEHOLDER}` },
+                fetch: async (url, { body }) => {
+                    asked.push([url, JSON.parse(body)]);
+                    const kind = kinds.shift();
+
+                    if (kind === 'offline') {
+                        throw new Error('offline');
+                    }
+
+                    return new Response(JSON.stringify({ studio: { inviteId: INVITE, status: 'ended' } }), { status: kind === 'server' ? 503 : 200, headers: { 'Content-Type': 'application/json' } });
+                },
+            }),
+            storage,
+            participantId: PARTICIPANT,
+            timers,
+        });
+        const earlier = page();
+        earlier.left(INVITE);
+        await settle();
+        earlier.close();
+
+        const now = page();
+        await settle();
+        assert.equal(now.waiting.size, 1);
+        assert.equal(waits.at(-1).ms, LEFT_RETRY_MS[0]);
+        now.networkIsBack();
+        await settle();
+        assert.equal(now.waiting.size, 0);
+        assert.deepEqual(asked, Array(3).fill([`/api/compete/t/studio-invites/${INVITE}`, { answer: 'leave' }]));
+        page();
+        await settle();
+        assert.equal(asked.length, 3, 'the server has it');
+
+        // The controller makes it before anything asks whether the page has live video, and tells again once online
+        const controller = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
+        assert.match(controller, /this\.clock\.sync\(\);\n[^}]*\n {8}this\.leftStudios = new LeftStudios\(\{ api: this\.api, storage: this\.storage, participantId: this\.participantId \}\);/);
+        assert.match(controller, /studioAnswer: this\.urlsValue\?\.studioAnswer/);
+        assert.match(controller, /this\.leftStudios\.networkIsBack\(\);/);
     },
 
     async 'the runtime: a studio joined again starts with the microphone as it was'() {
@@ -1872,26 +1939,28 @@ function videoPage({ storage = memoryStorage(), participantId = PARTICIPANT, kin
     const params = (values) => Object.entries(values ?? {}).map(([name, value]) => ` ${name}=${value}`).join('');
     result.snapshot = snapshot;
 
-    result.page = new CompeteVideoPage({
-        api: {
-            videoToken: async () => ({ kind: 'ok', data: {} }),
-            studioAnswer: async (answer) => {
-                result.answers.push(answer);
-                const kind = result.kinds.shift() ?? 'ok';
+    const api = {
+        videoToken: async () => ({ kind: 'ok', data: {} }),
+        studioAnswer: async (answer) => {
+            result.answers.push(answer);
+            const kind = result.kinds.shift() ?? 'ok';
 
-                if (kind !== 'ok') {
-                    return { kind };
-                }
+            if (kind !== 'ok') {
+                return { kind };
+            }
 
-                return { kind: 'ok', data: { studio: { inviteId: answer.inviteId, status: answer.answer === 'join' ? 'joined' : 'declined' } } };
-            },
+            return { kind: 'ok', data: { studio: { inviteId: answer.inviteId, status: answer.answer === 'join' ? 'joined' : 'declined' } } };
         },
+    };
+    const timers = {
+        set: (task, ms) => result.waits.push({ task, ms }),
+        clear: () => {},
+    };
+    result.page = new CompeteVideoPage({
+        api,
         deviceId: 'device',
         storage,
-        timers: {
-            set: (task, ms) => result.waits.push({ task, ms }),
-            clear: () => {},
-        },
+        timers,
         parts: new Map(),
         paint: {
             field: (name, text) => result.fields.set(name, text),
@@ -1922,7 +1991,7 @@ function videoPage({ storage = memoryStorage(), participantId = PARTICIPANT, kin
         },
     });
     // As the controller does, before any invitation is heard of
-    result.page.of(participantId);
+    result.page.of(new LeftStudios({ api, storage, participantId, timers }));
 
     return result;
 }

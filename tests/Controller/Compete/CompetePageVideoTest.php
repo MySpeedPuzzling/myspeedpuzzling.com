@@ -80,7 +80,6 @@ final class CompetePageVideoTest extends WebTestCase
         self::assertSame([
             'token' => '/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/video-token',
             'people' => '/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/people',
-            'studioAnswer' => '/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/studio-invites/' . CompetePageController::STUDIO_INVITE_PLACEHOLDER,
             'watch' => '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/watch',
         ], $video['urls'] ?? null);
         self::assertSame(CompetePageController::STUDIO_INVITE_PLACEHOLDER, $video['placeholder'] ?? null);
@@ -106,6 +105,7 @@ final class CompetePageVideoTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.compete-studio-bar [data-compete-field="videoStudioTitle"]'));
         self::assertCount(1, $crawler->filter('.compete-studio-bar [data-action="compete#studioMute"]'));
         self::assertCount(1, $crawler->filter('.compete-studio-bar [data-action="compete#studioLeave"]'));
+        self::assertCount(1, $crawler->filter('.compete-studio > [data-compete-field="videoStudioMicError"]'), 'not in the sticky part - it would grow on a phone held sideways');
         self::assertCount(1, $crawler->filter('.compete > .compete-studio-bar ~ .compete-stage .compete-studio'));
 
         // "Use as a second screen" on the checklist and after a takeover
@@ -155,6 +155,11 @@ final class CompetePageVideoTest extends WebTestCase
         ], '', $with);
 
         self::assertSame(self::normalised($without), self::normalised($stripped));
+
+        // A Leave an earlier page could not tell is told by this one all the same (studio_left.js)
+        $urls = json_decode((string) new Crawler($without)->filter('.compete')->attr('data-compete-urls-value'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($urls);
+        self::assertSame('/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/studio-invites/' . CompetePageController::STUDIO_INVITE_PLACEHOLDER, $urls['studioAnswer'] ?? null);
 
         // The texts: Phase 1's, then the video ones
         $textsWithout = self::texts($without);

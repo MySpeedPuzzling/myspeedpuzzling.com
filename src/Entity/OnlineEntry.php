@@ -64,6 +64,7 @@ class OnlineEntry
     #[Column(length: 16, enumType: OnlineReviewStatus::class)]
     public OnlineReviewStatus $reviewStatus = OnlineReviewStatus::Pending;
 
+    // Who decided - with $autoConfirmedAt set: who removed the result that was recorded automatically
     #[ManyToOne]
     #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public null|Player $reviewedBy = null;
@@ -162,8 +163,28 @@ class OnlineEntry
         $this->confirmedMomentMs = null;
         $this->confirmedSource = null;
         $this->reviewStatus = OnlineReviewStatus::Pending;
+        $this->reviewedBy = null;
         $this->reviewedAt = null;
         $this->autoConfirmedAt = null;
+    }
+
+    /**
+     * A host removed the result recorded automatically (OnlineHostResultTakenBack): their word about this finish, so it is
+     * never recorded by itself again in this run - whatever they type over the empty entry and take back later.
+     */
+    public function automaticResultRemoved(Player $by, DateTimeImmutable $at): void
+    {
+        if ($this->autoConfirmedAt === null) {
+            throw new \LogicException('Only a result recorded automatically is removed as one.');
+        }
+
+        $this->reviewedBy = $by;
+        $this->reviewedAt = $at;
+    }
+
+    public function isAutomaticResultRemoved(): bool
+    {
+        return $this->autoConfirmedAt !== null && $this->reviewedBy !== null;
     }
 
     /**

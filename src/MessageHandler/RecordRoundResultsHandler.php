@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\RoundResultChangeReceiptRepository;
+use SpeedPuzzling\Web\Results\OnlineRemovedResult;
 use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Results\RoundResultChangeOutcome;
 use SpeedPuzzling\Web\Value\NewRoundEntry;
@@ -167,8 +168,8 @@ readonly final class RecordRoundResultsHandler
         }
 
         $finishedResultRecorded = false;
-        /** @var array<string, CompetitionParticipantRound|CompetitionTeam> $takenBack */
-        $takenBack = [];
+        /** @var list<OnlineRemovedResult> $removed */
+        $removed = [];
 
         foreach ($plan['applied'] as $index) {
             $change = $message->changes[$index];
@@ -180,13 +181,14 @@ readonly final class RecordRoundResultsHandler
                 $finishedResultRecorded = true;
             }
 
-            // A person takes back what a person entered (never the online automatic confirmation's own result or withdrawal)
-            if ($change->field === RoundResultField::Result && $message->enteredAutomatically === false) {
-                if (self::result($change->to)->isNone() === false) {
-                    unset($takenBack[$ref]);
-                } elseif ($entry->resultEnteredBy !== null && $entry->officialResult()->isNone() === false) {
-                    $takenBack[$ref] = $entry;
-                }
+            // A person removes a result (never the online automatic confirmation's own withdrawal)
+            if (
+                $change->field === RoundResultField::Result
+                && $message->enteredAutomatically === false
+                && self::result($change->to)->isNone()
+                && $entry->officialResult()->isNone() === false
+            ) {
+                $removed[] = new OnlineRemovedResult($entry, $entry->officialResult(), $entry->resultEnteredBy !== null);
             }
 
             match ($change->field) {
@@ -210,7 +212,7 @@ readonly final class RecordRoundResultsHandler
             $this->messageBus->dispatch(new OfficialRoundResultsPublished($round->id), [new DispatchAfterCurrentBusStamp()]);
         }
 
-        $this->onlineHostResultTakenBack->confirmOwnFinishesAgain($round, array_values($takenBack));
+        $this->onlineHostResultTakenBack->removed($round, $removed, $actor, $now);
 
         // The ids of everything that went through or was there already - sent again, they change nothing any more
         foreach ($plan['outcomes'] as $outcome) {

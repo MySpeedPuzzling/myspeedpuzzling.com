@@ -185,7 +185,7 @@ final class CompetePageController extends AbstractController
      * The page's live video (contract phase-1b.md stream VP) - null without a media server: the page has no video
      * parts then. The round's own switch ("video", "see each other", "studio") comes with the state, live.
      *
-     * @return null|array{urls: array{token: string, people: string, studioAnswer: string, watch: null|string}, placeholder: string}
+     * @return null|array{urls: array{token: string, people: string, watch: null|string}, placeholder: string}
      */
     private function videoConfig(string $token, OnlineAccessContext $context): null|array
     {
@@ -197,7 +197,6 @@ final class CompetePageController extends AbstractController
             'urls' => [
                 'token' => $this->generateUrl('compete_api_video_token', ['token' => $token]),
                 'people' => $this->generateUrl('compete_api_people', ['token' => $token]),
-                'studioAnswer' => $this->generateUrl('compete_api_studio_answer', ['token' => $token, 'inviteId' => self::STUDIO_INVITE_PLACEHOLDER]),
                 // The studio on the spectators' page - a second screen watches it there
                 'watch' => $context->round === null ? null : $this->generateUrl('online_watch', ['roundId' => $context->round->id->toString()]),
             ],
@@ -248,7 +247,7 @@ final class CompetePageController extends AbstractController
     }
 
     /**
-     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, timelapseVideo: null|string, board: null|string, people: null|string, messages: null|string, venue: null|string, lounge: null|string, profile: null|string, personCard: null|string, giveaways: null|string}
+     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, timelapseVideo: null|string, board: null|string, people: null|string, messages: null|string, venue: null|string, lounge: null|string, profile: null|string, personCard: null|string, giveaways: null|string, studioAnswer: null|string}
      */
     private function apiUrls(string $token): array
     {
@@ -278,6 +277,8 @@ final class CompetePageController extends AbstractController
             'lounge' => $this->pathOrNull('compete_api_lounge', ['token' => $token]),
             // The result to the profile (venue-parts.md §1, profile_panel.js): GET reads, POST answers
             'profile' => $this->pathOrNull('compete_api_profile', ['token' => $token]),
+            // "Leave the studio" must reach the server without live video too (studio_left.js)
+            'studioAnswer' => $this->pathOrNull('compete_api_studio_answer', ['token' => $token, 'inviteId' => self::STUDIO_INVITE_PLACEHOLDER]),
             // A person's card (venue-parts.md §1, player_card.js) - the nil uuid stands where the participant's id goes
             'personCard' => $this->pathOrNull('compete_api_person_card', ['token' => $token, 'participantId' => self::STUDIO_INVITE_PLACEHOLDER]),
         ];

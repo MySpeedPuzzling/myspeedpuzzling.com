@@ -910,11 +910,13 @@ and pages show the slide or the logo with the video-down line.
     connection without a reload still comes back by itself. The result window closes when the studio comes and "My result"
     is not offered on air (`context.studio()`).
     **A Leave the server did not get** is kept on the device per link (`studio_left.js`, only invitation ids) and told when a
-    page opens again; that invitation is not offered as "Go back" any more, a newer one is untouched. Leaving works without
+    page opens again, also one without live video (`LeftStudios`, made by the controller; the address is in the page's own
+    `urls`); that invitation is not offered as "Go back" any more, a newer one is untouched. Leaving works without
     a media server and with the round's video turned off.
   - **"On air", Mute and Leave are a bar of their own** (`_video_studio_bar.html.twig`): above the camera, the studio and the
     panels on every size, sticky while the page scrolls. It is there only while the studio has taken the place of the
-    round's screens, so it never covers a solver's clock or Finished. The panels stand after the studio.
+    round's screens, so it never covers a solver's clock or Finished. The microphone's trouble is said in the studio under
+    it, so the bar stays one row on a phone held sideways. The panels stand after the studio.
   - **A mute is told to the room before our clone of the track stops** (`letGo()`): the SDK's `audioEnabled` /
     `videoEnabled` are "the given track is live and enabled", so its disable does nothing once the clone is dead - the
     others kept "Talking to the participants" for a muted host. A microphone started silent is published muted and the

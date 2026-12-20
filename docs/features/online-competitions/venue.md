@@ -780,8 +780,13 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   - **A host's own result taken back is another case** (`OnlineHostResultTakenBack`, 2026-12-20): a person typed a result over
     the puzzler's Done (or over their recorded time) and removed it again. The Done counts as before: the online entry is
     pending and the confirmation is asked for 30 s later under the same rules, as after a Done (before, it stayed "being
-    verified" until the round ended). Not after a host removed the *automatic* result itself, nor when they confirmed it
-    in the review: that is their word on the own time.
+    verified" until the round ended). Not when they had confirmed it in the review.
+  - **A recorded time a host removed stays removed**: the automatic result itself, or the very same time (or pieces) typed
+    over it. It is their word on the own time, kept on the online entry (`reviewedBy` beside `autoConfirmedAt`,
+    `OnlineEntry::automaticResultRemoved()`), so nothing typed and taken back later brings it back. A Reset clears it.
+  - **Published results are final here too**: a result a host removes from them never comes back by itself, nor when they
+    are published in the 30 s before the queued confirmation (`OnlineAutoConfirmation` checks it again). A Done nobody touched, or one
+    made after the host's removal, is still recorded although the host published meanwhile.
   - Queued at once with the event (no 30 s), again by the round's end. Also when the round was switched to the review.
   - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), pieces missing / solved
     puzzles added, marked qualified, or the round's results published (a "Keep puzzling" from a phone offline till then)

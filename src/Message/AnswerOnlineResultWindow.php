@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
  * it your first time with this puzzle?" (Yes / No, never preselected), the finish photo kept or removed, and "Show to
  * others". Each null = not part of this answer. Stored on the round's online entry (OnlineEntry::$resultFirstTry,
  * $resultPhotoChoice, $resultPhotoPublic) and applied to the result after the commit (AddOnlineResultToProfile) - while
- * the player has not edited it on its own page.
+ * the player has not edited it on its own page, and only by the player whose profile it is on (the handler).
  */
 readonly final class AnswerOnlineResultWindow implements SerializedByLock
 {

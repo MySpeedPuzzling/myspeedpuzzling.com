@@ -16,6 +16,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
+use SpeedPuzzling\Web\Value\OnlineResultPhotoAnswers;
 use SpeedPuzzling\Web\Value\OnlineResultPhotoChoice;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
@@ -88,17 +89,22 @@ class OnlineEntry
     // The result's way to the profile (docs/features/online-competitions/venue-parts.md §1 "The photo", "First try"),
     // answered in the window after Done and applied by AddOnlineResultToProfileHandler: the finish photo it takes (the
     // still OnlineResultPhotoPick found - remembered so the window and the add show the same one), whether the player
-    // kept it, whether others see it (null = the player's own default for new photos) and their answer to "Was it your
-    // first time with this puzzle?" - null = not answered: never preselected, the result has no first-try mark until then
+    // kept it, whether others see it (null = the player's own default for new photos) and who decided that - read only
+    // through photoAnswersOf(); their answer to "Was it your first time with this puzzle?" - null = not answered: never
+    // preselected, the result has no first-try mark until then
     #[ManyToOne]
     #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public null|OnlineEntryMedia $resultPhotoMedia = null;
 
     #[Column(length: 8, nullable: true, enumType: OnlineResultPhotoChoice::class)]
-    public null|OnlineResultPhotoChoice $resultPhotoChoice = null;
+    private null|OnlineResultPhotoChoice $resultPhotoChoice = null;
 
     #[Column(nullable: true)]
-    public null|bool $resultPhotoPublic = null;
+    private null|bool $resultPhotoPublic = null;
+
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private null|CompetitionParticipant $resultPhotoDecidedBy = null;
 
     #[Column(nullable: true)]
     public null|bool $resultFirstTry = null;
@@ -206,17 +212,43 @@ class OnlineEntry
     }
 
     /**
-     * The photo the result takes - the still found after Done, kept or taken off by the player ("Remove")
+     * The photo kept or taken off ("Remove") by the one whose profile the result goes to
      */
-    public function chooseResultPhoto(null|OnlineEntryMedia $media, OnlineResultPhotoChoice $choice): void
+    public function chooseResultPhoto(OnlineResultPhotoChoice $choice, CompetitionParticipant $by): void
     {
-        $this->resultPhotoMedia = $media;
+        $this->photoIsDecidedBy($by);
         $this->resultPhotoChoice = $choice;
     }
 
-    public function showResultPhotoToOthers(bool $public): void
+    public function showResultPhotoToOthers(bool $public, CompetitionParticipant $by): void
     {
+        $this->photoIsDecidedBy($by);
         $this->resultPhotoPublic = $public;
+    }
+
+    /**
+     * What this person decided about the photo on their profile. The entry is a pair's or team's one: what a teammate
+     * answered before the result went to this person's profile instead (the switch turned off, an account unlinked) is
+     * never theirs. Nobody known (an answer from before that was stored) = a solo entry's own person.
+     */
+    public function photoAnswersOf(CompetitionParticipant $participant): OnlineResultPhotoAnswers
+    {
+        $decidedBy = $this->resultPhotoDecidedBy ?? ($this->entry->team === null ? $this->entry->participant : null);
+
+        return $decidedBy?->id->equals($participant->id) === true
+            ? new OnlineResultPhotoAnswers($this->resultPhotoChoice, $this->resultPhotoPublic)
+            : new OnlineResultPhotoAnswers();
+    }
+
+    /**
+     * Another one than before: nothing of the other one's answers stays
+     */
+    private function photoIsDecidedBy(CompetitionParticipant $by): void
+    {
+        $answers = $this->photoAnswersOf($by);
+        $this->resultPhotoChoice = $answers->choice;
+        $this->resultPhotoPublic = $answers->public;
+        $this->resultPhotoDecidedBy = $by;
     }
 
     public function answerFirstTry(bool $firstTry): void

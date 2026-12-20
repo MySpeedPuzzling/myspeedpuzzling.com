@@ -8,7 +8,6 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
-use SpeedPuzzling\Web\Value\OnlineResultPhotoChoice;
 use SpeedPuzzling\Web\Value\OnlineResultPhotoPick;
 use SpeedPuzzling\Web\Value\OnlineResultStill;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -20,7 +19,7 @@ use Symfony\Contracts\Service\ResetInterface;
  * the window after Done, and the still as a file for the add (copied into the result's own storage there through
  * ImageOptimizer like any photo - the 7 days of the evidence do not matter).
  *
- * None when the player removed it, withdrew the consent to the photos, or the round has no camera (no evidence). Reading
+ * None when the player withdrew the consent to the photos ("Remove" is the callers': OnlineEntry::photoAnswersOf()), or the round has no camera (no evidence). Reading
  * it never blocks the result: a still that can not be read now is left out (logged).
  *
  * Keeps the temporary files it made until forget() (or the end of the request / message - ResetInterface).
@@ -47,7 +46,7 @@ final class OnlineResultPhotos implements ResetInterface
      */
     public function stillOf(OnlineEntry $onlineEntry, CompetitionParticipant $holder): null|OnlineResultStill
     {
-        if ($holder->hasWithdrawnOnlineMediaConsent() || $onlineEntry->resultPhotoChoice === OnlineResultPhotoChoice::None) {
+        if ($holder->hasWithdrawnOnlineMediaConsent()) {
             return null;
         }
 

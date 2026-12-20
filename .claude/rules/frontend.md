@@ -23,22 +23,25 @@ paths:
 
 
 ## Private addresses
-A page whose address carries a token (a personal competition link, a claim link, a password reset, a gallery) tells the
-address to nobody. `PrivateAddress` decides it from the route (`{token}`, `{claimToken}`, `?token=` / `?hash=` /
-`?_hash=`, and `?return=` back to such a page), `base.html.twig` applies it - **a new page with a `{token}` sets nothing**:
-- no `analytics` controller (Google Analytics reports the address), no address in the layout's links (Feedback `url`,
-  progression `return`) - on error pages too. A layout include tests `private_address|default(false)`.
-- on the web a tracked `<meta name="msp-private-address" data-turbo-track="reload">`: GA stays in a Turbo document and
-  reports every later address, so a Turbo visit between a private and an ordinary page becomes a full load. Among private
-  pages Turbo works as everywhere (frames, 422, streams).
-- **So a form on a private page that ends on an ordinary one with a flash is sent by the browser on the web**
-  (`data-turbo="false"` + `data-import-submit-once`) - the second load would lose the flash (claim page, password reset).
-- `PrivateAddress::TURBO_ROUTES` keep Turbo to and from them: an organiser's import previews, and the OAuth2 credentials,
-  whose one GET uses the token up - never let such a page load twice.
+A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the
+address to nobody. Two independent halves:
+- **Google Analytics hears only addresses we built** (`assets/analytics_address.js`): site + path + the parameters in
+  `MEASURED_PARAMETERS` (campaign and ad-click marks), everything else is dropped. `analytics_controller.js` tells each page
+  view itself (`send_page_view: false`, one per `turbo:load` at a new address) and gives the same to whatever GA sends later
+  (`gtag('set')`); a referrer of ours is only the site. GA's enhanced measurement reads addresses by itself and wins over
+  `set`, so `keepAddressesOut()` stands before `dataLayer`: its history events are dropped, the address of a sent form or
+  a clicked link is cut. **Never hand GA `location.href`, a path or a link of your own**; `gtag('event', …)` needs none.
+  A filter that changes the address is no page view.
+- **A page with a secret in its address has no analytics at all**, and the layout's links (Feedback `url`, progression
+  `return`) leave the address out. `PrivateAddress` decides it: any `{…token}` in the route, its `QUERY_PARAMETERS`, and
+  `?return=` back to such a page - **a new page with a `{token}` sets nothing**. A layout include tests
+  `private_address|default(false)`. No analytics on error pages either (a mangled personal link).
+- GA stays in a Turbo document, so a page without the `analytics` controller also switches it off (`ga-disable-<id>`) until
+  the next page with one. Turbo works to and from private pages as everywhere - nothing to set on their forms.
 - `{% set no_analytics = true %}` is for a page whose route does not tell; it also turns Turbo Drive off (galleries).
-- GA hears a page of ours as the referrer only as the site (`assets/analytics_referrer.js`).
-- A secret under another name goes into `PrivateAddress::ROUTE_VARIABLES` (`PrivateAddressCanaryTest` asks). Public on
-  purpose: `/play/{slug}`, `/@{code}`, `/puzzled/2026/{code}`.
+- `PrivateAddressCanaryTest` asks about every new `{variable}` and `?parameter=` of a controller: a secret goes into
+  `PrivateAddress`, anything else into the test's lists. `AnalyticsScriptTest` runs the real controller. Public on purpose:
+  `/play/{slug}`, `/@{code}`, `/puzzled/2026/{code}`.
 
 ## Frontend Architecture
 - **The puzzle icon** is Lucide's `puzzle` through `{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}` (an `<i>` with the glyph's classes holding an inline 1em SVG - Jan 2026-12-06, the Android tab's piece; iOS's tab uses an SF Symbol), never `bi-puzzle`

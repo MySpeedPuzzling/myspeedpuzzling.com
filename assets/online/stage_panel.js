@@ -132,6 +132,8 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
     let lastRead = null;
     const dismissed = new Set();
     let cameraForStage = false;
+    // The invitation this page joined, until a read of after the Join comes (it lists them, or it no longer offers it)
+    let joinedInvite = null;
     let answering = false;
 
     const make = (tag, className = '') => {
@@ -229,9 +231,11 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         if (result.ok && kind === 'join') {
             // Seen and heard: the microphone opens by the lounge's answer, the camera is asked for here
             cameraForStage = true;
+            joinedInvite = inviteId;
             camera('on');
         } else if (kind === 'leave') {
             cameraForStage = false;
+            joinedInvite = null;
             camera('off');
         }
 
@@ -250,8 +254,15 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
 
         const place = filmingOnly() ? null : guestPlace(lastRead, context?.participantId ?? null, dismissed);
 
+        // A read that still offers the invitation this page joined was made before the Join: it says nothing yet
+        const beforeJoin = place?.kind === 'asked' && place.inviteId === joinedInvite;
+
+        if (place?.kind === 'on' || (place?.kind === 'asked' && !beforeJoin)) {
+            joinedInvite = null;
+        }
+
         // Off the stage by any way (a host's Thank you, solving, a mute): the camera the stage turned on goes off
-        if (place?.kind !== 'on' && cameraForStage && !answering) {
+        if (place?.kind !== 'on' && cameraForStage && !answering && !beforeJoin) {
             cameraForStage = false;
             camera('off');
         }
@@ -427,6 +438,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             stage = null;
             lastRead = null;
             cameraForStage = false;
+            joinedInvite = null;
             answering = false;
             refused = null;
             access = null;

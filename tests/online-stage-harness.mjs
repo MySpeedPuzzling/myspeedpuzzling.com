@@ -596,6 +596,39 @@ const scenarios = {
         panel.unmount();
     },
 
+    // Walk of E2 (2026-12-20): the read the page had before its Join still offered the invitation, so the camera the Join
+    // turned on went off in the same second - the guest stood on the stage without a picture
+    'a guest\'s Join: the camera stays on over a read from before it, goes off once a read no longer lists them': async () => {
+        const invited = { stage: stage(), me: { invite: 'inv-1' } };
+        const joined = { stage: { status: 'joined' } };
+        const on = { stage: stage({ guests: ['abc'] }), me: { invite: null } };
+        const off = { stage: stage({ guests: [] }), me: { invite: null } };
+        const setup = setUpPanel({ answers: [invited, joined, invited, on, off] });
+        setup.context.participantId = 'abc';
+        const camera = [];
+        setup.context.api.loungeCamera = async ({ action }) => {
+            camera.push(action);
+
+            return { kind: 'ok', data: { done: true } };
+        };
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        const join = setup.element.find((node) => node.tagName === 'button' && node.textContent === 'stage_join');
+        assert.ok(join, 'the invitation is offered');
+
+        join.fire('click');
+        await setup.timers.advance(0);
+        await setup.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.deepEqual(camera, ['on'], 'a read from before the Join takes nothing back');
+
+        await setup.timers.advance(POLL_MS);
+        assert.deepEqual(camera, ['on'], 'listed on the stage: on');
+
+        await setup.timers.advance(POLL_MS);
+        assert.deepEqual(camera, ['on', 'off'], 'off the stage: the camera the stage turned on goes off');
+        setup.panel.unmount();
+    },
+
     'the panel lets go on unmount: the video\'s stage emptied, no timers, no reads, nothing drawn': async () => {
         const { panel, element, video, timers, log } = await mounted();
         panel.unmount();

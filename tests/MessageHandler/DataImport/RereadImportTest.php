@@ -201,6 +201,27 @@ final class RereadImportTest extends KernelTestCase
         self::assertSame([3000], array_column($beside[$row] ?? [], 'seconds'));
     }
 
+    public function testChosenRowsAreTakenBackInThePlayersPlace(): void
+    {
+        $player = $this->playerWithCatalogue('takeback');
+        $import = $this->uploaded($player);
+        $this->asReadBefore($import, 'owned');
+        $this->pair($import);
+        $this->addAndWork($import, $player);
+        $row = $this->pairingDatabase()->fetchOne('SELECT id FROM data_import_row WHERE import_id = :id AND row_number = 4', ['id' => $import]);
+        self::assertIsString($row);
+
+        $undo = $this->commandOf('myspeedpuzzling:undo-import-rows');
+        $undo->execute(['importId' => $import, 'reason' => 'The player asked', 'rowIds' => [$row]]);
+        self::assertStringContainsString('started: 1 rows', $undo->getDisplay());
+        $undoId = $this->pairingDatabase()->fetchOne('SELECT id FROM data_import_undo WHERE import_id = :id', ['id' => $import]);
+        self::assertIsString($undoId);
+        $this->workUndo($undoId);
+
+        self::assertSame(2, $this->owned($player));
+        self::assertSame('waiting', $this->rowNow($row)['state']);
+    }
+
     private function commandOf(string $name): CommandTester
     {
         self::assertNotNull(self::$kernel);

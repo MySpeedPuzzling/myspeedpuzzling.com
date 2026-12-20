@@ -121,7 +121,8 @@ again. Nothing is ever added by it - the player looks at it and taps "Add":
     would tap it (what needs an answer waits); `--undated=collection_only` (or a year) answers "Solved, but when?" first;
   - otherwise `nothing_better` (also when the cells were wiped, or when the same file is read well by now), `no_free_place`, `can_not_go_on`.
 
-It only adds: a wish that went into the collection stays there until the player moves it. A result the old reading made
+It only adds: a wish that went into the collection stays there until the player moves it - or their row is taken back
+before the re-read, when they said yes: `myspeedpuzzling:undo-import-rows <importId> <reason> <rowId>…`. A result the old reading made
 as solo and the new one reads as a pair's has another key; a result another row made of the same day and time is
 asked about (`ImportNeverTwice::anotherRowHasIt()`, `similar_result_exists`), never added beside it.
 

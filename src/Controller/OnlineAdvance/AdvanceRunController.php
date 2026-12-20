@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineAdvance;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
@@ -80,6 +81,7 @@ final class AdvanceRunController extends AbstractController
                 static fn (OnlineAdvanceRun $one): bool => $one->startedAtMs !== null,
             ))),
             'is_latest' => $this->runRepository->latestOf($run->onlineEntry->id->toString()) === $run,
+            'started_at' => $run->startedAtMs === null ? null : new DateTimeImmutable('@' . intdiv($run->startedAtMs, 1000)),
             'seconds' => $run->acceptedSeconds ?? $run->sentSeconds() ?? ($outcome->finish !== null && $run->startedAtMs !== null ? intdiv($outcome->finish->momentMs - $run->startedAtMs, 1000) : null),
             'pieces_placed' => $run->acceptedPiecesPlaced ?? $piecesPlaced,
             'reported_pieces' => $run->reportedPieces ?? $outcome->pieces,

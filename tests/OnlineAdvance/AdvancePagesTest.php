@@ -1,0 +1,431 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
+
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
+use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+
+/**
+ * The pages and answers of a solve recorded in advance (venue-parts.md §7): the person's own page and its API, the hosts'
+ * list and check, the round's settings, the ticks at the personal links, the private address.
+ */
+final class AdvancePagesTest extends WebTestCase
+{
+    use CompeteApiRequests;
+    use BuildsAdvanceRunScene;
+    use OverridesFeatureFlagEnv;
+
+    private const string RUNS = '/en/online-rounds/' . AdvanceRunScene::ROUND . '/advance';
+    private const string SETTINGS = '/en/online-rounds/' . AdvanceRunScene::ROUND . '/settings';
+    private const string PAGE = '/en/compete/' . AdvanceRunScene::TOKEN;
+
+    private KernelBrowser $browser;
+    private AdvanceRunScene $scene;
+
+    protected function setUp(): void
+    {
+        foreach (OnlineTimelapseScene::env() as $name => $value) {
+            $this->overrideFeatureFlagEnvValue($name, $value);
+        }
+
+        $this->browser = self::createClient();
+        self::forgetCachedAccess($this->browser);
+        $this->scene = $this->scene();
+    }
+
+    protected function tearDown(): void
+    {
+        parent::tearDown();
+        $this->restoreFeatureFlagEnv();
+    }
+
+    public function testWhoMayNotSeesNothingOfIt(): void
+    {
+        $plain = $this->get($this->competePage());
+        self::assertCount(0, $plain->filter('[data-compete-advance-cards]'));
+        self::assertStringNotContainsString('in advance', $this->body());
+
+        foreach (['GET' => $this->advancePage(), 'state' => $this->advanceApi('state')] as $url) {
+            $this->get($url);
+            self::assertResponseStatusCodeSame(404);
+        }
+
+        // The hosts chose somebody else: his page stays as it was
+        $this->scene->allow(OnlineAdvanceAccess::Chosen);
+        self::forgetCachedAccess($this->browser);
+        self::assertCount(0, $this->get($this->competePage())->filter('[data-compete-advance-cards]'));
+        $this->get($this->advancePage());
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testThePersonsWholeSolveOverTheirOwnPage(): void
+    {
+        $this->scene->allow(from: '2026-10-01');
+        $cards = $this->get($this->competePage())->filter('[data-compete-advance-cards]');
+        self::assertCount(1, $cards);
+        self::assertStringContainsString('Solve %round% in advance', (string) $cards->attr('data-compete-panel-texts'));
+
+        $page = $this->get($this->advancePage());
+        self::assertResponseIsSuccessful();
+        self::assertPrivateNoStore($this->browser);
+        self::assertCount(1, $page->filter('[data-controller="advance-run"]'));
+        $this->assertNeverThePuzzle();
+
+        $device = ['deviceId' => AdvanceRunScene::DEVICE];
+        self::postJson($this->browser, $this->advanceApi('prepare'), $device);
+        self::assertResponseIsSuccessful();
+        $state = $this->state();
+        self::assertSame('prepared', $state['status']);
+        self::assertIsString($state['code']);
+        $runId = $state['id'];
+        self::assertIsString($runId);
+
+        // No picture of the box: no clock
+        self::postJson($this->browser, $this->advanceApi('start'), [...$device, 'runId' => $runId]);
+        self::assertRefusedWith('no_box_picture', $this->browser);
+
+        self::postJson($this->browser, $this->advanceApi('media'), [...$device, 'runId' => $runId, 'kind' => 'start', 'takenMs' => $this->scene->nowMs(), 'bytes' => 1000, 'contentType' => 'image/jpeg']);
+        self::assertResponseIsSuccessful();
+        $signed = self::json($this->browser);
+        self::assertIsString($signed['mediaId']);
+        self::assertIsString($signed['url']);
+
+        $run = $this->runOf($runId);
+        $run = $this->scene->start($run);
+        $this->scene->pass(40);
+        $tap = $this->scene->body(Uuid::uuid7()->toString(), 'finish.button', $this->scene->nowMs());
+        self::postJson($this->browser, $this->advanceApi('events'), [...$device, 'runId' => $runId, 'events' => [$tap]]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([$tap['id']], self::json($this->browser)['acks']);
+
+        self::postJson($this->browser, $this->advanceApi('send'), [...$device, 'runId' => $runId, 'note' => '', 'missingPictures' => 0]);
+        self::assertRefusedWith('undo_open', $this->browser);
+        $this->scene->pass(15);
+        self::postJson($this->browser, $this->advanceApi('send'), [...$device, 'runId' => $runId, 'note' => 'Hello', 'missingPictures' => 2]);
+        self::assertResponseIsSuccessful();
+        self::assertSame('sent', $this->state()['status']);
+        $this->get($this->advancePage());
+        self::assertResponseIsSuccessful();
+        $this->assertNeverThePuzzle();
+
+        // On the day: the round page says it, and the API says the same
+        $this->scene->roundRan(1);
+        self::forgetCachedAccess($this->browser);
+        $cards = $this->get($this->competePage())->filter('[data-compete-advance-cards]');
+        self::assertStringContainsString('You have solved this round already.', (string) $cards->attr('data-compete-panel-texts'));
+        $this->get(self::api(AdvanceRunScene::TOKEN, 'state'));
+        self::assertTrue(self::json($this->browser)['solvedInAdvance'] ?? null, $this->body());
+        self::assertNotNull($run->startedAtMs);
+    }
+
+    public function testTheApiTakesNothingThatIsNotOnes(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->prepare(OnlineRoundsFixture::PARTICIPANT_CONNECTED);
+        $device = ['deviceId' => AdvanceRunScene::DEVICE, 'runId' => $run->id->toString()];
+
+        foreach (['start' => [], 'events' => ['events' => []], 'send' => []] as $endpoint => $body) {
+            self::postJson($this->browser, $this->advanceApi($endpoint), [...$device, ...$body]);
+            self::assertGreaterThanOrEqual(400, $this->browser->getResponse()->getStatusCode(), $endpoint);
+            self::assertStringNotContainsString($run->code, $this->body());
+        }
+
+        $this->browser->request('GET', '/api/compete/' . AdvanceRunScene::TOKEN . '/advance/' . Uuid::uuid7()->toString() . '/state');
+        self::assertResponseStatusCodeSame(404);
+        $this->browser->request('GET', '/api/compete/2222222222222222222222/advance/' . AdvanceRunScene::ROUND . '/state');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testOnlyHostsSeeTheRecordingsAndDecide(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->sent();
+        $check = self::RUNS . '/' . $run->id->toString();
+
+        foreach ([self::RUNS, $check] as $url) {
+            $this->get($url);
+            self::assertResponseRedirects();
+        }
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+
+        foreach ([self::RUNS, $check] as $url) {
+            $this->get($url);
+            self::assertResponseStatusCodeSame(403);
+        }
+
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        $list = $this->get(self::RUNS);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('Arthur Anonymous', $list->filter('[data-advance-list="to_check"]')->text());
+        self::assertStringContainsString('00:30:00', $list->filter('[data-advance-list="to_check"]')->text());
+
+        $page = $this->get($check);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $page->filter('[data-controller="advance-check"]'), 'the pictures with the clock, no video needed');
+        self::assertCount(1, $page->filter('[data-advance-box]'));
+        self::assertCount(1, $page->filter('[data-advance-finish]'));
+        self::assertStringContainsString(AdvanceRunScene::NOTE, $page->filter('[data-advance-note]')->text());
+        // Filmed for one minute of thirty: said, and looked at before it is accepted
+        self::assertCount(1, $page->filter('[data-advance-look="gaps"]'));
+        self::assertGreaterThan(0, $page->filter('[data-advance-gaps] li')->count());
+
+        $this->browser->submit($page->filter('[data-advance-accept]')->form());
+        $this->browser->followRedirect();
+        self::assertSame(OnlineAdvanceRunStatus::Sent, $this->runOf($run->id->toString())->status, 'not without "I have looked"');
+
+        $page = $this->get($check);
+        $this->browser->submit($page->filter('[data-advance-accept]')->form(), ['looked' => '1', 'time' => '29:50']);
+        self::assertResponseRedirects(self::RUNS);
+        $list = $this->browser->followRedirect();
+        self::assertStringContainsString('00:29:50', $list->filter('[data-advance-list="accepted"]')->text());
+
+        // … and a change of mind
+        $page = $this->get($check);
+        self::assertResponseIsSuccessful();
+        $this->browser->submit($page->filter('[data-advance-refuse]')->form(), ['reason' => 'The <b>table</b> was not in the picture.']);
+        $this->browser->followRedirect();
+        $page = $this->get($check);
+        self::assertStringContainsString('The <b>table</b> was not', $page->filter('[data-advance-reason]')->text());
+        $this->browser->submit($page->filter('[data-advance-another]')->form());
+        self::assertNotNull($this->runOf($run->id->toString())->anotherTryAt);
+
+        // The person reads the reason and may go again
+        $this->get($this->advancePage());
+        self::assertResponseIsSuccessful();
+        self::postJson($this->browser, $this->advanceApi('prepare'), ['deviceId' => AdvanceRunScene::DEVICE]);
+        self::assertResponseIsSuccessful();
+        self::assertNotSame($run->id->toString(), $this->state()['id']);
+    }
+
+    public function testARunThatWasNeverSentIsListedAndDropped(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->running();
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        self::assertCount(1, $this->get(self::RUNS)->filter('[data-advance-list="going"] [data-advance-run]'));
+        $this->scene->pass(4000);
+        self::assertCount(1, $this->get(self::RUNS)->filter('[data-advance-list="not_sent"] [data-advance-run]'));
+        $page = $this->get(self::RUNS . '/' . $run->id->toString());
+        self::assertCount(0, $page->filter('[data-advance-accept]'));
+        $this->browser->submit($page->filter('[data-advance-drop]')->form());
+        self::assertSame(OnlineAdvanceRunStatus::Dropped, $this->runOf($run->id->toString())->status);
+    }
+
+    public function testTheSettingsTheTicksAndThePrivateAddress(): void
+    {
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE online_round SET camera_mode = 'none' WHERE round_id = :round", ['round' => AdvanceRunScene::ROUND]);
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        $page = $this->get(self::SETTINGS);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $page->filter('[data-advance-no-recording]'), 'a simple timer records nothing');
+
+        $this->browser->submit($page->filter('#online-advance form')->form(), ['access' => 'chosen', 'from' => '2026-10-10', 'limit' => '']);
+        self::assertResponseRedirects(self::SETTINGS . '#online-advance');
+        $links = $this->get('/en/online-competitions/' . AdvanceRunScene::COMPETITION . '/links');
+        self::assertResponseIsSuccessful();
+        $form = $links->filter('[data-advance-people] form');
+        self::assertCount(1, $form);
+        self::assertStringNotContainsString('Nora Notoken', $form->text(), 'not entered in the round');
+        $this->browser->request('POST', (string) $form->attr('action'), ['_token' => $form->filter('[name="_token"]')->attr('value'), 'shown' => [AdvanceRunScene::PERSON], 'chosen' => [AdvanceRunScene::PERSON]]);
+        self::assertResponseRedirects();
+        $links = $this->get('/en/online-competitions/' . AdvanceRunScene::COMPETITION . '/links');
+        self::assertSame([AdvanceRunScene::PERSON], $links->filter('[data-advance-people] [name="chosen[]"][checked]')->extract(['value']));
+
+        foreach (['someday', '2026-13-40'] as $day) {
+            $this->browser->submit($this->get(self::SETTINGS)->filter('#online-advance form')->form(), ['access' => 'everybody', 'from' => $day]);
+            $this->browser->followRedirect();
+            self::assertSame('chosen', $this->advanceAccess());
+        }
+
+        $this->browser->submit($this->get(self::SETTINGS)->filter('#online-advance form')->form(), ['access' => 'link', 'from' => '', 'limit' => '5']);
+        $page = $this->get(self::SETTINGS);
+        self::assertCount(1, $page->filter('[data-advance-address]'));
+        $address = $this->address();
+        $this->browser->submit($page->filter('[name="renew"]')->form());
+        self::assertNotSame($address, $this->address());
+        $this->get('/en/solve-ahead/' . $address);
+        self::assertResponseStatusCodeSame(404);
+
+        // The round's own settings form never touches it
+        $this->browser->submit($this->get(self::SETTINGS)->filter('form[name]')->first()->form());
+        self::assertSame('link', $this->advanceAccess());
+    }
+
+    /**
+     * The address says nothing about who takes part: the same answer for a name of the event, a name nobody has and a name
+     * somebody signed in holds
+     */
+    public function testThePrivateAddressTellsNothingAndWaitsForAHost(): void
+    {
+        $this->scene->allow(OnlineAdvanceAccess::Link);
+        $url = '/en/solve-ahead/' . $this->address();
+        $said = [];
+        $waiting = [];
+
+        foreach (['Arthur Anonymous', 'Olivia Online', 'Somebody Unknown', 'Nora <i>Notoken</i>'] as $name) {
+            $page = $this->get($url);
+            self::assertResponseIsSuccessful();
+            self::assertStringNotContainsString('Arthur', $this->body());
+            $this->assertNeverThePuzzle();
+            $this->browser->request('POST', $url, ['_token' => $page->filter('[name="_token"]')->attr('value'), 'name' => $name, 'cf-turnstile-response' => TurnstileHttpMock::PASSING_ADVANCE_TOKEN]);
+            self::assertResponseRedirects();
+            $waiting[$name] = (string) $this->browser->getResponse()->headers->get('Location');
+            $this->browser->followRedirect();
+            self::assertSelectorExists('[data-advance-wait="pending"]');
+            $said[] = str_replace([$name, htmlspecialchars($name), basename($waiting[$name])], '', $this->browser->getCrawler()->filter('[data-advance-wait]')->text());
+        }
+
+        self::assertCount(1, array_unique($said));
+
+        $page = $this->get($url);
+        $this->browser->submit($page->filter('[data-advance-ask] form')->form(), ['name' => ' ']);
+        self::assertResponseStatusCodeSame(422);
+
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        $list = $this->get(self::RUNS);
+        self::assertCount(4, $list->filter('[data-advance-request]'));
+        self::assertStringContainsString('Nora <i>Notoken</i>', $list->filter('[data-advance-requests]')->text());
+        $this->answer($list, 'Arthur Anonymous', 'yes', AdvanceRunScene::PERSON);
+        $this->answer($this->get(self::RUNS), 'Somebody Unknown', 'yes', 'new');
+        $this->answer($this->get(self::RUNS), 'Nora', 'no');
+
+        $this->get($waiting['Arthur Anonymous']);
+        self::assertResponseRedirects($this->competePage());
+        self::assertCount(1, $this->get($this->competePage())->filter('[data-compete-advance-cards]'));
+        $this->get($waiting['Somebody Unknown']);
+        self::assertResponseRedirects();
+        self::assertStringContainsString('/en/compete/', (string) $this->browser->getResponse()->headers->get('Location'));
+        $this->get($waiting['Nora <i>Notoken</i>']);
+        self::assertSelectorExists('[data-advance-wait="answered"]');
+
+        // The round has started: the address is closed
+        $this->scene->roundRan(1);
+        $this->get($url);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testASignedInPersonOfTheRoundGoesStraightToTheirOwnPage(): void
+    {
+        $this->scene->allow(OnlineAdvanceAccess::Link);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $page = $this->get('/en/solve-ahead/' . $this->address());
+        $this->browser->submit($page->filter('[data-advance-ask] form')->form());
+        self::assertResponseRedirects('/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED);
+    }
+
+    public function testTheDeskAndTheListSayHowManyResultsWait(): void
+    {
+        $this->scene->allow();
+        $this->scene->accept($this->scene->sent());
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        $desk = $this->get('/en/manage-round-results/' . AdvanceRunScene::ROUND);
+        self::assertResponseIsSuccessful();
+        self::assertSame('1', $desk->filter('[data-advance-held]')->attr('data-advance-held'));
+        self::assertStringContainsString('1 result comes in after the end.', $desk->filter('[data-advance-held]')->text());
+        self::assertCount(0, $this->get(self::RUNS)->filter('[data-advance-release]'), 'the round has not been yet');
+    }
+
+    private function answer(Crawler $list, string $name, string $answer, string $person = ''): void
+    {
+        $row = $list->filter('[data-advance-request]')->reduce(static fn (Crawler $row): bool => str_contains($row->text(), $name));
+        self::assertCount(1, $row, $name);
+        $this->browser->submit($row->filter('button[value="' . $answer . '"]')->form(), ['person' => $person]);
+        self::assertResponseRedirects(self::RUNS);
+    }
+
+    private static function assertRefusedWith(string $error, KernelBrowser $browser): void
+    {
+        self::assertSame(409, $browser->getResponse()->getStatusCode(), (string) $browser->getResponse()->getContent());
+        self::assertSame($error, self::json($browser)['error'] ?? null);
+    }
+
+    private function assertNeverThePuzzle(): void
+    {
+        $name = self::getContainer()->get(Connection::class)->fetchOne('SELECT name FROM puzzle WHERE id = (SELECT puzzle_id FROM competition_round_puzzle WHERE round_id = :round)', ['round' => AdvanceRunScene::ROUND]);
+        self::assertIsString($name);
+        self::assertStringNotContainsString($name, $this->body());
+    }
+
+    private function get(string $url): Crawler
+    {
+        return $this->browser->request('GET', $url);
+    }
+
+    private function body(): string
+    {
+        return (string) $this->browser->getResponse()->getContent();
+    }
+
+    /**
+     * @return array<string, mixed> the run of the answer's state
+     */
+    private function state(): array
+    {
+        return $this->object('run');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function object(string $key): array
+    {
+        $value = self::json($this->browser)[$key] ?? null;
+        self::assertIsArray($value, $this->body());
+
+        /** @var array<string, mixed> $value */
+        return $value;
+    }
+
+    private function runOf(string $runId): OnlineAdvanceRun
+    {
+        return self::getContainer()->get(OnlineAdvanceRunRepository::class)->get($runId);
+    }
+
+    private function advanceAccess(): string
+    {
+        $access = self::getContainer()->get(Connection::class)->fetchOne('SELECT advance_access FROM online_round WHERE round_id = :round', ['round' => AdvanceRunScene::ROUND]);
+        self::assertIsString($access);
+
+        return $access;
+    }
+
+    private function address(): string
+    {
+        $token = self::getContainer()->get(Connection::class)->fetchOne('SELECT advance_token FROM online_round WHERE round_id = :round', ['round' => AdvanceRunScene::ROUND]);
+        self::assertIsString($token);
+
+        return $token;
+    }
+
+    private function competePage(): string
+    {
+        return self::PAGE;
+    }
+
+    private function advancePage(): string
+    {
+        return self::PAGE . '/advance/' . AdvanceRunScene::ROUND;
+    }
+
+    private function advanceApi(string $endpoint): string
+    {
+        return self::api(AdvanceRunScene::TOKEN, 'advance/' . AdvanceRunScene::ROUND . '/' . $endpoint);
+    }
+}

@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRunNotFound;
 
 /**
  * The runs of solves recorded in advance (docs/features/online-competitions/venue-parts.md §7). Whoever reads them stands in
- * AdvanceRunReadersTest with the reason it may.
+ * OnlineEntryMediaReadersTest with the reason it may.
  */
 readonly final class OnlineAdvanceRunRepository
 {

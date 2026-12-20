@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
@@ -24,7 +25,6 @@ use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
@@ -46,14 +46,18 @@ final readonly class AdvanceRunScene
     public const string NOTE = 'Grandma watched me the whole time zqx';
 
     public function __construct(
-        private ContainerInterface $container,
+        private MessageBusInterface $bus,
+        private ClockInterface $clock,
+        private Connection $database,
+        private EntityManagerInterface $entityManager,
+        private FakeOnlineMediaStorage $storage,
     ) {
     }
 
     public function allow(OnlineAdvanceAccess $access = OnlineAdvanceAccess::Everybody, null|string $from = null, null|int $limit = null): void
     {
-        $this->database()->executeStatement("UPDATE online_round SET camera_mode = 'required' WHERE round_id = :round", ['round' => self::ROUND]);
-        $this->bus()->dispatch(new AllowSolvingInAdvance(self::COMPETITION, self::ROUND, $access, $from, $limit));
+        $this->database->executeStatement("UPDATE online_round SET camera_mode = 'required' WHERE round_id = :round", ['round' => self::ROUND]);
+        $this->bus->dispatch(new AllowSolvingInAdvance(self::COMPETITION, self::ROUND, $access, $from, $limit));
     }
 
     public function prepare(string $participantId = self::PERSON): OnlineAdvanceRun
@@ -155,7 +159,7 @@ final readonly class AdvanceRunScene
      */
     public function recorded(OnlineAdvanceRun $run, array $events, string $participantId = self::PERSON): array
     {
-        $answer = $this->bus()->dispatch(new RecordAdvanceRunEvents(self::COMPETITION, self::ROUND, $participantId, $run->id->toString(), self::DEVICE, $events))
+        $answer = $this->bus->dispatch(new RecordAdvanceRunEvents(self::COMPETITION, self::ROUND, $participantId, $run->id->toString(), self::DEVICE, $events))
             ->last(HandledStamp::class)?->getResult();
         assert(is_array($answer));
 
@@ -181,7 +185,7 @@ final readonly class AdvanceRunScene
     {
         $bytes = $manifest === null ? 1000 : array_sum(array_column($manifest, 'length'));
         $timelapse = $kind === OnlineMediaKind::TimelapseChunk;
-        $media = $this->bus()->dispatch(new RegisterAdvanceMedia(
+        $media = $this->bus->dispatch(new RegisterAdvanceMedia(
             mediaId: Uuid::uuid7()->toString(),
             competitionId: self::COMPETITION,
             roundId: self::ROUND,
@@ -195,10 +199,10 @@ final readonly class AdvanceRunScene
         ))->last(HandledStamp::class)?->getResult();
         assert($media instanceof OnlineEntryMedia);
 
-        $this->container->get(FakeOnlineMediaStorage::class)->putContent($media->store, $media->objectKey, str_repeat('x', $bytes), $media->contentType);
+        $this->storage->putContent($media->store, $media->objectKey, str_repeat('x', $bytes), $media->contentType);
         $data = ['mediaId' => $media->id->toString(), 'bytes' => $bytes, 'kind' => $kind->value];
         $this->event($run, 'media.uploaded', data: $manifest === null ? $data : [...$data, 'manifest' => $manifest], participantId: $participantId);
-        $this->bus()->dispatch(new VerifyOnlineMedia($media->id->toString()), [new ReceivedStamp('async')]);
+        $this->bus->dispatch(new VerifyOnlineMedia($media->id->toString()), [new ReceivedStamp('async')]);
 
         return $media;
     }
@@ -219,22 +223,22 @@ final readonly class AdvanceRunScene
      */
     public function roundRan(int $startedMinutesAgo): void
     {
-        $startedAt = $this->clock()->now()->modify(sprintf('-%d minutes', $startedMinutesAgo))->format('Y-m-d H:i:s');
-        $this->database()->executeStatement(
+        $startedAt = $this->clock->now()->modify(sprintf('-%d minutes', $startedMinutesAgo))->format('Y-m-d H:i:s');
+        $this->database->executeStatement(
             "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :at, starts_at = :at WHERE id = :round",
             ['at' => $startedAt, 'round' => self::ROUND],
         );
-        $this->container->get('doctrine')->getManager()->clear();
+        $this->entityManager->clear();
     }
 
     public function pass(int $seconds): void
     {
-        $this->clock()->sleep($seconds);
+        $this->clock->sleep($seconds);
     }
 
     public function nowMs(): int
     {
-        return RoundClock::milliseconds($this->clock()->now());
+        return RoundClock::milliseconds($this->clock->now());
     }
 
     private function passUntil(int $ms): void
@@ -244,27 +248,9 @@ final readonly class AdvanceRunScene
 
     private function handled(object $message): OnlineAdvanceRun
     {
-        $run = $this->bus()->dispatch($message)->last(HandledStamp::class)?->getResult();
+        $run = $this->bus->dispatch($message)->last(HandledStamp::class)?->getResult();
         assert($run instanceof OnlineAdvanceRun);
 
         return $run;
-    }
-
-    private function bus(): MessageBusInterface
-    {
-        return $this->container->get(MessageBusInterface::class);
-    }
-
-    private function clock(): ClockInterface
-    {
-        $clock = $this->container->get(\Psr\Clock\ClockInterface::class);
-        assert($clock instanceof ClockInterface);
-
-        return $clock;
-    }
-
-    private function database(): Connection
-    {
-        return $this->container->get(Connection::class);
     }
 }

@@ -294,7 +294,7 @@
             </div>
         </section>
         {% if advance_held > 0 %}
-            <p class="mng-section-help mb-3" data-advance-held="{{ advance_held }}"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_advance.held'|trans({'%count%': advance_held}) }} <a href="{{ path('online_advance_runs', {roundId: round_id}) }}">{{ 'online_advance.hosts.title'|trans }}</a></p>
+            <p class="mng-section-help mb-3" data-advance-held="{{ advance_held }}"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_advance.held'|trans({'%count%': advance_held}) }} <a href="{{ path('online_advance_runs', {roundId: round.id}) }}">{{ 'online_advance.hosts.title'|trans }}</a></p>
         {% endif %}
 
         {% if round.usesStopwatchReveal %}

@@ -7,6 +7,8 @@
     csrf_token_id.
 #}
 
+{% set competition_id = competition.id.toString %}
+{% set round_id = round.id.toString %}
 {% set crumbs = [
     {label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition_id})},
     {label: 'online_rounds.links.title'|trans, url: path('online_links', {competitionId: competition_id})},

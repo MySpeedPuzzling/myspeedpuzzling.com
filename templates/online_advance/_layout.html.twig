@@ -1,8 +1,6 @@
 {% extends 'event_manage/_layout.html.twig' %}
 
-{# The hosts' pages of "Solve in advance" (docs/features/online-competitions/venue-parts.md §7) in the event's frame #}
-{% set competition_id = competition.id.toString %}
-{% set round_id = round.id.toString %}
+{# The hosts' pages of "Solve in advance" (docs/features/online-competitions/venue-parts.md §7) in the event's frame. A page sets competition_id and round_id itself: its crumbs need them before this is read #}
 {% set active = 'more' %}
 {% set short_crumbs = true %}
 {% set zone = round.displayTimezone %}

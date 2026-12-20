@@ -23,7 +23,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
 /**
  * The hosts' side of "Solve in advance" (docs/features/online-competitions/venue-parts.md §7): whose round it is, and
  * which runs wait for them. Everything of a run that is not official yet is read here and nowhere else - the pages of this
- * service ask OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE first (AdvanceRunReadersTest).
+ * service ask OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE first (OnlineEntryMediaReadersTest).
  */
 final readonly class AdvanceHosts
 {

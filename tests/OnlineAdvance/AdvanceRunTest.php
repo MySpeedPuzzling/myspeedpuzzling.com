@@ -7,7 +7,6 @@ namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Message\ChooseAdvanceSolvers;
@@ -32,9 +31,7 @@ use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineAdvanceOutcome;
 use SpeedPuzzling\Web\Value\OnlineAdvanceReleaseProblem;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
-use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
-use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
@@ -48,6 +45,7 @@ use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
  */
 final class AdvanceRunTest extends KernelTestCase
 {
+    use BuildsAdvanceRunScene;
     use OverridesFeatureFlagEnv;
 
     private AdvanceRunScene $scene;
@@ -59,7 +57,7 @@ final class AdvanceRunTest extends KernelTestCase
         }
 
         self::bootKernel();
-        $this->scene = new AdvanceRunScene(self::getContainer());
+        $this->scene = $this->scene();
     }
 
     protected function tearDown(): void
@@ -93,7 +91,7 @@ final class AdvanceRunTest extends KernelTestCase
     {
         $this->scene->allow();
         $this->overrideFeatureFlagEnvValue('ONLINE_TIMELAPSE', '0');
-        $this->scene = new AdvanceRunScene(self::getContainer());
+        $this->scene = $this->scene();
 
         self::assertSame(OnlineAdvanceRefused::NO_RECORDING, $this->refusal(fn () => $this->scene->prepare()));
     }

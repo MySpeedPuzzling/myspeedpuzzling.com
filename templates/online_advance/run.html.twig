@@ -6,6 +6,8 @@
     a look, then the decision. Variables: see the controller.
 #}
 
+{% set competition_id = competition.id.toString %}
+{% set round_id = round.id.toString %}
 {% set runs_url = path('online_advance_runs', {roundId: round_id}) %}
 {% set crumbs = [
     {label: 'online_rounds.links.title'|trans, url: path('online_links', {competitionId: competition_id})},
@@ -33,7 +35,7 @@
             {%- else -%}{{ 'online_advance.hosts.not_finished'|trans }}{%- endif -%}
         </p>
         <ul class="mng-facts">
-            {% if run.startedAtMs is not null %}<li>{{ 'online_advance.hosts.started'|trans({'%when%': organizer_moment((run.startedAtMs / 1000)|round(0, 'floor')|date_modify('+0 seconds'), zone, round.timezoneAssumed)}) }}</li>{% endif %}
+            {% if started_at is not null %}<li>{{ 'online_advance.hosts.started'|trans({'%when%': organizer_moment(started_at, zone, round.timezoneAssumed)}) }}</li>{% endif %}
             {% if tries|length > 1 %}{% for one in tries %}<li>{% if one.id == run.id %}<strong>{{ 'online_advance.hosts.try'|trans({'%try%': loop.index, '%tries%': loop.length}) }}</strong>{% else %}<a href="{{ path('online_advance_run', {roundId: round_id, runId: one.id}) }}">{{ 'online_advance.hosts.try'|trans({'%try%': loop.index, '%tries%': loop.length}) }}</a>{% endif %}</li>{% endfor %}{% endif %}
         </ul>
         {% if run.note %}<blockquote class="online-advance-note text-break" data-advance-note>{{ run.note|nl2br }}</blockquote>{% endif %}

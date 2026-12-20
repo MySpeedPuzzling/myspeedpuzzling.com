@@ -1,0 +1,231 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
+
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Every place of `src/` that reads an online entry, its pictures or its time-lapse videos has decided about a solve
+ * recorded in advance (docs/features/online-competitions/venue-parts.md §7): its rows hang on the same `online_entry` as
+ * the live round's, and nobody but the hosts' own page may learn of them before the round is over.
+ *
+ * Counted per method / constant, not per file: one filtered statement says nothing about its neighbour. Its events need no
+ * filter - they have a table of their own (`online_advance_event`), whose readers are pinned below, as are the readers of
+ * the runs themselves.
+ */
+final class OnlineEntryMediaReadersTest extends TestCase
+{
+    // Leaves the pictures of an advance run out, asks for one run's only, or asks whether its result is official
+    private const string FILTERS = '/advance_run_id|advanceRun\b|LiveOnlineEntry::|NOT_HELD/';
+
+    private const string ADVANCE = 'Reads the runs themselves.';
+    private const string LIVE_FACTS = 'Reads what the live round wrote only (its events, ready, the review of it) - an advance run writes none of it, so an entry that has nothing else looks like one whose phone never came.';
+
+    private const string HOSTS = 'The hosts\' own pages (ONLINE_ROUNDS_MANAGE).';
+    private const string HOSTS_LINE = '"N results come in after the end" for the hosts - a number, no name, no time.';
+    private const string PERSON = 'The person\'s own page, by their personal link or their own waiting address.';
+    private const string WRITE = 'Writes; what it shows somebody goes through the official result.';
+    private const string OWN = 'The part\'s own reads, asked by the classes of this list.';
+    private const string OFFICIAL = 'Leaves a run out until its result is official.';
+
+    private const array MEDIA = [
+        'MessageHandler/ForgetOnlineMediaHandler.php::__invoke' => 'Deletes the rows of pictures already deleted from the store, by their ids - shows nothing.',
+        'MessageHandler/ForgetOnlineTimelapseVideosHandler.php::__invoke' => 'Asks only whether the table exists; the deletion itself decides ($keepAdvance, deleteRows()).',
+        'MessageHandler/MarkAbandonedOnlineMediaHandler.php::__invoke' => 'A phone names the pictures it gave up on, by their ids and its own entry - an upload of either kind that never came.',
+        'Query/GetOnlineLiveParticipants.php::latestPhotos' => 'The rows behind the ids its own statement chose, which leaves advance pictures out.',
+        'Query/GetOnlineMediaObjectKeys.php::existing' => 'Which of these rows still exist, for the sweep of objects nobody knows - a key of an advance run is as known as any.',
+        'Query/GetOnlineTimelapseRun.php::chunks' => 'The pictures of ONE run, by its start: the composer makes the video of a live and of an advance run alike, and the two never start at the same moment (an advance run starts only while the round waits).',
+        'Query/GetOnlineTimelapseRun.php::facts' => 'One run by its start, as chunks().',
+        'Repository/OnlineEntryMediaRepository.php::get' => 'One picture by its id; the live handlers then ask whose it is (RecordOnlineEntryEventsHandler, RecordAdvanceRunEventsHandler: each its own run only).',
+        'Repository/OnlineTimelapseVideoRepository.php::findForUpdate' => 'One video by its id, for the worker that makes it.',
+        'Repository/OnlineTimelapseVideoRepository.php::get' => 'One video by its id, for its owner\'s switch; whoever watches goes through GetOnlineTimelapseVideos.',
+        'Repository/OnlineTimelapseVideoRepository.php::ofRun' => 'One run by its start: the host\'s check and the person\'s own page.',
+        'Repository/OnlineTimelapseVideoRepository.php::ofRunForUpdate' => 'One run by its start, for the worker that makes it.',
+        'Repository/OnlineTimelapseVideoRepository.php::stuck' => 'Videos a dead worker left half made, of either kind - the daily prune.',
+    ];
+
+    private const array ENTRIES = [
+        'Query/GetOnlineAdvanceRounds.php::concerning' => self::ADVANCE,
+        'Query/GetOnlineAdvanceRounds.php::hasRuns' => self::ADVANCE,
+        'Query/GetOnlineAdvanceRounds.php::held' => self::ADVANCE,
+        'Query/GetOnlineAdvanceRounds.php::startedEntries' => self::ADVANCE,
+        'Repository/OnlineAdvanceRunRepository.php::ofParticipants' => self::ADVANCE,
+        'Repository/OnlineAdvanceRunRepository.php::ofRound' => self::ADVANCE,
+        'Query/GetOnlineBoardRows.php::entries' => self::LIVE_FACTS,
+        'Query/GetOnlineHostMessages.php::toHosts' => self::LIVE_FACTS,
+        'Query/GetOnlineMomentVerdicts.php::gapsOfRound' => self::LIVE_FACTS,
+        'Query/GetOnlineReviewData.php::events' => self::LIVE_FACTS,
+        'Query/GetOnlineRoundsWaiting.php::ofCompetition' => self::LIVE_FACTS,
+        'Query/OnlineAutomaticResult.php::sql' => self::LIVE_FACTS . ' An advance run is never confirmed automatically.',
+        'Services/UnofficialResults/UnofficialResultRules.php::anyTookPart' => self::LIVE_FACTS . ' An accepted advance run is an official result by then.',
+        'Query/GetParticipantOnlineMedia.php::objectKeyPrefixes' => 'Where a participant\'s pictures lie in the store, to delete them all.',
+        'Query/GetVenueNameCandidates.php::ofCompetition' => 'Whether a name of the list is free to be taken at the check-in: whoever solved in advance is not. Decides, says nothing - a taken name asks a host, as any other.',
+        'Services/CompetitionSelfJoin.php::hasOnlineEntry' => 'Whether a row may be given up: one with a recording may not.',
+        'Repository/OnlineEntryRepository.php::get' => 'One entry by its id.',
+        'Repository/OnlineEntryRepository.php::ofEntry' => 'One entry of one round entry.',
+        'Repository/OnlineEntryRepository.php::ofRound' => 'Reset: gives every entry\'s live state back - nothing of an advance run is on the entry itself.',
+    ];
+
+    /**
+     * Who reads a run, its events, its permissions: the person's own pages, the hosts' own pages, and the rules behind them
+     */
+    private const array RUN_READERS = [
+        'Controller/OfficialResults/ResultsDeskController.php' => self::HOSTS_LINE,
+        'Controller/OnlineAdvance/AdvanceRunController.php' => self::HOSTS,
+        'Controller/OnlineAdvance/AdvanceRunDecisionController.php' => self::HOSTS,
+        'Controller/OnlineAdvance/AdvanceRunsController.php' => self::HOSTS,
+        'Controller/OnlineAdvance/SolveAheadWaitController.php' => self::PERSON,
+        'Controller/OnlineRounds/OnlineLinksController.php' => self::HOSTS,
+        'Controller/OnlineStage/OnlineStageController.php' => self::HOSTS_LINE,
+        'MessageHandler/AnswerAdvanceRequestHandler.php' => self::WRITE,
+        'MessageHandler/AskToSolveInAdvanceHandler.php' => self::WRITE,
+        'MessageHandler/ChooseAdvanceSolversHandler.php' => self::WRITE,
+        'MessageHandler/ClaimOnlineTimelapseRenderHandler.php' => self::WRITE,
+        'MessageHandler/DecideAdvanceRunHandler.php' => self::WRITE,
+        'MessageHandler/DeletePlayerHandler.php' => self::WRITE,
+        'MessageHandler/DropAdvanceRunHandler.php' => self::WRITE,
+        'MessageHandler/GiveAnotherAdvanceTryHandler.php' => self::WRITE,
+        'MessageHandler/PrepareAdvanceRunHandler.php' => self::WRITE,
+        'MessageHandler/PruneOnlineMediaHandler.php' => self::WRITE,
+        'MessageHandler/RecordAdvanceRunEventsHandler.php' => self::WRITE,
+        'MessageHandler/RegisterAdvanceMediaHandler.php' => self::WRITE,
+        'MessageHandler/SendAdvanceRunHandler.php' => self::WRITE,
+        'MessageHandler/StartAdvanceRunHandler.php' => self::WRITE,
+        'Query/GetOnlineAdvanceRounds.php' => self::OWN,
+        'Query/GetOnlineTimelapseVideos.php' => self::OFFICIAL,
+        'Query/GetParticipantOnlineMedia.php' => self::OFFICIAL,
+        'Query/LiveOnlineEntry.php' => self::OFFICIAL,
+        'Repository/OnlineAdvanceEventRepository.php' => self::OWN,
+        'Repository/OnlineAdvancePermissionRepository.php' => self::OWN,
+        'Repository/OnlineAdvanceRequestRepository.php' => self::OWN,
+        'Repository/OnlineAdvanceRunRepository.php' => self::OWN,
+        'Services/OnlineAdvance/AdvanceCards.php' => self::PERSON,
+        'Services/OnlineAdvance/AdvanceHosts.php' => self::HOSTS,
+        'Services/OnlineAdvance/AdvanceRunEvidence.php' => self::HOSTS,
+        'Services/OnlineAdvance/AdvanceRunRelease.php' => self::WRITE,
+        'Services/OnlineAdvance/AdvanceRunState.php' => self::PERSON,
+        'Services/OnlineAdvance/AdvanceSolving.php' => self::OWN,
+        'Services/OnlineRounds/OnlineRoundEndSafetyNet.php' => self::WRITE,
+    ];
+
+    /** @var array<string, string> */
+    private static array $parts = [];
+
+    public function testEveryReaderOfAnEntrysPicturesDecidesAboutASolveInAdvance(): void
+    {
+        self::assertDecided('/online_entry_media\b|OnlineEntryMedia::class|online_timelapse_video\b|OnlineTimelapseVideo::class/', self::MEDIA);
+    }
+
+    public function testEveryReaderOfAnEntryDecidesAboutASolveInAdvance(): void
+    {
+        self::assertDecided('/online_entry\b(?!_)|OnlineEntry::class/', self::ENTRIES);
+    }
+
+    public function testOnlyThePersonsAndTheHostsOwnPagesReadARun(): void
+    {
+        $readers = [];
+
+        foreach (self::parts() as $part => $code) {
+            $file = explode('::', $part)[0];
+
+            if (str_starts_with($file, 'Entity/') === false && preg_match('/\bonline_advance_(?:run|event|permission|request)\b|OnlineAdvance(?:Run|Event|Permission|Request)(?:Repository\b|::class)|GetOnlineAdvanceRounds\b(?!;)/', $code) === 1) {
+                $readers[$file] = true;
+            }
+        }
+
+        $files = array_keys($readers);
+        sort($files);
+        $listed = array_keys(self::RUN_READERS);
+        sort($listed);
+
+        self::assertSame($listed, $files, 'A solve recorded in advance is read by the pages of its person and of the hosts only. Whatever else reads it must show nothing of it before the round is over - list it with how (AdvanceRunSecrecyTest walks the surfaces).');
+    }
+
+    /**
+     * @param array<string, string> $decided
+     */
+    private static function assertDecided(string $reads, array $decided): void
+    {
+        $undecided = [];
+        $stale = $decided;
+
+        foreach (self::parts() as $part => $code) {
+            if (str_starts_with($part, 'Entity/') || preg_match($reads, $code) !== 1 || preg_match(self::FILTERS, $code) === 1) {
+                continue;
+            }
+
+            unset($stale[$part]);
+
+            if (array_key_exists($part, $decided) === false) {
+                $undecided[] = $part;
+            }
+        }
+
+        sort($undecided);
+
+        self::assertSame([], $undecided, 'These read an online entry or its pictures without deciding about a solve recorded in advance. Filter (`advance_run_id IS NULL`, LiveOnlineEntry::condition()) or list them here with the reason.');
+        self::assertSame([], array_keys($stale), 'These filter now or read nothing any more - remove them from the list.');
+    }
+
+    /**
+     * The code of `src/` without comments, cut at every method and constant
+     *
+     * @return array<string, string> "Query/GetSomething.php::method" => its code
+     */
+    private static function parts(): array
+    {
+        if (self::$parts !== []) {
+            return self::$parts;
+        }
+
+        $root = (string) realpath(__DIR__ . '/../../src');
+        $parts = [];
+
+        /** @var \SplFileInfo $file */
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            if ($file->getExtension() !== 'php') {
+                continue;
+            }
+
+            $path = substr($file->getPathname(), strlen($root) + 1);
+            $source = (string) file_get_contents($file->getPathname());
+
+            if (preg_match('/online_(?:entry|timelapse|advance)|Online(?:Entry|Timelapse|Advance)/', $source) !== 1) {
+                continue;
+            }
+
+            $part = $path;
+            $waiting = null;
+            $lastName = '';
+
+            foreach (token_get_all($source) as $token) {
+                $text = is_array($token) ? $token[1] : $token;
+                $type = is_array($token) ? $token[0] : null;
+
+                if ($type === T_COMMENT || $type === T_DOC_COMMENT) {
+                    continue;
+                }
+
+                if ($type === T_FUNCTION || $type === T_CONST) {
+                    $waiting = $type;
+                } elseif ($waiting === T_FUNCTION && $type === T_STRING) {
+                    $part = $path . '::' . $text;
+                    $waiting = null;
+                } elseif ($waiting === T_FUNCTION && $text === '(') {
+                    $waiting = null; // a closure stays in its method
+                } elseif ($waiting === T_CONST && $type === T_STRING) {
+                    $lastName = $text;
+                } elseif ($waiting === T_CONST && $text === '=') {
+                    $part = $path . '::' . $lastName;
+                    $waiting = null;
+                }
+
+                $parts[$part] = ($parts[$part] ?? '') . $text;
+            }
+        }
+
+        return self::$parts = $parts;
+    }
+}

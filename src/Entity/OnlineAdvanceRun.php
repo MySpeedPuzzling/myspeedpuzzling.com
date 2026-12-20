@@ -23,7 +23,7 @@ use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
  * One try at solving a round in advance (docs/features/online-competitions/venue-parts.md §7): the code shown beside the
  * closed box, the server's clock, the person's sending, the host's decision, and the moment it became an official
  * result. **It is no result until `releasedAt`** - no page but the hosts' own and the person's own reads this table
- * (AdvanceRunReadersTest).
+ * (OnlineEntryMediaReadersTest).
  *
  * Its pictures are OnlineEntryMedia of the person's online entry with `advanceRun` set, its events OnlineAdvanceEvent. A
  * pair/team has one run per entry, on the entry's holder, like a live round.

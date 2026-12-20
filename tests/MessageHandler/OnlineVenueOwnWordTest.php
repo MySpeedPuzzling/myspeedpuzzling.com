@@ -414,6 +414,31 @@ final class OnlineVenueOwnWordTest extends KernelTestCase
     }
 
     /**
+     * The same by a host's yes to who waited at the door, also while the round runs, as everything a host confirms - never when
+     * the host left out the one the name was typed for
+     */
+    public function testAHostsYesNamesTheTeamThatHasNoName(): void
+    {
+        $pairs = $this->pairRound();
+
+        foreach (['Uma Larch' => 'Wim Aspen', 'Hilda Brook' => 'Gus Meadow'] as $first => $second) {
+            $this->checkIn($first, [$pairs => [$second]]);
+        }
+
+        $wim = $this->checkIn('Wim Aspn', [$pairs => ['Uma Larch']], teamName: 'Late Namers');
+        $gus = $this->checkIn('Gus Meadw', [$pairs => ['Jana Orchard']], teamName: 'Gus and Jana');
+        self::assertSame([false, false], [$wim->isIn(), $gus->isIn()]);
+        OnlineVenueScene::start($this->database, $pairs);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $this->answer($wim->checkInId, $this->idOf('Wim Aspen'));
+        $this->answer($gus->checkInId, $this->idOf('Gus Meadow'), [$pairs => ['none']]);
+
+        self::assertSame('Late Namers', $this->nameOfTeam($this->teamOf($this->idOf('Uma Larch'), $pairs)));
+        self::assertNull($this->nameOfTeam($this->teamOf($this->idOf('Hilda Brook'), $pairs)));
+    }
+
+    /**
      * A phone that starts to record between the plan and the write - of the one who leaves, or of the one who stays: nothing is
      * taken apart, the round stays the host's question
      */

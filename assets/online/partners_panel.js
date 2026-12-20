@@ -226,7 +226,7 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
         update(state) {
             roundId = state?.round?.id ?? null;
             isIn = state?.entry !== null && typeof state?.entry === 'object';
-            hasTeam = isIn && state.team !== null && typeof state.team === 'object';
+            hasTeam = isIn && (state.team?.members?.length ?? 0) > 1;
 
             if (roundId !== null && keepClock(roundId, readClock(state))) {
                 reader?.signal();

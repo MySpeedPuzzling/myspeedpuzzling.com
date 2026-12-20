@@ -253,6 +253,9 @@ const scenarios = {
         const round = { id: 'pairs', startedAtMs: null };
         scene.panel.update({ round, entry: { id: 'e' }, team: { name: 'Gus and Hilda', members: ['Gus', 'Hilda'] } });
         assert.deepEqual(scene.texts(), [asked]);
+        // A pair of one so far: nobody stands in the team box beside them
+        scene.panel.update({ round, entry: { id: 'e' }, team: { name: 'Gus', members: ['Gus'] } });
+        assert.deepEqual(scene.texts(), [plain]);
         // In the round with nobody, and while the page is about another round: no second partner stands there
         scene.panel.update({ round, entry: { id: 'e' }, team: null });
         assert.deepEqual(scene.texts(), [plain]);

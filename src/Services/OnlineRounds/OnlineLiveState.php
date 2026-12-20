@@ -129,6 +129,7 @@ readonly final class OnlineLiveState
                 waitsForPictures: $onlineRound->confirmsAutomatically()
                     && $onlineRound->cameraMode === OnlineCameraMode::Required
                     && self::waitsForPictures($row, RoundClock::milliseconds($asOf)),
+                resultRemoved: $row['has_result'] === false && $row['review_status'] === OnlineReviewStatus::Confirmed->value,
             );
         }
 

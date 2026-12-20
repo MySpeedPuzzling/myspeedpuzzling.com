@@ -52,7 +52,7 @@ final class ApiBoardController extends AbstractController
 
         $board = $access->roundId === null ? null : $this->onlineBoard->of($access->roundId);
 
-        return $this->api->json($board ?? [
+        return $this->api->json($board !== null ? OnlineBoard::forPages($board) : [
             'roundId' => null,
             'asOfMs' => $this->api->nowMs(),
             'status' => null,

@@ -72,6 +72,13 @@ export function offlineToCome(view, screen) {
 }
 
 function stateOf(view, participant, { screen, camera }) {
+    const reported = view.reported !== null && view.reported !== undefined;
+
+    // A host removed the official result of their finish (or pieces): decided, and not "Confirmed"
+    if (participant?.resultRemoved === true && (view.finished || reported)) {
+        return { word: 'removed', kind: 'muted', group: GROUP_DONE };
+    }
+
     if (view.finished) {
         if (Number.isFinite(participant?.waitsLateMs)) {
             return { word: 'late', kind: 'warn', group: GROUP_PROBLEM };
@@ -86,7 +93,7 @@ function stateOf(view, participant, { screen, camera }) {
             : { word: 'finished', kind: 'ok', group: GROUP_DONE };
     }
 
-    if (view.reported !== null && view.reported !== undefined) {
+    if (reported) {
         return { word: 'reported', kind: 'info', group: GROUP_DONE };
     }
 

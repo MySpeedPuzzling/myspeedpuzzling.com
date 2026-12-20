@@ -364,6 +364,13 @@ export function createResultPanel({
         const open = isOpen();
         parts.entry.hidden = open || !hasResult(result) || studioSeen === 'on';
 
+        // A host removed it, or said pieces or "did not start": the screen under the window says so
+        if (open && !hasResult(result) && SCREENS.includes(screen)) {
+            closeWindow();
+
+            return;
+        }
+
         if (!open || !hasResult(result)) {
             return;
         }

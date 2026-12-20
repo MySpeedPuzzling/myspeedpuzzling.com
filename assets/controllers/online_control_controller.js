@@ -1046,7 +1046,9 @@ export default class extends Controller {
             chips.push(['warn', this.t('tile_detector_button_only')]);
         }
 
-        if (view.confirmed) {
+        if (participant.resultRemoved === true) {
+            chips.push(['muted', this.t('tile_removed')]);
+        } else if (view.confirmed) {
             chips.push(['ok', this.t('tile_confirmed')]);
         }
 

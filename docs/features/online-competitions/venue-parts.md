@@ -418,6 +418,10 @@ the pieces question at time-up stay as they are.
 | `waitsForHost`, or the round is in review mode | time, "waiting for the host", no place |
 | Not finished at the end | pieces, after everybody with a time |
 | Undone or taken out | the row goes |
+| A host removed the result (venue.md §4) | the row goes; neither finished nor still puzzling in the counts |
+
+The last one stays in the service's answer as `no_result` (ids only): they are not solving - the lounge and the stage stay
+open to them -, and it does not hold the publishing. `OnlineBoard::forPages()` takes it out of what the pages get.
 
 Places follow `OfficialResultsRanking`, so nothing jumps when a time becomes official. One finish per entry by
 `OnlineFinishRule`. Before the start the same answer holds `{ready, total}`. A new "just now" finish sends the signal
@@ -915,7 +919,9 @@ and pages show the slide or the logo with the video-down line.
     a media server and with the round's video turned off.
   - **"On air", Mute and Leave are a bar of their own** (`_video_studio_bar.html.twig`): above the camera, the studio and the
     panels on every size, sticky while the page scrolls. It is there only while the studio has taken the place of the
-    round's screens, so it never covers a solver's clock or Finished. The microphone's trouble is said in the studio under
+    round's screens, so it never covers a solver's clock or Finished. Under 576 px one row (62 px at 390 px, two while it says
+    "Joining…" in a long language): Mute is its icon (a microphone while on, a crossed one while off), Leave one word - the
+    full names stay for a screen reader. The microphone's trouble is said in the studio under
     it, so the bar stays one row on a phone held sideways. The panels stand after the studio.
   - **A mute is told to the room before our clone of the track stops** (`letGo()`): the SDK's `audioEnabled` /
     `videoEnabled` are "the given track is live and enabled", so its disable does nothing once the clone is dead - the

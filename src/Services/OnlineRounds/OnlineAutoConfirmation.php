@@ -209,24 +209,20 @@ readonly final class OnlineAutoConfirmation
     }
 
     /**
-     * Published results without a result a person removed after the finish happened - final (venue.md §4). A finish made
-     * after the removal (a host typed into the wrong row while they still solved) and one no person touched are recorded
-     * as ever: the host may publish within the seconds between a Done and its confirmation.
+     * OnlineReviewAssessment::isRemovedFromPublished() - the puzzler's page and the live board say so then
      */
     private function isRemovedFromPublished(CompetitionParticipantRound $roundEntry, null|int $momentMs, int $nowMs): bool
     {
         $round = $roundEntry->round;
         $officialEntry = $round->category === RoundCategory::Solo ? $roundEntry : $roundEntry->team;
 
-        if ($round->areResultsPublished() === false || $officialEntry?->resultEnteredBy === null || $officialEntry->resultEnteredAt === null) {
-            return false;
-        }
-
-        // The pieces are reported at the round's end
-        $finishedMs = $momentMs ?? RoundClock::fromRound($round, $this->clock->now())->endsAtMs ?? $nowMs;
-
-        // Stored in whole seconds
-        return RoundClock::milliseconds($officialEntry->resultEnteredAt) + 1000 > $finishedMs;
+        return $officialEntry !== null && OnlineReviewAssessment::isRemovedFromPublished(
+            $round->areResultsPublished(),
+            $officialEntry->resultEnteredBy !== null,
+            $officialEntry->resultEnteredAt,
+            // The pieces are reported at the round's end
+            $momentMs ?? RoundClock::fromRound($round, $this->clock->now())->endsAtMs ?? $nowMs,
+        );
     }
 
     /**

@@ -787,6 +787,19 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   - **Published results are final here too**: a result a host removes from them never comes back by itself, nor when they
     are published in the 30 s before the queued confirmation (`OnlineAutoConfirmation` checks it again). A Done nobody touched, or one
     made after the host's removal, is still recorded although the host published meanwhile.
+    The one left out on purpose: a host types a time in the wrong row while the player solves, the player taps Done, the
+    host removes it afterwards and the results are published within about 30 s - the Done is not recorded and waits for the
+    review, because published results are final.
+  - **A removed result is no result, everywhere** (2026-12-20, `OnlineReviewAssessment::isWithoutResult()`): no official
+    result, and either the online entry is confirmed (a host removed it since) or a host's removal after the finish was the
+    last word of published results. The walk: the page went on saying "Your time is recorded" and the board kept them first -
+    both judged by the online entry, not by the official result. Now the state carries `entry.noResult` (every member's link
+    of a pair or team), the page says "No result recorded - the organiser has no result recorded for you. The Finished tap at
+    00:01:53 is saved. Something wrong? Tell the organiser.", shows no time as a result, closes the window after Done, and
+    keeps "Keep puzzling" while the clock runs. Nobody else is told: no row on their board, no name.
+    While the own time is about to come back (pending, the confirmation queued) the page says "saved", never this - no flicker.
+    The page hears of it from the board (its "recorded" result has no row: `boardDiffers()`), else by its own slow check.
+    The control room and the review say "Result removed" instead of "Confirmed".
   - Queued at once with the event (no 30 s), again by the round's end. Also when the round was switched to the review.
   - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), pieces missing / solved
     puzzles added, marked qualified, or the round's results published (a "Keep puzzling" from a phone offline till then)

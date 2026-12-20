@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Value;
 
+use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Results\OnlineReviewCandidate;
@@ -808,6 +809,32 @@ final readonly class OnlineReviewAssessment
         return $automaticMomentMs !== null
             && in_array($automaticMomentMs, $takenBackMomentsMs, true)
             && $official->equals(RoundEntryResult::finished(intdiv($automaticMomentMs - $startedAtMs, 1000)));
+    }
+
+    /**
+     * A finish (or the pieces) without an official result that nothing records by itself any more (venue.md §4) - a host
+     * removed it: it was confirmed (by itself or in the review) and is not official now, or a result a person took back
+     * was the last word of published results. The puzzler's page and the live board say that there is none. Not one whose
+     * automatic confirmation is still to come - that one is pending.
+     *
+     * @param bool $confirmed the online entry's review status is Confirmed
+     * @param null|int $finishedMs the finish that stands, or the round's end for reported pieces - null: neither
+     */
+    public static function isWithoutResult(RoundEntryResult $official, bool $confirmed, bool $resultsPublished, bool $enteredByPerson, null|DateTimeImmutable $enteredAt, null|int $finishedMs): bool
+    {
+        return $official->isNone()
+            && ($confirmed || ($finishedMs !== null && self::isRemovedFromPublished($resultsPublished, $enteredByPerson, $enteredAt, $finishedMs)));
+    }
+
+    /**
+     * Published results without a result a person removed after the finish happened - final (venue.md §4). A finish made
+     * after the removal (a host typed into the wrong row while they still solved) and one no person touched are recorded
+     * as ever: the host may publish within the seconds between a Done and its confirmation.
+     */
+    public static function isRemovedFromPublished(bool $resultsPublished, bool $enteredByPerson, null|DateTimeImmutable $enteredAt, int $finishedMs): bool
+    {
+        // Stored in whole seconds
+        return $resultsPublished && $enteredByPerson && $enteredAt !== null && RoundClock::milliseconds($enteredAt) + 1000 > $finishedMs;
     }
 
     /**

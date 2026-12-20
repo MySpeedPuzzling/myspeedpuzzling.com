@@ -110,6 +110,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     pairs: list<array{string, string}>,
  *     waitsForHost?: bool,
  *     waitsForPictures?: bool,
+ *     noResult?: true,
  *     decidedByPerson?: null|array{seconds: int}|array{piecesPlaced: int}|array{didNotStart: true},
  * }
  * @phpstan-type OnlineState array{
@@ -297,6 +298,20 @@ readonly final class OnlineRoundState
 
         if ($waitsFor === OnlineWaitsForHost::PICTURES) {
             $data['waitsForPictures'] = true;
+        }
+
+        // A host removed it (OnlineReviewAssessment::isWithoutResult()): the page says that there is none, never "recorded"
+        if (
+            OnlineReviewAssessment::isWithoutResult(
+                $resultHolder->officialResult(),
+                $confirmed,
+                $resultHolder->round->areResultsPublished(),
+                $resultHolder->resultEnteredBy !== null,
+                $resultHolder->resultEnteredAt,
+                $finish->momentMs ?? ($onlineEntry?->reportedPieces === null ? null : $context->clock->endsAtMs ?? $context->asOfMs),
+            )
+        ) {
+            $data['noResult'] = true;
         }
 
         return $data;

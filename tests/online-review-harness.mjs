@@ -686,6 +686,9 @@ scenarios['control room rows: one word of state, problems first, the finished fo
     assert.equal(state({ otherDevice: true, otherDevicePaired: true }).word, 'solving', 'two paired devices are nothing unusual');
     assert.deepEqual(state({ finished: true }), { word: 'finished', kind: 'ok', group: GROUP_DONE, urgency: 0 });
     assert.equal(state({ finished: true, confirmed: true }).word, 'confirmed');
+    assert.deepEqual(state({ finished: true, confirmed: true }, { resultRemoved: true }), { word: 'removed', kind: 'muted', group: GROUP_DONE, urgency: 0 }, 'a host removed the result at the desk');
+    assert.equal(state({ confirmed: true, reported: { measure: 'left', pieces: 3 } }, { resultRemoved: true }).word, 'removed');
+    assert.equal(state({ confirmed: true }, { resultRemoved: true }).word, 'solving', 'they keep puzzling');
     assert.deepEqual(state({ finished: true }, { waitsLateMs: 21000 }), { word: 'late', kind: 'warn', group: GROUP_PROBLEM, urgency: 0 }, 'a late finish waits for a host');
     assert.equal(state({ finished: true }, { waitsForPictures: true }).word, 'no_pictures');
     assert.deepEqual(state({ reported: { measure: 'left', pieces: 3 } }), { word: 'reported', kind: 'info', group: GROUP_DONE, urgency: 0 });

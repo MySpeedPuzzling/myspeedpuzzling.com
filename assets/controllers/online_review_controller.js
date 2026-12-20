@@ -370,7 +370,7 @@ export default class extends Controller {
         }
 
         const status = document.createElement('span');
-        status.className = `badge ${STATUS_BADGES[entry.status] ?? 'text-bg-secondary'}`;
+        status.className = `badge ${this.statusBadge(entry)}`;
         status.textContent = this.statusText(entry);
 
         button.append(name, time, status);
@@ -682,18 +682,31 @@ export default class extends Controller {
 
     /**
      * The status badge's text - a confirmation made by itself (join-link.md §3.2, `confirmed.automatic`) says so; the
-     * reviewer corrects it as any other (confirming another moment, or the results desk)
+     * reviewer corrects it as any other (confirming another moment, or the results desk). Confirmed and the official result
+     * removed at the desk since: that is said instead
      */
     statusText(entry) {
+        if (this.isRemoved(entry)) {
+            return this.t('status_removed');
+        }
+
         return entry.status === 'confirmed' && entry.confirmed?.automatic === true
             ? this.t('status_automatic')
             : this.t(`status_${entry.status}`);
     }
 
+    isRemoved(entry) {
+        return entry.status === 'confirmed' && this.resultText(entry.official) === null;
+    }
+
+    statusBadge(entry) {
+        return this.isRemoved(entry) ? 'text-bg-secondary' : (STATUS_BADGES[entry.status] ?? 'text-bg-secondary');
+    }
+
     renderDetailHeader() {
         const entry = this.detail.entry;
         this.detailNameTarget.replaceChildren(...flagNodes(entry.country), document.createTextNode(entry.name));
-        this.detailStatusTarget.className = `badge ${STATUS_BADGES[entry.status] ?? 'text-bg-secondary'}`;
+        this.detailStatusTarget.className = `badge ${this.statusBadge(entry)}`;
         this.detailStatusTarget.textContent = this.statusText(entry);
 
         const official = this.resultText(entry.official);

@@ -750,6 +750,22 @@ const scenarios = {
         cleanup();
     },
 
+    'result: a result a host removed closes the window and "My result" goes - the screen under it says so': async () => {
+        const { element, panel, dialog, setResult, timers, cleanup } = resultWindow();
+        setResult({ seconds: 113, limitMs: null, undoLeftMs: 0, caption: 'recorded', forPictures: false, pictures: false, decided: false });
+        panel.update({}, { screen: 'finished' });
+        assert.equal(dialog().open, true);
+        setResult(null);
+        await timers.advance(250);
+        assert.equal(dialog().open, false);
+        assert.equal(element.querySelector('.compete-result-entry').hidden, true);
+        setResult({ seconds: 160, limitMs: null, undoLeftMs: 0, caption: 'decided', forPictures: false, pictures: false, decided: true });
+        await timers.advance(250);
+        assert.equal(dialog().open, false, 'never opens by itself later');
+        assert.equal(element.querySelector('.compete-result-entry').hidden, false);
+        cleanup();
+    },
+
     'result: no place while live results give none; the time-lapse when it is ready': async () => {
         const { panel, dialog, setResult, lent, timers, cleanup } = resultWindow();
         setResult({ seconds: 61, limitMs: null, undoLeftMs: 0, caption: 'saved', forPictures: false, pictures: true, decided: false });

@@ -168,6 +168,74 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
     }
 
     /**
+     * A host removed the pair's recorded time - the result, the Done and the captain's online entry are three rows of two
+     * people: both pages say that there is none, also published, and neither person is on the board or still solving
+     */
+    #[DataProvider('providePublished')]
+    public function testARemovedResultOfAPairIsSaidToEveryMember(bool $published): void
+    {
+        $pair = $this->seedTeam(RoundCategory::Duo, ['Alice Aspen', 'Bob Birch']);
+        $this->forgetLinks($pair);
+        self::getContainer()->get(OnlineRoundRepository::class)->ofRound($pair['roundId'])?->changeTimingMode(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->em()->flush();
+        $startMs = $this->startRound($pair['roundId']);
+        [, $bob] = $pair['members'];
+        $this->ready($bob['token'], 'phone-b', $pair['roundId']);
+        $this->events($bob['token'], 'phone-b', [self::phoneEvent('finish.button', $startMs + 1_234_567, $pair['roundId'])]);
+        $this->arrivedAtOnce();
+        $this->em()->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(
+            new AutoConfirmOnlineFinish($pair['competitionId'], $pair['roundId'], $bob['participantId']),
+            [new ReceivedStamp('async')],
+        );
+        $said = function () use ($pair): array {
+            $this->em()->clear();
+
+            return array_map(fn (array $member): mixed => ((array) $this->state($member['token'])['entry'])['noResult'] ?? null, $pair['members']);
+        };
+        self::assertSame([null, null], $said());
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(
+            competitionId: $pair['competitionId'],
+            roundId: $pair['roundId'],
+            actingPlayerId: PlayerFixture::PLAYER_ADMIN,
+            changes: [RoundResultChange::forEntry(
+                clientChangeId: Uuid::uuid7()->toString(),
+                entry: RoundEntryRef::team($pair['teamId']),
+                field: RoundResultField::Result,
+                from: RoundEntryResult::finished(1234),
+                to: RoundEntryResult::none(),
+            )],
+        ));
+
+        if ($published) {
+            $this->em()->clear();
+            $this->em()->find(CompetitionRound::class, $pair['roundId'])?->publishResults(TestClock::now());
+            $this->em()->flush();
+        }
+
+        self::assertSame([true, true], $said());
+        $board = self::getContainer()->get(OnlineBoard::class)->fresh($pair['roundId']);
+        self::assertSame(['no_result'], array_column($board['rows'] ?? [], 'state'));
+        self::assertEqualsCanonicalizing(array_column($pair['members'], 'participantId'), $board['rows'][0]['ids'] ?? []);
+        self::assertSame(0, $board['counts']['finished'] ?? null);
+
+        // What a page reads: no row of theirs, and nobody else learns whose result was removed
+        self::getContainer()->get(OnlineBoard::class)->forget($pair['roundId']);
+        $this->browser->request('GET', self::api($bob['token'], 'board'));
+        self::assertSame([], self::json($this->browser)['rows']);
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function providePublished(): iterable
+    {
+        yield 'not published' => [false];
+        yield 'published' => [true];
+    }
+
+    /**
      * Published results are final for a pair too - the official result a host took back is the team's, not a member's: their
      * own Done, waiting for its confirmation, is not recorded any more. A pair nobody typed anything for still is.
      */

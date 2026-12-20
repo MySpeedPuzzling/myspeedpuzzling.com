@@ -119,7 +119,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `paired`; a device not paired by code = a takeover as ever, its saved mode falls back to `both`. Rows
   `online_entry_device` only for paired devices (one camera, one sound; `activeDeviceId` stays the camera device - a
   controls-only ready never takes it). **Finish rule** `OnlineFinishRule` + twin `compete_flow.js finishOf()`, pinned by
-  `tests/fixtures/online-finish-cases.json` (a tap after its finish was taken back = a finish of its own) - used by the assessment, automatic confirmation (waits for the group's last
+  `tests/fixtures/online-finish-cases.json` (a tap after its finish was taken back = a finish of its own). **"Recorded" is the official result's word, never the online
+  entry's**: confirmed without an official result = a host removed it (`OnlineReviewAssessment::isWithoutResult()`, state
+  `entry.noResult`, board row `no_result` for the server only, venue.md §4). The finish rule is used by the assessment, automatic confirmation (waits for the group's last
   undo window), `OnlineAccess` open ends and the state (`entry.finish/runTaps/devices`; `taps` unchanged). Review flags:
   paired devices are one unit for `takeover`, a paired device's hidden/offline is left out while another paired one films,
   `several_taps` counts finishes, new `earlier_tap_elsewhere` + `no_camera` (holds the automatic result; a Done button

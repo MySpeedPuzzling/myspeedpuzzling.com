@@ -2,12 +2,13 @@
     On air: the sign, Mute and Leave - above everything on every screen size and kept in sight while the page scrolls
     (sticky). Shown only while the studio has taken the place of the round's screens (_video_studio.html.twig), so it can
     never cover a solver's clock or Finished. One row high on a phone held sideways: the microphone's trouble is said under
-    it, in the studio.
+    it, in the studio. On a narrow phone one row too: Mute is its icon - a microphone while it is on, a crossed one while it
+    is off - and Leave its short word; both keep their full name for a screen reader.
 #}
 <section class="compete-studio-bar" data-compete-show="videoStudio" aria-labelledby="compete-studio-title" hidden>
     <p class="compete-studio-title" id="compete-studio-title" role="status"><span class="compete-studio-dot" aria-hidden="true"></span><span data-compete-field="videoStudioTitle"></span></p>
     <div class="compete-studio-actions">
-        <button type="button" class="btn btn-outline-secondary" data-compete-show="videoStudioMic" data-action="compete#studioMute" hidden><i class="bi bi-mic me-1" aria-hidden="true"></i><span data-compete-field="videoStudioMic"></span></button>
-        <button type="button" class="btn btn-outline-danger" data-action="compete#studioLeave"><i class="bi bi-box-arrow-left me-1" aria-hidden="true"></i>{{ 'compete.video.studio_leave'|trans }}</button>
+        <button type="button" class="btn btn-outline-secondary" data-compete-show="videoStudioMic" data-action="compete#studioMute" hidden><i class="bi bi-mic" data-compete-show="videoStudioMicOn" aria-hidden="true" hidden></i><i class="bi bi-mic-mute" data-compete-show="videoStudioMicOff" aria-hidden="true" hidden></i><span class="compete-studio-label" data-compete-field="videoStudioMic"></span></button>
+        <button type="button" class="btn btn-outline-danger" data-action="compete#studioLeave"><i class="bi bi-box-arrow-left" aria-hidden="true"></i><span class="compete-studio-label">{{ 'compete.video.studio_leave'|trans }}</span><span class="compete-studio-short" aria-hidden="true">{{ 'compete.video.studio_leave_short'|trans }}</span></button>
     </div>
 </section>

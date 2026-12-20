@@ -263,9 +263,9 @@ final class PrivateAddressCanaryTest extends WebTestCase
             }
         }
 
-        return match ($variable) {
-            'competitionId', 'leagueId' => CompetitionFixture::COMPETITION_WJPC_2024,
-            'provider' => 'google',
+        return match (true) {
+            str_ends_with($variable, 'Id') => CompetitionFixture::COMPETITION_WJPC_2024,
+            $variable === 'provider' => 'google',
             default => throw new \LogicException(sprintf('No sample for {%s} of %s - add one', $variable, $route->getPath())),
         };
     }

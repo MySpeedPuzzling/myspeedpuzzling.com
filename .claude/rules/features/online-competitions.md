@@ -266,7 +266,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
   non-modal `<dialog>`, refused = no Send box), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
   Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; buttons matched across a redraw by
-  `formControlKeyOf()`), take out / ban by person (`TakePersonOutOfVenue`).
+  `formControlKeyOf()`), take out / ban. Hosts hear it by the same `heard`: `lounge_sound.js`.
 - **Lounge F2: cameras** (venue-parts.md §4 "As built: F2"): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (read rule, `stillSolvingAmong()`, scheduled ≤ 60 s counts);
   the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, as the connection its heartbeat reports (unknown = not shown), Off kept on the server; page-enforced, not by RealtimeKit.
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`

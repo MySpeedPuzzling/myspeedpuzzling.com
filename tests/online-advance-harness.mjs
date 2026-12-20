@@ -273,6 +273,15 @@ const scenarios = {
         assert.equal(cardsOf(JSON.stringify([{ name: 'A', status: 'open', url: '/x' }, { name: 'B', status: 'open', url: 'https://elsewhere' }, { name: 'C', status: 'new', url: '/x' }])).length, 1);
     },
 
+    async 'the panel: a clock still running is not "solved already"'() {
+        const { panel, mount, page } = panelOn([{ name: 'Round 1', status: 'going', url: '/en/compete/x/advance/y' }]);
+        panel.update({ solvedInAdvance: true });
+        assert.equal(mount.children.length, 1);
+        assert.equal(mount.children[0].children[1].textContent, 'advance_going');
+        // "You are not entered" stays away all the same
+        assert.equal(page.attributes['data-solved-in-advance'], '1');
+    },
+
     async 'the panel: a card per round, and "solved already" in the place of "not entered"'() {
         const { panel, mount, page } = panelOn([{ name: 'Round <1>', status: 'open', url: '/en/compete/x/advance/y' }]);
         panel.update({});

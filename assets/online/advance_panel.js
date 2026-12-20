@@ -80,7 +80,8 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
         const doc = element.ownerDocument;
         const nodes = [];
 
-        if (solved) {
+        // Somebody whose clock still runs has not solved it yet: the card says so
+        if (solved && !cards.some((card) => card.status === 'going')) {
             const box = doc.createElement('section');
             box.className = 'compete-advance-card';
             box.append(part(doc, 'h1', 'compete-title', context.t('advance_solved_title')), part(doc, 'p', '', context.t('advance_solved_text')));

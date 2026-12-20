@@ -1631,7 +1631,9 @@ recording page send nothing to the analytics and stay out of the feedback link (
 (`NativePathConfiguration`); the recording page is never kept as a snapshot (`NativeSnapshotPolicy`).
 
 **Walked** in a desktop Chrome with a made-up camera (2026-12-20): personal link → box → start → 1:45 on the clock → a reload →
-Done, taken back, Done → Send → the host's bell → the check with its player → Accept. Not walked: a real camera, iPhone, Android,
+Done, taken back, Done → Send → the host's bell → the check with its player → Accept. After the reviews once more, in Czech: Back
+while the clock runs and after Send (the card says each, its link stays Czech), and a browser that always denies the wake lock
+(no asking while the clock ticks, one more per tap). Not walked: a real camera, iPhone, Android,
 a solve of an hour, the network lost at Done, the time-lapse video (no ffmpeg there).
 
 **Not shared caches**: everything of part J is read fresh. `AdvanceCards` (the card on the personal link) would be the place

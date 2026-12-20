@@ -2013,7 +2013,9 @@ filming:
 
 **Another try while the phone was offline.** A solve that was finished honestly never vanishes without a word:
 - Another try is *begun* when its code is shown ("Show my code"), not when the host gives it. Until then the earlier run may be
-  finished and sent; the page keeps its clock and says that it can still count, and offers "Start again instead".
+  finished and sent; the page keeps its clock and says that it can still count, and offers "Start again instead" ("Back to the
+  earlier solve" takes that back until the code is shown). Only where the time ran out without a Done and the page was opened anew
+  is the new try offered at once: the pieces of the earlier solve cannot be reported there any more.
 - Sent that way, it waits for the host: "Sent after another try was given". Accepting closes the other try, refusing leaves it
   open. Meanwhile no new run can be prepared, so there are never two to decide about. The host's question before giving the try
   says the same.

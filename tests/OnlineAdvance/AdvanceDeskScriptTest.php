@@ -56,6 +56,7 @@ final class AdvanceDeskScriptTest extends WebTestCase
 
         $this->scene->accept($this->scene->sent());
         $after = $this->desk();
+        self::assertTrue($after['heldEntriesInside'], 'the list of awaited entries lies where the script looks for it');
         self::assertSame('1 more result comes in by itself once the round has ended.', $after['held']);
         self::assertStringNotContainsString('Arthur Anonymous', (string) $after['missing']);
         self::assertSame($before['refs'], $after['refs']);
@@ -78,7 +79,7 @@ final class AdvanceDeskScriptTest extends WebTestCase
     }
 
     /**
-     * @return array{errors: list<string>, rows: int, refs: list<string>, asked: bool, held: null|string, missing: null|string}
+     * @return array{errors: list<string>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string}
      */
     private function desk(): array
     {
@@ -91,7 +92,7 @@ final class AdvanceDeskScriptTest extends WebTestCase
         $process = new Process([$node, __DIR__ . '/../results-desk-page-harness.mjs'], input: (string) $this->browser->getResponse()->getContent());
         $process->mustRun();
 
-        /** @var array{errors: list<string>, rows: int, refs: list<string>, asked: bool, held: null|string, missing: null|string} $facts */
+        /** @var array{errors: list<string>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string} $facts */
         $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame([], $facts['errors']);
         self::assertTrue($facts['asked']);

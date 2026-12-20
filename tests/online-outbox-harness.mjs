@@ -1456,15 +1456,27 @@ const scenarios = {
         const w = world();
         const handed = [];
         const capture = new TimelapseCapture({
-            grab: async () => ({ get blob() { throw new Error('the device took its memory back'); }, captureMs: w.clock.now }),
+            grab: async () => ({ blob: photo('f'), captureMs: w.clock.now }),
             enqueue: async (item) => handed.push(item),
             schedule: w.schedule,
             cancel: w.cancel,
         });
         capture.update({ capturing: true, consent: true, roundId: ROUND, runStartedAtMs: START });
         await settle();
-        capture.flush();
-        capture.close();
+        const RealBlob = globalThis.Blob;
+        globalThis.Blob = class {
+            constructor() {
+                throw new Error('no memory for it');
+            }
+        };
+
+        try {
+            capture.flush();
+            capture.close();
+        } finally {
+            globalThis.Blob = RealBlob;
+        }
+
         assert.deepEqual(handed, []);
     },
 

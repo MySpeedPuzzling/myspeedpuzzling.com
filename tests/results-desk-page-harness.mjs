@@ -55,6 +55,7 @@ process.stdout.write(JSON.stringify({
     rows: desk.querySelectorAll('[data-results-desk-target~="tbody"] tr').length,
     refs: [...(controller?.entries.keys() ?? [])],
     asked: question?.dataset.shown === 'yes',
+    heldEntriesInside: desk.querySelector('[data-advance-held-entries]') !== null,
     held: text(question?.querySelector('[data-publish-held]')),
     missing: text(question?.querySelector('[data-publish-missing]')),
 }), () => process.exit(0));

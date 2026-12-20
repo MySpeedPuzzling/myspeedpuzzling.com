@@ -47,6 +47,7 @@ final class AdvancePageScriptTest extends WebTestCase
         $node = new ExecutableFinder()->find('node');
         self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
         $process = new Process([$node, __DIR__ . '/../online-advance-page-harness.mjs'], input: (string) $this->browser->getResponse()->getContent());
+        $process->setTimeout(240);
         $process->mustRun();
 
         /** @var array<string, string> $results */

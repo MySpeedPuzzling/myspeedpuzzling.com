@@ -21,7 +21,6 @@ import { buildEvent, clockText, countdownText, deviceIdFrom, fill, memoryStorage
 import { createBeforeUnloadHandler, openEventOutbox, uuidv7 } from '../online/event_outbox.js';
 import { FrameGrabber } from '../online/frame_grabber.js';
 import { openMediaOutbox } from '../online/media_outbox.js';
-import { formatClock } from '../online/round_state.js';
 import { TimelapseCapture } from '../online/timelapse.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { chooseTranslation } from '../translation_choice.js';
@@ -628,7 +627,7 @@ export default class extends Controller {
         this.field('undo', step === 'undo' ? this.t('undo', { seconds: Math.max(1, Math.ceil((finish.lastMs + UNDO_WINDOW_MS - now) / 1000)) }) : '');
         const seconds = run?.result?.seconds ?? secondsOf(run, finish);
         const pieces = this.progress.pieces?.count ?? run?.pieces ?? null;
-        this.field('result', seconds !== null ? formatClock(seconds * 1000) : (pieces !== null ? this.tc('pieces_left', pieces) : ''));
+        this.field('result', seconds !== null ? clockText(seconds * 1000, { limitMs }) : (pieces !== null ? this.tc('pieces_left', pieces) : ''));
         this.field('problem', this.problemText());
         this.field('reason', run?.reason ?? '');
         this.field('pictures', left.waiting > 0 ? this.tc('pictures_waiting', Math.max(1, left.pictures)) : this.t('pictures_sent'));

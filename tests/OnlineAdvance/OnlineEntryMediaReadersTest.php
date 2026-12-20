@@ -101,6 +101,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Repository/OnlineAdvancePermissionRepository.php' => self::OWN,
         'Repository/OnlineAdvanceRequestRepository.php' => self::OWN,
         'Repository/OnlineAdvanceRunRepository.php' => self::OWN,
+        'Services/Native/NativePathConfiguration.php' => 'Names the route of the host\'s check (online_advance_run), reads no table.',
         'Services/OnlineAdvance/AdvanceCards.php' => self::PERSON,
         'Services/OnlineAdvance/AdvanceHosts.php' => self::HOSTS,
         'Services/OnlineAdvance/AdvanceRunEvidence.php' => self::HOSTS,

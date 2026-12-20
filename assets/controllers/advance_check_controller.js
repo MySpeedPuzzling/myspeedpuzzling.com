@@ -17,8 +17,8 @@ export default class extends Controller {
     static values = { failed: String };
 
     connect() {
-        this.data = JSON.parse(this.dataTarget.textContent);
-        this.frames = framesOf(this.data);
+        this.recording = JSON.parse(this.dataTarget.textContent);
+        this.frames = framesOf(this.recording);
         this.chunks = new Map();
         this.index = 0;
         this.timer = null;
@@ -93,7 +93,7 @@ export default class extends Controller {
 
         this.index = this.frames.indexOf(frame);
         this.sliderTarget.value = String(this.index);
-        const clock = formatClock(frame.atMs - this.data.startedAtMs);
+        const clock = formatClock(frame.atMs - this.recording.startedAtMs);
         this.clockTarget.textContent = clock;
         this.sliderTarget.setAttribute('aria-valuetext', clock);
 
@@ -129,7 +129,7 @@ export default class extends Controller {
             return known;
         }
 
-        const loading = fetch(this.data.chunks[index].url, { credentials: 'omit' }).then((response) => {
+        const loading = fetch(this.recording.chunks[index].url, { credentials: 'omit' }).then((response) => {
             if (!response.ok) {
                 throw new Error(`A chunk of pictures answered ${response.status}`);
             }

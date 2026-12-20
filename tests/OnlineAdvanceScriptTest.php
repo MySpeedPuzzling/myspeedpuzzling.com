@@ -33,4 +33,22 @@ final class OnlineAdvanceScriptTest extends TestCase
             self::assertSame('ok', $result, $scenario);
         }
     }
+
+    /**
+     * Stimulus gives a controller these as getters only: writing one throws in connect(), and the page stands still
+     */
+    public function testNoControllerWritesAnAttributeOfStimulus(): void
+    {
+        $files = glob(__DIR__ . '/../assets/controllers/*_controller.js');
+        self::assertIsArray($files);
+        self::assertNotEmpty($files);
+
+        foreach ($files as $file) {
+            self::assertDoesNotMatchRegularExpression(
+                '/\bthis\.(?:data|element|scope|application|identifier|targets|outlets|classes)\s*=(?!=)/',
+                (string) file_get_contents($file),
+                basename($file),
+            );
+        }
+    }
 }

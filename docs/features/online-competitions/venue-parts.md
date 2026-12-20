@@ -1592,6 +1592,13 @@ unreleased ones out, while a withdrawn consent or a deleted account takes them t
 **Privacy.** A deleted account: its unreleased recording counts for nothing, note, reason and typed names go, its chunks too.
 Typed names are pruned after a year. The private address is redacted from logs like the personal links.
 
+**In the apps**: no pull to refresh on the recording page, the typed name and the host's check
+(`NativePathConfiguration`); the recording page is never kept as a snapshot (`NativeSnapshotPolicy`).
+
+**Walked** in a desktop Chrome with a made-up camera (2026-12-20): personal link → box → start → 1:45 on the clock → a reload →
+Done, taken back, Done → Send → the host's bell → the check with its player → Accept. Not walked: a real camera, iPhone, Android,
+a solve of an hour, the network lost at Done, the time-lapse video (no ffmpeg there).
+
 **Not shared caches**: everything of part J is read fresh. `AdvanceCards` (the card on the personal link) would be the place
 for the shared "never older than the last commit" helper of `venue-lounge-cameras`, if its reads ever show up.
 

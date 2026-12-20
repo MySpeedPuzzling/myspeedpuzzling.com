@@ -3071,13 +3071,29 @@ html:has(.compete) body {
     outline: none;
 }
 
+// White on the brand's green is 1.8:1
+.compete-advance .btn-success {
+    --cz-btn-color: #10151d;
+    --cz-btn-hover-color: #10151d;
+    --cz-btn-active-color: #10151d;
+    --cz-btn-disabled-color: #10151d;
+    font-weight: 600;
+}
+
 // The solve itself: nothing but the picture, the clock and Done
 .compete-advance[data-screen='running'] .compete-camera {
     max-height: 45vh;
 }
 
+// Before the page's own screen: whoever may solve in advance came for this
+[data-compete-panel='advance'] {
+    order: -1;
+}
+
 .compete-advance-card {
-    margin-bottom: 0.75rem;
+    width: calc(100% - 2rem);
+    max-width: 38rem;
+    margin: 1rem auto;
     padding: 1rem;
     border-radius: 0.75rem;
     background: var(--compete-surface);

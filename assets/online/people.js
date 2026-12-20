@@ -135,6 +135,8 @@ export class PeopleDirectory {
         this.wasFailing = false;
         // The participant the answer is for (a personal link's), null for a host or the watch page
         this.self = null;
+        // The round until whose end nobody but the hosts sees this person's own camera (solved in advance) - null: no such round
+        this.cameraHostsOnly = null;
         // Since when a newer answer is wanted (null: the one held is current), when one was asked for during the read under
         // way, the timer that tells the listeners that it is too old for the strip, and whether they were told
         this.wantedSinceMs = null;
@@ -386,7 +388,8 @@ export class PeopleDirectory {
      *
      * Somebody given up on who now matters more - a camera nobody showed that is shown, and above all a microphone: a
      * voice opened in the lounge, whom the server names only from that moment - gets fresh tries, once per step up;
-     * otherwise their name and sound waited for the NET_MS read (venue-parts.md §4: a phone subscribed a minute late)
+     * otherwise their name and sound waited for the NET_MS read (venue-parts.md §4: a phone subscribed a minute late). A
+     * voice that closed steps down again: opened once more it is another step up
      *
      * @param {{soon?: boolean, voice?: boolean}} [options]  soon: the page would show or play them now; voice: their
      *                                                        microphone is listed (the server's voices)
@@ -397,7 +400,7 @@ export class PeopleDirectory {
         const level = voice ? 2 : (soon ? 1 : 0);
         const steppedUp = known !== undefined && level > (known.level ?? 0);
         const reads = steppedUp ? 0 : (known?.reads ?? 0);
-        this.unknown.set(key, { reads, soon, level: Math.max(level, known?.level ?? 0) });
+        this.unknown.set(key, { reads, soon, level: Math.max(level, Math.min(known?.level ?? 0, 1)) });
 
         if (reads < UNKNOWN_TRIES) {
             this.askForUnknown(soon);
@@ -575,13 +578,14 @@ export class PeopleDirectory {
         this.notBefore = this.now() + Math.max(wait, asked);
     }
 
-    take({ people, hosts, self = null }, wasOld = false) {
-        const answer = JSON.stringify([people, hosts, self]);
+    take({ people, hosts, self = null, cameraHostsOnly = null }, wasOld = false) {
+        const answer = JSON.stringify([people, hosts, self, cameraHostsOnly]);
         // Back after failing reads: the page may say the names again, the strip is whole again
         const changed = answer !== this.answer || this.wasFailing === true || wasOld;
         this.wasFailing = false;
         this.answer = answer;
         this.self = typeof self === 'string' ? self.toLowerCase() : null;
+        this.cameraHostsOnly = typeof cameraHostsOnly === 'string' && cameraHostsOnly !== '' ? cameraHostsOnly : null;
 
         if (changed) {
             const valid = people.filter((person) => typeof person?.id === 'string' && typeof person.name === 'string');

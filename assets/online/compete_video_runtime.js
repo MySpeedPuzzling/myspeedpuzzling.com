@@ -1303,13 +1303,18 @@ export class ParticipantVideo {
      * was turned on from reports. Two devices of one person carry one identity, and the other one may still send a camera -
      * also one our server can not reach any more. Outside the lounge `people` says it, for whoever's lounge camera this
      * viewer may see; undefined: it is no lounge camera (the strip's others, the Puzzle wall).
+     *
+     * `people` saying that none of somebody's connections is a camera (null: a round they solved in advance has not ended,
+     * OnlinePeople) counts in the lounge too, the Puzzle wall included: RealtimeKit refuses no subscriber a camera.
      */
     connectionOf(identity) {
+        const byPeople = this.people?.cameraConnectionOf?.(identity);
+
         if (this.plan.cameras === null) {
-            return this.people?.cameraConnectionOf?.(identity);
+            return byPeople;
         }
 
-        return this.plan.cameraConnections?.get(identity);
+        return this.plan.cameraConnections?.get(identity) ?? (byPeople === null || this.plan.cameraConnections?.has(identity) ? null : undefined);
     }
 
     /**

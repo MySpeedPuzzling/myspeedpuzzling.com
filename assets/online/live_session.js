@@ -134,7 +134,11 @@ export function withPeople(list, people, missed = () => {}, { showUnnamed = fals
  * before (lookAgain())
  */
 function sessionWithPeople(session, people, showsCameras, showUnnamed) {
-    const missed = (entry) => people.missed(entry.identity, { soon: isWaitedFor(entry, showsCameras), voice: entry.microphone !== null && entry.microphone !== undefined });
+    // The microphone of somebody `people` does not name is held back, never in `microphone` (realtimekit_session.js entries())
+    const missed = (entry) => people.missed(entry.identity, {
+        soon: isWaitedFor(entry, showsCameras),
+        voice: (entry.microphone ?? null) !== null || entry.heldBack?.microphone === true,
+    });
     const tell = new Set();
     // An answer that came while the room was being joined
     session.peopleChanged?.();

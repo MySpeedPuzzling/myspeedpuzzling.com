@@ -32,6 +32,8 @@ final readonly class LoungeTablesTidy
 
     public function tidyIfDue(LoungeDay $day): void
     {
+        $claimed = null;
+
         try {
             $fingerprint = $this->loungeVenue->tableTidyOf($day);
 
@@ -39,9 +41,20 @@ final readonly class LoungeTablesTidy
                 return;
             }
 
-            $this->told->remember($day->scope, ['tables.' . $fingerprint]);
+            // Claimed before the work, so the pages reading the same answer meanwhile do not all tidy; given back when the
+            // work fails, so the next read tries again (a failed tidy must not be remembered as done)
+            $claimed = 'tables.' . $fingerprint;
+            $this->told->remember($day->scope, [$claimed]);
             $this->tidy($day);
         } catch (\Throwable $exception) {
+            if ($claimed !== null) {
+                try {
+                    $this->told->forget($day->scope, [$claimed]);
+                } catch (\Throwable) {
+                    // The cache itself failing: the entry expires by itself
+                }
+            }
+
             $this->logger->warning('Could not tidy the tables of a lounge', ['exception' => $exception]);
         }
     }

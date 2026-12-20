@@ -231,6 +231,43 @@ final class LoungeTablesTest extends KernelTestCase
         $this->assertRefused('table_gone', fn () => $this->join(self::ARTHUR, $table));
     }
 
+    /**
+     * The lazy tidy claims what is due before the work (150 pages reading the same answer tidy once) and gives it back
+     * when the work fails - a failed tidy is never remembered as done, the next read tries again
+     */
+    public function testAFailedTidyIsNotRememberedAsDone(): void
+    {
+        $this->open(self::OLIVIA, 'Due soon');
+        $this->advance('+61 seconds');
+        $this->dispatch(new LeaveOnlineTable(self::COMPETITION, $this->scope, self::OLIVIA));
+        $this->advance('+121 seconds');
+        $this->entityManager->clear();
+        $venue = $this->venueService();
+        $venue->forget($this->scope);
+        $fingerprint = $venue->tableTidyOf($this->day());
+        self::assertNotNull($fingerprint, 'the closed table is due - no test otherwise');
+        $told = self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeLapsesTold::class);
+        $failing = new class () implements MessageBusInterface {
+            public function dispatch(object $message, array $stamps = []): \Symfony\Component\Messenger\Envelope
+            {
+                throw new \RuntimeException('The database is away');
+            }
+        };
+        $tidy = new \SpeedPuzzling\Web\Services\Lounge\LoungeTablesTidy(
+            $venue,
+            $told,
+            $failing,
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeRemoval::class),
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeSignal::class),
+            new \Psr\Log\NullLogger(),
+        );
+
+        $tidy->tidyIfDue($this->day());
+
+        self::assertSame(['tables.' . $fingerprint], $told->untold($this->scope, ['tables.' . $fingerprint]), 'the next read tries again');
+        self::assertSame(0, $this->connection->fetchOne('SELECT COUNT(*) FROM online_table WHERE closed_at IS NOT NULL'), 'nothing was tidied');
+    }
+
     public function testCallTablesBackAndARoundCallsThemBackFiveMinutesBefore(): void
     {
         $this->open(self::OLIVIA, 'One');

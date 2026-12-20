@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineProfileResult;
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
 use SpeedPuzzling\Web\Exceptions\CanNotAssembleEmptyGroup;
@@ -63,10 +64,13 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultPhotos;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use SpeedPuzzling\Web\Value\HiddenResultPayload;
 use SpeedPuzzling\Web\Value\HiddenUntil;
+use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
 use SpeedPuzzling\Web\Value\OnlineProfileResultStatus;
 use SpeedPuzzling\Web\Value\OnlineResultPhotoChoice;
+use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\SolvingTime;
 use SpeedPuzzling\Web\Value\SolvingTimeDeletedVia;
@@ -90,6 +94,12 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  *   was missing or stood in gets nothing - nobody knows whose it is), the event public (a draft adds when it is
  *   published - QueueOnlineResultsToProfileWhenPublished), a round with exactly one puzzle (no pick round), and the
  *   adder has no result of the round yet (added by hand = theirs).
+ * - **A host's result waits for the publishing** (venue.md §4): while the results are not published, a value typed at the desk
+ *   (OnlineResultConfirmation::isConfirmedResult() says no) is neither added nor put in place of the own one on the
+ *   profile - publishing brings it. Only its removal ("did not start" too) takes the result off at once.
+ * - **The own time is about to come back** (a host took back what they had typed over it, OnlineHostResultTakenBack): the
+ *   result stays and is asked about again a few seconds after the confirmation - with the same time it is the same result
+ *   (its photo, reactions, place in the feed), without one it goes then.
  * - **A secret puzzle**: saved hidden (SaveHiddenResult), shown at the reveal (or 1 minute from now, whichever is later
  *   - the release waits for the reveal anyway); the proof for the save is the confirmed result, read there. What the
  *   hidden save refuses only for now (twenty waiting, a first try of the puzzle waiting - WAITING_REFUSALS; the add form
@@ -115,6 +125,9 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
 #[AsMessageHandler]
 readonly final class AddOnlineResultToProfileHandler
 {
+    // How long after the own time's confirmation the profile is looked at again
+    public const int AFTER_CONFIRMATION_MS = 5_000;
+
     // The cover of a hidden result - its path is known once it is shown
     public const string HIDDEN_PHOTO = 'hidden';
 
@@ -208,11 +221,16 @@ readonly final class AddOnlineResultToProfileHandler
         $holder = OnlineEntryHolder::rowOf($memberRound);
         $onlineEntry = $holder !== null ? $this->onlineEntryRepository->ofEntry($holder->id->toString()) : null;
         $result = self::resultToAdd($entry);
+        $waitsForPublishing = $this->waitsForPublishing($entry, $onlineEntry, $round);
         $link = $this->profileResultRepository->ofEntry($round->id->toString(), $entryRef);
 
         if ($link !== null && $link->status->standsOnProfile()) {
-            $this->follow($message, $link, $round, $members, $onlineEntry, $result);
+            $this->follow($message, $link, $round, $members, $onlineEntry, $result, $waitsForPublishing, $this->ownTimeComesBackInMs($onlineRound, $entry, $onlineEntry));
 
+            return;
+        }
+
+        if ($waitsForPublishing) {
             return;
         }
 
@@ -226,8 +244,45 @@ readonly final class AddOnlineResultToProfileHandler
     }
 
     /**
+     * A host's value nobody was told yet
+     */
+    private function waitsForPublishing(CompetitionParticipantRound|CompetitionTeam $entry, null|OnlineEntry $onlineEntry, CompetitionRound $round): bool
+    {
+        $official = $entry->officialResult();
+
+        return $round->areResultsPublished() === false
+            && ($official->isFinished() || $official->isUnfinished())
+            && OnlineResultConfirmation::isConfirmedResult($entry, $onlineEntry, $round, $this->clock->now()) === false;
+    }
+
+    /**
+     * A host took back their result and the own one's confirmation is queued (OnlineHostResultTakenBack): in how long it is
+     * done - null: none is to come. Counted from the take-back, so it ends whatever the confirmation did.
+     */
+    private function ownTimeComesBackInMs(OnlineRound $onlineRound, CompetitionParticipantRound|CompetitionTeam $entry, null|OnlineEntry $onlineEntry): null|int
+    {
+        if (
+            $entry->officialResult()->isNone() === false
+            || $entry->resultEnteredBy === null
+            || $entry->resultEnteredAt === null
+            || $onlineEntry === null
+            || $onlineEntry->reviewStatus !== OnlineReviewStatus::Pending
+            || $onlineRound->confirmsAutomatically() === false
+            || $onlineRound->round->areResultsPublished()
+        ) {
+            return null;
+        }
+
+        $leftMs = RoundClock::milliseconds($entry->resultEnteredAt) + OnlineAutoConfirmTiming::DELAY_MS + self::AFTER_CONFIRMATION_MS - RoundClock::milliseconds($this->clock->now());
+
+        return $leftMs > 0 ? $leftMs : null;
+    }
+
+    /**
      * The result already on the profile: follow the official one while the player has not touched it
      *
+     * @param bool $waitsForPublishing the official result is a host's nobody was told yet: the one on the profile stays
+     * @param null|int $ownTimeComesBackInMs ownTimeComesBackInMs()
      * @param list<CompetitionParticipantRound> $members
      */
     private function follow(
@@ -237,6 +292,8 @@ readonly final class AddOnlineResultToProfileHandler
         array $members,
         null|OnlineEntry $onlineEntry,
         null|RoundEntryResult $result,
+        bool $waitsForPublishing,
+        null|int $ownTimeComesBackInMs,
     ): void {
         $player = $link->player;
         $timeId = $link->timeId->toString();
@@ -271,6 +328,17 @@ readonly final class AddOnlineResultToProfileHandler
             }
         }
 
+        if ($waitsForPublishing) {
+            // The answers to the window still reach it
+            $result = $link->seconds !== null ? RoundEntryResult::finished($link->seconds) : RoundEntryResult::unfinished((int) $link->piecesPlaced);
+        }
+
+        if ($result === null && $adderStillWants && $ownTimeComesBackInMs !== null) {
+            $this->messageBus->dispatch($message, [new DelayStamp($ownTimeComesBackInMs)]);
+
+            return;
+        }
+
         if ($result === null || $adderStillWants === false) {
             $this->takeOff($link, $time !== null);
             $this->record($link->round->id->toString(), $link->entryRef, $player, $timeId, OnlineProfileResultStatus::Removed, null, $link);
@@ -283,8 +351,9 @@ readonly final class AddOnlineResultToProfileHandler
         $removesPhoto = $onlineEntry?->resultPhotoChoice === OnlineResultPhotoChoice::None && $link->photoPath !== null;
 
         // A hidden one is replaced for any change - nobody saw it, nobody is told twice. Replaced = taken off, then
-        // added again from what is read anew (its id follows from the one taken off)
-        if ($sameResult === false || ($time === null && ($wantsFirstTry !== $link->firstTry || $removesPhoto))) {
+        // added again from what is read anew (its id follows from the one taken off) - not while a host's value waits: it
+        // would be added only with the publishing
+        if ($sameResult === false || ($time === null && $waitsForPublishing === false && ($wantsFirstTry !== $link->firstTry || $removesPhoto))) {
             // "Show to others" as the result has it now (hidden on the result page = stays hidden), unless the window's
             // answer changed since it was applied
             $answer = $onlineEntry?->resultPhotoPublic;

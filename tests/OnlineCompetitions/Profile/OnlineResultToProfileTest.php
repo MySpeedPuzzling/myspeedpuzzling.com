@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
 use SpeedPuzzling\Web\Message\AnswerOnlineResultWindow;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\ChangeOnlineResultToProfile;
+use SpeedPuzzling\Web\Message\ConfirmOnlineResult;
 use SpeedPuzzling\Web\Message\PublishRoundResults;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResult;
@@ -39,8 +40,10 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\HiddenResultKind;
 use SpeedPuzzling\Web\Value\HiddenResultPayload;
 use SpeedPuzzling\Web\Value\HiddenUntil;
+use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
+use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineProfileResultStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -76,7 +79,10 @@ final class OnlineResultToProfileTest extends KernelTestCase
     private const string ARTHUR = OnlineRoundsFixture::PARTICIPANT_ANONYMOUS;
     private const string OLIVIA_PLAYER = PlayerFixture::PLAYER_REGULAR;
 
+    private const int OWN_SECONDS = 10854;
+
     private Connection $connection;
+    private int $ownMomentMs = 0;
 
     protected function setUp(): void
     {
@@ -240,6 +246,190 @@ final class OnlineResultToProfileTest extends KernelTestCase
         yield 'before the publishing' => [false, RoundEntryResult::none()];
         yield 'published results' => [true, RoundEntryResult::none()];
         yield 'published, did not start' => [true, RoundEntryResult::didNotStart()];
+    }
+
+    /**
+     * A result typed at the desk is not told to anybody before the results are published - not a corrected one either, and
+     * whoever asks (the window's answer, the switch, a message queued before)
+     */
+    public function testAResultTypedAtTheDeskWaitsForThePublishing(): void
+    {
+        $this->publishEvent();
+        $this->switchOn(self::OLIVIA);
+        $this->atTheDesk(RoundEntryResult::none(), RoundEntryResult::finished(10800));
+        $this->atTheDesk(RoundEntryResult::finished(10800), RoundEntryResult::finished(10860));
+        $this->handleQueued();
+        $this->bus()->dispatch(new AnswerOnlineResultWindow(self::COMPETITION, self::ROUND, self::OLIVIA, firstTry: true, keepPhoto: null, photoPublic: null));
+        $this->entityManager()->clear();
+        $this->handleQueued();
+        $this->profile(self::OLIVIA);
+        self::assertSame([], $this->timesOf(self::OLIVIA_PLAYER));
+        self::assertNull($this->link());
+
+        $this->publishResults();
+        self::assertSame([10860], array_column($this->timesOf(self::OLIVIA_PLAYER), 'seconds_to_solve'));
+    }
+
+    /**
+     * The own time is on the profile, a host types another one over it: it stays until the publishing, which corrects it -
+     * the answers to the window still reach the own one, and a removal takes it off at once
+     */
+    public function testAHostsTimeOverTheOwnOneReachesTheProfileWithThePublishing(): void
+    {
+        $this->ownTimeOnTheProfile();
+        $own = $this->timesOf(self::OLIVIA_PLAYER)[0];
+        $this->atTheDesk(RoundEntryResult::finished(self::OWN_SECONDS), RoundEntryResult::finished(10900));
+        $this->handleQueued();
+        $this->profile(self::OLIVIA);
+        self::assertSame([[$own['id'], self::OWN_SECONDS]], $this->idsAndSeconds());
+
+        $this->bus()->dispatch(new AnswerOnlineResultWindow(self::COMPETITION, self::ROUND, self::OLIVIA, firstTry: true, keepPhoto: null, photoPublic: null));
+        $this->entityManager()->clear();
+        $this->handleQueued();
+        self::assertSame([[$own['id'], self::OWN_SECONDS]], $this->idsAndSeconds());
+        self::assertTrue($this->timesOf(self::OLIVIA_PLAYER)[0]['first_attempt']);
+
+        $this->publishResults();
+        self::assertSame([10900], array_column($this->timesOf(self::OLIVIA_PLAYER), 'seconds_to_solve'));
+
+        // Published: every change follows at once
+        $this->atTheDesk(RoundEntryResult::finished(10900), RoundEntryResult::finished(10950));
+        $this->handleQueued();
+        self::assertSame([10950], array_column($this->timesOf(self::OLIVIA_PLAYER), 'seconds_to_solve'));
+        $this->atTheDesk(RoundEntryResult::finished(10950), RoundEntryResult::unfinished(2500));
+        $this->handleQueued();
+        self::assertSame([null], array_column($this->timesOf(self::OLIVIA_PLAYER), 'seconds_to_solve'));
+    }
+
+    /**
+     * What a host confirms in the review is the puzzler's own finish (or their pieces): on the profile at once, as before
+     */
+    #[DataProvider('reviewConfirmations')]
+    public function testAResultConfirmedInTheReviewDoesNotWaitForThePublishing(null|int $pieces): void
+    {
+        $this->publishEvent();
+        $this->switchOn(self::OLIVIA);
+        $this->automaticRound(OnlineConfirmation::Review);
+
+        if ($pieces !== null) {
+            $this->endOnlineRound();
+        }
+
+        $this->bus()->dispatch(new ConfirmOnlineResult(
+            self::COMPETITION,
+            self::ROUND,
+            self::OLIVIA,
+            $pieces === null ? $this->ownMomentMs : null,
+            $pieces === null ? OnlineConfirmedSource::Button : OnlineConfirmedSource::Reviewer,
+            $pieces,
+            PlayerFixture::PLAYER_ADMIN,
+            RoundEntryResult::none(),
+        ));
+        $this->entityManager()->clear();
+        $this->handleQueued();
+        self::assertSame([$pieces === null ? self::OWN_SECONDS : null], array_column($this->timesOf(self::OLIVIA_PLAYER), 'seconds_to_solve'));
+    }
+
+    /**
+     * @return iterable<string, array{null|int}>
+     */
+    public static function reviewConfirmations(): iterable
+    {
+        yield 'a finish' => [null];
+        yield 'the pieces' => [2500];
+    }
+
+    /**
+     * A host's other time taken back: the own one is recorded again half a minute later. The result on the profile is the
+     * same one all along - its photo, reactions and place in the feed stay, nobody is told twice
+     */
+    #[DataProvider('takeBacks')]
+    public function testTheOwnTimeComingBackKeepsItsResultOnTheProfile(int $times): void
+    {
+        $this->ownTimeOnTheProfile();
+        $own = $this->timesOf(self::OLIVIA_PLAYER)[0];
+        $from = RoundEntryResult::finished(self::OWN_SECONDS);
+
+        for ($i = 0; $i < $times; $i++) {
+            $this->atTheDesk($from, RoundEntryResult::finished(10900 + $i));
+            $this->atTheDesk(RoundEntryResult::finished(10900 + $i), RoundEntryResult::none());
+            $from = RoundEntryResult::none();
+        }
+
+        // Whoever asks before the own time is back: nothing goes, it is asked again after the confirmation
+        $this->transport()->reset();
+        $this->profile(self::OLIVIA);
+        self::assertSame([[$own['id'], self::OWN_SECONDS]], $this->idsAndSeconds());
+        $later = $this->transport()->getSent();
+        self::assertCount(1, $later);
+        self::assertInstanceOf(AddOnlineResultToProfile::class, $later[0]->getMessage());
+        self::assertGreaterThan(OnlineAutoConfirmTiming::DELAY_MS, $later[0]->last(DelayStamp::class)?->getDelay());
+
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+        $this->transport()->reset();
+
+        // The delayed message, twice
+        $this->profile(self::OLIVIA);
+        $this->profile(self::OLIVIA);
+        self::assertSame([[$own['id'], self::OWN_SECONDS]], $this->idsAndSeconds());
+        self::assertSame([], $this->queuedProfileMessages());
+        self::assertSame(0, self::number($this->connection->fetchOne('SELECT COUNT(*) FROM solving_time_graveyard WHERE solving_time_id = :id', ['id' => $own['id']])));
+    }
+
+    /**
+     * @return iterable<string, array{int}>
+     */
+    public static function takeBacks(): iterable
+    {
+        yield 'once' => [1];
+        yield 'twice in a row' => [2];
+    }
+
+    /**
+     * The own time does not come back: the result goes from the profile - never left there for good, never waited for twice
+     */
+    #[DataProvider('reasonsTheOwnTimeStaysAway')]
+    public function testAnOwnTimeThatDoesNotComeBackLeavesTheProfile(string $why): void
+    {
+        $this->ownTimeOnTheProfile();
+        $this->atTheDesk(RoundEntryResult::finished(self::OWN_SECONDS), RoundEntryResult::finished(10900));
+        $this->atTheDesk(RoundEntryResult::finished(10900), RoundEntryResult::none());
+
+        if ($why === 'published') {
+            $this->publishResults();
+            self::assertSame([], $this->timesOf(self::OLIVIA_PLAYER), 'published without a result: at once');
+        } elseif ($why === 'review') {
+            $this->changeConfirmation(OnlineConfirmation::Review);
+        }
+
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+
+        if ($why === 'refused') {
+            // Taken back in the meantime: nothing to record
+            $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = NULL, result_entered_by_id = :host WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED, 'host' => PlayerFixture::PLAYER_WITH_STRIPE]);
+            $this->connection->executeStatement("UPDATE online_entry SET review_status = 'pending', auto_confirmed_at = NULL, confirmed_moment_ms = NULL WHERE entry_id = :id", ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        }
+
+        // A few seconds past the confirmation
+        $this->connection->executeStatement(
+            'UPDATE competition_participant_round SET result_entered_at = :at WHERE id = :id',
+            ['at' => TestClock::now()->modify('-36 seconds')->format('Y-m-d H:i:s'), 'id' => OnlineRoundsFixture::ENTRY_CONNECTED],
+        );
+        $this->entityManager()->clear();
+        $this->transport()->reset();
+        $this->profile(self::OLIVIA);
+        self::assertSame([], $this->timesOf(self::OLIVIA_PLAYER));
+        self::assertSame([], $this->queuedProfileMessages(), 'never asked for over and over');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function reasonsTheOwnTimeStaysAway(): iterable
+    {
+        yield 'the confirmation was refused' => ['refused'];
+        yield 'the round went to the review' => ['review'];
+        yield 'the results were published in between' => ['published'];
     }
 
     public function testACommentWrittenByHandKeepsTheResultFromACorrectionAndATakeBack(): void
@@ -765,6 +955,71 @@ final class OnlineResultToProfileTest extends KernelTestCase
         $entry->recordResult($result, null, TestClock::now());
         $this->entityManager()->flush();
         $this->entityManager()->clear();
+    }
+
+    /**
+     * A running round, Olivia tapped Done after OWN_SECONDS - four hours for 3000 pieces, a plausible time (SuspiciousPpm)
+     */
+    private function automaticRound(OnlineConfirmation $confirmation): void
+    {
+        $this->connection->executeStatement('UPDATE competition_round SET minutes_limit = 240 WHERE id = :id', ['id' => self::ROUND]);
+        $this->ownMomentMs = $this->startOnlineRound(4 * 3600) + self::OWN_SECONDS * 1000;
+        $this->changeConfirmation($confirmation);
+        $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $this->ownMomentMs, $this->ownMomentMs + 300);
+        $this->entityManager()->clear();
+    }
+
+    private function changeConfirmation(OnlineConfirmation $confirmation): void
+    {
+        $onlineRound = self::getContainer()->get(OnlineRoundRepository::class)->ofRound(self::ROUND);
+        assert($onlineRound !== null);
+        $onlineRound->changeTimingMode(OnlineCameraMode::None, $confirmation);
+        $this->entityManager()->flush();
+        $this->entityManager()->clear();
+    }
+
+    private function ownTimeOnTheProfile(): void
+    {
+        $this->publishEvent();
+        $this->switchOn(self::OLIVIA);
+        $this->automaticRound(OnlineConfirmation::Automatic);
+        $this->handle(new AutoConfirmOnlineFinish(self::COMPETITION, self::ROUND, self::OLIVIA));
+        $this->handleQueued();
+        self::assertSame([self::OWN_SECONDS], array_column($this->timesOf(self::OLIVIA_PLAYER), 'seconds_to_solve'));
+    }
+
+    private function publishResults(): void
+    {
+        $this->transport()->reset();
+        $this->bus()->dispatch(new PublishRoundResults(self::COMPETITION, self::ROUND));
+        $this->entityManager()->clear();
+
+        foreach ($this->transport()->getSent() as $envelope) {
+            if ($envelope->getMessage() instanceof OfficialRoundResultsPublished) {
+                $this->transport()->reset();
+                $this->handle($envelope->getMessage());
+                $this->handleQueued();
+
+                return;
+            }
+        }
+
+        self::fail('publishing is news');
+    }
+
+    private function handleQueued(): void
+    {
+        foreach ($this->queuedProfileMessages() as $message) {
+            $this->handle($message);
+        }
+    }
+
+    /**
+     * @return list<array{string, null|int}>
+     */
+    private function idsAndSeconds(): array
+    {
+        return array_map(static fn (array $time): array => [$time['id'], $time['seconds_to_solve']], $this->timesOf(self::OLIVIA_PLAYER));
     }
 
     private function atTheDesk(RoundEntryResult $from, RoundEntryResult $to): void

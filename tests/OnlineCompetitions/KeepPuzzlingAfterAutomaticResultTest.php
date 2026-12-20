@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Message\RedeemOnlinePairingCode;
 use SpeedPuzzling\Web\Message\ResetRoundStopwatch;
 use SpeedPuzzling\Web\MessageHandler\PublishOnlineRoundWhenDoneHandler;
+use SpeedPuzzling\Web\Query\GetOnlineRoundsWaiting;
 use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineReviewEntry;
@@ -719,28 +720,114 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
 
     /**
      * A host removed the time (pieces were missing), the puzzler keeps puzzling and taps Done again: solving in between, then
-     * a finish that nobody records by itself - the host's word stays, and every page says the same
+     * a finish nobody has seen. Never recorded by itself - the host's word stays -, and never lost: it waits for a host in
+     * the review, on the board, in the control room and on the own page, and the round does not publish itself over it
      */
-    public function testAnotherDoneAfterTheRemovalIsForAHost(): void
+    #[DataProvider('provideAnotherFinish')]
+    public function testAnotherFinishAfterTheRemovalWaitsForAHost(string $what): void
     {
         $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
         $tap = $this->recordedByItself();
         $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::none());
+        $this->removedAfterSeconds(50);
+        self::assertSame(0, $this->toConfirm());
+        self::assertTrue($this->tile()['resultRemoved'] ?? null);
         $this->keepPuzzling(self::PHONE, $tap);
         self::assertNull($this->onTheBoard(), 'solving again');
+        self::assertSame(0, $this->toConfirm(), 'solving again');
+        self::assertArrayNotHasKey('waitsForHost', $this->state());
 
-        $this->tap(self::PHONE, $this->startMs + 80_000);
+        if ($what === 'pieces') {
+            $this->endOnlineRound();
+            $this->record(self::PHONE, [self::event('timeup.pieces', RoundClock::milliseconds(TestClock::now()), ['pieces' => 412, 'measure' => 'placed'])]);
+        } else {
+            // Tapped without a connection before the host removed the old one: nobody has seen it either
+            $this->tap(self::PHONE, $this->startMs + ($what === 'offline' ? 45_000 : 80_000), $what === 'offline' ? 10_000 : 300);
+        }
+
         $this->confirm();
         $this->confirmRound();
         self::assertNull($this->officialSeconds());
-        self::assertTrue($this->state()['noResult'] ?? null);
-        self::assertSame(['no_result', null, null], $this->onTheBoard());
-        self::assertTrue($this->tile()['resultRemoved'] ?? null);
+        self::assertNull($this->officialPieces());
 
-        // The host confirms it in the review as any other
+        $state = $this->state();
+        self::assertArrayNotHasKey('noResult', $state);
+        self::assertSame(['pending', null, true, true], [$state['review'], $state['confirmedMomentMs'], $state['waitsForHost'] ?? null, $state['waitsAfterRemoval'] ?? null]);
+        self::assertSame(['offline' => ['waiting', 45, null], 'pieces' => ['waiting', null, 412], 'done' => ['waiting', 80, null]][$what], $this->onTheBoard());
+        $board = self::getContainer()->get(OnlineBoard::class)->fresh(self::ROUND);
+        self::assertFalse(PublishOnlineRoundWhenDoneHandler::mayPublish($board, PublishOnlineRoundWhenDoneHandler::TIME_UP_QUESTIONS_MS));
+        self::assertTrue(PublishOnlineRoundWhenDoneHandler::mayPublish($board, PublishOnlineRoundWhenDoneHandler::GIVE_UP_MS), 'its latest moment as for any waiting finish');
+        $tile = $this->tile();
+        self::assertSame(['pending', true, null], [$tile['review'], $tile['waitsAfterRemoval'] ?? null, $tile['resultRemoved'] ?? null]);
+        $row = $this->review();
+        self::assertSame($what === 'pieces' ? OnlineReviewAssessment::STATUS_UNFINISHED : OnlineReviewAssessment::STATUS_NEEDS_LOOK, $row->status);
+        self::assertTrue($row->waitsForHost);
+        self::assertSame([null, null, null], [$row->confirmedMomentMs, $row->autoConfirmedAtMs, $row->reviewedAtMs], 'nothing is decided about this one');
+        self::assertSame(1, $this->toConfirm());
+
+        if ($what !== 'done') {
+            return;
+        }
+
+        // A host looks: typed and taken back again - it was this one they did not want
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::none(), RoundEntryResult::finished(99));
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(99), RoundEntryResult::none());
+        self::assertTrue($this->state()['noResult'] ?? null);
+        self::assertSame(0, $this->toConfirm());
+
+        // ... or confirms it in the review as any other
         $this->confirmAsAHost($this->startMs + 80_000);
         self::assertSame(80, $this->officialSeconds());
         self::assertArrayNotHasKey('noResult', $this->state());
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function provideAnotherFinish(): iterable
+    {
+        yield 'another Done' => ['done'];
+        yield 'another Done, tapped offline before the removal' => ['offline'];
+        yield 'the pieces when time was up' => ['pieces'];
+    }
+
+    /**
+     * Confirmed in the review at a moment that is no tap (a photo, the detection), then removed: the tap it was confirmed
+     * from is no new finish
+     */
+    public function testTheRemovedFinishItselfIsNoOtherOneWhateverMomentWasConfirmed(): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->recordedByItself();
+        $this->connection->executeStatement('UPDATE online_entry SET confirmed_moment_ms = confirmed_moment_ms - 3000 WHERE entry_id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::none());
+        $this->removedAfterSeconds(50);
+
+        self::assertTrue($this->state()['noResult'] ?? null);
+        self::assertSame(['no_result', null, null], $this->onTheBoard());
+        self::assertTrue($this->tile()['resultRemoved'] ?? null);
+        self::assertSame(OnlineReviewAssessment::STATUS_CONFIRMED, $this->review()->status);
+        self::assertSame(0, $this->toConfirm());
+    }
+
+    /**
+     * The suite's clock stands still: a host's removal is put to its moment of the round
+     */
+    private function removedAfterSeconds(int $seconds): void
+    {
+        $this->connection->executeStatement(
+            'UPDATE competition_participant_round SET result_entered_at = to_timestamp(:at) AT TIME ZONE \'UTC\' WHERE id = :id',
+            ['at' => intdiv($this->startMs, 1000) + $seconds, 'id' => OnlineRoundsFixture::ENTRY_CONNECTED],
+        );
+        $this->entityManager()->clear();
+    }
+
+    /**
+     * "2 to confirm" of the round - on top of the others' waiting finishes of the fixtures
+     */
+    private function toConfirm(): int
+    {
+        return self::getContainer()->get(GetOnlineRoundsWaiting::class)->ofCompetition(self::COMPETITION)[strtolower(self::ROUND)]['toConfirm'] ?? 0;
     }
 
     /**

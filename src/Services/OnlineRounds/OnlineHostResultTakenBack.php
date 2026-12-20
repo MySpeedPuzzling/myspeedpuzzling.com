@@ -73,7 +73,7 @@ readonly final class OnlineHostResultTakenBack
                 continue;
             }
 
-            if ($onlineEntry->autoConfirmedAt !== null && ($removal->enteredByPerson === false || $removal->result->equals(self::recorded($onlineEntry, $round, $at)))) {
+            if ($onlineEntry->autoConfirmedAt !== null && ($removal->enteredByPerson === false || $removal->result->equals(OnlineResultConfirmation::confirmedResultOf($onlineEntry, $round, $at)))) {
                 $onlineEntry->automaticResultRemoved($by, $at);
             }
 
@@ -108,23 +108,5 @@ readonly final class OnlineHostResultTakenBack
         $row = $entry instanceof CompetitionTeam ? $entry->onlineEntryRow() : $entry;
 
         return $row === null ? null : $this->onlineEntryRepository->ofEntry($row->id->toString());
-    }
-
-    /**
-     * What the automatic confirmation recorded: the Done's time, or the pieces reported at the time-up
-     */
-    private static function recorded(OnlineEntry $onlineEntry, CompetitionRound $round, DateTimeImmutable $at): RoundEntryResult
-    {
-        if ($onlineEntry->confirmedMomentMs === null) {
-            $pieces = $onlineEntry->reportedPieces === null
-                ? null
-                : OnlineReviewAssessment::piecesPlaced($onlineEntry->reportedMeasure?->value, $onlineEntry->reportedPieces, $round->singlePuzzlePiecesCount());
-
-            return $pieces === null ? RoundEntryResult::none() : RoundEntryResult::unfinished($pieces);
-        }
-
-        $startedAtMs = RoundClock::fromRound($round, $at)->startedAtMs;
-
-        return $startedAtMs === null ? RoundEntryResult::none() : RoundEntryResult::finished(intdiv($onlineEntry->confirmedMomentMs - $startedAtMs, 1000));
     }
 }

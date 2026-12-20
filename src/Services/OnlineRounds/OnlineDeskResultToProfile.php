@@ -8,21 +8,23 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
+use SpeedPuzzling\Web\Repository\OnlineProfileResultRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * A host changed or removed an official result of an online round at the results desk (RecordRoundResultsHandler): the
- * result that went to the profile follows it after the commit - a removed one (also "did not start") is taken off, also
- * when the results are published already. A first result typed at the desk waits for the publishing, as ever
- * (QueueOnlineResultsToProfileWhenPublished). AddOnlineResultToProfile reads everything again and never touches a result
- * the player changed.
+ * result that went to the profile follows it after the commit. Published results: every change. Before the publishing only
+ * a removal ("did not start" too) of a result that is on the profile - a typed value waits for it
+ * (QueueOnlineResultsToProfileWhenPublished). The rule itself is AddOnlineResultToProfileHandler's, whoever asks; here it
+ * only saves messages that would do nothing.
  */
 readonly final class OnlineDeskResultToProfile
 {
     public function __construct(
         private OnlineRoundRepository $onlineRoundRepository,
+        private OnlineProfileResultRepository $profileResultRepository,
         private MessageBusInterface $messageBus,
     ) {
     }
@@ -35,8 +37,18 @@ readonly final class OnlineDeskResultToProfile
     {
         $roundId = $round->id->toString();
 
+        $published = $round->areResultsPublished();
+
+        if ($published === false) {
+            $entries = array_filter($entries, static fn (CompetitionParticipantRound|CompetitionTeam $entry): bool => $entry->officialResult()->isNone() || $entry->officialResult()->didNotStart);
+        }
+
         if ($entries === [] || $this->onlineRoundRepository->ofRound($roundId) === null) {
             return;
+        }
+
+        if ($published === false) {
+            $entries = array_intersect_key($entries, array_flip($this->profileResultRepository->entryRefsOnProfiles($roundId)));
         }
 
         foreach ($entries as $entry) {

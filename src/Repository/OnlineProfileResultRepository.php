@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineProfileResult;
+use SpeedPuzzling\Web\Value\OnlineProfileResultStatus;
 
 readonly final class OnlineProfileResultRepository
 {
@@ -36,6 +37,27 @@ readonly final class OnlineProfileResultRepository
             ->getOneOrNullResult();
 
         return $link;
+    }
+
+    /**
+     * The entries of a round (RoundEntryRef::toString()) whose result stands on a profile - one statement for all of them
+     *
+     * @return list<string>
+     */
+    public function entryRefsOnProfiles(string $roundId): array
+    {
+        /** @var list<string> $refs */
+        $refs = $this->entityManager->createQueryBuilder()
+            ->select('link.entryRef')
+            ->from(OnlineProfileResult::class, 'link')
+            ->where('link.round = :roundId')
+            ->andWhere('link.status IN (:standing)')
+            ->setParameter('roundId', $roundId)
+            ->setParameter('standing', array_values(array_filter(OnlineProfileResultStatus::cases(), static fn (OnlineProfileResultStatus $status): bool => $status->standsOnProfile())))
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        return $refs;
     }
 
     public function save(OnlineProfileResult $link): void

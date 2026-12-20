@@ -24250,6 +24250,7 @@ online_moderation:
     unknown: "Jemand"
     from_host: "Veranstalter"
     a_host: "Ein Veranstalter"
+    listen: "Der Lounge zuhören"
     hands:
         title: "Gehobene Hände"
         empty: "Keine Hand gehoben."
@@ -24259,6 +24260,7 @@ online_moderation:
         title: "Offene Mikrofone (%count% von %max%)"
         empty: "Kein Mikrofon offen."
         mute: "Stummschalten"
+        speaking: "Spricht"
     cameras:
         title: "Kameras (%count%)"
         empty: "Keine Kamera wird gezeigt."
@@ -24855,6 +24857,7 @@ online_giveaways:
             winner: "Vom Gewinner"
             host: "Von einem Gastgeber"
 online_stage:
+    what: "Was die Seite aller Puzzler zeigt: Sie, Folien, Ergebnisse, eine Pause"
     title: "Bühne"
     intro: "Was Sie hier einstellen, sehen alle Puzzler des Tages auf ihrer Seite - vor dem Start, nach Fertig und nach der Runde, nie während des Puzzelns."
     no_rounds: "Diese Veranstaltung hat noch keine Runde mit Online-Zeitmessung, also auch keine Bühne."
@@ -24897,6 +24900,15 @@ online_stage:
         share_needs_computer: "Zum Teilen des Bildschirms brauchen Sie einen Computer. Nutzen Sie Folien oder bitten Sie einen anderen Gastgeber."
         screen_taken: "Ein anderer Gastgeber teilt gerade einen Bildschirm."
         share_instead: "Stattdessen meinen teilen"
+    lounge:
+        title: "Ton der Lounge"
+        tap: "Zum Hören tippen"
+        off: "Aus - Sie hören die Lounge nicht."
+        elsewhere: "Die Lounge ist in einem anderen Ihrer Fenster zu hören."
+        closed: "Die Lounge ist gerade geschlossen."
+        quiet: "An - gerade hat niemand das Mikrofon an."
+        hearing: "An - Sie hören alle, deren Mikrofon an ist."
+        speaking: "Spricht:"
     slides:
         title: "Folien"
         help: "Bilder bis 10 MB, in dieser Reihenfolge gezeigt. Folien werden 30 Tage nach der Veranstaltung gelöscht."

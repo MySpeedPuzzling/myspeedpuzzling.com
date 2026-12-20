@@ -24250,6 +24250,7 @@ online_moderation:
     unknown: "Někdo"
     from_host: "Pořadatel"
     a_host: "Pořadatel"
+    listen: "Poslouchat salonek"
     hands:
         title: "Zvednuté ruce"
         empty: "Nikdo nezvedá ruku."
@@ -24259,6 +24260,7 @@ online_moderation:
         title: "Zapnuté mikrofony (%count% z %max%)"
         empty: "Žádný mikrofon není zapnutý."
         mute: "Ztlumit"
+        speaking: "Mluví"
     cameras:
         title: "Kamery (%count%)"
         empty: "Žádná kamera se neukazuje."
@@ -24855,6 +24857,7 @@ online_giveaways:
             winner: "Výherce"
             host: "Pořadatel"
 online_stage:
+    what: "Co ukazuje stránka všech soutěžících: ty, snímky, výsledky, přestávka"
     title: "Scéna"
     intro: "Co tu nastavíš, uvidí všichni soutěžící toho dne na své stránce - před startem, po Hotovo a po kole, nikdy během skládání."
     no_rounds: "Tahle akce zatím nemá žádné kolo s online měřením, takže nemá ani scénu."
@@ -24897,6 +24900,15 @@ online_stage:
         share_needs_computer: "Sdílení obrazovky potřebuje počítač. Použij snímky, nebo požádej jiného pořadatele."
         screen_taken: "Obrazovku už sdílí jiný pořadatel."
         share_instead: "Sdílet místo toho moji"
+    lounge:
+        title: "Zvuk salonku"
+        tap: "Klepni a uslyšíš"
+        off: "Vypnuto - salonek neslyšíš."
+        elsewhere: "Salonek hraje v jiném tvém okně."
+        closed: "Salonek je teď zavřený."
+        quiet: "Zapnuto - nikdo teď nemá zapnutý mikrofon."
+        hearing: "Zapnuto - slyšíš všechny, kdo mají zapnutý mikrofon."
+        speaking: "Mluví:"
     slides:
         title: "Snímky"
         help: "Obrázky do 10 MB, ukazují se v tomhle pořadí. Snímky se smažou 30 dní po akci."

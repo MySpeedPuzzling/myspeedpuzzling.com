@@ -46,6 +46,8 @@
                         <li class="mb-1" data-moderation-voice="{{ participantId }}">
                             <span class="me-2">{{ view.names[participantId] ?? 'online_moderation.unknown'|trans }}</span>
                             {{ moderation.act_form(act, day, 'mute', 'online_moderation.voices.mute'|trans, {participant_id: participantId}) }}
+                            {# Shown while they speak (online_lounge_sound_controller.js) - its place is always there, nothing moves #}
+                            {% if view.canListen %}<span class="online-moderation-speaking small ms-2" data-moderation-speaking><i class="bi bi-volume-up me-1" aria-hidden="true"></i>{{ 'online_moderation.voices.speaking'|trans }}</span>{% endif %}
                         </li>
                     {% endfor %}
                 </ul>

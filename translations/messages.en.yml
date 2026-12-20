@@ -24511,6 +24511,7 @@ online_moderation:
     unknown: "Somebody"
     from_host: "Host"
     a_host: "A host"
+    listen: "Listen to the lounge"
     hands:
         title: "Raised hands"
         empty: "No hands raised."
@@ -24520,6 +24521,7 @@ online_moderation:
         title: "Open microphones (%count% of %max%)"
         empty: "No microphone open."
         mute: "Mute"
+        speaking: "Speaking"
     cameras:
         title: "Cameras (%count%)"
         empty: "No camera shown."
@@ -25116,6 +25118,7 @@ online_giveaways:
             winner: "By the winner"
             host: "By a host"
 online_stage:
+    what: "What every puzzler's page shows: you, slides, results, a break"
     title: "Stage"
     intro: "What you set here shows on every puzzler's page of the day - before the start, after Done and after the round, never while they solve."
     no_rounds: "This event has no round with online timing yet, so there is no stage."
@@ -25158,6 +25161,15 @@ online_stage:
         share_needs_computer: "Sharing a screen needs a computer. Use slides, or ask another host to share."
         screen_taken: "Another host is sharing a screen."
         share_instead: "Share mine instead"
+    lounge:
+        title: "Lounge sound"
+        tap: "Tap to hear"
+        off: "Off - you don't hear the lounge."
+        elsewhere: "The lounge plays in another window of yours."
+        closed: "The lounge is closed now."
+        quiet: "On - nobody has a microphone on now."
+        hearing: "On - you hear everybody whose microphone is on."
+        speaking: "Speaking:"
     slides:
         title: "Slides"
         help: "Pictures up to 10 MB, shown in this order. Slides are deleted 30 days after the event."

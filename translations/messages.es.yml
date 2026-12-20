@@ -24253,6 +24253,7 @@ online_moderation:
     unknown: "Alguien"
     from_host: "Organización"
     a_host: "Un organizador"
+    listen: "Escuchar la sala"
     hands:
         title: "Manos levantadas"
         empty: "Nadie levanta la mano."
@@ -24262,6 +24263,7 @@ online_moderation:
         title: "Micrófonos abiertos (%count% de %max%)"
         empty: "Ningún micrófono abierto."
         mute: "Silenciar"
+        speaking: "Hablando"
     cameras:
         title: "Cámaras (%count%)"
         empty: "No se muestra ninguna cámara."
@@ -24858,6 +24860,7 @@ online_giveaways:
             winner: "Por el ganador"
             host: "Por un organizador"
 online_stage:
+    what: "Lo que muestra la página de todos los participantes: tú, diapositivas, resultados, una pausa"
     title: "Escenario"
     intro: "Lo que configures aquí aparece en la página de cada participante del día: antes del inicio, después de Terminado y después de la ronda, nunca mientras resuelven."
     no_rounds: "Este evento aún no tiene ninguna ronda con cronometraje en línea, así que no hay escenario."
@@ -24900,6 +24903,15 @@ online_stage:
         share_needs_computer: "Para compartir la pantalla hace falta un ordenador. Usa diapositivas o pide a otro anfitrión que comparta."
         screen_taken: "Otro anfitrión está compartiendo una pantalla."
         share_instead: "Compartir la mía en su lugar"
+    lounge:
+        title: "Sonido de la sala"
+        tap: "Toca para oír"
+        off: "Apagado: no oyes la sala."
+        elsewhere: "La sala suena en otra ventana tuya."
+        closed: "La sala está cerrada ahora."
+        quiet: "Encendido: ahora nadie tiene el micrófono encendido."
+        hearing: "Encendido: oyes a todos los que tienen el micrófono encendido."
+        speaking: "Habla:"
     slides:
         title: "Diapositivas"
         help: "Imágenes de hasta 10 MB, mostradas en este orden. Las diapositivas se borran 30 días después del evento."

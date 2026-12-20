@@ -62,6 +62,27 @@
             {% endif %}
             {{ include('online_rounds/_messages.html.twig', {round: view.round, messages: view.messages, timezone: timezone}) }}
 
+            {# The lounge's sound (venue-parts.md §4 "Hosts hear the lounge") - only where the day has live video #}
+            {% if view.canListen %}
+                <div class="card shadow-sm mb-3"
+                     data-controller="online-lounge-sound"
+                     data-online-lounge-sound-urls-value="{{ {
+                         state: path('online_stage_state', {competitionId: competition.id, day: view.day.scope}),
+                         token: path('online_video_token', {roundId: view.day.firstRound.id}),
+                         people: path('online_live_people', {roundId: view.day.firstRound.id}),
+                     }|json_encode|e('html_attr') }}"
+                     data-online-lounge-sound-day-value="{{ view.day.scope }}"
+                     data-online-lounge-sound-topic-value="{{ topic }}"
+                     data-online-lounge-sound-hub-value="{{ mercure_public_url }}"
+                     data-online-lounge-sound-csrf-token-value="{{ csrf_token('official_results') }}"
+                     data-online-lounge-sound-texts-value="{{ include('online_stage/_texts.html.twig')|e('html_attr') }}">
+                    <div class="card-body">
+                        {{ include('online_stage/_lounge_sound.html.twig', {controller: 'online-lounge-sound', label: 'online_moderation.listen'}, with_context: false) }}
+                        <div data-online-lounge-sound-target="room" hidden></div>
+                    </div>
+                </div>
+            {% endif %}
+
             <div id="online-moderation-live"
                  data-controller="online-messages-host"
                  data-online-messages-host-url-value="{{ path('online_moderation_list', {competitionId: competition.id, day: view.day.scope, round: view.round.id}) }}"

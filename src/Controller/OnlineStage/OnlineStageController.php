@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -82,6 +83,7 @@ final class OnlineStageController extends AbstractController
             // Solved in advance and held until a round of the day has ended (venue-parts.md §7) - said beside the scenes
             'advance_held' => $day === null ? 0 : array_sum(array_map($this->getOnlineAdvanceRounds->held(...), $day->roundIds())),
             'topic' => StageSignal::hostsTopic($competitionId),
+            'lounge_topic' => LoungeSignal::hostsTopic($competitionId),
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');

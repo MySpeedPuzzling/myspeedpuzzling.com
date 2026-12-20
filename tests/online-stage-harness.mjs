@@ -9,7 +9,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { MAX_TILES, stageLayout } from '../assets/online/stage_layout.js';
-import { CHANGE_READ_AFTER_MS, createStagePanel, POLL_MS, RESULTS_ROWS, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
+import { CHANGE_READ_AFTER_MS, createStagePanel, POLL_MS, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
+import { drawStageResults, RESULTS_ROWS, stageResults } from '../assets/online/stage_results.js';
 import { registeredPanels } from '../assets/online/panels.js';
 import { MIN_BETWEEN_READS_MS, SPREAD_MS } from '../assets/online/paced_reader.js';
 import { cameraError, HostPublisher } from '../assets/online/host_publisher.js';
@@ -508,19 +509,48 @@ const scenarios = {
     'the panel: the results scene reads the board and draws only people it may name, at most RESULTS_ROWS': async () => {
         const names = { 'h:anna': 'Anna Host', a: 'Ada', b: 'Bo' };
         const rows = [
-            { place: 1, ids: ['a'], state: 'official' },
-            { place: 2, ids: ['blocked'], state: 'official' },
-            { place: 3, ids: ['b'], state: 'waiting' },
-            ...Array.from({ length: 20 }, (_, i) => ({ place: 4 + i, ids: ['b'], state: 'just_now' })),
+            { place: 1, ids: ['a'], state: 'official', seconds: 3723, pieces: null },
+            { place: 2, ids: ['blocked'], state: 'official', seconds: 3800, pieces: null },
+            { place: null, ids: ['b'], state: 'waiting', seconds: 3900, pieces: null },
+            ...Array.from({ length: 20 }, (_, i) => ({ place: 4 + i, ids: ['b'], state: 'just_now', seconds: 4000, pieces: null })),
         ];
         const { panel, element, log } = await mounted({ names, answers: [{ stage: stage({ scene: 'results', cameras: [] }) }], boards: [{ rows }] });
         assert.equal(log.boards, 1);
         const items = element.findAll(byClass('compete-live-stage__result'));
         assert.equal(items.length, RESULTS_ROWS);
-        assert.equal(items[0].textContent, '1Ada');
-        assert.equal(items[1].textContent, '4Bo', 'the blocked one and a time waiting for a host are not drawn - places keep their numbers');
+        assert.equal(items[0].textContent, '1Ada01:02:03', 'place, name, time');
+        assert.equal(items[1].textContent, '4Bo01:06:40', 'the blocked one and a time waiting for a host are not drawn - places keep their numbers');
         assert.equal(element.find(byClass('compete-live-stage')).dataset.scene, 'results');
         panel.unmount();
+    },
+
+    'the panel: a name that arrives after the board draws its row': async () => {
+        const known = new Map();
+        let changed = () => {};
+        const people = { host: () => null, personById: (id) => known.get(id) ?? null, onChange: (fn) => { changed = fn; return () => {}; } };
+        const { panel, element } = await mounted({ people, answers: [{ stage: stage({ scene: 'results', cameras: [] }) }], boards: [{ rows: [{ place: 1, ids: ['a'], state: 'official', seconds: 60, pieces: null }] }] });
+        assert.equal(element.findAll(byClass('compete-live-stage__result')).length, 0);
+        known.set('a', { name: 'Ada' });
+        changed();
+        assert.equal(element.findAll(byClass('compete-live-stage__result'))[0].textContent, '1Ada00:01:00');
+        panel.unmount();
+    },
+
+    'the results are one list for the phones and the hosts\' preview: names as text, no time where the board has none': () => {
+        const person = (id) => ({ a: { name: '<b>Ada</b>' }, b: { name: 'Bo' }, c: { name: '' } })[id] ?? null;
+        const rows = stageResults({ rows: [
+            { place: 1, ids: ['a', 'b'], state: 'official', seconds: 59, pieces: null },
+            { place: 2, ids: ['c'], state: 'official', seconds: 70, pieces: null },
+            { place: 3, ids: ['b'], state: 'unfinished', seconds: null, pieces: 480 },
+            { place: 4, ids: ['b'], state: 'official', seconds: null, pieces: 480 },
+        ] }, person);
+        assert.deepEqual(rows, [{ place: '1', who: '<b>Ada</b> + Bo', time: '00:00:59' }, { place: '4', who: 'Bo', time: '' }]);
+        assert.deepEqual(stageResults(null, person), []);
+        const doc = fakeDocument();
+        const list = drawStageResults(doc, rows, { block: 'online-stage', empty: 'None yet' });
+        assert.equal(list.children[0].textContent, '1<b>Ada</b> + Bo00:00:59');
+        assert.equal(list.children[0].className, 'online-stage__result');
+        assert.equal(drawStageResults(doc, [], { block: 'online-stage', empty: 'None yet' }).textContent, 'None yet');
     },
 
     'the panel: never on a device that only films; video down says so and keeps the slide': async () => {

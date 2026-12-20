@@ -6,13 +6,16 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineStage;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Services\AnnouncementModals\ResolveAnnouncementModal;
+use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * The Studio's Stage tab and its endpoints (venue-parts.md §3): the event's organisers and admins only; every click
@@ -95,6 +98,72 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $this->post($browser, ['act' => 'off_air', 'day' => 'hall:' . self::COMPETITION . ':2026-10-20', 'version' => 2]);
         self::assertResponseStatusCodeSame(409);
         self::assertSame('unknown_day', $this->json($browser)['error'] ?? null);
+    }
+
+    /**
+     * Whom the hosts' pages may play (assets/online/lounge_sound.js) is the lounge's own list - open, muted, closed
+     */
+    public function testTheStateSaysWhoMayBeHeardInTheLounge(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        // The round started half an hour ago, its clock does not run: the lounge is open, nobody is still solving
+        $this->connection($browser)->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $lounge = function () use ($browser): mixed {
+            $browser->request('GET', self::BASE . '/state');
+            self::assertResponseIsSuccessful();
+
+            return $this->json($browser)['lounge'] ?? null;
+        };
+
+        self::assertSame(['open' => true, 'heard' => ['h:*']], $lounge());
+
+        $participantId = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
+        $bus = $browser->getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new AskToSpeak(self::COMPETITION, self::DAY, OnlineRoundsFixture::ROUND_ONLINE_SOLO, $participantId, 'p:aaaa', $participantId, false));
+        $browser->getContainer()->get(LoungeVenue::class)->forget(self::DAY);
+        self::assertSame(['open' => true, 'heard' => ['h:*', 'p:aaaa']], $lounge());
+
+        $browser->request('POST', '/en/online-competitions/' . self::COMPETITION . '/moderation/act', ['_token' => 'csrf-token', 'act' => 'mute', 'day' => self::DAY, 'participant_id' => $participantId]);
+        self::assertSame(['open' => true, 'heard' => ['h:*']], $lounge());
+
+        $browser->request('POST', '/en/online-competitions/' . self::COMPETITION . '/moderation/act', ['_token' => 'csrf-token', 'act' => 'close_lounge', 'day' => self::DAY]);
+        $closed = $lounge();
+        self::assertIsArray($closed);
+        self::assertFalse($closed['open'] ?? null);
+    }
+
+    /**
+     * The scene "Results" on the preview: the board the phones read, with its times - only while that scene shows
+     */
+    public function testThePreviewOfTheResultsHasTheBoardThePhonesRead(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $this->connection($browser)->executeStatement(
+            'UPDATE competition_participant_round SET result_seconds = 3723 WHERE round_id = :round AND participant_id = :participant',
+            ['round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
+        );
+
+        $browser->request('GET', self::BASE . '/state');
+        self::assertNull($this->json($browser)['results'] ?? null);
+
+        foreach ([['act' => 'scene', 'scene' => 'results', 'version' => 0], ['act' => 'go_live', 'version' => 1]] as $click) {
+            $this->post($browser, $click + ['day' => self::DAY]);
+            self::assertResponseIsSuccessful();
+        }
+
+        $results = $this->json($browser)['results'] ?? null;
+        self::assertIsArray($results);
+        self::assertNull($results['round'] ?? null, 'one round that day: nothing to name');
+        $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/board');
+        $phone = $this->json($browser);
+        self::assertIsArray($results['board']);
+        self::assertSame($phone['rows'], $results['board']['rows']);
+        self::assertIsArray($phone['rows']);
+        self::assertSame([3723], array_column($phone['rows'], 'seconds'));
     }
 
     public function testSlidesArePicturesOnly(): void

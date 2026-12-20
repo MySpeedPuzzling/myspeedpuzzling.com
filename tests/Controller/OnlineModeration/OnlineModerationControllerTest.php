@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\OnlineModeration;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -89,6 +91,36 @@ final class OnlineModerationControllerTest extends WebTestCase
         $browser->request('POST', self::PAGE . '/act', ['_token' => 'csrf-token', 'act' => 'chat_closed', 'day' => 'hall:018d0000-0000-0000-0000-000000000999:2026-10-14']);
         self::assertResponseRedirects();
         self::assertSame('slow', $this->connection()->fetchOne('SELECT chat FROM online_lounge WHERE scope = :scope', ['scope' => $scope]));
+    }
+
+    /**
+     * "Listen to the lounge" (venue-parts.md §4 "Hosts hear the lounge"): off at the load, only where the hall has video
+     */
+    public function testListeningToTheLoungeIsOfferedWhereTheDayHasLiveVideo(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-online-lounge-sound]', 'a simple timer: nobody can speak');
+
+        self::turnRoundVideoOn($this->connection());
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $this->connection()->insert('live_video_voice', [
+            'id' => Uuid::uuid7()->toString(),
+            'competition_id' => self::COMPETITION,
+            'scope' => LiveVideoScope::hall($round)->value,
+            'custom_participant_id' => 'p:a1',
+            'allowed_at' => TestClock::now()->format('Y-m-d H:i:s'),
+            'participant_id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED,
+        ]);
+        $crawler = $browser->request('GET', self::PAGE);
+        $switch = $crawler->filter('[data-controller="online-lounge-sound"] input[type="checkbox"][role="switch"]');
+        self::assertCount(1, $switch);
+        self::assertNull($switch->attr('checked'));
+        self::assertSame('Listen to the lounge', trim($crawler->filter('label[for="' . $switch->attr('id') . '"]')->text()));
+        // The mark "Speaking" has its place beside the name all the time
+        self::assertSelectorExists('[data-moderation-voice="' . OnlineRoundsFixture::PARTICIPANT_CONNECTED . '"] [data-moderation-speaking]');
     }
 
     public function testABanTellsTheStageAtOnce(): void

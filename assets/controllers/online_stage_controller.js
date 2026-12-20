@@ -3,9 +3,11 @@ import { Controller } from '@hotwired/stimulus';
 import { RoomLink } from '../online/console_room.js';
 import { PeopleDirectory, readPeople } from '../online/people.js';
 import { HostPublisher } from '../online/host_publisher.js';
-import { hostPerson } from '../online/host_voices.js';
+import { drawLoungeSound, LoungeSound, soundWanted, storeChoice, storedChoice } from '../online/lounge_sound.js';
 import { stageLayout } from '../online/stage_layout.js';
 import { keepFresh, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../online/stage_host_draw.js';
+import { drawStageResults, stageResults } from '../online/stage_results.js';
+import { deviceStorage } from '../online/round_settings.js';
 import { VenueLive } from '../online_venue_live.js';
 import { uuidv7 } from '../uuid_v7.js';
 
@@ -22,6 +24,9 @@ import { uuidv7 } from '../uuid_v7.js';
  *   `live` false) mutes this page's microphone at once; every compete page stops playing the stage's hosts too
  *   (host_voices.js). A host who is not on the stage ("Join" not pressed, left it) is muted the same way. A beat every BEAT_MS says this host is here, with camera / screen - a host who goes falls back on the
  *   pages within a beat (StagePresence, StageOnAir).
+ * - **What the host hears** (lounge_sound.js, venue-parts.md §4 "Hosts hear the lounge"): the other hosts, and the lounge's
+ *   open microphones - by itself once the host started their camera and microphone here, with the switch "Lounge sound".
+ *   Who may be heard comes with the state (`lounge`), which is read again on the lounge's signal too.
  * - **Sharing a screen** needs a computer: a phone (no getDisplayMedia) gets the line why. "Everybody sees this, also
  *   what is secret" stands next to Share.
  * - **Slides**: one picture per upload post (a version 7 id - a resend adds nothing twice), Show, Up / Down, "Not before
@@ -32,13 +37,14 @@ const POLL_MS = 5000;
 const BEAT_MS = 10_000;
 
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'join', 'leave', 'mute', 'camera', 'share', 'stopShare', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError'];
+    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'join', 'leave', 'mute', 'camera', 'share', 'stopShare', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking'];
 
     static values = {
         urls: Object,
         day: String,
         video: Boolean,
         topic: String,
+        loungeTopic: String,
         hub: String,
         csrfToken: String,
         texts: Object,
@@ -58,17 +64,27 @@ export default class extends Controller {
             onChange: () => this.afterMedia(),
             onError: (key) => this.showError(`error_${key}`),
         });
+        this.people = new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) });
+
+        if (this.hasLoungeSwitchTarget) {
+            this.sound = new LoungeSound({ box: this.roomTarget, day: this.dayValue, playsHosts: true, onChange: () => this.renderSound() });
+            // What this browser was told last time - without a tap it never takes the sound from another window
+            this.sound.setOn(soundWanted({ stored: storedChoice(deviceStorage()), joined: false }));
+        }
 
         this.live = new VenueLive({
             hubUrl: this.hubValue,
             topic: this.topicValue,
+            // A microphone opened, muted, somebody taken out: whom the host hears changes now, not with the next poll
+            moreTopics: this.loungeTopicValue === '' ? [] : [this.loungeTopicValue],
             pollMs: POLL_MS,
             ask: async () => {
                 await this.read();
 
                 return false;
             },
-            isVisible: () => document.visibilityState !== 'hidden',
+            // Behind another window the sound goes on: whom the host hears must not wait until this one is looked at
+            isVisible: () => document.visibilityState !== 'hidden' || this.sound?.playsHere() === true,
         });
         this.live.start();
         this.beatTimer = window.setInterval(() => this.beat(), BEAT_MS);
@@ -83,6 +99,8 @@ export default class extends Controller {
         window.removeEventListener('pagehide', this.onLeave);
         this.left();
         this.link?.close();
+        this.sound?.close();
+        this.offPeople?.();
         this.publisher.close();
         this.offs.splice(0).forEach((off) => off());
     }
@@ -149,6 +167,7 @@ export default class extends Controller {
     took(state) {
         const wasMuted = this.micShouldBeMuted();
         this.state = state;
+        this.sound?.setLounge(state.lounge);
 
         // The tokens are per day's first round: the hall is joined once the page knows it
         if (this.videoValue && this.link === undefined && typeof state.tokenUrl === 'string') {
@@ -210,10 +229,10 @@ export default class extends Controller {
             room: 'hall',
             csrfToken: this.csrfTokenValue,
             joinOptions: {
-                people: new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) }),
+                people: this.people,
                 showUnnamed: true,
                 // The host's voice reaches every page of the day
-                // Only what the preview shows and the other hosts' voices are received - never 150 cameras
+                // Only what the preview shows and the voices the host hears are received - never 150 cameras
                 connectOptions: { autoSubscribe: false },
             },
             onSession: (session) => this.joined(session),
@@ -227,9 +246,10 @@ export default class extends Controller {
 
     async joined(session) {
         this.session = session;
+        this.sound?.setSession(session);
         this.offs.push(session.onParticipants((list) => {
             this.list = list;
-            this.hearHosts();
+            this.sound?.setList(list);
             this.renderPreview();
         }));
         await this.publisher.publish();
@@ -239,51 +259,8 @@ export default class extends Controller {
         this.render();
     }
 
-    /** The other hosts' voices - the stage is a conversation of its hosts */
-    hearHosts() {
-        this.voices ??= new Map();
-        const wanted = new Set();
-
-        for (const entry of this.list) {
-            if (entry.kind !== 'moderator' || hostPerson(entry.identity) === this.state?.me?.video || !entry.microphone) {
-                continue;
-            }
-
-            wanted.add(entry.identity);
-            const known = this.voices.get(entry.identity);
-
-            if (known?.publication === entry.microphone) {
-                continue;
-            }
-
-            known?.detach?.();
-            const audio = known?.audio ?? document.createElement('audio');
-            audio.autoplay = true;
-            this.roomTarget.append(audio);
-
-            try {
-                entry.microphone.setSubscribed?.(true);
-                this.voices.set(entry.identity, { audio, publication: entry.microphone, detach: this.session.attach(entry.microphone, audio) ?? null });
-            } catch (e) {
-                // Attached again with the next change
-            }
-        }
-
-        for (const [identity, voice] of this.voices) {
-            if (!wanted.has(identity)) {
-                voice.detach?.();
-                voice.audio.remove();
-                this.voices.delete(identity);
-            }
-        }
-    }
-
     lost() {
-        this.voices?.forEach((voice) => {
-            voice.detach?.();
-            voice.audio.remove();
-        });
-        this.voices?.clear();
+        this.sound?.setSession(null);
         this.previewTiles.forEach((tile) => tile.detach?.());
         this.previewTiles.clear();
         this.offs.splice(0).forEach((off) => off());
@@ -307,6 +284,7 @@ export default class extends Controller {
         } else {
             this.showError(null);
             this.syncMicrophone();
+            this.joinedWithSound();
             this.beat();
             // The first camera: on the stage at once when nobody is on it
             if ((this.state?.hostsOnAir ?? 0) === 0) {
@@ -315,6 +293,31 @@ export default class extends Controller {
         }
 
         this.render();
+    }
+
+    /** The host talks with people from here: the lounge is heard, unless this browser was told otherwise */
+    joinedWithSound() {
+        if (soundWanted({ stored: storedChoice(deviceStorage()), joined: true })) {
+            this.sound?.setOn(true, { tap: true });
+        }
+
+        this.sound?.takeOver();
+    }
+
+    toggleLoungeSound() {
+        const on = this.loungeSwitchTarget.checked;
+        storeChoice(deviceStorage(), on);
+        this.sound?.setOn(on, { tap: true });
+    }
+
+    startLoungeSound() {
+        this.sound?.startAudio();
+    }
+
+    renderSound() {
+        if (this.sound !== undefined) {
+            drawLoungeSound({ toggle: this.loungeSwitchTarget, line: this.loungeLineTarget, tap: this.loungeTapTarget, speaking: this.loungeSpeakingTarget }, this.sound.status(), (key) => this.t(key));
+        }
     }
 
     afterMedia() {
@@ -614,7 +617,8 @@ export default class extends Controller {
 
         const main = layout.main;
         const kind = main.kind === 'video' ? (main.screen ? 'screen' : 'camera') : null;
-        const key = main.kind === 'slide' ? `slide|${main.slide.id}` : (main.kind === 'video' ? `video|${main.video}|${kind}` : `words|${main.kind}`);
+        const results = main.kind === 'results' ? this.resultRows() : null;
+        const key = results !== null ? `results|${JSON.stringify([this.state.results?.round ?? null, results])}` : main.kind === 'slide' ? `slide|${main.slide.id}` : (main.kind === 'video' ? `video|${main.video}|${kind}` : `words|${main.kind}`);
         patchMain(this.previewBox, key, () => {
             if (main.kind === 'slide') {
                 const img = slidePicture(document, main.slide.url);
@@ -627,12 +631,22 @@ export default class extends Controller {
                 return [this.videoOf(main.video, kind)];
             }
 
+            if (results !== null) {
+                const title = document.createElement('p');
+                title.className = 'online-stage-results-title';
+                title.textContent = [this.t('results'), this.state.results?.round ?? ''].filter((part) => part !== '').join(' - ');
+
+                return [title, drawStageResults(document, results, { block: 'online-stage', empty: this.t('no_results') })];
+            }
+
             const words = document.createElement('p');
             words.className = 'online-stage-preview-words';
-            words.textContent = this.t(main.kind === 'results' ? 'results' : (main.kind === 'break' ? 'break' : 'on_air'));
+            words.textContent = this.t(main.kind === 'break' ? 'break' : 'on_air');
 
             return [words];
         });
+
+        this.previewBox.classList.toggle('is-results', results !== null);
 
         if (main.kind === 'video') {
             // Its track may have changed (a host joined again): videoOf attaches it to the same element
@@ -643,6 +657,21 @@ export default class extends Controller {
 
         patchChildren(this.previewTilesBox, layout.tiles.map((tile) => this.videoOf(tile.video, 'camera')));
         patchChildren(this.previewTarget, [this.previewBox, this.previewTilesBox]);
+    }
+
+    /** The rows the phones show, by the organiser's names (theirs: each viewer's `people`) */
+    resultRows() {
+        this.offPeople ??= this.people.onChange(() => this.renderPreview());
+
+        return stageResults(this.state?.results?.board ?? null, (id) => {
+            const person = this.people.personById(id);
+
+            if (person === null) {
+                this.people.missedId(id);
+            }
+
+            return person;
+        });
     }
 
     /** A camera or screen of the hall - the host's own camera from its track */

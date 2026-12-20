@@ -10,8 +10,10 @@ use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Services\AnnouncementModals\ResolveAnnouncementModal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\Stage\StagePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -99,6 +101,33 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $this->post($browser, ['act' => 'off_air', 'day' => 'hall:' . self::COMPETITION . ':2026-10-20', 'version' => 2]);
         self::assertResponseStatusCodeSame(409);
         self::assertSame('unknown_day', $this->json($browser)['error'] ?? null);
+    }
+
+    /**
+     * One host, two pages - a laptop with the camera, a phone without: each beats with its own `device`, so the host
+     * stays "with a camera" whichever beat came last, and leaving the phone keeps the laptop (StagePresence)
+     */
+    public function testOneHostsTwoPagesBeatApart(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        // null: the host is not there; else whether they have a camera
+        $camera = static function (): null|bool {
+            $present = self::getContainer()->get(StagePresence::class)->presentOn(self::COMPETITION, '2026-10-14', TestClock::timestamp() * 1000);
+
+            return isset($present[PlayerFixture::PLAYER_ADMIN]) ? $present[PlayerFixture::PLAYER_ADMIN]['camera'] : null;
+        };
+
+        $this->post($browser, ['act' => 'beat', 'day' => self::DAY, 'camera' => true, 'screen' => false, 'device' => 'laptop-1']);
+        self::assertResponseIsSuccessful();
+        $this->post($browser, ['act' => 'beat', 'day' => self::DAY, 'camera' => false, 'screen' => false, 'device' => 'phone-2']);
+        self::assertTrue($camera(), 'the phone\'s beat does not take the laptop\'s camera');
+
+        $this->post($browser, ['act' => 'left', 'day' => self::DAY, 'device' => 'phone-2']);
+        self::assertTrue($camera(), 'the laptop stays');
+        $this->post($browser, ['act' => 'left', 'day' => self::DAY, 'device' => 'laptop-1']);
+        self::assertNull($camera());
     }
 
     /**

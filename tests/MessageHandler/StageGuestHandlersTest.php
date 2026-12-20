@@ -263,6 +263,29 @@ final class StageGuestHandlersTest extends KernelTestCase
         self::assertContains($people['stage'], self::getContainer()->get(LoungeVenue::class)->turnedOffOf($this->day));
     }
 
+    /**
+     * A guest whose page closed: their voice lapses, the invitation stays joined - the next Ask ends it as a host's Thank you
+     * would, so the lounge camera the stage turned on goes off with it (kept as their own "off")
+     */
+    public function testAGuestGoneFromTheStageIsEndedByTheNextAskWithTheStagesCamera(): void
+    {
+        $gone = $this->participant('Page Closed');
+        $invite = $this->ask($gone);
+        $this->answer($invite, $gone, StageGuestAnswer::Join);
+        $this->dispatch(new ShowLoungeCamera(self::COMPETITION, $this->day->scope, self::ROUND, $gone, 'p:' . $gone, 'phone-' . $gone));
+        self::assertTrue($this->loungeCameraShown($gone));
+
+        // Their page is gone: the voice lapsed (LiveVideoVoices) - off the stage by the read rule
+        $this->connection->executeStatement('DELETE FROM live_video_voice WHERE participant_id = :id', ['id' => $gone]);
+        self::assertNotContains($gone, $this->shown());
+
+        $this->ask(self::OLIVIA);
+
+        self::assertSame('ended', $this->invite($invite)->status->value);
+        self::assertFalse($this->loungeCameraShown($gone), 'the stage\'s camera went with the invitation');
+        self::assertNotNull(self::getContainer()->get(OnlineLoungeCameraRepository::class)->of($this->day->scope, $gone)?->turnedOffAt);
+    }
+
     private function loungeCameraShown(string $participantId): bool
     {
         $this->entityManager->clear();

@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Services\Stage\StageGuestRules;
 use SpeedPuzzling\Web\Services\Stage\StageGuests;
+use SpeedPuzzling\Web\Services\Stage\StageGuestLeaves;
 use SpeedPuzzling\Web\Services\Stage\StageSpotlight;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
 use SpeedPuzzling\Web\Value\StudioPlace;
@@ -38,6 +39,7 @@ readonly final class AskToStageHandler
         private PlayerRepository $playerRepository,
         private StageGuestRules $stageGuestRules,
         private StageSpotlight $stageSpotlight,
+        private StageGuestLeaves $stageGuestLeaves,
         private ClockInterface $clock,
     ) {
     }
@@ -72,9 +74,10 @@ readonly final class AskToStageHandler
             $joined = $open->statusAt($now) === StudioInviteStatus::Joined;
             $guestId = $open->participant->id->toString();
 
-            // Joined, but off the stage since (solving again, muted, gone, taken out - StageGuests): over, the place is free
+            // Joined, but off the stage since (solving again, muted, gone, taken out - StageGuests): over as by a host's
+            // Thank you - the lounge camera the stage turned on goes with it - and the place is free
             if ($joined && in_array($guestId, $shown, true) === false) {
-                $open->end($now);
+                $this->stageGuestLeaves->leave($day, $open, $host);
 
                 continue;
             }

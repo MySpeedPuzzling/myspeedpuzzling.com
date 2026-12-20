@@ -287,7 +287,8 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         $this->database->executeStatement("UPDATE online_round SET camera_mode = 'required'");
         $this->database->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :at WHERE id = :round", ['at' => self::getContainer()->get(ClockInterface::class)->now()->modify('-5 minutes')->format('Y-m-d H:i:s'), 'round' => self::MORNING]);
         $this->database->executeStatement("INSERT INTO online_entry (id, entry_id, active_device_id, review_status, first_seen_at) SELECT gen_uuid_v7(), id, :device, 'pending', :at FROM competition_participant_round WHERE participant_id = :arthur AND round_id = :round", ['at' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'device' => 'arthurs-phone', 'arthur' => self::ARTHUR, 'round' => self::MORNING]);
-        self::assertSame(['drawn' => true, 'studio' => true, 'organiser' => true, 'hostsOnly' => null], $this->placesShowingArthur());
+        // He solves this round live: the studio refuses him as anybody still solving (since 2026-12-20, venue-parts.md "As built: E2")
+        self::assertSame(['drawn' => true, 'studio' => false, 'organiser' => true, 'hostsOnly' => null], $this->placesShowingArthur());
 
         $this->scene->sent();
 
@@ -526,7 +527,7 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
             $studio = true;
             $this->database->executeStatement('DELETE FROM studio_invite');
         } catch (StudioInviteRefused $refused) {
-            self::assertSame(self::SOLVED_AHEAD, $refused->reason);
+            self::assertContains($refused->reason, [self::SOLVED_AHEAD, StudioInviteRefused::STILL_SOLVING]);
             $studio = false;
         }
 

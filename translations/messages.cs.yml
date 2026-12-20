@@ -22449,6 +22449,9 @@ online_join:
         not_available:
             title: "Tato žádost není dostupná"
             line: "Možná už byla zodpovězena, nebo už není otevřená."
+        somebody_came:
+            title: "Pod tímto jménem už někdo přišel"
+            line: "Pořadatel to vyřeší - ví, že jste řekli ano. Dejte mu prosím vědět, pokud tam nejste vy. Do té doby se s vaším profilem nic nepropojí."
         already_in:
             title: "V tomto kole už jste"
             line: "Vaše místo zůstává, jak je, proto tuto žádost nelze přijmout."
@@ -24059,6 +24062,8 @@ online_venue:
             let_in_all: "Pustit všechny"
             let_in_alone: "Pustit jen: %name%"
             came_with: "Spolu s: %name%"
+            account_asks: "%name%: ozval se účet, pro který je tohle místo. Pod tímto jménem ale přišel někdo jiný."
+            account_asks_decide: "Rozhodnout v tabulce účastníků"
             without_partner: "Bez spoluhráče"
             without_partner_help: "Už jsou tu, jsou v těchto kolech zapsaní nebo ještě někoho hledají, a zatím s nikým nehrají. Dvojice a týmy sestavíte v tabulce účastníků."
         flash:

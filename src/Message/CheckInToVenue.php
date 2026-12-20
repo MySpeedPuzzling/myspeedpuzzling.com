@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamPlanner;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
 use SpeedPuzzling\Web\Value\VenueTeam;
 
@@ -16,6 +17,8 @@ use SpeedPuzzling\Web\Value\VenueTeam;
  * should the check-in need a host, and a second request of the same form (a double tap) is known by it and gets the outcome
  * of the first (VenueCheckInRepeat). $repeatOnly: that and nothing new - the caller left the robot check out for it.
  * $teams: the partners they named for the event's pair and team rounds (venue-parts.md §9; none = as without them).
+ * $newPeopleLeft: how many people nobody has on the list its names may still bring in (OnlineVenueAttempts::roomForNewPeople()) -
+ * beyond it a host decides, nobody is refused.
  * Serialised with every other participant write of the event. The handler answers VenueCheckInOutcome.
  */
 readonly final class CheckInToVenue implements SerializedByLock
@@ -36,6 +39,7 @@ readonly final class CheckInToVenue implements SerializedByLock
         public string $locale = 'en',
         public bool $repeatOnly = false,
         public array $teams = [],
+        public int $newPeopleLeft = VenueTeamPlanner::MAX_NEW_PEOPLE,
     ) {
     }
 

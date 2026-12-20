@@ -149,19 +149,24 @@ final class OnlineVenueAttemptsTest extends TestCase
         }
     }
 
+    /**
+     * A script with a new device number each time: the people of its address end, nobody else's check-in is refused for it
+     */
     public function testNewDeviceNumbersDoNotMakePeopleWithoutEnd(): void
     {
         $attempts = $this->attempts(wrong: 30, all: 300, venue: 1500);
-        $people = 0;
+        $made = 0;
 
-        while ($attempts->namesPartners(null, 'made-up-' . $people, '203.0.113.7')) {
-            $people += 11;
-            $attempts->partnersCame('203.0.113.7', 11);
+        for ($form = 0; $form < 100; $form++) {
+            self::assertTrue($attempts->namesPartners(null, 'made-up-' . $form, '203.0.113.7'));
+            $new = min(10, $attempts->roomForNewPeople('203.0.113.7'));
+            $attempts->partnersCame('203.0.113.7', 1 + $new);
+            $made += $new;
         }
 
-        // The last form may go over by its own people - and takes the rest of the room
-        self::assertSame(407, $people);
-        self::assertTrue($attempts->namesPartners(null, 'somebody-else', '203.0.113.8'));
+        self::assertSame(364, $made, '400 with the 36 who sent the forms');
+        self::assertSame(0, $attempts->roomForNewPeople('203.0.113.7'));
+        self::assertSame(400, $attempts->roomForNewPeople('203.0.113.8'));
     }
 
     public function testAnAddressOfIpv6IsItsNetwork(): void

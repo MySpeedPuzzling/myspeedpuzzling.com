@@ -22707,6 +22707,9 @@ online_join:
         not_available:
             title: "This request isn't available"
             line: "It may have been answered already or is no longer open."
+        somebody_came:
+            title: "Somebody has come under this name"
+            line: "The organiser will sort it out - they know you said yes. Please tell them if it isn't you who is there. Nothing is linked to your profile until then."
         already_in:
             title: "You are already in this round"
             line: "Your place stays as it is, so this request can't be accepted."
@@ -24320,6 +24323,8 @@ online_venue:
             let_in_all: "Let in all"
             let_in_alone: "Let in only %name%"
             came_with: "Came with %name%"
+            account_asks: "%name%'s account says this place is theirs, but somebody else came under this name."
+            account_asks_decide: "Decide in the participants sheet"
             without_partner: "Without a partner"
             without_partner_help: "They are here, entered in these rounds or still looking for somebody, and play with nobody yet. Put pairs and teams together on the participants sheet."
         flash:

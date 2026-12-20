@@ -11,12 +11,15 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionJoinInviteNotAvailable;
 use SpeedPuzzling\Web\Exceptions\CompetitionJoinInviteNotFound;
 use SpeedPuzzling\Web\Message\AnswerCompetitionJoinInvite;
+use SpeedPuzzling\Web\Query\GetRefusedParticipantLinks;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Repository\CompetitionJoinInviteRepository;
+use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Value\JoinInviteAnswer;
+use SpeedPuzzling\Web\Value\LinkRequestKind;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -27,6 +30,10 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * Accept is refused while the player is entered in this round or on a team at the event (alreadyInRound); else it
  * links the player to the member row (`join_invite`) and lets go of their other rows at the event by CompetitionSelfJoin's
  * rules - except that a row entered in a round or holding a personal link is only unlinked, never removed. Decline keeps the name. Everything checked before the first change.
+ *
+ * **Somebody else has come to the place** (a host let a guest in as it at the online venue, venue-parts.md §9): a yes would make
+ * one participant of two people and the guest's result the account's. It links nobody then: it becomes a claim the organiser
+ * decides on the participants sheet, the invite stays open - approved = linked there, declined = not available from then on.
  */
 #[AsMessageHandler]
 readonly final class AnswerCompetitionJoinInviteHandler
@@ -37,16 +44,20 @@ readonly final class AnswerCompetitionJoinInviteHandler
         private GetUserBlocks $getUserBlocks,
         private CompetitionSelfJoin $competitionSelfJoin,
         private ParticipantLinks $participantLinks,
+        private OnlineCheckInRequestRepository $checkInRequestRepository,
+        private GetRefusedParticipantLinks $getRefusedParticipantLinks,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
     }
 
     /**
+     * @return bool false: nobody is linked yet, the organiser decides
+     *
      * @throws CompetitionJoinInviteNotFound not the player's invite, or not of this event
      * @throws CompetitionJoinInviteNotAvailable
      */
-    public function __invoke(AnswerCompetitionJoinInvite $message): void
+    public function __invoke(AnswerCompetitionJoinInvite $message): bool
     {
         $invite = $this->joinInviteRepository->get($message->inviteId);
         $memberRound = $invite->participantRound;
@@ -66,7 +77,7 @@ readonly final class AnswerCompetitionJoinInviteHandler
         if ($message->accept === false) {
             $invite->answer(JoinInviteAnswer::Declined, $now);
 
-            return;
+            return true;
         }
 
         $player = $this->playerRepository->get($message->playerId);
@@ -90,6 +101,16 @@ readonly final class AnswerCompetitionJoinInviteHandler
             throw new CompetitionJoinInviteNotAvailable(alreadyInRound: true);
         }
 
+        if ($member->player === null && $this->checkInRequestRepository->hasSomebodyElseIn($member->id->toString(), $player->id->toString())) {
+            if ($this->getRefusedParticipantLinks->forClaim($competition->id->toString(), $member->id->toString(), $player->id->toString())['refusedPair']) {
+                throw new CompetitionJoinInviteNotAvailable();
+            }
+
+            $this->participantLinks->request($member, $player, LinkRequestKind::Claim, releasesOwnRegistration: false, now: $now);
+
+            return false;
+        }
+
         $invite->answer(JoinInviteAnswer::Accepted, $now);
         // A row entered in a round or holding a personal link is only unlinked, never removed
         $this->competitionSelfJoin->releaseOtherParticipants($competition->id->toString(), $player, keep: $member, keepRowsInUse: true);
@@ -97,5 +118,7 @@ readonly final class AnswerCompetitionJoinInviteHandler
         // The partner's name may be another now, and rows they let go of may leave a round: the event's open online pages
         // read again (after the commit - nothing for an event without online timing)
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
+
+        return true;
     }
 }

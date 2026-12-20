@@ -22452,6 +22452,9 @@ online_join:
         not_available:
             title: "Esta solicitud no está disponible"
             line: "Puede que ya se haya respondido o que ya no esté abierta."
+        somebody_came:
+            title: "Alguien ya ha entrado con este nombre"
+            line: "El organizador lo resolverá: sabe que has dicho que sí. Avísale si no eres tú quien está allí. Hasta entonces no se vincula nada a tu perfil."
         already_in:
             title: "Ya estás en esta ronda"
             line: "Tu plaza se queda como está, así que no se puede aceptar esta solicitud."
@@ -24062,6 +24065,8 @@ online_venue:
             let_in_all: "Dejar entrar a todos"
             let_in_alone: "Dejar entrar solo a %name%"
             came_with: "Viene con %name%"
+            account_asks: "%name%: la cuenta para la que es esta plaza ha dicho que sí, pero otra persona ha entrado con este nombre."
+            account_asks_decide: "Decidir en la hoja de participantes"
             without_partner: "Sin pareja ni equipo"
             without_partner_help: "Están aquí, inscritas en estas rondas o aún buscando a alguien, y todavía no juegan con nadie. Forma las parejas y los equipos en la hoja de participantes."
         flash:

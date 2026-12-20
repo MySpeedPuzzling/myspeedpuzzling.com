@@ -96,6 +96,17 @@ readonly final class OnlineCheckInRequestRepository
     }
 
     /**
+     * Whether a check-in of somebody who is not this account let them in as the participant - and no host took it back
+     */
+    public function hasSomebodyElseIn(string $participantId, string $playerId): bool
+    {
+        return array_any(
+            $this->inOfParticipant($participantId),
+            static fn (OnlineCheckInRequest $request): bool => $request->player?->id->toString() !== strtolower($playerId),
+        );
+    }
+
+    /**
      * Whether the participant's latest check-in that let somebody in was taken back by a host (and nobody was let in as
      * them since) - their account alone no longer lets them in, a host decides (CheckInToVenueHandler step 3)
      */

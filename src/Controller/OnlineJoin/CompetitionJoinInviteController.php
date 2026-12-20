@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OnlineJoin;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\ParticipantLinkRequest;
 use SpeedPuzzling\Web\Exceptions\CompetitionJoinInviteNotAvailable;
 use SpeedPuzzling\Web\Exceptions\CompetitionJoinInviteNotFound;
 use SpeedPuzzling\Web\Message\AnswerCompetitionJoinInvite;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Repository\CompetitionJoinInviteRepository;
+use SpeedPuzzling\Web\Repository\ParticipantLinkRequestRepository;
+use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\JoinInviteAnswer;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
@@ -19,6 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\EventListener\AbstractSessionListener;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -29,7 +34,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * a guest). The URL names the member's participant; only the invited player (signed in) finds an invite there -
  * anybody else gets the neutral "not available" page, as does an answered invite, a removed member or a block either
  * way between the two (never says "block"). The asker is named even when private (sending was their consent, like the
- * partner finder's request), never shown by their picture. Private, never cached or indexed.
+ * partner finder's request), never shown by their picture. A yes after somebody else was let in under the name links
+ * nobody: the page says the organiser sorts it out (`somebody_came`). Private, never cached or indexed.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class CompetitionJoinInviteController extends AbstractController
@@ -41,6 +47,8 @@ final class CompetitionJoinInviteController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly GetUserBlocks $getUserBlocks,
         private readonly MessageBusInterface $messageBus,
+        private readonly ParticipantLinkRequestRepository $linkRequestRepository,
+        private readonly OnlineVenueLiveUpdates $venueLiveUpdates,
     ) {
     }
 
@@ -86,13 +94,15 @@ final class CompetitionJoinInviteController extends AbstractController
 
             $accept = $request->request->getString('answer') === 'accept';
 
+            $competitionId = $invite->participantRound->round->competition->id->toString();
+
             try {
-                $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(
-                    competitionId: $invite->participantRound->round->competition->id->toString(),
+                $linked = $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(
+                    competitionId: $competitionId,
                     inviteId: $invite->id->toString(),
                     playerId: $profile->playerId,
                     accept: $accept,
-                ));
+                ))->last(HandledStamp::class)?->getResult();
             } catch (CompetitionJoinInviteNotFound) {
                 // Unwrapped by UnwrapHttpExceptionMiddleware (a 404 exception)
                 return $this->page('not_available', null, Response::HTTP_NOT_FOUND);
@@ -106,10 +116,19 @@ final class CompetitionJoinInviteController extends AbstractController
                 throw $failed;
             }
 
+            // Somebody else came to the place: the hosts see it at the name
+            if ($linked === false) {
+                $this->venueLiveUpdates->attendanceChanged($competitionId);
+            }
+
             return $this->private($this->redirect($pageUrl, Response::HTTP_SEE_OTHER));
         }
 
+        $member = $invite->participantRound->participant;
+        $linkedByOrganiser = $member->player?->id->toString() === $profile->playerId;
         $state = match (true) {
+            $invite->isAnswered() === false && $linkedByOrganiser => 'accepted',
+            $invite->isAnswered() === false && $this->waitsForOrganiser($member, $profile->playerId) => 'somebody_came',
             $invite->isAnswered() === false => 'open',
             $invite->answer === JoinInviteAnswer::Accepted => 'accepted',
             default => 'declined',
@@ -124,6 +143,17 @@ final class CompetitionJoinInviteController extends AbstractController
                 ? $this->generateUrl('compete_link', ['token' => $invite->participantRound->participant->onlineToken])
                 : null,
         ], Response::HTTP_OK);
+    }
+
+    /**
+     * Their yes came after somebody else was let in under this name (AnswerCompetitionJoinInviteHandler)
+     */
+    private function waitsForOrganiser(CompetitionParticipant $member, string $playerId): bool
+    {
+        return array_any(
+            $this->linkRequestRepository->pendingOfParticipant($member),
+            static fn (ParticipantLinkRequest $request): bool => $request->player->id->toString() === $playerId,
+        );
     }
 
     /**

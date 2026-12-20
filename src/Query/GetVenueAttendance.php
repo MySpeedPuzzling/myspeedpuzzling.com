@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenuePartnerQuestion;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamPlanner;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\LinkRequestStatus;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -66,6 +67,7 @@ readonly final class GetVenueAttendance
         $viaJoinLink = ParticipantLinkMethod::JoinLink->value;
         $solo = RoundCategory::Solo->value;
         $stopped = RoundStopwatchStatus::STOPPED;
+        $asked = LinkRequestStatus::Pending->value;
 
         $people = [];
 
@@ -100,6 +102,13 @@ SELECT
         INNER JOIN online_round online ON online.round_id = round.id
         WHERE entry.participant_id = cp.id
     ) AS rounds,
+    EXISTS (
+        SELECT 1
+        FROM participant_link_request asked
+        INNER JOIN competition_participant_round place ON place.participant_id = asked.participant_id
+        INNER JOIN competition_join_invite invite ON invite.participant_round_id = place.id AND invite.invited_player_id = asked.player_id AND invite.answer IS NULL
+        WHERE asked.participant_id = cp.id AND asked.status = '{$asked}'
+    ) AS account_asks,
     (
         SELECT json_agg(json_build_object('id', round.id, 'name', round.name, 'startsAt', round.starts_at, 'entered', EXISTS (
             SELECT 1 FROM competition_participant_round place WHERE place.participant_id = cp.id AND place.round_id = round.id
@@ -165,7 +174,7 @@ SQL,
         }
 
         foreach ($rows as $row) {
-            /** @var array{id: string, name: string, checked_in_at: null|string, has_account: bool, not_on_list: bool, replaced_by: null|string, instead_of: null|string, rounds: null|string, without_partner: null|string} $row */
+            /** @var array{id: string, name: string, checked_in_at: null|string, has_account: bool, not_on_list: bool, replaced_by: null|string, instead_of: null|string, rounds: null|string, account_asks: bool, without_partner: null|string} $row */
             /** @var list<array{id: string, name: string, startsAt: string, entered: bool}> $alone */
             $alone = $row['without_partner'] !== null ? json_decode($row['without_partner'], true, flags: JSON_THROW_ON_ERROR) : [];
             $withoutPartner = [];
@@ -189,6 +198,7 @@ SQL,
                 rounds: $row['replaced_by'] !== null || $row['instead_of'] !== null ? $row['rounds'] : null,
                 cameWith: $row['checked_in_at'] === null ? ($cameWith[strtolower($row['id'])] ?? null) : null,
                 withoutPartner: $withoutPartner,
+                accountAsks: (bool) $row['account_asks'],
             );
         }
 

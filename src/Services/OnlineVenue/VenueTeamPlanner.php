@@ -51,7 +51,7 @@ use SpeedPuzzling\Web\Value\VenueTeam;
  * - the partner has come, or has an account, and **named this person themselves** for the round - a question still open
  *   in their own check-in (VenueTeamPlanner::namedThem()): both gave their word;
  * - a partner nobody is called like: a new person - where the round takes people by link, as the join link does, and
- *   never more than MAX_NEW_PEOPLE of one form;
+ *   never more than MAX_NEW_PEOPLE of one form, nor than its address has room for (OnlineVenueAttempts);
  * - a partner picked from their co-puzzlers: a name and a question to that player (CompetitionJoinInvite);
  * - anything else (somebody who came, an account, a similar name, several, another pair, no free place, joining closed, the
  *   round begun): a host says who it is (VenueGuestTeams::$toConfirm). Never why: every round is worked out, whatever the
@@ -92,8 +92,10 @@ readonly final class VenueTeamPlanner
      * @param null|CompetitionParticipant $own  who they are at the event - null: a new person
      * @param string $ownName                   what they typed (a player's own name)
      * @param list<VenueTeam> $teams
+     * @param int $newPeopleLeft how many people nobody has on the list the names may bring in - a round that needs more waits
+     *     for a host
      */
-    public function forGuest(Competition $competition, null|CompetitionParticipant $own, string $ownName, null|Player $player, array $teams, DateTimeImmutable $now): VenueGuestTeams
+    public function forGuest(Competition $competition, null|CompetitionParticipant $own, string $ownName, null|Player $player, array $teams, DateTimeImmutable $now, int $newPeopleLeft = self::MAX_NEW_PEOPLE): VenueGuestTeams
     {
         $teams = self::named($teams);
 
@@ -147,7 +149,7 @@ readonly final class VenueTeamPlanner
             if (
                 $plan instanceof VenueTeamPlan
                 && count($known) === count($members)
-                && count($brought) <= self::MAX_NEW_PEOPLE
+                && count($brought) <= max(count($newPeople), min(self::MAX_NEW_PEOPLE, $newPeopleLeft))
                 && $this->nobodyIsSurprised($plan, $people, $mayBeTaken)
             ) {
                 $plans[] = $plan;

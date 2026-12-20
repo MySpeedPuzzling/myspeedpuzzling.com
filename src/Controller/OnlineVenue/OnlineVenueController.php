@@ -398,6 +398,7 @@ final class OnlineVenueController extends AbstractController
                 locale: $request->getLocale(),
                 repeatOnly: $repeats,
                 teams: $teams,
+                newPeopleLeft: self::nameSomebody($teams) ? $this->attempts->roomForNewPeople($request->getClientIp()) : 0,
             ));
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();

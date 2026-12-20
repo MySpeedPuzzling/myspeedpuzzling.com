@@ -22445,6 +22445,9 @@ online_join:
         not_available:
             title: "Cette demande n'est pas disponible"
             line: "Elle a peut-être déjà reçu une réponse ou n'est plus ouverte."
+        somebody_came:
+            title: "Quelqu'un est déjà entré sous ce nom"
+            line: "L'organisateur va régler cela : il sait que vous avez dit oui. Prévenez-le si ce n'est pas vous qui êtes là. D'ici là, rien n'est relié à votre profil."
         already_in:
             title: "Vous êtes déjà dans cette manche"
             line: "Votre place reste telle quelle, cette demande ne peut donc pas être acceptée."
@@ -24055,6 +24058,8 @@ online_venue:
             let_in_all: "Faire entrer tout le monde"
             let_in_alone: "Faire entrer seulement %name%"
             came_with: "Avec %name%"
+            account_asks: "%name% : le compte à qui cette place est destinée a dit oui, mais quelqu'un d'autre est entré sous ce nom."
+            account_asks_decide: "Décider dans la feuille des participants"
             without_partner: "Sans partenaire"
             without_partner_help: "Ces personnes sont là, inscrites dans ces manches ou encore en recherche, et ne jouent encore avec personne. Formez les duos et les équipes dans le tableau des participants."
         flash:

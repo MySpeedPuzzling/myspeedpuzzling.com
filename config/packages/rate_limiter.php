@@ -90,7 +90,8 @@ return App::config([
                 'limit' => 200,
                 'interval' => '10 minutes',
             ],
-            // Everybody such a form brings in: the person and the new people it made
+            // Everybody such a form brings in: the person and the new people it made. Used up = the names make nobody new, a
+            // host confirms them - no form is refused for it
             'online_venue_partners_people' => [
                 'policy' => 'sliding_window',
                 'limit' => 400,

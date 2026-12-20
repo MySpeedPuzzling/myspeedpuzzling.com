@@ -23,8 +23,10 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  *   the list, and the answer tells a partner who is clear from one a host has to confirm.
  *   `online_venue_partners` per device - a player's account or the signed number of its cookie - stops one device before it
  *   uses up its hall's room; the devices without either share `online_venue_partners_unknown` per address. Anybody gets a
- *   new number with a new form, so what really ends is the address: `online_venue_partners_ip` its forms,
- *   `online_venue_partners_people` the people of them (the person and whoever the form made).
+ *   new number with a new form, so what really ends is the address: `online_venue_partners_ip` its forms.
+ *   `online_venue_partners_people`, the people of them (the person and whoever the form made), **never refuses anybody**: once
+ *   it is used up the names make no new people - the person is let in alone and a host confirms the partners
+ *   (roomForNewPeople()). One prankster must not stop a hall from naming its partners.
  * An address is the client's IP; of IPv6 the /64 network, which one connection holds as a whole.
  *
  * A closed venue answers like a wrong passcode whatever was typed, and counts as an ordinary attempt: people who type the
@@ -88,13 +90,20 @@ readonly final class OnlineVenueAttempts
 
         // The device first: one that goes on and on never uses up the room of the hall around it
         return $ofDevice->consume()->isAccepted()
-            && $this->onlineVenuePartnersPeopleLimiter->create($address)->consume(0)->getRemainingTokens() > 0
             && $this->onlineVenuePartnersIpLimiter->create($address)->consume()->isAccepted();
     }
 
     /**
-     * The check-in is made: the person and the new people of their form. It may go over what is left of the address' room
-     * by its own people - nobody is refused after the fact, the room is used up then
+     * How many people nobody has on the list the partners' names of a form from this address may still make
+     */
+    public function roomForNewPeople(null|string $clientIp): int
+    {
+        return $this->onlineVenuePartnersPeopleLimiter->create(self::addressOf($clientIp))->consume(0)->getRemainingTokens();
+    }
+
+    /**
+     * The check-in is made: the person and the new people of their form. It may go over what is left of the address' room -
+     * the person always gets in - and uses it up then
      */
     public function partnersCame(null|string $clientIp, int $people): void
     {

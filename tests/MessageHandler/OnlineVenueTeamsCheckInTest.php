@@ -8,6 +8,8 @@ use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\ParticipantLinkRequest;
+use SpeedPuzzling\Web\Exceptions\CompetitionJoinInviteNotAvailable;
 use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
 use SpeedPuzzling\Web\Exceptions\VenueCheckInRefused;
 use SpeedPuzzling\Web\Message\AnswerCompetitionJoinInvite;
@@ -19,17 +21,20 @@ use SpeedPuzzling\Web\Message\DisableOnlineJoin;
 use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
 use SpeedPuzzling\Web\Query\GetVenueAttendance;
 use SpeedPuzzling\Web\Query\GetVenueNameCandidates;
+use SpeedPuzzling\Web\Results\VenueAttendanceRow;
 use SpeedPuzzling\Web\Results\VenueWaitingCheckIn;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamPlanner;
+use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
+use SpeedPuzzling\Web\Value\LinkRequestStatus;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\VenueAnswerRefusal;
@@ -698,6 +703,73 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         self::assertIsString($invite);
         $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(OnlineVenueScene::COMPETITION, $invite, PlayerFixture::PLAYER_WITH_FAVORITES, accept: false));
         self::assertTrue($this->checkIn('Michael Johnson')->isIn());
+    }
+
+    /**
+     * A host let somebody in as the place kept for a picked account; the account's yes must not make two people one - their
+     * result would be the account's. The organiser sorts it out, and the guest's link goes on working
+     */
+    public function testAnAccountsYesDoesNotLinkAPlaceSomebodyElseCameTo(): void
+    {
+        $pairs = $this->pairRound();
+        OnlineVenueScene::coPuzzlers($this->database, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->send(new VenueTeam($pairs, [new OnlineJoinMember('whatever', PlayerFixture::PLAYER_WITH_FAVORITES)]), playerId: PlayerFixture::PLAYER_WITH_STRIPE);
+        $place = $this->database->fetchAssociative('SELECT invite.id, place.participant_id FROM competition_join_invite invite INNER JOIN competition_participant_round place ON place.id = invite.participant_round_id');
+        self::assertTrue(is_array($place) && is_string($place['id']) && is_string($place['participant_id']));
+        $michael = $place['participant_id'];
+        $guest = $this->checkIn('Michael Johnson', []);
+        $this->answer($guest->checkInId, $michael);
+        $token = $this->participant($michael)['online_token'];
+        $accept = new AnswerCompetitionJoinInvite(OnlineVenueScene::COMPETITION, $place['id'], PlayerFixture::PLAYER_WITH_FAVORITES, accept: true);
+        $asked = fn (): array => $this->database->fetchFirstColumn('SELECT status FROM participant_link_request WHERE participant_id = :id ORDER BY created_at, id', ['id' => $michael]);
+
+        // Twice: one question for the organiser
+        $this->messageBus->dispatch($accept);
+        $this->messageBus->dispatch($accept);
+
+        self::assertNull($this->participant($michael)['player_id']);
+        self::assertSame($token, $this->participant($michael)['online_token']);
+        self::assertSame(['pending'], $asked());
+        self::assertNull($this->database->fetchOne('SELECT answer FROM competition_join_invite'));
+        $row = array_find(self::getContainer()->get(GetVenueAttendance::class)->ofCompetition(OnlineVenueScene::COMPETITION)['people'], static fn (VenueAttendanceRow $row): bool => $row->participantId === $michael);
+        self::assertTrue($row?->accountAsks, 'The host sees it at the name');
+
+        // The organiser's no: asked once and for all, never in a circle
+        $links = self::getContainer()->get(ParticipantLinks::class);
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $request = $entityManager->getRepository(ParticipantLinkRequest::class)->findOneBy(['status' => LinkRequestStatus::Pending]);
+        self::assertNotNull($request);
+        $links->decline($request, null, TestClock::now());
+        $entityManager->flush();
+
+        try {
+            $this->messageBus->dispatch($accept);
+            self::fail('Declined by the organiser');
+        } catch (HandlerFailedException $failed) {
+            self::assertInstanceOf(CompetitionJoinInviteNotAvailable::class, $failed->getPrevious());
+        }
+
+        self::assertSame(['declined'], $asked());
+        self::assertNull($this->participant($michael)['player_id']);
+    }
+
+    /**
+     * Nobody else is there any more (a host took the check-in back), or nobody ever came: a yes links as always
+     */
+    public function testAnAccountsYesLinksAPlaceNobodyIsIn(): void
+    {
+        $pairs = $this->pairRound();
+        OnlineVenueScene::coPuzzlers($this->database, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->send(new VenueTeam($pairs, [new OnlineJoinMember('whatever', PlayerFixture::PLAYER_WITH_FAVORITES)]), playerId: PlayerFixture::PLAYER_WITH_STRIPE);
+        $place = $this->database->fetchAssociative('SELECT invite.id, place.participant_id FROM competition_join_invite invite INNER JOIN competition_participant_round place ON place.id = invite.participant_round_id');
+        self::assertTrue(is_array($place) && is_string($place['id']) && is_string($place['participant_id']));
+        $this->answer($this->checkIn('Michael Johnson', [])->checkInId, $place['participant_id']);
+        $this->takeBack($place['participant_id']);
+
+        $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(OnlineVenueScene::COMPETITION, $place['id'], PlayerFixture::PLAYER_WITH_FAVORITES, accept: true));
+
+        self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES, $this->participant($place['participant_id'])['player_id']);
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM participant_link_request WHERE participant_id = :id', ['id' => $place['participant_id']]));
     }
 
     /**

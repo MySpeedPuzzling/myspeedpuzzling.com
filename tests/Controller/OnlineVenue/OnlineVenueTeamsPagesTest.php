@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineVenue;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\ConfirmVenuePartners;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
@@ -403,13 +404,84 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertResponseStatusCodeSame(303);
         self::assertSame($all - 3, $room->consume(0)->getRemainingTokens());
 
-        $room->consume($all - 3);
-        $this->browser->getCookieJar()->clear();
+        // Room for one more person: a form with two new ones makes none of them, one with a single new one is a pair
+        $room->consume($all - 4);
+        $came = function (string $name, array $partners) use ($teams): string {
+            $this->browser->getCookieJar()->clear();
+            $this->browser->request('GET', self::PAGE);
+            $this->checkIn($name, [$teams => ['members' => array_map(static fn (string $partner): array => ['name' => $partner], $partners), 'name' => '']]);
+            self::assertResponseStatusCodeSame(303, $name);
+            self::assertStringContainsString('/compete/', (string) $this->browser->getResponse()->headers->get('Location'), 'Nobody is kept at the door for it');
+
+            return $this->partnersOn($this->browser->followRedirect())[0]['state'] ?? '';
+        };
+        $people = fn (): int => count($this->database->fetchFirstColumn('SELECT id FROM competition_participant WHERE competition_id = :id', ['id' => OnlineVenueScene::COMPETITION]));
+        OnlineVenueScene::addParticipant($this->database, 'Milo Tundra');
+        OnlineVenueScene::addParticipant($this->database, 'Petra Violin');
+        OnlineVenueScene::addParticipant($this->database, 'Quinn Ferry');
+        OnlineVenueScene::addParticipant($this->database, 'Rosa Blanket');
+        $before = $people();
+        self::assertSame('to_confirm', $came('Arthur Anonymous', ['Karl Lantern', 'Lena Whistle']));
+        self::assertSame($before, $people());
+
+        // None left: names nobody has wait for a host, the list's own people are a pair as ever - no form is refused
+        self::assertSame(0, $room->consume(0)->getRemainingTokens());
+        self::assertSame('to_confirm', $came('Milo Tundra', ['Karl Lantern']));
+        self::assertSame($before, $people());
+        self::assertSame('with', $came('Petra Violin', ['Quinn Ferry']));
+
+        // Somebody new alone is let in as well; whom they named is the host's to make
+        self::assertSame('to_confirm', $came('Sven Harvest', ['Tara Beacon']));
+        self::assertSame($before + 1, $people());
+    }
+
+    public function testTheLastRoomOfAnAddressIsUsed(): void
+    {
+        $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
+        $room = self::getContainer()->get('limiter.online_venue_partners_people')->create('127.0.0.1');
+        $room->consume($room->consume(0)->getRemainingTokens() - 1);
         $this->browser->request('GET', self::PAGE);
+
         $this->checkIn('Arthur Anonymous', [$teams => ['members' => [['name' => 'Karl Lantern']], 'name' => '']]);
-        self::assertResponseStatusCodeSame(422);
-        $this->checkIn('Arthur Anonymous', []);
-        self::assertResponseStatusCodeSame(303, 'Alone they still get in');
+
+        self::assertSame('with', $this->partnersOn($this->browser->followRedirect())[0]['state'] ?? null);
+        self::assertSame(0, $room->consume(0)->getRemainingTokens());
+    }
+
+    /**
+     * The picked account's yes after somebody else came under the name: said as it is, and the hosts see it at the name
+     */
+    public function testAnAccountsYesAfterSomebodyElseCameIsTheOrganisers(): void
+    {
+        $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+        OnlineVenueScene::coPuzzlers($this->database, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $this->checkIn(null, [$pairs => ['members' => [['name' => '', 'pick' => PlayerFixture::PLAYER_WITH_FAVORITES]], 'name' => '']]);
+        $michael = $this->database->fetchOne('SELECT place.participant_id FROM competition_join_invite invite INNER JOIN competition_participant_round place ON place.id = invite.participant_round_id');
+        self::assertIsString($michael);
+        $this->browser->getCookieJar()->clear();
+        $this->checkIn('Michael Johnson', []);
+        $request = $this->database->fetchOne("SELECT id FROM online_check_in_request WHERE status = 'pending'");
+        self::assertIsString($request);
+        $this->messageBus->dispatch(new AnswerVenueCheckInRequest(OnlineVenueScene::COMPETITION, $request, PlayerFixture::PLAYER_WITH_STRIPE, accept: true, participantId: $michael));
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $url = '/en/team-invite/' . $michael;
+        self::assertSame('open', $this->browser->request('GET', $url)->filter('[data-join-invite]')->attr('data-join-invite'));
+        $this->browser->request('POST', $url, ['_token' => 'csrf-token', 'answer' => 'accept']);
+        self::assertResponseRedirects($url, 303);
+        $page = $this->browser->followRedirect()->filter('[data-join-invite="somebody_came"]');
+        self::assertStringContainsString('Somebody has come under this name', $page->text());
+        self::assertStringContainsString('The organiser will sort it out', $page->text());
+        self::assertCount(0, $page->filter('form'));
+
+        $asks = $this->browser->request('GET', self::ATTENDANCE)->filter('[data-venue-person="' . $michael . '"] [data-venue-account-asks]');
+        self::assertStringContainsString('somebody else came under this name', $asks->text());
+        self::assertSame('/en/participants-sheet/' . OnlineVenueScene::COMPETITION, $asks->filter('a')->attr('href'));
+
+        // The organiser linked the account after all
+        OnlineVenueScene::link($this->database, $michael, PlayerFixture::PLAYER_WITH_FAVORITES, ParticipantLinkMethod::ClaimApproved);
+        self::assertSame('accepted', $this->browser->request('GET', $url)->filter('[data-join-invite]')->attr('data-join-invite'));
     }
 
     public function testADeviceNumberWeDidNotGiveIsNone(): void

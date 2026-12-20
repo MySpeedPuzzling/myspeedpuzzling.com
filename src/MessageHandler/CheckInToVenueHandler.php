@@ -178,7 +178,7 @@ readonly final class CheckInToVenueHandler
                     return $this->request($message, $formSecret, $venue, $competition, $player, $typedName, $teams, $participant->id->toString(), $now);
                 }
 
-                $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, $player, $teams, $now);
+                $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, $player, $teams, $now, $message->newPeopleLeft);
 
                 // Their account is the proof they hold this row's link (CompetitionSelfJoin::handOwnLink()'s rule)
                 $participant->confirmOnlineLink($now);
@@ -199,7 +199,7 @@ readonly final class CheckInToVenueHandler
 
                 // Read again under the lock: somebody else may have taken it since the matcher looked
                 if ($participant->player === null && $participant->checkedInAt === null && $participant->isGoing()) {
-                    $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, null, $teams, $now);
+                    $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, null, $teams, $now, $message->newPeopleLeft);
 
                     return $this->admit($message, $formSecret, $venue, $competition, null, $typedName, $teams, $theirTeams, $participant, $now, created: false);
                 }
@@ -211,7 +211,7 @@ readonly final class CheckInToVenueHandler
         }
 
         // 5. Nobody of that name - a new participant while the round takes people by link
-        $theirTeams = $this->teamPlanner->forGuest($competition, null, $typedName, $player, $teams, $now);
+        $theirTeams = $this->teamPlanner->forGuest($competition, null, $typedName, $player, $teams, $now, $message->newPeopleLeft);
         $joined = $this->joinAsNew($competition, $player, $typedName, $message->locale, withPartner: $theirTeams->plans !== []);
 
         if ($joined === null) {

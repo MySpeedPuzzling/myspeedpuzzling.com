@@ -31,6 +31,9 @@ readonly final class VenueAttendanceRow
         // play with
         /** @var list<array{id: string, name: string, startsAt: string}> */
         public array $withoutPartner = [],
+        // The account picked for this place said yes after somebody else had come to it: the organiser decides on the
+        // participants sheet (AnswerCompetitionJoinInviteHandler)
+        public bool $accountAsks = false,
     ) {
     }
 

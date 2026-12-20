@@ -34,7 +34,8 @@ use Symfony\Contracts\Service\ResetInterface;
  * - forParticipant(): the holder of a personal link. The viewer is the player linked to the LINK's participant, never the
  *   session's; a guest sees what a signed-out visitor sees. Only whom the page may meet (venue.md §2.7): themselves, their
  *   own pair or team, the guests on air in the round's studio, whoever a host let speak in the hall, whose camera the
- *   lounge of the day shows to this viewer while they may be in it (LoungeVenue::forViewer() `cameras`, F2), and - when the round's "Participants see each other" is on
+ *   lounge of the day shows to this viewer while they may be in it (LoungeVenue::forViewer() `cameras`, F2), the others at
+ *   the viewer's own lounge table while both sit there (LoungeVenue::tableOf(), F3), and - when the round's "Participants see each other" is on
  *   - the participants of the rounds the link's participant is entered in. `self` names the link's participant, so a
  *   second screen does not count its own camera among the others. `strip: true` marks whom the compete page's strip of
  *   "other participants" may show (stripPeopleOf()): their own pair or team, and - "Participants see each other" - the
@@ -310,7 +311,8 @@ final class OnlinePeople implements ResetInterface
      * lounge camera is among them, as which connection (loungeMetBy())
      *
      * @return array{met: array<string, true>, loungeCameras: array<string, null|string>, heard: array<string, true>} heard: who
-     *                                                                                      has an open voice in the hall
+     *                                                                                      has an open voice in the hall or
+     *                                                                                      sits at the viewer's table (F3)
      */
     private function metBy(string $self, OnlineAccessContext $access): array
     {
@@ -375,6 +377,8 @@ final class OnlinePeople implements ResetInterface
         // viewer's is missing here as everywhere (forViewer())
         foreach ($tableMates as $id) {
             $met[$id] = true;
+            // Heard at the table: one whose camera stays off (AdvanceCamera) keeps the id that plays them, without a camera
+            $heard[$id] = true;
         }
 
         return ['met' => $met, 'loungeCameras' => $loungeCameras, 'heard' => $heard];

@@ -340,6 +340,31 @@ final class ApiLoungeControllerTest extends WebTestCase
 
         $bus->dispatch(new \SpeedPuzzling\Web\Message\LeaveOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::PARTICIPANT_ANONYMOUS));
         self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'left the table: not met any more');
+
+        // Their round runs: the viewer solved it in advance (in the lounge), the table mate solves it now - not met by the
+        // table; once they too solved it in advance, met again - heard, but their camera stays off (AdvanceCamera)
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $tableId));
+        self::assertSame(self::VIDEO_ANONYMOUS, $this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'back at the table: met');
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection->executeStatement('UPDATE online_round SET advance_ever_allowed = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $this->connection->executeStatement(
+            "INSERT INTO online_entry (id, entry_id, first_seen_at, review_status) SELECT gen_uuid_v7(), id, " . TestClock::SQL_NOW . ", 'pending' FROM competition_participant_round WHERE participant_id = :participant AND round_id = :round ON CONFLICT (entry_id) DO NOTHING",
+            ['participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $advance = "INSERT INTO online_advance_run (id, online_entry_id, status, code, code_made_at, created_at, started_at_ms, ends_at_ms)
+             SELECT gen_uuid_v7(), online_entry.id, 'accepted', 'ABCD', '2026-10-01 10:00:00', '2026-10-01 10:00:00', 1790848800000, 1790852400000
+             FROM online_entry JOIN competition_participant_round row ON row.id = online_entry.entry_id WHERE row.participant_id = :participant AND row.round_id = :round";
+        $this->connection->executeStatement($advance, ['participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'the table mate solves now: their seat does not count, not met');
+
+        $this->connection->executeStatement($advance, ['participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $mate = $this->personOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS);
+        self::assertSame(self::VIDEO_ANONYMOUS, $mate['video'] ?? null, 'solved in advance too: met at the table, heard');
+        self::assertArrayHasKey('cameraConnection', $mate, 'their camera stays off until the round ends');
+        self::assertNull($mate['cameraConnection']);
     }
 
     /**

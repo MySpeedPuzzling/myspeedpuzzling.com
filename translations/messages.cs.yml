@@ -17941,6 +17941,7 @@ event_wizard:
         venue: "Online místo – adresa, kde se lidé hlásí k příchodu"
         venue_open: "Lidé se mohou hlásit k příchodu nejdříve %hours% hodiny před prvním online kolem."
         venue_open_draft: "Jakmile je soutěž zveřejněná, lidé se mohou hlásit k příchodu nejdříve %hours% hodiny před jejím prvním online kolem."
+        venue_unapproved: "Zatím se nikdo k příchodu nepřihlásí: soutěž musí nejdřív schválit administrátor. Pak se lidé mohou hlásit nejdříve %hours% hodiny před jejím prvním online kolem."
         venue_closed: "Příchod je zatím zavřený, žádné heslo nikoho nepustí. Po otevření se lidé mohou hlásit nejdříve %hours% hodiny před prvním online kolem zveřejněné soutěže."
         join_link: "Odkaz pro přihlášení – sdílej ho"
         online_test_run: "Udělej zkušební běh"

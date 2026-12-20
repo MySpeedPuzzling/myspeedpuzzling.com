@@ -16,8 +16,8 @@
     <div class="mng-copy" data-get-ready-passcode data-controller="online-join-copy" data-online-join-copy-url-value="{{ row.passcode }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
         <span>{{ 'online_venue.settings.passcode_now'|trans }}</span>
         <code class="text-break user-select-all">{{ row.passcode }}</code>
-        <button type="button" class="mng-quiet" data-action="online-join-copy#copy" data-online-join-copy-target="label" aria-label="{{ 'online_join.copy'|trans }}: {{ 'online_venue.settings.passcode'|trans }}">
-            <i class="bi bi-clipboard" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}
+        <button type="button" class="mng-quiet" data-action="online-join-copy#copy" data-online-join-copy-target="label">{# no aria-label: it would hide "Copied" from a screen reader #}
+            <i class="bi bi-clipboard" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}<span class="visually-hidden">: {{ 'online_venue.settings.passcode'|trans }}</span>
         </button>
     </div>
 {% endif %}

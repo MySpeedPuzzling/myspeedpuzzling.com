@@ -8,6 +8,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Message\ChooseAdvanceSolvers;
+use SpeedPuzzling\Web\Results\AdvanceSolversChosen;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHostActions;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,18 +49,19 @@ final class AdvanceSolversController extends AbstractController
         $competitionId = $onlineRound->round->competition->id->toString();
 
         if ($playerId !== null) {
-            try {
-                $count = $this->messageBus->dispatch(new ChooseAdvanceSolvers(
-                    competitionId: $competitionId,
-                    roundId: $roundId,
-                    actingPlayerId: $playerId,
-                    shownParticipantIds: self::ids($request, 'shown'),
-                    chosenParticipantIds: self::ids($request, 'chosen'),
-                ))->last(HandledStamp::class)?->getResult();
+            $chosen = $this->messageBus->dispatch(new ChooseAdvanceSolvers(
+                competitionId: $competitionId,
+                roundId: $roundId,
+                actingPlayerId: $playerId,
+                shownParticipantIds: self::ids($request, 'shown'),
+                chosenParticipantIds: self::ids($request, 'chosen'),
+            ))->last(HandledStamp::class)?->getResult();
+            assert($chosen instanceof AdvanceSolversChosen);
 
-                $this->actions->say('success', 'people', ['%count%' => is_int($count) ? $count : 0, '%round%' => $onlineRound->round->name], 'advance-people-' . $roundId);
-            } catch (OnlineAdvanceRefused $refused) {
-                $this->actions->refused($refused);
+            $this->actions->say('success', 'people', ['%count%' => $chosen->count, '%round%' => $onlineRound->round->name], 'advance-people-' . $roundId);
+
+            if ($chosen->nobodyNew) {
+                $this->actions->refused(new OnlineAdvanceRefused(OnlineAdvanceRefused::NO_RECORDING));
             }
         }
 

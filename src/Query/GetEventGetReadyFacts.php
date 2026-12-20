@@ -47,7 +47,10 @@ readonly final class GetEventGetReadyFacts
         $joinSource = ParticipantSource::JoinLink->value;
         $joinVia = ParticipantLinkMethod::JoinLink->value;
         // An edition is online by its series (EventIsOnline)
-        $isOnline = EventIsOnline::sql('c', 's');
+        $isOnline = EventIsOnline::sql('c', 'cs');
+
+        $approved = IsCompetitionPubliclyVisible::SQL_APPROVED;
+        $notDraft = IsCompetitionPubliclyVisible::SQL_NOT_DRAFT;
 
         $event = <<<SQL
 SELECT
@@ -75,14 +78,16 @@ SELECT
     v.slug AS venue_slug,
     v.passcode AS venue_passcode,
     v.is_open AS venue_is_open,
-    v.organization_id AS venue_organization_id
+    v.organization_id AS venue_organization_id,
+    {$approved} AS is_approved,
+    {$notDraft} AS is_not_draft
 FROM competition c
-LEFT JOIN competition_series s ON s.id = c.series_id
-LEFT JOIN online_venue v ON v.organization_id = COALESCE(c.organization_id, s.organization_id)
+LEFT JOIN competition_series cs ON cs.id = c.series_id
+LEFT JOIN online_venue v ON v.organization_id = COALESCE(c.organization_id, cs.organization_id)
 WHERE c.id = :competitionId
 SQL;
 
-        /** @var false|array{is_draft: bool, is_online: bool, date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, participants_going: int|string, participants_not_linked: int|string, referees_count: int|string, screens_count: int|string, overlays_count: int|string, qr_tag_mode: null|string, calendar_kinds: bool, online_join_token: null|string, online_joiners: int|string, venue_slug: null|string, venue_passcode: null|string, venue_is_open: null|bool, venue_organization_id: null|string} $row */
+        /** @var false|array{is_draft: bool, is_online: bool, date_from: null|string, date_to: null|string, registration_managed: bool, capacity: null|int, participants_going: int|string, participants_not_linked: int|string, referees_count: int|string, screens_count: int|string, overlays_count: int|string, qr_tag_mode: null|string, calendar_kinds: bool, online_join_token: null|string, online_joiners: int|string, venue_slug: null|string, venue_passcode: null|string, venue_is_open: null|bool, venue_organization_id: null|string, is_approved: bool, is_not_draft: bool} $row */
         $row = $this->database->executeQuery($event, ['competitionId' => $competitionId])->fetchAssociative();
 
         if ($row === false) {
@@ -177,7 +182,7 @@ SQL;
             onlineJoinToken: $row['online_join_token'],
             onlineJoiners: (int) $row['online_joiners'],
             venue: $row['venue_slug'] !== null && $row['venue_passcode'] !== null && $row['venue_organization_id'] !== null
-                ? new GetReadyVenueFacts($row['venue_organization_id'], $row['venue_slug'], $row['venue_passcode'], $row['venue_is_open'] === true)
+                ? new GetReadyVenueFacts($row['venue_organization_id'], $row['venue_slug'], $row['venue_passcode'], $row['venue_is_open'] === true, $row['is_approved'], $row['is_not_draft'] === false)
                 : null,
         );
     }

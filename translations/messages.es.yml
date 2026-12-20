@@ -17945,6 +17945,7 @@ event_wizard:
         venue: "Sala en línea: comparte la dirección de entrada"
         venue_open: "La gente puede entrar desde %hours% horas antes de la primera ronda en línea."
         venue_open_draft: "Cuando el evento está publicado, la gente puede entrar desde %hours% horas antes de su primera ronda en línea."
+        venue_unapproved: "Todavía no puede entrar nadie: un administrador tiene que aprobar antes el evento. Después, la gente puede entrar desde %hours% horas antes de su primera ronda en línea."
         venue_closed: "La entrada sigue cerrada: ninguna contraseña deja entrar a nadie. Ábrela y la gente podrá entrar desde %hours% horas antes de la primera ronda en línea de un evento publicado."
         join_link: "Enlace de inscripción: compártelo"
         online_test_run: "Haz una prueba"

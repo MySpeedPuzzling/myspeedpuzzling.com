@@ -7,13 +7,13 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineAdvancePermission;
-use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
 use SpeedPuzzling\Web\Message\ChooseAdvanceSolvers;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvancePermissionRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Results\AdvanceSolversChosen;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
@@ -31,12 +31,9 @@ readonly final class ChooseAdvanceSolversHandler
     }
 
     /**
-     * @return int how many of the shown people may now
-     *
      * @throws OnlineRoundNotFound
-     * @throws OnlineAdvanceRefused
      */
-    public function __invoke(ChooseAdvanceSolvers $message): int
+    public function __invoke(ChooseAdvanceSolvers $message): AdvanceSolversChosen
     {
         $onlineRound = $this->onlineRoundRepository->ofRound($message->roundId);
 
@@ -54,17 +51,11 @@ readonly final class ChooseAdvanceSolversHandler
         }
 
         $count = 0;
-        $shown = array_unique(array_map(strtolower(...), $message->shownParticipantIds));
+        $nobodyNew = false;
+        // Nobody new gets a permission for what no phone could record; taking one away is always saved
+        $recordingPossible = $this->advanceSolving->isRecordingPossible($onlineRound);
 
-        // Nobody new gets a permission for what no phone could record; taking one away always works. Before any write
-        if (
-            $this->advanceSolving->isRecordingPossible($onlineRound) === false
-            && array_any($shown, static fn (string $id): bool => isset($chosen[$id]) && isset($given[$id]) === false)
-        ) {
-            throw new OnlineAdvanceRefused(OnlineAdvanceRefused::NO_RECORDING);
-        }
-
-        foreach ($shown as $participantId) {
+        foreach (array_unique(array_map(strtolower(...), $message->shownParticipantIds)) as $participantId) {
             $permission = $given[$participantId] ?? null;
 
             if (isset($chosen[$participantId]) === false) {
@@ -76,6 +67,12 @@ readonly final class ChooseAdvanceSolversHandler
             }
 
             if ($permission === null) {
+                if ($recordingPossible === false) {
+                    $nobodyNew = true;
+
+                    continue;
+                }
+
                 $memberRound = $this->participantRoundRepository->findOfParticipantInRound($participantId, $roundId);
 
                 // Left the round meanwhile
@@ -95,6 +92,6 @@ readonly final class ChooseAdvanceSolversHandler
             $count++;
         }
 
-        return $count;
+        return new AdvanceSolversChosen($count, $nobodyNew);
     }
 }

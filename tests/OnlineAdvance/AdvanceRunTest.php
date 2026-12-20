@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\MessageHandler\PruneOnlineMediaHandler;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Results\AdvanceSolversChosen;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHosts;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunEvidence;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunState;
@@ -85,7 +86,7 @@ final class AdvanceRunTest extends KernelTestCase
         self::assertFalse($this->isOpen());
 
         $choose = new ChooseAdvanceSolvers(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, AdvanceRunScene::HOST, [AdvanceRunScene::PERSON, OnlineRoundsFixture::PARTICIPANT_CONNECTED], [AdvanceRunScene::PERSON]);
-        self::assertSame(1, $this->dispatch($choose));
+        self::assertEquals(new AdvanceSolversChosen(1, false), $this->dispatch($choose));
         self::assertTrue($this->isOpen());
         self::assertFalse($this->isOpen(OnlineRoundsFixture::PARTICIPANT_CONNECTED));
 
@@ -124,16 +125,16 @@ final class AdvanceRunTest extends KernelTestCase
         $allowed = static fn (): array => $database->fetchFirstColumn('SELECT participant_id FROM online_advance_permission');
         $people = $database->fetchOne('SELECT COUNT(*) FROM competition_participant');
 
-        // Nothing of the form is saved: the person who was unticked in it keeps the permission too
-        self::assertSame(OnlineAdvanceRefused::NO_RECORDING, $this->refusal(fn () => $this->dispatch(new ChooseAdvanceSolvers(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, AdvanceRunScene::HOST, [AdvanceRunScene::PERSON, $other], [$other]))));
+        // Who has it keeps it, the new tick gives nothing
+        $this->dispatch(new ChooseAdvanceSolvers(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, AdvanceRunScene::HOST, [AdvanceRunScene::PERSON, $other], [AdvanceRunScene::PERSON, $other]));
         self::assertSame(OnlineAdvanceRefused::NO_RECORDING, $this->refusal(fn () => $this->dispatch(new AnswerAdvanceRequest(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $request, AdvanceRunScene::HOST, true))));
         self::assertSame([AdvanceRunScene::PERSON], $allowed());
         self::assertSame($people, $database->fetchOne('SELECT COUNT(*) FROM competition_participant'));
 
         $this->dispatch(new AnswerAdvanceRequest(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $request, AdvanceRunScene::HOST, false));
         self::assertSame('declined', $database->fetchOne('SELECT status FROM online_advance_request WHERE id = :id', ['id' => $request]));
-        $this->dispatch(new ChooseAdvanceSolvers(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, AdvanceRunScene::HOST, [AdvanceRunScene::PERSON], []));
-        self::assertSame([], $allowed());
+        $this->dispatch(new ChooseAdvanceSolvers(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, AdvanceRunScene::HOST, [AdvanceRunScene::PERSON, $other], [$other]));
+        self::assertSame([], $allowed(), 'taken away in the same form as a tick that gives nothing');
     }
 
     public function testTheClockIsTheServersAndTheBoxComesFirst(): void

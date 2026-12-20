@@ -15,6 +15,9 @@ readonly final class GetReadyVenueFacts
         public string $slug,
         public string $passcode,
         public bool $isOpen,
+        // The two halves of IsCompetitionPubliclyVisible, an edition's series included - the venue lists nothing else
+        public bool $isEventApproved,
+        public bool $isEventDraft,
     ) {
     }
 }

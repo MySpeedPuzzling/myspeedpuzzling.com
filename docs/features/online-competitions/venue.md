@@ -664,7 +664,7 @@ retention rule yet (they go with the event, `ON DELETE CASCADE`; deleting an acc
   organisation page's card is a link row named "Online venue" (one name per page).
 - **What to send people** (2026-12-20): "Get ready" on the event's Overview and the wizard's "All set" show the check-in
   address with Copy, from when people can check in (`GetVenueEvents::OPENS_BEFORE_HOURS`) and - only for who has
-  `ORGANIZATION_EDIT` - the passcode with Copy (`VenueAddressItem`, done once the venue is open; a closed one says so with
+  `ORGANIZATION_EDIT` - the passcode with Copy (`VenueAddressItem`, done once the venue is open; an event nobody approved yet says that instead of promising a check-in - the venue lists only what is public; a closed one says so with
   "Open check-in"). Only for an online event with online timing.
 - **"1 person is waiting at check-in"** (2026-12-20) - on the control room (under the start buttons, always there with a
   venue: "Nobody is waiting at check-in") and on the Overview's "Check-ins" row. Rendered with the page

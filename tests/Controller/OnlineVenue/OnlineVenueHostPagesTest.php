@@ -374,6 +374,14 @@ final class OnlineVenueHostPagesTest extends WebTestCase
                 self::assertSame($open ? 'done' : 'todo', $this->browser->request('GET', $overview)->filter($places[$overview])->attr('data-get-ready-state'));
             }
         }
+
+        // The venue lists only what everybody may see, so nothing else is promised a check-in
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        foreach (['is_draft = true' => 'Once the event is published', 'approved_at = NULL' => 'an admin has to approve this event first', 'is_draft = false' => 'an admin has to approve this event first'] as $change => $said) {
+            $this->database->executeStatement('UPDATE competition SET ' . $change . ' WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]);
+            self::assertStringContainsString($said, $this->browser->request('GET', $overview)->filter($places[$overview])->text(), $change);
+        }
     }
 
     public function testAHostPicksTheRoundsASubstituteTakesOver(): void

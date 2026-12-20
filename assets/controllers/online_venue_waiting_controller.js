@@ -1,6 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { VenueLive } from '../online_venue_live.js';
+import { VenueLive, waitingCountOf } from '../online_venue_live.js';
 
 const FETCH_TIMEOUT_MS = 10000;
 
@@ -73,8 +73,11 @@ export default class extends Controller {
     }
 
     show(html) {
-        // The same number says nothing new to a screen reader
-        if (html !== this.textTarget.innerHTML.trim()) {
+        const count = waitingCountOf(html);
+
+        // The same number says nothing new to a screen reader. Never by the whole text: the browser writes an escaped
+        // apostrophe back as a plain one, so a French line would always differ
+        if (count !== null && count !== waitingCountOf(this.textTarget.innerHTML)) {
             this.textTarget.innerHTML = html;
         }
     }

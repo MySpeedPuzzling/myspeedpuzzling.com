@@ -15,6 +15,11 @@ import { OfficialResultsEvents } from './official_results_events.js';
 
 // A row of the hosts' list: somebody waiting, somebody whose partners wait for a word, a person of the event
 export const ROW = '[data-venue-waiting], [data-venue-confirm], [data-venue-person]';
+/** How many people a "1 person is waiting at check-in" counts (_waiting_now.html.twig) - null when the text has no number */
+export function waitingCountOf(html) {
+    return /data-venue-waiting-now="(\d+)"/.exec(html)?.[1] ?? null;
+}
+
 export const SIGNAL_TYPE = 'venue.signal';
 export const SIGNAL_JITTER_MS = 1500;
 export const POLL_SPREAD = 0.2;

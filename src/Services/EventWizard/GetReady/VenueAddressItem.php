@@ -46,9 +46,10 @@ readonly final class VenueAddressItem implements GetReadyItem
             routeParameters: ['organizationId' => $venue->organizationId],
             linkKey: $venue->isOpen ? 'event_wizard.get_ready.link.manage' : 'online_venue.settings.open_now',
             noteKey: match (true) {
+                // The venue lists only what everybody may see (GetVenueEvents): approved first, then published
+                $venue->isEventApproved === false => 'event_wizard.get_ready.venue_unapproved',
                 $venue->isOpen === false => 'event_wizard.get_ready.venue_closed',
-                // A draft is nowhere in the venue (GetVenueEvents)
-                $facts->isDraft => 'event_wizard.get_ready.venue_open_draft',
+                $venue->isEventDraft => 'event_wizard.get_ready.venue_open_draft',
                 default => 'event_wizard.get_ready.venue_open',
             },
             noteParameters: ['%hours%' => GetVenueEvents::OPENS_BEFORE_HOURS],

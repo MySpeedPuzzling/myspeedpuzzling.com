@@ -234,6 +234,19 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertStringContainsString('ask the organiser to add you', $screen->filter('[data-compete-field="notEntered"]:not([hidden])')->text());
         self::assertSame([OnlineVenueScene::SOLO, null, null], $this->stateOf('Jana Orchard'));
 
+        // Somebody's individual round comes first: their page is about that one and has the pair round's time ready, for when it
+        // moves there by itself - on the screen that waits and on those they see once they are in
+        $this->browser->getCookieJar()->clear();
+        $this->checkIn('Arthur Anonymous', [$pairs => ['members' => [['name' => 'Olivia Online']], 'name' => '']]);
+        $page = $this->browser->followRedirect();
+        self::assertSame([OnlineVenueScene::SOLO, null], array_slice($this->stateOf('Arthur Anonymous'), 0, 2));
+
+        foreach (['not_entered' => 'Pairs, ', 'welcome' => 'You are in Pairs, ', 'waiting' => 'You are in Pairs, '] as $screen => $text) {
+            $line = $page->filter('[data-compete-screen="' . $screen . '"] [data-compete-only-round="' . $pairs . '"][hidden]');
+            self::assertCount(1, $line, $screen);
+            self::assertStringStartsWith($text, trim($line->text()));
+        }
+
         // Another round runs meanwhile: theirs is still the one that waits
         OnlineVenueScene::start($this->database, OnlineVenueScene::SOLO);
         self::assertSame([$pairs, 'to_confirm', null], $this->stateOf('Gus Harbour'));
@@ -467,6 +480,9 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $this->browser->request('POST', self::ATTENDANCE . '/' . $olivia, ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => $doubles[0]]);
         self::assertResponseRedirects(self::ATTENDANCE . '#venue-waiting', 303);
         self::assertStringContainsString('no longer on the list', $this->browser->followRedirect()->filter('.alert-warning')->text());
+        $this->browser->request('POST', self::ATTENDANCE . '/take-back/' . $doubles[0], ['_token' => 'csrf-token'], server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('no longer on the list', (string) $this->browser->getResponse()->getContent());
 
         $this->browser->request('POST', self::ATTENDANCE . '/' . $nora . '/partners', ['_token' => 'csrf-token', 'decision' => 'no'], server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertStringContainsString('Nora Notoken has no partner for now.', (string) $this->browser->getResponse()->getContent());

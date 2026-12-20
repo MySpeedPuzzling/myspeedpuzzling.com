@@ -150,6 +150,7 @@ final class CompetePageController extends AbstractController
             'timelapse_offered' => $this->onlineTimelapseSettings->isOn(),
             // "You are in with Ben" for the event's later pair and team rounds (venue-parts.md §9) - partners_panel.js draws
             // them at once and keeps them up to date; null: no such round, no panel
+            'team_rounds_to_come' => $context->teamRoundsToCome,
             'partners' => $context->hasTeamRounds ? $this->getPartnersAtEvent->ofParticipant($context->participant->id->toString(), $this->clock->now()) : null,
         ]));
     }

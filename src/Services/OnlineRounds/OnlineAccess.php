@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Query\GetPartnersAtEvent;
@@ -143,6 +144,10 @@ readonly final class OnlineAccess
             heldForEnd: $held !== null,
             onlineRoundIds: array_map(static fn (OnlineRound $onlineRound): string => $onlineRound->round->id->toString(), $onlineRounds),
             hasTeamRounds: $hasTeamRounds,
+            teamRoundsToCome: array_values(array_filter(
+                array_map(static fn (OnlineRound $onlineRound): CompetitionRound => $onlineRound->round, $onlineRounds),
+                static fn (CompetitionRound $one): bool => $one->category !== RoundCategory::Solo && RoundClock::fromRound($one, $now)->isWaiting(),
+            )),
             awaits: match (true) {
                 $entry !== null || $awaited === null || $awaited->roundId !== $round?->id->toString() => null,
                 $awaited->state === PartnersAtEvent::TO_CONFIRM => PartnersAtEvent::TO_CONFIRM,

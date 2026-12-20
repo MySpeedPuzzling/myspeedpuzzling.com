@@ -12,10 +12,14 @@
     {% set awaits = state.round.awaits|default(null) %}
     <h1 class="compete-title" id="compete-not-entered-title"><span data-compete-show="notEntered"{% if awaits is not null %} hidden{% endif %}>{{ 'compete.page.not_entered_title'|trans }}</span><span data-compete-show="checkedIn"{% if awaits is null %} hidden{% endif %}><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>{{ 'compete.page.checked_in_title'|trans }}</span></h1>
     <p data-compete-show="checkedIn"{% if awaits is null %} hidden{% endif %}>{{ 'compete.page.you_are'|trans({'%name%': participant.name}) }}</p>
-    {% if awaits is not null and round.startTimeKnown %}
-    {# Gone with the waiting too: the round began without an answer #}
-    <div data-compete-show="checkedIn">
-        <p class="compete-your-round" data-compete-only-round="{{ round.id }}">{{ 'compete.page.round_time'|trans({'%round%': round.name, '%time%': organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed)}) }}</p>
+    {% set timed_rounds = team_rounds_to_come|default([])|filter(one => one.startTimeKnown) %}
+    {% if timed_rounds is not empty %}
+    {# When it is - of each round the page may come to wait for by itself, the script shows the one it is about. Gone with the
+       waiting: the round began without an answer #}
+    <div data-compete-show="checkedIn"{% if awaits is null %} hidden{% endif %}>
+        {% for one in timed_rounds %}
+        <p class="compete-your-round" data-compete-only-round="{{ one.id }}"{% if round is null or one.id.toString() != round.id.toString() %} hidden{% endif %}>{{ 'compete.page.round_time'|trans({'%round%': one.name, '%time%': organizer_moment(one.startsAt, one.displayTimezone, one.timezoneAssumed)}) }}</p>
+        {% endfor %}
     </div>
     {% endif %}
     <p data-compete-show="awaitsHost"{% if awaits != 'to_confirm' %} hidden{% endif %}>{{ 'compete.page.awaits_host'|trans }}</p>

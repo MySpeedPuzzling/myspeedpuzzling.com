@@ -1668,7 +1668,7 @@ microphone; closing the page sends `leave_table` by `sendBeacon`.
 
 **Cost** (statements per request, `LoungeVenueQueryCountTest`): a cold venue build +1 without tables, +2 with one (tables,
 seats); a warm venue read unchanged (a seated viewer adds 0); `…/lounge?table=` = the hall chat + 2 (warm 12 vs 10);
-`people` unchanged; the moderation page + the tables read for the visit and one chat statement while visiting. No new
+`people` unchanged (the table mates come from the cached venue it already reads); the moderation page + the tables read for the visit and one chat statement while visiting. No new
 polling: the tables ride on the venue's paced reads and signals; the table chat reads only on its own signal (and the
 20 s pace without a stream).
 
@@ -1677,13 +1677,22 @@ Mercure hub; screenshots in the session's scratchpad): Open → own table 0.35-1
 knock seen by the table 2.1-2.6 s (the signal's spread); Let in → the knock gone on the host's page 0.35 s (before the
 fix 0.7-5 s, and a second tap on the gone knock was refused), the knocker may sit 0.5-0.9 s; Sit down → at the table at
 once, its key and room join behind it; Not now → gone on the knocker's page 1.2-1.7 s. Visit → "Joining the table…" 0.8 s,
-"A moderator is here" on both seated pages 1.8 s (3.2-4.3 s on a slower run), on nobody else's own card; host tab closed →
-the note gone 2.7-2.9 s. Table chat line on the other seated page 0.8-2.3 s, the host's 2.7-3.5 s; nobody else sees it.
+"A moderator is here" on both seated pages' own card 1.8 s (3.2-4.3 s on a slower run); the table's row in the list says
+it to everybody in the lounge (`hosts`), the own-card note only to who sits there; host tab closed → the note gone
+2.7-2.9 s. Table chat line on the other seated page 0.8-2.3 s, the host's 2.7-3.5 s; nobody else sees it.
 Call tables back → "Closes in 28 s" 2.4 s after the tap, counting each second, the table gone 30-31.5 s, back in the hall
 (own microphone, camera button) within 1.5-4.5 s more. A device whose video is blocked: "No video now - the table is a
 chat", no microphone, its chat read by the other 0.8 s. A lounge camera that sits down leaves the hall's tiles 1 s after
-Open; the table's other people see it after ~9 s (F2's camera rule). Fixed after the walk: own acts read at once, a close
-says nothing by itself, "closing" only during the countdown.
+Open; the table's other people see it after ~9 s (F2's camera rule). **Sound, measured by `getStats()`**: the table's room
+connected 2.5-3.6 s after Open / Join ("Moving to Table 1 · …" meanwhile); the table microphone sends 0.5 s after its tap,
+the other seated page receives it 1.6 s after the tap (~12 kbit/s); a page in the hall and the host's page (not visiting)
+receive 0 bytes. "Start in 10 s" for a seated person's round: the other seated page stops receiving them 1.4-4.2 s after
+the press (before GO), their seat leaves the list within 2.5-4.6 s, and they send nothing afterwards.
+Fixed after the walk: own acts read at once, a close says nothing by itself, "closing" only during the countdown;
+**`people` gives the others at the viewer's own table their video id** (`OnlinePeople::loungeMetBy()` - without it the
+table's room played nobody: 0 bytes at a table of two); the page says "Moving to …" while the table's room joins, never
+"No video now" (`loungeStatus().videoRole`); a table's end (closed) reads the venue by the spread signal (every seated
+page at once), a refused key at once.
 
 **Left out** (docs/TODO.md): Report / Hide on table lines and knock names, the device's own hidden set at tables, a visit
 on a day without live video (the visit card stands under `canListen`), the phone tab row, applause and the log's page.
@@ -1691,7 +1700,8 @@ on a day without live video (the visit card stands under `canListen`), the phone
 - Tests: `LoungeTablesTest` (caps under the lock until the commit, knock, close rules, tidy, solving again), the
   Blocklist / PrivateProfile / HtmlEscaping canaries (a table's seats, knocks, chat, the moderation list), 
   `LoungeVenueQueryCountTest`, `SerializedByLockMessagesTest`, `OnlineModerationControllerTest` ("closing"),
-  `tests/online-lounge-panel-harness.mjs` (8 F3 scenarios), `tests/online-compete-video-harness.mjs` (a table is a room
+  `ApiLoungeControllerTest::testPeopleNameTheOthersAtTheViewersTable`,
+  `tests/online-lounge-panel-harness.mjs` (9 F3 scenarios), `tests/online-compete-video-harness.mjs` (a table is a room
   of its own; the round's camera wins), `CompeteTextsTest` (the panel's own `lounge_*.js` parts).
 
 ## 5. Part H - unofficial results

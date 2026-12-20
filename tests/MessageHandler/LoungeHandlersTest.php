@@ -15,6 +15,8 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\LoungeRefused;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
@@ -36,6 +38,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\LoungeVoiceAnswer;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVoices;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -215,6 +218,42 @@ final class LoungeHandlersTest extends KernelTestCase
         // Without a video identity the page is not in the room yet
         $this->advance('-6 hours');
         $this->assertRefused('not_in_room', fn () => $this->ask(self::NORA, identity: null));
+    }
+
+    /**
+     * A microphone opened while waiting for a round: from a minute before its start until their Done nobody hears it - no
+     * phone, no host - and it holds no place
+     */
+    public function testAMicrophoneStillOpenWhenItsRoundStartsIsHeardByNobody(): void
+    {
+        // A round of the morning: the lounge is open before this one starts
+        $round = $this->entityManager->find(CompetitionRound::class, self::ROUND) ?? self::fail('no round');
+        $morning = new CompetitionRound(id: Uuid::uuid7(), competition: $round->competition, name: 'Morning', minutesLimit: 60, startsAt: $round->startsAt->modify('-2 hours'));
+        $this->entityManager->persist($morning);
+        $this->entityManager->persist(new OnlineRound(Uuid::uuid7(), $morning, $round->startsAt->modify('-7 days'), null));
+        $this->entityManager->flush();
+        $people = $this->people(LoungeVoices::MAX_OPEN - 2);
+        array_walk($people, fn (string $participantId) => $this->ask($participantId));
+        self::assertSame(LoungeVoiceAnswer::OPEN, $this->ask(self::OLIVIA)->status);
+        self::assertSame(LoungeVoiceAnswer::OPEN, $this->ask(self::NORA)->status);
+        self::assertSame([true, true, true, true], [...$this->heard(self::OLIVIA), ...$this->heard(self::NORA)]);
+
+        foreach (['in an hour' => ['scheduled', '13:00:00', true], 'the countdown' => ['scheduled', '12:00:40', false], 'GO' => ['running', '12:00:00', false]] as $moment => [$status, $startsAt, $isHeard]) {
+            $this->connection->executeStatement(
+                'UPDATE competition_round SET stopwatch_status = :status, stopwatch_started_at = :at WHERE id = :id',
+                ['id' => self::ROUND, 'status' => $status, 'at' => '2026-10-14 ' . $startsAt],
+            );
+            $this->entityManager->clear();
+            self::assertSame([$isHeard, $isHeard], $this->heard(self::OLIVIA), $moment);
+            self::assertSame([true, true], $this->heard(self::NORA), $moment . ': she does not solve this round');
+
+            if ($isHeard === false) {
+                $this->assertRefused('still_solving', fn () => $this->ask(self::OLIVIA), $moment);
+            }
+        }
+
+        self::assertSame(LoungeVoiceAnswer::OPEN, $this->ask($this->participant('Late Guest'))->status, 'her place is free');
+        self::assertFalse($this->connection->fetchOne('SELECT 1 FROM live_video_voice WHERE participant_id = :id', ['id' => self::OLIVIA]));
     }
 
     /**
@@ -441,6 +480,18 @@ final class LoungeHandlersTest extends KernelTestCase
     {
         self::assertInstanceOf(MockClock::class, $this->clock);
         $this->clock->modify($modifier);
+    }
+
+    /**
+     * @return array{bool, bool} in the list of open microphones, in the list for the video
+     */
+    private function heard(string $participantId): array
+    {
+        $day = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, $this->scope);
+        self::assertNotNull($day);
+        $venue = self::getContainer()->get(LoungeVenue::class)->compute($day);
+
+        return [in_array($participantId, $venue['voices'], true), in_array('p:' . $participantId, $venue['heard'], true)];
     }
 
     private function hallScope(): string

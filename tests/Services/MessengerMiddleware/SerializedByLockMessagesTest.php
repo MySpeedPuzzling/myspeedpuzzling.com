@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Message\LowerRaisedHand;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\SendLoungeMessage;
+use SpeedPuzzling\Web\Message\DropVoicesOfBeforeTheRound;
 use SpeedPuzzling\Web\Message\ShowLoungeCamera;
 use SpeedPuzzling\Web\Message\StopLoungeCamera;
 use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
@@ -793,6 +794,7 @@ final class SerializedByLockMessagesTest extends TestCase
         \SpeedPuzzling\Web\Message\PruneOnlineSlides::class => 'the daily retention of the stage (venue-parts.md §3): reads the rounds\' ends to find events over for good, deletes online_stage / online_slide rows and their files - never a participant, entry, team or official result',
         AllowLiveVideoVoice::class => 'a voice in a live video room (venue-parts.md §4 "Lounge"): reads the participant only to keep their presence, writes live_video_voice / online_raised_hand / the log under the lounge\'s own LoungeLock - never a participant, entry, team or official result',
         StopLiveVideoVoice::class => 'a voice taken off (venue-parts.md §4): reads the participant only to find their voice, deletes live_video_voice under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        DropVoicesOfBeforeTheRound::class => 'the lounge microphones a round\'s start had switched off (venue-parts.md §4): reads the event\'s rounds and people only to find them, deletes live_video_voice rows nobody else writes - never a participant, entry, team or official result; without a lock, so a clock never waits for the lounge',
         AskToSpeak::class => 'the lounge\'s "Microphone" / "Raise hand" (venue-parts.md §4): reads the participant and the round only to check they may be in, writes live_video_voice / online_raised_hand under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         LowerRaisedHand::class => 'a host lowers a hand in the lounge: reads the participant only to log it, deletes one online_raised_hand under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         ChangeOnlineLounge::class => 'a host\'s switch of the lounge (chat pace, Hands only, mute everyone, close): reads the event\'s rounds only to find the day, writes online_lounge / live_video_voice / the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',

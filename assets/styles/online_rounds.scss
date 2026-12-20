@@ -1696,6 +1696,79 @@ $online-danger: #b92740;
     text-align: center;
 }
 
+// "Results": the list the phones show - as high as it needs
+.online-stage-preview-main.is-results {
+    display: block;
+    aspect-ratio: auto;
+    min-height: 9rem;
+    padding: 0.75rem 1rem;
+}
+
+.online-stage-results-title {
+    margin: 0 0 0.5rem;
+    font-weight: 700;
+}
+
+.online-stage__results {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.online-stage__result {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid rgba(238, 241, 246, 0.25);
+}
+
+.online-stage__place {
+    min-width: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.online-stage__who {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.online-stage__time {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+}
+
+.online-stage__empty {
+    margin: 0;
+}
+
+// ---------------------------------------------------------------- hosts hear the lounge (venue-parts.md §4)
+
+.online-lounge-sound__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-height: 2.25rem;
+}
+
+// One line kept free: the list below does not move when somebody speaks
+.online-lounge-sound__speaking {
+    min-height: 1.5em;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.online-moderation-speaking {
+    font-weight: 600;
+    white-space: nowrap;
+    visibility: hidden;
+}
+
+.online-moderation-speaking.is-speaking {
+    visibility: visible;
+}
+
 .online-stage-preview-tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));

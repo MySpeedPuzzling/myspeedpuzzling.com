@@ -43,6 +43,28 @@ final readonly class LoungeDay
     }
 
     /**
+     * The round a host's page of the whole day is about: the one running, else the last started, else the first
+     */
+    public function roundNow(DateTimeImmutable $now): CompetitionRound
+    {
+        $started = null;
+
+        foreach ($this->rounds as $round) {
+            $clock = RoundClock::fromRound($round, $now);
+
+            if ($clock->status === RoundClock::RUNNING) {
+                return $round;
+            }
+
+            if ($clock->startedAtMs !== null) {
+                $started = $round;
+            }
+        }
+
+        return $started ?? $this->firstRound();
+    }
+
+    /**
      * @return list<string>
      */
     public function roundIds(): array

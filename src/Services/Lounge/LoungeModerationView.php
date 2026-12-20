@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetLoungeModeration;
 use SpeedPuzzling\Web\Query\GetOnlineHostMessages;
 use SpeedPuzzling\Web\Query\GetOnlineRoundsWaiting;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Value\RoundClock;
 
@@ -32,6 +33,7 @@ final readonly class LoungeModerationView
         private GetOnlineHostMessages $getOnlineHostMessages,
         private GetOnlineRoundsWaiting $getOnlineRoundsWaiting,
         private OnlineRoundRepository $onlineRoundRepository,
+        private LiveVideoSettings $liveVideoSettings,
         private ClockInterface $clock,
     ) {
     }
@@ -70,6 +72,8 @@ final readonly class LoungeModerationView
             'stoppedCameras' => $stoppedCameras,
             // The Cameras section only where a camera can be (a round of the day with video), or one is there anyway
             'showsCameras' => $venue['cameras'] !== [] || $stoppedCameras !== [] || $this->hasVideo($day),
+            // "Listen to the lounge": the hall's keys are made for the day's first round (online_video_token)
+            'canListen' => $this->liveVideoSettings->isAvailable() && $this->roundHasVideo($day->firstRound()),
             'names' => $names,
             'people' => $dayPeople,
             'reports' => $this->getLoungeModeration->openReports($day->scope),
@@ -90,12 +94,17 @@ final readonly class LoungeModerationView
     private function hasVideo(LoungeDay $day): bool
     {
         foreach ($day->rounds as $dayRound) {
-            if ($this->onlineRoundRepository->ofRound($dayRound->id->toString())?->videoEnabled === true) {
+            if ($this->roundHasVideo($dayRound)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private function roundHasVideo(CompetitionRound $round): bool
+    {
+        return $this->onlineRoundRepository->ofRound($round->id->toString())?->videoEnabled === true;
     }
 
     /**
@@ -126,27 +135,12 @@ final readonly class LoungeModerationView
 
     private function pickRound(LoungeDay $day, null|string $roundId): CompetitionRound
     {
-        $now = $this->clock->now();
-        $started = null;
-
         foreach ($day->rounds as $round) {
             if ($roundId !== null && strtolower($round->id->toString()) === strtolower($roundId)) {
                 return $round;
             }
         }
 
-        foreach ($day->rounds as $round) {
-            $clock = RoundClock::fromRound($round, $now);
-
-            if ($clock->status === RoundClock::RUNNING) {
-                return $round;
-            }
-
-            if ($clock->startedAtMs !== null) {
-                $started = $round;
-            }
-        }
-
-        return $started ?? $day->firstRound();
+        return $day->roundNow($this->clock->now());
     }
 }

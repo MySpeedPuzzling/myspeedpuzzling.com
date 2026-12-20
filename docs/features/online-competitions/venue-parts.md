@@ -958,6 +958,13 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   - **Look**: names are pills as wide as the name, a shared screen has the whole width with the hosts' cameras in a row
     under it, in the lobby the stage stands above the clock. Slide errors stand in the Slides section;
     `slide_too_many_pixels` names the limit.
+- **The scene Results** (2026-12-20, `stage_results.js`, one drawing for the phones and the host's preview): place, name and
+  time of the first 10. The times were in the board's answer already; its rules are untouched - only official and just
+  recorded rows, nothing that still waits for a host. The host's own preview reads the board with the state
+  (`StageHostView` `results`, only in this scene): the round that runs, else the last one started (`LoungeDay::roundNow()`),
+  named when the day has several, and then a line under the preview says that a phone shows the round of its own link. The preview has the organiser's
+  names; a phone shows a name only once it knows it (private players and blocks as everywhere on the page).
+- **"Stage" stands in the event's More** beside "Lounge moderation", under the same condition.
 - **On purpose**: "Only take out" leaves the stage to the person taken out - it ends their lounge only. Blocks work one
   way on the stage: a viewer who blocked a host does not see them, a host who blocked a participant stays visible to
   that participant, because a host on air speaks for the event.
@@ -1523,6 +1530,84 @@ row).
   with video), the panel harness (read at `changesAtMs`, tiles driven by the answer with see-each-other on and off,
   a camera shown by its video id, the device id sent), the compete-video harness (`allCameras` vs the strip, the
   640 × 360 cap, the reload's puzzle camera), the RealtimeKit harness (`listed` cameras, `limitCamera()`).
+
+### As built: Hosts hear the lounge (2026-12-20, branch `venue-host-hears-lounge`)
+
+Until now the stage page played only the other hosts and the moderation page nothing, so a host asked "how was it?" and did
+not hear the answer, and muted people they could not hear. `assets/online/lounge_sound.js` (`LoungeSound`) plays it on both.
+
+| Page | The lounge's microphones | The other hosts |
+|---|---|---|
+| Stage | switch "Lounge sound": on by itself once the host joined with sound, the choice is kept in this browser (`msp:stage:lounge-sound`) | always, as before |
+| Lounge moderation | switch "Listen to the lounge": off until tapped, also after a reload (a browser wants a tap for sound) | no - the stage page has them |
+| Control room | no | calls, as before |
+
+- **Who is heard is the lounge's own rule**, no second one: the hosts' answers carry `open` and `heard` of `LoungeVenue::of()`
+  (the list the phones get), the session is told it (`setVoices()`) and `mayBeHeardIn()` (`host_voices.js`, shared with the
+  compete page) asks only for microphones on it. So no solver, nobody at the microphone test (it never leaves their
+  device), nobody muted, taken out or solving again. A voice that goes off the list is silenced at once (the element), its
+  bytes end within seconds. The page reads on the lounge's signal and every 5 s.
+- **The list has an age** (`LIST_COUNTS_FOR_MS`, 15 s = three polls, from when the server built it: `ageMs`, the rule the
+  phones have for cameras). Older than that nobody is heard and the line says that our server does not answer - a mute
+  that cannot reach the page must not leave the voice on. A new session, a connection that broke and switching off forget the
+  list; a new one is asked for at once, and only an answer asked for after that counts (`reading()`). The other hosts do not
+  hang on it. Counted by `performance.now()`, a clock nobody sets. **The phones have the same** since
+  (`lounge_panel.js` `syncVideo()`): 15 s after the last answer without a live stream, 14 s after a read was wanted and none came
+  - the age of its cameras + 6 s (`VOICES_TRUSTED_LONGER_MS`), so that one slow read is no gap in the talk - only the hosts
+  are heard, and the next answer brings the voices back.
+- **Whoever solves is heard by nobody, and no microphone comes back by itself** - one rule where the list is read
+  (`LoungeAccess::countingAmong()`), for `voices`, `heard`, `me.voice`, the places, "Hands only" and the camera alike: not of
+  somebody solving (`stillSolvingAmong()`), and none opened before the start of a round its person is entered in, from a minute
+  before that start on and for good, whatever anybody else does. After the Done, or the end of the round, the lounge shows the
+  ordinary "Microphone", off; a tap opens it, and so does a host's "Let speak" or a raised hand the host accepts then.
+  Deleting the rows is only tidying - with one exception: **a start called off, moved or reset leaves no trace on the round**, so
+  the microphones it had switched off are deleted just before (`RoundStopwatchLiveUpdates::clockWillMove()` →
+  `DropVoicesOfBeforeTheRound`, without the lounge's lock, never failing the clock). Off they stay; a tap opens them again. Of a
+  pair or team everybody's is off, also when one of them takes the Done back (`LoungeSolvingAgain`). Rounds in parallel: the Done
+  of one is not the end of the other. **Kept**: who is not entered in the round, and who solved it in advance (also once
+  that result is official, `recordedRounds`) - there their own recording is the round (`filmedFromMs`). "Let speak" for somebody
+  who solves is refused and the host told (`flash.still_solving`), the hand stays up: let in then, the microphone would open by
+  itself at the Done. Known: somebody entered into a round that already runs, or taken out of it while solving, is not covered -
+  an open microphone of theirs counts again after their Done, or at once.
+- **The camera is the other way round, on purpose** (Part C: "camera as it was and microphone off"): turned on while
+  waiting, it leaves the lounge a minute before the start and is back after the Done (`LoungeVenue`, `me.cameraAsItWas`), the
+  notice says that it stays on. Not after a round solved in advance or an Off, a host's stop or another device: then only a tap.
+- **Decision: a host hears everybody in the lounge, also somebody they blocked as a player.** They moderate the event and
+  are heard as its voice; whom they could not hear they could not mute. For the same reason the hosts' pages list and name
+  everybody. The block goes on everywhere else.
+- **Cost**: only open lounge microphones are subscribed, about 25 kbit/s each - at most 12 open by themselves (a host's "Let
+  speak" goes beyond). 150 people in the hall change nothing. The moderation page joins the hall only while its switch is on.
+- **Nothing twice**: one window of a browser plays the lounge (Web Lock `msp-lounge-sound:{day}`): the one tapped last; the
+  other says "plays in another window of yours" and takes over when that one goes or is switched off. The other hosts have
+  a lock of their own. A window that cannot get into the hall (video off, no right any more, signed out, server not
+  reachable) lets both go and says why; once it is in again it waits in line. Nobody hears themselves (their person is left out, whatever page), a host with stage and call is
+  played once (`hostVoices()`). **Two computers of one host cannot know of each other** - switch one off. Echo between
+  loudspeaker and microphone is the browser's echo cancelling, as in any call; headphones are better.
+- **"Tap to hear"** when the browser refused to play (a page loaded again, never touched): the line says so too, and says
+  "the other hosts" when only their voice waits for the tap. It goes as soon as sound really plays, by whatever tap, and
+  what was refused before plays then too (`realtimekit_session.js`, for the phones as well).
+- **Who speaks** stands under the switch and, in the moderation list, beside the Mute button (a level of the sound received,
+  `AnalyserNode`; the place is reserved, nothing moves).
+- A stage page in a background window goes on reading while it plays, or a mute would not reach it.
+- **Not built**: sound in the control room (audio code and an identity of its own, its answer knows no `heard`, and it is
+  mostly open beside the stage). A day whose **first** round has no video has no hall for hosts - no switch on the
+  moderation page (`canListen`), as before on the stage.
+- **Measured** with real RealtimeKit (2026-12-20, three browsers): a finisher's microphone = 24 kbit/s on the stage page 2.6 s
+  after the tap (0 before this change); on the moderation page the same 2.6 s after the switch, the stage page 0 then;
+  mute 1.4 s, the own Off 0.6 s, taken out 1.1 s, solving again and a closed page under 0.4 s to silence, 0 bytes after; a
+  microphone test 0. **A list that is too old**: the host's network cut for 30 s, the finisher's voice taken away meanwhile,
+  joined again after 1.9 s with her still sending 23 kbit/s in the room: no subscription, 0 bytes, 0 elements for 12 s. The state
+  that does not answer: silent 15 s after the last good one, back with the next. **The host on the stage with camera and
+  microphone, then "Listen to the lounge" in the same browser** (and the moderation page loaded again): on two phones no
+  gap in the host's picture over 77 ms and none in the sound, the same as without it; each voice in one window. The stage page
+  loaded again ends its camera as always; the moderation page plays on, and the host is back 1.1 s after Start.
+- **Measured again for the rule above** (2026-12-20, real RealtimeKit): microphone open while waiting (25 kbit/s at the host), "Start
+  in 10 s": silent within 0.9 s; solving 0; **45 s after the Done: 0 bytes sent, 0 received**, the button off; her tap: the
+  host hears her after 1.5 s. A countdown called off after 3.5 s: 0 kbit/s, off, her tap opens it (1.8 s).
+- Tests: `LoungeVoiceOfBeforeARoundTest` (the rule: whoever asks meanwhile, places, a pair, starts taken back, parallel rounds),
+  `AdvanceRunInLoungeTest`, `LoungeHandlersTest` (a microphone still open when its round starts), `online-realtimekit-harness.mjs` (blocked,
+  then playing), `online-lounge-sound-harness.mjs` (who is heard, the list's age, one window, no hall, the switch, the tap), `online-stage-harness.mjs`,
+  `OnlineStageEndpointsTest`, `OnlineModerationControllerTest`, `OnlineGiveawayPagesTest` (the link in More).
 
 ## 5. Part H - unofficial results
 

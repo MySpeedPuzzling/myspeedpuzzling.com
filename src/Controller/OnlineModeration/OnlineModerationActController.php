@@ -207,7 +207,7 @@ final class OnlineModerationActController extends AbstractController
             $previous = $failed->getPrevious();
 
             if ($previous instanceof LoungeRefused) {
-                return $this->answer($request, $competitionId, $day, 'warning', in_array($previous->reason, ['empty', 'too_long'], true) ? $previous->reason : 'refused');
+                return $this->answer($request, $competitionId, $day, 'warning', in_array($previous->reason, ['empty', 'too_long', 'still_solving'], true) ? $previous->reason : 'refused');
             }
 
             if ($previous instanceof OnlineMessageNotFound || $previous instanceof CompetitionParticipantNotFound) {

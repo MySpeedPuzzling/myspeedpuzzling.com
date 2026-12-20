@@ -27,6 +27,13 @@ export function hostPerson(identity) {
     return typeof identity === 'string' ? identity.replace(CALL, '$1') : identity;
 }
 
+/**
+ * Whether the server's voices list a participant's identity (`*` or the identity itself) - hosts are played anyway
+ */
+export function mayBeHeardIn(identity, voices) {
+    return typeof identity === 'string' && (voices.includes('*') || voices.includes(identity));
+}
+
 const isOpen = (entry) => entry.microphone.isMuted !== true;
 
 /**

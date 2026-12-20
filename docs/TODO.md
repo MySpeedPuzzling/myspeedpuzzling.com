@@ -49,6 +49,12 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Who solved a round in advance has only the chat in the lounge while their link is about that round: no microphone (no camera anyway until the round has ended, §7 "The camera") (`LiveVideoKeys::mayBeInTheHall()` asks for an entry of the round). Letting them in means a hall key without an entry - decide with the first organiser who asks
 - [ ] `AdvanceCards` reads fresh with every state of a personal link: the shared-cache helper of #1053 belongs there if it ever shows up in the traces
 
+## Online venue - hosts hear the lounge (`docs/features/online-competitions/venue-parts.md` §4 "Hosts hear the lounge", 2026-12-20)
+
+- [ ] The lounge's sound in the control room: it has audio code and an identity of its own (`…call`) and its answer carries no `heard`
+- [ ] Somebody entered into a round that already runs with a microphone open: it is on again by itself after their Done (`LoungeAccess::openedBeforeTheirRound()` knows only the round's start, not the entry's)
+- [ ] Try it in Safari and in the apps (Web Locks, "Tap to hear"), and loudspeaker + microphone without headphones
+
 ## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)
 - [ ] Slides of an event without rounds and dates are never deleted: `GetExpiredOnlineSlides` finds no end for it, the privacy policy says 30 days after the event
 - [ ] When `ONLINE_TIMELAPSE` or the own bucket (`ONLINE_MEDIA_PRIMARY_*`) is switched on at production: move

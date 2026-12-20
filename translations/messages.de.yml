@@ -24389,6 +24389,7 @@ online_moderation:
     unknown: "Jemand"
     from_host: "Veranstalter"
     a_host: "Ein Veranstalter"
+    listen: "Der Lounge zuhören"
     hands:
         title: "Gehobene Hände"
         empty: "Keine Hand gehoben."
@@ -24398,6 +24399,7 @@ online_moderation:
         title: "Offene Mikrofone (%count% von %max%)"
         empty: "Kein Mikrofon offen."
         mute: "Stummschalten"
+        speaking: "Spricht"
     cameras:
         title: "Kameras (%count%)"
         empty: "Keine Kamera wird gezeigt."
@@ -24471,6 +24473,7 @@ online_moderation:
         done: "Erledigt."
         expired: "Die Seite war zu lange offen. Versuchen Sie es erneut."
         not_in_room: "Diese Person ist noch nicht im Video."
+        still_solving: "Diese Person puzzelt noch. Lassen Sie sie sprechen, sobald sie fertig ist."
         refused: "Das hat nicht geklappt - die Lounge ist vielleicht geschlossen."
         empty: "Schreiben Sie zuerst eine Nachricht."
         too_long: "Eine Nachricht darf höchstens 500 Zeichen haben."
@@ -24994,6 +24997,7 @@ online_giveaways:
             winner: "Vom Gewinner"
             host: "Von einem Gastgeber"
 online_stage:
+    what: "Was die Seite aller Puzzler zeigt: Sie, Folien, Ergebnisse, eine Pause"
     title: "Bühne"
     intro: "Was Sie hier einstellen, sehen alle Puzzler des Tages auf ihrer Seite - vor dem Start, nach Fertig und nach der Runde, nie während des Puzzelns."
     no_rounds: "Diese Veranstaltung hat noch keine Runde mit Online-Zeitmessung, also auch keine Bühne."
@@ -25001,6 +25005,7 @@ online_stage:
     preview: "Was alle sehen"
     preview_empty: "Gerade ist nichts auf der Bühne - die Seiten zeigen keine Bühne."
     preview_off_air: "Nicht auf Sendung - niemand hört die Gastgeber. Folien, Ergebnisse und Pausen werden weiter gezeigt."
+    results_own_round: "Jedes Telefon zeigt die Ergebnisse seiner eigenen Runde."
     fallback: "Die Kamera des Sprechers ist weg - die Kamera eines anderen Gastgebers wird gezeigt."
     held: "Zurückgehalten, bis alle Runden des Tages begonnen haben."
     on_air_badge: "Auf Sendung"
@@ -25036,6 +25041,18 @@ online_stage:
         share_needs_computer: "Zum Teilen des Bildschirms brauchen Sie einen Computer. Nutzen Sie Folien oder bitten Sie einen anderen Gastgeber."
         screen_taken: "Ein anderer Gastgeber teilt gerade einen Bildschirm."
         share_instead: "Stattdessen meinen teilen"
+    lounge:
+        title: "Ton der Lounge"
+        tap: "Zum Hören tippen"
+        off: "Aus - Sie hören die Lounge nicht."
+        blocked: "An - Ihr Browser spielt den Ton erst ab, wenn Sie tippen."
+        hosts_blocked: "Ihr Browser spielt die anderen Gastgeber erst ab, wenn Sie tippen."
+        elsewhere: "Die Lounge ist in einem anderen Ihrer Fenster zu hören."
+        closed: "Die Lounge ist gerade geschlossen."
+        quiet: "An - gerade hat niemand das Mikrofon an."
+        stale: "An - gerade still: Unser Server antwortet nicht. Es wird weiter versucht…"
+        hearing: "An - Sie hören alle, deren Mikrofon an ist."
+        speaking: "Spricht:"
     slides:
         title: "Folien"
         help: "Bilder bis 10 MB, in dieser Reihenfolge gezeigt. Folien werden 30 Tage nach der Veranstaltung gelöscht."
@@ -25054,6 +25071,9 @@ online_stage:
         connected: "Video verbunden"
         reconnecting: "Neu verbinden…"
         unreachable: "Der Videoserver ist nicht erreichbar"
+        unavailable: "Das Live-Video ist gerade ausgeschaltet"
+        sign_in: "Sie wurden abgemeldet - melden Sie sich erneut an und laden Sie die Seite neu"
+        forbidden: "Sie verwalten diese Veranstaltung nicht mehr"
         duplicate: "Das Video ist in einem anderen Tab offen"
         failed: "Das Video konnte sich nicht verbinden"
     errors:

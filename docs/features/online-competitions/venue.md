@@ -155,6 +155,7 @@ what that is (`GET` state + Mercure):
 | Puzzler publishes | nothing, or the camera in the test | the puzzle camera | camera and microphone, as they choose |
 | Puzzler sees and hears | the stage: hosts' screen, camera, voice | nothing; the stage when "Hear the talk" is on | the stage, the voices allowed to speak, a page of 16 cameras |
 | Host sees | who arrived | pages of 16 puzzle cameras | the same, plus the lounge |
+| Host hears | the other hosts; the lounge's open microphones on the stage page and, after a tap, on the moderation page | the same | the same |
 
 - **A host's microphone** is the stage's (the table above) or a call from the control room, which everybody always hears
   (venue-parts.md §3 "Whose microphone is heard").

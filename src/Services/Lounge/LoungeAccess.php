@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Value\LoungeDay;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\LiveVideoVoice;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
@@ -35,6 +36,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * on while its person still waited for their round is left out of the lounge from the moment that round's start is
  * near (SOLVING_BEFORE_START_MS before a scheduled start - "Start in 10 s" at once) - their puzzle will be on it at GO.
  * nextChangeAt() says when the answer of that rule changes by the clock alone (no write, no signal), so a page reads then.
+ * A microphone goes further: one opened before its person's round counts no longer from that moment on, also after their
+ * Done - it never comes back without a tap (countingAmong()).
  *
  * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
  */
@@ -147,6 +150,86 @@ final readonly class LoungeAccess
         }
 
         return $solving;
+    }
+
+    /**
+     * Which of these open microphones count - the one rule for the pages' lists, their own page (`me.voice`), the places and
+     * the writes: not of somebody still solving (stillSolvingAmong()), and **none opened before a round of its person began**
+     * (openedBeforeTheirRound()): after their Done it waits for their own tap or a host's "Let speak". A voice of nobody
+     * known (the control room's) always counts.
+     *
+     * @param list<LiveVideoVoice> $voices
+     * @return list<LiveVideoVoice>
+     */
+    public function countingAmong(LoungeDay $day, array $voices): array
+    {
+        $solving = $this->stillSolvingAmong($day, LoungeVoices::participantsOf($voices));
+        $before = $this->openedBeforeTheirRound($day, $voices);
+
+        return array_values(array_filter(
+            $voices,
+            static fn (LiveVideoVoice $voice): bool => !in_array($voice, $before, true)
+                && ($voice->participant === null || !isset($solving[strtolower($voice->participant->id->toString())])),
+        ));
+    }
+
+    /**
+     * The microphones opened before the start of a round their person is entered in, from SOLVING_BEFORE_START_MS before
+     * that start on and for good - also when the round has ended, and whatever anybody else does. Any online round of the
+     * event, whatever its day. Not a round they had solved in advance: they never solve it live, also once that result is
+     * official (`recordedRounds`) - there their own start is the one (`filmedFromMs`). A start called off, moved or reset is no start any more: what it switched off is deleted
+     * before (DropVoicesOfBeforeTheRound). In whole seconds, as both are kept; who solves opens none, so a tie is one
+     * from before.
+     *
+     * @param list<LiveVideoVoice> $voices
+     * @return list<LiveVideoVoice>
+     */
+    public function openedBeforeTheirRound(LoungeDay $day, array $voices): array
+    {
+        if (LoungeVoices::participantsOf($voices) === []) {
+            return [];
+        }
+
+        $startedAt = $this->startedAt($day);
+
+        $people = array_column($this->onlinePeopleDirectory->of($day->competitionId)['people'], null, 'id');
+
+        return array_values(array_filter($voices, static function (LiveVideoVoice $voice) use ($people, $startedAt): bool {
+            $person = $voice->participant === null ? null : $people[strtolower($voice->participant->id->toString())] ?? null;
+
+            if ($person === null) {
+                return false;
+            }
+
+            $starts = array_intersect_key($startedAt, array_flip(array_diff($person['rounds'], $person['recordedRounds'])));
+
+            if ($person['filmedFromMs'] !== null) {
+                $starts[] = intdiv($person['filmedFromMs'], 1000);
+            }
+
+            return $starts !== [] && $voice->allowedAt->getTimestamp() <= max($starts);
+        }));
+    }
+
+    /**
+     * When the event's online rounds started, those whose start is at most SOLVING_BEFORE_START_MS away too
+     *
+     * @return array<string, int> round id (lowercase) => epoch seconds
+     */
+    private function startedAt(LoungeDay $day): array
+    {
+        $now = $this->clock->now();
+        $startedAt = [];
+
+        foreach ($day->eventRounds as $round) {
+            $startedAtMs = RoundClock::fromRound($round, $now)->startedAtMs;
+
+            if ($startedAtMs !== null && $startedAtMs - RoundClock::milliseconds($now) <= self::SOLVING_BEFORE_START_MS) {
+                $startedAt[strtolower($round->id->toString())] = intdiv($startedAtMs, 1000);
+            }
+        }
+
+        return $startedAt;
     }
 
     /**

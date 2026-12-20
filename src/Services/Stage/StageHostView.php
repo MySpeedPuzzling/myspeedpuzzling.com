@@ -10,9 +10,12 @@ use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
 use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\StageScene;
 use SpeedPuzzling\Web\Value\StageSource;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -22,6 +25,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * hosts only), whether every round of the day started, and the host's own place: their id in the hall, on air, sharing.
  *
  * @phpstan-import-type StageAnswer from OnlineStageView
+ * @phpstan-import-type OnlineBoardAnswer from OnlineBoard
  */
 final readonly class StageHostView
 {
@@ -33,6 +37,8 @@ final readonly class StageHostView
         private LiveVideoSettings $liveVideoSettings,
         private OnlineSlideFiles $slideFiles,
         private StageDays $stageDays,
+        private LoungeVenue $loungeVenue,
+        private OnlineBoard $onlineBoard,
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
     ) {
@@ -49,6 +55,8 @@ final readonly class StageHostView
         $me = StageSource::host($playerId);
         $host = $this->liveVideoSettings->isAvailable() ? $this->liveVideoHostRepository->of($competitionId, $playerId) : null;
         $onAir = $stage === null ? [] : $stage->onAir();
+        $venue = $this->loungeVenue->of($day);
+        $preview = $this->onlineStageView->preview($day);
 
         return [
             'serverNowMs' => RoundClock::milliseconds($this->clock->now()),
@@ -59,7 +67,7 @@ final readonly class StageHostView
                 'rounds' => array_map(static fn ($round): string => $round->name, $one->rounds),
             ], $days)),
             'version' => $stage === null ? 0 : $stage->version,
-            'stage' => $this->onlineStageView->preview($day),
+            'stage' => $preview,
             'live' => $stage !== null && $stage->live,
             'scene' => $stage?->scene->value,
             'slideId' => $stage?->slide?->id->toString(),
@@ -79,7 +87,25 @@ final readonly class StageHostView
             ],
             'screenTaken' => $stage?->screen() !== null && $stage->screen()->equals($me) === false,
             'hostsOnAir' => count($onAir),
+            // Whom a host's page may play (assets/online/lounge_sound.js): the same list every phone in the lounge gets, and
+            // how long ago it was built - the page plays nobody by one too old
+            'lounge' => ['open' => $venue['open'], 'heard' => $venue['heard'], 'ageMs' => max(0, RoundClock::milliseconds($this->clock->now()) - $venue['builtAtMs'])],
+            'results' => ($preview['scene'] ?? null) === StageScene::Results->value ? $this->results($day) : null,
             'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
         ];
+    }
+
+    /**
+     * What the phones show in the scene "Results": the live board of their own round - here the round running, else the last
+     * started one, named where the day has several
+     *
+     * @return null|array{round: null|string, board: OnlineBoardAnswer}
+     */
+    private function results(LoungeDay $day): null|array
+    {
+        $round = $day->roundNow($this->clock->now());
+        $board = $this->onlineBoard->of($round->id->toString());
+
+        return $board === null ? null : ['round' => count($day->rounds) > 1 ? $round->name : null, 'board' => OnlineBoard::forPages($board)];
     }
 }

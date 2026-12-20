@@ -6,7 +6,7 @@
     online_studio) - two pages, so one device is in one meeting. Everything moving is drawn by
     assets/controllers/online_stage_controller.js from `online_stage_state`; the preview is drawn by the same pure
     layout the compete pages use (assets/online/stage_layout.js).
-    Variables: competition, day (LoungeDay|null), days (array<string, LoungeDay>), video (bool - RealtimeKit live video), topic
+    Variables: competition, day (LoungeDay|null), days (array<string, LoungeDay>), video (bool - RealtimeKit live video), topic, lounge_topic
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -61,6 +61,7 @@
                  data-online-stage-day-value="{{ day.scope }}"
                  data-online-stage-video-value="{{ video ? 'true' : 'false' }}"
                  data-online-stage-topic-value="{{ topic }}"
+                 data-online-stage-lounge-topic-value="{{ lounge_topic }}"
                  data-online-stage-hub-value="{{ mercure_public_url }}"
                  data-online-stage-csrf-token-value="{{ csrf_token('official_results') }}"
                  data-online-stage-texts-value="{{ include('online_stage/_texts.html.twig')|e('html_attr') }}">
@@ -109,6 +110,7 @@
                                     <span>{{ 'online_stage.me.screen_taken'|trans }}</span>
                                     <button type="button" class="btn btn-sm btn-outline-secondary ms-1" data-action="online-stage#shareInstead">{{ 'online_stage.me.share_instead'|trans }}</button>
                                 </div>
+                                {{ include('online_stage/_lounge_sound.html.twig', {controller: 'online-stage', label: 'online_stage.lounge.title'}, with_context: false) }}
                                 <div class="online-stage-room" data-online-stage-target="room" hidden></div>
                             </section>
                         {% endif %}

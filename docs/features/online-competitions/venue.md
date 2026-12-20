@@ -1248,7 +1248,7 @@ them:
 
 | Marker | Shown when | Says |
 |---|---|---|
-| `[[timelapse]]…[[/timelapse]]` | `OnlineTimelapseSettings::isOn()` (`ONLINE_TIMELAPSE` and the own bucket) | time-lapses, solving in advance (its `isOffered` needs the same switch), their periods and consent |
+| `[[timelapse]]…[[/timelapse]]` | `OnlineTimelapseSettings::isOn()` (`ONLINE_TIMELAPSE` and the own bucket) | time-lapses, solving in advance (`AdvanceSolving::isRecordingPossible()`), their periods and consent |
 | `[[cloudflare_storage]]…[[/cloudflare_storage]]` | `OnlineMediaStores::hasDedicated()` (`ONLINE_MEDIA_PRIMARY_*`) | photos of online rounds are stored at Cloudflare (R2), in the EU |
 
 **Switching one of them on changes the policy**: move `PrivacyPolicyController::UPDATED_ON` (the only place of the "Last

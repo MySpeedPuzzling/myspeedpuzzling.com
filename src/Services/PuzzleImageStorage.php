@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use League\Flysystem\Filesystem;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Query\IsPuzzleKeptSecret;
 use SpeedPuzzling\Web\Value\UploadedImageMetadata;
@@ -24,14 +25,22 @@ readonly final class PuzzleImageStorage
         private PuzzleImageNamer $puzzleImageNamer,
         private ImageOptimizer $imageOptimizer,
         private IsPuzzleKeptSecret $isPuzzleKeptSecret,
+        private ClockInterface $clock,
     ) {
     }
 
-    public function storeUploaded(UploadedFile $uploadedImage, Puzzle $puzzle): void
+    /**
+     * @param null|UploadedImageMetadata $browserMetadata what the browser read before it changed the photo - kept when
+     *                                                    the file that arrived has no EXIF of its own
+     */
+    public function storeUploaded(UploadedFile $uploadedImage, Puzzle $puzzle, null|UploadedImageMetadata $browserMetadata = null): void
     {
         $newImagePath = $this->newImagePath($puzzle, $uploadedImage->guessExtension() ?? 'jpg');
 
-        $uploadMetadata = $this->imageOptimizer->optimize($uploadedImage->getPathname());
+        $uploadMetadata = UploadedImageMetadata::preferring(
+            $this->imageOptimizer->optimize($uploadedImage->getPathname()),
+            $browserMetadata,
+        );
         $imageRatio = $this->imageOptimizer->getImageRatio($uploadedImage->getPathname());
 
         // Stream is better because it is memory safe
@@ -76,8 +85,9 @@ readonly final class PuzzleImageStorage
 
     private function newImagePath(Puzzle $puzzle, string $extension): string
     {
-        // A secret puzzle's picture must not be found by guessing its file name from the public name and id
-        if ($this->isPuzzleKeptSecret->byId($puzzle->id->toString())) {
+        // A secret puzzle's picture must not be found by guessing its file name from the public name and id - nor may the
+        // file name of one hidden by hand (approved, so never "kept secret") say what the puzzle is
+        if ($puzzle->isImageHiddenAt($this->clock->now()) || $this->isPuzzleKeptSecret->byId($puzzle->id->toString())) {
             return $this->puzzleImageNamer->secretFilename($extension);
         }
 

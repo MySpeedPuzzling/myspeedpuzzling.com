@@ -53,6 +53,7 @@ final class AdminAreaAccessTest extends WebTestCase
         yield 'puzzle change requests' => ['/admin/puzzle-change-requests'];
         yield 'picture proposals' => ['/admin/puzzle-change-requests/pictures'];
         yield 'puzzle merge requests' => ['/admin/puzzle-merge-requests'];
+        yield 'add puzzle' => ['/admin/puzzles/add'];
         yield 'puzzle approvals' => ['/admin/puzzle-approvals'];
         yield 'vouchers' => ['/admin/vouchers'];
         yield 'duplicate results' => ['/admin/duplicate-results'];

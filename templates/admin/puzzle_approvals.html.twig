@@ -3,10 +3,13 @@
 {% block title %}Puzzle Approvals{% endblock %}
 
 {% block content %}
-    <h1 class="h3 mb-2">
-        Puzzle Approvals
-        {% if pending_count > 0 %}<span class="badge bg-warning text-dark fs-6 align-middle">{{ pending_count }}</span>{% endif %}
-    </h1>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h1 class="h3 mb-0">
+            Puzzle Approvals
+            {% if pending_count > 0 %}<span class="badge bg-warning text-dark fs-6 align-middle">{{ pending_count }}</span>{% endif %}
+        </h1>
+        <a class="btn btn-outline-primary btn-sm" href="{{ path('admin_add_puzzle') }}"><i class="bi bi-plus-lg me-1"></i> Add puzzle</a>
+    </div>
     <p class="text-muted small mb-4">
         Newly added puzzles are visible only to the player who added them until they are approved.
         Check the details, fix what is wrong, or merge a duplicate into the existing puzzle - solving times are always kept.

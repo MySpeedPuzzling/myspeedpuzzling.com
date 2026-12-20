@@ -1560,9 +1560,9 @@ competition puzzles (`hide_until` in the future) are not found, as on the site. 
 `alternativeNames`, `piecesCount`, `manufacturerId`, `manufacturerName`, `ean`, `identificationNumber` (brand code),
 `approved`, `solvedTimes`.
 
-`POST /internal-api/puzzles` adds a puzzle **approved and without a photo** (`AddApprovedPuzzle` - the only way besides
-a competition round's new puzzle to add one without a box photo; players always add through `AddPuzzle`, whose photo
-is required). Body: `name` (required), `piecesCount` (required, 10-99999), the brand as `manufacturerId` **or**
+`POST /internal-api/puzzles` adds a puzzle **approved and without a photo** (`AddApprovedPuzzle` - besides
+a competition round's new puzzle the only way to add one without a box photo; players always add through `AddPuzzle`
+and moderators on the "Add puzzle" page, which shares the message - both need the photo). Body: `name` (required), `piecesCount` (required, 10-99999), the brand as `manufacturerId` **or**
 `brand` (a name: an existing brand of that name - any letter case, the add form's `ManufacturerResolver` - else a new,
 unapproved brand; the answer's `brandCreated` says which; approve a new one with
 `POST /internal-api/manufacturers/{id}/approve`), optional `ean` / `identificationNumber` (one code, a comma-separated

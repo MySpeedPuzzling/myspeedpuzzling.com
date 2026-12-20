@@ -1,0 +1,168 @@
+{% extends 'base.html.twig' %}
+
+{# docs/features/puzzle-approvals.md "Adding a puzzle directly" - English like the other moderation pages. Every field
+   always shows, nothing depends on another one. #}
+{% import 'admin/_puzzle_macros.html.twig' as macros %}
+
+{% block title %}Add puzzle{% endblock %}
+
+{% block content %}
+    {% include '_return_back_button.html.twig' with {fallbackUrl: path('admin_puzzle_approvals'), fallbackTitle: 'Puzzle approvals'} %}
+
+    <div class="row">
+        <div class="col-lg-8 mb-4">
+            <h1 class="h4 mb-2">Add puzzle</h1>
+            <p class="small text-muted mb-3">
+                Adds the puzzle to the catalogue only - no time, no collection. It is approved at once. Only the name, the
+                brand, the pieces and the photo of the box are required.
+            </p>
+
+            {{ form_start(form, {attr: {'data-testid': 'add-catalogue-puzzle'}}) }}
+                {{ form_errors(form) }}
+
+                {% if duplicates is not empty %}
+                    <div class="border border-2 border-warning rounded-3 p-3 mb-3 shadow-sm" data-testid="possible-duplicates">
+                        <h2 class="h6 mb-2">Is it one of these?</h2>
+                        <div class="row g-3 mb-3 gallery">
+                            {% for candidate in duplicates %}
+                                <div class="col-6 col-md-4">
+                                    {{ macros.thumbnail(candidate.image, candidate.puzzleName, 110) }}
+                                    <a class="d-block fw-semibold small text-break mt-1" href="{{ path('puzzle_detail', {puzzleId: candidate.puzzleId}) }}" target="_blank">{{ candidate.puzzleName }}</a>
+                                    <div class="small text-muted text-break">{{ candidate.manufacturerName ?? 'No brand' }} &bull; {{ candidate.piecesCount }} pieces</div>
+                                    {% if candidate.sameEan %}<span class="badge bg-danger">Same EAN</span>{% endif %}
+                                    {% if not candidate.approved %}<span class="badge bg-warning text-dark">Not approved yet</span>{% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="different-from" name="different_from" value="{{ duplicates|map(candidate => candidate.puzzleId)|join(',') }}">
+                            <label class="form-check-label" for="different-from">No, it is a different puzzle - add it</label>
+                        </div>
+                    </div>
+                {% endif %}
+
+                <div class="border rounded-3 p-3 mb-3 shadow-sm">
+                    <div class="mb-3">
+                        <span class="form-label fw-semibold d-block">Names</span>
+                        {{ include('puzzle/_names_editor.html.twig', {names: form.names}) }}
+                    </div>
+
+                    <div class="mb-3" data-controller="brand-picker" data-brand-picker-add-new-brand-message-value="{{ 'forms.add_new_brand'|trans }}">
+                        {{ form_label(form.brand, 'Brand', {label_attr: {class: 'form-label fw-semibold'}}) }}
+                        {{ form_widget(form.brand) }}
+                        <div class="form-text">A brand that is not in the list is created and public at once - check its spelling.</div>
+                        {{ form_errors(form.brand) }}
+                    </div>
+
+                    <div>
+                        {{ form_label(form.piecesCount, 'Pieces', {label_attr: {class: 'form-label fw-semibold'}}) }}
+                        {{ form_widget(form.piecesCount) }}
+                        {{ form_errors(form.piecesCount) }}
+                    </div>
+                </div>
+
+                <div class="border rounded-3 p-3 mb-3 shadow-sm">
+                    {# The scan button next to the first EAN: a scanned code is added to the list (ean_scan_fill_controller.js) #}
+                    <div data-controller="barcode-scanner ean-scan-fill"
+                         data-action="barcode-scanner:scanned->ean-scan-fill#fill">
+                        {% set first_ean_input %}
+                            <div class="input-group has-validation">
+                                {{ form_widget(form.eans.children|first) }}
+                                <button type="button" class="btn btn-outline-secondary"
+                                        data-barcode-scanner-target="toggleButton"
+                                        data-action="click->barcode-scanner#toggle"
+                                        title="{{ 'scan.title'|trans }}"
+                                        aria-label="{{ 'accessibility.barcode_scanner'|trans }}">
+                                    <i class="bi-upc-scan" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        {% endset %}
+                        {{ include('puzzle/_code_inputs.html.twig', {
+                            field: form.eans,
+                            label: 'EAN',
+                            label_class: 'form-label fw-semibold',
+                            help: 'One per edition or region.',
+                            first_input: first_ean_input,
+                            wrapper_attr: {'data-ean-scan-fill-target': 'codes'},
+                        }, with_context = false) }}
+                        {{ include('_barcode_scanner_panel.html.twig') }}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form_widget(form.eanAbsent) }}
+                        {{ form_errors(form.eanAbsent) }}
+                    </div>
+
+                    {{ include('puzzle/_code_inputs.html.twig', {
+                        field: form.brandCodes,
+                        label: 'Brand code',
+                        label_class: 'form-label fw-semibold',
+                    }, with_context = false) }}
+
+                    <div>
+                        <label class="form-label fw-semibold" for="{{ form.artists.vars.id }}">Artists</label>
+                        {{ include('puzzle/_artist_picker.html.twig', {
+                            name: form.artists.vars.full_name,
+                            id: form.artists.vars.id,
+                            selected: form.artists.vars.selected_artists,
+                            max: form.artists.vars.max_artists,
+                        }, with_context = false) }}
+                        {% do form.artists.setRendered %}
+                        <div class="form-text">Who made the picture, in order - up to 5. Pick a known artist or type a new name.</div>
+                        {{ form_errors(form.artists) }}
+                    </div>
+                </div>
+
+                <div class="border rounded-3 p-3 mb-3 shadow-sm"
+                     data-controller="image-editor"
+                     data-image-editor-title-value="{{ 'image_editor.title'|trans }}"
+                     data-image-editor-rotate-left-value="{{ 'image_editor.rotate_left'|trans }}"
+                     data-image-editor-rotate-right-value="{{ 'image_editor.rotate_right'|trans }}"
+                     data-image-editor-cancel-value="{{ 'forms.cancel'|trans }}"
+                     data-image-editor-apply-value="{{ 'image_editor.apply'|trans }}"
+                     data-image-editor-edit-value="{{ 'forms.edit'|trans }}">
+                    <label class="form-label fw-semibold required" for="{{ form.puzzlePhoto.vars.id }}">Photo of the box</label>
+                    {{ include('photo_stash/_photo_drop_area.html.twig', {
+                        field: form.puzzlePhoto,
+                        stash_field: 'puzzlePhoto',
+                        kept_photo: kept_photos.puzzlePhoto ?? null,
+                    }, with_context = false) }}
+                </div>
+
+                <div class="border rounded-3 p-3 mb-3 shadow-sm">
+                    <h2 class="h6 mb-1">Hidden until</h2>
+                    <p class="form-text mt-0">Leave it empty for a puzzle that is public at once. It shows by itself at this moment.</p>
+                    <div class="row g-3 mb-3">
+                        <div class="col-sm-6">
+                            {{ form_label(form.hideUntil, 'Day and time') }}
+                            {{ form_widget(form.hideUntil) }}
+                            {{ form_errors(form.hideUntil) }}
+                        </div>
+                        <div class="col-sm-6">
+                            {{ form_label(form.hideTimezone, 'Time zone', {required: false}) }}
+                            {{ form_widget(form.hideTimezone) }}
+                            {{ form_errors(form.hideTimezone) }}
+                        </div>
+                    </div>
+                    <div class="form-label">What is hidden</div>
+                    {{ form_widget(form.hideMode) }}
+                    {{ form_errors(form.hideMode) }}
+                    <div class="form-text">
+                        The whole puzzle: in no list, search or scan - its own page still opens to whoever has the link. It
+                        cannot be added to a competition round before that moment; for a round's secret puzzle use the
+                        round's own "Add puzzle".
+                    </div>
+                </div>
+
+                {{ include('admin/_puzzle_record_note.html.twig') }}
+
+                <div class="pt-3 mt-2 border-top">
+                    <div class="mb-3">{{ form_widget(form.addAnother) }}</div>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-plus-lg me-1"></i> Add puzzle
+                    </button>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

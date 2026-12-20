@@ -7,7 +7,9 @@ and is filled in and revealed later.
 
 Everything here is done by hand (SQL on the production box + a one-line code change per
 edition). It happens once a month at most, so there is deliberately no console command
-or admin UI for it - this document is the runbook.
+or admin UI for it - this document is the runbook. A placeholder whose reveal moment is known can
+also be added on the moderators' "Add puzzle" page (`/admin/puzzles/add`, "Hidden until",
+docs/features/puzzle-approvals.md); changing the date later is still SQL.
 
 ## What the box carries
 
@@ -41,8 +43,9 @@ the record is complete the moment it is revealed. (Puzzle approval is a plain DB
 code path, so this is consistent with how puzzles are approved today.)
 
 While hidden, anyone with the link can still add a solving time or put the puzzle in a
-collection - fine, it *is* the real puzzle record. Do **not** give the placeholder an EAN before
-the reveal: the EAN lookup used by the barcode scanner is the one query that ignores `hide_until`.
+collection - fine, it *is* the real puzzle record. An EAN may be there from the start:
+a scan does not find a hidden puzzle (`SearchPuzzle::allByEan()` checks both dates,
+`AddCataloguePuzzleControllerTest`).
 
 ## Editions
 

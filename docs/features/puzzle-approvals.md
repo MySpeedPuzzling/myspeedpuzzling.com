@@ -14,6 +14,7 @@ moderators.
 | `GET /admin/puzzle-approvals` (`admin_puzzle_approvals`) | Queue of pending puzzles (all unapproved, newest first), 50 per page (`?page=`; a page past the end shows the last). No "approved" tab by design - who approved what lives in `puzzle_moderation_decision` |
 | `GET/POST /admin/puzzle-approvals/{puzzleId}` (`admin_puzzle_approval_detail`) | One puzzle: its data, similar puzzles in the catalogue, the approve form (posts back here - a refused form comes back with what was typed and the dropped photo, 422) |
 | `POST …/{puzzleId}/merge` (`admin_merge_unapproved_puzzle`) | Files a merge request and opens the merge review (CSRF `merge-puzzle-{id}`) |
+| `GET/POST /admin/puzzles/add` (`admin_add_puzzle`) | "Add puzzle": a puzzle for the catalogue and nothing else (below) |
 | `GET/POST /admin/puzzles/{puzzleId}/edit` (`admin_edit_puzzle`) | A moderator's direct edit of any puzzle (below) |
 | `GET /admin/puzzles/{puzzleId}/history` (`admin_puzzle_history`) | The puzzle's history: every decision about it, read only (below) |
 | `GET /admin/puzzle-change-requests?tab=&source=&tag=&page=` (`admin_puzzle_change_requests`) | The change request queue, filtered by who filed it and by tag (below), 50 per page of each tab; the merge request list `admin_puzzle_merge_requests?tab=&page=` likewise. Every moderation list pages with the shared `admin/_pagination.html.twig` (Previous / type a page + Go / Next) |
@@ -241,6 +242,35 @@ proposals for the puzzle are listed above the form (a fix someone proposed is be
 `EditPuzzle` → `EditPuzzleHandler` → `PuzzleRecordUpdater`, logged as `puzzle_edited` with before/after; an edit that
 changes nothing records nothing. Success redirects to `?return=` (the puzzle page). Works for unapproved and hidden
 puzzles too (`GetPuzzleRecord` hides nothing).
+
+## Adding a puzzle directly
+
+Every other form adds a puzzle together with something of the player's (a time, a collection, a round). Admins and
+moderators add just the puzzle at `/admin/puzzles/add` (`AddCataloguePuzzleController`; key menu → "Add puzzle", the
+button on the approval queue, "Add puzzle" of an unknown barcode with `?ean=`). A page of its own, not a mode of the add
+form: that one must never break, and nearly all of it is about the result.
+
+- **Fields**: every name with its language, brand (any, or a typed new one), pieces, EANs with the barcode scanner, "no
+  barcode on the box", brand codes, artists, the photo of the box, "Hidden until", a note for the history. Only name,
+  brand, pieces and the photo are required (no new puzzle without a photo of its box; the handler refuses it too). Every field always shows; nothing depends on another one.
+- **Approved at once** (`AddApprovedPuzzle` with `source = admin_ui`, shared with the internal API), logged as
+  `puzzle_approved` with `details.addedApproved`. An unapproved brand is approved with it (`brand_approved`): the queue
+  shows brands by their unapproved puzzles, so nothing else would ever bring it up. Karma counts the puzzle once.
+- **"Is it already in the catalogue?"** is asked by the form, since no queue will: `possibleDuplicatesOfNew()` (the
+  queue's own comparison) on the values typed. A likely one (same EAN, or a similar name of the same brand and pieces)
+  is shown and the puzzle saved only with "No, it is a different puzzle" ticked - the tick carries the ids shown, so a
+  corrected form that meets another puzzle asks again. The EAN of a competition's secret puzzle is refused without
+  naming the puzzle.
+- **Hidden until** (a day and time in a zone, stored in UTC): the whole puzzle (`hide_until` + `hide_image_until`) or only
+  its picture and codes (`hide_image_until`). It is hidden **by hand** like a Ravensburger placeholder
+  (docs/ravensburger-puzzle-month.md), not kept secret by a competition (`PuzzleSecrecy`): in no list, search, scan or
+  Home feed - and a brand with nothing but hidden puzzles in no brand picker but the moderator's own - but its page opens to whoever has the link, and it cannot join a round before its moment
+  (`PuzzleHiddenByHand`) - a round's secret puzzle is added in the round. Its photo gets a file name that says nothing
+  (`PuzzleImageStorage`). There is no page to change the date later.
+- **Sent twice** (Back, a second tap): the form carries the new puzzle's id, the second one changes nothing and says so.
+- "Then add another one" opens the form again with the same brand and pieces.
+
+Tests: `tests/Controller/Admin/AddCataloguePuzzleControllerTest.php`, `AddApprovedPuzzleHandlerTest`.
 
 ## Merge requests - the review
 

@@ -293,6 +293,9 @@
                     {% if round.publicUrl is not null %}<a href="{{ round.publicUrl }}" class="btn btn-outline-secondary" target="_blank" rel="noopener" data-public-link data-published="true" {{ is_published ? '' : 'hidden' }}>{{ 'results_desk.publication.public_page'|trans }}<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i></a>{% endif %}
             </div>
         </section>
+        {% if advance_held > 0 %}
+            <p class="mng-section-help mb-3" data-advance-held="{{ advance_held }}"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_advance.held'|trans({'%count%': advance_held}) }} <a href="{{ path('online_advance_runs', {roundId: round_id}) }}">{{ 'online_advance.hosts.title'|trans }}</a></p>
+        {% endif %}
 
         {% if round.usesStopwatchReveal %}
             {# Competition toolkit G3 (A-round-formats.md §4.4): the round's time is over and its secret puzzles still wait for

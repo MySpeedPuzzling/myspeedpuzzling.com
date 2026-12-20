@@ -8,12 +8,14 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Query\GetCompetitionAdvancementSteps;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Query\GetRoundStandingRules;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
-use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Results\AdvancementStepsView;
+use SpeedPuzzling\Web\Security\CompetitionEditVoter;
+use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueUnfinishedTimes;
 use SpeedPuzzling\Web\Services\Leagues\PuzzlePlan\PlannedRoundPuzzles;
 use SpeedPuzzling\Web\Services\Leagues\SubstituteNightsNotCounted;
@@ -49,6 +51,7 @@ final class ResultsDeskController extends AbstractController
         private readonly PlannedRoundPuzzles $plannedRoundPuzzles,
         private readonly LeagueUnfinishedTimes $leagueUnfinishedTimes,
         private readonly SubstituteNightsNotCounted $substituteNightsNotCounted,
+        private readonly GetOnlineAdvanceRounds $getOnlineAdvanceRounds,
     ) {
     }
 
@@ -142,6 +145,8 @@ final class ResultsDeskController extends AbstractController
                 'mercure' => $this->subscription->forRound($roundId),
             ],
             'countries' => $countries,
+            // Solved in advance and held until the round has ended (venue-parts.md §7): the number only, for the hosts only
+            'advance_held' => $this->isGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId) ? $this->getOnlineAdvanceRounds->held($roundId) : 0,
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
 

@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The private address of a round that can be solved in advance (SolveAheadController, venue-parts.md §7). Says the event's
+    and the round's name and nothing of anybody taking part; the same words whatever name is typed. Never the puzzle.
+#}
+
+{% set hide_comparison_launcher = true %}
+{% block title %}{{ 'online_advance.ask.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join" data-advance-ask>
+        <header class="online-join-head">
+            <p class="online-join-eyebrow">{{ competition.name }}</p>
+            <h1>{{ 'online_advance.ask.title'|trans }}</h1>
+            <p>{{ round.name }}{% if from is not null %} · {{ 'online_advance.settings.from_line'|trans({'%date%': from|events_date('yMMMMd')}) }}{% endif %}</p>
+        </header>
+        <form method="post" action="{{ page_url }}" class="online-join-card" data-turbo="false" novalidate
+              {% if turnstile_site_key %}data-controller="turnstile" data-turnstile-site-key-value="{{ turnstile_site_key }}" data-turnstile-action-value="{{ turnstile_action }}" data-turnstile-language-value="{{ app.request.locale }}"{% endif %}>
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+            <p>{{ 'online_advance.ask.intro'|trans }}</p>
+            {% if error is not null and error != 'name' %}<div class="alert alert-danger" role="alert" data-advance-error="{{ error }}">{{ ('online_advance.ask.error.' ~ error)|trans }}</div>{% endif %}
+            {% if viewer_name is not null %}
+                <p>{{ 'online_advance.ask.as'|trans }} <strong class="text-break">{{ viewer_name }}</strong></p>
+            {% else %}
+                <div class="mb-3">
+                    <label class="form-label" for="advance-name">{{ 'online_advance.ask.name'|trans }}</label>
+                    <input type="text" class="form-control{{ error == 'name' ? ' is-invalid' }}" id="advance-name" name="name" value="{{ name }}" maxlength="255" autocomplete="name" required{% if error == 'name' %} aria-describedby="advance-name-error"{% endif %}>
+                    {% if error == 'name' %}<div class="invalid-feedback" id="advance-name-error" data-advance-error="name">{{ 'online_advance.ask.error.name'|trans }}</div>{% endif %}
+                    <p class="online-join-why">{{ 'online_advance.ask.name_help'|trans }}</p>
+                </div>
+            {% endif %}
+            {% if turnstile_site_key %}
+                <div class="mb-3" style="min-height: 65px" data-turnstile-target="widget"></div>
+                <p class="small text-danger" data-turnstile-target="unavailable" hidden>{{ 'online_venue.error.check_not_loaded'|trans }}</p>
+            {% endif %}
+            <button type="submit" class="btn btn-primary online-join-submit"{% if turnstile_site_key %} data-turnstile-target="submit"{% endif %}>{{ 'online_advance.ask.submit'|trans }}</button>
+        </form>
+        {% if viewer_name is null %}<p class="text-center small">{{ 'online_venue.form.have_account'|trans }} <a href="{{ path('login', {return: page_url}) }}">{{ 'online_venue.sign_in'|trans }}</a></p>{% endif %}
+    </div>
+{% endblock %}

@@ -10,7 +10,6 @@ use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRunNotFound;
 use SpeedPuzzling\Web\Message\RecordAdvanceRunEvents;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
-use SpeedPuzzling\Web\Value\OnlineEventInput;
 use SpeedPuzzling\Web\Value\OnlineHeartbeat;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;

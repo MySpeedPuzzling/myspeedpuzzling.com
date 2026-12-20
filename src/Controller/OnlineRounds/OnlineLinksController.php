@@ -4,19 +4,25 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
-use SpeedPuzzling\Web\Query\CountOnlineJoiners;
-use SpeedPuzzling\Web\Query\GetOnlineLinks;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineAdvancePermission;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Query\CountOnlineJoiners;
+use SpeedPuzzling\Web\Query\EventIsOnline;
+use SpeedPuzzling\Web\Query\GetOnlineLinks;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\OnlineAdvancePermissionRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
-use SpeedPuzzling\Web\Query\EventIsOnline;
 use SpeedPuzzling\Web\Results\OnlineLinkRow;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLinkUrl;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimingRounds;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -47,6 +53,8 @@ final class OnlineLinksController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly OnlineVenueRepository $venueRepository,
         private readonly CountOnlineJoiners $countOnlineJoiners,
+        private readonly OnlineAdvancePermissionRepository $advancePermissionRepository,
+        private readonly CompetitionParticipantRoundRepository $participantRoundRepository,
     ) {
     }
 
@@ -105,6 +113,7 @@ final class OnlineLinksController extends AbstractController
             ], $usesOnlineTiming ? $going : []),
             'waitlisted_count' => count($rows) - count($going),
             'missing_count' => $usesOnlineTiming ? count(array_filter($going, static fn (OnlineLinkRow $row): bool => $row->lacksLink())) : 0,
+            'advance_rounds' => $this->advanceRounds($onlineRounds),
             'csrf_token_id' => RegenerateOnlineLinkController::CSRF_TOKEN_ID,
         ]);
 
@@ -112,5 +121,36 @@ final class OnlineLinksController extends AbstractController
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
         return $response;
+    }
+
+    /**
+     * The rounds whose hosts tick who may solve them in advance (venue-parts.md §7) - ticked here, at the personal links
+     *
+     * @param list<OnlineRound> $onlineRounds
+     * @return list<array{round: CompetitionRound, entered: list<string>, chosen: list<string>}>
+     */
+    private function advanceRounds(array $onlineRounds): array
+    {
+        $rounds = [];
+
+        foreach ($onlineRounds as $onlineRound) {
+            if ($onlineRound->advanceAccess !== OnlineAdvanceAccess::Chosen) {
+                continue;
+            }
+
+            $rounds[] = [
+                'round' => $onlineRound->round,
+                'entered' => array_map(
+                    static fn (CompetitionParticipantRound $entry): string => $entry->participant->id->toString(),
+                    $this->participantRoundRepository->findByRound($onlineRound->round),
+                ),
+                'chosen' => array_map(
+                    static fn (OnlineAdvancePermission $permission): string => $permission->participant->id->toString(),
+                    $this->advancePermissionRepository->ofRound($onlineRound->round->id->toString()),
+                ),
+            ];
+        }
+
+        return $rounds;
     }
 }

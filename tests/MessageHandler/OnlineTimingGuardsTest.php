@@ -70,14 +70,14 @@ final class OnlineTimingGuardsTest extends KernelTestCase
 
         // A time sent in for it, or somebody waiting at the venue's door to be let into the solo rounds, is somebody
         $this->database->executeStatement(
-            "INSERT INTO round_unofficial_result (id, competition_id, round_id, names, seconds, source, status, on_the_list, created_at, updated_at) VALUES (:id, :competition, :round, '[\"Puzzler\"]', 3600, 'sent', 'waiting', false, NOW(), NOW())",
+            "INSERT INTO round_unofficial_result (id, competition_id, round_id, names, seconds, source, status, on_the_list, created_at, updated_at) VALUES (:id, :competition, :round, '[\"Puzzler\"]', 3600, 'sent', 'waiting', false, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ')',
             ['id' => Uuid::uuid7()->toString(), 'competition' => self::COMPETITION, 'round' => self::ROUND],
         );
         $this->assertStaysSolo();
         $this->database->executeStatement('DELETE FROM round_unofficial_result WHERE round_id = :id', ['id' => self::ROUND]);
         $this->messageBus->dispatch(new SetUpOnlineVenue(Uuid::uuid7()->toString(), OrganizationFixture::ORGANIZATION_RIVERBEND));
         $this->database->executeStatement(
-            "INSERT INTO online_check_in_request (id, venue_id, competition_id, typed_name, status, created_at) VALUES (:id, (SELECT id FROM online_venue WHERE organization_id = :organization), :competition, 'Puzzler', 'pending', NOW())",
+            "INSERT INTO online_check_in_request (id, venue_id, competition_id, typed_name, status, created_at) VALUES (:id, (SELECT id FROM online_venue WHERE organization_id = :organization), :competition, 'Puzzler', 'pending', " . TestClock::SQL_NOW . ')',
             ['id' => Uuid::uuid7()->toString(), 'organization' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'competition' => self::COMPETITION],
         );
         $this->assertStaysSolo();

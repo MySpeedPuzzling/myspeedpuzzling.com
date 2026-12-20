@@ -147,7 +147,7 @@ final class EditCompetitionMoveRoundsTest extends KernelTestCase
     {
         $this->database->executeStatement(
             "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule, advance_access, advance_from)
-             VALUES (:id, (SELECT id FROM competition_round WHERE competition_id = :event ORDER BY starts_at, id OFFSET :round LIMIT 1), NOW(), 'off', false, false, false, false, 'left', 'complete_required', 'everybody', :from)",
+             VALUES (:id, (SELECT id FROM competition_round WHERE competition_id = :event ORDER BY starts_at, id OFFSET :round LIMIT 1), " . TestClock::SQL_NOW . ", 'off', false, false, false, false, 'left', 'complete_required', 'everybody', :from)",
             ['id' => Uuid::uuid7()->toString(), 'event' => $eventId, 'round' => $round, 'from' => $advanceFrom?->format('Y-m-d')],
         );
     }

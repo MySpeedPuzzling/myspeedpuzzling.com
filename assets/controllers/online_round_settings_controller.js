@@ -23,6 +23,11 @@ export default class extends Controller {
             for (let part = target.closest('details'); part !== null; part = part.parentElement.closest('details')) {
                 part.open = true;
             }
+
+            // At once: the page scrolls smoothly, and the browser closes its message while it scrolls
+            if (target === [...this.element.elements].find(field => field.willValidate && !field.validity.valid)) {
+                target.scrollIntoView({ block: 'center', behavior: 'instant' });
+            }
         };
         this.element.addEventListener('invalid', this.openAround, true);
     }

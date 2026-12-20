@@ -46,7 +46,7 @@
             {{ form_errors(form) }}
             <section class="mng-section" aria-labelledby="season-settings-title">
                 {{ include('organizer/_section_head.html.twig', {title: 'online_rounds.season.settings_title'|trans, help: 'online_rounds.season.settings_help'|trans, level: 3, id: 'season-settings-title'}, with_context: false) }}
-                {% if same_as %}<p class="mng-section-help" data-season-same-as>{{ 'online_rounds.season.same_as'|trans({'%round%': same_as.name, '%date%': same_as.dayKnown ? date(same_as.startsAt, same_as.displayTimezone)|events_date('yMMMMd') : week_of(same_as.startsAt, same_as.displayTimezone, 'yMMMMd', true)}) }}</p>{% endif %}
+                {% if same_as %}<p class="mng-section-help mb-3" data-season-same-as>{{ 'online_rounds.season.same_as'|trans({'%round%': same_as.name, '%date%': same_as.dayKnown ? date(same_as.startsAt, same_as.displayTimezone)|events_date('yMMMMd') : week_of(same_as.startsAt, same_as.displayTimezone, 'yMMMMd', true)}) }}</p>{% endif %}
                 <div class="mng-card mng-form-card">
                     <div>
                         <h4 class="mng-line-fact fw-semibold mb-2">{{ form.cameraMode.vars.label|trans }}</h4>

@@ -27,8 +27,13 @@ const { Application } = await import(stimulusUrl);
 const { default: OnlineRoundSettingsController } = await import('../assets/controllers/online_round_settings_controller.js');
 Application.start(document.documentElement).register('online-round-settings', OnlineRoundSettingsController);
 
+// jsdom has no layout
+const scrolled = [];
+window.HTMLElement.prototype.scrollIntoView = function (options) { scrolled.push([this.name, options.behavior]); };
+
 // Two folded parts, the number in the second (season.html.twig "More settings", organizer/_edit_row.html.twig)
 async function page(days) {
+    scrolled.length = 0;
     document.body.innerHTML = `
         <form data-controller="online-round-settings">
             <details id="other"><summary>Other</summary><input name="other" value="1"></details>
@@ -40,12 +45,13 @@ async function page(days) {
     document.querySelector('form').addEventListener('submit', (event) => { event.preventDefault(); sent.push(event); });
     document.querySelector('button').click();
 
-    return { sent: sent.length, open: [...document.querySelectorAll('details[open]')].map((part) => part.id) };
+    return { sent: sent.length, open: [...document.querySelectorAll('details[open]')].map((part) => part.id), scrolled: [...scrolled] };
 }
 
 const scenarios = {
-    'a wrong number opens the part it stands in': async () => assert.deepEqual(await page(99), { sent: 0, open: ['more'] }),
-    'a right one opens nothing': async () => assert.deepEqual(await page(3), { sent: 1, open: [] }),
+    // At once, never smoothly: the browser closes its message when the page scrolls
+    'a wrong number opens the part it stands in and is gone to at once': async () => assert.deepEqual(await page(99), { sent: 0, open: ['more'], scrolled: [['days', 'instant']] }),
+    'a right one opens nothing': async () => assert.deepEqual(await page(3), { sent: 1, open: [], scrolled: [] }),
 };
 const results = {};
 

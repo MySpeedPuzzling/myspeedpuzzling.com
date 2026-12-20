@@ -15,7 +15,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The participant page's live video parts (docs/features/online-competitions/contracts/phase-1b.md stream VP): only
- * with a media server configured (LIVEKIT_*) does the page carry them - the video value (the token and studio-answer
+ * with a media server configured (REALTIMEKIT_*) does the page carry them - the video value (the token and studio-answer
  * endpoints, the round's watch page), the quiet status line, the studio invitation, the host speaking, "tap to hear",
  * the second screen and its offer, the studio panel, the strip of the others and the texts. The round's own switch is
  * read live from the state (the parts are there whether it is on or off). Without a media server the page is the

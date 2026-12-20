@@ -14,8 +14,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * capped at 64 MB with noeviction, so nothing lives there without a TTL. Clearing is one atomic compare-and-delete, so
  * the end of an old invitation never clears a newer one.
  *
- * Fails open (StudioInviteSignal): a Redis error is logged at info - the data message and the state carry the
- * invitation anyway. Stateless between requests apart from the shared connection (FrankenPHP worker mode).
+ * Fails open (StudioInviteSignal): a Redis error is logged at info - the state carries the invitation
+ * anyway. Stateless between requests apart from the shared connection (FrankenPHP worker mode).
  */
 final readonly class RedisStudioInviteSignal implements StudioInviteSignal
 {
@@ -41,7 +41,7 @@ LUA;
                 throw new \RuntimeException((string) $this->redis->getLastError());
             }
         } catch (\Throwable $e) {
-            $this->logger->info('Raising the studio invitation signal failed - the phone learns it from the data message or the state', [
+            $this->logger->info('Raising the studio invitation signal failed - the phone learns it from the state', [
                 'round_id' => $roundId,
                 'exception' => $e,
             ]);
@@ -53,7 +53,7 @@ LUA;
         try {
             $inviteId = $this->redis->get($this->key($roundId, $participantId));
         } catch (\Throwable $e) {
-            $this->logger->info('Reading the studio invitation signal failed - the phone learns it from the data message or the state', [
+            $this->logger->info('Reading the studio invitation signal failed - the phone learns it from the state', [
                 'round_id' => $roundId,
                 'exception' => $e,
             ]);

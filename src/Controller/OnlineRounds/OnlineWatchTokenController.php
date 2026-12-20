@@ -24,18 +24,18 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * A spectator's access token to a round's studio (docs/features/online-competitions/contracts/phase-1b.md §3, §5
- * `online_watch_token`) - what the public watch page (OnlineWatchController) connects with: `{url, token, identity,
- * room}` of LiveVideoKeys::spectator() (`s:{random}`: watching only, hidden from everybody in the room; RealtimeKit:
- * the hidden `viewer` role, `{provider, token, identity, room, voices}`).
+ * `online_watch_token`) - what the public watch page (OnlineWatchController) connects with: `{provider,
+ * token, identity, room, voices}` of LiveVideoKeys::spectator() (`s:{random}`, the hidden `viewer` role: watching only,
+ * nobody in the room sees them).
  *
  * Anybody may ask: no session state, no CSRF token, no body - the page carries nothing but the round. In this order:
  * - the client IP's limit (`online_rate_limiter.online_watch_ip`: one atomic call on the cache Redis, like the
  *   participant API's limits - config/packages/rate_limiter.php): `rate_limited` 429 + Retry-After;
  * - the round and its event (OnlineWatchGate): `not_found` 404 for an unknown round and for a draft, pending or rejected
  *   event (its editors excepted), `round_not_online` 404 for a round without online timing;
- * - `video_unavailable` 409 while LIVEKIT_* is empty or the round's video is off;
+ * - `video_unavailable` 409 without live video (LiveVideoSettings) or while the round's video is off;
  * - `studio_full` 409 once the studio holds ONLINE_WATCH_MAX_SPECTATORS spectators (default 200, until Phase 4 brings
- *   HLS) - LiveKit's own count, asked at most every few seconds (StudioSpectators).
+ *   HLS) - RealtimeKit's own count, asked at most every few seconds (StudioSpectators).
  * Every answer is JSON, `private, no-store`.
  */
 final class OnlineWatchTokenController extends AbstractController

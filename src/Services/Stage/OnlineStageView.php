@@ -41,13 +41,12 @@ use SpeedPuzzling\Web\Value\StageSourceKind;
  * - `changesAtMs`: when the last host present counts as gone (StagePresence::GONE_AFTER_MS without a beat) - nobody is left
  *   to signal it, so the pages read then; null = nothing of it depends on a host;
  * - `speaker`, `cameras`, `screen`, `spotlight`: typed references `{kind, video}` (`participant` also `id`) - `video` is
- *   the source's id in the day's hall (RealtimeKit: a host's `h:{random}`), **never a host's player id**.
+ *   the source's id in the day's hall (a host's `h:{random}`), **never a host's player id**.
  *
  * Per viewer: a host the link's player blocked keeps the voice (the hall's `h:*`) but has neither name nor picture
  * here - `{kind: "host", video: null, hidden: true}`. A draft event's stage is for its hosts only: `null`.
  *
- * Built for RealtimeKit (Jan, 2026-12-19): with LiveKit a host has no `video` here, so pages show slides and results
- * only. LiveKit: removed with the provider (Jan 2026-12-19).
+ * Without live video (LiveVideoSettings) a host has no `video` here, so pages show slides and results only.
  *
  * @phpstan-type StageRef array{kind: string, id?: string, video: null|string, hidden?: bool, _player?: string}
  * @phpstan-type StageAnswer array{id: string, version: int, label: null|string, scene: null|string, chosen: string, live: bool, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, logo: null|string, changedAtMs: int, changesAtMs: null|int}
@@ -187,13 +186,13 @@ final readonly class OnlineStageView
 
     /**
      * The hosts of the round's day nobody hears now (`quiet`), for the control room's console: on the stage while it is off
-     * air. One statement (and one per such host), nothing of it without RealtimeKit.
+     * air. One statement (and one per such host), nothing of it without live video.
      *
      * @return list<string>
      */
     public function quietHostsOf(CompetitionRound $round): array
     {
-        if ($this->liveVideoSettings->isRealtimeKit() === false) {
+        if ($this->liveVideoSettings->isAvailable() === false) {
             return [];
         }
 
@@ -233,11 +232,11 @@ final readonly class OnlineStageView
 
     /**
      * A host's id in the day's hall - their `h:{random}` (LiveVideoHost, made with their first key). Null before it, and
-     * with LiveKit (LiveKit: removed with the provider (Jan 2026-12-19))
+     * without live video
      */
     private function hostVideo(OnlineStage $stage, string $playerId): null|string
     {
-        if ($this->liveVideoSettings->isRealtimeKit() === false) {
+        if ($this->liveVideoSettings->isAvailable() === false) {
             return null;
         }
 

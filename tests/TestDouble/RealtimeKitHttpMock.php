@@ -14,7 +14,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
  * is a made-up string naming the participant -, unless a response was queued. No test ever talks to RealtimeKit.
  * Participants stay in their meeting until they are deleted, so a list answers who is left (inMeeting() puts somebody in).
  * A 404 is told with the API's own words (notFound()); during() runs something while RealtimeKit "works" on a request.
- * STATIC on purpose, like LiveKitHttpMock (the browser reboots the kernel between requests). Call reset() in setUp().
+ * STATIC on purpose (the browser reboots the kernel between requests). Call reset() in setUp().
  */
 final class RealtimeKitHttpMock
 {

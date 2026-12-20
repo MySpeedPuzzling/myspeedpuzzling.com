@@ -50,7 +50,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
 
     public function testAVenueReadCostsTheSameWithOneCameraAndWithTwenty(): void
     {
-        // Her own camera is on (her `me.cameraViewers` is worked out too)
+        // Her own camera is on
         $this->camera(OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         [$one, $presenceOfOne, $cameraReadsOfOne] = $this->costOfAVenueRead();
@@ -80,7 +80,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         self::assertSame(1, $cameraReadsOfTwenty);
 
         // The next viewer of the day reads the shared answer: not one statement on the cameras (`me.camera`'s stopped ids,
-        // the viewer's filters and `me.cameraViewers` all come from it)
+        // the viewer's filters all come from it)
         [, , $cameraReadsWarm] = $this->costOfAVenueRead(cold: false);
         self::assertSame(0, $cameraReadsWarm, 'a viewer of a warm day reads the camera rows again');
     }

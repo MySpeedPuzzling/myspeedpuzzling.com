@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
-use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\Clock\MockClock;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
@@ -80,7 +79,7 @@ final class OnlinePeopleTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testEverybodyByTheirVideoId(): void
+    public function testEverybodyTheViewerMayMeet(): void
     {
         $this->start();
 
@@ -89,7 +88,7 @@ final class OnlinePeopleTest extends WebTestCase
         self::assertSame(['serverNowMs', 'people', 'hosts', 'self', 'stripChangesAtMs', 'ageMs'], array_keys($answer));
         self::assertSame(self::OLIVIA, $answer['self'], 'her other device is not one of the others');
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
-        self::assertSame([], $answer['hosts'], 'LiveKit, our own server, names the hosts itself');
+        self::assertSame([], $answer['hosts'], 'no host asked for a key yet');
         $people = self::people($answer);
         self::assertSame([self::OLIVIA, self::ARTHUR, self::NORA], array_keys($people));
         self::assertSame([
@@ -97,7 +96,8 @@ final class OnlinePeopleTest extends WebTestCase
             'name' => 'Arthur Anonymous',
             'country' => 'gb',
             'avatar' => self::string($people[self::ARTHUR]['avatar']),
-            'video' => 'p:' . self::ARTHUR,
+            // Not before his first key
+            'video' => null,
             // Part B (venue-parts.md §1): his card opens, Olivia does not follow him
             'following' => false,
             'card' => true,
@@ -111,9 +111,8 @@ final class OnlinePeopleTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testWithRealtimeKitANumberIsAPersonOnceTheyHaveAKey(): void
+    public function testANumberIsAPersonOnceTheyHaveAKey(): void
     {
-        $this->useRealtimeKit();
         $this->start();
         self::assertNull(self::people($this->asOlivia())[self::ARTHUR]['video']);
 
@@ -132,7 +131,7 @@ final class OnlinePeopleTest extends WebTestCase
         $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
 
         $masked = $this->asOlivia();
-        self::assertSame(['id' => self::ARTHUR, 'name' => 'Arthur Anonymous', 'country' => 'gb', 'avatar' => null, 'video' => 'p:' . self::ARTHUR, 'following' => false, 'card' => false, 'strip' => true], self::people($masked)[self::ARTHUR]);
+        self::assertSame(['id' => self::ARTHUR, 'name' => 'Arthur Anonymous', 'country' => 'gb', 'avatar' => null, 'video' => null, 'following' => false, 'card' => false, 'strip' => true], self::people($masked)[self::ARTHUR]);
         self::assertStringNotContainsStringIgnoringCase(self::ARTHURS_PLAYER, (string) json_encode($masked));
 
         // The flag of the profile is the profile's too
@@ -187,7 +186,6 @@ final class OnlinePeopleTest extends WebTestCase
      */
     public function testANumberCountsWhicheverEventTheRoomCameFrom(): void
     {
-        $this->useRealtimeKit();
         $this->start();
         $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
         $number = self::string(self::json($this->browser)['identity']);
@@ -209,27 +207,6 @@ final class OnlinePeopleTest extends WebTestCase
         $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
         self::assertIsString(self::json($this->browser)['token'] ?? null, 'joined again');
         self::assertSame(1, $this->database->fetchOne('SELECT COUNT(*) FROM live_video_member'));
-    }
-
-    /**
-     * For the pages opened before they read the people themselves - goes one release after venue-names (docs/TODO.md)
-     */
-    public function testALiveKitKeyStillSaysWhomAnOldPageMustHide(): void
-    {
-        $this->start();
-        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED);
-        self::assertArrayNotHasKey('hidden', self::json($this->browser));
-        $this->block(PlayerFixture::PLAYER_REGULAR, self::ARTHURS_PLAYER);
-        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED);
-        self::assertSame(['p:' . self::ARTHUR], self::json($this->browser)['hidden']);
-        $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
-        self::assertArrayNotHasKey('hidden', self::json($this->browser), 'the blocked one learns nothing');
-
-        $this->useRealtimeKit();
-        $this->start();
-        $this->block(PlayerFixture::PLAYER_REGULAR, self::ARTHURS_PLAYER);
-        $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED);
-        self::assertArrayNotHasKey('hidden', self::json($this->browser), 'its ids are numbers, and no page is that old');
     }
 
     public function testManyViewersBehindOneAddressCountApartFromTheKeys(): void
@@ -313,20 +290,14 @@ final class OnlinePeopleTest extends WebTestCase
 
     /**
      * With the switch off, a participant a host lets speak in the hall is heard by everybody - so they are known to
-     * everybody. The voice is kept by their number of the day (RealtimeKit) or by `p:{participant}` (LiveKit).
+     * everybody. The voice is kept by their number of the day.
      */
-    #[TestWith([true])]
-    #[TestWith([false])]
-    public function testWhoMaySpeakInTheHallIsKnownToEverybody(bool $realtimeKit): void
+    public function testWhoMaySpeakInTheHallIsKnownToEverybody(): void
     {
-        if ($realtimeKit) {
-            $this->useRealtimeKit();
-        }
-
         $this->start();
         self::turnRoundVideoOn($this->database, seeEachOther: false);
         $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
-        $number = $realtimeKit ? self::string(self::json($this->browser)['identity']) : 'p:' . strtolower(self::ARTHUR);
+        $number = self::string(self::json($this->browser)['identity']);
         $this->forget();
         self::assertSame([self::OLIVIA], array_keys(self::people($this->asOlivia())));
 
@@ -506,7 +477,6 @@ final class OnlinePeopleTest extends WebTestCase
 
     public function testABlockAndAPrivateProfileCountWithoutANewKey(): void
     {
-        $this->useRealtimeKit();
         $this->start();
         $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED);
         $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS);
@@ -581,7 +551,6 @@ final class OnlinePeopleTest extends WebTestCase
 
     public function testTheHostsAreKnownByTheirRandomId(): void
     {
-        $this->useRealtimeKit();
         $this->start();
         $host = self::bus()->dispatch(new RecordLiveVideoHost(Uuid::uuid7()->toString(), self::EVENT, PlayerFixture::PLAYER_ADMIN, 'abcdef0123456789'))->last(HandledStamp::class)?->getResult();
         self::assertSame('abcdef0123456789', $host);
@@ -720,9 +689,6 @@ final class OnlinePeopleTest extends WebTestCase
         return $signals;
     }
 
-    /**
-     * The provider is read when the kernel starts: after useRealtimeKit() again
-     */
     private function restart(): void
     {
         self::ensureKernelShutdown();

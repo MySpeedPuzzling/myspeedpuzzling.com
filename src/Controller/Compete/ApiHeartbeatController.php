@@ -30,8 +30,8 @@ use Symfony\Component\Routing\Attribute\Route;
  *   from this answer, start-precision.md), and `takenOverBy` = the device holding the entry when it is another one (the last to send `device.ready`).
  *
  * While live video is available (LiveVideoSettings) the answer also carries `studioInviteId` - the participant's
- * invitation to the studio that waits for their answer, or null (contract phase-1b.md §4): a data message the phone
- * missed costs nothing. It comes from redis-state (StudioInviteSignal), never from Postgres; without a media server the
+ * invitation to the studio that waits for their answer, or null (contract phase-1b.md §4): the way the
+ * invitation reaches the phone. It comes from redis-state (StudioInviteSignal), never from Postgres; without a media server the
  * answer stays exactly as it was before live video.
  *
  * Postgres is not asked on the way: the link comes from OnlineAccessLight's cache (one lookup a minute per link) and

@@ -32,10 +32,10 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * A participant's access token to a video room of their current round (docs/features/online-competitions/contracts/
  * phase-1b.md §3, §5): `{deviceId, room: "hall" | "studio", role: "camera" | "screen"}` (role defaults to camera) →
- * `{serverNowMs, provider, …}` (LiveVideoKeys::participant(): LiveKit `url, token, identity, room`, RealtimeKit `token,
- * identity, room, voices` - venue.md §2.4). The personal link is the access right
+ * `{serverNowMs, provider, …}` (LiveVideoKeys::participant(): `token, identity, room, voices` - venue.md
+ * §2.4). The personal link is the access right
  * (OnlineParticipantApi: rate limits, unknown links, JSON errors), then:
- * - live video must be available and on for the round - `video_unavailable` 409 (also while LIVEKIT_* is empty);
+ * - live video must be available and on for the round - `video_unavailable` 409 (LiveVideoSettings, OnlineRound::$videoEnabled);
  * - the link's current round (`round_not_online` 409), the participant entered in it (`not_entered` 409);
  * - the camera role only for the device holding the entry (the last `device.ready`, OnlineEntry::$activeDeviceId) -
  *   any other device asks as a screen (`not_active_device` 409);
@@ -45,7 +45,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * - `video_unreachable` 503 when RealtimeKit did not answer (logged as a warning), or another request makes the same
  *   room right now, or a call failed a moment ago (info) - the page asks again by itself.
  *
- * RealtimeKit sends no webhooks: the studio key of a guest with a joined invitation records them on air
+ * Nothing tells us who is in the studio: the key of a guest with a joined invitation records them on air
  * (RecordStudioGuestPresence) - they ask for it right before joining; the host's "Thank you" deletes their participant
  * in the studio (StudioLiveUpdates::ended()), which ends their connection and every key of theirs there. Thanked while the
  * key was being made: the invitation is looked at once more, the participant deleted and the key never handed out
@@ -75,7 +75,7 @@ final class ApiVideoTokenController extends AbstractController
             return $refusal;
         }
 
-        // No media server: answered without the database
+        // No live video on this server: answered without the database
         if ($this->liveVideoSettings->isAvailable() === false) {
             return $this->api->error('video_unavailable', JsonResponse::HTTP_CONFLICT);
         }
@@ -137,7 +137,7 @@ final class ApiVideoTokenController extends AbstractController
         }
 
         try {
-            $key = $this->liveVideoKeys->participant($access, $deviceId, $room, $role);
+            $key = $this->liveVideoKeys->participant($access, $room);
         } catch (LiveVideoBanned) {
             return $this->api->error('video_banned', JsonResponse::HTTP_FORBIDDEN);
         } catch (RealtimeKitRequestFailed $e) {
@@ -151,7 +151,6 @@ final class ApiVideoTokenController extends AbstractController
 
         if (
             $room === LiveVideoRoomKind::Studio
-            && $this->liveVideoSettings->isRealtimeKit()
             && $this->isStillGuest($round->id->toString(), $access->participant->id->toString(), $role) === false
         ) {
             $this->messageBus->dispatch(new RemoveFromLiveVideo(
@@ -178,7 +177,6 @@ final class ApiVideoTokenController extends AbstractController
         return $this->messageBus->dispatch(new RecordStudioGuestPresence(
             roundId: $roundId,
             participantId: $participantId,
-            present: true,
             at: $this->clock->now(),
         ))->last(HandledStamp::class)?->getResult() === true;
     }

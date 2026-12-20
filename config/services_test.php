@@ -126,20 +126,16 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(\SpeedPuzzling\Web\Tests\TestDouble\FakeOnlineTimelapseFfmpeg::class)->public();
     $services->alias(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseFfmpeg::class, \SpeedPuzzling\Web\Tests\TestDouble\FakeOnlineTimelapseFfmpeg::class);
 
-    // Live video (docs/features/online-competitions/contracts/phase-1b.md): LiveKit's server API answers from a static
-    // MockHttpClient that records every request - no test ever needs a running LiveKit -, and the studio invitation
-    // signal lives in the process instead of redis-state (both doubles survive the browser's kernel reboots)
-    $services->set('livekit.test_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
-        ->factory([\SpeedPuzzling\Web\Tests\TestDouble\LiveKitHttpMock::class, 'client']);
-    $services->set(\SpeedPuzzling\Web\Services\LiveKit\LiveKitApi::class)
-        ->arg('$httpClient', service('livekit.test_http_client'));
+    // Live video (docs/features/online-competitions/venue.md §2): RealtimeKit's REST API answers from a static
+    // MockHttpClient that records every request - no test ever talks to Cloudflare -, and the studio invitation signal
+    // lives in the process instead of redis-state (both doubles survive the browser's kernel reboots)
     $services->set('realtimekit.http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
         ->factory([\SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::class, 'client']);
     $services->set(\SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal::class);
     $services->alias(\SpeedPuzzling\Web\Services\LiveVideo\StudioInviteSignal::class, \SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal::class);
 
     // The completeness check's CV worker (Phase 3, tools/online-cv/) answers from a static MockHttpClient that records
-    // every request - no test talks to a real worker (it survives the browser's kernel reboots, like LiveKit's)
+    // every request - no test talks to a real worker (it survives the browser's kernel reboots, like RealtimeKit's)
     $services->set('online_cv.test_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
         ->factory([\SpeedPuzzling\Web\Tests\TestDouble\OnlineCvHttpMock::class, 'client']);
     $services->set(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvClient::class)

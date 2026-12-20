@@ -108,7 +108,7 @@ final class ApiStudioAnswerController extends AbstractController
 
             // A repeat ended nothing: its guest may be back on air with another invitation
             if ($result->wasOnAir) {
-                $this->studioLiveUpdates->ended($invite, wasOnAir: true);
+                $this->studioLiveUpdates->ended($invite);
             }
         } else {
             assert($result instanceof StudioInvite);

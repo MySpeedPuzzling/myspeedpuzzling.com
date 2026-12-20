@@ -159,7 +159,7 @@ readonly final class OnlineLiveState
             'mercure' => $this->officialResultsSubscription->forOnlineParticipant($roundId),
         ];
 
-        if ($onlineRound->videoEnabled && $this->liveVideoSettings->isAvailable() && $this->liveVideoSettings->isRealtimeKit()) {
+        if ($onlineRound->videoEnabled && $this->liveVideoSettings->isAvailable()) {
             $state['stageQuiet'] = $this->onlineStageView->quietHostsOf($round);
         }
 

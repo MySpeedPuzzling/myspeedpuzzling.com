@@ -25,7 +25,7 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * - Who may see it: OnlineWatchGate - anybody for a public event, only its editors for a draft, pending or rejected one
  *   (404 for everybody else), never for a round without online timing (404).
- * - No live video (LIVEKIT_* empty, or the round's video off): a page saying so, 200.
+ * - No live video (LiveVideoSettings, or the round's video off): a page saying so, 200.
  * - `?obs=1`: the video alone on a transparent page, for an OBS browser source (docs/features/online-competitions/
  *   obs-youtube.md) - no bar, no clock, no texts in the way, the sound on without a tap.
  * - Never indexed, never in the sitemap (a prototype), never cached - it carries the clock as read now.

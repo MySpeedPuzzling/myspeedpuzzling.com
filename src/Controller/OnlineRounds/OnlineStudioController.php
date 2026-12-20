@@ -25,10 +25,10 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The host's studio of an online round (docs/features/online-competitions/README.md §5.12 "The studio flow", contract
- * phase-1b.md §5 `online_studio`): the host joins the studio room (`studio-{roundId}`) with their camera and
+ * phase-1b.md §5 `online_studio`): the host joins the studio room with their camera and
  * microphone (a moderator may share a screen too), sees the guests on air - the finishers the console invited -, thanks
  * them ("Thank you" = `online_studio_end`), and sees how many watch (the room's hidden spectators,
- * assets/controllers/online_studio_controller.js). Without live video - no media server (LIVEKIT_* empty) or the
+ * assets/controllers/online_studio_controller.js). Without live video - none on this server (LiveVideoSettings) or the
  * round's video off - the page says so, nothing more.
  *
  * Organisers of the event for whom online rounds are on (COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE), rounds with online

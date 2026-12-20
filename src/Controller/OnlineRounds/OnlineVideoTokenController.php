@@ -12,9 +12,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
-use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
-use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,10 +21,9 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * A moderator's or host's access token to a video room of an online round (docs/features/online-competitions/contracts/
  * phase-1b.md §3, §5 `online_video_token`): `{"room": "hall" | "studio"}` → `{provider, …}` (LiveVideoKeys::moderator():
- * LiveKit `m:{playerId}` publishing camera / microphone / screen share, the studio's admin; RealtimeKit the `host` role
- * as `h:{random}` - venue.md §2.3). `video_unreachable` 503 when RealtimeKit did not answer.
+ * the `host` role as `h:{random}` - venue.md §2.3). `video_unreachable` 503 when RealtimeKit did not answer.
  * JSON on the official results API's rules for the round's control room (OnlineOrganiserApi: ONLINE_ROUNDS_MANAGE,
- * `Content-Type: application/json`, the stateless CSRF header); `video_unavailable` 409 while LIVEKIT_* is empty or
+ * `Content-Type: application/json`, the stateless CSRF header); `video_unavailable` 409 without live video (LiveVideoSettings) or
  * the round's live video is off, `invalid_fields` 422 for another room.
  */
 final class OnlineVideoTokenController extends AbstractController
@@ -35,7 +32,6 @@ final class OnlineVideoTokenController extends AbstractController
         private readonly OnlineOrganiserApi $api,
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly LiveVideoKeys $liveVideoKeys,
-        private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -77,16 +73,8 @@ final class OnlineVideoTokenController extends AbstractController
             return OfficialResultsApi::error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $profile = $this->retrieveLoggedUserProfile->getProfile();
-        $name = $profile === null ? null : PlayerDisplayName::of($profile->playerName, $profile->code);
-
         try {
-            $key = $this->liveVideoKeys->moderator(
-                $access['playerId'],
-                $access['round'],
-                $room,
-                $name,
-            );
+            $key = $this->liveVideoKeys->moderator($access['playerId'], $access['round'], $room);
         } catch (RealtimeKitRequestFailed $e) {
             $this->logger->log($e->isRoutine ? LogLevel::INFO : LogLevel::WARNING, 'A moderator\'s video key could not be made', [
                 'round_id' => $access['round']->id->toString(),

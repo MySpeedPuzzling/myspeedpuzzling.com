@@ -11,7 +11,7 @@ namespace SpeedPuzzling\Web\Value;
  *   device of theirs in every room of that day;
  * - `h:{random}` a moderator or host, one per player and event (LiveVideoHost::$publicId);
  * - `s:{random}` a hidden viewer of the public watch page.
- * Who a number is, our own read says (OnlinePeople). LiveKit's ids are its own (LiveKitTokens).
+ * Who a number is, our own read says (OnlinePeople).
  * assets/online/live_session.js reads them the same way.
  */
 final readonly class LiveVideoIdentity

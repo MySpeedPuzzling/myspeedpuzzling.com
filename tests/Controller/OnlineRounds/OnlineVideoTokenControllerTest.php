@@ -47,31 +47,21 @@ final class OnlineVideoTokenControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
         $hall = $this->json($browser);
-        self::assertSame(['provider', 'url', 'token', 'identity', 'room', 'voices'], array_keys($hall));
+        self::assertSame(['provider', 'token', 'identity', 'room', 'voices'], array_keys($hall));
         self::assertSame(['h:*'], $hall['voices'], 'the hosts are heard in the hall, a lounge voice once the server lists it');
-        self::assertSame(self::LIVEKIT_TEST_PUBLIC_URL, $hall['url']);
-        self::assertSame('m:' . PlayerFixture::PLAYER_ADMIN, $hall['identity']);
-        self::assertSame('round-' . self::ROUND, $hall['room']);
+        self::assertSame('realtimekit', $hall['provider']);
+        self::assertIsString($hall['identity']);
+        self::assertMatchesRegularExpression('/^h:[0-9a-f]{16}$/', $hall['identity'], 'a random number, never the player');
+        self::assertIsString($hall['room']);
+        self::assertStringStartsWith('hall:' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . ':', $hall['room']);
         self::assertIsString($hall['token']);
-        $claims = self::liveKitClaims($hall['token']);
-        self::assertIsString($claims['name']);
-        self::assertSame([
-            'room' => 'round-' . self::ROUND,
-            'roomJoin' => true,
-            'canPublish' => true,
-            'canPublishSources' => ['camera', 'microphone', 'screen_share'],
-            'canSubscribe' => true,
-            'canPublishData' => true,
-        ], $claims['video']);
 
         $this->post($browser, '/online-kola/' . self::ROUND . '/video-token', ['room' => 'studio']);
         self::assertResponseIsSuccessful();
         $studio = $this->json($browser);
-        self::assertSame('studio-' . self::ROUND, $studio['room']);
+        self::assertSame('studio:' . self::ROUND, $studio['room']);
+        self::assertSame($hall['identity'], $studio['identity'], 'the same host in both');
         self::assertIsString($studio['token']);
-        $video = self::liveKitClaims($studio['token'])['video'];
-        self::assertIsArray($video);
-        self::assertTrue($video['roomAdmin']);
     }
 
     public function testOnlyTheRoundsOrganisers(): void

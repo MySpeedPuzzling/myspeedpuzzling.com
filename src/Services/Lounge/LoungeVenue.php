@@ -174,7 +174,7 @@ final readonly class LoungeVenue
      *   blocked person is neither seen nor heard"); a camera of the rest of their pair or team in the viewer's round too
      *   (one camera shows both - OnlinePeople::hiddenParticipants()). They are never told;
      * - **a camera of somebody who blocked the viewer is left out too** (a live camera is a person's own room - the block
-     *   counts both ways for it, as for LiveKit's permission, LoungeCameraViewers) - one statement, only with cameras;
+     *   counts both ways for it) - one statement, only with cameras;
      * - **no camera that might show a puzzle the viewer has still to solve** (cameraHidesASecret()).
      *
      * @param list<string> $blocked player ids the viewer blocked

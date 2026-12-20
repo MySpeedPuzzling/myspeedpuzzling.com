@@ -16,7 +16,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The control room with live video (docs/features/online-competitions/contracts/phase-1b.md stream VM): only with a
- * media server configured (LIVEKIT_*) and the round's video on does the page carry the console - the video value
+ * media server configured (REALTIMEKIT_*) and the round's video on does the page carry the console - the video value
  * (the hall's token, the studio's invite / end / JSON, the CSRF token), the studio's tool link, the push-to-talk panel
  * and the console's texts. Without it the page is the Phase 1 page: no trace of video, the same with the server off as
  * with the round's switch off, and the parts with video are its only differences. Video costs no statement.

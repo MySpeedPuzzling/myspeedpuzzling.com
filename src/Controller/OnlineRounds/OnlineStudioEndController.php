@@ -24,13 +24,13 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The host's "Thank you" (docs/features/online-competitions/contracts/phase-1b.md §4, §5 `online_studio_end`): the
- * invitation ends (EndStudioGuest) → `{invite: {…, status}}`; once committed a guest who was on air loses their
- * publishing in the studio and the heartbeat's signal goes (StudioLiveUpdates::ended()). Ending one that is over
+ * invitation ends (EndStudioGuest) → `{invite: {…, status}}`; once committed the guest is taken out of the
+ * studio and the heartbeat's signal goes (StudioLiveUpdates::ended()). Ending one that is over
  * already answers it as it is.
  *
  * JSON on the official results API's rules for the round's control room (OnlineOrganiserApi: ONLINE_ROUNDS_MANAGE,
  * `Content-Type: application/json`, the stateless CSRF header); `invite_not_found` 404 for an invitation of another
- * round; `video_unavailable` 409 only while LIVEKIT_* is empty - the round's video turned off meanwhile never keeps a
+ * round; `video_unavailable` 409 only without live video (LiveVideoSettings) - the round's video turned off meanwhile never keeps a
  * host from ending an invitation.
  */
 final class OnlineStudioEndController extends AbstractController
@@ -91,7 +91,7 @@ final class OnlineStudioEndController extends AbstractController
         assert($ended instanceof EndedStudioGuest);
 
         // Committed - the guest goes off air
-        $this->studioLiveUpdates->ended($ended->invite, $ended->wasOnAir);
+        $this->studioLiveUpdates->ended($ended->invite);
 
         return OfficialResultsApi::json(['invite' => StudioInviteState::of($ended->invite, $this->clock->now())->toArray()]);
     }

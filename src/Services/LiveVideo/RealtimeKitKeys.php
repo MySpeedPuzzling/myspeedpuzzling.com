@@ -122,7 +122,6 @@ final readonly class RealtimeKitKeys
             token: $token,
             identity: $identity,
             room: $scope->value,
-            expiresAtMs: RoundClock::milliseconds($expiresOn),
             voices: $voices,
         );
     }
@@ -148,7 +147,6 @@ final readonly class RealtimeKitKeys
             token: $token,
             identity: $identity,
             room: $scope->value,
-            expiresAtMs: RoundClock::milliseconds($expiresOn),
             voices: ['*'],
         );
     }

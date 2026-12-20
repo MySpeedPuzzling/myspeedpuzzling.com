@@ -28,11 +28,11 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * "Invite to the studio" (docs/features/online-competitions/contracts/phase-1b.md §4, §5 `online_studio_invite`):
  * `{"participantId": "…"}` → `{invite: {id, participantId, status, invitedAtMs, expiresAtMs, onAirFromMs, onAirToMs}}`
- * (InviteToStudio). Once committed the participant's phone hears about it - a data message in the hall, and the
- * heartbeat's signal (StudioLiveUpdates::invited()).
+ * (InviteToStudio). Once committed the participant's phone hears about it - the heartbeat's signal, and a
+ * hint to ask for it at once (StudioLiveUpdates::invited()).
  *
  * JSON on the official results API's rules for the round's control room (OnlineOrganiserApi: ONLINE_ROUNDS_MANAGE,
- * `Content-Type: application/json`, the stateless CSRF header). Refusals: `video_unavailable` 409 (LIVEKIT_* empty, or
+ * `Content-Type: application/json`, the stateless CSRF header). Refusals: `video_unavailable` 409 (LiveVideoSettings, or
  * the round's live video off), `participant_not_found` 404, `not_entered` 409, `already_invited` 409 (with `invite` -
  * the one open), `invalid_fields` 422.
  */

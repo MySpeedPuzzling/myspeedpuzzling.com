@@ -75,7 +75,7 @@ return App::config([
                 'online_watch_rate_limits' => [
                     'adapters' => ['cache.app'],
                 ],
-                // A studio's spectator count comes from the LiveKit list a test queues - never one an earlier test left
+                // A studio's spectator count comes from the RealtimeKit answer a test queues - never one an earlier test left
                 'online_watch_spectators' => [
                     'adapters' => ['cache.adapter.array'],
                 ],

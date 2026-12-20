@@ -47,7 +47,6 @@ final class ApiStageControllerTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->useRealtimeKit();
         $this->browser = self::createClient();
         $this->browser->disableReboot();
         $this->connection = self::getContainer()->get(Connection::class);

@@ -155,8 +155,8 @@ SQL,
     }
 
     /**
-     * The players who blocked this one (the other direction of relationsOf()'s `blocked`) - whom a lounge camera of theirs
-     * must not reach (LoungeCameraViewers)
+     * The players who blocked this one (the other direction of relationsOf()'s `blocked`) - who must not see a
+     * lounge camera of theirs (LoungeVenue::forViewer())
      *
      * @return list<string>
      */

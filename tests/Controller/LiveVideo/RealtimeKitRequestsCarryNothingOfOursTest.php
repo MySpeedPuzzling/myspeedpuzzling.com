@@ -62,7 +62,6 @@ final class RealtimeKitRequestsCarryNothingOfOursTest extends WebTestCase
     protected function setUp(): void
     {
         self::resetLiveVideoDoubles();
-        $this->useRealtimeKit();
     }
 
     protected function tearDown(): void

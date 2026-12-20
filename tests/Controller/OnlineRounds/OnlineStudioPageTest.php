@@ -201,7 +201,7 @@ final class OnlineStudioPageTest extends WebTestCase
         $olivia = $this->invite($bus, self::OLIVIA);
         $bus->dispatch(new AnswerStudioInvite($olivia, self::OLIVIA, StudioInviteAnswer::Join));
         $onAirFrom = TestClock::now()->modify('-30 seconds');
-        $bus->dispatch(new RecordStudioGuestPresence(self::ROUND, self::OLIVIA, true, $onAirFrom));
+        $bus->dispatch(new RecordStudioGuestPresence(self::ROUND, self::OLIVIA, $onAirFrom));
 
         // Arthur: invited three minutes ago, never answered - expired as of now, whatever is stored
         $arthur = Uuid::uuid7()->toString();

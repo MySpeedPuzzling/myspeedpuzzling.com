@@ -455,8 +455,10 @@
     scroll-margin-top: 5rem;
 }
 
+// On a wide page the section is a grid of two columns: the mark stands over both
 .online-venue-urgent-mark {
     display: flex;
+    grid-column: 1 / -1;
     gap: 0.5rem;
     align-items: center;
     margin: 0 0 0.25rem;

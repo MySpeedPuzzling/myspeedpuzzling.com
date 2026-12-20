@@ -86,6 +86,7 @@ final class OnlineVenueAttendanceController extends AbstractController
             'replaced' => $replaced,
             'without_partner' => self::withoutPartner($people),
             'facts' => $attendance['facts'],
+            'changes_at' => $attendance['changesAtMs'],
             // Arrival times in the zone of the event's first round with online timing
             'event_timezone' => ($this->onlineRoundRepository->ofCompetition($competitionId)[0] ?? null)?->round->displayTimezone() ?? 'UTC',
             'topic' => OnlineVenueLiveUpdates::attendanceTopic($competitionId),

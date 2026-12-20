@@ -8,9 +8,9 @@
     (online_venue_live_controller.js), so the host stays at the queue; without it the server answers with a redirect. Variables:
     competition, waiting (list<VenueWaitingCheckIn>), round_choices (check-in id => participant id => the original's
     rounds a substitute may take over, VenueSubstitution - ticked by the host, the next one already; a single one without a choice), arrived, newcomers, missing, replaced (list<VenueAttendanceRow>), to_confirm (list<VenuePartnersToConfirm>), urgent (list of {id, name, waiting: list<VenuePartnersToConfirm>} - a running round each), without_partner (list of {round, names}),
-    facts (participant id => VenueCandidateFacts), event_timezone, csrf_token_id.
+    facts (participant id => VenueCandidateFacts), changes_at (null|epoch ms: a round somebody here waits for begins or is over - the page reads again then), event_timezone, csrf_token_id.
 #}
-<div data-venue-attendance-list>
+<div data-venue-attendance-list{% if changes_at is not null %} data-venue-changes-at="{{ changes_at }}"{% endif %}>
     {# Their round runs without them: above everything, also those at the door (venue-parts.md §9) #}
     {% for round in urgent %}
         {{ include('online_venue/_partners_to_confirm.html.twig', {competition: competition, to_confirm: round.waiting, running: round, facts: facts, csrf_token_id: csrf_token_id}, with_context: false) }}

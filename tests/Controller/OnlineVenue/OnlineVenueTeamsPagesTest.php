@@ -635,6 +635,11 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-venue-confirm="' . $gus . '"]'));
         self::assertSame('2 pairs or teams to confirm before the start', $crawler->filter('[data-venue-confirm-hint] a[href="#venue-partners"]')->text());
 
+        // Scheduled: the page reads again at the start itself, nothing is pushed then
+        self::assertCount(0, $crawler->filter('[data-venue-changes-at]'));
+        $this->database->executeStatement("UPDATE competition_round SET stopwatch_status = 'scheduled', stopwatch_started_at = " . TestClock::SQL_NOW . " + INTERVAL '10 seconds' WHERE id = :id", ['id' => $pairs]);
+        self::assertSame((string) ((TestClock::now()->getTimestamp() + 10) * 1000), $this->browser->request('GET', self::ATTENDANCE . '?part=list')->filter('[data-venue-attendance-list]')->attr('data-venue-changes-at'));
+
         // The round began meanwhile: its questions are the first thing, each with its own answer - the later round's waits below
         OnlineVenueScene::start($this->database, $pairs);
         $crawler = $this->browser->request('GET', self::ATTENDANCE . '?part=list');

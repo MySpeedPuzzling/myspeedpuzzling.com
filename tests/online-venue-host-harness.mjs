@@ -59,9 +59,14 @@ window.Element.prototype.getBoundingClientRect = function () {
 let waiting = [];
 let told = [];
 let answerAfterMs = 100;
+let changesAt = null;
+let reads = [];
 globalThis.fetch = window.fetch = async (url, options = {}) => {
     if (options.method !== 'POST') {
-        return new Response(`<ul>${waiting.map(row).join('')}</ul>`, { status: 200 });
+        reads.push(Date.now());
+
+        // The server's clock is an hour ahead of this computer's
+        return new Response(`<ul${changesAt === null ? '' : ` data-venue-changes-at="${changesAt + 3_600_000}"`}>${waiting.map(row).join('')}</ul>`, { status: 200, headers: { Date: new Date(Date.now() + 3_600_000).toUTCString() } });
     }
 
     const name = url.split('/').pop();
@@ -170,6 +175,15 @@ await clock.advance(1500);
 tap(350, 60);
 await clock.advance(200);
 facts.undo = told.join(', ');
+
+// A round somebody waits for begins between two polls: the list is read again right then, not up to 20 s later
+await open(['Gus']);
+changesAt = Date.now() + 27_000;
+reads = [];
+await clock.advance(40_000);
+facts.readsAfterTheStart = reads.map((at) => at - changesAt).filter((at) => at >= 0 && at < 2500).length;
+facts.reads = reads.length;
+changesAt = null;
 facts.errors = clock.errors.map(String);
 
 process.stdout.write(JSON.stringify(facts));

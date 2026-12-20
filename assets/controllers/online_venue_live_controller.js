@@ -5,13 +5,15 @@ import { FreshControls, HeldList, restoreState, ROW, stateOf, swallowFreshTap, V
 const POLL_MS = 20000;
 const FETCH_TIMEOUT_MS = 10000;
 const ANSWER_TIMEOUT_MS = 20000;
+// The server's Date header has whole seconds: never a moment too early
+const AFTER_THE_CHANGE_MS = 1000;
 // What a hand in the list does - the list then stands still for a moment (HeldList)
 const TOUCHES = ['pointerdown', 'keydown', 'input'];
 
 /**
  * The hosts' attendance view follows its event (templates/online_venue/attendance.html.twig, docs/features/
  * online-competitions/venue.md §3): the list part (`?part=list`) is fetched on the venue's Mercure signal and every 20 s
- * behind it, and swapped in only when the server sent something else than last time - and then what the host is in the
+ * behind it (and when a round somebody waits for begins or is over: data-venue-changes-at, nothing is pushed then), and swapped in only when the server sent something else than last time - and then what the host is in the
  * middle of stays (stateOf()). A host's answer is sent from here too: they stay at their place in the queue, and the
  * answered row says in its own place what was done ("Sophia Thomas is in", with Undo) at the height it had. Nothing moves under a
  * finger: the list is swapped once the host left it alone for 3 s (HeldList), and a tap on a button that appeared or moved
@@ -63,6 +65,11 @@ export default class extends Controller {
             isVisible: () => document.visibilityState !== 'hidden',
         });
         this.live.start();
+
+        // Opened during a countdown: the server's clock comes with an answer
+        if (this.listTarget.querySelector('[data-venue-changes-at]')) {
+            this.live.ask();
+        }
     }
 
     disconnect() {
@@ -70,6 +77,7 @@ export default class extends Controller {
         TOUCHES.forEach((type) => this.listTarget.removeEventListener(type, this.onTouch, { capture: true }));
         this.listTarget.removeEventListener('click', this.onClick, true);
         this.held.drop();
+        clearTimeout(this.changeTimer);
         this.live?.stop();
         this.live = null;
     }
@@ -96,6 +104,7 @@ export default class extends Controller {
             }
 
             const html = (await response.text()).trim();
+            this.askAtTheChange(html, Date.parse(response.headers.get('Date') ?? ''));
 
             // Read while an answer got through: it may still list who was answered - the answer asks again
             if (answers === this.answers) {
@@ -107,6 +116,17 @@ export default class extends Controller {
             return false;
         } finally {
             clearTimeout(timer);
+        }
+    }
+
+    /** By the server's clock, whatever the host's computer says */
+    askAtTheChange(html, serverNowMs) {
+        clearTimeout(this.changeTimer);
+        const inMs = Number(html.match(/data-venue-changes-at="(\d+)"/)?.[1] ?? NaN) - serverNowMs;
+
+        // Further away the polling finds it; a moment that has passed is in the list already
+        if (this.live && inMs >= 0 && inMs < 2 * POLL_MS) {
+            this.changeTimer = setTimeout(() => this.live?.ask(), Math.max(0, inMs) + AFTER_THE_CHANGE_MS);
         }
     }
 

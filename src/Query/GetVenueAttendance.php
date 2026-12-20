@@ -51,12 +51,14 @@ readonly final class GetVenueAttendance
     }
 
     /**
-     * @return array{waiting: list<VenueWaitingCheckIn>, toConfirm: list<VenuePartnersToConfirm>, people: list<VenueAttendanceRow>, facts: array<string, VenueCandidateFacts>}
+     * @return array{waiting: list<VenueWaitingCheckIn>, toConfirm: list<VenuePartnersToConfirm>, people: list<VenueAttendanceRow>, facts: array<string, VenueCandidateFacts>, changesAtMs: null|int}
+     *     changesAtMs = when a round with such a question begins or is over by its clock: the list is another one then,
+     *     and nothing is pushed at that moment
      */
     public function ofCompetition(string $competitionId): array
     {
         if (Uuid::isValid($competitionId) === false) {
-            return ['waiting' => [], 'toConfirm' => [], 'people' => [], 'facts' => []];
+            return ['waiting' => [], 'toConfirm' => [], 'people' => [], 'facts' => [], 'changesAtMs' => null];
         }
 
         $competitionId = strtolower($competitionId);
@@ -262,7 +264,7 @@ SQL,
             }
         }
 
-        return ['waiting' => $waiting, 'toConfirm' => $toConfirm, 'people' => $people, 'facts' => $this->factsOf([...$waiting, ...$toConfirm], $people)];
+        return ['waiting' => $waiting, 'toConfirm' => $toConfirm, 'people' => $people, 'facts' => $this->factsOf([...$waiting, ...$toConfirm], $people), 'changesAtMs' => self::nextChange([...$waiting, ...$toConfirm], $rounds)];
     }
 
     /**
@@ -333,7 +335,7 @@ SQL,
     }
 
     /**
-     * @return array<string, array{name: string, category: RoundCategory, teamSize: null|int, running: bool, ended: bool}> round id => the
+     * @return array<string, array{name: string, category: RoundCategory, teamSize: null|int, running: bool, ended: bool, changesAtMs: null|int}> round id => the
      *     event's pair and team rounds with online timing
      */
     private function teamRounds(string $competitionId): array
@@ -356,15 +358,38 @@ SQL,
 
         foreach ($rows as $row) {
             $clock = RoundClock::fromStopwatch($row['stopwatch_status'], $moment($row['stopwatch_started_at']), $moment($row['stopwatch_stopped_at']), $row['minutes_limit'] ?? 0, $now);
-            $rounds[strtolower($row['id'])] = ['name' => $row['name'], 'category' => RoundCategory::from($row['category']), 'teamSize' => $row['team_size'], 'running' => $clock->status === RoundClock::RUNNING, 'ended' => $clock->hasEnded()];
+            $rounds[strtolower($row['id'])] = ['name' => $row['name'], 'category' => RoundCategory::from($row['category']), 'teamSize' => $row['team_size'], 'running' => $clock->status === RoundClock::RUNNING, 'ended' => $clock->hasEnded(), 'changesAtMs' => match ($clock->status) {
+                RoundClock::SCHEDULED => $clock->startedAtMs,
+                RoundClock::RUNNING => $clock->endsAtMs,
+                default => null,
+            }];
         }
 
         return $rounds;
     }
 
     /**
+     * @param list<VenueWaitingCheckIn|VenuePartnersToConfirm> $asking
+     * @param array<string, array{changesAtMs: null|int, ...}> $rounds
+     */
+    private static function nextChange(array $asking, array $rounds): null|int
+    {
+        $moments = [];
+
+        foreach ($asking as $one) {
+            foreach ($one->teams as $team) {
+                $moments[] = $rounds[$team->roundId]['changesAtMs'] ?? null;
+            }
+        }
+
+        $moments = array_filter($moments, static fn (null|int $moment): bool => $moment !== null);
+
+        return $moments === [] ? null : min($moments);
+    }
+
+    /**
      * @param list<VenueTeam> $typed
-     * @param array<string, array{name: string, category: RoundCategory, teamSize: null|int, running: bool, ended: bool}> $rounds
+     * @param array<string, array{name: string, category: RoundCategory, teamSize: null|int, running: bool, ended: bool, changesAtMs: null|int}> $rounds
      * @param list<VenuePerson> $candidates
      * @param null|string $own who typed them, where that is known: never their own partner
      * @param array<string, list<string>> $mates round id => whom they play with already - nothing to ask about those

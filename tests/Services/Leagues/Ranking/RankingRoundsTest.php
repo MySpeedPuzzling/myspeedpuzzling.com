@@ -319,28 +319,45 @@ final class RankingRoundsTest extends KernelTestCase
     public function testEverySoloRoundWithAPuzzleOfItsOwnIsACompetitionTowardTheMinimum(): void
     {
         // Jan 2026-12-20: two solo rounds of one event with other puzzles are two competitions; a qualifier and its final
-        // with the same puzzle stay one, as does a round without a puzzle on record beside another of its event
+        // with the same puzzles stay one
         $double = $this->data->event('Double day', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900]);
-        $this->puzzles($double['round'], PuzzleFixture::PUZZLE_500_01);
+        $this->data->puzzles($double['round'], PuzzleFixture::PUZZLE_500_01);
         $second = $this->data->round($double['event'], 'Afternoon', '2026-03-07 14:00:00');
-        $this->puzzles($second, PuzzleFixture::PUZZLE_500_02);
+        $this->data->puzzles($second, PuzzleFixture::PUZZLE_500_02);
         $this->data->results($double['event'], $second, ['Robin Vale' => ['participant' => $double['participants']['Robin Vale'], 'seconds' => 1700]]);
 
         $final = $this->data->event('Qualifier and final', '2026-04-07 10:00:00', ['Kim Marsh' => 1800, 'Zoe Field' => 1900]);
-        $this->puzzles($final['round'], PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02);
+        $this->data->puzzles($final['round'], PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02);
         $qualifier = $this->data->round($final['event'], 'Qualifier', '2026-04-07 08:00:00');
-        $this->puzzles($qualifier, PuzzleFixture::PUZZLE_500_02, PuzzleFixture::PUZZLE_500_01);
+        $this->data->puzzles($qualifier, PuzzleFixture::PUZZLE_500_02, PuzzleFixture::PUZZLE_500_01);
         $this->data->results($final['event'], $qualifier, ['Zoe Field' => ['participant' => $final['participants']['Zoe Field'], 'seconds' => 1500]]);
 
+        // An event without any puzzle on record: its rounds are one competition
         $unknown = $this->data->event('Puzzle not on record', '2026-05-07 10:00:00', ['Dan Brook' => 1800]);
         $this->data->results($unknown['event'], $this->data->round($unknown['event'], 'Second', '2026-05-07 14:00:00'), ['Dan Brook' => ['participant' => $unknown['participants']['Dan Brook'], 'seconds' => 1700]]);
+
+        // A round without a puzzle on record beside a round with one adds no competition (the coordinator, 2026-12-20)
+        $mixed = $this->data->event('Puzzle missing in one round', '2026-05-14 10:00:00', ['Pat Lane' => 1800, 'Lee Moss' => 1900]);
+        $recorded = $this->data->round($mixed['event'], 'Recorded', '2026-05-14 14:00:00');
+        $this->data->puzzles($recorded, PuzzleFixture::PUZZLE_500_03);
+        $this->data->results($mixed['event'], $recorded, ['Pat Lane' => ['participant' => $mixed['participants']['Pat Lane'], 'seconds' => 1700]]);
+
+        // Puzzle sets {1, 2} and {1, 3} are two competitions
+        $sets = $this->data->event('Overlapping sets', '2026-05-21 10:00:00', ['Sam Reed' => 3600]);
+        $this->data->puzzles($sets['round'], PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02);
+        $other = $this->data->round($sets['event'], 'Other set', '2026-05-21 14:00:00');
+        $this->data->puzzles($other, PuzzleFixture::PUZZLE_500_03, PuzzleFixture::PUZZLE_500_01);
+        $this->data->results($sets['event'], $other, ['Sam Reed' => ['participant' => $sets['participants']['Sam Reed'], 'seconds' => 3500]]);
 
         $rules = RankingData::rules(needed: 2);
         $ranking = $this->data->ranking($rules);
         $expected = [
             'Dan Brook' => [1, false],
             'Kim Marsh' => [2, true],
+            'Lee Moss' => [1, false],
+            'Pat Lane' => [1, false],
             'Robin Vale' => [2, true],
+            'Sam Reed' => [2, true],
             'Zoe Field' => [1, false],
         ];
 
@@ -365,13 +382,6 @@ final class RankingRoundsTest extends KernelTestCase
 
         ksort($previewed);
         self::assertSame($expected, $previewed);
-    }
-
-    private function puzzles(string $roundId, string ...$puzzleIds): void
-    {
-        foreach ($puzzleIds as $puzzleId) {
-            $this->data->database->executeStatement('INSERT INTO competition_round_puzzle (id, round_id, puzzle_id) VALUES (:id, :round, :puzzle)', ['id' => Uuid::uuid7()->toString(), 'round' => $roundId, 'puzzle' => $puzzleId]);
-        }
     }
 
     /**

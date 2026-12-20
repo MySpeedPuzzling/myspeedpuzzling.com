@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\UnofficialResultRefused;
 use SpeedPuzzling\Web\Message\AddUnofficialResult;
 use SpeedPuzzling\Web\Message\AnswerUnofficialResult;
+use SpeedPuzzling\Web\Message\DeleteUnofficialResults;
 use SpeedPuzzling\Web\Message\PruneUnofficialResults;
 use SpeedPuzzling\Web\Message\RemoveUnofficialResult;
 use SpeedPuzzling\Web\Message\SendUnofficialResult;
@@ -388,6 +389,21 @@ final class UnofficialResultsHandlersTest extends KernelTestCase
         UnofficialResultsScene::ended($this->database, daysAgo: 800);
         self::assertSame(['rows' => 0, 'kept' => 0, 'objects' => 0], $this->prune());
         self::assertSame(1, $this->rowCount());
+    }
+
+    public function testARowAcceptedAfterThePruneReadItIsNotDeleted(): void
+    {
+        // The prune read it while it waited; a host accepted it before the delete ran - kept like an official result
+        self::assertNull($this->send(['Zoe Zed'], key: 'key-zoe'));
+        $id = $this->database->fetchOne('SELECT id FROM round_unofficial_result');
+        self::assertIsString($id);
+        $this->bus->dispatch(new AnswerUnofficialResult($id, self::COMPETITION, self::ROUND, PlayerFixture::PLAYER_ADMIN, UnofficialResultAnswer::Accept));
+
+        $deleted = $this->bus->dispatch(new DeleteUnofficialResults([$id]))->last(HandledStamp::class)?->getResult();
+
+        self::assertSame(0, $deleted, 'only rows really deleted are counted');
+        self::assertSame(1, $this->rowCount());
+        self::assertSame('accepted', $this->database->fetchOne('SELECT status FROM round_unofficial_result'));
     }
 
     public function testThePruneSweepsPhotosNoRowHolds(): void

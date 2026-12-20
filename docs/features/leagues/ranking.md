@@ -39,13 +39,19 @@ leagues of `README.md`) or **A ranking over time** (this). Design: `docs/feature
   (`RankingLineStatus::OtherRound`).
   **Each solo round counts (Jan, 2026-12-20):** under the preset one competition is the event **and the round's
   puzzles** (`GetRankingRounds::sqlCountKey()`: competition id + the round's sorted puzzle ids), so every solo round
-  with a puzzle of its own counts toward the minimum, while two rounds of one event with the same puzzles (a qualifier
-  and its final) still count once, with the better one. A round without a puzzle on record has the event's key alone -
-  nothing counts twice without a different puzzle. The stored value stays `once` (no migration); the key is read in
+  with a set of puzzles of its own counts toward the minimum and gives its points, while two rounds of one event with
+  the same set (a qualifier and its final) still count once, with the better one. **Different sets are different
+  competitions**: {A, B} and {A, C} count twice. **A round without a puzzle on record adds no competition**: in an event
+  with at least one solo round with puzzles it takes the first set (text order) of the event's solo rounds; only in an
+  event without any puzzle on record do its rounds count as the event, once (decided 2026-12-20, test
+  `RankingRoundsTest::testEverySoloRoundWithAPuzzleOfItsOwnIsACompetitionTowardTheMinimum`). Puzzles put right on a
+  round later move its key, so standings change after the fact like any correction of results. One event from two
+  sources (`RankingDoubles`) still pairs by the event (`RankingEvidence::eventKey`): the source that counts keeps all
+  its lines, and the published results' rounds then count by their own keys (`RankingListsTest::
+  testAListBesideAnEventOfTwoSoloRoundsWithOtherPuzzlesKeepsBothRounds`). The stored value stays `once` (no migration); the key is read in
   both statements of `GetRankingTable` (the `rounds` CTE, no statement more) and in `RankingSettingsPreviewer` - never
   in `RankingEvidence::eventKey`, which who-is-who and the doubles read and which stays the event. Only rankings with the
-  preset change, and only where an event had solo rounds with different puzzles. Test:
-  `RankingRoundsTest::testEverySoloRoundWithAPuzzleOfItsOwnIsACompetitionTowardTheMinimum`.
+  preset change, and only where an event had solo rounds with different puzzles. Deploy: such a ranking's numbers change at once (points per round, the minimum met sooner).
 - **The calculator is pure** (`RankingCalculator::compute(RankingResolvedRules, list<RankingPersonInput>, today)`):
   a line of a source that does not count for an event found twice is out, lines outside the period are out, the best
   round of each event (unless every round counts), then the leagues' count policy picks the best N as if every line were a week, then sum

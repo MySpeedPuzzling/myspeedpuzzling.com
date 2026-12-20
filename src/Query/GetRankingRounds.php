@@ -46,14 +46,23 @@ SQL;
 
     /**
      * What counts as one competition toward the minimum when "a competition counts once" (RankingEventCounts::Once, Jan
-     * 2026-12-20): the event and the round's puzzles - every solo round with a puzzle of its own is one, two rounds of an
-     * event with the same puzzles (a qualifier and its final) are one. A round without a puzzle on record has the event's
-     * key alone, so nothing counts twice without a different puzzle. Needs `cr` (round) and `c` (its event); a text.
+     * 2026-12-20): the event and the round's set of puzzles - every solo round with a set of its own is one (sets {A,B} and
+     * {A,C} are two), two rounds of an event with the same set (a qualifier and its final) are one. A round without a
+     * puzzle on record adds no competition: it takes the first set (in text order) of its event's solo rounds, and only
+     * in an event without any puzzle on record is it the event alone. Needs `cr` (round) and `c` (its event); a text.
      */
     public static function sqlCountKey(): string
     {
         return <<<SQL
-(c.id::text || COALESCE(':' || (SELECT string_agg(crp.puzzle_id::text, ',' ORDER BY crp.puzzle_id::text) FROM competition_round_puzzle crp WHERE crp.round_id = cr.id), ''))
+(c.id::text || COALESCE(':' || COALESCE(
+    (SELECT string_agg(crp.puzzle_id::text, ',' ORDER BY crp.puzzle_id::text) FROM competition_round_puzzle crp WHERE crp.round_id = cr.id),
+    (SELECT MIN(sets.puzzles) FROM (
+        SELECT string_agg(crp2.puzzle_id::text, ',' ORDER BY crp2.puzzle_id::text) AS puzzles
+        FROM competition_round cr2 INNER JOIN competition_round_puzzle crp2 ON crp2.round_id = cr2.id
+        WHERE cr2.competition_id = c.id AND cr2.category = 'solo'
+        GROUP BY cr2.id
+    ) sets)
+), ''))
 SQL;
     }
 

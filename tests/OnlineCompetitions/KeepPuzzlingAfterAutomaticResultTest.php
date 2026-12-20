@@ -737,6 +737,13 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
         self::assertSame(0, $this->toConfirm(), 'solving again');
         self::assertArrayNotHasKey('waitsForHost', $this->state());
 
+        if ($what === 'done') {
+            // Finished again and not complete again: still solving
+            $this->keepPuzzling(self::PHONE, $this->tap(self::PHONE, $this->startMs + 55_000));
+            self::assertSame(0, $this->toConfirm());
+            self::assertNull($this->onTheBoard());
+        }
+
         if ($what === 'pieces') {
             $this->endOnlineRound();
             $this->record(self::PHONE, [self::event('timeup.pieces', RoundClock::milliseconds(TestClock::now()), ['pieces' => 412, 'measure' => 'placed'])]);

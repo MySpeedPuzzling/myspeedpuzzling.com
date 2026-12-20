@@ -20,7 +20,6 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultConfirmation;
 use SpeedPuzzling\Web\Value\OnlineAdvanceReleaseProblem;
-use SpeedPuzzling\Web\Value\OnlineResultPhotoChoice;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundResultChange;
 use SpeedPuzzling\Web\Value\RoundResultChangeStatus;
@@ -159,14 +158,14 @@ readonly final class AdvanceRunRelease
      */
     private function offerFinishPhoto(OnlineAdvanceRun $run): void
     {
-        if ($run->onlineEntry->resultPhotoChoice !== null) {
+        if ($run->onlineEntry->resultPhotoMedia !== null) {
             return;
         }
 
         $finish = $this->advanceRunEvidence->finishPicture($run);
 
         if ($finish !== null) {
-            $run->onlineEntry->chooseResultPhoto($finish, OnlineResultPhotoChoice::Auto);
+            $run->onlineEntry->resultPhotoMedia = $finish;
         }
     }
 

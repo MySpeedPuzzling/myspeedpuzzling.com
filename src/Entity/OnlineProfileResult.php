@@ -84,6 +84,16 @@ class OnlineProfileResult
     ) {
     }
 
+    /**
+     * The one rule for every answer a pair or team shares (the window after Done, solving in advance): what stands on a profile
+     * - added, hidden, refused, deleted there meanwhile - is that player's own matter. The others of the entry are told only
+     * that it went to a teammate's profile, and change nothing of it. `removed` is nobody's: the next one may be theirs.
+     */
+    public function isTeammatesOf(null|Player $player): bool
+    {
+        return $this->status !== OnlineProfileResultStatus::Removed && ($player === null || $this->player->id->equals($player->id) === false);
+    }
+
     public function record(
         Player $player,
         UuidInterface $timeId,

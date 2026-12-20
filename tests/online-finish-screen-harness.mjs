@@ -33,7 +33,7 @@ const twig = readFileSync(new URL('../templates/compete/_screens_round.html.twig
 /**
  * The page as paintFinish() leaves it: what is seen on the screen, and what the window after Done gets
  */
-function page({ entry, screen = 'finished', afterMs = 60_000, autoConfirm = true, ended = false, deviceId = 'd1' }) {
+function page({ entry, screen = 'finished', afterMs = 60_000, autoConfirm = true, ended = false, deviceId = 'd1', ready = true }) {
     const document = new JSDOM(`<!DOCTYPE html><body>${twig.replace(/\{#[\s\S]*?#\}/g, '')}</body>`).window.document;
     const named = (attribute) => {
         const found = new Map();
@@ -54,7 +54,8 @@ function page({ entry, screen = 'finished', afterMs = 60_000, autoConfirm = true
     };
     const controller = Object.assign(Object.create(CompeteController.prototype), {
         state,
-        progress: emptyProgress(),
+        // Only a phone that got ready can tap Finished; one that joined its pair/team afterwards never did
+        progress: { ...emptyProgress(), ready },
         deviceId,
         painted: new Map(),
         shows: named('data-compete-show'),
@@ -95,6 +96,18 @@ const scenarios = {
         for (const shown of [recorded, saved]) {
             assert.deepEqual(shown.keys.filter((key) => key.startsWith('online_devices.no_result')), []);
         }
+    },
+
+    'who joined a pair/team that has finished reads the result - no undo and no "keep puzzling" for a tap of others'() {
+        const undo = /\bundo \d/;
+        const offers = (shown) => [undo.test(shown.text), says(shown, 'compete.finish.keep_puzzling')];
+        const joined = { entry: {}, deviceId: 'd2', ready: false };
+
+        assert.deepEqual(offers(page({ entry: {}, afterMs: 5_000 })), [true, false]);
+        assert.deepEqual(offers(page({ entry: {}, afterMs: 60_000 })), [false, true]);
+        assert.deepEqual(offers(page({ ...joined, afterMs: 5_000 })), [false, false]);
+        assert.deepEqual(offers(page({ ...joined, afterMs: 60_000 })), [false, false]);
+        assert.match(page(joined).text, /1:53/);
     },
 
     'removed by a host: there is none, the tap is saved, whom to ask - nothing recorded or being verified, no window'() {

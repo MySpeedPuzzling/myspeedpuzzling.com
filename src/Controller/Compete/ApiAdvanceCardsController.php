@@ -24,7 +24,8 @@ final class ApiAdvanceCardsController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/api/compete/{token}/advance', name: 'compete_api_advance_cards', methods: ['GET'])]
+    // The language of the page that asks: the cards carry links
+    #[Route(path: '/api/compete/{token}/advance-cards/{_locale}', name: 'compete_api_advance_cards', requirements: ['_locale' => 'en|cs|es|ja|fr|de'], methods: ['GET'])]
     public function __invoke(Request $request, string $token): JsonResponse
     {
         $refusal = $this->api->admit($request, $token);

@@ -1564,7 +1564,7 @@ it the settings card, the person's page and the hosts' page say that the round c
 start on "You have solved this round already." The solve has a **page of its own** (`compete_advance`,
 `/en/compete/{token}/advance/{roundId}`; `advance_run_controller.js`, pure steps in `assets/online/advance_flow.js`): the compete
 page's controller knows one round and its clock, and an advance run has neither. Its API is
-`/api/compete/{token}/advance/{roundId}/state|prepare|start|events|media|send`. The page shows "the puzzle you received", never
+`/api/compete/{token}/advance/{roundId}` (GET, the state) `/prepare|start|events|media|send`. The page shows "the puzzle you received", never
 a name or a picture.
 - The code (4 characters, 30 min, a new one on the page) comes first, then the box picture has to have **arrived** before Start
   is taken. Start only while the round's clock waits; the start moment is the server's plus the 10 s countdown. The end is the
@@ -1576,7 +1576,7 @@ a name or a picture.
 - The wake lock is asked for once by the ticking clock and once more after the browser let it go (`ScreenWakeLock.keep()`);
   one the browser denied waits for a tap or for the page to come back.
 - The cards are read again when the compete page opens, comes back or leaves the back/forward cache (GET
-  `/api/compete/{token}/advance`; whoever has no card gets the 404 of an unknown round).
+  `/api/compete/{token}/advance-cards/{_locale}`, its links in the page's language; whoever has no card gets the 404 of an unknown round).
 - A run past its end without being sent is listed as "Not sent" when the page is read - no cron, nothing is stored.
 - A second device with the same link sees the clock and Done and "Film with this device"; no pairing code, no partner rules.
 - Pairs and teams: the run hangs on the captain's entry (`ClaimOnlineTeamCaptain` before the first one), every member sees it.

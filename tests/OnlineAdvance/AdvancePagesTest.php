@@ -140,7 +140,7 @@ final class AdvancePagesTest extends WebTestCase
      */
     public function testTheCardsAreReadAgain(): void
     {
-        $cardsUrl = '/api/compete/' . AdvanceRunScene::TOKEN . '/advance';
+        $cardsUrl = '/api/compete/' . AdvanceRunScene::TOKEN . '/advance-cards/en';
         $this->get('/api/compete/' . AdvanceRunScene::TOKEN . '/advance/' . Uuid::uuid7()->toString());
         $unknown = $this->body();
         $this->get($cardsUrl);
@@ -155,6 +155,12 @@ final class AdvancePagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertPrivateNoStore($this->browser);
         self::assertSame(json_decode((string) $mount->attr('data-compete-advance-cards'), true), self::json($this->browser)['cards']);
+
+        // The links of the answer are in the language of the page that asks
+        $czech = $this->get('/soutezit/' . AdvanceRunScene::TOKEN)->filter('[data-compete-advance-cards]');
+        $this->get((string) $czech->attr('data-compete-advance-cards-url'));
+        self::assertStringContainsString('/soutezit/', stripslashes($this->body()));
+        self::assertSame(json_decode((string) $czech->attr('data-compete-advance-cards'), true), self::json($this->browser)['cards']);
 
         $this->scene->sent();
         $this->get($cardsUrl);

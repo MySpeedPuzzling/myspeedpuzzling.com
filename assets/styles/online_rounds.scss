@@ -1845,6 +1845,18 @@ $online-danger: #b92740;
     margin: 0.75rem 0;
 }
 
+// The scene everybody sees looks chosen: filled, with a check - the others stay outlined (only hover filled them)
+.online-stage-scenes .btn[aria-pressed="true"] {
+    background-color: $primary;
+    border-color: $primary;
+    color: $white;
+
+    &::before {
+        content: '\2713';
+        margin-right: 0.35em;
+    }
+}
+
 .online-stage-self {
     max-width: 16rem;
     border-radius: 0.5rem;

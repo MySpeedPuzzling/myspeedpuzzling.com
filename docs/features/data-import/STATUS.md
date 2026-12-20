@@ -62,7 +62,10 @@ committed with `git add -A`; one destructive command per call, never the dev dat
   `puzzle_tracker_folders` (en / sv / hu, wrong encoding repaired), the question `undated_solves`, the status found by
   its values in any file, a warning when a Puzzle Tracker file is not recognised, brands without "Games / Puzzle Co.",
   fewer wrong similar names (columns.md "Known exports", pairing.md), and `myspeedpuzzling:reread-import` /
-  "bring the same file again" (layouts.md "Read before we knew it").
+  "bring the same file again" (layouts.md "Read before we knew it"). The re-read uses the stored rows: until this day
+  the participants' list prune (`ParticipantImportStash::prune()`, the same `tmp-imports/` folder) deleted every
+  player's file after 24 hours instead of 30 days. `add-import-rows` and `undo-import-rows` act in a player's place
+  after their yes.
 
 - 2026-12-07 - **A Copies column sets the collection item's real number of copies.** With `collection_item.copies`
   (the home collection, D4) the ready-made field "Copies" overlapped it: `ImportField::Copies` takes the field's

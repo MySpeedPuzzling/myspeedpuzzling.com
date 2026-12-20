@@ -1010,23 +1010,62 @@ SQL, $parameters, $types)->fetchAssociative();
     }
 
     /**
-     * The rows of a sheet as they were read - their cells, nothing that was made of them - for the same sheet of
-     * another import. A bulk statement on purpose: up to a whole file's rows, none of which must be loaded.
+     * The rows of a sheet for the same sheet of another import: their cells, and what the player said about them.
+     * A bulk statement on purpose: up to a whole file's rows, none of which must be loaded.
+     *
+     * - **Their answers stay** (a typed date, "leave it out") - but not "a puzzle I own", the answer to a status the
+     *   first reading did not understand, and not "add it anyway", which was given for a row as it read then.
+     * - **What they removed since stays removed**: a puzzle the row put into the collection (or found there) and that is
+     *   not in it any more is answered "I don't own it"; a row whose result or wish is gone is left out.
      */
     public function copyAsRead(DataImportSheet $from, DataImportSheet $to): void
     {
         $this->entityManager->getConnection()->executeStatement(<<<'SQL'
-INSERT INTO data_import_row (id, import_id, sheet_id, row_number, first_seen_version, last_seen_version, cells, state, add_as_separate, result_made)
-SELECT gen_uuid_v7(), :import, :to, row_number, :version, :version, cells, :waiting, false, false
-FROM data_import_row
-WHERE sheet_id = :from
+INSERT INTO data_import_row (id, import_id, sheet_id, row_number, first_seen_version, last_seen_version, cells, state, add_as_separate, result_made, answers)
+SELECT gen_uuid_v7(), :import, :to, r.row_number, :version, :version, r.cells, :waiting, false, false,
+    NULLIF(
+        COALESCE(r.answers, '{}'::jsonb) - 'addAnyway' - CASE WHEN r.answers #>> '{status,value}' = 'owned' THEN 'status' ELSE 'addAnyway' END
+        || CASE WHEN settled.now AND (
+            (
+                (r.collection_item_id IS NOT NULL OR r.already_yours_how = 'owned')
+                AND import_puzzle.puzzle_id IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM collection_item WHERE collection_item.player_id = :player AND collection_item.puzzle_id = import_puzzle.puzzle_id)
+            )
+            OR (
+                r.made #>> '{unlisted,ownershipId}' IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM unlisted_ownership WHERE unlisted_ownership.id = CAST(r.made #>> '{unlisted,ownershipId}' AS UUID))
+            )
+        ) THEN '{"owned": {"text": "no", "value": false}}'::jsonb ELSE '{}'::jsonb END
+        || CASE WHEN settled.now AND (
+            (
+                COALESCE(r.solving_time_id, r.already_yours_solving_time_id) IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM puzzle_solving_time WHERE puzzle_solving_time.id = COALESCE(r.solving_time_id, r.already_yours_solving_time_id))
+            )
+            OR (
+                r.made #>> '{unlisted,resultId}' IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM unlisted_result WHERE unlisted_result.id = CAST(r.made #>> '{unlisted,resultId}' AS UUID))
+            )
+            OR (
+                r.wish_list_item_id IS NOT NULL
+                AND r.kind = 'wish_list'
+                AND NOT EXISTS (SELECT 1 FROM wish_list_item WHERE wish_list_item.id = r.wish_list_item_id)
+            )
+        ) THEN '{"leftOut": true}'::jsonb ELSE '{}'::jsonb END,
+        '{}'::jsonb
+    )
+FROM data_import_row r
+LEFT JOIN data_import_puzzle import_puzzle ON import_puzzle.id = r.import_puzzle_id
+CROSS JOIN LATERAL (SELECT r.state IN (:settled) AS now) settled
+WHERE r.sheet_id = :from
 SQL, [
             'import' => $to->import->id->toString(),
+            'player' => $to->import->player->id->toString(),
             'to' => $to->id->toString(),
             'version' => $to->import->version,
             'waiting' => DataImportRowState::Waiting->value,
+            'settled' => [DataImportRowState::Added->value, DataImportRowState::AlreadyYours->value],
             'from' => $from->id->toString(),
-        ]);
+        ], ['settled' => ArrayParameterType::STRING]);
     }
 
     /**

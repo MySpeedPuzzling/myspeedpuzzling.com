@@ -61,7 +61,7 @@ final class AddImportRowsCommand extends Command
 
         foreach (is_string($undated) ? $this->sheets->ofImport($import) : [] as $sheet) {
             $asked = array_any(
-                ImportMapping::fromArray($sheet->mapping ?? [])->questions,
+                $sheet->mapping === null ? [] : ImportMapping::fromArray($sheet->mapping)->questions,
                 static fn ($question): bool => $question->type === ImportQuestionType::UndatedSolves,
             );
 
@@ -78,11 +78,21 @@ final class AddImportRowsCommand extends Command
             return Command::SUCCESS;
         }
 
+        if (is_string($undated)) {
+            $style->writeln('no sheet asks about solves without a date - nothing was answered or added');
+
+            return Command::FAILURE;
+        }
+
         /** @var HandledStamp $handled */
         $handled = $this->messageBus->dispatch(new AddImportRows(Uuid::uuid7()->toString(), $importId, $playerId))->last(HandledStamp::class);
         /** @var AddImportRowsOutcome $outcome */
         $outcome = $handled->getResult();
-        $style->writeln($outcome->status);
+        $style->writeln(sprintf('%s: %d rows', $outcome->status, $outcome->rows));
+
+        foreach ($outcome->skipped as $reason => $rows) {
+            $style->writeln(sprintf('not taken, %s: %d rows', $reason, $rows));
+        }
 
         return Command::SUCCESS;
     }

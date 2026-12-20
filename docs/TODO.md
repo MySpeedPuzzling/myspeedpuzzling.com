@@ -3487,6 +3487,13 @@ looked at. To try on a phone (390 px) and a desktop, with an import that has all
 - [ ] The puzzles / people / "What will be added" screens return to the top of the list when the screen has no
   anchor for the row (only `add_list` has `#row-<id>`).
 
+## Data import - reading an import again (`docs/features/data-import/layouts.md` "Read before we knew it")
+
+- [ ] Puzzles on the player's own (unlisted) list are recognised by their exact name, brand and pieces: when a better
+  reading sees a brand the first one missed, the same puzzle may stand on that list twice, and a solo result read as a
+  pair's now is not asked about there (`UnlistedRowWriter::knownResult()`). Compare row by row before adding for a player.
+- [ ] A re-read whose proposal failed counts as "read well" (`ImportReadBetterNow`): discard it, then read again.
+
 ## Data import - a guessed sheet is checked first (docs/features/data-import/guided-flow.md "As built - a guessed sheet is checked first")
 
 - [ ] Look at it in a real browser at 390 px: the notice and "Yes, this is right" on a sheet's page, the "Our guess"

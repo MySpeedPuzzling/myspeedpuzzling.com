@@ -116,15 +116,19 @@ again. Nothing is ever added by it - the player looks at it and taps "Add":
   - nothing added yet, or results only → `in_place`: "Start over" for its sheets. Rows that were added keep what they
     are, decisions about puzzles stay. A finished import goes on again;
   - puzzles added as "owned" → `as_new_import`: those rows can not say more (what they made is what Undo takes back),
-    so the stored rows are read as a new import (the file is not needed), and "never twice" adds only the missing results;
+    so the stored rows are read as a new import (the file is not needed), and "never twice" adds only the missing results.
+    Their typed answers and "leave it out" stay (not "a puzzle I own", which answered a status nobody understood), and
+    what they removed since stays removed: a puzzle no longer in the collection is not put back, a row whose result or
+    wish is gone is left out (`DataImportRowRepository::copyAsRead()`);
   - then, when the player said yes to the whole of it: `myspeedpuzzling:add-import-rows <importId>` - "Add" as they
     would tap it (what needs an answer waits); `--undated=collection_only` (or a year) answers "Solved, but when?" first;
   - otherwise `nothing_better` (also when the cells were wiped, or when the same file is read well by now), `no_free_place`, `can_not_go_on`.
 
 It only adds: a wish that went into the collection stays there until the player moves it - or their row is taken back
 before the re-read, when they said yes: `myspeedpuzzling:undo-import-rows <importId> <reason> <rowId>…`. A result the old reading made
-as solo and the new one reads as a pair's has another key; a result another row made of the same day and time is
-asked about (`ImportNeverTwice::anotherRowHasIt()`, `similar_result_exists`), never added beside it.
+as solo and the new one reads as a pair's has another key. So a result another import made with the same time, or on the
+same day when only one of the two knows a time, is asked about (`ImportNeverTwice::anotherRowHasIt()`,
+`similar_result_exists`), never added beside it. Two different times on one day stay two solves.
 
 ## Answers
 

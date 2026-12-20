@@ -401,7 +401,8 @@ final class ImportFinishTest extends WebTestCase
         [$import, $sheet] = $this->importOf($player);
         $importId = $import->id->toString();
         $this->database->update('data_import', ['file_name' => $fileName], ['id' => $importId]);
-        $added = $this->resultRow($import, $sheet, $brand . ' Harbour', 500, $brand, $day, 3600);
+        // A time of its own: the same one in another import would be asked about
+        $added = $this->resultRow($import, $sheet, $brand . ' Harbour', 500, $brand, $day, 3600 + crc32($day) % 1000);
 
         match ($leftover) {
             'undecided' => $this->resultRow($import, $sheet, $brand . ' Twin', 500, '', $day, 2000),

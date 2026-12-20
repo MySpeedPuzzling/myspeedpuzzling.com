@@ -201,6 +201,39 @@ final class RereadImportTest extends KernelTestCase
         self::assertSame([3000], array_column($beside[$row] ?? [], 'seconds'));
     }
 
+    public function testWhatThePlayerRemovedOrSaidSinceStaysSoWhenTheRowsAreReadAgain(): void
+    {
+        $player = $this->playerWithCatalogue('removed');
+        $import = $this->uploaded($player, self::FILE . "4,Zq Reread Delta,Completed,Zqreread,500,05.03.2026,0:55:07,\n");
+        $this->asReadBefore($import, 'owned');
+        $this->pair($import);
+        $database = $this->pairingDatabase();
+        // The player typed another day, and said "a puzzle I own" of a status that was not understood
+        $database->executeStatement("UPDATE data_import_row SET answers = CAST(:answers AS JSONB) WHERE import_id = :id AND row_number = 2", [
+            'answers' => '{"solved_on": {"text": "2026-03-09", "value": "2026-03-09"}, "status": {"text": "owned", "value": "owned"}, "addAnyway": {"codes": []}}',
+            'id' => $import,
+        ]);
+        $this->addAndWork($import, $player, $this->rowIds($import, [2, 3, 4]));
+        $database->executeStatement("UPDATE data_import_row SET state = 'left_out', answers = '{\"leftOut\": true}' WHERE import_id = :id AND row_number = 5", ['id' => $import]);
+        // They took two of the puzzles out of the collection since
+        $database->executeStatement("DELETE FROM collection_item WHERE player_id = :player AND puzzle_id IN (SELECT id FROM puzzle WHERE name IN ('Zq Reread Alpha', 'Zq Reread Gamma'))", ['player' => $player->id->toString()]);
+        self::assertSame(1, $this->owned($player));
+
+        self::assertSame(RereadImportOutcome::AsNewImport, $this->reread($import));
+        $this->workImportsQueue();
+        $new = $this->newestImport($player);
+        $this->pair($new);
+        $this->addAndWork($new, $player);
+
+        // The solve is added on the day they typed; no puzzle comes back, and what was left out stays left out
+        self::assertSame(['2026-03-09'], $database->fetchFirstColumn('SELECT CAST(CAST(finished_at AS DATE) AS TEXT) FROM puzzle_solving_time WHERE player_id = :id', ['id' => $player->id->toString()]));
+        self::assertSame(1, $this->owned($player));
+        self::assertSame(
+            ['added', 'waiting', 'left_out', 'left_out'],
+            $database->fetchFirstColumn('SELECT state FROM data_import_row WHERE import_id = :id AND row_number > 1 ORDER BY row_number', ['id' => $new]),
+        );
+    }
+
     public function testChosenRowsAreTakenBackInThePlayersPlace(): void
     {
         $player = $this->playerWithCatalogue('takeback');
@@ -220,6 +253,24 @@ final class RereadImportTest extends KernelTestCase
 
         self::assertSame(2, $this->owned($player));
         self::assertSame('waiting', $this->rowNow($row)['state']);
+    }
+
+    /**
+     * @param list<int> $numbers
+     *
+     * @return list<string>
+     */
+    private function rowIds(string $importId, array $numbers): array
+    {
+        $ids = [];
+
+        foreach ($numbers as $number) {
+            $id = $this->pairingDatabase()->fetchOne('SELECT id FROM data_import_row WHERE import_id = :id AND row_number = :number', ['id' => $importId, 'number' => $number]);
+            self::assertIsString($id);
+            $ids[] = $id;
+        }
+
+        return $ids;
     }
 
     private function commandOf(string $name): CommandTester

@@ -195,7 +195,8 @@ readonly final class ImportNeverTwice
     }
 
     /**
-     * Whether a result some other row made - or found - is of the row's very day and time. Such a result is spoken
+     * Whether a result some other row made - or found - is the row's solve: of another import, one with the same time,
+     * or of the same day when only one of the two knows a time; of this import, the very day and time. Such a result is spoken
      * for, so neither equal() nor similar() sees it; normally the rows' keys say it is the same one. But a file that
      * is read better than before has other keys (a pair that was read as solo, a brand that was not seen), and a file
      * may name one puzzle in two ways: the player is asked then, never given the solve a second time.
@@ -207,24 +208,35 @@ readonly final class ImportNeverTwice
      */
     public function anotherRowHasIt(Player $player, array $results, DataImportRow $row, string $day, null|int $seconds, DatePrecision $precision = DatePrecision::Day): bool
     {
-        // "Solved in 2021" without a time, twice, says nothing: a puzzle is solved again and again
-        if ($precision !== DatePrecision::Day && $seconds === null) {
-            return false;
+        $date = new DateTimeImmutable($day);
+        $same = [];
+        $elsewhere = [];
+
+        foreach ($results as $result) {
+            $coarser = self::rank($result['precision']) > self::rank($precision) ? $result['precision'] : $precision;
+            $samePeriod = $coarser->holds($date, new DateTimeImmutable($result['day']));
+            $sameTime = $result['seconds'] === $seconds;
+
+            if ($seconds !== null && $sameTime && $samePeriod && $result['precision'] === $precision) {
+                $same[] = $result['id'];
+            }
+
+            // Another reading of the same data may have missed the time, or turned day and month around. "Solved in
+            // 2021" without a time, twice, says nothing: a puzzle is solved again and again
+            if (
+                ($seconds !== null && $sameTime)
+                || ($samePeriod && $sameTime && $coarser === DatePrecision::Day)
+                || ($samePeriod && ($seconds === null) !== ($result['seconds'] === null))
+            ) {
+                $elsewhere[] = $result['id'];
+            }
         }
 
-        $same = array_values(array_filter(
-            $results,
-            static fn (array $result): bool => $result['precision'] === $precision
-                && $result['seconds'] === $seconds
-                && $precision->holds(new DateTimeImmutable($day), new DateTimeImmutable($result['day'])),
-        ));
+        $playerId = $player->id->toString();
+        $importId = $row->import->id->toString();
 
-        return $same !== [] && $this->rowRepository->isSpokenForElsewhere(
-            $player->id->toString(),
-            array_column($same, 'id'),
-            $row->import->id->toString(),
-            $seconds === null ? null : $row->puzzleKey,
-        );
+        return ($elsewhere !== [] && $this->rowRepository->isSpokenForElsewhere($playerId, $elsewhere, $importId, null))
+            || ($same !== [] && $this->rowRepository->isSpokenForElsewhere($playerId, $same, $importId, $row->puzzleKey));
     }
 
     /**

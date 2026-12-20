@@ -368,6 +368,32 @@ final class ImportNeverTwiceTest extends KernelTestCase
         self::assertSame('added', $this->rowNow($timed)['state']);
     }
 
+    public function testASolveAnotherImportReadWithoutItsTimeOrOnAnotherDayIsAskedAbout(): void
+    {
+        $player = $this->seedPairingPlayer('read-better');
+        $this->seedCataloguePuzzles('Zqbetter', ['Zq Better One', 'Zq Better Two', 'Zq Better Three']);
+
+        [$first, $firstSheet] = $this->importOf($player);
+        $this->resultRow($first, $firstSheet, 'Zq Better One', 500, 'Zqbetter', '2024-05-05', null);
+        $this->resultRow($first, $firstSheet, 'Zq Better Two', 500, 'Zqbetter', '2024-03-04', 3600);
+        $this->resultRow($first, $firstSheet, 'Zq Better Three', 500, 'Zqbetter', '2024-05-07', 3700);
+        $this->pair($first);
+        $this->addAndWork($first, $player);
+
+        // The time column is understood now, and day and month are the right way round
+        [$again, $sheet] = $this->importOf($player);
+        $timed = $this->resultRow($again, $sheet, 'Zq Better One', 500, 'Zqbetter', '2024-05-05', 3500);
+        $turned = $this->resultRow($again, $sheet, 'Zq Better Two', 500, 'Zqbetter', '2024-04-03', 3600);
+        $another = $this->resultRow($again, $sheet, 'Zq Better Three', 500, 'Zqbetter', '2024-06-08', 3300);
+        $this->pair($again);
+        $this->addAndWork($again, $player);
+
+        self::assertSame('similar_result_exists', $this->rowNow($timed)['failure']);
+        self::assertSame('similar_result_exists', $this->rowNow($turned)['failure']);
+        self::assertSame('added', $this->rowNow($another)['state']);
+        self::assertCount(4, $this->resultsOf($player));
+    }
+
     public function testOnePuzzleNamedInTwoWaysInAFileIsAskedAboutNotAddedTwice(): void
     {
         $player = $this->seedPairingPlayer('two-names');

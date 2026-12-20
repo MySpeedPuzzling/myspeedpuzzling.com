@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { visit } from '@hotwired/turbo';
+import { openFoldedPartsOfInvalidFields } from '../invalid_field_opener.js';
 import { LeaveGuard } from '../organizer_leave_guard.js';
 
 // The bar names the first few of many changes
@@ -24,6 +25,7 @@ const MAX_NAMES = 4;
  * - a button elsewhere on the page that acts on what is saved wears `data-organizer-waits-for="<form id>"`: disabled while
  *   something is unsaved; [data-organizer-waits-hint="<form id>"] beside it says why
  * - leaving with something unsaved asks first (LeaveGuard); `other` = the question when another such form of the page is saved
+ * - a field the browser refuses (a wrong number) opens the closed panels it stands in (invalid_field_opener.js)
  * An opened panel takes the focus, and its Cancel stands in for the "Close" of its summary (`is-ready`).
  * Without JavaScript every panel opens, every button submits and the bar is always there.
  */
@@ -45,6 +47,7 @@ export default class extends Controller {
         this.element.addEventListener('change', this.onInput);
         this.element.addEventListener('toggle', this.onToggle, true);
         this.element.addEventListener('keydown', this.onKeydown);
+        this.stopOpening = openFoldedPartsOfInvalidFields(this.element);
         this.element.classList.add('is-ready');
         this.guard = new LeaveGuard(this.element, () => this.isUnsaved(), this.leaveValue, window, this.otherValue);
         this.refresh();
@@ -55,6 +58,7 @@ export default class extends Controller {
         this.element.removeEventListener('change', this.onInput);
         this.element.removeEventListener('toggle', this.onToggle, true);
         this.element.removeEventListener('keydown', this.onKeydown);
+        this.stopOpening();
         this.guard.stop();
         document.documentElement.style.removeProperty('--mng-bar-height');
     }

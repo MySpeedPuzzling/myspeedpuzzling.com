@@ -22,6 +22,8 @@ use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
@@ -121,6 +123,23 @@ final class RankingSettingsFormType extends AbstractType
             // Published or taken back while the page was open: nothing to refuse
             'invalid_message' => 'league_ranking.form.rounds_changed',
         ]);
+        // Only the chosen strategies' fields are read: what the hidden ones of the others hold never refuses the save
+        $families = ['scoring' => $this->ruleBook->scorings(), 'period' => $this->ruleBook->periods()];
+        $builder->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event) use ($families): void {
+            $submitted = $event->getData();
+
+            if (!is_array($submitted)) {
+                return;
+            }
+
+            foreach ($families as $family => $strategies) {
+                $chosen = is_string($submitted[$family] ?? null) ? $submitted[$family] : null;
+                $params = is_array($submitted[$family . 'Params'] ?? null) ? $submitted[$family . 'Params'] : [];
+                $submitted[$family . 'Params'] = LeagueRulesFormType::withHarmlessLeftovers($event->getForm()->get($family . 'Params'), $params, $strategies, $chosen);
+            }
+
+            $event->setData($submitted);
+        });
     }
 
     public function configureOptions(OptionsResolver $resolver): void

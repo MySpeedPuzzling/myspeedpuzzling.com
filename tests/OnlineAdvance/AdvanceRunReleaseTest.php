@@ -10,12 +10,15 @@ use Doctrine\ORM\Event\PostLoadEventArgs;
 use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
 use SpeedPuzzling\Web\EventSubscriber\OnlineAutoConfirmationsLiveUpdates;
 use SpeedPuzzling\Web\EventSubscriber\OnlineRoundPublishedLiveUpdates;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
+use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRunNotFound;
 use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
+use SpeedPuzzling\Web\Message\AnswerAdvanceFirstTry;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\PublishRoundResults;
@@ -24,7 +27,10 @@ use SpeedPuzzling\Web\Message\ResetRoundStopwatch;
 use SpeedPuzzling\Web\Message\StopRoundStopwatch;
 use SpeedPuzzling\Web\Message\WithdrawOnlineMediaConsent;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineRoundPublishedByItself;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunOnProfile;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunState;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -190,6 +196,186 @@ final class AdvanceRunReleaseTest extends KernelTestCase
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->dispatch($profile[0]->getMessage(), received: true);
         self::assertSame(10_854, $onProfile());
+    }
+
+    /**
+     * "Was this your first try?" answered with the recording: kept with it until the release, then it goes along to the
+     * profile - and may be changed until it is there. Then the page says what the result says, and only the result changes it
+     *
+     * @param list<bool> $changes
+     */
+    #[DataProvider('firstTries')]
+    public function testTheFirstTryGoesToTheProfileWithTheResult(null|bool $answer, array $changes, bool $onProfile): void
+    {
+        $this->fourHours();
+        $run = $this->scene->sent(10_854, self::OLIVIA, $answer);
+        $this->aRealPhoto($run);
+        $run = $this->scene->accept($this->fresh($run));
+
+        foreach ($changes as $change) {
+            $this->dispatch(new AnswerAdvanceFirstTry(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, self::OLIVIA, $run->id->toString(), $change));
+        }
+
+        // Nobody reads it off the entry before the release
+        self::assertNull($this->firstTryOfTheEntry());
+        $this->released($this->over());
+        self::assertSame($changes === [] ? $answer : end($changes), $this->firstTryOfTheEntry());
+        $this->toProfile();
+        self::assertSame([$onProfile], $this->onProfile('first_attempt'));
+        self::assertSame(['says' => $onProfile ? 'first' : 'not_first', 'url' => '/en/result/' . $this->resultId()], $this->saidOnThePage());
+
+        // A page that does not know yet: nothing changes, and nothing is said that is not so
+        $answered = $this->firstTryOfTheEntry();
+        $this->dispatch(new AnswerAdvanceFirstTry(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, self::OLIVIA, $run->id->toString(), !$onProfile));
+        self::assertSame($answered, $this->firstTryOfTheEntry());
+        $this->toProfile();
+        self::assertSame([$onProfile], $this->onProfile('first_attempt'));
+        self::assertSame([10_854], $this->onProfile());
+
+        // Changed on the result itself, and deleted there: the page follows
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET first_attempt = :first WHERE id = :id', ['first' => $onProfile ? 'false' : 'true', 'id' => $this->resultId()]);
+        self::assertSame($onProfile ? 'not_first' : 'first', $this->saidOnThePage()['says'] ?? null);
+        $this->database->executeStatement('DELETE FROM puzzle_solving_time WHERE id = :id', ['id' => $this->resultId()]);
+        self::assertSame(['says' => 'gone', 'url' => null], $this->saidOnThePage());
+    }
+
+    /**
+     * Yes, but they have a first try of this puzzle: the result goes without it, and the page says why
+     */
+    public function testAFirstTryRecordedBeforeIsSaid(): void
+    {
+        $this->fourHours();
+        $puzzle = $this->database->fetchOne('SELECT puzzle_id FROM competition_round_puzzle WHERE round_id = :round', ['round' => AdvanceRunScene::ROUND]);
+        $this->database->executeStatement(
+            'UPDATE puzzle_solving_time SET puzzle_id = :puzzle, first_attempt = true WHERE id = (SELECT id FROM puzzle_solving_time WHERE player_id = :player AND team IS NULL AND seconds_to_solve IS NOT NULL ORDER BY id LIMIT 1)',
+            ['puzzle' => $puzzle, 'player' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $run = $this->scene->sent(10_854, self::OLIVIA, true);
+        $this->aRealPhoto($run);
+        $this->scene->accept($this->fresh($run));
+        self::assertNull($this->saidOnThePage(), 'accepted: the answer still counts');
+        $this->released($this->over());
+        self::assertNull($this->saidOnThePage(), 'official, not on the profile yet');
+        $this->toProfile();
+        self::assertSame([false], $this->onProfile('first_attempt'));
+        self::assertSame(['says' => 'taken', 'url' => '/en/result/' . $this->resultId()], $this->saidOnThePage());
+    }
+
+    /**
+     * Kept secret, the result waits in "Hidden for now" of their own profile; refused for good, nothing is there
+     */
+    public function testAHiddenOrRefusedResultIsSaidAsItIs(): void
+    {
+        $this->fourHours();
+        $run = $this->scene->sent(10_854, self::OLIVIA, true);
+        $this->aRealPhoto($run);
+        $this->scene->accept($this->fresh($run));
+        $this->released($this->over());
+        $this->keptSecret();
+        $this->toProfile();
+        self::assertSame('hidden', $this->database->fetchOne('SELECT status FROM online_profile_result WHERE round_id = :round', ['round' => AdvanceRunScene::ROUND]));
+        self::assertSame('first', $this->saidOnThePage()['says'] ?? null);
+        self::assertStringEndsWith('#hidden-results', $this->saidOnThePage()['url'] ?? '');
+
+        $this->database->executeStatement("UPDATE online_profile_result SET status = 'refused', reason = 'too_fast'");
+        self::assertSame(['says' => 'refused', 'url' => null], $this->saidOnThePage());
+        // Tried again at the reveal: the answer still counts
+        $this->database->executeStatement("UPDATE online_profile_result SET reason = 'hidden_waiting'");
+        self::assertNull($this->saidOnThePage());
+    }
+
+    /**
+     * A pair's result is on one profile: the other one reads one neutral sentence, the same whatever became of it there - a
+     * deleted or a hidden result, a first try recorded before are that player's own matters. A guest partner is told nothing.
+     */
+    public function testAPartnerIsToldNothingOfWhatBecameOfTheResult(): void
+    {
+        $this->fourHours();
+        $this->pair();
+        $run = $this->scene->sent(10_854, self::OLIVIA, true);
+        $this->aRealPhoto($run);
+        $this->scene->accept($this->fresh($run));
+        $this->released($this->over());
+
+        $this->toProfile();
+        self::assertSame('first', $this->saidOnThePage()['says'] ?? null);
+        self::assertNull($this->pageOfThePartner()['onProfile'] ?? null, 'a guest');
+
+        $this->database->executeStatement(
+            "UPDATE competition_participant SET player_id = :player, connected_via = 'organiser' WHERE id = :id",
+            ['player' => PlayerFixture::PLAYER_WITH_STRIPE, 'id' => AdvanceRunScene::PERSON],
+        );
+        $partner = $this->pageOfThePartner();
+        self::assertSame(['says' => 'teammates', 'url' => null], $partner['onProfile']);
+
+        $same = function (string $state) use ($partner): void {
+            self::assertSame($state, $this->saidOnThePage()['says'] ?? null);
+            self::assertSame($partner, $this->pageOfThePartner(), $state);
+        };
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET first_attempt = false WHERE id = :id', ['id' => $this->resultId()]);
+        $same('not_first');
+        $this->database->executeStatement("UPDATE online_profile_result SET reason = 'first_try_taken'");
+        $same('taken');
+        $this->database->executeStatement("UPDATE online_profile_result SET status = 'refused', reason = 'too_fast'");
+        $same('refused');
+        $this->database->executeStatement("UPDATE online_profile_result SET reason = 'hidden_waiting'");
+        self::assertNull($this->saidOnThePage());
+        self::assertSame($partner, $this->pageOfThePartner(), 'waits for the reveal');
+        $this->database->executeStatement("UPDATE online_profile_result SET status = 'added', reason = NULL");
+        $this->database->executeStatement('DELETE FROM puzzle_solving_time WHERE id = :id', ['id' => $this->resultId()]);
+        $same('gone');
+
+        // Their answer changes nothing of it
+        $this->dispatch(new AnswerAdvanceFirstTry(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, AdvanceRunScene::PERSON, $run->id->toString(), false));
+        self::assertTrue($this->firstTryOfTheEntry());
+
+        // Taken off, and added once more while the puzzle is kept secret
+        $this->database->executeStatement("UPDATE online_profile_result SET status = 'removed'");
+        $this->keptSecret();
+        $this->toProfile();
+        self::assertSame('hidden', $this->database->fetchOne('SELECT status FROM online_profile_result WHERE round_id = :round', ['round' => AdvanceRunScene::ROUND]));
+        $same('first');
+    }
+
+    /**
+     * @return iterable<string, array{null|bool, list<bool>, bool}>
+     */
+    public static function firstTries(): iterable
+    {
+        yield 'yes' => [true, [], true];
+        yield 'not answered: never assumed' => [null, [], false];
+        yield 'answered later' => [null, [true], true];
+        yield 'changed' => [true, [false], false];
+    }
+
+    /**
+     * A recording that does not count has no answer - and another one's run is not theirs to answer for
+     */
+    public function testNoFirstTryOfARecordingThatDoesNotCount(): void
+    {
+        $answer = fn (OnlineAdvanceRun $run, string $participantId = self::OLIVIA): mixed => $this->dispatch(new AnswerAdvanceFirstTry(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $participantId, $run->id->toString(), true));
+        $run = $this->scene->running(self::OLIVIA);
+
+        try {
+            $answer($run);
+            self::fail('Nothing is sent yet.');
+        } catch (OnlineAdvanceRefused $refused) {
+            self::assertSame(OnlineAdvanceRefused::NOT_RUNNING, $refused->reason);
+        }
+
+        $this->scene->done($run, participantId: self::OLIVIA);
+        $this->scene->pass(15);
+        $run = $this->scene->send($run, participantId: self::OLIVIA);
+
+        try {
+            $answer($run, AdvanceRunScene::PERSON);
+            self::fail('Not his recording.');
+        } catch (OnlineAdvanceRunNotFound) {
+        }
+
+        $this->scene->refuse($run);
+        $this->expectException(OnlineAdvanceRefused::class);
+        $answer($run);
     }
 
     /**
@@ -550,6 +736,59 @@ final class AdvanceRunReleaseTest extends KernelTestCase
             'SELECT ' . $column . ' FROM puzzle_solving_time WHERE player_id = :player AND competition_round_id = :round',
             ['player' => PlayerFixture::PLAYER_REGULAR, 'round' => AdvanceRunScene::ROUND],
         );
+    }
+
+    private function resultId(): string
+    {
+        $id = $this->database->fetchOne('SELECT time_id FROM online_profile_result WHERE round_id = :round', ['round' => AdvanceRunScene::ROUND]);
+        self::assertIsString($id);
+
+        return $id;
+    }
+
+    /**
+     * @return null|array{says: string, url: null|string}
+     */
+    private function saidOnThePage(): null|array
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $participant = $entityManager->find(CompetitionParticipant::class, self::OLIVIA);
+        $run = self::getContainer()->get(OnlineAdvanceRunRepository::class)->ofRoundEntry(OnlineRoundsFixture::ENTRY_CONNECTED)[0] ?? null;
+        self::assertNotNull($participant);
+        self::assertNotNull($run);
+
+        return self::getContainer()->get(AdvanceRunOnProfile::class)->of($run, $participant);
+    }
+
+    /**
+     * The run as the partner's page gets it
+     *
+     * @return array<array-key, mixed>
+     */
+    private function pageOfThePartner(): array
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $participant = $entityManager->find(CompetitionParticipant::class, AdvanceRunScene::PERSON);
+        $onlineRound = self::getContainer()->get(OnlineRoundRepository::class)->ofRound(AdvanceRunScene::ROUND);
+        self::assertNotNull($participant);
+        self::assertNotNull($onlineRound);
+        $run = self::getContainer()->get(AdvanceRunState::class)->of($onlineRound, $participant)['run'];
+        self::assertIsArray($run);
+
+        return $run;
+    }
+
+    private function keptSecret(): void
+    {
+        $this->database->executeStatement('UPDATE puzzle SET hide_until = :at WHERE id = (SELECT puzzle_id FROM competition_round_puzzle WHERE round_id = :round)', ['at' => self::getContainer()->get(ClockInterface::class)->now()->modify('+3 days')->format('Y-m-d H:i:s'), 'round' => AdvanceRunScene::ROUND]);
+        $this->database->executeStatement('UPDATE competition_round_puzzle SET hides_everywhere = true WHERE round_id = :round', ['round' => AdvanceRunScene::ROUND]);
+    }
+
+    private function firstTryOfTheEntry(): mixed
+    {
+        return $this->database->fetchOne('SELECT result_first_try FROM online_entry WHERE entry_id = :entry', ['entry' => OnlineRoundsFixture::ENTRY_CONNECTED]);
     }
 
     private function unfinished(string $participantId, int $left): OnlineAdvanceRun

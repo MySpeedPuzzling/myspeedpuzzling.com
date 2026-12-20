@@ -539,6 +539,43 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     }
 
     /**
+     * Told "your camera stays off until that round is over", nothing turns it on for them when it was: the page says that it
+     * can be turned on again and they tap - also after the result became official, and on the next visit that day. A day
+     * later their page behaves as anybody's.
+     */
+    public function testWhoRecordedTurnsTheCameraOnAgainByTheirOwnTap(): void
+    {
+        $this->database->executeStatement('DELETE FROM online_lounge_camera');
+        $run = $this->scene->accept($this->scene->sent());
+        $token = $this->linkOf(self::ARTHUR);
+        $this->morningIsOver();
+        self::assertSame(['off', false, false], $this->cameraOnTheirPage($token), 'their round is still to come');
+
+        $this->scene->roundRan(61);
+        $this->clockChanged();
+        self::assertSame(['off', false, true], $this->cameraOnTheirPage($token));
+        // Others: as it was
+        self::assertSame(['off', true, false], $this->cameraOnTheirPage($this->linkOf(self::NORA)));
+
+        $this->database->executeStatement('UPDATE online_advance_run SET released_at = :now WHERE id = :id', ['now' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'id' => $run->id->toString()]);
+        self::assertSame(['off', false, true], $this->cameraOnTheirPage($token), 'official');
+
+        self::assertNull($this->refusalOfCamera(self::ARTHUR));
+        self::assertSame(['on', false, false], $this->cameraOnTheirPage($token), 'their tap');
+        $hide = fn (bool $byTheRule): mixed => self::getContainer()->get(MessageBusInterface::class)->dispatch(new HideLoungeCamera(self::EVENT, $this->day()->scope, self::ARTHUR, solvedInAdvance: $byTheRule));
+        $hide(false);
+        self::assertSame(['off', false, false], $this->cameraOnTheirPage($token), 'they turned it off: not said at every reload');
+        // Switched off by the rule (the round ran again): nobody's tap, so it is said once more
+        self::assertNull($this->refusalOfCamera(self::ARTHUR));
+        $hide(true);
+        self::assertSame(['off', false, true], $this->cameraOnTheirPage($token));
+
+        $this->database->executeStatement('DELETE FROM online_lounge_camera');
+        $this->database->executeStatement('UPDATE competition_round SET starts_at = :before, stopwatch_started_at = :before WHERE id = :round', ['before' => self::getContainer()->get(ClockInterface::class)->now()->modify('-1 day')->format('Y-m-d H:i:s'), 'round' => self::LATER]);
+        self::assertSame(['off', true, false], $this->cameraOnTheirPage($token), 'a round of yesterday');
+    }
+
+    /**
      * ... as with a longer time limit saved after the end: the round runs again
      */
     public function testALongerTimeLimitAfterTheEndSwitchesTheCameraOff(): void
@@ -835,38 +872,53 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     }
 
     /**
-     * The round has ended: off for everybody, and their own page does not turn it on by itself ("Camera as it was") - it
-     * would for somebody who never switched it off
+     * The round has ended: off for everybody, and their own page never turns it on by itself ("Camera as it was") - not even
+     * with nothing of the lounge known about their camera - it says that it can be turned on again. Without the recording
+     * the page would.
      */
     private function assertTheCameraStaysOffAfterTheEnd(string $participantId): void
     {
         self::assertNotContains($participantId, $this->cameras());
-        $token = OnlineToken::generate();
-        $this->database->executeStatement('UPDATE competition_participant SET online_token = :token WHERE id = :id', ['token' => $token, 'id' => $participantId]);
+        $token = $this->linkOf($participantId);
         // Whichever round their link is about
         $this->morningIsOver();
         // A page that told no device: only their own "off" stands in the way
         $this->database->executeStatement('UPDATE online_lounge_camera SET presence_key = NULL WHERE participant_id = :id', ['id' => $participantId]);
-        self::assertSame(['off', false], $this->cameraOnTheirPage($token));
+        self::assertSame(['off', false, true], $this->cameraOnTheirPage($token));
         $row = $this->database->fetchAssociative('SELECT * FROM online_lounge_camera WHERE participant_id = :id', ['id' => $participantId]);
         self::assertIsArray($row);
         $this->database->executeStatement('DELETE FROM online_lounge_camera WHERE participant_id = :id', ['id' => $participantId]);
-        self::assertSame(['off', true], $this->cameraOnTheirPage($token), 'no test otherwise');
+        self::assertSame(['off', false, true], $this->cameraOnTheirPage($token));
+        $status = $this->database->fetchOne('SELECT status FROM online_advance_run');
+        self::assertIsString($status);
+        $this->database->executeStatement("UPDATE online_advance_run SET status = 'dropped'");
+        self::assertSame(['off', true, false], $this->cameraOnTheirPage($token), 'no test otherwise');
+        $this->database->executeStatement('UPDATE online_advance_run SET status = :status', ['status' => $status]);
         $this->database->insert('online_lounge_camera', [...$row, 'presence_key' => 'laptop-' . $participantId]);
     }
 
+    private function linkOf(string $participantId): string
+    {
+        $token = OnlineToken::generate();
+        $this->database->executeStatement('UPDATE competition_participant SET online_token = :token WHERE id = :id', ['token' => $token, 'id' => $participantId]);
+
+        return $token;
+    }
+
     /**
-     * @return array{mixed, mixed}
+     * @return array{mixed, mixed, mixed} the camera, may the page turn it on by itself, does it say it can be turned on again
      */
     private function cameraOnTheirPage(string $token): array
     {
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(self::EVENT);
         self::getContainer()->get(LoungeVenue::class)->forget($this->day()->scope);
         $response = self::getContainer()->get(ApiVenueController::class)->__invoke(Request::create('/'), $token);
         $answer = json_decode((string) $response->getContent(), true);
         self::assertIsArray($answer);
         self::assertIsArray($answer['me'] ?? null, (string) $response->getContent());
 
-        return [$answer['me']['camera'], $answer['me']['cameraAsItWas']];
+        return [$answer['me']['camera'], $answer['me']['cameraAsItWas'], $answer['me']['cameraAgain'] ?? null];
     }
 
     private function enter(string $participantId, string $roundId): void

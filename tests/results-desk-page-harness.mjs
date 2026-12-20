@@ -58,4 +58,7 @@ process.stdout.write(JSON.stringify({
     heldEntriesInside: desk.querySelector('[data-advance-held-entries]') !== null,
     held: text(question?.querySelector('[data-publish-held]')),
     missing: text(question?.querySelector('[data-publish-missing]')),
+    unchecked: text(question?.querySelector('[data-publish-unchecked]')),
+    checkAt: question?.querySelector('[data-publish-unchecked] a')?.getAttribute('href') ?? null,
+    confirm: text(desk.querySelector('[data-results-desk-target~="publishConfirm"]')),
 }), () => process.exit(0));

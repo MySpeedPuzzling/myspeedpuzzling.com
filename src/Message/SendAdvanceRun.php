@@ -20,6 +20,8 @@ readonly final class SendAdvanceRun implements SerializedByLocks
         public string $participantId,
         public string $runId,
         public null|string $note = null,
+        // "Was this your first try?" - null: not answered
+        public null|bool $firstTry = null,
     ) {
     }
 

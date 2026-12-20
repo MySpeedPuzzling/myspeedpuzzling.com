@@ -312,4 +312,5 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `advanceEverAllowed`. Lounge: filming one = solving, in every event; solved = not solving (`LoungeAccess`). **Their camera is
   off in the venue until that round has ended, whoever looks; others see somebody whose camera is off** - a new place that lists
   cameras asks `AdvanceCamera` (RealtimeKit refuses no viewer: our answers and pages are the rule), a new way into a line-up sends
-  `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`). Nobody is taken out of a running solve (`AdvanceRunGoing`).
+  `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`); after the end only their own tap turns it on. Nobody is taken out of a
+  running solve (`AdvanceRunGoing`); another try counts from its code on.

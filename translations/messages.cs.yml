@@ -11400,6 +11400,7 @@ compete:
         camera_stopped: "Pořadatel ti v salonku vypnul kameru."
         camera_solved_ahead: "Kolo %round% máš složené předem. Kamera ti v salonku zůstane vypnutá, dokud to kolo neskončí."
         camera_as_it_was: "Kamera ti v salonku zůstává zapnutá, jak byla - ukazuje tvoje dokončené puzzle. Vypnout ji můžeš kdykoli."
+        camera_again: "Kolo, které máš složené předem, skončilo. Kameru si můžeš zase zapnout."
         refused_camera_stopped: "Pořadatel ti vypnul kameru - v salonku zůstane dnes vypnutá."
         refused_solved_ahead: "Jedno kolo skládáš předem, takže ti kamera v salonku zůstane vypnutá, dokud to kolo neskončí."
         refused_hands_only: "Pořadatelé pouštějí lidi jednoho po druhém - nejdřív se přihlas rukou."
@@ -24903,6 +24904,7 @@ online_advance:
         asked: "Někdo chce složit kolo %round% (%competition%) předem. Zkontroluj jméno, které uvedl."
     held: "{1}%count% výsledek přibude po konci.|[2,4]%count% výsledky přibudou po konci.|[0,Inf[%count% výsledků přibude po konci."
     held_publish: "{1}%count% další výsledek přibude sám po konci kola.|[2,4]%count% další výsledky přibudou samy po konci kola.|[0,Inf[%count% dalších výsledků přibude samo po konci kola."
+    unchecked_publish: "{1}%count% záznam ještě není zkontrolovaný: %names%.|[2,4]%count% záznamy ještě nejsou zkontrolované: %names%.|[0,Inf[%count% záznamů ještě není zkontrolovaných: %names%."
     held_problem: "Složeno předem, ale zatím není ve výsledcích:"
     access:
         off: "Nikdo"
@@ -25102,6 +25104,14 @@ online_advance:
         official: "Oficiální"
         refused: "Neuznané"
         dropped: "Nepočítá se"
+    # What the result on the profile says once a recorded solve is there (AdvanceRunOnProfile)
+    profile:
+        first: "Na tvém profilu je tento výsledek označený jako první pokus."
+        not_first: "Na tvém profilu tento výsledek není označený jako první pokus."
+        taken: "Na tvém profilu tento výsledek není označený jako první pokus: první pokus s tímto puzzle už je zapsaný."
+        gone: "Tento výsledek už na tvém profilu není."
+        teammates: "Výsledek tvé dvojice nebo týmu šel na profil někoho jiného z vás. První pokus se dá změnit tam."
+        change: "Otevřít výsledek a změnit to"
     release:
         button: "Udělat z nich oficiální"
         question: "Kolo se nekonalo?"

@@ -140,6 +140,10 @@ readonly final class AdvanceRunRelease
         $run->release($now);
         $this->offerFinishPhoto($run);
 
+        if ($run->firstTry !== null) {
+            $run->onlineEntry->answerFirstTry($run->firstTry);
+        }
+
         // The profile follows the official result from here on, as after a live round (venue-parts.md §1)
         $this->messageBus->dispatch(
             new AddOnlineResultToProfile($round->id->toString(), $entry->participant->id->toString()),

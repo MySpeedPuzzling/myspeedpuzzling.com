@@ -11401,6 +11401,7 @@ compete:
         camera_stopped: "Un anfitrión apagó tu cámara en el salón."
         camera_solved_ahead: "Has hecho %round% por adelantado. Tu cámara permanece apagada en la sala hasta que termine esa ronda."
         camera_as_it_was: "Tu cámara sigue encendida en el salón como estaba: muestra tu puzzle terminado. Apágala cuando quieras."
+        camera_again: "La ronda que hiciste por adelantado ha terminado. Ya puedes volver a encender tu cámara."
         refused_camera_stopped: "Un anfitrión apagó tu cámara: hoy sigue apagada en el salón."
         refused_solved_ahead: "Haces una ronda por adelantado, así que tu cámara permanece apagada en la sala hasta que termine esa ronda."
         refused_hands_only: "Los anfitriones dan paso de uno en uno: primero levanta la mano."
@@ -24906,6 +24907,7 @@ online_advance:
         asked: "Alguien pide hacer %round% (%competition%) por adelantado. Revisa el nombre que ha dado."
     held: "{1}%count% resultado llega después del final.|[0,Inf[%count% resultados llegan después del final."
     held_publish: "{1}%count% resultado más llega por sí solo cuando termine la ronda.|[0,Inf[%count% resultados más llegan por sí solos cuando termine la ronda."
+    unchecked_publish: "{1}%count% grabación aún no está revisada: %names%.|[0,Inf[%count% grabaciones aún no están revisadas: %names%."
     held_problem: "Resuelto por adelantado, pero aún no está en los resultados:"
     access:
         off: "Nadie"
@@ -25105,6 +25107,14 @@ online_advance:
         official: "Oficiales"
         refused: "No aceptadas"
         dropped: "No cuentan"
+    # What the result on the profile says once a recorded solve is there (AdvanceRunOnProfile)
+    profile:
+        first: "En tu perfil, este resultado está marcado como tu primer intento."
+        not_first: "En tu perfil, este resultado no está marcado como tu primer intento."
+        taken: "En tu perfil, este resultado no está marcado como tu primer intento: ya había un primer intento registrado con este puzle."
+        gone: "Este resultado ya no está en tu perfil."
+        teammates: "El resultado de tu pareja o equipo fue al perfil de otro de sus miembros. El primer intento se puede cambiar allí."
+        change: "Abrir el resultado para cambiarlo"
     release:
         button: "Hacerlas oficiales"
         question: "¿La ronda no se celebró?"

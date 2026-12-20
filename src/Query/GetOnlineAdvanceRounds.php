@@ -137,6 +137,24 @@ SQL,
      */
     public function heldEntries(string $roundId): array
     {
+        return $this->entriesWith($roundId, OnlineAdvanceRunStatus::Accepted, 'run.released_at IS NULL AND run.release_problem IS NULL');
+    }
+
+    /**
+     * Whose recording was sent and waits for a host's decision - the entry's newest one, another may have been begun since
+     *
+     * @return list<string>
+     */
+    public function uncheckedEntries(string $roundId): array
+    {
+        return $this->entriesWith($roundId, OnlineAdvanceRunStatus::Sent, 'NOT EXISTS (SELECT 1 FROM online_advance_run newer WHERE newer.online_entry_id = run.online_entry_id AND newer.id > run.id)');
+    }
+
+    /**
+     * @return list<string> RoundEntryRef
+     */
+    private function entriesWith(string $roundId, OnlineAdvanceRunStatus $status, string $condition): array
+    {
         if (!Uuid::isValid($roundId)) {
             return [];
         }
@@ -148,10 +166,10 @@ SELECT cpr.id AS row_id, cpr.team_id
 FROM online_advance_run run
 INNER JOIN online_entry oe ON oe.id = run.online_entry_id
 INNER JOIN competition_participant_round cpr ON cpr.id = oe.entry_id
-WHERE cpr.round_id = :round AND run.status = :accepted AND run.released_at IS NULL AND run.release_problem IS NULL
+WHERE cpr.round_id = :round AND run.status = :status AND {$condition}
 ORDER BY run.id
 SQL,
-            ['round' => strtolower($roundId), 'accepted' => OnlineAdvanceRunStatus::Accepted->value],
+            ['round' => strtolower($roundId), 'status' => $status->value],
         );
 
         return array_map(

@@ -393,6 +393,7 @@ export function createLoungePanel({
     // The automatic "on" was refused (or not answered): it may be asked again once the server says it may anew
     let autoCameraRefused = false;
     let cameraLine = '';
+    let cameraTapped = false;
     let lastState = null;
     let tilesTimer = null;
     // The read at the answer's `changesAtMs` (changeReadDelayMs())
@@ -435,6 +436,8 @@ export function createLoungePanel({
             case 'solved_ahead': return context.t('lounge_camera_solved_ahead', { round: answer.me.cameraStaysOff });
             case 'stopped': return context.t('lounge_camera_stopped');
             case 'on': return cameraLine;
+            // The round they solved in advance is over: nothing turns their camera on but their own tap (`me.cameraAgain`)
+            case 'off': return answer?.me?.cameraAgain === true && !cameraTapped ? context.t('lounge_camera_again') : '';
             default: return '';
         }
     };
@@ -752,6 +755,8 @@ export function createLoungePanel({
         } else if (auto && data.status === 'on' && storage?.getItem?.(CAMERA_TOLD_KEY) !== '1') {
             // Said once on this device: what their camera shows now
             cameraLine = context.t('lounge_camera_as_it_was');
+            // The lounge is behind the result's window right then: said over the page too
+            context.notify?.(cameraLine, 'info');
 
             try {
                 storage?.setItem?.(CAMERA_TOLD_KEY, '1');
@@ -767,6 +772,7 @@ export function createLoungePanel({
     const cameraPressed = () => {
         const on = ownCamera() !== 'on';
         cameraLine = '';
+        cameraTapped = true;
         camera(on ? 'on' : 'off');
     };
 

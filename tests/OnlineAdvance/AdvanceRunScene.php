@@ -115,18 +115,18 @@ final readonly class AdvanceRunScene
         return $tap;
     }
 
-    public function send(OnlineAdvanceRun $run, null|string $note = self::NOTE, string $participantId = self::PERSON): OnlineAdvanceRun
+    public function send(OnlineAdvanceRun $run, null|string $note = self::NOTE, string $participantId = self::PERSON, null|bool $firstTry = null): OnlineAdvanceRun
     {
-        return $this->handled(new SendAdvanceRun(self::COMPETITION, self::ROUND, $participantId, $run->id->toString(), $note));
+        return $this->handled(new SendAdvanceRun(self::COMPETITION, self::ROUND, $participantId, $run->id->toString(), $note, $firstTry));
     }
 
-    public function sent(int $seconds = 1800, string $participantId = self::PERSON): OnlineAdvanceRun
+    public function sent(int $seconds = 1800, string $participantId = self::PERSON, null|bool $firstTry = null): OnlineAdvanceRun
     {
         $run = $this->running($participantId);
         $this->done($run, $seconds, participantId: $participantId);
         $this->pass(15);
 
-        return $this->send($run, participantId: $participantId);
+        return $this->send($run, participantId: $participantId, firstTry: $firstTry);
     }
 
     /**

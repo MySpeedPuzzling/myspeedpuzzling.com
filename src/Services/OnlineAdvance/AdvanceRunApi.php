@@ -78,6 +78,11 @@ final readonly class AdvanceRunApi
         ], JsonResponse::HTTP_CONFLICT);
     }
 
+    public function notOffered(): JsonResponse
+    {
+        return $this->api->error('not_offered', JsonResponse::HTTP_FORBIDDEN);
+    }
+
     public function invalid(): JsonResponse
     {
         return $this->api->error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);

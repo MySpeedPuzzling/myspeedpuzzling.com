@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\ScriptedDnsRecordLookup;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
@@ -18,7 +19,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\Mime\Email;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
@@ -358,13 +358,13 @@ final class RegisterControllerTest extends WebTestCase
         };
         $ip = sprintf('203.0.113.%d', random_int(1, 254));
 
-        // The database takes no NUL
-        $submit($ip, "Jane\0Doe");
+        // The sign-up itself breaks
+        self::getContainer()->get(Connection::class)->executeStatement('ALTER TABLE user_account RENAME TO user_account_gone');
+        $submit($ip, 'Jane Doe');
         self::assertResponseRedirects('/register?method=email&return=' . $claim);
 
         // Too many attempts from one address
         $limit = self::getContainer()->get('limiter.registration_ip');
-        self::assertInstanceOf(RateLimiterFactoryInterface::class, $limit);
         $limiter = $limit->create($ip);
         $limiter->consume($limiter->consume(0)->getRemainingTokens());
         $submit($ip, 'Jane Doe');

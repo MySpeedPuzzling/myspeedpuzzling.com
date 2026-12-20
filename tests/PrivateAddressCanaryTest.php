@@ -160,13 +160,15 @@ final class PrivateAddressCanaryTest extends WebTestCase
 
         self::assertSame([], array_values(array_diff(self::PAGES, $checked)), 'renamed routes');
 
-        foreach ([
+        foreach (
+            [
             '/en/claim-voucher?code=GIFT' => true,
             '/login?return=' . urlencode('/en/claim-voucher?code=GIFT') => true,
             '/login?return=/en/events' => false,
             '/en/puzzle?return=https://other.test/en/claim/' . self::CLAIM_TOKEN => false,
             '/en/claim-voucher' => false,
-        ] as $address => $private) {
+            ] as $address => $private
+        ) {
             $requests->push(Request::create($address));
             self::assertSame($private, $privateAddress->isPrivate(), $address);
             $requests->pop();
@@ -301,7 +303,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         self::assertStringNotContainsString('G-TESTING', $html, $path);
         self::assertDoesNotMatchRegularExpression('~/feedback\?[^"]*url=~', $html, $path);
         self::assertDoesNotMatchRegularExpression('~/how-progress-works\?[^"]*return=~', $html, $path);
-        }
+    }
 
     private function open(KernelBrowser $browser, string $path): string
     {

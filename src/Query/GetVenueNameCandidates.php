@@ -13,7 +13,12 @@ use SpeedPuzzling\Web\Value\VenueCheckInStatus;
  * The people of an event a name typed at its online venue is compared with (VenueNameMatcher, docs/features/
  * online-competitions/venue.md §3) - every participant not removed, with what decides whether a name alone may let
  * somebody in: linked to an account, already used (checked in, the link confirmed, an online entry, a check-in taken
- * back or declined before), going. Organiser names only, no player identity - never shown to the guest. One statement.
+ * back or declined before), going. What "used" comes from is told apart for the hosts only: they came (`arrived`), or a
+ * host turned them away before (`turnedAway`). `invited`: somebody picked an account for this place and it has not answered
+ * (CompetitionJoinInvite) - the place is that account's, never a typed name's. Organiser names only, no player identity - never shown to the guest. One
+ * statement.
+ *
+ * @phpstan-type VenuePerson array{id: string, name: string, linked: bool, used: bool, going: bool, arrived: bool, turnedAway: bool, invited: bool}
  */
 readonly final class GetVenueNameCandidates
 {
@@ -23,7 +28,7 @@ readonly final class GetVenueNameCandidates
     }
 
     /**
-     * @return list<array{id: string, name: string, linked: bool, used: bool, going: bool}>
+     * @return list<VenuePerson>
      */
     public function ofCompetition(string $competitionId): array
     {
@@ -34,8 +39,7 @@ readonly final class GetVenueNameCandidates
         $waitlisted = RegistrationStatus::Waitlisted->value;
         // Who gave every round to a substitute has no place to walk into: a host decides
         $replaced = GetVenueReplacement::sqlIsReplaced('cp.id');
-        // A solve recorded in advance is the hosts' secret: "ask a host" for that name alone would tell (venue-parts.md §7)
-        $tookPartLive = LiveOnlineEntry::condition('oe');
+        $played = HasOnlineEntry::condition('entry.id');
         $refused = "'" . VenueCheckInStatus::TakenBack->value . "', '" . VenueCheckInStatus::Declined->value . "'";
 
         $rows = $this->database->fetchAllAssociative(
@@ -44,15 +48,20 @@ SELECT
     cp.id,
     cp.name,
     cp.player_id IS NOT NULL AS linked,
+    cp.checked_in_at IS NOT NULL AS arrived,
+    EXISTS (
+        SELECT 1
+        FROM online_check_in_request request
+        WHERE request.participant_id = cp.id
+            AND request.status IN ({$refused})
+    ) AS turned_away,
     (
         cp.checked_in_at IS NOT NULL
         OR cp.online_link_confirmed_at IS NOT NULL
         OR EXISTS (
             SELECT 1
-            FROM online_entry oe
-            INNER JOIN competition_participant_round entry ON entry.id = oe.entry_id
-            WHERE entry.participant_id = cp.id
-                AND {$tookPartLive}
+            FROM competition_participant_round entry
+            WHERE entry.participant_id = cp.id AND {$played}
         )
         OR EXISTS (
             SELECT 1
@@ -62,6 +71,12 @@ SELECT
         )
         OR {$replaced}
     ) AS used,
+    EXISTS (
+        SELECT 1
+        FROM competition_join_invite invite
+        INNER JOIN competition_participant_round place ON place.id = invite.participant_round_id
+        WHERE place.participant_id = cp.id AND invite.answered_at IS NULL
+    ) AS invited,
     cp.registration_status IS DISTINCT FROM '{$waitlisted}' AS going
 FROM competition_participant cp
 WHERE cp.competition_id = :competitionId
@@ -74,13 +89,16 @@ SQL,
         $candidates = [];
 
         foreach ($rows as $row) {
-            /** @var array{id: string, name: string, linked: bool, used: bool, going: bool} $row */
+            /** @var array{id: string, name: string, linked: bool, used: bool, going: bool, arrived: bool, turned_away: bool, invited: bool} $row */
             $candidates[] = [
                 'id' => strtolower($row['id']),
                 'name' => $row['name'],
                 'linked' => (bool) $row['linked'],
                 'used' => (bool) $row['used'],
                 'going' => (bool) $row['going'],
+                'arrived' => (bool) $row['arrived'],
+                'turnedAway' => (bool) $row['turned_away'],
+                'invited' => (bool) $row['invited'],
             ];
         }
 

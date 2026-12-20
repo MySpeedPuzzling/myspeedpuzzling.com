@@ -13,6 +13,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
+use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Mercure\Update;
@@ -308,6 +310,22 @@ final class RoundStopwatchActionsTest extends WebTestCase
     /**
      * The online round running since now - the pages start it with a countdown only
      */
+    /**
+     * The hosts' attendance page: pairs nobody confirmed are urgent once their round starts and go with its end
+     */
+    public function testTheClockOfAPairRoundReachesTheAttendancePage(): void
+    {
+        $container = self::getContainer();
+        $pairs = OnlineVenueScene::addTeamRound($container->get(Connection::class), $container->get(MessageBusInterface::class), joinLink: false);
+        $topic = OnlineVenueLiveUpdates::attendanceTopic(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+
+        foreach (['/en/round-stopwatch/' . $pairs . '/schedule' => 1, '/en/stop-round-stopwatch/' . $pairs => 1, '/en/round-stopwatch/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/schedule' => 0] as $url => $told) {
+            $this->post($url, json: true, fields: str_ends_with($url, 'schedule') ? ['countdown' => '10'] : []);
+            self::assertResponseIsSuccessful($url);
+            self::assertCount($told, array_filter(self::hub()->getPublishedUpdates(), static fn (Update $update): bool => $update->getTopics() === [$topic]), $url);
+        }
+    }
+
     private function startedOnline(): void
     {
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new StartRoundStopwatch(OnlineRoundsFixture::ROUND_ONLINE_SOLO));

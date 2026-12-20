@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineDetectorAssets;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundResultsLink;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
+use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\InAppBrowser;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
@@ -85,6 +86,7 @@ final class CompetePageController extends AbstractController
         private readonly OnlineRoundResultsLink $onlineRoundResultsLink,
         private readonly OnlineDetectorAssets $onlineDetectorAssets,
         private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
+        private readonly PartnersOfEvent $partnersOfEvent,
         private readonly AdvanceCards $advanceCards,
     ) {
     }
@@ -129,7 +131,7 @@ final class CompetePageController extends AbstractController
                 $state['entry'] === null => 'not_entered',
                 default => 'welcome',
             },
-            'urls' => [...$this->apiUrls($token), 'loungeBlock' => $loungeBlock ? $this->pathOrNull('compete_lounge_block', ['token' => $token]) : null],
+            'urls' => [...$this->apiUrls($token), 'loungeBlock' => $loungeBlock ? $this->pathOrNull('compete_lounge_block', ['token' => $token]) : null, 'partners' => $context->hasTeamRounds ? $this->pathOrNull('compete_api_partners', ['token' => $token]) : null],
             'lounge_block' => $loungeBlock,
             // The template adds the CSRF token - for a signed-in visitor only: an anonymous view touches no token storage
             'connect' => [
@@ -148,6 +150,10 @@ final class CompetePageController extends AbstractController
             'organiser_stopwatch_url' => $this->organiserStopwatchUrl($context),
             // "Make my time-lapse" (venue.md §5): its panel and texts are on the page only while it is offered
             'timelapse_offered' => $this->onlineTimelapseSettings->isOn(),
+            // "You are in with Ben" for the event's later pair and team rounds (venue-parts.md §9) - partners_panel.js draws
+            // them at once and keeps them up to date; null: no such round, no panel
+            'team_rounds_to_come' => $context->teamRoundsToCome,
+            'partners' => $context->hasTeamRounds ? $this->partnersOfEvent->linesOf($context->competition->id->toString(), $context->participant->id->toString()) : null,
             // Solving in advance (venue-parts.md §7): nothing for whoever may not
             'advance_cards' => $this->advanceCards->of($context->participant, $token),
         ]));

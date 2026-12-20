@@ -23,7 +23,7 @@ final class OnlineVenueHostScriptTest extends TestCase
         $process = new Process([$node, __DIR__ . '/online-venue-host-harness.mjs']);
         $process->mustRun();
 
-        /** @var array{doubleTaps: array<string, string>, doubleNo: string, fast: string, fastRows: list<string>, afterQuiet: list<string>, whileWorking: list<string>, afterWork: list<string>, refused: list<string>, undo: string, errors: list<string>} $facts */
+        /** @var array{doubleTaps: array<string, string>, doubleNo: string, fast: string, fastRows: list<string>, afterQuiet: list<string>, whileWorking: list<string>, afterWork: list<string>, refused: list<string>, undo: string, question: list<mixed>, readsAfterTheStart: int, reads: int, errors: list<string>} $facts */
         $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertSame([], $facts['errors']);
@@ -46,5 +46,17 @@ final class OnlineVenueHostScriptTest extends TestCase
 
         self::assertSame(['Somebody here has that name already.', 'Ethan'], $facts['refused']);
         self::assertSame('yes Sophia, undo Sophia', $facts['undo']);
+
+        $question = 'Together? Finished already, in 48:12.';
+        self::assertSame([
+            $question,
+            // The second half of a double tap
+            $question, 'yes Paired',
+            null, 'Paired, Ethan', 0,
+            null, 'yes Paired, yes Paired, yes Paired row:finished', 'Paired is in, Ethan',
+        ], $facts['question']);
+
+        self::assertSame(1, $facts['readsAfterTheStart']);
+        self::assertLessThanOrEqual(4, $facts['reads'], 'Once, not again and again');
     }
 }

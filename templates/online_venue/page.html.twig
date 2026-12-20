@@ -9,7 +9,7 @@
     viewer_name, values, errors (field => translation key), notice (a no or a taken-back check-in, null),
     replaced (VenueReplacement: a signed-in player whose every round at the event replaced_at went to somebody else, null), turnstile_site_key,
     page_url, login_url, csrf_token_id, form_key (the form's own secret - a second tap on the button is blocked by
-    online_venue_form_controller.js and known by the server).
+    online_venue_form_controller.js and known by the server), teams and co_puzzlers (_teams_question.html.twig).
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -45,7 +45,7 @@
               {% endif %}
               data-venue-form>
             <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
-            <input type="hidden" name="action" value="check_in">
+            <input type="hidden" name="act" value="check_in">
             {# Who sends this very form twice gets one answer (VenueCheckInRepeat) #}
             <input type="hidden" name="{{ constant('SpeedPuzzling\\Web\\Services\\OnlineVenue\\VenueCheckInRepeat::FORM_FIELD') }}" value="{{ form_key }}" autocomplete="off">
 
@@ -58,7 +58,7 @@
                     <legend class="form-label fs-base">{{ 'online_venue.form.event'|trans }}</legend>
                     {% for event in events %}
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="event" id="venue-event-{{ loop.index }}" value="{{ event.competitionId }}"{% if chosen_event is not null and event.competitionId == chosen_event.competitionId %} checked{% endif %}>
+                            <input class="form-check-input" type="radio" name="event" id="venue-event-{{ loop.index }}" value="{{ event.competitionId }}" data-action="online-venue-form#chooseEvent"{% if chosen_event is not null and event.competitionId == chosen_event.competitionId %} checked{% endif %}>
                             <label class="form-check-label" for="venue-event-{{ loop.index }}">
                                 {{ event.name }}
                                 <span class="small text-muted d-block" data-venue-event-start>{{ event.isFinished ? 'online_venue.form.finished'|trans : organizer_moment(event.firstStartsAt, event.timezone, event.timezoneAssumed, event.startTimeKnown) }}</span>
@@ -97,6 +97,10 @@
                     <p class="online-join-why">{{ 'online_venue.form.name_help'|trans }}</p>
                 </div>
             {% endif %}
+
+            {% for event in events|filter(event => event.teamRounds is not empty) %}
+                {{ include('online_venue/_teams_question.html.twig', {event: event, shown: chosen_event is not null and event.competitionId == chosen_event.competitionId, teams: teams, errors: errors, co_puzzlers: co_puzzlers}, with_context: false) }}
+            {% endfor %}
 
             <details class="mb-3"{% if values.instead_of != '' %} open{% endif %} data-venue-instead>
                 <summary class="small">{{ 'online_venue.form.instead_summary'|trans }}</summary>

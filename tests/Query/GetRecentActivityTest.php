@@ -37,6 +37,30 @@ final class GetRecentActivityTest extends KernelTestCase
         $this->database = $container->get(Connection::class);
     }
 
+    /**
+     * Results of one second stand in the order of their ids: without it the database is free to give them as its plan has
+     * them, and the same page reads differently after an ANALYZE (a secrecy test comparing two readings was red by it)
+     */
+    public function testResultsOfOneSecondAlwaysStandInTheSameOrder(): void
+    {
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET tracked_at = ' . TestClock::SQL_NOW);
+
+        $lists = [
+            'a profile' => $this->query->forPlayer(PlayerFixture::PLAYER_REGULAR, 100),
+            'the newest' => $this->query->latest(100),
+            'favourites' => $this->query->ofPlayerFavorites(100, PlayerFixture::PLAYER_WITH_FAVORITES),
+        ];
+
+        foreach ($lists as $list => $items) {
+            $ids = array_map(static fn (RecentActivityItem $item): string => $item->id, $items);
+            $inOrder = $ids;
+            rsort($inOrder);
+
+            self::assertGreaterThan(2, count($ids), $list);
+            self::assertSame($inOrder, $ids, $list);
+        }
+    }
+
     public function testLatestExposesSeriesOfEditionAndKeepsStandaloneShape(): void
     {
         // TIME_36 (PLAYER_REGULAR, public profile, no competition) is pointed at an EJJ edition;

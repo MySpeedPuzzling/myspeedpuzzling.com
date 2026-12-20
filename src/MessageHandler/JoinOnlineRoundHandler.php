@@ -7,36 +7,29 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
-use SpeedPuzzling\Web\Entity\CompetitionJoinInvite;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
-use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineJoinRefused;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Message\JoinOnlineRound;
-use SpeedPuzzling\Web\Message\SendCompetitionJoinInviteEmail;
 use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\EventIsOnline;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
-use SpeedPuzzling\Web\Query\GetUserBlocks;
-use SpeedPuzzling\Web\Repository\CompetitionJoinInviteRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
-use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
-use SpeedPuzzling\Web\Repository\NotificationRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Results\OnlineJoinOutcome;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTeamSetUp;
 use SpeedPuzzling\Web\Value\CountryCode;
-use SpeedPuzzling\Web\Value\NotificationType;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineJoinRefusal;
 use SpeedPuzzling\Web\Value\OnlineJoinWindow;
@@ -69,7 +62,7 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *    the player's own row, they may leave it like an "I'm going"); a guest, the participant behind the browser's known
  *    personal link (same event) or a new row with source `join_link`. Already entered in the round: `already_joined`
  *    (the page shows their link instead).
- * Then the round entries, for a pair/team a CompetitionTeam whose online entry is the joiner's (the captain), a personal
+ * Then the round entries, for a pair/team (OnlineTeamSetUp) a CompetitionTeam whose online entry is the joiner's (the captain), a personal
  * link for the joiner, a claim link for every typed partner, a CompetitionJoinInvite + notification (+ e-mail, after the
  * commit) for every pick - silently none when the picked player blocks the joiner (the joiner cannot tell: the page says
  * "Request sent" either way) - and the e-mail of the joiner's link (D7), queued after the commit.
@@ -87,14 +80,11 @@ readonly final class JoinOnlineRoundHandler
         private OnlineRoundRepository $onlineRoundRepository,
         private CompetitionParticipantRepository $participantRepository,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
-        private CompetitionTeamRepository $teamRepository,
-        private CompetitionJoinInviteRepository $joinInviteRepository,
-        private NotificationRepository $notificationRepository,
         private PlayerRepository $playerRepository,
         private GetCompetitionParticipants $getCompetitionParticipants,
         private CountCompetitionRegistrations $countCompetitionRegistrations,
-        private GetUserBlocks $getUserBlocks,
         private OnlineJoinCoPuzzlers $coPuzzlers,
+        private OnlineTeamSetUp $teamSetUp,
         private CompetitionSelfJoin $competitionSelfJoin,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
@@ -201,7 +191,7 @@ readonly final class JoinOnlineRoundHandler
         $this->participantRoundRepository->save($joinerRound);
 
         if ($round->category !== RoundCategory::Solo) {
-            $this->setUpTeam($round, $joinerRound, $teamName, $members, $country, $registration, $player);
+            $this->teamSetUp->addMembers($this->teamSetUp->create($round, $joinerRound, $teamName), $members, $country, $registration, $player);
         }
 
         // The open pages of the event: a new name for `people`, a new entry for the live boards (after the commit)
@@ -220,78 +210,6 @@ readonly final class JoinOnlineRoundHandler
             onlineToken: $joiner->isGoing() ? $joiner->onlineToken : null,
             waitlisted: $joiner->isGoing() === false,
         );
-    }
-
-    /**
-     * The pair/team (§3.4 step 5): the team, the joiner as its captain (the member row holding the team's online entry),
-     * a row per partner - typed partners with a claim link to share, picks as the name the joiner saw plus a request to
-     * the picked player.
-     *
-     * @param list<OnlineJoinMember> $members
-     */
-    private function setUpTeam(
-        CompetitionRound $round,
-        CompetitionParticipantRound $joinerRound,
-        null|string $teamName,
-        array $members,
-        null|string $country,
-        null|RegistrationStatus $registration,
-        null|Player $joiningPlayer,
-    ): void {
-        $now = $this->clock->now();
-        $competition = $round->competition;
-        $team = new CompetitionTeam(Uuid::uuid7(), $round, $teamName);
-        $this->teamRepository->save($team);
-        $joinerRound->assignToTeam($team);
-        // The joiner is the captain from the start (join-link.md "As built: Stream B"): the team's online entry lives on their row
-        $team->claimOnlineCaptain($joinerRound);
-
-        $pickedIds = array_values(array_filter(array_map(static fn (OnlineJoinMember $member): null|string => $member->pickedPlayerId, $members)));
-        // A picked player who blocks the joiner is never asked - the member stays the name, nobody can tell
-        $blockers = $joiningPlayer !== null && $pickedIds !== [] ? $this->getUserBlocks->blockersOf([$joiningPlayer->id->toString()]) : [];
-
-        foreach ($members as $member) {
-            $participant = new CompetitionParticipant(
-                id: Uuid::uuid7(),
-                name: $member->name,
-                country: $country,
-                competition: $competition,
-                source: ParticipantSource::JoinLink,
-            );
-            $this->participantRepository->save($participant);
-
-            if ($registration !== null) {
-                $participant->register($registration, $now);
-            }
-
-            $memberRound = new CompetitionParticipantRound(Uuid::uuid7(), $participant, $round, $team);
-            $this->participantRoundRepository->save($memberRound);
-
-            if ($member->pickedPlayerId === null) {
-                $participant->assignClaimToken(OnlineToken::generate());
-
-                continue;
-            }
-
-            if (in_array($member->pickedPlayerId, $blockers, true)) {
-                continue;
-            }
-
-            $picked = $this->playerRepository->get($member->pickedPlayerId);
-            $invite = new CompetitionJoinInvite(Uuid::uuid7(), $memberRound, $picked, $joiningPlayer, $now);
-            $this->joinInviteRepository->save($invite);
-
-            $this->notificationRepository->save(new Notification(
-                Uuid::uuid7(),
-                $picked,
-                NotificationType::CompetitionJoinInvited,
-                $now,
-                actorPlayer: $joiningPlayer,
-                targetCompetitionParticipant: $participant,
-            ));
-
-            $this->messageBus->dispatch(new SendCompetitionJoinInviteEmail($invite->id->toString()), [new DispatchAfterCurrentBusStamp()]);
-        }
     }
 
     /**
@@ -354,7 +272,7 @@ readonly final class JoinOnlineRoundHandler
      */
     private static function checkedName(null|string $name, null|int $memberIndex): string
     {
-        $name = trim((string) preg_replace('/\s+/u', ' ', $name ?? ''));
+        $name = trim((string) preg_replace('/[\s\p{Cc}]+/u', ' ', $name ?? ''));
 
         if ($name === '') {
             throw new OnlineJoinRefused(OnlineJoinRefusal::NameMissing, $memberIndex);

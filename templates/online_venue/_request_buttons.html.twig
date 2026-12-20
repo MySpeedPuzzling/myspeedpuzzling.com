@@ -1,0 +1,10 @@
+{#
+    What a host does with a check-in that names partners (venue-parts.md §9), in one row where there is room: everybody as
+    chosen above, the person alone, nobody. Variables: name, scope (which of the check-in's forms), no_form (the id of the
+    form that says no - null: that button stands elsewhere).
+#}
+<div class="online-venue-buttons">
+    <button type="submit" name="with" value="all" class="btn btn-sm btn-primary" data-venue-let-in-all="{{ scope }}">{{ 'online_venue.attendance.teams.let_in_all'|trans }}</button>
+    <button type="submit" name="with" value="none" class="btn btn-sm btn-outline-primary" data-venue-let-in-alone="{{ scope }}">{{ 'online_venue.attendance.teams.let_in_alone'|trans({'%name%': name}) }}</button>
+    {% if no_form|default(null) is not null %}<button type="submit" form="{{ no_form }}" class="btn btn-sm btn-outline-secondary" data-venue-decline>{{ 'online_venue.attendance.decline'|trans }}</button>{% endif %}
+</div>

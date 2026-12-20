@@ -53,7 +53,7 @@ WITH matched AS MATERIALIZED (
         FROM puzzle_solving_time
         WHERE puzzle_solving_time.player_id = :playerId
             {$notHidden}
-        ORDER BY puzzle_solving_time.tracked_at DESC
+        ORDER BY puzzle_solving_time.tracked_at DESC, puzzle_solving_time.id DESC
         LIMIT :limit
     )
     UNION
@@ -63,7 +63,7 @@ WITH matched AS MATERIALIZED (
         WHERE puzzle_solving_time.team IS NOT NULL
             AND (puzzle_solving_time.team::jsonb -> 'puzzlers') @> jsonb_build_array(jsonb_build_object('player_id', CAST(:playerId AS UUID)))
             {$notHidden}
-        ORDER BY puzzle_solving_time.tracked_at DESC
+        ORDER BY puzzle_solving_time.tracked_at DESC, puzzle_solving_time.id DESC
         LIMIT :limit
     )
 ),
@@ -78,7 +78,7 @@ listed AS MATERIALIZED (
     INNER JOIN player ON puzzle_solving_time.player_id = player.id
     -- The brand was an inner join and puzzle.manufacturer_id is nullable: a time of a puzzle without one is left out
     WHERE puzzle.manufacturer_id IS NOT NULL
-    ORDER BY puzzle_solving_time.tracked_at DESC
+    ORDER BY puzzle_solving_time.tracked_at DESC, puzzle_solving_time.id DESC
     LIMIT :limit
 )
 {$this->selectFromListed()}
@@ -158,7 +158,7 @@ WITH listed AS MATERIALIZED (
         -- The brand was an inner join and puzzle.manufacturer_id is nullable: a time of a puzzle without one is left out
         AND puzzle.manufacturer_id IS NOT NULL
         {$notHidden}
-    ORDER BY puzzle_solving_time.tracked_at DESC
+    ORDER BY puzzle_solving_time.tracked_at DESC, puzzle_solving_time.id DESC
     LIMIT :limit
 )
 {$this->selectFromListed()}
@@ -263,7 +263,7 @@ WITH filtered_puzzle_solving_time AS (
             pst.player_id IN (:favoritePlayerIds){$notHidden}
             OR (pst.team IS NOT NULL AND (pst.team::jsonb -> 'puzzlers') @> ANY(ARRAY[:favoritePuzzlers]::jsonb[]){$notHidden})
         )
-    ORDER BY pst.tracked_at DESC
+    ORDER BY pst.tracked_at DESC, pst.id DESC
     LIMIT :limit
 )
 SELECT
@@ -330,7 +330,7 @@ LEFT JOIN competition_series cs ON cs.id = COALESCE(competition.series_id, pst.c
 LEFT JOIN player_skill ps ON ps.player_id = player.id
 LEFT JOIN relay_result ON relay_result.id = pst.relay_result_id
 WHERE {$this->privateProfileAccess->sqlIsPublic('player')}
-ORDER BY pst.tracked_at DESC
+ORDER BY pst.tracked_at DESC, pst.id DESC
 SQL;
 
         $data = $this->database
@@ -519,7 +519,7 @@ FROM listed
 LEFT JOIN competition ON competition.id = listed.competition_id
 LEFT JOIN competition_series cs ON cs.id = COALESCE(competition.series_id, listed.competition_series_id)
 LEFT JOIN relay_result ON relay_result.id = listed.relay_result_id
-ORDER BY listed.tracked_at DESC
+ORDER BY listed.tracked_at DESC, listed.time_id DESC
 SQL;
     }
 

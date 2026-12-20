@@ -458,7 +458,7 @@ SQL;
         }
 
         $query .= <<<SQL
-    ORDER BY seconds_to_solve
+    ORDER BY puzzle_solving_time.seconds_to_solve, puzzle_solving_time.id
 SQL;
 
         $data = $this->database
@@ -586,7 +586,7 @@ WHERE
     AND puzzle_solving_time.puzzle_id = :puzzleId
     AND puzzle_solving_time.puzzling_type = 'solo'
     {$notHidden}
-ORDER BY COALESCE(finished_at, puzzle_solving_time.tracked_at) ASC, puzzle_solving_time.tracked_at ASC
+ORDER BY COALESCE(finished_at, puzzle_solving_time.tracked_at) ASC, puzzle_solving_time.tracked_at ASC, puzzle_solving_time.id ASC
 SQL;
 
         $data = $this->database
@@ -937,7 +937,7 @@ WHERE puzzle.id = :puzzleId
   )
   AND {$countsAsSolve}
   {$notHidden}
-ORDER BY COALESCE(puzzle_solving_time.finished_at, puzzle_solving_time.tracked_at) DESC
+ORDER BY COALESCE(puzzle_solving_time.finished_at, puzzle_solving_time.tracked_at) DESC, puzzle_solving_time.id DESC
 LIMIT 1
 SQL;
 
@@ -1015,7 +1015,7 @@ FROM puzzle_solving_time
     INNER JOIN puzzle ON puzzle.id = puzzle_solving_time.puzzle_id
     INNER JOIN manufacturer ON manufacturer.id = puzzle.manufacturer_id
 WHERE {$solvedBy}
-ORDER BY puzzle.name ASC, puzzle.id, COALESCE(puzzle_solving_time.finished_at, puzzle_solving_time.tracked_at) DESC
+ORDER BY puzzle.name ASC, puzzle.id, COALESCE(puzzle_solving_time.finished_at, puzzle_solving_time.tracked_at) DESC, puzzle_solving_time.id DESC
 SQL;
 
         $data = $this->database

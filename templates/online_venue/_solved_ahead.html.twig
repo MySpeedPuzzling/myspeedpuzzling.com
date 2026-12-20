@@ -1,0 +1,8 @@
+{#
+    Why a pair or team waits for the host though its names are clear: a solve recorded in advance, which counts for all of them
+    (docs/features/online-competitions/venue-parts.md §9). Hosts only - whoever typed the names learns nothing of it.
+    Variables: reasons (VenueWaitingTeam::$solvedAhead).
+#}
+{% for reason in reasons %}
+    <p class="online-venue-ahead" data-venue-solved-ahead><i class="bi bi-info-circle" aria-hidden="true"></i><span>{{ ('online_venue.attendance.teams.' ~ (reason.counts ? 'solved_ahead' : 'solved_ahead_alone'))|trans({'%name%': reason.name, '%with%': reason.with}) }}</span></p>
+{% endfor %}

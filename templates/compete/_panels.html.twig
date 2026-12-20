@@ -16,6 +16,10 @@
 #}
 {# After a round (README §5.4): what comes next, above the result of the round that is over - next_round_panel.js #}
 <div class="compete-panel" data-compete-panel="next_round" data-compete-panel-texts="{{ include('compete/panels/_next_round_texts.html.twig')|e('html_attr') }}" hidden></div>
+{# "Pairs: with Sam - the organiser will confirm" (venue-parts.md §9): only for an event with pair or team rounds #}
+{% if partners is defined and partners is not null %}
+<div class="compete-panel" data-compete-panel="partners" data-compete-panel-texts="{{ include('compete/panels/_partners_texts.html.twig')|e('html_attr') }}" data-compete-partners="{{ partners|json_encode|e('html_attr') }}" hidden></div>
+{% endif %}
 {# The stage (part E, venue-parts.md §3): its own read, the link's day - stage_panel.js #}
 <div class="compete-panel" data-compete-panel="stage" data-compete-panel-texts="{{ include('compete/panels/_stage_texts.html.twig')|e('html_attr') }}" data-compete-stage-url="{{ path('compete_api_stage', {token: participant.onlineToken})|e('html_attr') }}" hidden></div>
 <div class="compete-panel" data-compete-panel="practice" data-compete-panel-texts="{{ include('compete/panels/_practice_texts.html.twig')|e('html_attr') }}" hidden></div>

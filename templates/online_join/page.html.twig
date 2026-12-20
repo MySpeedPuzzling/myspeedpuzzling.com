@@ -94,45 +94,26 @@
 
             {# Partners of a pair/team: typed names, or a pick from the signed-in joiner's co-puzzlers (a request, D5) #}
             {% if partner_slots.count > 0 %}
-                <fieldset class="mb-3" data-join-partners>
-                    <legend class="form-label fs-base">{{ ('online_join.form.partners_' ~ (category == 'duo' ? 'pair' : 'team'))|trans }}</legend>
-                    {% if errors.members is defined %}
-                        <div class="alert alert-danger py-2" role="alert" data-join-error="members">{{ errors.members|trans }}</div>
-                    {% endif %}
-                    {% for index in 0..(partner_slots.count - 1) %}
-                        {% set member = values.members[index] ?? {name: '', pick: ''} %}
-                        {% set error_key = 'member_' ~ index %}
-                        <div class="online-join-partner" data-online-join-target="partner"{% if index >= partner_slots.shown and member.name == '' and member.pick == '' %} hidden{% endif %}>
-                            <label class="visually-hidden" for="online-join-member-{{ index }}">{{ 'online_join.form.partner_label'|trans({'%number%': index + 1}) }}</label>
-                            <input type="text" class="form-control{% if errors[error_key] is defined %} is-invalid{% endif %}" id="online-join-member-{{ index }}" name="members[{{ index }}][name]" value="{{ member.name }}" maxlength="255"
-                                   placeholder="{{ index < partner_slots.required ? 'online_join.form.partner_placeholder'|trans : 'online_join.form.partner_optional'|trans }}"
-                                   data-online-join-target="partnerName" autocomplete="off">
-                            {% if co_puzzlers is not empty %}
-                                <select class="form-select form-select-sm" name="members[{{ index }}][pick]" aria-label="{{ 'online_join.form.pick_label'|trans }}" data-online-join-target="pick" data-action="online-join#picked">
-                                    <option value="">{{ 'online_join.form.pick_placeholder'|trans }}</option>
-                                    {% for player_id, label in co_puzzlers %}
-                                        <option value="{{ player_id }}"{% if member.pick == player_id %} selected{% endif %}>{{ label }}</option>
-                                    {% endfor %}
-                                </select>
-                            {% endif %}
-                            {% if errors[error_key] is defined %}<div class="invalid-feedback d-block">{{ errors[error_key]|trans }}</div>{% endif %}
-                        </div>
-                    {% endfor %}
-                    {% if partner_slots.canAddMore %}
-                        <button type="button" class="btn btn-outline-secondary btn-sm" data-action="online-join#addTeammate" data-online-join-target="add" hidden>
-                            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'online_join.form.add_teammate'|trans }}
-                        </button>
-                    {% endif %}
-                    {% if co_puzzlers is not empty %}
-                        <p class="online-join-why">{{ 'online_join.form.pick_why'|trans }}</p>
-                    {% endif %}
-                </fieldset>
-
-                <div class="mb-3">
-                    <label class="form-label" for="online-join-team-name">{{ ('online_join.form.team_name_' ~ (category == 'duo' ? 'pair' : 'team'))|trans }} <span class="text-muted fw-normal">{{ 'online_join.form.optional'|trans }}</span></label>
-                    <input type="text" class="form-control{% if errors.team_name is defined %} is-invalid{% endif %}" id="online-join-team-name" name="team_name" value="{{ values.team_name ?? '' }}" maxlength="255">
-                    {% if errors.team_name is defined %}<div class="invalid-feedback">{{ errors.team_name|trans }}</div>{% endif %}
-                </div>
+                {% set partner_errors = errors.members is defined ? {members: errors.members} : {} %}
+                {% for index in 0..(partner_slots.count - 1) %}
+                    {% if errors['member_' ~ index] is defined %}{% set partner_errors = partner_errors|merge({('i' ~ index): errors['member_' ~ index]}) %}{% endif %}
+                {% endfor %}
+                {{ include('online_join/_partners.html.twig', {
+                    slots: partner_slots,
+                    is_pair: category == 'duo',
+                    members: values.members ?? [],
+                    errors: partner_errors,
+                    co_puzzlers: co_puzzlers,
+                    field: 'members',
+                    id_prefix: 'online-join-member',
+                }, with_context: false) }}
+                {{ include('online_join/_team_name.html.twig', {
+                    is_pair: category == 'duo',
+                    value: values.team_name ?? '',
+                    error: errors.team_name ?? null,
+                    field: 'team_name',
+                    id: 'online-join-team-name',
+                }, with_context: false) }}
             {% endif %}
 
             <div class="mb-3">

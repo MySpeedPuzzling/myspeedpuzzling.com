@@ -48,6 +48,9 @@ use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
+use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
+use SpeedPuzzling\Web\Tests\TestDouble\TurnstileHttpMock;
+use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 
 /**
  * A private player is shown to the players on their allow list and to NOBODY else
@@ -3771,6 +3774,68 @@ final class PrivateProfileCanaryTest extends WebTestCase
 
         $database->executeStatement('UPDATE competition_participant SET player_id = :player WHERE id = :id', ['player' => self::FRIEND, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
         self::assertStringContainsString('private-canary', $this->get($browser, $link), 'Her friend does not get the picture - no canary.');
+    }
+
+    /**
+     * Named as a partner at the online venue's door (venue-parts.md §9): the guest reads only what they typed, the hosts and
+     * - once a host put them together - the guest's own competition page the organiser's name; never anything of her profile
+     */
+    public function testTheCheckInWithHerAsAPartnerCarriesNothingOfHerProfile(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
+        $database = self::getContainer()->get(Connection::class);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        OnlineVenueScene::build($database, $bus);
+        $pairs = OnlineVenueScene::addTeamRound($database, $bus);
+        $participantId = OnlineVenueScene::addParticipant($database, 'Ivy Brook');
+        OnlineVenueScene::link($database, $participantId, self::OWNER, ParticipantLinkMethod::Organiser);
+        $database->executeStatement("UPDATE player SET avatar = 'avatars/private-canary.jpg' WHERE id = :id", ['id' => self::OWNER]);
+        $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
+        self::assertIsString($code);
+
+        $browser->request('POST', '/en/play/' . OnlineVenueScene::SLUG, [
+            '_token' => 'csrf-token',
+            'act' => 'check_in',
+            'name' => 'Arthur Anonymous',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'teams' => [$pairs => ['members' => [['name' => 'ivy brook']], 'name' => '']],
+            'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN,
+        ]);
+        self::assertResponseStatusCodeSame(303);
+        $browser->followRedirect();
+        $pages = ['compete, to confirm' => (string) $browser->getResponse()->getContent()];
+        $read = '/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/partners';
+        $pages['partners, to confirm'] = $this->get($browser, $read);
+
+        foreach ($pages as $page => $content) {
+            self::assertStringNotContainsString('Ivy Brook', html_entity_decode($content), $page . ': the spelling of the list tells that she is on it');
+        }
+
+        $requestId = $database->fetchOne('SELECT id FROM online_check_in_request');
+        self::assertIsString($requestId);
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
+        $pages['attendance'] = $this->get($browser, $attendance);
+        self::assertStringContainsString('data-venue-confirm-as="' . $participantId . '"', $pages['attendance'], 'The hosts are not asked about her - no canary.');
+        $browser->request('POST', $attendance . '/' . $requestId . '/partners', [
+            '_token' => 'csrf-token',
+            'decision' => 'yes',
+            'partners' => [$pairs => [$participantId]],
+        ]);
+        self::assertResponseStatusCodeSame(303);
+        $browser->getCookieJar()->clear();
+        $pages['partners'] = $this->get($browser, $read);
+        $pages['compete'] = $this->get($browser, '/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS);
+
+        foreach ($pages as $page => $content) {
+            // The lines a panel draws travel in an attribute, every space written as an entity
+            $content = html_entity_decode($content);
+            self::assertStringContainsStringIgnoringCase('Ivy Brook', $content, $page . ': no canary.');
+            self::assertStringNotContainsString(self::OWNER_NAME, $content, $page);
+            self::assertStringNotContainsStringIgnoringCase(self::OWNER, $content, $page);
+            self::assertStringNotContainsStringIgnoringCase('#' . $code, $content, $page);
+            self::assertStringNotContainsString('private-canary', $content, $page);
+        }
     }
 
     /**

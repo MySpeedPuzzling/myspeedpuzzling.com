@@ -19,6 +19,14 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  * - **Wrong passcodes per venue** (`online_venue_venue`): never refuses anybody - guessing from many addresses must not
  *   lock a hall out - but it is worth a person's look, so running out is logged as a warning, once per
  *   window (a fixed one - see config/packages/rate_limiter.php).
+ * - **Check-ins that name partners** (venue-parts.md §9): they put somebody else into a pair, may make people nobody had on
+ *   the list, and the answer tells a partner who is clear from one a host has to confirm.
+ *   `online_venue_partners` per device - a player's account or the signed number of its cookie - stops one device before it
+ *   uses up its hall's room; the devices without either share `online_venue_partners_unknown` per address. Anybody gets a
+ *   new number with a new form, so what really ends is the address: `online_venue_partners_ip` its forms.
+ *   `online_venue_partners_people`, the people of them (the person and whoever the form made), **never refuses anybody**: once
+ *   it is used up the names make no new people - the person is let in alone and a host confirms the partners
+ *   (roomForNewPeople()). One prankster must not stop a hall from naming its partners.
  * An address is the client's IP; of IPv6 the /64 network, which one connection holds as a whole.
  *
  * A closed venue answers like a wrong passcode whatever was typed, and counts as an ordinary attempt: people who type the
@@ -30,6 +38,10 @@ readonly final class OnlineVenueAttempts
         private RateLimiterFactoryInterface $onlineVenueWrongLimiter,
         private RateLimiterFactoryInterface $onlineVenueIpLimiter,
         private RateLimiterFactoryInterface $onlineVenueVenueLimiter,
+        private RateLimiterFactoryInterface $onlineVenuePartnersLimiter,
+        private RateLimiterFactoryInterface $onlineVenuePartnersUnknownLimiter,
+        private RateLimiterFactoryInterface $onlineVenuePartnersIpLimiter,
+        private RateLimiterFactoryInterface $onlineVenuePartnersPeopleLimiter,
         private LoggerInterface $logger,
     ) {
     }
@@ -63,6 +75,44 @@ readonly final class OnlineVenueAttempts
         }
 
         return $venue->isOpen ? VenueAttempt::Passed : VenueAttempt::Door;
+    }
+
+    /**
+     * After attempt(): a check-in that names partners - false = too many of them. What it came to: partnersCame()
+     */
+    public function namesPartners(null|string $playerId, null|string $deviceKey, null|string $clientIp): bool
+    {
+        $address = self::addressOf($clientIp);
+        $device = $playerId ?? $deviceKey;
+        $ofDevice = $device !== null
+            ? $this->onlineVenuePartnersLimiter->create(hash('sha256', $device))
+            : $this->onlineVenuePartnersUnknownLimiter->create($address);
+
+        // The device first: one that goes on and on never uses up the room of the hall around it
+        return $ofDevice->consume()->isAccepted()
+            && $this->onlineVenuePartnersIpLimiter->create($address)->consume()->isAccepted();
+    }
+
+    /**
+     * How many people nobody has on the list the partners' names of a form from this address may still make
+     */
+    public function roomForNewPeople(null|string $clientIp): int
+    {
+        return $this->onlineVenuePartnersPeopleLimiter->create(self::addressOf($clientIp))->consume(0)->getRemainingTokens();
+    }
+
+    /**
+     * The check-in is made: the person and the new people of their form. It may go over what is left of the address' room -
+     * the person always gets in - and uses it up then
+     */
+    public function partnersCame(null|string $clientIp, int $people): void
+    {
+        $room = $this->onlineVenuePartnersPeopleLimiter->create(self::addressOf($clientIp));
+        $left = $room->consume(0)->getRemainingTokens();
+
+        if ($left > 0) {
+            $room->consume(min($people, $left));
+        }
     }
 
     public static function addressOf(null|string $clientIp): string

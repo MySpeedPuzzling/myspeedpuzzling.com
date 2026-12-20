@@ -223,11 +223,11 @@ final class OnlineRoundEntrantsSignalTest extends KernelTestCase
     {
         $found = [];
 
-        foreach (new Finder()->files()->in(__DIR__ . '/../../src')->name('*.php')->contains('/new CompetitionParticipantRound\\(|->assignToTeam\\(|ParticipantImportApplier \\$/') as $file) {
+        foreach (new Finder()->files()->in(__DIR__ . '/../../src')->name('*.php')->contains('/new CompetitionParticipantRound\\(|->assignToTeam\\(|(?:ParticipantImportApplier|OnlineTeamSetUp) \\$/') as $file) {
             $name = $file->getFilenameWithoutExtension();
 
-            // Writes for the handlers that use it (on the list by its name)
-            if ($name === 'ParticipantImportApplier') {
+            // These write for whoever uses them (on the list by their name)
+            if (in_array($name, ['ParticipantImportApplier', 'OnlineTeamSetUp'], true)) {
                 continue;
             }
 
@@ -238,6 +238,7 @@ final class OnlineRoundEntrantsSignalTest extends KernelTestCase
         }
 
         self::assertContains('JoinOnlineRoundHandler', $found);
+        self::assertContains('VenueTeamWriter', $found);
         self::assertGreaterThanOrEqual(6, count($found));
     }
 

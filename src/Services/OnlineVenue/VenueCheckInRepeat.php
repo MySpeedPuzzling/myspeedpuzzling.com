@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
 use SpeedPuzzling\Web\Value\VenueCheckInStatus;
+use SpeedPuzzling\Web\Value\VenueTeam;
 
 /**
  * The same check-in form sent twice - a double tap, a slow connection, Back and "Check in" again (docs/features/
@@ -19,7 +20,7 @@ use SpeedPuzzling\Web\Value\VenueCheckInStatus;
  * personal link, or the same waiting request.
  *
  * Only the very same check-in, and only for FRESH_MINUTES: the same venue, event, person (the typed name as it was
- * stored, or the signed-in player) and "instead of". A check-in taken back, declined or withdrawn since is none, nor is
+ * stored, or the signed-in player), "instead of" and partners. A check-in taken back, declined or withdrawn since is none, nor is
  * one whose personal link was replaced or whose participant got linked to an account.
  * The caller has checked the passcode.
  */
@@ -37,6 +38,7 @@ readonly final class VenueCheckInRepeat
 
     /**
      * @param string $typedName a guest's name - nothing for a signed-in player
+     * @param list<VenueTeam> $teams the partners of the pair and team rounds, as typed
      */
     public function outcomeOf(
         string $formSecret,
@@ -46,6 +48,7 @@ readonly final class VenueCheckInRepeat
         string $typedName,
         string $insteadOfName,
         DateTimeImmutable $now,
+        array $teams = [],
     ): null|VenueCheckInOutcome {
         $record = $this->requestRepository->findByWaitToken($formSecret);
 
@@ -63,6 +66,7 @@ readonly final class VenueCheckInRepeat
             || $record->player?->id->toString() !== ($playerId !== null ? strtolower($playerId) : null)
             || ($playerId === null && $record->typedName !== self::normalized($typedName))
             || ($record->insteadOfName ?? '') !== self::normalized($insteadOfName)
+            || VenueTeamNames::areSame($record->teams(), $teams) === false
         ) {
             return null;
         }
@@ -106,10 +110,10 @@ readonly final class VenueCheckInRepeat
     }
 
     /**
-     * A typed name as a check-in stores it
+     * A typed name as a check-in stores it - control characters (a null byte no database takes) count as spaces
      */
     public static function normalized(null|string $name): string
     {
-        return trim((string) preg_replace('/\s+/u', ' ', $name ?? ''));
+        return trim((string) preg_replace('/[\s\p{Cc}]+/u', ' ', $name ?? ''));
     }
 }

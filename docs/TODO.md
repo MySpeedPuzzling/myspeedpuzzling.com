@@ -4,6 +4,18 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - pairs and teams at check-in (`docs/features/online-competitions/venue-parts.md` §9 "As built", 2026-12-20)
+- [ ] Walk it on two phones and in both apps: a pair by names, the partner later on their own phone, a host's answer, take back
+- [ ] A pair confirmed with one tap has no Undo (the answer at the door has one): two buttons can both say "Sam Double". Today: Take back or the participants sheet
+- [ ] A POST to `/play/{slug}` from a second tab while the first one waits is answered 200 with the waiting page (part A) - Turbo drops it; make it a redirect
+- [ ] A claim link (`/claim/…`) can also meet somebody who came under that name at the venue: it links at once, while an invited account then waits for the organiser. Left as built
+- [ ] A solve in advance and a new pair: the host is asked since 2026-12-20 (§9). Left: whose recording was made in a pair they were taken out of since plays the round live in the new pair; that recording then cannot become official and the hosts read why (`AdvanceRunRelease`)
+- [ ] 200 forms with a partner's name from one address in 10 minutes still end the naming there (`online_venue_partners_ip`) - people get in alone
+- [ ] A bulk answer for a host who is flooded with check-ins: several at once, or all of one device
+- [ ] The picker of one's own co-puzzlers shows two people of the same name alike - something that tells them apart
+- [ ] "Without a partner" names people only; pairing two of them is done on the participants sheet - a button here if hosts ask
+- [ ] The check-in button and links have the brand coral's 2.82:1 - part of the decision in "Hosts' page contrast" below
+
 ## Live video without LiveKit (`docs/features/online-competitions/live-video-operations.md`, 2026-12-20)
 - [ ] The servers (production, sandbox): remove what LiveKit needed - the list is §5 there
 - [ ] One release later, on the servers: `LIVE_VIDEO_PROVIDER` and `LIVEKIT_*`
@@ -1123,7 +1135,7 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Puzzle plan (`leagues/puzzle-plan.md`): a set takes puzzles of the league's nights only - add any catalogue puzzle right there
 - [ ] Ranking over time: API v1 and the internal API list seasons only - add rankings (lines, people) once somebody asks
 - [ ] Ranking over time (`leagues/ranking.md` "One event from two sources"): two different events of one day with mostly the same people (≥ 2 and ≥ half) both count until the organiser answers - measure on real lists whether this asks too often, and lower or raise the share in `RankingDoubles`
-- [ ] Ranking over time: "It starts at the door" (venue-parts §8) - asking for more than a first name at check-in when the name is on the event's list already belongs to `venue-teams-check-in`
+- [x] Ranking over time: "It starts at the door" (venue-parts §8) - the host adds what tells two people of one name apart, the guest is never asked (`venue-teams-check-in`)
 - [ ] Clearer words (2026-12-18, cr4-d): "To make up a missed night, enter its result in that week's night" was left out of the rules sentences - the make-up words belong to the make-up nights work; say it there next to "A missed week is the first one dropped"
 - [ ] An event per place (`EventLeaguePlacesNotes`): a league built from events without a place on their nights (place NULL = the event is the place) says nothing on its events - name the other events there too
 - [ ] Puzzle plan, "Who sees the plan": the internal API neither reads nor sets it; an open league page shows "Your puzzle" on its next load, not at the night's start by itself; the competitor page (QR tag) does not show it

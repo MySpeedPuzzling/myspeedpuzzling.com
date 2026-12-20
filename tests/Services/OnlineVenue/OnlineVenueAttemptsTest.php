@@ -103,6 +103,72 @@ final class OnlineVenueAttemptsTest extends TestCase
         self::assertSame(VenueAttempt::Passed, $attempts->attempt($this->venue(), self::PASSCODE, '203.0.113.7'));
     }
 
+    public function testADeviceThatNamesPartnersAgainAndAgainStopsAloneAndAnAddressEndsSomewhere(): void
+    {
+        $attempts = $this->attempts(wrong: 100, all: 100, venue: 100, partners: 2, partnersOfAddress: 4, partnersUnknown: 3);
+
+        self::assertTrue($attempts->namesPartners(null, 'phone-a', '203.0.113.7'));
+        self::assertTrue($attempts->namesPartners(null, 'phone-a', '203.0.113.7'));
+
+        for ($i = 0; $i < 5; $i++) {
+            self::assertFalse($attempts->namesPartners(null, 'phone-a', '203.0.113.7'));
+        }
+
+        // The hall around it goes on: the refused tries took nothing from the address
+        self::assertTrue($attempts->namesPartners(null, 'phone-b', '203.0.113.7'));
+        self::assertTrue($attempts->namesPartners('a-player', null, '203.0.113.7'));
+        self::assertFalse($attempts->namesPartners(null, 'phone-c', '203.0.113.7'), 'New devices of one address end as well');
+        self::assertTrue($attempts->namesPartners(null, 'phone-d', '203.0.113.8'));
+
+        // No device number of ours and no account: a room of their own, the devices we know are not in it
+        for ($i = 0; $i < 3; $i++) {
+            self::assertTrue($attempts->namesPartners(null, null, '203.0.113.9'));
+        }
+
+        self::assertFalse($attempts->namesPartners(null, null, '203.0.113.9'));
+        self::assertTrue($attempts->namesPartners(null, 'phone-e', '203.0.113.9'));
+    }
+
+    /**
+     * With the numbers of config/packages/rate_limiter.php, everybody behind one address, within one window - harder than
+     * the hall's quarter of an hour: teams of four where all four check in themselves and the first one names the others
+     */
+    public function testAHallOfAHundredAndFiftyGetsInWithItsPartnersNextToAPrankster(): void
+    {
+        $attempts = $this->attempts(wrong: 30, all: 300, venue: 1500);
+
+        // One device that does nothing else: ten forms of ten new people each
+        for ($form = 0; $form < 11; $form++) {
+            self::assertSame($form < 10, $attempts->namesPartners(null, 'prankster', '203.0.113.7'));
+            $form < 10 && $attempts->partnersCame('203.0.113.7', 11);
+        }
+
+        for ($person = 0; $person < 150; $person++) {
+            self::assertTrue($attempts->namesPartners(null, 'phone-' . $person, '203.0.113.7'), (string) $person);
+            $attempts->partnersCame('203.0.113.7', $person % 4 === 0 ? 4 : 1);
+        }
+    }
+
+    /**
+     * A script with a new device number each time: the people of its address end, nobody else's check-in is refused for it
+     */
+    public function testNewDeviceNumbersDoNotMakePeopleWithoutEnd(): void
+    {
+        $attempts = $this->attempts(wrong: 30, all: 300, venue: 1500);
+        $made = 0;
+
+        for ($form = 0; $form < 100; $form++) {
+            self::assertTrue($attempts->namesPartners(null, 'made-up-' . $form, '203.0.113.7'));
+            $new = min(10, $attempts->roomForNewPeople('203.0.113.7'));
+            $attempts->partnersCame('203.0.113.7', 1 + $new);
+            $made += $new;
+        }
+
+        self::assertSame(364, $made, '400 with the 36 who sent the forms');
+        self::assertSame(0, $attempts->roomForNewPeople('203.0.113.7'));
+        self::assertSame(400, $attempts->roomForNewPeople('203.0.113.8'));
+    }
+
     public function testAnAddressOfIpv6IsItsNetwork(): void
     {
         self::assertSame('203.0.113.7', OnlineVenueAttempts::addressOf('203.0.113.7'));
@@ -126,7 +192,15 @@ final class OnlineVenueAttemptsTest extends TestCase
         return $matches[1];
     }
 
-    private function attempts(int $wrong, int $all, int $venue, null|AbstractLogger $logger = null): OnlineVenueAttempts
+    private static function limitOf(string $limiter): int
+    {
+        $config = (string) file_get_contents(__DIR__ . '/../../../config/packages/rate_limiter.php');
+        self::assertSame(1, preg_match("/'{$limiter}' => \\[[^]]*'limit' => (\\d+),\\s*'interval' => '10 minutes'/", $config, $matches));
+
+        return (int) $matches[1];
+    }
+
+    private function attempts(int $wrong, int $all, int $venue, null|AbstractLogger $logger = null, null|int $partners = null, null|int $partnersOfAddress = null, null|int $partnersUnknown = null): OnlineVenueAttempts
     {
         $storage = new InMemoryStorage();
         $factory = static fn (string $id, int $limit, string $policy = 'sliding_window'): RateLimiterFactory => new RateLimiterFactory(
@@ -134,7 +208,7 @@ final class OnlineVenueAttemptsTest extends TestCase
             $storage,
         );
 
-        return new OnlineVenueAttempts($factory('wrong', $wrong), $factory('ip', $all), $factory('venue', $venue, $this->policyOf('online_venue_venue')), $logger ?? new NullLogger());
+        return new OnlineVenueAttempts($factory('wrong', $wrong), $factory('ip', $all), $factory('venue', $venue, $this->policyOf('online_venue_venue')), $factory('partners', $partners ?? self::limitOf('online_venue_partners')), $factory('unknown', $partnersUnknown ?? self::limitOf('online_venue_partners_unknown')), $factory('partners_ip', $partnersOfAddress ?? self::limitOf('online_venue_partners_ip')), $factory('people', self::limitOf('online_venue_partners_people')), $logger ?? new NullLogger());
     }
 
     private function venue(bool $open = true): OnlineVenue

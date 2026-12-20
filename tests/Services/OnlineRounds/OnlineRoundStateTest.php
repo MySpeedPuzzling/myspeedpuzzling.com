@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineEntryEvent;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Query\GetOnlineTeamMembers;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
@@ -338,6 +339,7 @@ final class OnlineRoundStateTest extends KernelTestCase
             $container->get(OnlineRoundRepository::class),
             $container->get(OnlineEntryRepository::class),
             $container->get(OnlineEntryEventRepository::class),
+            $container->get(PartnersOfEvent::class),
             $this->clock,
             $container->get(AdvanceSolving::class),
             $container->get(NextRoundTaps::class),

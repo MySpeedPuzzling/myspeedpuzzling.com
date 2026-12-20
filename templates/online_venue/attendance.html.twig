@@ -43,12 +43,15 @@
              data-online-venue-live-topic-value="{{ topic }}"
              data-online-venue-live-hub-value="{{ mercure_public_url }}"
              data-online-venue-live-failed-value="{{ 'online_venue.attendance.not_sent'|trans }}"
+             data-online-venue-live-changed-value="{{ 'online_venue.attendance.list_changed'|trans }}"
              data-action="submit->online-venue-live#answer">
             <div data-online-venue-live-target="list">
                 {{ include('online_venue/_attendance_list.html.twig') }}
             </div>
             {# What an answer did stands in the answered row; here it is only read out #}
             <p class="visually-hidden" role="status" aria-live="polite" data-online-venue-live-target="said"></p>
+            {# A tap the list moved under did nothing: said for a moment, over the page, so nothing moves again #}
+            <p class="online-venue-changed" aria-hidden="true" data-online-venue-live-target="changed" hidden>{{ 'online_venue.attendance.list_changed'|trans }}</p>
         </div>
         {{ include('organizer/_confirm_dialog.html.twig') }}
     </div>

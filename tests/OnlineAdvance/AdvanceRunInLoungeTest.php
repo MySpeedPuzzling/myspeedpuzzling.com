@@ -10,6 +10,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\Compete\ApiVenueController;
+use SpeedPuzzling\Web\Message\CheckInToVenue;
+use SpeedPuzzling\Web\Message\ConfirmVenuePartners;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\LoungeRefused;
@@ -51,15 +53,18 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\MessageHandler\ParticipantsSheet\SheetChangeSets;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
+use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
+use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\RoundResultField;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
+use SpeedPuzzling\Web\Value\VenueTeam;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -609,6 +614,8 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     {
         yield 'a host puts them into the pair in the participants sheet' => ['sheet'];
         yield 'a host types the pair in at the results desk' => ['desk'];
+        yield 'a host confirms the partner they named' => ['confirm'];
+        yield 'a host confirms them while the round runs' => ['late'];
     }
 
     /**
@@ -618,8 +625,10 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     public function testWhoComesIntoALineUpWithARecordingIsSwitchedOff(string $way): void
     {
         $team = null;
+        $venueId = '';
+        $atTheDoor = in_array($way, ['confirm', 'late'], true);
 
-        if ($way === 'sheet') {
+        if ($way === 'sheet' || $atTheDoor) {
             $this->roundOfPairs();
             $team = $this->pairOf(self::ARTHUR);
             $this->scene->sent();
@@ -630,9 +639,28 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
             $this->enter(self::NORA, self::LATER);
         }
 
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $checkIn = Uuid::uuid7()->toString();
+
+        if ($atTheDoor) {
+            $this->enter(self::NORA, self::LATER);
+            $venueId = OnlineVenueScene::build($this->database, $bus);
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+        }
+
         self::assertSame([self::NORA, self::OLIVIA], $this->cameras());
 
-        if ($team !== null) {
+        if ($atTheDoor) {
+            $bus->dispatch(new CheckInToVenue($checkIn, $venueId, self::EVENT, OnlineVenueScene::PASSCODE, null, 'Nora Notoken', null, 'the-form', teams: [new VenueTeam(self::LATER, [new OnlineJoinMember('Arthur Anonymous')])]));
+            self::assertFalse($this->isSwitchedOff(self::NORA), 'Her word alone gets her into no pair with a recording');
+
+            if ($way === 'late') {
+                $this->scene->roundRan(1);
+                self::getContainer()->get(EntityManagerInterface::class)->clear();
+            }
+
+            $bus->dispatch(new ConfirmVenuePartners(self::EVENT, $checkIn, true, partners: [self::LATER => [self::ARTHUR]]));
+        } elseif ($team !== null) {
             $applied = $this->applySheetChanges([self::sheetGroup(self::placeChange(self::NORA, self::LATER, 'out', 'team:' . $team))], competitionId: self::EVENT);
             self::assertSame(['applied'], self::groupStatuses($applied));
         } else {
@@ -646,7 +674,8 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         }
 
         self::assertTrue($this->isSwitchedOff(self::NORA));
-        self::assertSame([self::OLIVIA], $this->cameras());
+        // Olivia solves the round that runs: out of the lounge meanwhile
+        self::assertSame($way === 'late' ? [] : [self::OLIVIA], $this->cameras());
         $this->scene->roundRan(61);
         $this->clockChanged();
         $this->assertTheCameraStaysOffAfterTheEnd(self::NORA);

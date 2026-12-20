@@ -97,6 +97,38 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertStringContainsString("upload the next day's puzzle slides on that day", $crawler->filter('[data-online-stage-held-by-day]')->text());
     }
 
+    /**
+     * The Stage tab has the counts of the round now (§3 "Who sees what": ready, solving, finished - from the live board the
+     * phones read) and the hosts' message box of the control room, posting to the round's own route
+     */
+    public function testTheStageTabHasTheCountsAndTheHostsMessageBox(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', self::BASE);
+        self::assertResponseIsSuccessful();
+        self::assertMatchesRegularExpression('/^Ready: \d+ of \d+$/', trim($crawler->filter('[data-online-stage-counts]')->text()));
+        self::assertCount(1, $crawler->filter('form[data-online-messages-send][action$="/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/messages/send"]'));
+
+        $browser->request('GET', self::BASE . '/state');
+        $counts = $this->json($browser)['counts'] ?? null;
+        self::assertIsString($counts);
+        self::assertMatchesRegularExpression('/^Ready: \d+ of \d+$/', $counts);
+
+        // The round runs: who solves and who finished
+        $this->connection($browser)->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $browser->request('GET', self::BASE . '/state');
+        $counts = $this->json($browser)['counts'] ?? null;
+        self::assertIsString($counts);
+        self::assertMatchesRegularExpression('/^Solving: \d+ · Finished: \d+ of \d+$/', $counts);
+    }
+
     public function testAHostRunsTheStageAndAnOlderClickIsRefused(): void
     {
         $browser = self::createClient();

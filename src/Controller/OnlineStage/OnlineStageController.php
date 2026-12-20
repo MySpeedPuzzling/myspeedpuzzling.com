@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OnlineStage;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds;
+use SpeedPuzzling\Web\Query\GetOnlineHostMessages;
+use SpeedPuzzling\Web\Services\Stage\StageHostView;
+use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
@@ -37,6 +41,9 @@ final class OnlineStageController extends AbstractController
         private readonly StageDays $stageDays,
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly GetOnlineAdvanceRounds $getOnlineAdvanceRounds,
+        private readonly StageHostView $stageHostView,
+        private readonly GetOnlineHostMessages $getOnlineHostMessages,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -74,6 +81,8 @@ final class OnlineStageController extends AbstractController
 
         $day = $this->stageDays->pick($competitionId, $scope === '' ? null : $scope);
         $video = $day !== null && $this->liveVideoSettings->isAvailable();
+        // The hosts' messages box and the counts: the round that runs, else the last one started (as the Results preview)
+        $messagesRound = $day?->roundNow($this->clock->now());
 
         $response = $this->render('online_stage/page.html.twig', [
             'competition' => $competition,
@@ -84,6 +93,9 @@ final class OnlineStageController extends AbstractController
             'advance_held' => $day === null ? 0 : array_sum(array_map($this->getOnlineAdvanceRounds->held(...), $day->roundIds())),
             'topic' => StageSignal::hostsTopic($competitionId),
             'lounge_topic' => LoungeSignal::hostsTopic($competitionId),
+            'counts' => $day === null ? null : $this->stageHostView->countsOf($day),
+            'messages_round' => $messagesRound,
+            'messages' => $messagesRound === null ? null : $this->getOnlineHostMessages->ofRound($messagesRound->id->toString(), RoundClock::fromRound($messagesRound, $this->clock->now())->startedAtMs),
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');

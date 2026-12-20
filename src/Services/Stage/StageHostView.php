@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Value\StageScene;
 use SpeedPuzzling\Web\Value\StageSource;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * What a host's stage page reads (`online_stage_state`, venue-parts.md §3): the day's stage as the pages see it (the
@@ -44,6 +45,7 @@ final readonly class StageHostView
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
         private StudioInviteRepository $studioInviteRepository,
+        private TranslatorInterface $translator,
     ) {
     }
 
@@ -94,6 +96,7 @@ final readonly class StageHostView
             // how long ago it was built - the page plays nobody by one too old
             'lounge' => ['open' => $venue['open'], 'heard' => $venue['heard'], 'ageMs' => max(0, RoundClock::milliseconds($this->clock->now()) - $venue['builtAtMs'])],
             'results' => ($preview['scene'] ?? null) === StageScene::Results->value ? $this->results($day) : null,
+            'counts' => $this->countsOf($day),
             'guests' => $this->guests($day, $preview['guests'] ?? []),
             'maxGuests' => StageGuests::MAX,
             'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
@@ -132,6 +135,32 @@ final readonly class StageHostView
         }
 
         return $guests;
+    }
+
+    /**
+     * Counts of the round that runs, else the last one started (§3 "Who sees what": "counts (ready, solving, finished)"),
+     * from its live board's `counts` - the same shared answer every phone reads (2 s), so a host's page adds no statement
+     * of its own beside it. One line, worded on the server: before the start who is ready, while it runs who solves and
+     * who finished, after it who finished. Named after the round when the day has several. Null without a board.
+     */
+    public function countsOf(LoungeDay $day): null|string
+    {
+        $round = $day->roundNow($this->clock->now());
+        $board = $this->onlineBoard->of($round->id->toString());
+
+        if ($board === null) {
+            return null;
+        }
+
+        $counts = $board['counts'];
+        $finished = $counts['finished'] + $counts['unfinished'];
+        $line = match ($board['status']) {
+            RoundClock::RUNNING => $this->translator->trans('online_stage.counts.running', ['%solving%' => $counts['puzzling'], '%finished%' => $finished, '%total%' => $counts['total']]),
+            RoundClock::ENDED => $this->translator->trans('online_stage.counts.ended', ['%finished%' => $finished, '%total%' => $counts['total']]),
+            default => $this->translator->trans('online_stage.counts.before', ['%ready%' => $counts['ready'], '%total%' => $counts['total']]),
+        };
+
+        return count($day->rounds) > 1 ? $this->translator->trans('online_stage.counts.of_round', ['%round%' => $round->name, '%line%' => $line]) : $line;
     }
 
     /**

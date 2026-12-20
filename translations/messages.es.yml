@@ -25044,6 +25044,11 @@ online_stage:
     preview_empty: "Ahora no hay nada en el escenario: las páginas no muestran escenario."
     preview_off_air: "Fuera del aire: nadie oye a los anfitriones. Las diapositivas, los resultados y las pausas se siguen mostrando."
     results_own_round: "Cada teléfono muestra los resultados de su propia ronda."
+    counts:
+        before: "Listos: %ready% de %total%"
+        running: "Resolviendo: %solving% · Terminados: %finished% de %total%"
+        ended: "Terminados: %finished% de %total%"
+        of_round: "%round% - %line%"
     fallback: "La cámara de quien hablaba ya no está: se muestra la cámara de otro anfitrión."
     held: "Reservada hasta que haya empezado la primera ronda del día."
     on_air_badge: "En el aire"

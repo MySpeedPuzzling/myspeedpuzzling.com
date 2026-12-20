@@ -61,7 +61,7 @@ function pageDevice() {
 }
 
 export default class extends Controller {
-    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'join', 'leave', 'mute', 'camera', 'share', 'stopShare', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty'];
+    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'join', 'leave', 'mute', 'camera', 'share', 'stopShare', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty', 'counts'];
 
     static values = {
         urls: Object,
@@ -572,6 +572,11 @@ export default class extends Controller {
         this.renderSlides();
         this.renderPreview();
         this.renderGuests();
+
+        // Counts of the round now (ready, solving, finished) - worded by the server (StageHostView::countsOf())
+        if (this.hasCountsTarget && typeof this.state?.counts === 'string') {
+            this.countsTarget.textContent = this.state.counts;
+        }
     }
 
     /**

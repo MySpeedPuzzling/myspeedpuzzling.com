@@ -70,6 +70,8 @@
                     <span class="online-stage-badge" data-online-stage-target="liveBadge">{{ 'online_stage.off_air_badge'|trans }}</span>
                     <span class="small" data-online-stage-target="connection"></span>
                 </div>
+                {#- Counts of the round now (ready, solving, finished - StageHostView::counts(), worded on the server) -#}
+                <p class="small fw-semibold mb-2" data-online-stage-target="counts" data-online-stage-counts>{{ counts }}</p>
 
                 <div class="online-stage-layout">
                     <section class="online-stage-main" aria-labelledby="online-stage-preview-title">
@@ -141,6 +143,12 @@
                     </aside>
                 </div>
             </div>
+
+            {#- The hosts' messages of the round now (venue-parts.md §3 "Who sees what": the hosts' message form) - the control
+                room's and the moderation page's box as it is, its own script -#}
+            {% if messages_round is not null %}
+                <div class="mt-4">{{ include('online_rounds/_messages.html.twig', {round: messages_round, messages: messages, timezone: messages_round.displayTimezone}) }}</div>
+            {% endif %}
         {% endif %}
     </div>
 {% endblock %}

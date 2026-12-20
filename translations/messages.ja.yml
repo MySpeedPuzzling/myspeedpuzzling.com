@@ -25005,6 +25005,11 @@ online_stage:
     preview_empty: "今はステージに何もありません。ページにステージは表示されません。"
     preview_off_air: "オフエア中です。主催者の声は誰にも聞こえません。スライド、結果、休憩は表示されたままです。"
     results_own_round: "各スマートフォンには、その人のラウンドの結果が表示されます。"
+    counts:
+        before: "準備完了: %total%人中%ready%人"
+        running: "挑戦中: %solving%人 · 完成: %total%人中%finished%人"
+        ended: "完成: %total%人中%finished%人"
+        of_round: "%round% - %line%"
     fallback: "話していた人のカメラが切れたため、別の主催者のカメラを表示しています。"
     held: "その日の最初のラウンドが始まるまで表示しません。"
     on_air_badge: "オンエア"

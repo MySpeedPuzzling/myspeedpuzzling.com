@@ -25041,6 +25041,11 @@ online_stage:
     preview_empty: "Na scéně teď nic není - stránky scénu neukazují."
     preview_off_air: "Mimo vysílání - pořadatele nikdo neslyší. Snímky, výsledky a přestávky se ukazují dál."
     results_own_round: "Každý telefon ukazuje výsledky svého kola."
+    counts:
+        before: "Připraveno: %ready% z %total%"
+        running: "Skládá: %solving% · Hotovo: %finished% z %total%"
+        ended: "Hotovo: %finished% z %total%"
+        of_round: "%round% - %line%"
     fallback: "Kamera mluvčího zmizela - ukazuje se kamera jiného pořadatele."
     held: "Schované, dokud nezačne první kolo dne."
     on_air_badge: "Vysíláme"

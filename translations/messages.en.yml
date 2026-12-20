@@ -25302,6 +25302,11 @@ online_stage:
     preview_empty: "Nothing on the stage right now - the pages show no stage."
     preview_off_air: "Off air - nobody hears the hosts. Slides, results and breaks still show."
     results_own_round: "Each phone shows the results of its own round."
+    counts:
+        before: "Ready: %ready% of %total%"
+        running: "Solving: %solving% · Finished: %finished% of %total%"
+        ended: "Finished: %finished% of %total%"
+        of_round: "%round% - %line%"
     fallback: "The speaker's camera is gone - another host's camera shows."
     held: "Held back until the day's first round has started."
     on_air_badge: "On air"

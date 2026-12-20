@@ -25037,6 +25037,11 @@ online_stage:
     preview_empty: "Rien sur la scène pour l'instant : les pages ne montrent pas de scène."
     preview_off_air: "Hors antenne : personne n'entend les animateurs. Diapositives, résultats et pauses restent affichés."
     results_own_round: "Chaque téléphone affiche les résultats de sa propre manche."
+    counts:
+        before: "Prêts : %ready% sur %total%"
+        running: "En train de résoudre : %solving% · Terminé : %finished% sur %total%"
+        ended: "Terminé : %finished% sur %total%"
+        of_round: "%round% - %line%"
     fallback: "La caméra de l'intervenant a disparu : la caméra d'un autre animateur s'affiche."
     held: "Retenue jusqu'à ce que la première manche du jour ait commencé."
     on_air_badge: "À l'antenne"

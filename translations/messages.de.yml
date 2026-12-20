@@ -25041,6 +25041,11 @@ online_stage:
     preview_empty: "Gerade ist nichts auf der Bühne - die Seiten zeigen keine Bühne."
     preview_off_air: "Nicht auf Sendung - niemand hört die Gastgeber. Folien, Ergebnisse und Pausen werden weiter gezeigt."
     results_own_round: "Jedes Telefon zeigt die Ergebnisse seiner eigenen Runde."
+    counts:
+        before: "Bereit: %ready% von %total%"
+        running: "Am Puzzeln: %solving% · Fertig: %finished% von %total%"
+        ended: "Fertig: %finished% von %total%"
+        of_round: "%round% - %line%"
     fallback: "Die Kamera des Sprechers ist weg - die Kamera eines anderen Gastgebers wird gezeigt."
     held: "Zurückgehalten, bis die erste Runde des Tages begonnen hat."
     on_air_badge: "Auf Sendung"

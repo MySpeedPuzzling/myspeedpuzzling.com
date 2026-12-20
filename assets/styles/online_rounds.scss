@@ -1662,12 +1662,21 @@ $online-danger: #b92740;
     overflow-wrap: anywhere;
 }
 
+// At most 360 px high: the scenes, Go live / Off air and Mute stay on the first screen (1440 × 900) once the camera runs.
+// A 16:9 picture keeps its shape (640 × 360, centred); a taller scene (Results, Live) scrolls inside the box
 .online-stage-preview {
     width: 100%;
+    max-height: 22.5rem;
     border-radius: 0.75rem;
     background: #1b2130;
     color: #eef1f6;
-    overflow: hidden;
+    overflow: hidden auto;
+}
+
+.online-stage-preview-main:not(.is-results) {
+    max-width: 40rem;
+    max-height: 22.5rem;
+    margin-inline: auto;
 }
 
 .online-stage-preview:empty {

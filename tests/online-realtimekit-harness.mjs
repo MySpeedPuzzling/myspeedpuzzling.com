@@ -1111,6 +1111,7 @@ const scenarios = {
             document: fakeDocument(),
         });
         const meeting = client.meetings[0];
+        assert.equal(session.ownConnection(), meeting.self.id, 'the pages get it through here, for their heartbeat');
         const lists = [];
         session.onParticipants((list) => lists.push(list.map(({ identity, kind, id, name, country, camera }) => [identity, kind, id, name, country, camera !== null])));
         const STRANGER = 'p:9999eeee9999eeee';
@@ -1531,6 +1532,17 @@ const scenarios = {
         session.onConnectionState(({ reason }) => reasons.push([reason, session.ownConnection()]));
         away('third');
         assert.deepEqual([reasons.at(-1), session.ownConnection()], [[REJOIN_NEEDED, null], null]);
+    },
+
+    async 'the rules for a participant\'s camera are not a host\'s: nobody vouches for one, no connection is named - seen and received'() {
+        const { meeting, session } = await joined({ vouches: () => false, connectionOf: () => null });
+        let seen = [];
+        session.onParticipants((list) => { seen = list.filter(({ camera }) => camera !== null).map(({ identity }) => identity); });
+        meeting.add(new FakePeer('host-1', HOST, 'Host').produce('video'));
+        meeting.add(new FakePeer('peer-1', OTHER, 'Guest').produce('video'));
+        await settle();
+        assert.deepEqual(seen, [HOST]);
+        assert.deepEqual(meeting.subscribed(), [['host-1', 'video']]);
     },
 
     async 'connection: back under another peer id after publishing = the page joins again; the others never see it otherwise'() {

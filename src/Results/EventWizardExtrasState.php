@@ -52,6 +52,8 @@ readonly final class EventWizardExtrasState
         public null|string $firstOnlineRoundId = null,
         public null|OnlineCameraMode $onlineCameraMode = null,
         public bool $onlineJoinLinkOn = false,
+        // Its organisation has an online venue (OnlineRoundSetUp::hasVenue()) - the camera with automatic results is proposed
+        public bool $hasVenue = false,
     ) {
     }
 

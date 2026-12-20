@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
 use SpeedPuzzling\Web\Exceptions\VenueTogetherNotConfirmed;
+use SpeedPuzzling\Web\Query\GetVenueFormPlacements;
 use SpeedPuzzling\Web\Query\GetVenueNameCandidates;
 use SpeedPuzzling\Web\Query\GetVenueReplacement;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
@@ -46,7 +47,9 @@ use SpeedPuzzling\Web\Value\VenueTeam;
  * (CompetitionRoundRepository::lockForChange()): a round that started while the request waited never changes.
  *
  * forGuest() - the person at the door decides alone, round by round, and only where nothing is in doubt:
- * - they are in a pair/team of the round already: that one, whatever names they typed;
+ * - they are in a pair/team of the round already: that one, when they named nobody new or an organiser made it and it is
+ *   full; where only a guest's form put them together, or it has a free place, what they say themselves is a host's question
+ *   (VenuePartnerQuestion) - never dropped, and nothing changes before the answer;
  * - a partner is exactly one person of the event's list, without an account, going, and **has not come** (mayBeTaken()):
  *   their pair/team when it has a free place and nobody in it has come either, else a new one of the two entries;
  * - the partner has come, or has an account, and **named this person themselves** for the round - a question still open
@@ -61,7 +64,8 @@ use SpeedPuzzling\Web\Value\VenueTeam;
  * An entry of the list is enough to be paired; whoever has none in the round needs it to take people by link.
  *
  * byHost() - the same places, with who is who decided by the host: an account holder or somebody who came too, but only when
- * they chose them; never somebody out of another pair, never somebody whose phone has an online entry of its own in the
+ * they chose them; never somebody out of another pair - only the person themselves leaves the one a guest's form had put
+ * them into, before the round begins and while nothing was recorded (leaves()) - never somebody whose phone has an online entry of its own in the
  * round (a pair/team has one). **While the round runs too** (hostMayChange()): with a hall at the door not every pair is
  * confirmed at GO, and a late one starts on the round's clock like everybody who comes late - into a pair/team that plays or
  * has finished already only once the host read what that means (VenueTeamsInPlay). A round that is over, or is
@@ -90,6 +94,7 @@ readonly final class VenueTeamPlanner
         private CompetitionSelfJoin $competitionSelfJoin,
         private VenueTeamRecordings $teamRecordings,
         private VenueTeamsInPlay $teamsInPlay,
+        private GetVenueFormPlacements $getVenueFormPlacements,
     ) {
     }
 
@@ -128,7 +133,14 @@ readonly final class VenueTeamPlanner
             $ownRow = $own === null ? null : $this->participantRoundRepository->findOfParticipantInRound($own->id->toString(), $round->id->toString());
 
             if ($ownRow?->team !== null) {
-                $plans[] = new VenueTeamPlan($round, $ownRow, $ownRow->team, alreadyIn: true);
+                $mates = $this->matesOf($ownRow, $ownRow->team);
+                $question = VenuePartnerQuestion::of($team, self::namesOf($mates), $round->category, $round->teamSize, $this->areTogetherByAForm($ownRow, $mates), self::mayChange($round, $now));
+
+                if ($question === null) {
+                    $plans[] = new VenueTeamPlan($round, $ownRow, $ownRow->team, alreadyIn: true);
+                } else {
+                    $toConfirm[] = $team->roundId;
+                }
 
                 continue;
             }
@@ -223,28 +235,31 @@ readonly final class VenueTeamPlanner
             $ownRow = $takenOver[$roundId] ?? ($own === null ? null : $this->participantRoundRepository->findOfParticipantInRound($own->id->toString(), $roundId));
 
             $ownTeam = $ownRow?->team;
-            $mates = $ownTeam === null ? [] : $this->membersOf($ownTeam);
+            $mates = $ownRow === null || $ownTeam === null ? [] : $this->matesOf($ownRow, $ownTeam);
             $inIt = array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->id->toString(), $mates);
-            $mateNames = array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->name, $mates);
-
-            // In it already: only the free places are left to talk about
-            if ($ownTeam !== null && (count($inIt) > OnlineJoinPartnerSlots::of($round)->count || self::hostMayChange($round, $now) === false)) {
-                $plans[] = new VenueTeamPlan($round, $ownRow, $ownTeam, alreadyIn: true);
-
-                continue;
-            }
+            $mateNames = self::namesOf($mates);
 
             if (self::hostMayChange($round, $now) === false) {
-                $unchanged[] = $round->name;
+                if ($ownTeam !== null) {
+                    $plans[] = new VenueTeamPlan($round, $ownRow, $ownTeam, alreadyIn: true);
+                }
+
+                if ($ownTeam === null || VenuePartnerQuestion::isAboutNobodyNew($team, $mateNames) === false) {
+                    $unchanged[] = $round->name;
+                }
 
                 continue;
             }
 
             $members = [];
+            // Somebody they play with already is among the names: it is this pair/team they talk about
+            $stays = false;
 
             foreach ($team->members as $index => $member) {
                 // Plays with them already: the host was not asked
                 if (($choices[$roundId][$index] ?? '') === '' && VenuePartnerQuestion::isAmong($member->name, $mateNames)) {
+                    $stays = true;
+
                     continue;
                 }
 
@@ -258,9 +273,13 @@ readonly final class VenueTeamPlanner
                     throw new VenueAnswerRefused(VenueAnswerRefusal::SamePerson);
                 }
 
-                if ($chosen->participantId === null || in_array($chosen->participantId, $inIt, true) === false) {
-                    $members[] = $chosen;
+                if ($chosen->participantId !== null && in_array($chosen->participantId, $inIt, true)) {
+                    $stays = true;
+
+                    continue;
                 }
+
+                $members[] = $chosen;
             }
 
             if ($members === []) {
@@ -273,7 +292,10 @@ readonly final class VenueTeamPlanner
                 continue;
             }
 
-            $plan = $this->place($round, $ownRow, $members, $team->teamName, takesPeople: true);
+            // What they say themselves stands above the form that put them together - an organiser's pair/team takes whom it has
+            // room for, or refuses: never another partner than the host chose, in silence
+            $leaving = $ownRow !== null && $mates !== [] && $stays === false && $this->areTogetherByAForm($ownRow, $mates) ? $this->leaves($ownRow, $mates, $now) : [];
+            $plan = $this->place($round, $ownRow, $members, $team->teamName, takesPeople: true, leaving: $leaving);
             $plans[] = $plan instanceof VenueTeamPlan ? $plan : throw new VenueAnswerRefused($plan);
         }
 
@@ -485,6 +507,7 @@ readonly final class VenueTeamPlanner
      * The pair/team these people make: the one a partner is in already, or a new one - or why it can not be
      *
      * @param list<OnlineJoinMember> $members
+     * @param list<CompetitionParticipantRound> $leaving who goes out of the person's pair/team for it
      */
     private function place(
         CompetitionRound $round,
@@ -492,8 +515,10 @@ readonly final class VenueTeamPlanner
         array $members,
         null|string $teamName,
         bool $takesPeople,
+        array $leaving = [],
     ): VenueTeamPlan|VenueAnswerRefusal {
-        $team = $ownRow?->team;
+        $ownTeam = $ownRow !== null && in_array($ownRow, $leaving, true) ? null : $ownRow?->team;
+        $team = $ownTeam;
         $joining = [];
         $somebodyEnters = $ownRow === null;
 
@@ -527,19 +552,80 @@ readonly final class VenueTeamPlanner
             return VenueAnswerRefusal::PartnerInATeam;
         }
 
-        $inIt = $team === null ? [] : $this->membersOf($team);
+        $inIt = $team === null ? [] : array_filter($this->membersOf($team), static fn (CompetitionParticipantRound $row): bool => in_array($row, $leaving, true) === false);
         $size = OnlineJoinPartnerSlots::of($round)->count + 1;
 
-        if ($team?->hasOfficialData() === true || count($inIt) + count($joining) + ($ownRow?->team === null ? 1 : 0) > $size) {
+        if ($team?->hasOfficialData() === true || count($inIt) + count($joining) + ($ownTeam === null ? 1 : 0) > $size) {
             return VenueAnswerRefusal::PartnerInATeam;
         }
 
         // The pair/team they join plays on its captain's row
-        if ($ownRow !== null && $team !== null && $ownRow->team === null && $this->holdsAnEntry($ownRow)) {
+        if ($ownRow !== null && $team !== null && $ownTeam === null && $this->holdsAnEntry($ownRow)) {
             return VenueAnswerRefusal::PartnerIsPlaying;
         }
 
-        return new VenueTeamPlan($round, $ownRow, $team, members: $joining, teamName: $teamName);
+        return new VenueTeamPlan($round, $ownRow, $team, members: $joining, teamName: $teamName, leaving: $leaving);
+    }
+
+    /**
+     * Whether a guest's form put this person and the others of their pair/team together, no organiser
+     *
+     * @param list<CompetitionParticipantRound> $mates
+     */
+    private function areTogetherByAForm(CompetitionParticipantRound $ownRow, array $mates): bool
+    {
+        return $ownRow->team !== null && $this->getVenueFormPlacements->ofTeam($ownRow->round->competition->id->toString(), $ownRow->team->id->toString())->whoPutTogether(
+            $ownRow->participant->id->toString(),
+            array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->id->toString(), $mates),
+            $ownRow->team->id->toString(),
+        ) !== null;
+    }
+
+    /**
+     * Who goes out of a pair/team a guest's form had put together: the person themselves - unless the place in it is theirs by
+     * the organiser's list and one person joined them, then that one. Only before the round begins, and only while nobody of it
+     * recorded anything or has a result.
+     *
+     * @param list<CompetitionParticipantRound> $mates
+     *
+     * @return list<CompetitionParticipantRound>
+     *
+     * @throws VenueAnswerRefused
+     */
+    private function leaves(CompetitionParticipantRound $ownRow, array $mates, DateTimeImmutable $now): array
+    {
+        $team = $ownRow->team;
+
+        if (
+            $team === null
+            || self::mayChange($ownRow->round, $now) === false
+            || $team->hasOfficialData()
+            || array_any([$ownRow, ...$mates], fn (CompetitionParticipantRound $row): bool => $row->hasOfficialData() || $this->onlineEntryRepository->hasRecorded($row->id->toString()))
+        ) {
+            throw new VenueAnswerRefused(VenueAnswerRefusal::PartnerInATeam);
+        }
+
+        $isOwnByAForm = $this->getVenueFormPlacements->ofTeam($ownRow->round->competition->id->toString(), $team->id->toString())->placedBy($ownRow->participant->id->toString(), $team->id->toString()) !== null;
+
+        return $isOwnByAForm === false && count($mates) === 1 ? $mates : [$ownRow];
+    }
+
+    /**
+     * @return list<CompetitionParticipantRound> the others in it
+     */
+    private function matesOf(CompetitionParticipantRound $ownRow, CompetitionTeam $team): array
+    {
+        return array_values(array_filter($this->membersOf($team), static fn (CompetitionParticipantRound $row): bool => $row !== $ownRow));
+    }
+
+    /**
+     * @param list<CompetitionParticipantRound> $rows
+     *
+     * @return list<string>
+     */
+    private static function namesOf(array $rows): array
+    {
+        return array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->name, $rows);
     }
 
     private function holdsAnEntry(CompetitionParticipantRound $row): bool

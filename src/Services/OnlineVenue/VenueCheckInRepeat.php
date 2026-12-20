@@ -110,10 +110,10 @@ readonly final class VenueCheckInRepeat
     }
 
     /**
-     * A typed name as a check-in stores it
+     * A typed name as a check-in stores it - control characters (a null byte no database takes) count as spaces
      */
     public static function normalized(null|string $name): string
     {
-        return trim((string) preg_replace('/\s+/u', ' ', $name ?? ''));
+        return trim((string) preg_replace('/[\s\p{Cc}]+/u', ' ', $name ?? ''));
     }
 }

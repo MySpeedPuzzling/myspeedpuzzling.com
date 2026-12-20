@@ -11,10 +11,12 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\VenueAttendanceRow;
 use SpeedPuzzling\Web\Results\VenueCandidateFacts;
+use SpeedPuzzling\Web\Results\VenueFormPlacements;
 use SpeedPuzzling\Web\Results\VenueNameCandidate;
 use SpeedPuzzling\Web\Results\VenueNamedPartner;
 use SpeedPuzzling\Web\Results\VenuePartnersToConfirm;
 use SpeedPuzzling\Web\Results\VenueSolvedAhead;
+use SpeedPuzzling\Web\Results\VenueTeamTogether;
 use SpeedPuzzling\Web\Results\VenueWaitingCheckIn;
 use SpeedPuzzling\Web\Results\VenueWaitingTeam;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
@@ -22,6 +24,7 @@ use SpeedPuzzling\Web\Services\OnlineVenue\VenuePartnerQuestion;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamPlanner;
 use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\LinkRequestStatus;
+use SpeedPuzzling\Web\Value\OnlineJoinPartnerSlots;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -146,7 +149,14 @@ SQL,
         $roundsOf = [];
         $rounds = array_any($checkIns, static fn (array $row): bool => $row['status'] === VenueCheckInStatus::Pending->value ? $row['teams'] !== '[]' : $row['partners_to_confirm'] !== '[]') ? $this->teamRounds($competitionId) : [];
         $asking = array_values(array_filter($checkIns, static fn (array $row): bool => $row['status'] !== VenueCheckInStatus::Pending->value && $row['partners_to_confirm'] !== '[]' && isset($names[$row['participant_id'] ?? ''])));
-        $mates = $this->getPartnersAtEvent->matesOf(array_values(array_filter(array_column($asking, 'participant_id'))));
+        // Who plays with whom already: what may be answered, and who can not be chosen any more
+        $mates = $rounds === [] ? [] : $this->getPartnersAtEvent->matesOf(array_keys($names));
+        $inCheckIns = array_values(array_filter($checkIns, static fn (array $row): bool => $row['status'] !== VenueCheckInStatus::Pending->value && $row['participant_id'] !== null));
+        $placements = VenueFormPlacements::from(array_map(static fn (array $row): array => GetVenueFormPlacements::checkIn([
+            'participant_id' => (string) $row['participant_id'],
+            'name' => $names[(string) $row['participant_id']] ?? $row['typed_name'],
+            'came_with' => $row['came_with'],
+        ]), $inCheckIns));
         $questions = [];
 
         // Who has nobody by their own word (or a host's no), and whose partners a host has to say
@@ -167,7 +177,7 @@ SQL,
                     && $round['ended'] === false
                     && in_array($team->roundId, $open, true)
                     && isset($names[$row['participant_id']])
-                    && VenuePartnerQuestion::isOpen($team, $mates[$row['participant_id']][$team->roundId] ?? [], $round['category'], $round['teamSize'])
+                    && self::questionOf($team, $round, $row['participant_id'], $mates, $placements) !== null
                 ) {
                     $questions[$row['id']][] = $team;
                     $roundsOf[$row['participant_id']][$team->roundId] = 'asked';
@@ -243,7 +253,7 @@ SQL,
                 candidates: $mayBe,
                 createdAt: new DateTimeImmutable($row['created_at']),
                 nameTaken: $sameName !== [],
-                teams: self::teamsOf($rounds === [] ? [] : VenueTeam::listFrom(json_decode($row['teams'], true, flags: JSON_THROW_ON_ERROR)), $rounds, $candidates, $solvedAhead, self::whoMayAsk($mayBe, $suggested, $row['instead_of_name'] !== null)),
+                teams: self::teamsOf($rounds === [] ? [] : VenueTeam::listFrom(json_decode($row['teams'], true, flags: JSON_THROW_ON_ERROR)), $rounds, $candidates, $solvedAhead, self::whoMayAsk($mayBe, $suggested, $row['instead_of_name'] !== null), $mates, $placements),
                 suggested: $suggested,
             );
         }
@@ -255,11 +265,12 @@ SQL,
         foreach ($asking as $row) {
             if (isset($questions[$row['id']])) {
                 $participantId = (string) $row['participant_id'];
-                $teams = self::teamsOf($questions[$row['id']], $rounds, $candidates, $solvedAhead, [$participantId => $names[$participantId]], $participantId, $mates[$participantId] ?? []);
+                $teams = self::teamsOf($questions[$row['id']], $rounds, $candidates, $solvedAhead, [$participantId => $names[$participantId]], $mates, $placements, $participantId);
 
-                // The round that runs is a question of its own: one tap, whatever else they named partners for
-                $running = array_filter($teams, static fn (VenueWaitingTeam $team): bool => $team->running);
-                $toCome = array_values(array_filter($teams, static fn (VenueWaitingTeam $team): bool => $team->running === false));
+                // The round that runs is a question of its own: one tap, whatever else they named partners for. So is one where they
+                // are in a pair by somebody's form: its "no" leaves them there
+                $running = array_filter($teams, static fn (VenueWaitingTeam $team): bool => $team->isAQuestionOfItsOwn());
+                $toCome = array_values(array_filter($teams, static fn (VenueWaitingTeam $team): bool => $team->isAQuestionOfItsOwn() === false));
 
                 foreach ([...array_map(static fn (VenueWaitingTeam $team): array => [$team], array_values($running)), $toCome] as $asked) {
                     if ($asked !== []) {
@@ -269,7 +280,7 @@ SQL,
             }
         }
 
-        return ['waiting' => $waiting, 'toConfirm' => $toConfirm, 'people' => $people, 'facts' => $this->factsOf([...$waiting, ...$toConfirm], $people), 'changesAtMs' => self::nextChange([...$waiting, ...$toConfirm], $rounds)];
+        return ['waiting' => $waiting, 'toConfirm' => $toConfirm, 'people' => $people, 'facts' => $this->factsOf([...$waiting, ...$toConfirm], $people, $placements), 'changesAtMs' => self::nextChange([...$waiting, ...$toConfirm], $rounds)];
     }
 
     /**
@@ -340,7 +351,7 @@ SQL,
     }
 
     /**
-     * @return array<string, array{name: string, category: RoundCategory, teamSize: null|int, running: bool, ended: bool, changesAtMs: null|int}> round id => the
+     * @return array<string, array{name: string, category: RoundCategory, teamSize: null|int, running: bool, ended: bool, mayMove: bool, changesAtMs: null|int}> round id => the
      *     event's pair and team rounds with online timing
      */
     private function teamRounds(string $competitionId): array
@@ -363,7 +374,7 @@ SQL,
 
         foreach ($rows as $row) {
             $clock = RoundClock::fromStopwatch($row['stopwatch_status'], $moment($row['stopwatch_started_at']), $moment($row['stopwatch_stopped_at']), $row['minutes_limit'] ?? 0, $now);
-            $rounds[strtolower($row['id'])] = ['name' => $row['name'], 'category' => RoundCategory::from($row['category']), 'teamSize' => $row['team_size'], 'running' => $clock->status === RoundClock::RUNNING, 'ended' => $clock->hasEnded(), 'changesAtMs' => match ($clock->status) {
+            $rounds[strtolower($row['id'])] = ['name' => $row['name'], 'category' => RoundCategory::from($row['category']), 'teamSize' => $row['team_size'], 'running' => $clock->status === RoundClock::RUNNING, 'ended' => $clock->hasEnded(), 'mayMove' => $clock->status === RoundClock::WAITING || $clock->status === RoundClock::SCHEDULED, 'changesAtMs' => match ($clock->status) {
                 RoundClock::SCHEDULED => $clock->startedAtMs,
                 RoundClock::RUNNING => $clock->endsAtMs,
                 default => null,
@@ -394,15 +405,17 @@ SQL,
 
     /**
      * @param list<VenueTeam> $typed
-     * @param array<string, array{name: string, category: RoundCategory, teamSize: null|int, running: bool, ended: bool, changesAtMs: null|int}> $rounds
+     * @param array<string, array{name: string, category: RoundCategory, teamSize: null|int, running: bool, ended: bool, mayMove: bool, changesAtMs: null|int}> $rounds
      * @param list<VenuePerson> $candidates
      * @param array<array-key, string> $askers who typed them: participant id => name - several while a host has not said
-     * @param null|string $own who typed them, where that is known: never their own partner
-     * @param array<string, list<string>> $mates round id => whom they play with already - nothing to ask about those
+     * @param array<string, array<string, array{team: string, names: array<string, string>}>> $mates participant id => round id => whom
+     *     they play with already (GetPartnersAtEvent::matesOf())
+     * @param null|string $own who typed them, where that is known: never their own partner, and nothing to ask about those they
+     *     play with
      *
      * @return list<VenueWaitingTeam>
      */
-    private static function teamsOf(array $typed, array $rounds, array $candidates, VenueSolvedAhead $solvedAhead, array $askers, null|string $own = null, array $mates = []): array
+    private static function teamsOf(array $typed, array $rounds, array $candidates, VenueSolvedAhead $solvedAhead, array $askers, array $mates, VenueFormPlacements $placements, null|string $own = null): array
     {
         $teams = [];
         $candidates = $own === null ? $candidates : array_values(array_filter($candidates, static fn (array $person): bool => $person['id'] !== $own));
@@ -412,29 +425,91 @@ SQL,
                 continue;
             }
 
+            $round = $rounds[$team->roundId];
             $partners = [];
+            $together = $round['ended'] ? [] : self::togetherOf($team, $round, $askers, $mates, $placements);
+            // An organiser's pair stays: nobody else is preselected beside it, the line above says why
+            $stays = count($askers) === 1 && $together !== [] && $together[0]->by === null;
+            $places = OnlineJoinPartnerSlots::ofCategory($round['category'], $round['teamSize'])->count;
 
             foreach ($team->members as $index => $member) {
                 // A deleted account took its name along
-                if ($member->name === '' || VenuePartnerQuestion::isAmong($member->name, $mates[$team->roundId] ?? [])) {
+                if ($member->name === '' || VenuePartnerQuestion::isAmong($member->name, array_values($mates[$own ?? ''][$team->roundId]['names'] ?? []))) {
                     continue;
                 }
 
                 $matches = VenueNameMatcher::matchAmong($candidates, $member->name);
+                $unavailable = [];
+
+                foreach ($matches->all() as $candidate) {
+                    $theirs = $mates[$candidate->participantId][$team->roundId]['names'] ?? [];
+
+                    if (count($theirs) >= $places && array_intersect_key($theirs, $askers) === []) {
+                        $unavailable[] = $candidate->participantId;
+                    }
+                }
+
+                $free = $matches->theOneFree()?->participantId;
                 $partners[$index] = new VenueNamedPartner(
                     name: $member->name,
                     candidates: $matches->all(),
-                    suggested: $matches->isEmpty() ? VenueTeamPlanner::NEW_PERSON : $matches->theOneFree()?->participantId,
+                    suggested: match (true) {
+                        $stays => VenueTeamPlanner::NOBODY,
+                        $matches->isEmpty() => VenueTeamPlanner::NEW_PERSON,
+                        default => in_array($free, $unavailable, true) ? null : $free,
+                    },
                     nameTaken: $matches->exact !== [],
+                    unavailable: $unavailable,
                 );
             }
 
             if ($partners !== []) {
-                $teams[] = new VenueWaitingTeam($team->roundId, $rounds[$team->roundId]['name'], $team->teamName, $partners, $rounds[$team->roundId]['running'], $rounds[$team->roundId]['ended'], $solvedAhead->reasons($team->roundId, $askers, $partners));
+                $teams[] = new VenueWaitingTeam($team->roundId, $round['name'], $team->teamName, $partners, $round['running'], $round['ended'], $solvedAhead->reasons($team->roundId, $askers, $partners), $together);
             }
         }
 
         return $teams;
+    }
+
+    /**
+     * The question a person's names are in this round (VenuePartnerQuestion) - null: none
+     *
+     * @param array{name: string, category: RoundCategory, teamSize: null|int, mayMove: bool, ...} $round
+     * @param array<string, array<string, array{team: string, names: array<string, string>}>> $mates
+     *
+     * @return null|VenuePartnerQuestion::JOIN|VenuePartnerQuestion::MOVE
+     */
+    private static function questionOf(VenueTeam $team, array $round, string $participantId, array $mates, VenueFormPlacements $placements): null|string
+    {
+        $theirs = $mates[$participantId][$team->roundId]['names'] ?? [];
+
+        return VenuePartnerQuestion::of($team, array_values($theirs), $round['category'], $round['teamSize'], $placements->whoPutTogether($participantId, array_keys($theirs), $mates[$participantId][$team->roundId]['team'] ?? '') !== null, $round['mayMove']);
+    }
+
+    /**
+     * Who of those that may have typed the names plays with somebody else already: by a form (a yes takes them apart), or by
+     * the organiser's list, which stays
+     *
+     * @param array{name: string, category: RoundCategory, teamSize: null|int, mayMove: bool, ...} $round
+     * @param array<array-key, string> $askers
+     * @param array<string, array<string, array{team: string, names: array<string, string>}>> $mates
+     *
+     * @return list<VenueTeamTogether>
+     */
+    private static function togetherOf(VenueTeam $team, array $round, array $askers, array $mates, VenueFormPlacements $placements): array
+    {
+        $together = [];
+
+        foreach ($askers as $id => $name) {
+            $theirs = $mates[$id][$team->roundId]['names'] ?? [];
+            $question = $theirs === [] ? VenuePartnerQuestion::JOIN : self::questionOf($team, $round, (string) $id, $mates, $placements);
+
+            if ($question === VenuePartnerQuestion::MOVE || ($question === null && VenuePartnerQuestion::isAboutNobodyNew($team, array_values($theirs)) === false)) {
+                $together[] = new VenueTeamTogether($name, array_values($theirs), $question === null ? null : $placements->whoPutTogether((string) $id, array_keys($theirs), $mates[$id][$team->roundId]['team'] ?? ''));
+            }
+        }
+
+        return $together;
     }
 
     /**
@@ -466,7 +541,7 @@ SQL,
      *
      * @return array<string, VenueCandidateFacts> participant id => facts
      */
-    private function factsOf(array $waiting, array $attendance): array
+    private function factsOf(array $waiting, array $attendance, VenueFormPlacements $placements): array
     {
         $ids = [];
 
@@ -490,7 +565,7 @@ SQL,
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT cp.id, cp.country, cp.external_id, round.name AS round_name, COALESCE(entry.table_number, team.table_number) AS table_number,
+SELECT cp.id, cp.country, cp.external_id, entry.team_id, round.name AS round_name, COALESCE(entry.table_number, team.table_number) AS table_number,
     (
         SELECT string_agg(person.name, ', ' ORDER BY person.name)
         FROM competition_participant_round mate
@@ -517,12 +592,12 @@ SQL,
         $people = [];
 
         foreach ($rows as $row) {
-            /** @var array{id: string, country: null|string, external_id: null|string, round_name: null|string, table_number: null|int, plays_with: null|string} $row */
+            /** @var array{id: string, country: null|string, external_id: null|string, round_name: null|string, table_number: null|int, plays_with: null|string, team_id: null|string} $row */
             $id = strtolower($row['id']);
             $people[$id] ??= ['country' => $row['country'], 'externalId' => $row['external_id'], 'rounds' => [], 'replacedBy' => $replacedBy[$id] ?? null];
 
             if ($row['round_name'] !== null) {
-                $people[$id]['rounds'][] = ['name' => $row['round_name'], 'table' => $row['table_number'], 'with' => $row['plays_with']];
+                $people[$id]['rounds'][] = ['name' => $row['round_name'], 'table' => $row['table_number'], 'with' => $row['plays_with'], 'by' => $row['plays_with'] === null ? null : $placements->placedBy($id, $row['team_id'] ?? '')];
             }
         }
 

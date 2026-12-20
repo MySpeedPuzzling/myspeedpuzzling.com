@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineCheckInRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
+use SpeedPuzzling\Web\Query\GetVenueFormPlacements;
 use SpeedPuzzling\Web\Query\GetVenueReplacement;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
@@ -69,7 +70,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *   the name they replace matched nobody).
  * - **The partners they named** (venue-parts.md §9) come in with any of these yeses, unless the host lets in this person
  *   alone: who each one is the host says (VenueTeamPlanner::byHost(), before the first write), the pairs/teams are made with
- *   the yes (VenueTeamWriter). Nobody is taken out of another pair/team, one that runs may still get theirs, one that is over stays as it is.
+ *   the yes (VenueTeamWriter). Nobody is taken out of another pair/team - but what they say
+ *   themselves stands above the form that put them into theirs (venue-parts.md §9); one that runs may still get theirs, one that is over stays as it is.
  * A yes hands over the personal link (given when missing), sets `checkedInAt` and records who decided. Returns the
  * links it replaced: the caller forgets their cached heartbeat lookups once committed.
  */
@@ -89,6 +91,7 @@ readonly final class AnswerVenueCheckInRequestHandler
         private GetVenueReplacement $getVenueReplacement,
         private VenueTeamPlanner $teamPlanner,
         private VenueTeamWriter $teamWriter,
+        private GetVenueFormPlacements $getVenueFormPlacements,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
@@ -133,7 +136,7 @@ readonly final class AnswerVenueCheckInRequestHandler
             $this->enterOpenSoloRounds($request->competition, $participant, $now);
             $made = $this->letIn($request, $participant, $host, $now, $teams, created: $own === null);
 
-            return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, endedRounds: $teams['unchanged']);
+            return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, endedRounds: $teams['unchanged'], leftAlone: $made->leftAlone);
         }
 
         $participant = $this->participantRepository->getActiveOfCompetition($message->competitionId, $message->participantId);
@@ -149,6 +152,13 @@ readonly final class AnswerVenueCheckInRequestHandler
         }
 
         $teams = $this->teams($request, $message, $participant, $participant->name, $now);
+        // Nobody had them on the list, a partner named them: the rounds of a new person, and their own spelling of the name
+        $isMadeByAForm = $participant->checkedInAt === null && $this->getVenueFormPlacements->ofParticipant($request->competition->id->toString(), $participant->id->toString())->isMadeByAForm($participant->id->toString());
+
+        if ($isMadeByAForm && VenueNameMatcher::areSame($participant->name, $request->typedName)) {
+            $participant->updateName($request->typedName);
+        }
+
         $linkedAccount = false;
 
         if ($player !== null && $participant->player === null) {
@@ -159,14 +169,15 @@ readonly final class AnswerVenueCheckInRequestHandler
 
         $this->confirm($request, $participant, $now);
 
-        // They gave every round away and the host lets them play after all: in again, like a new person
-        if ($this->getVenueReplacement->isReplaced($participant->id->toString())) {
+        // They gave every round away and the host lets them play after all, or a partner's form made them and they come now: in
+        // again, like a new person
+        if ($this->getVenueReplacement->isReplaced($participant->id->toString()) || $isMadeByAForm) {
             $this->enterOpenSoloRounds($request->competition, $participant, $now);
         }
 
         $made = $this->letIn($request, $participant, $host, $now, $teams, created: false, linkedAccount: $linkedAccount);
 
-        return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, endedRounds: $teams['unchanged']);
+        return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, endedRounds: $teams['unchanged'], leftAlone: $made->leftAlone);
     }
 
     /**
@@ -264,7 +275,7 @@ readonly final class AnswerVenueCheckInRequestHandler
 
         $made = $this->letIn($request, $substitute, $host, $now, $teams, created: $own === null, replaced: $original);
 
-        return new VenueCheckInAnswer($substitute->id->toString(), $substitute->name, $replaced, someRoundsStayed: count($entries) < count($roundIds), changedTokens: [...$changed, ...$made->changedTokens], partners: $made->partners, endedRounds: $teams['unchanged']);
+        return new VenueCheckInAnswer($substitute->id->toString(), $substitute->name, $replaced, someRoundsStayed: count($entries) < count($roundIds), changedTokens: [...$changed, ...$made->changedTokens], partners: $made->partners, endedRounds: $teams['unchanged'], leftAlone: $made->leftAlone);
     }
 
     /**
@@ -389,7 +400,7 @@ readonly final class AnswerVenueCheckInRequestHandler
         }
 
         $request->accept($participant, $host, $now, $created, $replaced, $linkedAccount);
-        $made = $this->teamWriter->write($teams['plans'], $participant, $request->player, byHost: true, registration: $request->competition->registrationManaged ? RegistrationStatus::Reserved : null);
+        $made = $this->teamWriter->write($teams['plans'], $participant, $request->player, byHost: true, typedAt: $request->createdAt, registration: $request->competition->registrationManaged ? RegistrationStatus::Reserved : null);
         $request->partnersAnswered($made->notMade, $teams['alone'], $made->cameWith);
 
         return $made;

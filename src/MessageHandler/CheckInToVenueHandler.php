@@ -9,6 +9,7 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\OnlineVenue;
@@ -17,10 +18,13 @@ use SpeedPuzzling\Web\Exceptions\OnlineJoinRefused;
 use SpeedPuzzling\Web\Exceptions\VenueCheckInRefused;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\JoinOnlineRound;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\GetVenueEvents;
+use SpeedPuzzling\Web\Query\GetVenueFormPlacements;
 use SpeedPuzzling\Web\Query\GetVenueReplacement;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -45,6 +49,8 @@ use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\VenueCheckInRefusal;
 use SpeedPuzzling\Web\Value\VenueTeam;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * A check-in at an organisation's online venue (docs/features/online-competitions/venue.md §3). Runs under the event's
@@ -93,6 +99,9 @@ readonly final class CheckInToVenueHandler
         private VenueTeamPlanner $teamPlanner,
         private VenueTeamWriter $teamWriter,
         private CompetitionSelfJoin $competitionSelfJoin,
+        private CompetitionParticipantRoundRepository $participantRoundRepository,
+        private GetVenueFormPlacements $getVenueFormPlacements,
+        private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
     }
@@ -182,6 +191,7 @@ readonly final class CheckInToVenueHandler
 
                 // Their account is the proof they hold this row's link (CompetitionSelfJoin::handOwnLink()'s rule)
                 $participant->confirmOnlineLink($now);
+                $this->giveTheRoundsOfANewPerson($participant, null, $now);
 
                 return $this->admit($message, $formSecret, $venue, $competition, $player, $typedName, $teams, $theirTeams, $participant, $now, created: false);
             }
@@ -200,6 +210,7 @@ readonly final class CheckInToVenueHandler
                 // Read again under the lock: somebody else may have taken it since the matcher looked
                 if ($participant->player === null && $participant->checkedInAt === null && $participant->isGoing()) {
                     $theirTeams = $this->teamPlanner->forGuest($competition, $participant, $typedName, null, $teams, $now, $message->newPeopleLeft);
+                    $this->giveTheRoundsOfANewPerson($participant, $typedName, $now);
 
                     return $this->admit($message, $formSecret, $venue, $competition, null, $typedName, $teams, $theirTeams, $participant, $now, created: false);
                 }
@@ -232,13 +243,9 @@ readonly final class CheckInToVenueHandler
             return null;
         }
 
-        $now = $this->clock->now();
-        $soloRounds = array_values(array_filter(
-            $this->onlineRoundRepository->ofCompetition($competition->id->toString()),
-            static fn (OnlineRound $onlineRound): bool => $onlineRound->round->category === RoundCategory::Solo && OnlineJoinWindow::isOpen($onlineRound, $now),
-        ));
+        $soloRound = $this->openSoloRound($competition, $this->clock->now());
 
-        if ($soloRounds === []) {
+        if ($soloRound === null) {
             return $withPartner ? $this->newPerson($competition, $player, $typedName) : null;
         }
 
@@ -246,7 +253,7 @@ readonly final class CheckInToVenueHandler
             // Every check of the join runs before its first write: a refusal leaves nothing behind
             $outcome = ($this->joinOnlineRoundHandler)(new JoinOnlineRound(
                 competitionId: $competition->id->toString(),
-                roundId: $soloRounds[0]->round->id->toString(),
+                roundId: $soloRound->round->id->toString(),
                 joinToken: $competition->onlineJoinToken,
                 playerId: $player?->id->toString(),
                 joinerName: $player === null ? $typedName : null,
@@ -266,6 +273,46 @@ readonly final class CheckInToVenueHandler
         }
 
         return $this->participantRepository->get($outcome->participantId);
+    }
+
+    /**
+     * The round a new person joins by the event's link
+     */
+    private function openSoloRound(Competition $competition, DateTimeImmutable $now): null|OnlineRound
+    {
+        return array_find(
+            $this->onlineRoundRepository->ofCompetition($competition->id->toString()),
+            static fn (OnlineRound $onlineRound): bool => $onlineRound->round->category === RoundCategory::Solo && OnlineJoinWindow::isOpen($onlineRound, $now),
+        );
+    }
+
+    /**
+     * Nobody had them on the list, a partner's form made them - and now they come themselves: the individual round a new
+     * person gets and the name as they write it, so who of the two pressed first does not matter. Never for somebody the
+     * organiser has on the list.
+     */
+    private function giveTheRoundsOfANewPerson(CompetitionParticipant $participant, null|string $typedName, DateTimeImmutable $now): void
+    {
+        $competition = $participant->competition;
+
+        if (
+            $participant->checkedInAt !== null
+            || $this->getVenueFormPlacements->ofParticipant($competition->id->toString(), $participant->id->toString())->isMadeByAForm($participant->id->toString()) === false
+        ) {
+            return;
+        }
+
+        if ($typedName !== null) {
+            $participant->updateName($typedName);
+        }
+
+        $soloRound = $competition->onlineJoinToken === null || $competition->registrationManaged ? null : $this->openSoloRound($competition, $now);
+
+        if ($soloRound !== null && $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $soloRound->round->id->toString()) === null) {
+            $this->participantRoundRepository->save(new CompetitionParticipantRound(Uuid::uuid7(), $participant, $soloRound->round));
+        }
+
+        $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
     }
 
     private function newPerson(Competition $competition, null|Player $player, string $typedName): CompetitionParticipant
@@ -329,7 +376,7 @@ readonly final class CheckInToVenueHandler
             $earlier->answeredAgain(array_map(static fn (VenueTeam $team): string => $team->roundId, $teams));
         }
 
-        $made = $this->teamWriter->write($theirTeams->plans, $participant, $player, byHost: false);
+        $made = $this->teamWriter->write($theirTeams->plans, $participant, $player, byHost: false, typedAt: $now);
         $record->broughtAlong($made->cameWith);
         $record->leavePartnersToConfirm([...$theirTeams->toConfirm, ...$made->notMade]);
         $this->requestRepository->save($record);

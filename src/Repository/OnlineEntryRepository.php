@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryNotFound;
 use SpeedPuzzling\Web\Query\HasOnlineEntry;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use SpeedPuzzling\Web\Value\OnlineEventType;
 
 readonly final class OnlineEntryRepository
 {
@@ -65,6 +68,42 @@ readonly final class OnlineEntryRepository
         return (bool) $this->entityManager->getConnection()->fetchOne(
             'SELECT ' . HasOnlineEntry::condition('CAST(:entryId AS uuid)'),
             ['entryId' => $entryId],
+        );
+    }
+
+    /**
+     * Whether anything of a solve hangs on the round entry - a start its phone saw, a tap, pieces, a picture, a solve recorded
+     * in advance. A phone that only waits in the lobby recorded nothing.
+     */
+    public function hasRecorded(string $entryId): bool
+    {
+        if (!Uuid::isValid($entryId)) {
+            return false;
+        }
+
+        return (bool) $this->entityManager->getConnection()->fetchOne(
+            'SELECT EXISTS (
+                SELECT 1
+                FROM online_entry
+                WHERE online_entry.entry_id = :entryId
+                    AND (
+                        EXISTS (SELECT 1 FROM online_entry_event event WHERE event.online_entry_id = online_entry.id AND event.type IN (:types))
+                        OR EXISTS (SELECT 1 FROM online_entry_media media WHERE media.online_entry_id = online_entry.id)
+                        OR EXISTS (SELECT 1 FROM online_advance_run run WHERE run.online_entry_id = online_entry.id AND run.status <> :dropped)
+                    )
+            )',
+            [
+                'entryId' => strtolower($entryId),
+                'types' => array_map(static fn (OnlineEventType $type): string => $type->value, [
+                    OnlineEventType::StartSeen,
+                    OnlineEventType::FinishCandidate,
+                    OnlineEventType::FinishButton,
+                    OnlineEventType::TimeUpPieces,
+                    OnlineEventType::MediaUploaded,
+                ]),
+                'dropped' => OnlineAdvanceRunStatus::Dropped->value,
+            ],
+            ['types' => ArrayParameterType::STRING],
         );
     }
 

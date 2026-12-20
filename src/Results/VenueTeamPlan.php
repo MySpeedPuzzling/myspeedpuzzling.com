@@ -16,6 +16,7 @@ readonly final class VenueTeamPlan
 {
     /**
      * @param list<OnlineJoinMember> $members who joins the pair/team with them (nobody who is in it already)
+     * @param list<CompetitionParticipantRound> $leaving
      */
     public function __construct(
         public CompetitionRound $round,
@@ -27,6 +28,9 @@ readonly final class VenueTeamPlan
         public bool $alreadyIn = false,
         public array $members = [],
         public null|string $teamName = null,
+        // Who goes out of the pair/team a guest's form had put together, by a host's yes: the person themselves - or, where the
+        // place is theirs by the organiser's list, whoever joined them
+        public array $leaving = [],
     ) {
     }
 }

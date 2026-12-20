@@ -7,18 +7,22 @@ namespace SpeedPuzzling\Web\Results;
 use SpeedPuzzling\Web\Value\RoundClock;
 
 /**
- * What a participant's own page says about one pair or team round (GetPartnersAtEvent): they play with somebody, whom they
- * typed waits for the organiser, or they have nobody yet - and until when (stands())
+ * What a participant's own page says about one pair or team round (GetPartnersAtEvent): they play with somebody
+ * (BY_ORGANISER: not whom they typed - the organiser's word stays), whom they typed waits for the organiser, or they have
+ * nobody yet - and until when (stands())
  */
 readonly final class PartnersAtEvent
 {
     public const string WITH = 'with';
+    public const string BY_ORGANISER = 'by_organiser';
     public const string TO_CONFIRM = 'to_confirm';
     public const string NOBODY = 'nobody';
+    // Only as the page reads it: the round is over and no host had confirmed them
+    public const string NOT_CONFIRMED = 'not_confirmed';
 
     /**
-     * @param self::WITH|self::TO_CONFIRM|self::NOBODY $state
-     * @param string $names with: the organiser's names - to_confirm: exactly what the person typed, never whom it may be
+     * @param self::WITH|self::BY_ORGANISER|self::TO_CONFIRM|self::NOBODY $state
+     * @param string $names with, by organiser: the organiser's names - to_confirm: exactly what the person typed, never whom it may be
      */
     public function __construct(
         public string $roundId,
@@ -27,26 +31,29 @@ readonly final class PartnersAtEvent
         public string $names,
         public null|int $startsAtMs = null,
         public null|int $endsAtMs = null,
+        // A host can still make the pair while the round runs - everything else is about rounds to come
+        public bool $untilTheEnd = false,
     ) {
     }
 
     /**
-     * Whether there is still something to say at this moment, by the round's clock as it was read: a host may confirm a pair
+     * Whether there is still something to say at this moment, by the round's clock as it was read: a host may put somebody who has nobody in a pair
      * until the round is over (VenueTeamPlanner::hostMayChange()), the rest is about rounds to come
      */
     public function stands(int $nowMs): bool
     {
-        $until = $this->state === self::TO_CONFIRM ? $this->endsAtMs : $this->startsAtMs;
+        $until = $this->untilTheEnd ? $this->endsAtMs : $this->startsAtMs;
 
         return $until === null || $nowMs < $until;
     }
 
     /**
-     * The round is over and no host said who they play with: no line any more - their page says what happened (OnlineAccess)
+     * The round is over and no host said who they play with: the line says it "was not confirmed", and so does
+     * their page (OnlineAccess)
      */
     public function wasNeverConfirmed(int $nowMs): bool
     {
-        return $this->state === self::TO_CONFIRM && $this->stands($nowMs) === false;
+        return $this->state === self::TO_CONFIRM && $this->untilTheEnd && $this->stands($nowMs) === false;
     }
 
     public function hasBegun(int $nowMs): bool
@@ -67,8 +74,8 @@ readonly final class PartnersAtEvent
      *
      * @return array{roundId: string, round: string, state: string, names: string}
      */
-    public function toPage(): array
+    public function toPage(int $nowMs): array
     {
-        return ['roundId' => $this->roundId, 'round' => $this->round, 'state' => $this->state, 'names' => $this->names];
+        return ['roundId' => $this->roundId, 'round' => $this->round, 'state' => $this->wasNeverConfirmed($nowMs) ? self::NOT_CONFIRMED : $this->state, 'names' => $this->names];
     }
 }

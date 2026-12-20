@@ -272,7 +272,7 @@ readonly final class JoinOnlineRoundHandler
      */
     private static function checkedName(null|string $name, null|int $memberIndex): string
     {
-        $name = trim((string) preg_replace('/\s+/u', ' ', $name ?? ''));
+        $name = trim((string) preg_replace('/[\s\p{Cc}]+/u', ' ', $name ?? ''));
 
         if ($name === '') {
             throw new OnlineJoinRefused(OnlineJoinRefusal::NameMissing, $memberIndex);

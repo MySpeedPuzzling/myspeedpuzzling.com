@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\OnlineVenue;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
 use SpeedPuzzling\Web\Exceptions\VenueCheckInRefused;
+use SpeedPuzzling\Web\Value\CanonicalUuid;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineJoinPartnerSlots;
 use SpeedPuzzling\Web\Value\VenueCheckInRefusal;
@@ -36,7 +37,8 @@ final class VenueTeamNames
             $members = [];
 
             foreach ($team->members as $index => $member) {
-                $pick = $member->pickedPlayerId !== null && $member->pickedPlayerId !== '' ? strtolower($member->pickedPlayerId) : null;
+                // Kept with the check-in: only what a pick can be, never any text a hand-made request sends
+                $pick = $member->pickedPlayerId !== null && CanonicalUuid::isValid($member->pickedPlayerId) ? strtolower($member->pickedPlayerId) : null;
                 $name = $pick !== null && isset($offered[$pick]) ? $offered[$pick] : VenueCheckInRepeat::normalized($member->name);
 
                 if ($name === '') {

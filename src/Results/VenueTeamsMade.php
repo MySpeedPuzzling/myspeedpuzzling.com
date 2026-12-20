@@ -25,6 +25,8 @@ readonly final class VenueTeamsMade
         public array $changedTokens = [],
         public array $partners = [],
         public array $notMade = [],
+        /** @var list<array{round: string, names: list<string>}> who has nobody to play with since somebody left their pair */
+        public array $leftAlone = [],
     ) {
     }
 

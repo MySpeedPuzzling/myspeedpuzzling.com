@@ -35,7 +35,7 @@ readonly final class VenuePartnersToConfirm
      */
     public function key(): string
     {
-        return $this->isUrgent() ? $this->requestId . '-' . $this->teams[0]->roundId : $this->requestId;
+        return count($this->teams) === 1 && $this->teams[0]->isAQuestionOfItsOwn() ? $this->requestId . '-' . $this->teams[0]->roundId : $this->requestId;
     }
 
     /**

@@ -12,6 +12,7 @@ readonly final class VenueNamedPartner
 {
     /**
      * @param list<VenueNameCandidate> $candidates exact ones first
+     * @param list<string> $unavailable
      */
     public function __construct(
         public string $name,
@@ -21,6 +22,8 @@ readonly final class VenueNamedPartner
         public null|string $suggested,
         // Somebody at the event has the name: a new person needs something that tells them apart
         public bool $nameTaken,
+        // Participant ids of those who can not be chosen: they play with others, and no place is left there
+        public array $unavailable = [],
     ) {
     }
 }

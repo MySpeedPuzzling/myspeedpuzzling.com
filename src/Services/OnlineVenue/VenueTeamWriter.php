@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
+use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Results\VenueTeamsMade;
 use SpeedPuzzling\Web\Results\VenueTeamPlan;
@@ -45,6 +46,7 @@ readonly final class VenueTeamWriter
         private CompetitionParticipantRepository $participantRepository,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private OnlineEntryRepository $onlineEntryRepository,
+        private OnlineCheckInRequestRepository $requestRepository,
         private VenueTeamRecordings $teamRecordings,
         private MessageBusInterface $messageBus,
     ) {
@@ -53,9 +55,10 @@ readonly final class VenueTeamWriter
     /**
      * @param list<VenueTeamPlan> $plans
      * @param bool $byHost a host said who plays with whom, and read of a solve recorded in advance
+     * @param DateTimeImmutable $typedAt when their names were typed - the first name a team got stays (nameFor())
      * @param null|RegistrationStatus $registration of the new people, where the event manages registration
      */
-    public function write(array $plans, CompetitionParticipant $own, null|Player $player, bool $byHost, null|RegistrationStatus $registration = null): VenueTeamsMade
+    public function write(array $plans, CompetitionParticipant $own, null|Player $player, bool $byHost, DateTimeImmutable $typedAt, null|RegistrationStatus $registration = null): VenueTeamsMade
     {
         // Before the first write: a phone may have made an entry, or recorded a solve in advance, since the plan (the phones'
         // writes take another lock)
@@ -63,6 +66,7 @@ readonly final class VenueTeamWriter
         $cameWith = [];
         $tokens = [];
         $partners = [];
+        $leftAlone = [];
         // One new person, however many rounds they were named for
         $created = [];
 
@@ -85,11 +89,23 @@ readonly final class VenueTeamWriter
                 $this->participantRoundRepository->save($ownRow);
             }
 
-            $inIt = $plan->team === null ? [] : $this->participantRoundRepository->findByTeam($plan->team);
-            $team = $plan->team ?? $this->teamSetUp->create($round, $ownRow, $plan->teamName);
+            $inIt = $plan->team === null ? [] : array_filter($this->participantRoundRepository->findByTeam($plan->team), static fn (CompetitionParticipantRound $row): bool => in_array($row, $plan->leaving, true) === false);
+            $teamName = $plan->team?->name === null ? $this->nameFor($plan, $inIt, $own, $typedAt) : null;
+            $wasInIt = $plan->team !== null && $plan->ownRow?->team === $plan->team;
+
+            if ($plan->leaving !== []) {
+                $left = $this->leave($plan->leaving, $plan->team);
+                $tokens = [...$tokens, ...self::tokensOf($left['people'])];
+
+                if ($left['alone'] !== []) {
+                    $leftAlone[] = ['round' => $round->name, 'names' => self::namesOf($left['alone'])];
+                }
+            }
+
+            $team = $plan->team ?? $this->teamSetUp->create($round, $ownRow, $teamName);
 
             if ($plan->team !== null) {
-                $this->join($team, $ownRow, $plan->teamName);
+                $this->join($team, $ownRow, $teamName);
             }
 
             $members = [];
@@ -112,7 +128,7 @@ readonly final class VenueTeamWriter
                     $participant->promoteFromWaitlist();
                 }
 
-                $people[] = ['id' => $participant->id->toString(), 'created' => $one['created'], 'entered' => $one['entered']];
+                $people[] = ['id' => $participant->id->toString(), 'created' => $one['created'], 'entered' => $one['entered'], 'by' => $byHost ? 'host' : 'form'];
             }
 
             $cameWith[] = [
@@ -120,6 +136,7 @@ readonly final class VenueTeamWriter
                 'team' => $team->id->toString(),
                 'made' => $plan->team === null,
                 'entered' => $plan->ownRow === null,
+                'by' => $wasInIt ? null : ($byHost ? 'host' : 'form'),
                 'participants' => $people,
             ];
             $together = [
@@ -139,6 +156,7 @@ readonly final class VenueTeamWriter
             array_values(array_unique($tokens)),
             $partners,
             array_map(static fn (VenueTeamPlan $plan): string => $plan->round->id->toString(), $notMade),
+            $leftAlone,
         );
     }
 
@@ -164,6 +182,8 @@ readonly final class VenueTeamWriter
                 $team = $this->teamRepository->find($cameWith['team']);
 
                 if ($team === null) {
+                    $this->takeOutOfTheRound($cameWith, $participant, $now);
+
                     continue;
                 }
 
@@ -222,6 +242,115 @@ readonly final class VenueTeamWriter
         }
 
         return array_values(array_unique($tokens));
+    }
+
+    /**
+     * Their pair/team is gone since (the partner left it for another one): the entry the check-in made goes too, while nothing
+     * hangs on it and they are with nobody else
+     *
+     * @param CameWith $cameWith
+     */
+    private function takeOutOfTheRound(array $cameWith, CompetitionParticipant $participant, DateTimeImmutable $now): void
+    {
+        $row = $cameWith['entered'] ? $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $cameWith['round']) : null;
+
+        if ($row === null || $row->team !== null) {
+            return;
+        }
+
+        $this->competitionRoundRepository->lockForChange($row->round);
+
+        if (VenueTeamPlanner::mayChange($row->round, $now) && $row->hasOfficialData() === false && $this->onlineEntryRepository->ofEntry($row->id->toString()) === null) {
+            $this->participantRoundRepository->delete($row);
+        }
+    }
+
+    /**
+     * Out of the pair/team a guest's form had put them into (VenueTeamPlan::$leaving). Whoever stays there with nobody has no
+     * pair/team any more: they are in the round without a partner
+     *
+     * @param null|CompetitionTeam $stays the pair/team the others leave to the organiser's person in it
+     * @param list<CompetitionParticipantRound> $leaving
+     *
+     * @return array{people: list<CompetitionParticipant>, alone: list<CompetitionParticipant>} everybody it was about, and who
+     *     has nobody to play with now
+     */
+    private function leave(array $leaving, null|CompetitionTeam $stays): array
+    {
+        $people = [];
+        $alone = [];
+
+        foreach ($leaving as $row) {
+            $team = $row->team;
+
+            if ($team === null) {
+                continue;
+            }
+
+            $rows = $this->participantRoundRepository->findByTeam($team);
+            $people = [...$people, ...array_map(static fn (CompetitionParticipantRound $one): CompetitionParticipant => $one->participant, $rows)];
+            $left = array_values(array_filter($rows, static fn (CompetitionParticipantRound $one): bool => $one !== $row && $one->participant->isDeleted() === false));
+            $team->letGoOfOnlineCaptain($row);
+            $row->removeFromTeam();
+
+            if ($team === $stays) {
+                $alone[] = $row->participant;
+
+                continue;
+            }
+
+            if (count($left) > 1) {
+                continue;
+            }
+
+            foreach ($left as $one) {
+                $one->removeFromTeam();
+                $alone[] = $one->participant;
+            }
+
+            $this->teamRepository->delete($team);
+        }
+
+        return ['people' => $people, 'alone' => $alone];
+    }
+
+    /**
+     * What a pair/team without a name is called: the first name one of them typed for this round, whoever's form completes it
+     *
+     * @param array<CompetitionParticipantRound> $inIt
+     */
+    private function nameFor(VenueTeamPlan $plan, array $inIt, CompetitionParticipant $own, DateTimeImmutable $typedAt): null|string
+    {
+        $typed = [];
+        $others = array_filter([
+            ...array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->id->toString(), $inIt),
+            ...array_map(static fn (OnlineJoinMember $member): null|string => $member->participantId, $plan->members),
+        ], static fn (null|string $id): bool => $id !== null && $id !== $own->id->toString());
+
+        foreach (array_unique($others) as $participantId) {
+            $theirs = null;
+
+            // Their last word about the round
+            foreach ($this->requestRepository->inOfParticipant($participantId) as $record) {
+                foreach ($record->teams() as $team) {
+                    if ($team->roundId === $plan->round->id->toString() && ($theirs === null || $record->createdAt >= $theirs[0])) {
+                        $theirs = [$record->createdAt, $team->teamName];
+                    }
+                }
+            }
+
+            if ($theirs !== null && $theirs[1] !== null) {
+                $typed[] = $theirs;
+            }
+        }
+
+        if ($plan->teamName !== null) {
+            $typed[] = [$typedAt, $plan->teamName];
+        }
+
+        usort($typed, static fn (array $one, array $other): int => $one[0] <=> $other[0]);
+
+        return $typed[0][1] ?? null;
     }
 
     /**

@@ -13,7 +13,7 @@ use DateTimeImmutable;
 readonly final class VenueTogetherQuestion
 {
     /**
-     * @param string $key what the host read (the pair's entry and whether it had finished) - their yes sends it back
+     * @param string $key what the host read (the pair's entry, its time or start, and who joins) - their yes sends it back
      * @param list<string> $playing
      * @param list<string> $joining
      */

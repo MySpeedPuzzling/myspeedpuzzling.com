@@ -99,12 +99,16 @@ readonly final class OnlineAccess
             ? $this->partnersOfEvent->of($competition->id->toString(), $participantId, $now)
             : [];
         // Their pair's round counts down or runs and no host has confirmed it yet: that one before any later round of theirs
-        $awaited = self::toConfirmIn($partners, $liveTeamRounds);
+        $awaited = self::lineIn($partners, $liveTeamRounds, PartnersAtEvent::TO_CONFIRM);
 
         if ($awaited !== null) {
             $next = null;
         } else {
-            $awaited = $next === null ? self::firstOf($partners, PartnersAtEvent::TO_CONFIRM) : self::aboutRound($partners, $next->onlineRound);
+            $awaited = match (true) {
+                $next !== null => self::aboutRound($partners, $next->onlineRound),
+                // In the live round with nobody: a host can still put them in a pair - that one before one that is over
+                default => self::firstOf($partners, PartnersAtEvent::TO_CONFIRM) ?? self::lineIn($partners, $liveTeamRounds, PartnersAtEvent::NOBODY),
+            };
         }
 
         $over = $entered === null && $next === null && $held === null && $awaited === null ? $this->mostRecentOfTheirs($participantId, $onlineRounds, $now) : null;
@@ -209,13 +213,14 @@ readonly final class OnlineAccess
     /**
      * @param list<PartnersAtEvent> $partners
      * @param list<OnlineRound> $live the earliest start first
+     * @param PartnersAtEvent::TO_CONFIRM|PartnersAtEvent::NOBODY $state
      */
-    private static function toConfirmIn(array $partners, array $live): null|PartnersAtEvent
+    private static function lineIn(array $partners, array $live, string $state): null|PartnersAtEvent
     {
         foreach ($live as $onlineRound) {
             $line = self::aboutRound($partners, $onlineRound);
 
-            if ($line?->state === PartnersAtEvent::TO_CONFIRM) {
+            if ($line?->state === $state) {
                 return $line;
             }
         }
@@ -228,7 +233,7 @@ readonly final class OnlineAccess
      */
     private static function aboutRound(array $partners, OnlineRound $onlineRound): null|PartnersAtEvent
     {
-        return array_find($partners, static fn (PartnersAtEvent $line): bool => $line->roundId === $onlineRound->round->id->toString() && $line->state !== PartnersAtEvent::WITH);
+        return array_find($partners, static fn (PartnersAtEvent $line): bool => $line->roundId === $onlineRound->round->id->toString() && in_array($line->state, [PartnersAtEvent::TO_CONFIRM, PartnersAtEvent::NOBODY], true));
     }
 
     /**

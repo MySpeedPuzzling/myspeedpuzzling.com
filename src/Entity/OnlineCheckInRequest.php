@@ -47,7 +47,8 @@ use SpeedPuzzling\Web\Value\VenueTeam;
  *     team: string,
  *     made: bool,
  *     entered: bool,
- *     participants: list<array{id: string, created: bool, entered: bool}>,
+ *     by: null|'form'|'host',
+ *     participants: list<array{id: string, created: bool, entered: bool, by: 'form'|'host'}>,
  * }
  */
 #[Entity]
@@ -82,7 +83,8 @@ class OnlineCheckInRequest
 
     /**
      * Per round: the pair/team they are in, whether this check-in made it, whether it entered them in the round, and the
-     * people it brought along (`created` = new participants, `entered` = it entered them in the round)
+     * people it brought along (`created` = new participants, `entered` = it entered them in the round). `by`: whose word put
+     * them into it - what they typed, or a host's (null: they were in it before) - read by VenueFormPlacements
      *
      * @var list<CameWith>
      */
@@ -226,6 +228,7 @@ class OnlineCheckInRequest
             // More people for the pair/team this check-in got into already: one entry, so a take-back undoes it once
             $this->cameWith = array_map(static fn (array $one): array => $one['team'] !== $made['team'] ? $one : [
                 ...$one,
+                'by' => $made['by'] ?? $one['by'],
                 'participants' => [...$one['participants'], ...$made['participants']],
             ], $this->cameWith);
         }

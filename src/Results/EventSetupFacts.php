@@ -33,6 +33,8 @@ readonly final class EventSetupFacts
         public bool $seriesHasCollection = false,
         // Its organisation has an online venue - people check in there on the day
         public bool $hasOnlineVenue = false,
+        // People waiting there for a host's answer
+        public int $checkInsWaiting = 0,
     ) {
     }
 }

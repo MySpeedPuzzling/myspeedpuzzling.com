@@ -758,6 +758,20 @@ $mng-focus: 0 0 0 3px rgba(#c9393f, .28);
     box-shadow: inset 0 0 0 1px $gray-400;
 }
 
+// "1 person is waiting at check-in" (online_venue/_waiting_now.html.twig): the same box with and without somebody waiting,
+// so the change moves nothing around it
+.mng-waiting {
+    padding: .125rem .5rem;
+    margin-inline: -.5rem;
+    border-radius: .375rem;
+
+    &.is-waiting {
+        background: $mng-warn-soft;
+        color: $mng-warn;
+        font-weight: 600;
+    }
+}
+
 .mng-pill--ok {
     background: $mng-ok-soft;
     color: $mng-ok;

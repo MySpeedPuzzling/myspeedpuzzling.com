@@ -13,6 +13,8 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvancePermissionRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Results\AdvanceSolversChosen;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -23,16 +25,15 @@ readonly final class ChooseAdvanceSolversHandler
         private OnlineAdvancePermissionRepository $permissionRepository,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private PlayerRepository $playerRepository,
+        private AdvanceSolving $advanceSolving,
         private ClockInterface $clock,
     ) {
     }
 
     /**
-     * @return int how many of the shown people may now
-     *
      * @throws OnlineRoundNotFound
      */
-    public function __invoke(ChooseAdvanceSolvers $message): int
+    public function __invoke(ChooseAdvanceSolvers $message): AdvanceSolversChosen
     {
         $onlineRound = $this->onlineRoundRepository->ofRound($message->roundId);
 
@@ -50,6 +51,9 @@ readonly final class ChooseAdvanceSolversHandler
         }
 
         $count = 0;
+        $nobodyNew = false;
+        // Nobody new gets a permission for what no phone could record; taking one away is always saved
+        $recordingPossible = $this->advanceSolving->isRecordingPossible($onlineRound);
 
         foreach (array_unique(array_map(strtolower(...), $message->shownParticipantIds)) as $participantId) {
             $permission = $given[$participantId] ?? null;
@@ -63,6 +67,12 @@ readonly final class ChooseAdvanceSolversHandler
             }
 
             if ($permission === null) {
+                if ($recordingPossible === false) {
+                    $nobodyNew = true;
+
+                    continue;
+                }
+
                 $memberRound = $this->participantRoundRepository->findOfParticipantInRound($participantId, $roundId);
 
                 // Left the round meanwhile
@@ -82,6 +92,6 @@ readonly final class ChooseAdvanceSolversHandler
             $count++;
         }
 
-        return $count;
+        return new AdvanceSolversChosen($count, $nobodyNew);
     }
 }

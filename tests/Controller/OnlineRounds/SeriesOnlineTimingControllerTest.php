@@ -173,6 +173,9 @@ final class SeriesOnlineTimingControllerTest extends WebTestCase
 
         $crawler = $browser->request('GET', self::PAGE);
         self::assertSame(['required', 'automatic', '14', true], $this->proposed($crawler));
+        // Live video with the camera; that the participants see each other is the organiser's own choice
+        self::assertNotNull($crawler->filter('input[name="online_round_settings_form[videoEnabled]"]')->attr('checked'));
+        self::assertNull($crawler->filter('input[name="online_round_settings_form[participantsSeeEachOther]"]')->attr('checked'));
         self::assertStringContainsString("your venue's page with the passcode", $crawler->filter('[data-season-more]')->text());
     }
 

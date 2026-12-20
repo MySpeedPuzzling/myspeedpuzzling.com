@@ -17757,6 +17757,7 @@ event_wizard:
         online_timing_refused: "Online časomíru se nepodařilo zapnout – kolo se mezitím změnilo (spustily se jeho hodiny, nebo se z něj stalo kolo s výběrem puzzlí). Nic se neuložilo. Zkus to znovu, nebo ji zapni na stránce Nastavení online časomíry u kola."
         online_timing_added: "{1}Online časomíra: 1 kolo|[2,4]Online časomíra: %count% kola|[0,Inf[Online časomíra: %count% kol"
         online_join_on: "odkaz pro přihlášení zapnutý"
+        online_video_on: "živé video"
     structure:
         title: "Jak se hraje?"
         how_played: "Postupují soutěžící do dalších kol?"
@@ -17937,6 +17938,11 @@ event_wizard:
         stopwatch_test: "Zkušební běh: spusťte stopky bez zaškrtnutého „Odhalit“"
         participant_links: "Pomozte lidem propojit jejich profily"
         participant_links_note: "{1}1 osoba na tvém seznamu ještě nemá propojený profil MySpeedPuzzling – rozdej odkazy k propojení nebo projdi návrhy.|[2,4]%count% osoby na tvém seznamu ještě nemají propojený profil MySpeedPuzzling – rozdej odkazy k propojení nebo projdi návrhy.|[0,Inf[%count% osob na tvém seznamu ještě nemá propojený profil MySpeedPuzzling – rozdej odkazy k propojení nebo projdi návrhy."
+        venue: "Online místo – adresa, kde se lidé hlásí k příchodu"
+        venue_open: "Lidé se mohou hlásit k příchodu nejdříve %hours% hodiny před prvním online kolem."
+        venue_open_draft: "Jakmile je soutěž zveřejněná, lidé se mohou hlásit k příchodu nejdříve %hours% hodiny před jejím prvním online kolem."
+        venue_unapproved: "Zatím se nikdo k příchodu nepřihlásí: soutěž musí nejdřív schválit administrátor. Pak se lidé mohou hlásit nejdříve %hours% hodiny před jejím prvním online kolem."
+        venue_closed: "Příchod je zatím zavřený, žádné heslo nikoho nepustí. Po otevření se lidé mohou hlásit nejdříve %hours% hodiny před prvním online kolem zveřejněné soutěže."
         join_link: "Odkaz pro přihlášení – sdílej ho"
         online_test_run: "Udělej zkušební běh"
         online_test_run_note: "Přihlas se na telefonu přes vlastní odkaz, spusť kolo „za 10 s“ a klepni na Hotovo. Tvoje klepnutí se stane skutečným výsledkem, takže pak ukliď v tomto pořadí: ve Výsledkovém pultu nastav zkušební výsledek na „Bez výsledku“, potom resetuj stopky (kolo s výsledky resetovat nejde) a svou zkušební přihlášku odeber v tabulce účastníků."
@@ -24101,6 +24107,7 @@ online_venue:
     attendance:
         title: "Příchody"
         what: "Kdo přišel, kdo chybí a kdo čeká na vás"
+        waiting_now: "{0}U příchodu nikdo nečeká|{1}U příchodu čeká 1 člověk|[2,4]U příchodu čekají %count% lidé|[5,Inf[U příchodu čeká %count% lidí"
         not_sent: "Možná to neprošlo. Podívejte se na seznam a zkuste to znovu."
         no_venue: "Pořadatel této soutěže nemá online místo. Příchody z tabulky účastníků se tu ukazují také."
         waiting: "Čekají na vaši odpověď (%count%)"
@@ -25367,6 +25374,7 @@ online_advance:
         request_yes: "Teď můžou začít."
         request_no: "Uvidí, že jsi je nepotvrdil(a)."
         refused:
+            no_recording: "Skládání předem potřebuje kameru nad puzzlemi a časosběrné záznamy. Tohle kolo předem složit nejde."
             not_allowed: "To už nejde."
             changed_meanwhile: "Mezitím se něco změnilo. Podívej se na to znovu."
             still_solving: "Právě skládá, takže se nic nezměnilo."

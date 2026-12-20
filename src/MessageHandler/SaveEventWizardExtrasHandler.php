@@ -135,8 +135,9 @@ readonly final class SaveEventWizardExtrasHandler
             $this->messageBus->dispatch(new UpdateOnlineRoundSettings(
                 roundId: $enable->roundId,
                 detectionMode: $onlineRound->detectionMode,
-                videoEnabled: $onlineRound->videoEnabled,
-                participantsSeeEachOther: $onlineRound->participantsSeeEachOther,
+                // A round without the camera has no live video (OnlineRound::changeSettings())
+                videoEnabled: $message->onlineVideo,
+                participantsSeeEachOther: $message->onlineVideo && $message->onlineSeeEachOther,
                 studioEnabled: $onlineRound->studioEnabled,
                 recordingEnabled: $onlineRound->recordingEnabled,
                 unfinishedMeasure: $onlineRound->unfinishedMeasure,

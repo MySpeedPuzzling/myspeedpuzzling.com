@@ -2,6 +2,7 @@
     "All set": the end of both wizards (creation-wizard.md "All set") - what exists now and who sees it, then the one or two
     things still missing, the first of them as the page's main button.
     Variables: name, is_public, status_key, things (list<WizardNextThing>), manage_url, manage_key, page_url (null = none),
+    venue (GetReadyRow of the check-in address - an online event of an organisation with a venue, else null or not given),
     online_timing_url (an online series' "Online timing for all dates", else not given)
 #}
 {% extends 'event_wizard/_page.html.twig' %}
@@ -43,6 +44,16 @@
             </ul>
         {% endif %}
     </section>
+
+    {% if venue|default %}
+        {# Where people check in, and from when: what the organiser sends them (online-competitions/venue.md §3) #}
+        <section class="mng-card wz-done mt-3" data-wizard-done-venue>
+            <h3 class="mng-row-title">{{ venue.labelKey|trans }}</h3>
+            <p class="mng-row-sub mb-0">{{ venue.noteKey|trans(venue.noteParameters) }}</p>
+            {{ include('event_wizard/_get_ready_copy.html.twig', {row: venue}, with_context: false) }}
+            {% if venue.route is not null %}<p class="mt-2 mb-0"><a href="{{ path(venue.route, venue.routeParameters) }}">{{ (venue.done ? 'online_venue.settings.title' : venue.linkKey)|trans }}</a></p>{% endif %}
+        </section>
+    {% endif %}
 
     <div class="wz-actions">
         <a class="btn {{ things is empty ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ manage_url }}" data-wizard-done-manage>{{ manage_key|trans }}</a>

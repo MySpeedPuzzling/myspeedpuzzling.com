@@ -2136,6 +2136,8 @@ The writer reads the online entries once more and makes no team with two of them
   every 20 s without a stream, so a host's answer changes it by itself. The round the page is about has its own team box and
   is left out of "in with". No element for an event without such rounds. Another answer than the one held makes the page ask for
   its state too.
+  A round that has begun changes no more: its line goes at the start itself, known from the round's clock on the stream (no read);
+  a reset asks again.
 - **The page opens at their round.** `OnlineAccess`: live round of theirs, an end they still owe, their next one, then **the
   first round to come whose partner a host still confirms**, their last one, the first round they have nobody for, and only then
   a round of others. State `round.awaits` = `to_confirm` / `nobody`, only then; `entry` stays null. The screen is still

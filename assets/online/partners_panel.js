@@ -11,6 +11,8 @@
  *   "no partner yet" never are.
  * - Another answer than the one held = the person's pair or round changed: the page's state is asked for too (context.refresh()),
  *   so "checked in, the organiser will confirm" becomes their round without a reload.
+ * - A round that has begun changes no more, so its line goes at the start itself - known from the state (the page's round)
+ *   or from the clock's push (any round of the event), no read for it. A reset asks again.
  * - Only between rounds: never near the clock or Finished. The element exists only for an event with such rounds.
  * - Names only ever as textContent. No DOM at import; the reading's timers are injected (tests/online-partners-panel-harness.mjs).
  */
@@ -18,6 +20,10 @@
 import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
 import { PEOPLE_MESSAGE } from './people.js';
+import { readClock } from './round_state.js';
+
+// A timer set further ahead than about 24 days fires at once
+const LONGEST_TIMER_MS = 3_600_000;
 
 export const SCREENS = Object.freeze(['welcome', 'checklist', 'waiting', 'finished', 'after', 'no_round', 'not_entered']);
 const TEXTS = Object.freeze({ with: 'partners_with', to_confirm: 'partners_to_confirm', nobody: 'partners_nobody' });
@@ -46,6 +52,32 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
     let lines = null;
     let roundId = null;
     let drawn = null;
+    // Round id => its start, only for rounds whose start is known
+    const starts = new Map();
+    let startTimer = null;
+    const timers = readerOptions.timers ?? { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) };
+    const now = () => context?.clock?.serverNow?.() ?? (readerOptions.now ?? Date.now)();
+
+    /** @returns {boolean} whether a known start was taken back */
+    function keepStart(id, startedAtMs) {
+        const key = id.toLowerCase();
+
+        if (startedAtMs === null) {
+            return starts.delete(key);
+        }
+
+        starts.set(key, startedAtMs);
+
+        return false;
+    }
+
+    function drawAtNextStart() {
+        timers.clear(startTimer);
+        const coming = [...starts.values()].filter((at) => at > now());
+        startTimer = coming.length === 0 ? null : timers.set(draw, Math.min(Math.min(...coming) - now(), LONGEST_TIMER_MS));
+    }
+
+    const hasBegun = (id) => (starts.get(id.toLowerCase()) ?? Infinity) <= now();
 
     const text = (line) => {
         const params = { round: line.round, names: line.names };
@@ -62,7 +94,8 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
             return;
         }
 
-        const shown = (lines ?? []).filter((line) => line.state !== 'with' || line.roundId !== roundId);
+        drawAtNextStart();
+        const shown = (lines ?? []).filter((line) => !hasBegun(line.roundId) && (line.state !== 'with' || line.roundId !== roundId));
         const key = JSON.stringify(shown);
 
         if (key === drawn) {
@@ -120,22 +153,39 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
 
         update(state) {
             roundId = state?.round?.id ?? null;
+
+            if (roundId !== null && keepStart(roundId, readClock(state)?.startedAtMs ?? null)) {
+                reader?.signal();
+            }
+
             draw();
         },
 
         received(data) {
             if (data?.type === PEOPLE_MESSAGE) {
                 reader?.signal();
+            } else if (typeof data?.type !== 'string' && typeof data?.roundId === 'string') {
+                // A round's clock: started, scheduled, called off, reset
+                if (keepStart(data.roundId, readClock(data)?.startedAtMs ?? null)) {
+                    reader?.signal();
+                }
+
+                draw();
             }
         },
 
         resumed() {
+            // A reset may have been missed meanwhile - the answer leaves a begun round out by itself
+            starts.clear();
             reader?.resume();
         },
 
         unmount() {
             reader?.stop();
             reader = null;
+            timers.clear(startTimer);
+            startTimer = null;
+            starts.clear();
             element?.replaceChildren();
             element = null;
             context = null;

@@ -163,6 +163,32 @@ const scenarios = {
         scene.panel.unmount();
     },
 
+    'a round that begins takes its line away at that moment, shown or another one - and a reset brings it back': async () => {
+        const scene = setUp({ first: [line('to_confirm', 'Sam'), line('nobody', '', 'teams', 'Teams')], answers: [[line('to_confirm', 'Sam'), line('nobody', '', 'teams', 'Teams')]] });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update({ round: { id: 'solo', startedAtMs: null } });
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        const before = scene.reads();
+
+        // Another round of the event: scheduled in ten seconds
+        scene.panel.received({ roundId: 'PAIRS', status: 'scheduled', startedAtMs: scene.timers.now() + 10_000 });
+        await scene.timers.advance(9_000);
+        assert.deepEqual(scene.texts(), ['Pairs: with Sam - the organiser will confirm', 'Teams: no partner yet.']);
+        await scene.timers.advance(1_000);
+        assert.deepEqual(scene.texts(), ['Teams: no partner yet.']);
+        assert.equal(scene.reads(), before, 'nobody asks the server for it');
+
+        // The round on the page, known from its state
+        scene.panel.update({ round: { id: 'teams', startedAtMs: scene.timers.now() - 1 } });
+        assert.deepEqual(scene.texts(), []);
+
+        scene.panel.received({ roundId: 'pairs', status: null, startedAtMs: null });
+        await scene.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.deepEqual(scene.texts(), ['Pairs: with Sam - the organiser will confirm']);
+        assert.equal(scene.reads(), before + 1);
+        scene.panel.unmount();
+    },
+
     'a rush of check-ins: signals are merged to a read every three seconds, and a hall spreads its reads': async () => {
         const answer = [line('to_confirm', 'Sam')];
         const scene = setUp({ first: answer, answers: [answer] });

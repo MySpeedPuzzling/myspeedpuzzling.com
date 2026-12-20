@@ -2044,7 +2044,8 @@ event's lock:
   own check-in would become a request. The attendance view says "came with Anna" until they come themselves. Then the
   normal rule lets them in and their device becomes one of the entry (part C).
 - Both name each other at the same time: the lock takes one after the other; the second finds the pair made.
-- The first device is the captain (`claimOnlineCaptain`), only that person has the personal link, as with the join link.
+- The captain is whoever's phone starts first (`ClaimOnlineTeamCaptain`); who joins a pair or team that is there never takes the
+  seat. Only the people who checked in have a personal link, as with the join link.
 - **A name that is there already** is the host's question, never the guest's: asking at the door would say that the name is
   on the list. A host who lets somebody in as a new person adds what tells the two apart (§8 "People").
 - "I'm playing instead of…" for a pair: the host's answer moves the place in the pair (part A does that already).
@@ -2114,7 +2115,8 @@ The writer reads the online entries once more and makes no team with two of them
   robot check, a host who sees every check-in, and **limits** for check-ins that name partners: 10 in 10 minutes for a
   device (cookie `msp_venue_device`, set only by a form with such a question; an account; without both the address), 200 for an
   address, so a hall on one network has room (`online_venue_partners`, `online_venue_partners_ip`). A repeat of the same form
-  and a check-in without a name never count. Errors are about the typed text alone. A pick that is no longer offered (a
+  and a check-in without a name never count. The cookie is the browser's word: any well-formed value is a device, so somebody who
+  changes it is held only by the address's 200. Browsers without it share the address's 10. Errors are about the typed text alone. A pick that is no longer offered (a
   block) is treated as a typed name, not as an error. A solve recorded in advance is never looked at.
 - **The puzzler's page** says it above the screen, a line for each pair or team round to come: "Round 2: you are in with Ben",
   "Round 2: with Sam Double - the organiser will confirm", "Round 2: no partner yet". Panel `partners` (§0's seam,
@@ -2153,8 +2155,9 @@ The writer reads the online entries once more and makes no team with two of them
 - **Data**: `online_check_in_request.teams`, `came_with` and `partners_to_confirm` (jsonb, default `[]`, so an old container's rows
   and messages stay readable). An old container that answers such a request during the deploy lets in the person alone.
   Account deletion empties names picked from the account. Names never reach Sentry (`GenericObjectSerializer`).
-- **Canaries**: Blocklist (co-puzzlers at the door), PrivateProfile (the line, its read and the pairs to confirm), Draft,
-  HtmlEscaping.
+- **Canaries**: Blocklist (co-puzzlers at the door), PrivateProfile (the line, its read and the pairs to confirm), Draft (the
+  question on the form), HtmlEscaping. The line and its read need no case in Blocklist and Draft: they show a person's own pair
+  by the organiser's names, as the round's team box does, behind the personal link (the right to see a draft's round).
 
 ## 10. Files and order
 

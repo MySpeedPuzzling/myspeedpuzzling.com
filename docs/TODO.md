@@ -6,6 +6,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Online venue - pairs and teams at check-in (`docs/features/online-competitions/venue-parts.md` §9 "As built", 2026-12-20)
 - [ ] Walk it on two phones and in both apps: a pair by names, the partner later on their own phone, a host's answer, take back
+- [ ] A pair confirmed with one tap has no Undo (the answer at the door has one): two buttons can both say "Sam Double". Today: Take back or the participants sheet
 - [ ] A POST to `/play/{slug}` from a second tab while the first one waits is answered 200 with the waiting page (part A) - Turbo drops it; make it a redirect
 - [ ] "Without a partner" names people only; pairing two of them is done on the participants sheet - a button here if hosts ask
 - [ ] The check-in button and links have the brand coral's 2.82:1 - part of the decision in "Hosts' page contrast" below

@@ -210,12 +210,20 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         $accountInIt = OnlineVenueScene::addParticipant($this->database, 'Tess Teamed');
         $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
         OnlineVenueScene::enter($this->database, $teams, [$accountInIt, self::OLIVIA], together: true);
+        // A host took this one's check-in back, and somebody plays instead of that one
+        $takenBack = OnlineVenueScene::addParticipant($this->database, 'Tara Taken');
+        self::assertTrue($this->checkIn('Tara Taken')->isIn());
+        $this->takeBack($takenBack);
+        $replaced = OnlineVenueScene::addParticipant($this->database, 'Rita Replaced');
+        $this->answer($this->send([], name: 'Kai Stand-in', insteadOf: 'Rita Replaced')->checkInId, $replaced, rounds: [OnlineVenueScene::SOLO]);
         $before = $this->snapshot();
 
         $doubts = [
             'a similar name' => [$pairs, ['Nora']],
             'two of one name' => [$pairs, ['Sam Double']],
             'somebody on the waitlist' => [$pairs, ['Willa Waiting']],
+            'somebody whose check-in was taken back' => [$pairs, ['Tara Taken']],
+            'somebody who was replaced' => [$pairs, ['Rita Replaced']],
             'an account' => [$pairs, ['Olivia Online']],
             'another pair' => [$pairs, ['Bea Busy']],
             'a team with an account in it' => [$teams, ['Tess Teamed']],

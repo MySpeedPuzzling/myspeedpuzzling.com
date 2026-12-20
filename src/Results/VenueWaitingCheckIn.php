@@ -47,8 +47,16 @@ readonly final class VenueWaitingCheckIn
     public function alike(array $facts): array
     {
         $groups = [];
+        $people = array_column($this->candidates, null, 'participantId');
 
-        foreach ($this->candidates as $candidate) {
+        // The partners they named may be as alike
+        foreach ($this->teams as $team) {
+            foreach ($team->partners as $partner) {
+                $people += array_column($partner->candidates, null, 'participantId');
+            }
+        }
+
+        foreach ($people as $candidate) {
             $known = $facts[$candidate->participantId] ?? null;
             $key = serialize([
                 mb_strtolower(trim($candidate->name)),

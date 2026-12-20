@@ -196,11 +196,17 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
     public function testTheHostLetsInThePersonAlone(): void
     {
         $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
-        $this->checkIn('Arthur Anonymous', [$pairs => ['members' => [['name' => 'Nora']], 'name' => '']]);
+        $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
+        OnlineVenueScene::addParticipant($this->database, 'Sam Double');
+        OnlineVenueScene::addParticipant($this->database, 'Sam Double');
+        $this->checkIn('Arthur Anonymous', [$pairs => ['members' => [['name' => 'Nora']], 'name' => ''], $teams => ['members' => [['name' => 'Sam Double']], 'name' => '']]);
         $requestId = $this->database->fetchOne('SELECT id FROM online_check_in_request');
         self::assertIsString($requestId);
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        // Two partners the host can not tell apart either are said so
+        $crawler = $this->browser->request('GET', self::ATTENDANCE);
+        self::assertStringContainsString('2 people called Sam Double', $crawler->filter('[data-venue-alike]')->text());
         $this->browser->request('POST', self::ATTENDANCE . '/' . $requestId, ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'with' => 'none']);
         self::assertResponseStatusCodeSame(303);
         $crawler = $this->browser->followRedirect();

@@ -731,6 +731,11 @@ export default class extends Controller {
     }
 
     switchCamera() {
+        // A second tap while the other camera opens: nothing (camera.js switchFacing() ignores it too)
+        if (this.camera.status === 'opening') {
+            return;
+        }
+
         this.frameBuffer.cancelAll();
         this.camera.switchFacing();
     }

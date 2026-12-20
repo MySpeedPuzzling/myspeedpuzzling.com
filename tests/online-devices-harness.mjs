@@ -12,6 +12,7 @@ import {
     FACING_BACK,
     FACING_FRONT,
     mainBackCamera,
+    RETRY_WAIT_MS,
     STORAGE_BACK_LENS,
     STORAGE_FACING,
 } from '../assets/online/camera.js';
@@ -195,7 +196,7 @@ function mediaDevices({ devices = null, fail = null, focus = {}, hold = false } 
  * - Assumed (reported for several iOS releases, not reproduced here): `sticky` - facingMode `ideal` answered with the
  *   camera the page had last, `exact` still honoured; `exact: false` - `exact` facingMode refused as well.
  */
-function iosMediaDevices({ sticky = false, exact = true, busy = 'refuse', devices = null } = {}) {
+function iosMediaDevices({ sticky = false, exact = true, busy = 'refuse', devices = null, refuseCalls = [], onCall = null } = {}) {
     const list = devices ?? [
         { kind: 'videoinput', deviceId: 'ios-front', label: 'Front Camera', facing: 'user' },
         { kind: 'videoinput', deviceId: 'ios-back', label: 'Back Camera', facing: 'environment' },
@@ -215,6 +216,13 @@ function iosMediaDevices({ sticky = false, exact = true, busy = 'refuse', device
         },
         async getUserMedia(constraints) {
             media.calls.push(constraints);
+            onCall?.(media.calls.length, constraints);
+
+            // The n-th asks (1-based) refused for a moment: the phone still letting the other camera go
+            if (refuseCalls.includes(media.calls.length)) {
+                throw namedError('NotReadableError');
+            }
+
             const video = constraints.video;
             let device;
 
@@ -742,6 +750,67 @@ const scenarios = {
         }
     },
 
+    async 'a switch the phone refuses for a moment never ends without a camera, and the person\'s choice stays remembered'() {
+        // 1 = the front camera; the switch: 2 = "ideal" answered with the front one, 3 = exact refused, 4 = the front one
+        // again refused, (wait) 5 = the front one
+        const waits = [];
+        const media = iosMediaDevices({ sticky: true, refuseCalls: [3, 4] });
+        const store = storage();
+        const camera = new Camera({ mediaDevices: media, storage: store, userAgent: IPHONE, wait: async (ms) => { waits.push(ms); } });
+        await camera.open();
+
+        assert.equal(await camera.switchFacing(), 'live', 'a camera - never "busy" where there was one');
+        assert.equal(camera.settings().facingMode, 'user');
+        assert.equal(camera.facing, FACING_FRONT, 'the page says the camera it has (mirror, reports, the next tap)');
+        assert.equal(store.getItem(STORAGE_FACING), FACING_BACK, 'the choice stays for the next page');
+        assert.deepEqual(waits, [RETRY_WAIT_MS]);
+        assert.equal(media.calls.length, 5);
+        assert.equal(media.live().length, 1);
+        assert.equal(media.mostCameras, 1);
+
+        // Refused once more after the wait: asked as at first - whatever camera comes
+        const stubborn = iosMediaDevices({ sticky: true, refuseCalls: [3, 4, 5] });
+        const second = new Camera({ mediaDevices: stubborn, storage: storage(), userAgent: IPHONE, wait: async () => {} });
+        await second.open();
+        assert.equal(await second.switchFacing(), 'live');
+        assert.deepEqual(stubborn.calls[5].video.facingMode, { ideal: 'environment' });
+        assert.equal(stubborn.live().length, 1);
+
+        // Only `exact` refused for a moment: the front camera again, kept in memory only
+        const once = iosMediaDevices({ sticky: true, refuseCalls: [3] });
+        const onceStore = storage();
+        const third = new Camera({ mediaDevices: once, storage: onceStore, userAgent: IPHONE, wait: async () => {} });
+        await third.open();
+        assert.equal(await third.switchFacing(), 'live');
+        assert.equal(third.facing, FACING_FRONT);
+        assert.equal(onceStore.getItem(STORAGE_FACING), FACING_BACK, 'a moment\'s refusal never changes the remembered choice');
+    },
+
+    async 'a double tap on Switch camera: one camera, no error; a camera stopped mid-switch asks for nothing more'() {
+        const media = iosMediaDevices({ sticky: true });
+        const camera = new Camera({ mediaDevices: media, storage: storage(), userAgent: IPHONE, wait: async () => {} });
+        await camera.open();
+
+        const first = camera.switchFacing();
+        const second = camera.switchFacing();
+        assert.equal(await second, 'opening', 'the second tap does nothing');
+        assert.equal(await first, 'live');
+        assert.equal(camera.settings().facingMode, 'environment');
+        assert.equal(camera.facing, FACING_BACK);
+        assert.equal(media.mostCameras, 1);
+        assert.equal(media.live().length, 1);
+
+        // Turned off (the screen changed) while `exact` was being refused: no more asks, no camera left on
+        let stopper = null;
+        const stopping = iosMediaDevices({ sticky: true, refuseCalls: [3], onCall: (n) => n === 3 && stopper.stop() });
+        stopper = new Camera({ mediaDevices: stopping, storage: storage(), userAgent: IPHONE, wait: async () => {} });
+        await stopper.open();
+        await stopper.switchFacing();
+        assert.equal(stopper.status, 'idle');
+        assert.equal(stopping.calls.length, 3, 'nothing asked after the stop');
+        assert.equal(stopping.live().length, 0);
+    },
+
     async 'a laptop whose only camera says it faces the user: Switch camera keeps it and says so; a remembered back lens facing the user is forgotten'() {
         const media = iosMediaDevices({ devices: [{ kind: 'videoinput', deviceId: 'facetime', label: 'FaceTime HD Camera', facing: 'user' }] });
         const store = storage();
@@ -767,6 +836,7 @@ const scenarios = {
         assert.equal(androidStore.getItem(STORAGE_BACK_LENS), null, 'picked again next time');
 
         // A browser that does not say which way its camera looks is taken at its word, as before
+        // (the laptop above: `exact` refused as overconstrained = no such camera - the only case remembered)
         const webcam = iosMediaDevices({ devices: [{ kind: 'videoinput', deviceId: 'usb', label: 'USB Camera' }] });
         const desktop = new Camera({ mediaDevices: webcam, storage: storage(), userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0' });
         await desktop.open();

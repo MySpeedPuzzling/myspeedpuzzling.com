@@ -33,6 +33,8 @@ export const FACING_FRONT = 'user';
 export const FACING_BACK = 'environment';
 export const DEFAULT_FACING = FACING_FRONT;
 export const VIDEO_CONSTRAINTS = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+// The camera asked for again a moment later: a phone may still be letting the other one go
+export const RETRY_WAIT_MS = 300;
 
 /**
  * What a failed getUserMedia means for the participant.
@@ -140,8 +142,10 @@ export class Camera {
         userAgent = globalThis.navigator?.userAgent ?? '',
         onChange = () => {},
         onTrackEvent = () => {},
+        wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     } = {}) {
         this.mediaDevices = mediaDevices;
+        this.wait = wait;
         this.storage = storage;
         this.userAgent = userAgent;
         this.onChange = onChange;
@@ -233,10 +237,14 @@ export class Camera {
         this.stream = opened.stream;
         this.pick = opened.pick;
 
-        // The other camera is not on this device (a laptop's only one): the page says the camera it has
+        // The other camera did not come: the page says the camera it has (the mirror, the reports, the next tap) - and
+        // remembers it only when this device has no other (a laptop's only one), never after a moment's refusal
         if (opened.facing !== undefined && opened.facing !== this.facing) {
             this.facing = opened.facing;
-            writeStorage(this.storage, STORAGE_FACING, opened.facing);
+
+            if (opened.remember === true) {
+                writeStorage(this.storage, STORAGE_FACING, opened.facing);
+            }
         }
 
         this.track = opened.stream.getVideoTracks?.()[0] ?? null;
@@ -256,9 +264,14 @@ export class Camera {
     }
 
     /**
-     * The other camera (front ↔ back), remembered.
+     * The other camera (front ↔ back), remembered. A tap while a camera is opening does nothing: two cameras asked for
+     * at once are one too many for an iPhone.
      */
     switchFacing() {
+        if (this.status === 'opening') {
+            return Promise.resolve(this.status);
+        }
+
         return this.open({ facing: this.facing === FACING_FRONT ? FACING_BACK : FACING_FRONT });
     }
 
@@ -375,6 +388,9 @@ export class Camera {
             writeStorage(this.storage, STORAGE_BACK_LENS, null);
         }
 
+        // Remembered only when the device has no such camera - never after a moment's refusal (the camera still busy)
+        let missing = false;
+
         try {
             const stream = await this.mediaDevices.getUserMedia(this.constraints({ facingMode: { exact: wanted } }));
 
@@ -388,12 +404,57 @@ export class Camera {
             if (cameraErrorStatus(e) === 'denied') {
                 throw e;
             }
+
+            missing = cameraErrorStatus(e) === 'unavailable';
         }
 
-        // None: the camera that works, said as what it is
-        const again = await this.mediaDevices.getUserMedia(this.constraints({ facingMode: { ideal: got } }));
+        // Opened again or stopped meanwhile: nothing more is asked for
+        if (session !== this.session) {
+            return { stream: null, pick: null };
+        }
 
-        return { stream: again, pick: first.pick, facing: facingOf(again) ?? got };
+        // None: the camera that works, said as what it is - a camera the wrong way round beats none
+        const again = await this.openAgain(got, session);
+
+        if (again === null) {
+            return { stream: null, pick: null };
+        }
+
+        const facing = facingOf(again.stream) ?? (again.asked === got ? got : undefined);
+
+        return { stream: again.stream, pick: first.pick, facing, remember: missing };
+    }
+
+    /**
+     * The camera that worked a moment ago, asked for again: once more after RETRY_WAIT_MS when the phone is still busy
+     * letting the other one go, then as first asked. Null: opened again or stopped meanwhile.
+     *
+     * @returns {Promise<{stream: MediaStream, asked: string}|null>}
+     */
+    async openAgain(got, session) {
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            if (attempt > 0) {
+                await this.wait(RETRY_WAIT_MS);
+
+                if (session !== this.session) {
+                    return null;
+                }
+            }
+
+            try {
+                return { stream: await this.mediaDevices.getUserMedia(this.constraints({ facingMode: { ideal: got } })), asked: got };
+            } catch (e) {
+                if (cameraErrorStatus(e) === 'denied') {
+                    throw e;
+                }
+            }
+        }
+
+        if (session !== this.session) {
+            return null;
+        }
+
+        return { stream: (await this.openWanted()).stream, asked: this.facing };
     }
 
     /**

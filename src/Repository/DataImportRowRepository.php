@@ -1016,7 +1016,8 @@ SQL, $parameters, $types)->fetchAssociative();
      * - **Their answers stay** (a typed date, "leave it out") - but not "a puzzle I own", the answer to a status the
      *   first reading did not understand, and not "add it anyway", which was given for a row as it read then.
      * - **What they removed since stays removed**: a puzzle the row put into the collection (or found there) and that is
-     *   not in it any more is answered "I don't own it"; a row whose result or wish is gone is left out.
+     *   not in it any more - removed, or moved to another collection, where it stays - is answered "I don't own it"; a
+     *   row whose result is gone is left out, and one whose wish is gone when it still reads as a wish.
      */
     public function copyAsRead(DataImportSheet $from, DataImportSheet $to): void
     {
@@ -1027,9 +1028,10 @@ SELECT gen_uuid_v7(), :import, :to, r.row_number, :version, :version, r.cells, :
         COALESCE(r.answers, '{}'::jsonb) - 'addAnyway' - CASE WHEN r.answers #>> '{status,value}' = 'owned' THEN 'status' ELSE 'addAnyway' END
         || CASE WHEN settled.now AND (
             (
-                (r.collection_item_id IS NOT NULL OR r.already_yours_how = 'owned')
+                r.kind IN ('owned', 'both')
+                AND (r.collection_item_id IS NOT NULL OR r.already_yours_how = 'owned')
                 AND import_puzzle.puzzle_id IS NOT NULL
-                AND NOT EXISTS (SELECT 1 FROM collection_item WHERE collection_item.player_id = :player AND collection_item.puzzle_id = import_puzzle.puzzle_id)
+                AND NOT EXISTS (SELECT 1 FROM collection_item WHERE collection_item.player_id = :player AND collection_item.puzzle_id = import_puzzle.puzzle_id AND collection_item.collection_id IS NULL)
             )
             OR (
                 r.made #>> '{unlisted,ownershipId}' IS NOT NULL
@@ -1045,12 +1047,11 @@ SELECT gen_uuid_v7(), :import, :to, r.row_number, :version, :version, r.cells, :
                 r.made #>> '{unlisted,resultId}' IS NOT NULL
                 AND NOT EXISTS (SELECT 1 FROM unlisted_result WHERE unlisted_result.id = CAST(r.made #>> '{unlisted,resultId}' AS UUID))
             )
-            OR (
-                r.wish_list_item_id IS NOT NULL
-                AND r.kind = 'wish_list'
-                AND NOT EXISTS (SELECT 1 FROM wish_list_item WHERE wish_list_item.id = r.wish_list_item_id)
-            )
-        ) THEN '{"leftOut": true}'::jsonb ELSE '{}'::jsonb END,
+        ) THEN '{"leftOut": true}'::jsonb ELSE '{}'::jsonb END
+        || CASE WHEN settled.now
+            AND r.wish_list_item_id IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM wish_list_item WHERE wish_list_item.id = r.wish_list_item_id)
+        THEN '{"notWished": true}'::jsonb ELSE '{}'::jsonb END,
         '{}'::jsonb
     )
 FROM data_import_row r

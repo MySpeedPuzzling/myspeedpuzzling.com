@@ -215,6 +215,10 @@ final readonly class ImportRowParser
             return ParsedImportRow::leftOut(ImportRowLeftOut::NotMine);
         }
 
+        if ($kind === DataImportRowKind::WishList && ($rowAnswers[ImportRowAnswers::NOT_WISHED] ?? null) === true) {
+            return ParsedImportRow::leftOut(ImportRowLeftOut::ByPlayer);
+        }
+
         $kind = self::undated($kind, $row, $layout, $mapping, $options);
         $isResult = $kind === DataImportRowKind::Result || $kind === DataImportRowKind::Both;
         $isOwned = $kind === DataImportRowKind::Owned || $kind === DataImportRowKind::Both;

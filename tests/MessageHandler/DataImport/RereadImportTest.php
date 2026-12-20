@@ -255,6 +255,33 @@ final class RereadImportTest extends KernelTestCase
         self::assertSame('waiting', $this->rowNow($row)['state']);
     }
 
+    public function testAMovedPuzzleStaysWhereItIsAndARemovedWishOnlyStopsAWish(): void
+    {
+        $player = $this->playerWithCatalogue('moved');
+        $import = $this->uploaded($player, self::HEADER . "\n1,Zq Reread Alpha,Completed,Zqreread,500,03.03.2026,0:45:10,\n2,Zq Reread Beta,Completed,Zqreread,500,04.03.2026,0:50:07,\n3,Zq Reread Gamma,Wish list,Zqreread,500,,,\n");
+        $this->asReadBefore($import, 'owned');
+        $this->pair($import);
+        $this->addAndWork($import, $player);
+        $database = $this->pairingDatabase();
+        // Alpha was moved to a collection of theirs; Beta and Gamma were read as wishes, and those wishes are gone
+        $shelf = Uuid::uuid7()->toString();
+        $database->insert('collection', ['id' => $shelf, 'player_id' => $player->id->toString(), 'name' => 'Zq Shelf', 'visibility' => 'private', 'created_at' => TestClock::sqlParameter()]);
+        $database->executeStatement("UPDATE collection_item SET collection_id = :shelf WHERE player_id = :player AND puzzle_id = (SELECT id FROM puzzle WHERE name = 'Zq Reread Alpha')", ['shelf' => $shelf, 'player' => $player->id->toString()]);
+        $database->executeStatement("UPDATE data_import_row SET kind = 'wish_list', wish_list_item_id = collection_item_id, collection_item_id = NULL WHERE import_id = :id AND row_number IN (3, 4)", ['id' => $import]);
+        $database->executeStatement('DELETE FROM collection_item WHERE player_id = :player AND collection_id IS NULL', ['player' => $player->id->toString()]);
+
+        self::assertSame(RereadImportOutcome::AsNewImport, $this->reread($import));
+        $this->workImportsQueue();
+        $new = $this->newestImport($player);
+        $this->pair($new);
+        $this->addAndWork($new, $player);
+
+        self::assertSame([2710, 3007], array_column($this->resultsOf($player), 'seconds_to_solve'));
+        // Alpha is on the shelf once, Beta came with its solve, and Gamma is no wish again
+        self::assertSame(2, $this->owned($player));
+        self::assertSame(0, $this->pairingCount('SELECT COUNT(*) FROM wish_list_item WHERE player_id = :id', ['id' => $player->id->toString()]));
+    }
+
     /**
      * @param list<int> $numbers
      *

@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\StudioInvite;
 use SpeedPuzzling\Web\Message\HideLoungeCamera;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
+use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -24,6 +25,7 @@ final readonly class StageGuestLeaves
 {
     public function __construct(
         private StageSpotlight $stageSpotlight,
+        private LiveVideoVoiceRepository $liveVideoVoiceRepository,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
@@ -52,12 +54,20 @@ final readonly class StageGuestLeaves
         if ($status === StudioInviteStatus::Joined) {
             $participantId = $invite->participant->id->toString();
             $this->stageSpotlight->remove($this->stageSpotlight->stageOf($day), $participantId, $host);
-            $this->messageBus->dispatch(new StopLiveVideoVoice(
-                scope: $day->scope,
-                customParticipantId: '',
-                competitionId: $day->competitionId,
-                participantId: $participantId,
-            ));
+
+            // The voice the stage opened goes; one of their own, open before the Join, stays (AllowLiveVideoVoice left it as
+            // it was then - its moment is older than the Join's)
+            $voice = $this->liveVideoVoiceRepository->ofParticipant(strtolower($day->scope), $participantId);
+            $theirsBefore = $voice !== null && $invite->answeredAt !== null && $voice->allowedAt < $invite->answeredAt;
+
+            if ($theirsBefore === false) {
+                $this->messageBus->dispatch(new StopLiveVideoVoice(
+                    scope: $day->scope,
+                    customParticipantId: '',
+                    competitionId: $day->competitionId,
+                    participantId: $participantId,
+                ));
+            }
 
             // The lounge camera the stage turned on goes off with it - also with their page closed - and stays off as
             // their own "off", as the open page's own Off leaves it: a page opened later never turns it on by itself

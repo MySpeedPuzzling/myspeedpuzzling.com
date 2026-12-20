@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Exceptions\StudioInviteNotFound;
 use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use SpeedPuzzling\Web\Message\AnswerStageInvite;
 use SpeedPuzzling\Web\Message\AskToStage;
+use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Message\EndStageGuest;
 use SpeedPuzzling\Web\Message\ShowLoungeCamera;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
@@ -107,6 +108,32 @@ final class StageGuestHandlersTest extends KernelTestCase
         self::assertSame(0, $this->voicesOf(self::OLIVIA), 'their voice taken back');
         self::assertSame(['let_speak'], $this->logged(), 'not a host\'s mute');
         self::assertSame([], $this->spotlightIds(), 'the stored spotlight is empty again');
+    }
+
+    /**
+     * Their own microphone was open in the lounge before the Join: the stage leaves it as it was - Leave and Thank you take
+     * back only a voice the stage opened
+     */
+    public function testAVoiceTheyHadBeforeTheJoinStaysAfterTheStage(): void
+    {
+        $this->dispatch(new AllowLiveVideoVoice(self::COMPETITION, $this->day->scope, 'p:' . self::OLIVIA, null, self::OLIVIA, self::ROUND, self::OLIVIA));
+        $this->advance('+20 seconds');
+
+        foreach ([StageGuestAnswer::Leave, null] as $end) {
+            $invite = $this->ask(self::OLIVIA);
+            $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
+            self::assertSame([self::OLIVIA], $this->shown());
+
+            if ($end === null) {
+                $this->dispatch(new EndStageGuest(self::COMPETITION, $this->day->scope, $invite->id->toString(), self::HOST));
+            } else {
+                $this->answer($invite, self::OLIVIA, $end);
+            }
+
+            self::assertSame(1, $this->voicesOf(self::OLIVIA), 'their own microphone stays open');
+            self::assertSame([], self::getContainer()->get(OnlineStageView::class)->compute($this->day)['guests'] ?? null, 'off the stage');
+            $this->advance('+5 seconds');
+        }
     }
 
     public function testAHostsThankYouTakesTheGuestOff(): void

@@ -211,9 +211,9 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
             $screen = $crawler->filter('[data-compete-screen="not_entered"]:not([hidden])');
             self::assertCount(1, $screen, $name);
             self::assertSame('You are checked in', trim($screen->filter('h1 > :not([hidden])')->text()));
-            self::assertStringContainsString('Pairs, ', $screen->filter('[data-compete-only-round="' . $pairs . '"]')->text(), 'The round and its time');
+            self::assertStringContainsString('Pairs, ', $screen->filter('[data-compete-show="checkedIn"] [data-compete-only-round="' . $pairs . '"]')->text(), 'The round and its time');
             self::assertStringContainsString('changes by itself', $screen->filter('[data-compete-show="awaitsHost"]:not([hidden])')->text());
-            self::assertCount(0, $screen->filter('[data-compete-field="notEntered"]:not([hidden])'));
+            self::assertCount(0, $screen->filter('[data-compete-field="notEntered"]:not([hidden]), [role="timer"]:not([hidden])'), 'No clock at 0:00 of a round hours away');
             self::assertSame([$pairs, 'to_confirm', null], $this->stateOf($name));
             $this->browser->getCookieJar()->clear();
         }
@@ -230,6 +230,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $this->checkIn('Jana Orchard', []);
         $screen = $this->browser->followRedirect()->filter('[data-compete-screen="not_entered"]:not([hidden])');
         self::assertSame('You are not entered in this round', trim($screen->filter('h1 > :not([hidden])')->text()));
+        self::assertCount(1, $screen->filter('[role="timer"]:not([hidden])'));
         self::assertStringContainsString('ask the organiser to add you', $screen->filter('[data-compete-field="notEntered"]:not([hidden])')->text());
         self::assertSame([OnlineVenueScene::SOLO, null, null], $this->stateOf('Jana Orchard'));
 

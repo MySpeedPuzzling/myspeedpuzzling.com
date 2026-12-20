@@ -2105,24 +2105,49 @@ The writer reads the online entries once more and makes no team with two of them
 
 - **Never by a name alone.** Somebody who came is in a pair only by their own word, by a host's or by their own invitation.
   "Their own word" = their own check-in, or their own signed-in one, named this person for this round and no host closed it
-  since. An account holder counts the same way: they signed in and said it themselves.
+  since. Whom they picked from their co-puzzlers is that account only, never somebody who types the same name. An account holder counts the same way: they signed in and said it themselves.
 - **The captain.** Joining never takes the captain's seat. `ClaimOnlineTeamCaptain` gives it to whoever's phone starts first.
 - **What the door gives away.** An unclear own name waits, a clear one is in: as in part A. With a partner there is one
   difference more, and it is accepted: "you are in with Ben" at once or "with Ben - the organiser will confirm". It tells
   that the list has one free Ben (or none) or that something about the name needs a host. It never tells what: every reason
   has the same redirect, the same cookies and the same words, which repeat only what was typed
   (`OnlineVenueTeamsPagesTest::testEveryReasonToConfirmLooksTheSame`). What stands against trying names: the passcode, the
-  robot check, a host who sees every check-in, and **limits** for check-ins that name partners: 10 in 10 minutes for a
-  device (cookie `msp_venue_device`, set only by a form with such a question; an account; without both the address), 200 for an
-  address, so a hall on one network has room (`online_venue_partners`, `online_venue_partners_ip`). A repeat of the same form
-  and a check-in without a name never count. The cookie is the browser's word: any well-formed value is a device, so somebody who
-  changes it is held only by the address's 200. Browsers without it share the address's 10. Errors are about the typed text alone. A pick that is no longer offered (a
-  block) is treated as a typed name, not as an error. A solve recorded in advance is never looked at.
+  robot check, a host who sees every check-in, and the limits below. Errors are about the typed text alone. A pick that is no
+  longer offered (a block) is treated as a typed name, not as an error. A solve recorded in advance is never looked at.
+- **Limits** for check-ins that name partners, all per 10 minutes (`OnlineVenueAttempts::namesPartners()`, `partnersCame()`):
+
+  | who | how many | limiter |
+  |---|---|---|
+  | a device (signed cookie `msp_venue_device`) or an account | 10 forms | `online_venue_partners` |
+  | all browsers of one address without such a cookie, together | 60 forms | `online_venue_partners_unknown` |
+  | an address | 200 forms | `online_venue_partners_ip` |
+  | an address | 400 **people** its forms brought (the person + every new one) | `online_venue_partners_people` |
+
+  The cookie is set only by a form with such a question. It is our number with our signature: another value is no device, the
+  next form gives a new one. A form can be opened as often as one likes, so the signature alone holds nobody; the 400 people
+  do: one address makes at most about 400 new people and 200 tries in 10 minutes (before: 2,000), each try with the passcode and a
+  robot check of its own. A hall has room: 150 people in teams of four within one window are 150 forms and at most 262 people,
+  with a prankster's ten forms of eleven people next to them 372 (`OnlineVenueAttemptsTest`). A repeat of the same form and a
+  check-in without a name never count. The cookies of people who are in (`msp_venue`, `msp_venue_wait`) are untouched.
 - **The puzzler's page** says it above the screen, a line for each pair or team round to come: "Round 2: you are in with Ben",
   "Round 2: with Sam Double - the organiser will confirm", "Round 2: no partner yet". Panel `partners` (§0's seam,
   `partners_panel.js`): drawn from the page at once, read again from `GET /api/compete/{token}/partners` on `online.people` and
   every 20 s without a stream, so a host's answer changes it by itself. The round the page is about has its own team box and
-  is left out of "in with". No element for an event without such rounds.
+  is left out of "in with". No element for an event without such rounds. Another answer than the one held makes the page ask for
+  its state too.
+- **The page opens at their round.** `OnlineAccess`: live round of theirs, an end they still owe, their next one, then **the
+  first round to come whose partner a host still confirms**, their last one, the first round they have nobody for, and only then
+  a round of others. State `round.awaits` = `to_confirm` / `nobody`, only then; `entry` stays null. The screen is still
+  `not_entered`, with "You are checked in", the round with its time and what comes next. Who is in no round and waits for
+  nothing reads "You are not entered in this round" as before. Somebody with an individual round still to come opens at that one,
+  the pair stands in the line above. A round that began without an answer is not theirs
+  (`testThePageOpensAtTheRoundThatWaitsForAHostAndMovesOnByItself`).
+- **One read for a hall.** Every check-in tells every page of the event (`online.people`); each reads its lines at most every
+  3 s, spread over 2 s (`paced_reader.js`). `PartnersOfEvent` works the answer out once for the event (`SharedAnswers`, 3 s, anew
+  after every change of its people and every check-in that said something about partners). 150 check-ins in 15 minutes = 10 a
+  minute: at the end 150 open pages make up to 1,500 reads a minute. Each on its own would be 3,000 statements a minute; shared
+  it is two for each answer worked out, so about 20 to 60 a minute (worst case 100: one every 3 s plus three changes for each
+  check-in). `testAHallSharesOneReadOfThePartners`, `SharedAnswersOfAnEventTest`, `online-partners-panel-harness.mjs`.
 - **Who may enter a round by a name.** Somebody without an entry in the round needs it to take people by link
   (`OnlineJoinWindow`, not with managed registration), the partner of the list as much as a new person. Two people the
   organiser entered need nothing.
@@ -2135,12 +2160,15 @@ The writer reads the online entries once more and makes no team with two of them
   "Change"; only the rest is open. "Let in all", "Let in only ...", "Don't let in" in one row.
 - **Pairs and teams to confirm** below (`_partners_to_confirm.html.twig`, `ConfirmVenuePartners`, POST `online_venue_partners`):
   these people are in. One name in one round = one tap on the right person; several = the same questions and "Confirm".
-  "No partner for now" closes it and the round counts as "no partner yet". A round that began in between: nothing changes,
-  the row says so. A question closes by itself when the pair comes about another way (`VenuePartnerQuestion::isOpen()`).
+  "No partner for now" closes it and the round counts as "no partner yet". A round that begins unanswered: nothing
+  changes, its question and with it the person's card go by themselves. Who still waits at the door keeps the line "the round has
+  begun", because that answer still matters. A question closes by itself when the pair comes about another way (`VenuePartnerQuestion::isOpen()`).
 - **Nothing is taken by default but what is clear**: an answer without a choice for an account holder, somebody who came or
   one of several is refused (`partner_not_chosen`). A host never moves somebody out of another pair (`partner_in_a_team`) and
   never pairs a phone that has its own online entry in the round (`partner_is_playing`; rare, as a person without teammates has no
-  online entry in a pair round - `OnlineEntryHolder::rowOf()`).
+  online entry in a pair round - `OnlineEntryHolder::rowOf()`). "Has an online entry" is one rule, `HasOnlineEntry::condition()` in
+  SQL and `OnlineEntryRepository::hasOnlineEntry()` over it. A page from before somebody took the named person off the list gets
+  "no longer on the list", nothing changed (`person_gone`).
 - **"Already checked in" means checked in.** Somebody who only opened their personal link stands under "Missing" and is said to
   have "opened their link already"; somebody refused before "not let in before".
 - **"Without a partner"** lists who is here and is entered in that round without a partner, or said "I don't know yet" for it

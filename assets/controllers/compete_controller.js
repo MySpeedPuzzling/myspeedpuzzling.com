@@ -2985,6 +2985,7 @@ export default class extends Controller {
         // They checked in and are not in the round yet (OnlineAccess, venue-parts.md §9)
         const awaits = this.state?.round?.awaits ?? null;
         this.setShown('notEntered', awaits === null);
+        this.setShown('notEnteredClock', awaits === null && round !== '');
         this.setShown('checkedIn', awaits !== null);
         this.setShown('awaitsHost', awaits === 'to_confirm');
         this.setShown('awaitsPartner', awaits === 'nobody');

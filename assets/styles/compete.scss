@@ -2652,6 +2652,11 @@ html:has(.compete) body {
     + .compete-your-round {
         margin-top: 0.5rem;
     }
+
+    // Among the lines of a message screen: its gap is enough
+    .compete-screen--message & {
+        margin: 0;
+    }
 }
 
 .compete-settings,

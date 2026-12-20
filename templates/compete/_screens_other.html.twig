@@ -13,13 +13,17 @@
     <h1 class="compete-title" id="compete-not-entered-title"><span data-compete-show="notEntered"{% if awaits is not null %} hidden{% endif %}>{{ 'compete.page.not_entered_title'|trans }}</span><span data-compete-show="checkedIn"{% if awaits is null %} hidden{% endif %}><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>{{ 'compete.page.checked_in_title'|trans }}</span></h1>
     <p data-compete-show="checkedIn"{% if awaits is null %} hidden{% endif %}>{{ 'compete.page.you_are'|trans({'%name%': participant.name}) }}</p>
     {% if awaits is not null and round.startTimeKnown %}
-    <p class="compete-your-round" data-compete-only-round="{{ round.id }}">{{ 'compete.page.round_time'|trans({'%round%': round.name, '%time%': organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed)}) }}</p>
+    {# Gone with the waiting too: the round began without an answer #}
+    <div data-compete-show="checkedIn">
+        <p class="compete-your-round" data-compete-only-round="{{ round.id }}">{{ 'compete.page.round_time'|trans({'%round%': round.name, '%time%': organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed)}) }}</p>
+    </div>
     {% endif %}
     <p data-compete-show="awaitsHost"{% if awaits != 'to_confirm' %} hidden{% endif %}>{{ 'compete.page.awaits_host'|trans }}</p>
     <p data-compete-show="awaitsPartner"{% if awaits != 'nobody' %} hidden{% endif %}>{{ 'compete.page.awaits_partner'|trans }}</p>
     <p data-compete-show="notEntered" data-compete-field="notEntered"{% if awaits is not null %} hidden{% endif %}>{{ 'compete.page.not_entered_text'|trans({'%name%': participant.name, '%round%': round is not null ? round.name : ''}) }}</p>
-    <div class="compete-clock compete-clock--small" role="timer" data-compete-show="round" data-compete-field="elapsed"{% if round is null %} hidden{% endif %}>00:00:00</div>
-    <p class="compete-clock-caption" data-compete-show="round" data-compete-field="waitingLine"{% if round is null %} hidden{% endif %}>{{ 'compete.screen.waiting'|trans }}</p>
+    {# Not for who waits for a host: their round is still to come, its time stands above #}
+    <div class="compete-clock compete-clock--small" role="timer" data-compete-show="notEnteredClock" data-compete-field="elapsed"{% if round is null or awaits is not null %} hidden{% endif %}>00:00:00</div>
+    <p class="compete-clock-caption" data-compete-show="notEnteredClock" data-compete-field="waitingLine"{% if round is null or awaits is not null %} hidden{% endif %}>{{ 'compete.screen.waiting'|trans }}</p>
     {{ include('compete/_practice_button.html.twig') }}
 </section>
 

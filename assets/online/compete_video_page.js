@@ -99,7 +99,10 @@ export class CompeteVideoPage {
         this.people = people ?? new PeopleDirectory({ load: () => this.api.people(), serverNow });
         this.video = createVideo({
             people: this.people,
-            requestToken: (room, role) => this.api.videoToken({ deviceId: this.deviceId, room, role }),
+            // A table of the lounge (F3) is its own room, asked for with its own key
+            requestToken: (room, role, tableId = null) => (room === 'table'
+                ? this.api.tableVideoToken({ deviceId: this.deviceId, tableId, role })
+                : this.api.videoToken({ deviceId: this.deviceId, room, role })),
             audioContext,
             containers: {
                 audio: this.parts.get('audio') ?? null,
@@ -358,10 +361,12 @@ export class CompeteVideoPage {
         cameraAsOfMs = null,
         tiles = [],
         owns = false,
+        table = null,
+        onTableRefused = null,
     } = {}) {
         this.loungeOwnsCameras = owns === true;
         this.loungeHoldsCamera = showCamera === true;
-        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, tiles });
+        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, tiles, table, onTableRefused });
         this.requestRender();
     }
 

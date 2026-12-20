@@ -593,6 +593,7 @@ export class ParticipantVideo {
             && previous.showCamera === next.showCamera
             && previous.cameraAsOfMs === next.cameraAsOfMs
             && previous.loungeTiles === next.loungeTiles
+            && previous.table === next.table
             && !this.publishRetryDue()
         ) {
             return;
@@ -606,7 +607,8 @@ export class ParticipantVideo {
 
         const role = next.studio ? null : next.hall;
 
-        if (role !== this.hall.role) {
+        // A table of the lounge (F3) takes the hall's place: the same role at another room is a room of its own
+        if (role !== this.hall.role || (role !== null && (this.hall.table ?? null) !== (next.table ?? null))) {
             this.closeHall();
 
             if (role !== null) {
@@ -628,13 +630,27 @@ export class ParticipantVideo {
 
     openHall(role) {
         const hall = this.emptyRoom(role);
+        // A lounge table (F3, plan.table) instead of the day's hall: its own key (only while the person sits there), never
+        // asked again after a refusal or a removal - `not_at_table` is the end of it: the page goes back to the hall
+        const table = typeof this.plan.table === 'string' ? this.plan.table : null;
+        hall.table = table;
         this.hall = hall;
         hall.status = 'connecting';
         hall.link = new RoomLink({
-            requestToken: () => this.requestToken('hall', role),
+            requestToken: () => (table === null ? this.requestToken('hall', role) : this.requestToken('table', role, table)),
             // Right after "I'm ready" the server may not have stored the claim yet - asked again shortly
-            retryOn: ['not_active_device'],
-            rejoinAfterRemoval: true,
+            retryOn: table === null ? ['not_active_device'] : [],
+            rejoinAfterRemoval: table === null,
+            onRefused: (code) => {
+                if (table !== null && this.hall === hall) {
+                    this.tableRefused?.(table, code);
+                }
+            },
+            onEnded: () => {
+                if (table !== null && this.hall === hall) {
+                    this.tableRefused?.(table, 'ended');
+                }
+            },
             join: this.join,
             joinOptions: () => ({
                 people: this.people,
@@ -1456,8 +1472,13 @@ export class ParticipantVideo {
         showCamera = false,
         cameraAsOfMs = null,
         tiles = [],
+        // F3: the lounge table this person sits at (its id) - the video is there instead of the hall; `onTableRefused` when
+        // its key was refused or the room ended them (the page reads the venue and goes back to the hall)
+        table = null,
+        onTableRefused = null,
     } = {}) {
         this.loungeJoined = typeof onHallJoined === 'function' ? onHallJoined : null;
+        this.tableRefused = typeof onTableRefused === 'function' ? onTableRefused : null;
         const loungeTiles = Array.isArray(tiles) ? tiles.filter((tile) => typeof tile?.identity === 'string' && tile.element) : [];
         this.apply({
             voices: Array.isArray(voices) ? [...voices] : null,
@@ -1471,6 +1492,7 @@ export class ParticipantVideo {
             cameraAsOfMs: showCamera === true && Number.isFinite(cameraAsOfMs) ? cameraAsOfMs : null,
             // The same tiles again keep the same plan (apply() compares by reference)
             loungeTiles: sameTiles(this.plan.loungeTiles, loungeTiles) ? this.plan.loungeTiles : loungeTiles,
+            table: typeof table === 'string' && table !== '' ? table : null,
         });
     }
 

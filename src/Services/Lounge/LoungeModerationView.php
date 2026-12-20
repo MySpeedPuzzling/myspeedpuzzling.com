@@ -35,13 +35,14 @@ final readonly class LoungeModerationView
         private OnlineRoundRepository $onlineRoundRepository,
         private LiveVideoSettings $liveVideoSettings,
         private ClockInterface $clock,
+        private LoungeTables $loungeTables,
     ) {
     }
 
     /**
      * @return null|array<string, mixed> null: the event has no online round
      */
-    public function of(string $competitionId, null|string $scope, null|string $roundId): null|array
+    public function of(string $competitionId, null|string $scope, null|string $roundId, null|string $hostPlayerId = null): null|array
     {
         $days = $this->loungeDays->allOf($competitionId);
 
@@ -62,6 +63,8 @@ final readonly class LoungeModerationView
         asort($dayPeople, SORT_NATURAL | SORT_FLAG_CASE);
         $waiting = $this->getOnlineRoundsWaiting->ofCompetition($competitionId);
         $stoppedCameras = $this->loungeVenue->stoppedCameras($day->scope);
+        // F3: the table this host visits (one at a time) - its chat is shown with the tables
+        $visiting = $hostPlayerId === null ? null : $this->visitedBy($day, $hostPlayerId);
 
         return [
             'days' => $days,
@@ -79,6 +82,10 @@ final readonly class LoungeModerationView
             'reports' => $this->getLoungeModeration->openReports($day->scope),
             'chat' => $this->getLoungeModeration->chat($day->scope),
             'log' => $this->getLoungeModeration->log($day->scope),
+            // F3: the open tables (the venue's list, unfiltered: hosts see everybody), the visited one and its chat
+            'tables' => $venue['tables'],
+            'visiting' => $visiting,
+            'tableChat' => $visiting === null ? [] : $this->getLoungeModeration->chat('table:' . $visiting),
             'messages' => $this->getOnlineHostMessages->ofRound($round->id->toString(), RoundClock::fromRound($round, $this->clock->now())->startedAtMs),
             'waiting' => array_map(
                 static fn (CompetitionRound $dayRound): array => ['round' => $dayRound, 'toConfirm' => $waiting[strtolower($dayRound->id->toString())]['toConfirm'] ?? 0],
@@ -100,6 +107,19 @@ final readonly class LoungeModerationView
         }
 
         return false;
+    }
+
+    private function visitedBy(LoungeDay $day, string $hostPlayerId): null|string
+    {
+        foreach ($this->loungeTables->of($day) as $open) {
+            foreach ($open['visits'] as $seat) {
+                if ($seat->host !== null && $seat->host->id->toString() === strtolower($hostPlayerId)) {
+                    return $open['table']->id->toString();
+                }
+            }
+        }
+
+        return null;
     }
 
     private function roundHasVideo(CompetitionRound $round): bool

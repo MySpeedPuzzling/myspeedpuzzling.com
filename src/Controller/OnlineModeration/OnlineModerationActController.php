@@ -159,7 +159,8 @@ final class OnlineModerationActController extends AbstractController
 
                 case $action === 'delete_message':
                     $this->dispatch(new DeleteOnlineMessage($competitionId, $request->request->getString('message_id'), null, $host));
-                    $this->signal->chatChanged($day);
+                    // A line of a table's chat (F3): that table's own signal
+                    $this->signal->chatChanged($day, self::tableIdOf($request));
                     break;
 
                 case $action === 'host_message':
@@ -171,8 +172,10 @@ final class OnlineModerationActController extends AbstractController
                         participantId: null,
                         hostPlayerId: $host,
                         text: $request->request->getString('text'),
+                        // F3: to the table this host visits (the handler requires the visit)
+                        tableId: self::tableIdOf($request),
                     ));
-                    $this->signal->chatChanged($day);
+                    $this->signal->chatChanged($day, self::tableIdOf($request));
                     break;
 
                 case $action === 'answer_report':
@@ -240,6 +243,14 @@ final class OnlineModerationActController extends AbstractController
         }
 
         return $this->answer($request, $competitionId, $day, 'success', 'done');
+    }
+
+    /** F3: the table a chat form is for (`table_id`), null = the hall's chat */
+    private static function tableIdOf(Request $request): null|string
+    {
+        $tableId = strtolower(trim($request->request->getString('table_id')));
+
+        return $tableId === '' ? null : $tableId;
     }
 
     private function dispatch(object $message): mixed

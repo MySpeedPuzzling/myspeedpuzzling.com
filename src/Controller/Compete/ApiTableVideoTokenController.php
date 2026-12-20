@@ -26,7 +26,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * A participant's key of a lounge table's video room (venue-parts.md §4 "Tables", "As built: F3") -
- * `POST /api/compete/{token}/table-video-token` `{deviceId, tableId, role: "camera" | "screen"}` → the key answer of
+ * `POST /api/compete/{token}/lounge/table/video-token` `{deviceId, tableId, role: "camera" | "screen"}` → the key answer of
  * ApiVideoTokenController (`{serverNowMs, provider, token, identity, room: "table:{id}", voices: ["*"]}`). Only for whom the
  * read rule seats there now (LoungeTables::sitsAt(), read fresh): `not_at_table` 409 - a knock, somebody solving, taken
  * out, a table closed. Asked once more after the key was made (a host's take out, a start, a leave of the same moment):
@@ -49,7 +49,7 @@ final class ApiTableVideoTokenController extends AbstractController
     ) {
     }
 
-    #[Route(path: '/api/compete/{token}/table-video-token', name: 'compete_api_table_video_token', methods: ['POST'])]
+    #[Route(path: '/api/compete/{token}/lounge/table/video-token', name: 'compete_api_table_video_token', methods: ['POST'])]
     public function __invoke(Request $request, string $token): JsonResponse
     {
         $refusal = $this->api->admit($request, $token);

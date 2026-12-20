@@ -50,6 +50,7 @@ import { uuidv7 } from '../uuid_v7.js';
 import { readClock } from './round_state.js';
 import { hearTheTalk, saveSetting } from './round_settings.js';
 import { puzzleCard } from './round_puzzle.js';
+import { createLoungeTables, TABLE_CHAT_SIGNAL, tableSources } from './lounge_tables.js';
 
 export const VENUE_SIGNAL = 'online.venue';
 export const CHAT_SIGNAL = 'online.lounge';
@@ -415,6 +416,8 @@ export function createLoungePanel({
     let tilesTimer = null;
     // The read at the answer's `changesAtMs` (changeReadDelayMs())
     let changeTimer = null;
+    // F3: the tables part (lounge_tables.js), made with the card
+    let tables = null;
 
     // Every text by its literal key (CompeteTextsTest checks each one against the panel's texts and every locale)
     const refusalText = (reason) => {
@@ -616,12 +619,29 @@ export function createLoungePanel({
         form.append(outside, label, text, counter, send, close, refusal);
         box.append(boxTitle, list, form);
 
-        card.append(title, line, voice, cameraNote, cameras, openChat, box);
+        // F3: the tables (lounge_tables.js) - under the hall's cameras, above its chat
+        tables = createLoungeTables({
+            doc,
+            // The page's own function (an arrow - compete_controller.js): the keys are checked in lounge_tables.js (CompeteTextsTest)
+            t: context.t,
+            api: context.api,
+            personName: (id) => people?.personById?.(id)?.name ?? null,
+            changed: () => {
+                askVenue();
+                draw();
+            },
+            serverNow,
+            newId: uuidv7,
+            readerOptions,
+            streamLive: () => context.streamLive?.() === true,
+        });
+
+        card.append(title, line, voice, cameraNote, cameras, tables.element, openChat, box);
         element.replaceChildren(card);
 
         return {
             card, line, voice, mic, hand, hearSwitch, videoLine, retry, openChat, box, list, text, counter, send, refusal, outside,
-            camera, cameraNote, cameras, tabButtons, grid, empty, pager, previous, pageText, next,
+            camera, cameraNote, cameras, tabs, tabButtons, grid, empty, pager, previous, pageText, next,
         };
     };
 
@@ -709,6 +729,35 @@ export function createLoungePanel({
         const showCamera = inside && ownCamera() === 'on';
         toldStale = inside && camerasAreStale();
         toldSilent = inside && voicesAreStale();
+        // F3: at a table (only after the person's own tap) the video is there instead of the hall - whom the server lists
+        // at that table for this viewer; too old an answer = the hosts alone, as in the hall
+        const table = inside ? (tables?.videoTable() ?? null) : null;
+        const own = answer?.me?.table ?? null;
+
+        if (table !== null && own !== null) {
+            video.lounge({
+                voices: toldSilent ? [EVERY_HOST] : (Array.isArray(own.voices) ? own.voices : [EVERY_HOST]),
+                hear: true,
+                speak: tables.micOn(),
+                speakAsOfMs: answerAsOfMs,
+                onHallJoined: () => askVenue(),
+                cameras: toldStale ? [EVERY_HOST] : (Array.isArray(own.cameras) ? own.cameras : [EVERY_HOST]),
+                cameraConnections: cameraConnections(answer),
+                camerasAsOfMs,
+                showCamera,
+                cameraAsOfMs: answerAsOfMs,
+                tiles: toldStale ? [] : shownTiles,
+                owns: true,
+                table,
+                onTableRefused: (refusedTable) => {
+                    tables?.refused(refusedTable);
+                    askVenue();
+                },
+            });
+
+            return;
+        }
+
         video.lounge({
             // ... the hosts alone once the answer is too old: whoever it lists may be solving by now (as their cameras below)
             voices: Array.isArray(lounge?.heard) ? (toldSilent ? [EVERY_HOST] : lounge.heard) : null,
@@ -874,8 +923,12 @@ export function createLoungePanel({
             tab = 'everyone';
         }
 
+        // F3: at a table the room is the table's - its cameras, the server's list for this viewer there
+        const atTable = tables?.videoTable() ?? null;
         // "Hide this person" (this device) hides their tile too
-        const sources = (tab === 'wall' ? wall : tileSources(answer, tab, available, context.participantId ?? null, personOf))
+        const sources = (atTable !== null
+            ? tableSources(answer, available, personOf)
+            : (tab === 'wall' ? wall : tileSources(answer, tab, available, context.participantId ?? null, personOf)))
             .filter((source) => source.kind !== 'participant' || !hidden.has(source.id));
 
         // A camera the server lists whose person `people` does not name yet: asked for (the chat's way) - its tile shows
@@ -1208,6 +1261,20 @@ export function createLoungePanel({
         parts.camera.setAttribute('aria-pressed', camera === 'on' ? 'true' : 'false');
         parts.camera.disabled = busy || down;
         parts.cameraNote.textContent = cameraNoteText(camera);
+
+        // F3: the tables - shown to whoever may be in the lounge (a table without video is a chat); at a table the hall's
+        // microphone, hand and camera views step aside: the table has its own microphone, its room is the video's
+        const tablesShown = view.state !== 'off' && lounge !== null && lounge.open === true;
+
+        if (tables !== null) {
+            tables.update(tablesShown ? answer : null, { down: down || view.state === 'chat_only' });
+            tables.element.hidden = !tablesShown;
+        }
+
+        const atTable = inside && (tables?.videoTable() ?? null) !== null;
+        parts.mic.hidden = parts.mic.hidden || atTable;
+        parts.hand.hidden = parts.hand.hidden || atTable;
+        parts.tabs.hidden = atTable;
         confirmCameras();
         drawTiles(inside && !down);
 
@@ -1449,6 +1516,7 @@ export function createLoungePanel({
             venueWanted();
             venueReader?.resume({ atOnce });
             chatReader?.resume();
+            tables?.resumed();
             // Away for long: the cameras go now, not with the next tick
             refreshTiles();
         },
@@ -1458,6 +1526,8 @@ export function createLoungePanel({
                 askVenue();
             } else if (data?.type === CHAT_SIGNAL) {
                 chatReader?.signal();
+            } else if (data?.type === TABLE_CHAT_SIGNAL) {
+                tables?.received(data);
             }
         },
 
@@ -1465,6 +1535,8 @@ export function createLoungePanel({
             // Out of the lounge's sound: the microphone closes, nobody is played
             syncVideo(true);
             stop();
+            tables?.stop();
+            tables = null;
 
             if (parts?.box?.open) {
                 parts.box.close();

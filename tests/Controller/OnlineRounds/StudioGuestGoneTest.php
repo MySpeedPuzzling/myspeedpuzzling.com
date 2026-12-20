@@ -162,19 +162,15 @@ final class StudioGuestGoneTest extends WebTestCase
         self::assertSame(['joined', null], $this->hostsSee($inviteId), 'redis-state was restarted: unknown is not gone');
         $this->beat();
         self::assertSame(['joined', null], $this->hostsSee($inviteId), 'the first beat it knows is no return');
-
-        $other = $this->onAirAgain();
-        $this->passTo(3600 + 7 * 3600);
-        self::assertSame('ended', $this->hostsSee($other)[0], 'nothing for hours: gone');
     }
 
-    private function onAirAgain(): string
+    public function testAGuestOfYesterdayIsGoneThoughNobodyRemembersTheirBeats(): void
     {
-        self::assertSame('joined', $this->statuses()[0]);
-        $id = $this->browser->getContainer()->get(Connection::class)->fetchOne('SELECT id FROM studio_invite');
-        self::assertIsString($id);
+        $inviteId = $this->onAir(beats: false);
 
-        return $id;
+        // A beat is kept for six hours
+        $this->passTo(6 * 3600 + 1);
+        self::assertSame(['ended', $this->msAt(0)], $this->hostsSee($inviteId));
     }
 
     /**

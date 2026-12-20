@@ -25074,7 +25074,6 @@ online_giveaways:
 online_stage:
     what: "Was die Seite aller Puzzler zeigt: Sie, Folien, Ergebnisse, eine Pause"
     title: "Bühne"
-    intro: "Was Sie hier einstellen, sehen alle Puzzler des Tages auf ihrer Seite - vor dem Start, nach Fertig und nach der Runde, nie während des Puzzelns."
     no_rounds: "Diese Veranstaltung hat noch keine Runde mit Online-Zeitmessung, also auch keine Bühne."
     video_unavailable: "Live-Video ist hier nicht verfügbar, die Bühne zeigt daher nur Folien, Ergebnisse und Pausen."
     preview: "Was alle sehen"
@@ -25135,7 +25134,7 @@ online_stage:
         speaking: "Spricht:"
     slides:
         title: "Folien"
-        help: "Bilder bis 10 MB, in dieser Reihenfolge gezeigt. Folien werden 30 Tage nach der Veranstaltung gelöscht."
+        help: "Bilder, je bis 10 MB."
         add: "Folien hinzufügen"
         uploading: "Wird hochgeladen…"
         empty: "Noch keine Folien."

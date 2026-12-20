@@ -25335,7 +25335,6 @@ online_giveaways:
 online_stage:
     what: "What every puzzler's page shows: you, slides, results, a break"
     title: "Stage"
-    intro: "What you set here shows on every puzzler's page of the day - before the start, after Done and after the round, never while they solve."
     no_rounds: "This event has no round with online timing yet, so there is no stage."
     video_unavailable: "Live video is not available here, so the stage shows slides, results and breaks only."
     preview: "What everybody sees"
@@ -25396,7 +25395,7 @@ online_stage:
         speaking: "Speaking:"
     slides:
         title: "Slides"
-        help: "Pictures up to 10 MB, shown in this order. Slides are deleted 30 days after the event."
+        help: "Pictures, up to 10 MB each."
         add: "Add slides"
         uploading: "Uploading…"
         empty: "No slides yet."

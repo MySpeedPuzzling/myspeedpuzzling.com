@@ -25074,7 +25074,6 @@ online_giveaways:
 online_stage:
     what: "Co ukazuje stránka všech soutěžících: ty, snímky, výsledky, přestávka"
     title: "Scéna"
-    intro: "Co tu nastavíš, uvidí všichni soutěžící toho dne na své stránce - před startem, po Hotovo a po kole, nikdy během skládání."
     no_rounds: "Tahle akce zatím nemá žádné kolo s online měřením, takže nemá ani scénu."
     video_unavailable: "Živé video tu není k dispozici, scéna proto ukazuje jen snímky, výsledky a přestávky."
     preview: "Co vidí všichni"
@@ -25135,7 +25134,7 @@ online_stage:
         speaking: "Mluví:"
     slides:
         title: "Snímky"
-        help: "Obrázky do 10 MB, ukazují se v tomhle pořadí. Snímky se smažou 30 dní po akci."
+        help: "Obrázky, každý do 10 MB."
         add: "Přidat snímky"
         uploading: "Nahrávám…"
         empty: "Zatím žádné snímky."

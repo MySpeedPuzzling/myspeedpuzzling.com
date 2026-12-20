@@ -27,8 +27,8 @@
     ]}) }}
 
     <div class="online-rounds-page online-stage pb-5">
-        <h1 class="h2 mb-1">{{ 'online_stage.title'|trans }}</h1>
-        <p class="h5 text-muted mb-2">{{ competition.name }}</p>
+        {#- The event's name: "Stage" is the active tab below (organizer-pages.md rule 4: say a thing once) #}
+        <h1 class="h2 mb-2">{{ competition.name }}</h1>
 
         {% if day is null %}
             <div class="alert alert-info online-rounds-prose" role="status" data-online-stage-missing="no_rounds">{{ 'online_stage.no_rounds'|trans }}</div>
@@ -46,7 +46,6 @@
                 </p>
             {% endif %}
 
-            <p class="online-rounds-prose small">{{ 'online_stage.intro'|trans }}</p>
             {% if not video %}
                 <div class="alert alert-info online-rounds-prose small" role="status" data-online-stage-missing="video">{{ 'online_stage.video_unavailable'|trans }}</div>
             {% endif %}

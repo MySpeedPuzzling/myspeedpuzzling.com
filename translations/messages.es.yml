@@ -25077,7 +25077,6 @@ online_giveaways:
 online_stage:
     what: "Lo que muestra la página de todos los participantes: tú, diapositivas, resultados, una pausa"
     title: "Escenario"
-    intro: "Lo que configures aquí aparece en la página de cada participante del día: antes del inicio, después de Terminado y después de la ronda, nunca mientras resuelven."
     no_rounds: "Este evento aún no tiene ninguna ronda con cronometraje en línea, así que no hay escenario."
     video_unavailable: "El vídeo en directo no está disponible aquí, así que el escenario solo muestra diapositivas, resultados y pausas."
     preview: "Lo que ven todos"
@@ -25138,7 +25137,7 @@ online_stage:
         speaking: "Habla:"
     slides:
         title: "Diapositivas"
-        help: "Imágenes de hasta 10 MB, mostradas en este orden. Las diapositivas se borran 30 días después del evento."
+        help: "Imágenes, de hasta 10 MB cada una."
         add: "Añadir diapositivas"
         uploading: "Subiendo…"
         empty: "Aún no hay diapositivas."

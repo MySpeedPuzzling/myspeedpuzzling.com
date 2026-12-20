@@ -12403,7 +12403,6 @@ online_rounds:
         title: "Vídeo"
         intro: "Todas las cámaras de puzzle de la ronda, en directo. Haz clic en una cámara (o pulsa Intro sobre ella) para verla en grande. Activa el micrófono para hablar a todos los participantes."
         open_studio: "Estudio"
-        reconnect: "Usar el vídeo aquí"
         try_again: "Reintentar"
         connection:
             connecting: "Conectando…"
@@ -12411,7 +12410,6 @@ online_rounds:
             reconnecting: "Reconectando…"
             failed: "Sin conexión de vídeo: reintentando"
             unreachable: "No se puede conectar con el servidor de vídeo: se sigue intentando"
-            duplicate: "El vídeo está abierto en otra pestaña o ventana"
             unavailable: "El vídeo en directo está desactivado en esta ronda"
             sign_in: "Se cerró tu sesión: vuelve a iniciar sesión y recarga la página"
             forbidden: "Ya no puedes gestionar esta ronda"
@@ -12482,7 +12480,6 @@ online_rounds:
         title: "Estudio"
         intro: "Habla en antena con quienes terminen: todos los que siguen la ronda en directo ven y oyen el estudio. Invita a quienes terminen desde la sala de control: aparecen aquí en cuanto entran."
         control_room: "Sala de control"
-        reconnect: "Usar el estudio aquí"
         live: "En directo"
         not_live: "No está en directo"
         audience: "{0}Aún no hay espectadores|{1}1 espectador|]1,Inf[%count% espectadores"

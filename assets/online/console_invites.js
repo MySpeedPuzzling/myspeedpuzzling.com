@@ -111,7 +111,7 @@ export function mergeInvites(invites, incoming) {
  * - status: the invitation's as of now, null when never invited; `withdrawn` for one ended before it was joined
  *   (`onAirToMs` is there only for a guest who joined - RealtimeKit has no webhook for `onAirFromMs`);
  * - open: waiting for the answer or on air (another invitation is refused meanwhile);
- * - onAir: LiveKit saw them in the studio (the webhook) and they have not left;
+ * - onAir: they took the studio's key and have not left;
  * - canInvite: a finisher without an open invitation; canEnd: an open one ("Withdraw" / "Thank you");
  * - remainingMs: how long the invitation still waits for the answer.
  */

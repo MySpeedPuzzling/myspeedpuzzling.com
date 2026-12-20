@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 
 /**
  * Live video in tests (docs/features/online-competitions/venue.md §2): .env.test turns it on with made-up REALTIMEKIT_*
@@ -32,6 +35,42 @@ trait LiveVideoTesting
             'video_enabled' => true,
             'participants_see_each_other' => $seeEachOther,
         ], ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO], ['video_enabled' => 'boolean', 'participants_see_each_other' => 'boolean']);
+    }
+
+    /**
+     * The number a participant got with their first key of the day's hall (RealtimeKitKeys::participantKey()) - without
+     * one nobody can see or hear them
+     */
+    private static function giveVideoNumber(Connection $connection, CompetitionRound $round, string $participantId, string $number): void
+    {
+        $scope = LiveVideoScope::hall($round)->value;
+        $competitionId = $round->competition->id->toString();
+        $roomId = $connection->fetchOne('SELECT id FROM live_video_room WHERE competition_id = :competition AND scope = :scope', ['competition' => $competitionId, 'scope' => $scope]);
+
+        if (!is_string($roomId)) {
+            $roomId = Uuid::uuid7()->toString();
+            $connection->insert('live_video_room', [
+                'id' => $roomId,
+                'competition_id' => $competitionId,
+                'scope' => $scope,
+                'kind' => 'hall',
+                'provider_app_id' => 'test-app',
+                'provider_meeting_id' => 'meeting-' . $roomId,
+                'created_at' => TestClock::now()->format('Y-m-d H:i:s'),
+            ]);
+        }
+
+        $connection->insert('live_video_member', [
+            'id' => Uuid::uuid7()->toString(),
+            'room_id' => $roomId,
+            'custom_participant_id' => $number,
+            'provider_participant_id' => 'provider-' . $number,
+            'role' => 'puzzler',
+            'name_hash' => 'x',
+            'created_at' => TestClock::now()->format('Y-m-d H:i:s'),
+            'participant_id' => $participantId,
+            'day' => LiveVideoScope::day($round),
+        ]);
     }
 
     /**

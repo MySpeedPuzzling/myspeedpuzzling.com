@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -28,6 +29,12 @@ use Symfony\Component\Mercure\Update;
  */
 final class ApiLoungeControllerTest extends WebTestCase
 {
+    use LiveVideoTesting;
+
+    // Their numbers of the day in the hall's video (venue.md §2.3)
+    private const string VIDEO_CONNECTED = 'p:0a1b2c3d4e5f6a7b';
+    private const string VIDEO_ANONYMOUS = 'p:7b6a5f4e3d2c1b0a';
+
     private KernelBrowser $browser;
     private Connection $connection;
 
@@ -47,6 +54,9 @@ final class ApiLoungeControllerTest extends WebTestCase
              VALUES (gen_uuid_v7(), :competition, :round, 'lounge', 'text', :participant, 'The sky was the hardest part', " . TestClock::SQL_NOW . ', :scope, 1)',
             ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'scope' => LiveVideoScope::hall($round)->value],
         );
+        // Both were in the hall's video that day: the server knows their numbers (RealtimeKitKeys::participantKey())
+        self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::VIDEO_CONNECTED);
+        self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, self::VIDEO_ANONYMOUS);
     }
 
     public function testASolverReadsNothingOfTheLounge(): void
@@ -145,7 +155,7 @@ final class ApiLoungeControllerTest extends WebTestCase
         // The other way round: video in the link's round only - both may
         $this->connection->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = (round_id = :round)", ['round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         self::assertSame('200 success', $host(), 'a host lets them speak');
-        self::assertSame(['p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED], $this->connection->fetchFirstColumn('SELECT custom_participant_id FROM live_video_voice'));
+        self::assertSame([self::VIDEO_CONNECTED], $this->connection->fetchFirstColumn('SELECT custom_participant_id FROM live_video_voice'));
         self::assertSame(
             [OnlineRoundsFixture::ROUND_ONLINE_SOLO],
             $this->connection->fetchFirstColumn('SELECT presence_round_id FROM live_video_voice'),
@@ -175,10 +185,10 @@ final class ApiLoungeControllerTest extends WebTestCase
         $venue = $this->venue();
         self::assertIsArray($venue['lounge'] ?? null);
         self::assertSame(
-            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'video' => 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'connection' => null]],
+            [['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'video' => self::VIDEO_CONNECTED, 'connection' => null]],
             $venue['lounge']['cameras'] ?? null,
         );
-        self::assertSame(['h:*', 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED], $venue['lounge']['seen'] ?? null);
+        self::assertSame(['h:*', self::VIDEO_CONNECTED], $venue['lounge']['seen'] ?? null);
         self::assertTrue($this->camera('off')['done'] ?? null);
         self::assertSame('off', $this->venueMe()['camera'] ?? null);
         self::assertSame([1], $this->connection->fetchFirstColumn('SELECT COUNT(*) FROM online_lounge_camera WHERE turned_off_at IS NOT NULL'), 'her off is kept on the server');
@@ -255,9 +265,9 @@ final class ApiLoungeControllerTest extends WebTestCase
         $this->connection->executeStatement(
             "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at)
              VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, " . TestClock::SQL_NOW . ')',
-            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $this->scope(), 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'identity' => 'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS],
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $this->scope(), 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'identity' => self::VIDEO_ANONYMOUS],
         );
-        self::assertSame('p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS));
+        self::assertSame(self::VIDEO_ANONYMOUS, $this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS));
         // Met in the lounge only: never on the compete page's strip of "other participants" (it asks no lounge answer -
         // a solver of another round met here would be on it)
         self::assertArrayNotHasKey('strip', $this->personOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS));
@@ -285,7 +295,7 @@ final class ApiLoungeControllerTest extends WebTestCase
         $this->connection->executeStatement(
             "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at, presence_key)
              VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, " . TestClock::SQL_NOW . ", 'phone-a')",
-            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $this->scope(), 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'identity' => 'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS],
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $this->scope(), 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'identity' => self::VIDEO_ANONYMOUS],
         );
         self::getContainer()->get(OnlinePresence::class)->seen(
             OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,

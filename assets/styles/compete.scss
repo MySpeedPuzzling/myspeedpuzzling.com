@@ -1549,7 +1549,7 @@ html:has(.compete) body {
     }
 }
 
-// The other participants: a strip under the stage, scrolling sideways (LiveKit sends only the tiles on screen)
+// The other participants: a strip under the stage, scrolling sideways (only the cameras it shows are received)
 .compete-strip {
     padding: 0.5rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--compete-border);

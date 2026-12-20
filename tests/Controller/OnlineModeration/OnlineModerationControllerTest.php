@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
@@ -23,6 +24,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class OnlineModerationControllerTest extends WebTestCase
 {
+    use LiveVideoTesting;
+
     private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string PAGE = '/en/online-competitions/' . self::COMPETITION . '/moderation';
     // The Results Cup's organiser - not an organiser of the Online Test Cup
@@ -176,6 +179,8 @@ final class OnlineModerationControllerTest extends WebTestCase
         self::assertSame([], $database->fetchFirstColumn('SELECT id FROM live_video_voice'));
 
         $database->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertSame([422, 'warning', $notInRoom], $letSpeak(), 'never in the hall that day: nobody could hear them');
+        self::giveVideoNumber($database, self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO), OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:0a1b2c3d4e5f6a7b');
         self::assertSame([200, 'success'], array_slice($letSpeak(), 0, 2), 'the round films with video');
         self::assertCount(1, $database->fetchFirstColumn('SELECT id FROM live_video_voice'));
     }

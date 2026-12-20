@@ -189,7 +189,7 @@ async function world({ lounge = true, ownCamera = false, strip = true, wall = fa
                     const read = { kind: 'ok', data: {
                         ageMs: server.ageMs,
                         lounge: { open: true, opensAtMs: 0, closesAtMs: 1, changesAtMs: null, chat: 'open', handsForced: false, maxVoices: 12, voices: [], hands: [], heard: ['h:*'], cameras, seen: ['h:*', ...Object.keys(server.shown)] },
-                        me: { id: ME.id, refused: null, voice: false, hand: null, video: true, camera: ownCamera ? 'on' : 'off', cameraDevice: ownCamera ? 'mine' : null, cameraViewers: null, cameraAsItWas: false },
+                        me: { id: ME.id, refused: null, voice: false, hand: null, video: true, camera: ownCamera ? 'on' : 'off', cameraDevice: ownCamera ? 'mine' : null, cameraAsItWas: false },
                         wall: server.wall.map(({ id }) => ({ kind: 'participant', id, round: 'r1' })),
                     } };
 

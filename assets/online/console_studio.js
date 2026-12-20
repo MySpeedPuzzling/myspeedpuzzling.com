@@ -2,9 +2,7 @@
  * The host's studio page of an online round (docs/features/online-competitions/README.md §5.12 "The studio flow",
  * contract phase-1b.md §4) - its pure parts, no DOM, pinned by tests/online-console-harness.mjs:
  *
- * - audienceOf(): how many watch - spectators join the studio hidden (LiveKitTokens::spectator()), so nobody sees them
- *   in the room; LiveKit's room count includes them (checked against LiveKit 1.13.9, spikes.md S6), everybody else is
- *   visible: the count minus the visible ones and the host;
+ * - audienceOf(): how many watch - the room's count minus the ones this page shows and the host;
  * - stageOf(): who is on the stage - the guests (participants' camera devices), the co-hosts, screens shared;
  * - studioSections(): the side lists - waiting for an answer, on air, earlier.
  */
@@ -12,8 +10,7 @@
 import { inviteStatusAt } from './console_invites.js';
 
 /**
- * @param {number} numParticipants LiveKit's count of the room (Room.numParticipants - hidden ones included, updated
- *        every few seconds)
+ * @param {number} numParticipants everybody in the room, this page included (the session's `room.numParticipants`)
  * @param {number} visibleOthers the remote participants this page sees
  */
 export function audienceOf(numParticipants, visibleOthers) {
@@ -29,7 +26,7 @@ export function audienceOf(numParticipants, visibleOthers) {
  * shared as a tile of its own - guests first (in the order they are listed), then co-hosts, then screens.
  *
  * @param {Array<{identity: string, kind: string, id: string|null, name?: string, camera: object|null, microphone: object|null, screen: object|null}>} list
- *        the room's others (livekit_session.js participantsOf())
+ *        the room's others (live_session.js withPeople())
  * @returns {Array<{key: string, kind: 'guest'|'cohost'|'screen', identity: string, id: string|null, name: string, video: object|null, audio: object|null}>}
  */
 export function stageOf(list) {

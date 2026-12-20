@@ -1,7 +1,7 @@
 /**
  * What the public watch page of a round's studio shows (docs/features/online-competitions/contracts/phase-1b.md §5
- * `online_watch`) - the plain part of assets/controllers/online_watch_controller.js: LiveKit's participants
- * (livekit_session.js participantsOf()), the token endpoint's answers and the round's clock in; the tiles, the sounds,
+ * `online_watch`) - the plain part of assets/controllers/online_watch_controller.js: the room's participants
+ * (live_session.js withPeople()), the token endpoint's answers and the round's clock in; the tiles, the sounds,
  * what the curtain over the stage says, the number watching and when to try again out. No DOM, no timers - pinned by
  * tests/online-watch-harness.mjs.
  */
@@ -126,7 +126,7 @@ function groupOf(tile) {
 }
 
 /**
- * The studio as the page shows it, from livekit_session.js participantsOf() entries ({identity, name, kind, camera,
+ * The studio as the page shows it, from live_session.js withPeople() entries ({identity, name, kind, camera,
  * microphone, screen}):
  * - a tile per video on air - a shared screen, then the hosts (`m:*`), then the guests (`p:*`); somebody heard but not
  *   seen gets a tile of their own (`voice`) so the viewer sees who speaks;
@@ -268,9 +268,8 @@ export function gridHeight(count, columns, width, { aspect = TILE_ASPECT, gap = 
 }
 
 /**
- * The number watching: LiveKit's count of the room (`Room.numParticipants`, refreshed by the server every few seconds -
- * hidden spectators included) less everybody this page sees there (the hosts and the guests). This page's own
- * spectator is among them, so never below 1 - and null before LiveKit said anything.
+ * The number watching: everybody in the room (the session's `room.numParticipants`) less everybody this page sees there (the hosts and the guests). This page's own
+ * spectator is among them, so never below 1 - and null before the room said anything.
  */
 export function watchingCount(numParticipants, visibleCount) {
     if (!Number.isFinite(numParticipants) || numParticipants <= 0) {
@@ -285,7 +284,7 @@ export function watchingCount(numParticipants, visibleCount) {
 /**
  * What the curtain over the stage says (a key of the page's texts) - null: no curtain, the studio is on screen.
  * Connected with nobody on air, the round's clock tells which: before the start "not live yet", while it runs "quiet",
- * after the end "off air". While LiveKit reconnects by itself the picture is frozen: "reconnecting" (a veil over it).
+ * after the end "off air". While the SDK reconnects by itself the picture is frozen: "reconnecting" (a veil over it).
  * After failed joins in a row (video_reach.js) "connecting" and "lost" become "unreachable" - the page keeps trying.
  *
  * @param {{state: string, live?: boolean, screen?: string, reconnecting?: boolean, unreachable?: boolean}} input
@@ -353,8 +352,8 @@ export function clockLine(view) {
 }
 
 /**
- * "Tap to turn the sound on": the browser refused to play the studio's sound without a tap (LiveKit's
- * canPlaybackAudio) and there is sound to play. Never in OBS, whose browser source plays without one.
+ * "Tap to turn the sound on": the browser refused to play the studio's sound without a tap (the
+ * session's `room.canPlaybackAudio`) and there is sound to play. Never in OBS, whose browser source plays without one.
  */
 export function soundButtonWanted({ canPlaybackAudio = true, sounds = 0, obs = false } = {}) {
     return !obs && canPlaybackAudio === false && sounds > 0;

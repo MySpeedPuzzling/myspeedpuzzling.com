@@ -4,9 +4,8 @@
  *
  * - RoomLink: a moderator's connection to one room of the round - the key of `online_video_token`, live_session.js
  *   joinRoom(), tried again with a growing wait when it fails or drops - after UNREACHABLE_AFTER failures in a row it
- *   says `unreachable` (video_reach.js) and keeps trying; never again by itself when the same moderator's
- *   video opened in another tab took over (LiveKit's DUPLICATE_IDENTITY) or when the server says there is no video
- *   (`video_unavailable`), signed out, or forbidden.
+ *   says `unreachable` (video_reach.js) and keeps trying; never again by itself when the server
+ *   says there is no video (`video_unavailable`), signed out, or forbidden.
  * - StudioInvites: the round's invitations to the studio (console_invites.js), read from the studio's JSON
  *   (`online_studio` asked for JSON) - often while one is open, rarely otherwise, at once on a hint - and from the
  *   answers of `online_studio_invite` / `online_studio_end`.
@@ -18,9 +17,8 @@ import { officialResultsRequest } from '../official_results_api.js';
 import { mergeInvites, studioPollDelay } from './console_invites.js';
 import { isUnreachable } from './video_reach.js';
 
-// LiveKit's DisconnectReason values that change what happens next
+// Why a session ended - what changes what happens next (realtimekit_session.js)
 export const CLIENT_INITIATED = 1;
-export const DUPLICATE_IDENTITY = 2;
 // realtimekit_session.js: connected again, but nobody sees what this page publishes
 export const REJOIN_NEEDED = 'rejoin_needed';
 
@@ -36,11 +34,11 @@ export class RoomLink {
      * @param {string} options.tokenUrl          online_video_token
      * @param {'hall'|'studio'} options.room
      * @param {string} options.csrfToken         the stateless CSRF token of the organiser's JSON endpoints
-     * @param {object} [options.joinOptions]     more of joinRoom()'s options (allowSubscribers, connectOptions, …)
+     * @param {object} [options.joinOptions]     more of joinRoom()'s options (connectOptions, …)
      * @param {function(object): void} options.onSession   a session is there (joined)
      * @param {function(): void} options.onLost  the session is gone (before the next try)
      * @param {function(string): void} options.onStatus     connecting | connected | reconnecting | failed |
-     *        unreachable | duplicate | unavailable | sign_in | forbidden
+     *        unreachable | unavailable | sign_in | forbidden
      * @param {function(object): Promise<object>} [options.join]  joinRoom - replaced in tests
      */
     constructor({ tokenUrl, room, csrfToken, joinOptions = {}, onSession, onLost, onStatus, join = joinRoom }) {
@@ -58,7 +56,7 @@ export class RoomLink {
         this.connecting = false;
         this.closed = false;
         this.failures = 0;
-        // Joins that failed since the last one that connected (LiveKit not reachable) - video_reach.js
+        // Joins that failed since the last one that connected (the video server not reachable) - video_reach.js
         this.joinFailures = 0;
         this.timer = null;
         this.offs = [];
@@ -71,14 +69,6 @@ export class RoomLink {
     setStatus(status) {
         this.status = status;
         this.onStatus?.(status);
-    }
-
-    /**
-     * Asked by the person (after a takeover by another tab, say): tried at once, from the first wait again
-     */
-    reconnectNow() {
-        this.failures = 0;
-        this.connect();
     }
 
     /**
@@ -206,7 +196,7 @@ export class RoomLink {
             return;
         }
 
-        // LiveKit reports the state first and the reason right after it (both at once) - decided once both are in
+        // The state and the reason may come one right after the other - decided once both are in
         this.disconnecting = true;
         Promise.resolve().then(() => {
             const why = this.disconnectReason;
@@ -219,10 +209,7 @@ export class RoomLink {
 
             this.drop();
 
-            if (why === DUPLICATE_IDENTITY) {
-                // The same moderator's video opened in another tab or window took over - this one waits to be asked
-                this.setStatus('duplicate');
-            } else if (why === REJOIN_NEEDED) {
+            if (why === REJOIN_NEEDED) {
                 // The network is back: joined anew at once, the owner publishes again (onSession)
                 this.connect();
                 this.setStatus('reconnecting');
@@ -233,7 +220,7 @@ export class RoomLink {
     }
 
     /**
-     * The session goes (LiveKit dropped it, or the page leaves): the owner lets go of what it holds first
+     * The session goes (dropped, or the page leaves): the owner lets go of what it holds first
      */
     drop() {
         const session = this.session;

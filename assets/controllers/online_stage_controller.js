@@ -212,7 +212,6 @@ export default class extends Controller {
                 people: new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) }),
                 showUnnamed: true,
                 // The host's voice reaches every page of the day
-                allowSubscribers: 'all',
                 // Only what the preview shows and the other hosts' voices are received - never 150 cameras
                 connectOptions: { autoSubscribe: false },
             },

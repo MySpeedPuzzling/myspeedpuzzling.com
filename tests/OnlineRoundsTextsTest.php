@@ -25,7 +25,7 @@ use Twig\Environment;
 final class OnlineRoundsTextsTest extends KernelTestCase
 {
     // A moderator's video connection (assets/online/console_room.js RoomLink)
-    private const array CONNECTION_STATES = ['connecting', 'connected', 'reconnecting', 'failed', 'duplicate', 'unavailable', 'sign_in', 'forbidden'];
+    private const array CONNECTION_STATES = ['connecting', 'connected', 'reconnecting', 'failed', 'unreachable', 'unavailable', 'sign_in', 'forbidden'];
 
     // A refused invite / "Thank you" (console_room.js studioRefusal(): the endpoints' codes, then the connection's)
     private const array STUDIO_REFUSALS = ['already_invited', 'not_entered', 'participant_not_found', 'video_unavailable', 'invite_not_found', 'round_not_online', 'sign_in', 'forbidden', 'offline', 'failed'];

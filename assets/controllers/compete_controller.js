@@ -3562,7 +3562,7 @@ export default class extends Controller {
     }
 
     /**
-     * The host's voice plays through this page's own AudioContext (LiveKit's webAudioMix) - created and resumed inside
+     * The host's voice plays through this page's own AudioContext (`roomOptions.webAudioMix`) - created and resumed inside
      * a tap ("I'm ready", "Tap here once", Join, any tap while it is held back): browsers start sound only from one.
      */
     voiceUnlock() {

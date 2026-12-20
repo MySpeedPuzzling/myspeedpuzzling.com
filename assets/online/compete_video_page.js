@@ -1,7 +1,7 @@
 /**
  * The participant page's live video as the page shows it (contract phase-1b.md stream VP) - the part of
  * assets/controllers/compete_controller.js that only a round with live video needs, so it lives in a chunk of its own
- * (with compete_video.js and compete_video_runtime.js; livekit-client is yet another chunk, loaded when a room is
+ * (with compete_video.js and compete_video_runtime.js; the video SDK is yet another chunk, loaded when a room is
  * joined). The controller hands it what the page knows on every frame it draws; this decides with compete_video.js,
  * drives the rooms through compete_video_runtime.js and paints the video parts (templates/compete/_video_*.html.twig,
  * _screen_second.html.twig) through the controller's own painters.
@@ -79,7 +79,7 @@ export class CompeteVideoPage {
         this.shownId = null;
         this.stripHidden = loadStripHidden(storage);
         this.input = null;
-        this.hall = { room: null, publish: false, subscribers: 'moderators' };
+        this.hall = { room: null, publish: false };
         // The lounge (F2, lounge()): it shows the cameras now - the strip steps aside -, and it wants this device's camera
         // running (the server shows it to the lounge)
         this.loungeOwnsCameras = false;
@@ -99,7 +99,6 @@ export class CompeteVideoPage {
                 studio: this.parts.get('studio') ?? null,
             },
             onChange: () => this.requestRender(),
-            onInvite: (inviteId) => this.dispatch({ type: 'learned', inviteId, source: 'data' }),
             onStudio: (event) => this.dispatch(event),
             onOwnConnection,
             serverNow,
@@ -181,7 +180,6 @@ export class CompeteVideoPage {
             publish: hall.publish,
             // The very track the frame grabber reads (camera.js)
             camera: input.cameraTrack ?? null,
-            subscribers: hall.subscribers,
             strip: strip.tiles,
             hostVideo: hall.room === 'screen',
             studio: studioWanted(this.studio),
@@ -338,13 +336,12 @@ export class CompeteVideoPage {
         camerasAsOfMs = null,
         showCamera = false,
         cameraAsOfMs = null,
-        cameraViewers = null,
         tiles = [],
         owns = false,
     } = {}) {
         this.loungeOwnsCameras = owns === true;
         this.loungeHoldsCamera = showCamera === true;
-        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, cameraViewers, tiles });
+        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, tiles });
         this.requestRender();
     }
 

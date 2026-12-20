@@ -18,20 +18,19 @@ const ERROR_MS = 8000;
  * The host's studio of an online round (templates/online_rounds/studio.html.twig, docs/features/online-competitions/
  * README.md §5.12 "The studio flow", contract phase-1b.md stream VM):
  *
- * - joins the studio (`online_video_token`, room `studio`, `m:{playerId}` - the studio's admin) at once, watching:
+ * - joins the studio (`online_video_token`, room `studio`) at once, watching:
  *   the stage shows the guests, the co-hosts and every screen shared, with their sound; everybody may receive the
- *   host's tracks (`allowSubscribers: 'all'` - the spectators, the guests);
- * - "Start camera and microphone" - the host's own getUserMedia - puts the host on air (published with the wrapper,
- *   livekit_session.js); mute, camera off / on, share a screen, go off air. A connection that drops publishes them
+ *   host's tracks (the spectators, the guests);
+ * - "Start camera and microphone" - the host's own getUserMedia - puts the host on air (host_publisher.js,
+ *   live_session.js); mute, camera off / on, share a screen, go off air. A connection that drops publishes them
  *   again once it is back;
  * - "Thank you" on a guest / "Withdraw" on a waiting invitation (`online_studio_end`): the server takes the guest off
  *   air and out of the studio (contract §8);
  * - the side lists and the guests' invitations come from the studio's JSON (console_room.js StudioInvites);
- * - "Live" and the number watching: the spectators join hidden, LiveKit's count of the room includes them
- *   (console_studio.js audienceOf()).
+ * - "Live" and the number watching: everybody in the room less those on the stage (console_studio.js audienceOf()).
  */
 export default class extends Controller {
-    static targets = ['liveBadge', 'audience', 'connection', 'reconnect', 'retry', 'stage', 'selfTile', 'selfVideo', 'selfState', 'stageEmpty', 'goLive', 'micToggle', 'cameraToggle', 'shareToggle', 'offAir', 'sound', 'error', 'onAirList', 'waitingList', 'earlierList'];
+    static targets = ['liveBadge', 'audience', 'connection', 'retry', 'stage', 'selfTile', 'selfVideo', 'selfState', 'stageEmpty', 'goLive', 'micToggle', 'cameraToggle', 'shareToggle', 'offAir', 'sound', 'error', 'onAirList', 'waitingList', 'earlierList'];
 
     static values = {
         urls: Object,
@@ -70,7 +69,6 @@ export default class extends Controller {
                 people: new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) }),
                 // A guest on air stays on the stage while the names are late (live_session.js)
                 showUnnamed: true,
-                allowSubscribers: 'all',
             },
             onSession: (session) => this.joined(session),
             onLost: () => this.lost(),
@@ -180,10 +178,6 @@ export default class extends Controller {
         if (!this.closed) {
             this.render();
         }
-    }
-
-    reconnect() {
-        this.link.reconnectNow();
     }
 
     retry() {
@@ -367,14 +361,12 @@ export default class extends Controller {
             reconnecting: 'text-bg-warning',
             failed: 'text-bg-danger',
             unreachable: 'text-bg-danger',
-            duplicate: 'text-bg-danger',
             sign_in: 'text-bg-danger',
             forbidden: 'text-bg-danger',
         }[this.connection] ?? 'text-bg-secondary';
 
         this.connectionTarget.textContent = this.t(`connection_${this.connection}`);
         this.connectionTarget.className = `badge ${kind}`;
-        this.reconnectTarget.hidden = this.connection !== 'duplicate';
         this.retryTarget.hidden = this.connection !== 'unreachable';
     }
 

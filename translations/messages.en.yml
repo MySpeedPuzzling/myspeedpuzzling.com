@@ -12649,7 +12649,6 @@ online_rounds:
         title: "Video"
         intro: "Every puzzle camera of the round, live. Click a camera - or press Enter on it - to see it large. Turn on the microphone to talk to all the participants."
         open_studio: "Studio"
-        reconnect: "Use the video in this tab"
         try_again: "Try again"
         connection:
             connecting: "Connecting…"
@@ -12657,7 +12656,6 @@ online_rounds:
             reconnecting: "Reconnecting…"
             failed: "No video connection - trying again"
             unreachable: "Can't reach the video server - still trying"
-            duplicate: "The video is open in another tab or window"
             unavailable: "Live video is off for this round"
             sign_in: "You were signed out - sign in again and reload the page"
             forbidden: "You can no longer manage this round"
@@ -12728,7 +12726,6 @@ online_rounds:
         title: "Studio"
         intro: "Talk with the finishers on air - everybody watching the round live sees and hears the studio. Invite finishers from the control room: they appear here once they join."
         control_room: "Control room"
-        reconnect: "Use the studio here"
         live: "Live"
         not_live: "Not live"
         audience: "{0}Nobody is watching yet|{1}1 person is watching|]1,Inf[%count% people are watching"

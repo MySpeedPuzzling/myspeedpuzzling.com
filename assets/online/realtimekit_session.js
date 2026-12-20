@@ -1,9 +1,7 @@
 /**
- * Live video of the online competitions on Cloudflare RealtimeKit (docs/features/online-competitions/venue.md §2.4): the
- * same session as livekit_session.js - joinRoom() resolves to {room, identity, setSubscribers, setVoices, onData,
- * onParticipants, onConnectionState, attach, publish, unpublish, replaceTrack, leave} with participant entries and
- * publications shaped like LiveKit's - so the participant page, the console, the studio and the watch page change
- * little. live_session.js picks this adapter when the key answer says `provider: "realtimekit"`. The SDK
+ * Live video of the online competitions on Cloudflare RealtimeKit (docs/features/online-competitions/venue.md §2.4):
+ * joinRoom() resolves to the session of live_session.js (SESSION_METHODS) with the participant entries and publications
+ * the participant page, the console, the studio and the watch page work with. live_session.js picks this adapter when the key answer says `provider: "realtimekit"`. The SDK
  * (@cloudflare/realtimekit, Apache-2.0, about 680 kB) is loaded only here, a chunk of its own.
  *
  * What RealtimeKit does differently, measured on 2026-12-17 (venue.md §2.1) and handled here:
@@ -20,7 +18,7 @@
  *   entry is a person (identity), its camera / microphone / screen comes from whichever of their peers publishes it,
  *   and subscriptions follow the person (re-made whenever peers come and go). `connectionOf` names the one peer a
  *   camera may come from (the lounge's, F2); this page's own id there is ownConnection().
- * - **Nobody can be kept from watching** (setSubscribers() does nothing): the server never gives a key to somebody
+ * - **Nobody can be kept from watching**: the server never gives a key to somebody
  *   who may not be in the room, and our pages show only what they should.
  * - **The page's tracks stay the page's**: RealtimeKit stops what it is given, so it gets a clone - stopped here when
  *   unpublished, when the page's own track ends, and before camera.js opens a camera again (track_copies.js: a clone
@@ -31,7 +29,7 @@
  * - **Muting never waits for the SDK**, but the SDK is asked first, in the same tick (letGo()): its disable…() does
  *   nothing once the track it was given is silent or stopped, and then nobody is told - every other page kept a muted
  *   host as talking (measured 2026-12-19). A microphone given silent is published muted, the SDK not asked at all.
- * - **Voices play through the page's AudioContext** when it has one (`roomOptions.webAudioMix`, as with LiveKit): iOS
+ * - **Voices play through the page's AudioContext** when it has one (`roomOptions.webAudioMix`): iOS
  *   ignores `element.volume`, and the host's voice is lowered under the beeps.
  * - **`isKnown`** (our server's people, live_session.js): somebody it does not know - blocked by the viewer, or not read
  *   yet - is listed without a camera or a voice, never asked for, never heard; a host among them keeps the voice
@@ -47,7 +45,7 @@
  *   (compete_video_runtime.js LOUNGE_CAMERA_SIZE), the round's camera at its own size again with null. Kept for the
  *   next clone (a camera opened again). The bitrate goes with it (cameraLayers(), sendLayers()).
  * - **No data messages**: the studio invitation reaches the phone through the heartbeat and a Mercure hint
- *   (StudioLiveUpdates) - onData() never fires.
+ *   (StudioLiveUpdates).
  * - **Connection**: `roomLeft` `disconnected` is RealtimeKit reconnecting by itself (state `reconnecting`); still not
  *   back after reconnectGiveUpMs, the session reports `disconnected` and the page asks for a new key (a key that
  *   expired lets a connected page stay, never reconnect). **Back under another peer id, a page that published is not
@@ -55,21 +53,18 @@
  *   producers and says everything is on, the server never tells the others of them - every other page shows the camera
  *   and the microphone off for good. Nothing of the SDK shows it, so such a session ends with REJOIN_NEEDED and the
  *   page's link joins again and publishes anew. Deleted by the server (a ban, the host's "Thank you") =
- *   LiveKit's PARTICIPANT_REMOVED; there is no DUPLICATE_IDENTITY - two tabs of one moderator both stay in.
+ *   PARTICIPANT_REMOVED. Two tabs of one moderator both stay in.
  *
  * Plain module, no DOM at import: the SDK and the window are injected - pinned by
  * tests/online-realtimekit-harness.mjs against a fake SDK.
  */
 
+import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from './live_sources.js';
 import { unnamedTrack } from './realtimekit_navigator.js';
 import { forgetPeer, newSubscription, sendLayers, wantLayer } from './realtimekit_layers.js';
 import { onTrackRelease } from './track_copies.js';
 
-export const SOURCE_CAMERA = 'camera';
-export const SOURCE_MICROPHONE = 'microphone';
-export const SOURCE_SCREEN_SHARE = 'screen_share';
-
-// LiveKit's DisconnectReason values the pages understand
+// Why a session ended, as the pages understand it (compete_video.js, console_room.js)
 export const CLIENT_INITIATED = 1;
 export const PARTICIPANT_REMOVED = 4;
 // Ours: connected again, but what this page publishes reaches nobody - join again at once (console_room.js)
@@ -138,7 +133,7 @@ const SDK_UNSUBSCRIBE_KINDS = { video: ['video', 'screenshareVideo'], audio: ['a
 
 /**
  * What an identity is (src/Value/LiveVideoIdentity.php): {kind: 'participant' | 'moderator' | 'spectator' | 'unknown',
- * id} - the id a random number, who it is our server says (people.js); a host is a `moderator` for the pages, as LiveKit's `m:` was
+ * id} - the id a random number, who it is our server says (people.js); a host is a `moderator` for the pages
  */
 export function parseIdentity(identity) {
     if (typeof identity !== 'string') {
@@ -1441,9 +1436,6 @@ export async function joinRoom({
             return roomFacade.localParticipant.identity;
         },
 
-        // RealtimeKit cannot keep anybody from subscribing (venue.md §2.1) - the server decides who is in the room
-        setSubscribers() {},
-
         setVoices(list) {
             voices = Array.isArray(list) ? [...list] : [];
             silenceTheUnheard();
@@ -1476,11 +1468,6 @@ export async function joinRoom({
         peopleChanged() {
             silenceTheUnheard();
             peersChanged();
-        },
-
-        // No data messages with RealtimeKit: the server's messages come by Mercure and the heartbeat
-        onData() {
-            return () => {};
         },
 
         onParticipants(fn) {

@@ -12403,7 +12403,6 @@ online_rounds:
         title: "Video"
         intro: "Alle Puzzle-Kameras der Runde, live. Klicken Sie auf eine Kamera – oder drücken Sie darauf die Eingabetaste –, um sie groß zu sehen. Schalten Sie das Mikrofon ein, um mit allen im Saal zu sprechen."
         open_studio: "Studio"
-        reconnect: "Video hier verwenden"
         try_again: "Erneut versuchen"
         connection:
             connecting: "Verbindung wird hergestellt…"
@@ -12411,7 +12410,6 @@ online_rounds:
             reconnecting: "Verbindung wird wiederhergestellt…"
             failed: "Keine Videoverbindung – neuer Versuch läuft"
             unreachable: "Videoserver nicht erreichbar – es wird weiter versucht"
-            duplicate: "Das Video ist in einem anderen Tab oder Fenster geöffnet"
             unavailable: "Das Live-Video ist für diese Runde ausgeschaltet"
             sign_in: "Sie wurden abgemeldet – melden Sie sich erneut an und laden Sie die Seite neu"
             forbidden: "Sie können diese Runde nicht mehr verwalten"
@@ -12482,7 +12480,6 @@ online_rounds:
         title: "Studio"
         intro: "Sprechen Sie auf Sendung mit den Teilnehmern, die fertig sind – alle, die die Runde live verfolgen, sehen und hören das Studio. Laden Sie die Teilnehmer aus dem Kontrollraum ein: Sobald sie beitreten, erscheinen sie hier."
         control_room: "Kontrollraum"
-        reconnect: "Studio hier verwenden"
         live: "Live"
         not_live: "Nicht live"
         audience: "{0}Noch sieht niemand zu|{1}1 Person sieht zu|]1,Inf[%count% Personen sehen zu"

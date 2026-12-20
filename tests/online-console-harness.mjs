@@ -327,8 +327,8 @@ const scenarios = {
         assert.equal(OPEN_POLL_MS < IDLE_POLL_MS, true);
     },
 
-    async 'studio: the audience is LiveKit\'s count of the room less the visible ones and the host'() {
-        assert.equal(audienceOf(4, 1), 2, 'the host, a co-host and two hidden spectators');
+    async 'studio: the audience is the count of the room less the visible ones and the host'() {
+        assert.equal(audienceOf(4, 1), 2, 'the host, a co-host and two spectators');
         assert.equal(audienceOf(1, 0), 0);
         assert.equal(audienceOf(0, 0), 0, 'no count from the server yet');
         assert.equal(audienceOf(2, 3), 0, 'the count lags behind a guest who just joined');

@@ -713,8 +713,7 @@ $online-on-air: #d6293e;
 }
 
 // A tile's camera over its latest photo, shown while it plays - a paused camera lets the photo show again. Never hidden
-// with display: an element that is not shown is never sent a frame (LiveKit's adaptive stream watches the element's
-// visibility)
+// with display: an element that is not shown may be left without frames by the browser
 .online-tile-video {
     position: absolute;
     inset: 0;

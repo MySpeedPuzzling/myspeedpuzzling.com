@@ -73,7 +73,7 @@ export const CONFIRM_AFTER_MS = PEOPLE_AGE_MAX_MS + 500;
  */
 export const noAnswer = (retryAfterMs = null) => ({ retryAfterMs });
 
-// A participant's second LiveKit connection is the same person
+// A participant's second screen (`…:screen`) is the same person
 const withoutDevice = (identity) => String(identity).toLowerCase().replace(/:screen$/, '');
 
 /**

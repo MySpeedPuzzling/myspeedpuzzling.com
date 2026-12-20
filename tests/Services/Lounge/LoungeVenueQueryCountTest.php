@@ -55,7 +55,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         [$one, $presenceOfOne, $cameraReadsOfOne] = $this->costOfAVenueRead();
         // Exactly: a statement more is a decision, not an accident
-        self::assertSame(19, $one, 'a venue read that builds the shared answer');
+        self::assertSame(18, $one, 'a venue read that builds the shared answer');
         self::assertSame(1, $cameraReadsOfOne, 'the camera rows: one statement for the shared answer - stopped ids and video ids come with it');
         self::assertSame(2, $presenceOfOne, 'presence: are the cameras\' pages there (one round), and which connection each of them is');
 

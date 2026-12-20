@@ -12402,7 +12402,6 @@ online_rounds:
         title: "Video"
         intro: "Všechny kamery na puzzle v tomto kole, živě. Klikněte na kameru - nebo na ní stiskněte Enter - a uvidíte ji v detailu. Zapněte mikrofon a mluvte ke všem v sále."
         open_studio: "Studio"
-        reconnect: "Použít video tady"
         try_again: "Zkusit znovu"
         connection:
             connecting: "Připojování…"
@@ -12410,7 +12409,6 @@ online_rounds:
             reconnecting: "Obnovování připojení…"
             failed: "Video není připojené - zkouší se znovu"
             unreachable: "Nedaří se spojit s video serverem - stále se to zkouší"
-            duplicate: "Video je otevřené v jiné kartě nebo okně"
             unavailable: "Živé video je pro toto kolo vypnuté"
             sign_in: "Byli jste odhlášeni - přihlaste se a stránku načtěte znovu"
             forbidden: "Toto kolo už nemůžete spravovat"
@@ -12481,7 +12479,6 @@ online_rounds:
         title: "Studio"
         intro: "Povídejte si ve vysílání s těmi, kdo dokončili - studio vidí a slyší každý, kdo kolo sleduje živě. Do studia je zvete z velínu: objeví se tady, jakmile se připojí."
         control_room: "Velín"
-        reconnect: "Použít studio tady"
         live: "Živě"
         not_live: "Nevysílá se"
         audience: "{0}Zatím nikdo nesleduje|{1}Sleduje 1 člověk|[2,4]Sledují %count% lidé|[5,Inf[Sleduje %count% lidí"

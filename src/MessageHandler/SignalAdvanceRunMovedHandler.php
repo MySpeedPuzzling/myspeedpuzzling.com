@@ -96,7 +96,7 @@ readonly final class SignalAdvanceRunMovedHandler
             try {
                 $ended = $this->resultOf($this->messageBus->dispatch(new EndStudioGuest($inviteId, actingPlayerId: null)));
                 assert($ended instanceof EndedStudioGuest);
-                $this->studioLiveUpdates->ended($ended->invite);
+                $this->studioLiveUpdates->ended($ended->invite, $ended->wasOnAir);
             } catch (\Throwable $e) {
                 $failed ??= $e;
             }

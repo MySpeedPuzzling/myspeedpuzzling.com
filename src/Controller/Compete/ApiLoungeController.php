@@ -69,9 +69,14 @@ final class ApiLoungeController extends AbstractController
         // A table's chat (F3): `?table=` of the table they sit at now - nothing for anybody else (a knock, a closed table)
         $tableId = strtolower($request->query->getString('table'));
         $scope = $day->scope;
+        $since = null;
 
         if ($tableId !== '') {
-            if (!$this->loungeTables->sitsAt($day, $tableId, $access->participant->id->toString())) {
+            // Only what was written since they sat down, like walking up to a table in a room (Jan's decision, F3) - not
+            // the lines before, nor those of people who left before them
+            $since = $this->loungeTables->seatedSince($day, $tableId, $access->participant->id->toString());
+
+            if ($since === null) {
                 return $this->api->json(['messages' => [], 'more' => false, 'deleted' => [], 'last' => 0, 'refused' => 'not_at_table']);
             }
 
@@ -85,6 +90,7 @@ final class ApiLoungeController extends AbstractController
             $scope,
             $blocked,
             ctype_digit($after) ? (int) $after : null,
+            $since,
         ));
     }
 }

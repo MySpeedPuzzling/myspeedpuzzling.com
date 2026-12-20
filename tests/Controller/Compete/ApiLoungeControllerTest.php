@@ -369,6 +369,52 @@ final class ApiLoungeControllerTest extends WebTestCase
     }
 
     /**
+     * A table's chat shows a newcomer only what was written since they sat down - like walking up to a table in a room
+     * (Jan's decision): not the lines before, not those of somebody who left before; after leaving and sitting down again,
+     * from then on. Their own lines and what comes after are theirs.
+     */
+    public function testANewcomerAtATableReadsOnlyWhatWasWrittenSinceTheySatDown(): void
+    {
+        $this->connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
+        $clock = $this->clock();
+        self::assertInstanceOf(\Symfony\Component\Clock\MockClock::class, $clock);
+        $scope = $this->scope();
+        $say = static function (string $participantId, string $text, string $tableId) use ($bus, $scope): void {
+            $bus->dispatch(new \SpeedPuzzling\Web\Message\SendLoungeMessage(\Ramsey\Uuid\Uuid::uuid7()->toString(), OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, $participantId, null, $text, $tableId));
+        };
+        $read = function (string $tableId): array {
+            self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+            self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+            $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge?table=' . $tableId);
+            self::assertResponseIsSuccessful();
+            /** @var array{messages: list<array{text: string}>} $answer */
+            $answer = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+            return array_column($answer['messages'], 'text');
+        };
+        $tableId = \Ramsey\Uuid\Uuid::uuid7()->toString();
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Tea', false));
+        $say(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Before you came', $tableId);
+        $clock->modify('+5 seconds');
+
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $tableId));
+        self::assertSame([], $read($tableId), 'a newcomer reads what was said before they sat down');
+        $say(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Welcome', $tableId);
+        $say(OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'Hello', $tableId);
+        self::assertSame(['Welcome', 'Hello'], $read($tableId));
+
+        // Away and back: from the new seat on
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\LeaveOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::PARTICIPANT_CONNECTED));
+        $clock->modify('+5 seconds');
+        $say(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'While you were away', $tableId);
+        $clock->modify('+5 seconds');
+        $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $tableId));
+        $say(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'Back again', $tableId);
+        self::assertSame(['Back again'], $read($tableId));
+    }
+
+    /**
      * Which connection is somebody's lounge camera is told only to whom the lounge shows it - the lounge's answer and
      * `people` (the strip) alike: nowhere in the answers of a viewer who blocked them, whom they blocked, or who is solving
      */

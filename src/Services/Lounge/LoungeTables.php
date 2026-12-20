@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Lounge;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\OnlineTable;
 use SpeedPuzzling\Web\Entity\OnlineTableSeat;
@@ -66,6 +67,17 @@ final readonly class LoungeTables
      */
     public function sitsAt(LoungeDay $day, string $tableId, string $participantId): bool
     {
+        return $this->seatedSince($day, $tableId, $participantId) !== null;
+    }
+
+    /**
+     * Since when this person sits at this table (a seat that counts now; let in or taken anew = from then) - the table's
+     * chat shows them only what was written since, like walking up to a table in a room. Null: not sitting there.
+     *
+     * @phpstan-impure
+     */
+    public function seatedSince(LoungeDay $day, string $tableId, string $participantId): null|DateTimeImmutable
+    {
         foreach ($this->of($day) as $open) {
             if ($open['table']->id->toString() !== strtolower($tableId)) {
                 continue;
@@ -73,12 +85,12 @@ final readonly class LoungeTables
 
             foreach ($open['seats'] as $seat) {
                 if ($seat->participant !== null && $seat->participant->id->toString() === strtolower($participantId)) {
-                    return true;
+                    return $seat->since;
                 }
             }
         }
 
-        return false;
+        return null;
     }
 
     /**

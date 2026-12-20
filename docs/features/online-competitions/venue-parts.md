@@ -1651,7 +1651,11 @@ that person is left out of `seats` and `knocks` by seat player, `PrivateProfileA
 `POST /api/compete/{token}/lounge/table` (open / join / answer / leave; refusals 200 `{done: false, refused}`),
 `POST …/lounge/table/video-token` (`ApiTableVideoTokenController`: only for whom the read rule seats there, read fresh,
 asked again after the key was made; `not_at_table` 409), the table's chat = `GET/POST …/lounge?table=` (channel `lounge`,
-scope `table:{id}`, only for who sits there; signal `online.table` `{table}`).
+scope `table:{id}`, only for who sits there; signal `online.table` `{table}`). **A newcomer reads only what was written
+since they sat down** (Jan, 2026-12-21: like walking up to a table in a room) - `LoungeTables::seatedSince()` (the seat's
+`since`: sat down, let in, or taken anew after leaving) bounds the read (`GetLoungeMessages::forViewer($since)`), so
+neither earlier lines nor those of somebody who left before are theirs. Hosts on the moderation page keep the whole
+table's chat (moderation).
 
 **Voices at a table are not `*`** (the design said so): the room's default is `h:*` (the hosts) until the page's first
 read tells whom of the table this viewer hears and sees (`me.table.voices` / `cameras`), so somebody who blocked another

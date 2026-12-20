@@ -41,9 +41,10 @@ readonly final class GetLoungeMessages
 
     /**
      * @param list<string> $blocked player ids the viewer blocked
+     * @param null|DateTimeImmutable $since only lines received since (a table's chat: since the viewer sat down - F3)
      * @return array{messages: list<LoungeMessage>, more: bool, deleted: list<string>, last: int}
      */
-    public function forViewer(string $scope, array $blocked, null|int $after): array
+    public function forViewer(string $scope, array $blocked, null|int $after, null|DateTimeImmutable $since = null): array
     {
         $scope = strtolower($scope);
         $blocked = array_values(array_filter(array_map(strtolower(...), $blocked), static fn (string $id): bool => Uuid::isValid($id)));
@@ -55,6 +56,11 @@ readonly final class GetLoungeMessages
     WHERE writer.id = message.participant_id AND writer.player_id IN (:blocked)
 ))
 SQL;
+
+        if ($since !== null) {
+            $notBlocked .= ' AND message.received_at >= :since';
+            $parameters['since'] = $since->format('Y-m-d H:i:s.u');
+        }
 
         $account = 'EXISTS (SELECT 1 FROM competition_participant writer WHERE writer.id = message.participant_id AND writer.player_id IS NOT NULL)';
 

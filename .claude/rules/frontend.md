@@ -36,8 +36,9 @@ address to nobody. Two independent halves:
   `return`) leave the address out. `PrivateAddress` decides it: any `{…token}` in the route, its `QUERY_PARAMETERS`, and
   `?return=` back to such a page - **a new page with a `{token}` sets nothing**. A layout include tests
   `private_address|default(false)`. No analytics on error pages either (a mangled personal link).
-- GA stays in a Turbo document, so a page without the `analytics` controller also switches it off (`ga-disable-<id>`) until
-  the next page with one. Turbo works to and from private pages as everywhere - nothing to set on their forms.
+- GA stays in a Turbo document, so it is **off (`ga-disable-<id>`) from every `turbo:visit`** until a page with the
+  `analytics` controller is shown and 1.5 s old (GA reads a changed address after one); our page views wait for that. The
+  filter above is the second net, for what happens on the page. Turbo works to and from private pages as everywhere - nothing to set on their forms.
 - `{% set no_analytics = true %}` is for a page whose route does not tell; it also turns Turbo Drive off (galleries).
 - `PrivateAddressCanaryTest` asks about every new `{variable}` and `?parameter=` of a controller: a secret goes into
   `PrivateAddress`, anything else into the test's lists. `AnalyticsScriptTest` runs the real controller. Public on purpose:

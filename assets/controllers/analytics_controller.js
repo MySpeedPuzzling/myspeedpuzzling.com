@@ -1,6 +1,35 @@
 import { Controller } from '@hotwired/stimulus';
 import { keepAddressesOut, reportedAddress, reportedReferrer } from '../analytics_address.js';
 
+// Google's script reads a changed address a second after the change; by then GA must still be off
+const ADDRESS_READ_MS = 1500;
+
+// Off from the first moment of every Turbo visit, before the next page and its address are there. Only listen() switches it
+// on again. The state is on the window: an error page makes Turbo run the scripts a second time.
+document.addEventListener('turbo:visit', ({ detail }) => {
+    window.gaVisiting = true;
+    window.gaGoingBack = detail.action === 'restore';
+    window.clearTimeout(window.gaTimer);
+
+    if (window.gaId) window[`ga-disable-${window.gaId}`] = true;
+});
+
+/**
+ * The page shown may be measured and nobody reads the address before it any more: GA on, and the page views told
+ */
+function listen() {
+    // A form answered by an error page changes the page without a visit
+    if (document.querySelector('[data-controller~="analytics"]') === null) return;
+
+    window.gaVisiting = false;
+    window[`ga-disable-${window.gaId}`] = false;
+
+    if (!window.gaReady) return;
+
+    window.gtag('set', window.gaPage);
+    window.gaViews.splice(0).forEach((page) => window.gtag('event', 'page_view', page));
+}
+
 /**
  * Stimulus controller for delayed Google Analytics loading with bot detection.
  *
@@ -14,9 +43,12 @@ import { keepAddressesOut, reportedAddress, reportedReferrer } from '../analytic
  * page-loader does not. The cost is losing zero-interaction bounces from
  * the numbers - accepted in exchange for GA reflecting humans.
  *
- * GA never reads an address itself (analytics_address.js): every page view is told from here with an address we built - the
- * first one and one per Turbo visit. GA stays in the document for all of them, so it is switched off (`ga-disable-…`,
- * Google's own opt-out) as long as a page without this controller is shown: a personal link, an error page.
+ * GA never reads an address itself: every page view is told from here with an address we built (analytics_address.js) - the
+ * first one and one per Turbo visit. GA stays in the document for all of them, so two nets keep its own events away:
+ * - it is off (`ga-disable-…`, Google's own opt-out) from the start of a visit until a page with this controller is shown
+ *   and its address is old news - and all along on a page without it: a personal link, an error page;
+ * - keepAddressesOut() takes the addresses out of what it hears while it is on.
+ * Only the web has this controller: the apps load no GA (base.html.twig).
  */
 export default class extends Controller {
     static values = {
@@ -26,10 +58,17 @@ export default class extends Controller {
     connect() {
         if (!this.trackingIdValue) return;
 
-        window[`ga-disable-${this.trackingIdValue}`] = false;
-        // Only a visit that ended well fires it - not an error page, not a form shown again with its mistakes
-        this.tellPageView = () => this.pageView();
-        document.addEventListener('turbo:load', this.tellPageView);
+        window.gaId = this.trackingIdValue;
+        // A form shown again with its mistakes is no visit. During one this may be only Turbo's preview.
+        if (!window.gaVisiting) window[`ga-disable-${window.gaId}`] = false;
+
+        // Every visit ends with it, also one that kept this page (a refresh, a download); an error page has no controller
+        this.visited = () => {
+            this.notePageView();
+            window.clearTimeout(window.gaTimer);
+            window.gaTimer = window.setTimeout(listen, window.gaLoaded ? ADDRESS_READ_MS : 0);
+        };
+        document.addEventListener('turbo:load', this.visited);
 
         if (window.gaLoaded) return;
 
@@ -43,9 +82,9 @@ export default class extends Controller {
     }
 
     disconnect() {
-        if (this.tellPageView) {
-            document.removeEventListener('turbo:load', this.tellPageView);
-            window[`ga-disable-${this.trackingIdValue}`] = true;
+        if (this.visited) {
+            document.removeEventListener('turbo:load', this.visited);
+            window[`ga-disable-${window.gaId}`] = true;
         }
 
         if (this.loadGA) {
@@ -79,7 +118,8 @@ export default class extends Controller {
         this.events = ['scroll', 'mousemove', 'touchstart', 'keydown', 'click'];
 
         this.loadGA = () => {
-            if (window.gaLoaded) return;
+            // During a visit the address is already the next page's
+            if (window.gaLoaded || window.gaVisiting) return;
             window.gaLoaded = true;
 
             this.events.forEach(e => document.removeEventListener(e, this.loadGA));
@@ -88,7 +128,7 @@ export default class extends Controller {
         };
 
         // User interaction triggers — the ONLY way GA loads
-        this.events.forEach(e => document.addEventListener(e, this.loadGA, { once: true, passive: true }));
+        this.events.forEach(e => document.addEventListener(e, this.loadGA, { passive: true }));
     }
 
     injectGA() {
@@ -96,38 +136,41 @@ export default class extends Controller {
 
         // Create and inject gtag.js script
         const script = document.createElement('script');
-        script.src = `https://www.googletagmanager.com/gtag/js?id=${this.trackingIdValue}`;
+        script.src = `https://www.googletagmanager.com/gtag/js?id=${window.gaId}`;
         script.async = true;
-        script.onload = () => keepAddressesOut(dataLayer, window.location.origin);
+        script.onload = () => {
+            keepAddressesOut(dataLayer, window.location.origin);
+            window.gaReady = true;
+            // The first tap often is a link: then both pages are told after the visit
+            if (!window.gaVisiting) listen();
+        };
         document.head.appendChild(script);
-
-        // On the web Back loads the page (app.js), yet Turbo often shows its copy in this document first
-        document.addEventListener('turbo:visit', ({ detail }) => { window.gaGoingBack = detail.action === 'restore'; });
 
         // Initialize gtag
         window.gtag = function () { window.dataLayer.push(arguments); };
         // Before `config`: Google's site search event (an address with ?q=) is sent while that one is read
         window.gtag('set', this.page());
         window.gtag('js', new Date());
-        window.gtag('config', this.trackingIdValue, { send_page_view: false });
-        this.pageView();
+        window.gtag('config', window.gaId, { send_page_view: false });
+        this.notePageView();
     }
 
     /**
-     * One view per address, as GA counted them itself. `set` gives the same page to whatever is sent until the next one
-     * (a scroll, the events page's own events) - the referrer too, so no view inherits the one before it.
+     * One view per address, as GA counted them itself; listen() tells it. Its `set` gives the same page to whatever is sent
+     * until the next one (a scroll, the events page's own events) - the referrer too, so no view inherits the one before it.
      */
-    pageView() {
+    notePageView() {
         const address = window.location.href.split('#')[0];
 
-        // On the window, not in this module: an error page makes Turbo run the scripts a second time
         if (!window.gaLoaded || window.gaToldAddress === address) return;
 
-        const page = this.page();
-
+        window.gaPage = this.page();
         window.gaToldAddress = address;
-        window.gtag('set', page);
-        window.gaGoingBack || window.gtag('event', 'page_view', page);
+        window.gaViews ??= [];
+
+        // Back loads the page on the web (app.js): the view is told by the new document. This one shows Turbo's copy until
+        // then, or stays for a #place on the same page.
+        window.gaGoingBack || window.gaViews.push(window.gaPage);
     }
 
     page() {

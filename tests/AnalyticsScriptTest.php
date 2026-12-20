@@ -18,14 +18,7 @@ final class AnalyticsScriptTest extends TestCase
 {
     public function testItHearsOnlyAddressesWeBuilt(): void
     {
-        $node = new ExecutableFinder()->find('node');
-        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
-
-        $process = new Process([$node, __DIR__ . '/analytics-harness.mjs']);
-        $process->mustRun();
-
-        /** @var array{hits: array<string, list<array<string, string>>>, measured: list<string>, addresses: array<string, string>, referrers: array<string, string>} $heard */
-        $heard = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+        $heard = $this->visit();
 
         $site = 'https://example.test';
         $hit = static fn (string $name, string $path, string $title, string $referrer = 'https://example.test/', mixed ...$more): array => ['name' => $name, 'dl' => $site . $path, 'dr' => $referrer, 'dt' => $title, ...$more];
@@ -46,10 +39,18 @@ final class AnalyticsScriptTest extends TestCase
                 $hit('click', '/en/puzzle', 'Puzzles', link_url: 'https://meet.test/room?utm_source=us'),
                 $hit('click', '/en/puzzle', 'Puzzles', link_url: 'mailto:'),
             ],
-            // Nothing from the personal link and the error page
+            // Nothing from the personal links, the copy shown before one and the error page
             'a public page after it' => [
                 $hit('page_view', '/en/events', 'Events'),
-                $hit('scroll', '/en/events', 'Events'),
+                $hit('page_view', '/en/faq', 'Questions'),
+                $hit('scroll', '/en/faq', 'Questions'),
+            ],
+            'a refresh that keeps the page' => [
+                $hit('scroll', '/en/faq', 'Questions'),
+            ],
+            'a download, the page stays' => [
+                $hit('page_view', '/en/hub', 'Hub'),
+                $hit('scroll', '/en/hub', 'Hub'),
             ],
             // The page view comes from the document the browser loads
             'Back, until the browser has loaded the page again' => [
@@ -78,5 +79,43 @@ final class AnalyticsScriptTest extends TestCase
         ], $heard['referrers']);
 
         self::assertSame([], array_intersect($heard['measured'], PrivateAddress::QUERY_PARAMETERS));
+    }
+
+    /**
+     * Google may rename its own events any day: the switch alone keeps the addresses in
+     */
+    public function testItIsOffDuringAVisitWhateverGoogleCallsItsEvents(): void
+    {
+        $sent = static fn (array $hits): array => array_filter(array_map(
+            static fn (array $step): array => array_values(array_filter($step, static fn (array $hit): bool => !in_array($hit['name'], ['form_submit', 'click'], true))),
+            $hits,
+        ));
+
+        self::assertSame($sent($this->visit()['hits']), $sent($this->visit('renamed')['hits']));
+    }
+
+    public function testTheFirstPageIsToldEvenWhenTheFirstTapLeavesIt(): void
+    {
+        self::assertSame(['a public page after it' => [
+            ['name' => 'page_view', 'dl' => 'https://example.test/en/events?utm_source=qr_code&gclid=Click1', 'dr' => 'https://search.test/results', 'dt' => 'Events'],
+            ['name' => 'page_view', 'dl' => 'https://example.test/en/puzzle', 'dr' => 'https://example.test/', 'dt' => 'Puzzles'],
+        ]], $this->visit('first-tap')['hits']);
+    }
+
+    /**
+     * @return array{hits: array<string, list<array<string, string>>>, measured: list<string>, addresses: array<string, string>, referrers: array<string, string>}
+     */
+    private function visit(string ...$mode): array
+    {
+        $node = new ExecutableFinder()->find('node');
+        self::assertIsString($node, 'node is required to execute the script - it is part of the base image');
+
+        $process = new Process([$node, __DIR__ . '/analytics-harness.mjs', ...array_values($mode)]);
+        $process->mustRun();
+
+        /** @var array{hits: array<string, list<array<string, string>>>, measured: list<string>, addresses: array<string, string>, referrers: array<string, string>} $heard */
+        $heard = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+
+        return $heard;
     }
 }

@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\Lounge\LoungeCameraTakenOver;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSolvingAgain;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoardSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryLiveSignal;
@@ -53,6 +54,7 @@ final class ApiEventsController extends AbstractController
         private readonly OnlineEntryLiveSignal $onlineEntryLiveSignal,
         private readonly OnlineBoardSignal $onlineBoardSignal,
         private readonly LoungeSolvingAgain $loungeSolvingAgain,
+        private readonly LoungeCameraTakenOver $loungeCameraTakenOver,
     ) {
     }
 
@@ -129,6 +131,9 @@ final class ApiEventsController extends AbstractController
             if ($access->team !== null) {
                 $this->onlineTeamCaptainClaim->forgetTeamLinks($access->participant->id->toString(), $access->round->id->toString());
             }
+
+            // The lounge shows their camera from the device before: off, this one's puzzle camera is none of the lounge's
+            $this->loungeCameraTakenOver->by($access, $deviceId);
         }
 
         // Two devices (venue.md §4): the other devices of the entry hear of a Done, an undo or a change of roles at once

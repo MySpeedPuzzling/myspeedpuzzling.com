@@ -236,6 +236,8 @@ export class OfficialResultsEvents {
      * @param {boolean} [options.refreshOnFirstOpen]            fetch the state once the first stream is open too - for
      *                                                           a page with nothing else to tell it of an update sent
      *                                                           between its render and that moment
+     * @param {function(number|null): void} [options.onOpenAgain] right before such a refresh: since when updates may have
+     *                                                           been missed (null: unknown, the first stream)
      */
     constructor({
         subscription = null,
@@ -247,9 +249,11 @@ export class OfficialResultsEvents {
         cancel = (timer) => clearTimeout(timer),
         baseUrl = globalThis.location?.href,
         refreshOnFirstOpen = false,
+        onOpenAgain = () => {},
     }) {
         this.refreshState = refresh;
         this.onMessage = onMessage;
+        this.onOpenAgain = onOpenAgain;
         this.fetchStream = fetchStream;
         this.now = now;
         this.schedule = schedule;
@@ -270,6 +274,8 @@ export class OfficialResultsEvents {
         this.refusedToken = null;
         this.publicRefused = false;
         this.hadStream = refreshOnFirstOpen;
+        // When the stream that is being opened again was lost (a silent one: its last byte)
+        this.lostAtMs = null;
         this.started = false;
         this.suspended = false;
         this.closed = false;
@@ -324,10 +330,28 @@ export class OfficialResultsEvents {
     /**
      * Updates flow right now - an open stream that was not silent for too long.
      */
-    isLive() {
+    isLive(silenceMs = SILENCE_MS) {
         const stream = this.stream;
 
-        return stream !== null && stream.open && !stream.done && this.now() - stream.activeAt < SILENCE_MS;
+        return stream !== null && stream.open && !stream.done && this.now() - stream.activeAt < silenceMs;
+    }
+
+    /**
+     * What a page that must not miss an update goes by (paced_reader.js trustedUntilMs()), in ms of the same clock:
+     * `live` with its own patience, `silentAtMs` when a live stream stops being that unless a byte comes, `heardUntilMs` until
+     * when an update would have reached the page - the last byte of a silent stream, the end of one that is gone, null: none
+     * was open yet
+     *
+     * @returns {{live: boolean, silentAtMs: number|null, heardUntilMs: number|null}}
+     */
+    facts(silenceMs = SILENCE_MS) {
+        const stream = this.stream;
+
+        if (this.isLive(silenceMs)) {
+            return { live: true, silentAtMs: stream.activeAt + silenceMs, heardUntilMs: this.now() };
+        }
+
+        return { live: false, silentAtMs: null, heardUntilMs: stream?.open === true && !stream.done ? stream.activeAt : this.lostAtMs };
     }
 
     // ---- internals
@@ -579,10 +603,12 @@ export class OfficialResultsEvents {
         } else if (stream === this.stream) {
             // Open again after a drop: fetch whatever was published meanwhile
             if (this.hadStream) {
+                this.onOpenAgain(this.lostAtMs);
                 this.refresh();
             }
 
             this.hadStream = true;
+            this.lostAtMs = null;
         } else {
             this.discard(stream);
 
@@ -649,6 +675,10 @@ export class OfficialResultsEvents {
         }
 
         this.stream = null;
+
+        if (stream.open) {
+            this.lostAtMs ??= reason === 'silent' ? stream.activeAt : this.now();
+        }
 
         if (stream.open && this.now() - stream.openedAt >= STABLE_MS) {
             this.attempts = 0;

@@ -18,7 +18,6 @@ use SpeedPuzzling\Web\Value\StudioInviteAnswer;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * "Invite to the studio" and "Thank you" (contract phase-1b.md §4, §5 `online_studio_invite`, `online_studio_end`): the
@@ -79,7 +78,7 @@ final class OnlineStudioControllersTest extends WebTestCase
 
         // ... and the heartbeat's signal: Olivia's next beat carries it
         self::assertSame($invite['id'], (new InMemoryStudioInviteSignal())->open(self::ROUND, self::OLIVIA));
-        $browser->getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        $browser->getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         $browser->request('POST', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/heartbeat', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED], JSON_THROW_ON_ERROR));
         self::assertResponseIsSuccessful();
         self::assertSame($invite['id'], $this->json($browser)['studioInviteId']);

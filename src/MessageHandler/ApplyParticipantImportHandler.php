@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\ParticipantImportNotApplicable;
 use SpeedPuzzling\Web\Exceptions\ParticipantImportPreviewStale;
 use SpeedPuzzling\Web\Message\ApplyParticipantImport;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\EventIsOnline;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Results\ParticipantImportResult;
@@ -18,6 +19,8 @@ use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportApplier;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportPlanner;
 use SpeedPuzzling\Web\Value\ParticipantImportMode;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * Plans again - inside the transaction the middleware opened, under the event's lock (SerializedByLock) - and
@@ -35,6 +38,7 @@ readonly final class ApplyParticipantImportHandler
         private OnlinePersonalLinks $onlinePersonalLinks,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -73,6 +77,9 @@ readonly final class ApplyParticipantImportHandler
             $this->entityManager->flush();
             $this->onlinePersonalLinks->giveMissingIfOnlineTimingIsUsed($competition, $this->clock->now());
         }
+
+        // The open online pages of the event read who is in which round again
+        $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
 
         return $result;
     }

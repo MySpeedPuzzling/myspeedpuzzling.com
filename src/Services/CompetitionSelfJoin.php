@@ -180,7 +180,10 @@ SQL;
         );
     }
 
-    private function isEntered(string $participantId): bool
+    /**
+     * Whether the row is entered in any round
+     */
+    public function isEntered(string $participantId): bool
     {
         return (bool) $this->database->fetchOne(
             'SELECT EXISTS (SELECT 1 FROM competition_participant_round WHERE participant_id = :id)',

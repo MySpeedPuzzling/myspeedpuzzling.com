@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Message;
 
 /**
- * The event's participants changed (the participants sheet: a name, a flag, somebody added or removed; somebody joined
- * by the join link or at the venue, a host's answer at the venue door, a partner accepting a team invite): its open
- * online pages read again who is who - as SignalOnlinePeopleChanged does for one player's own change. `$boardToo`: who is
- * entered may have changed too, so the live boards of its online rounds are told as well (`online.board`,
- * OnlineBoardSignal - the sheet tells them itself).
+ * The event's participants changed: its open online pages read again who is who (as SignalOnlinePeopleChanged does for
+ * one player's own change) and the lounge - who is in a round that runs is solving now, not in the lounge. **Every
+ * handler that puts people into a round, moves them or takes them out sends it, once per change**: the participants sheet
+ * (also a copy of a round's people, a league's roster and the internal API), the import, the join link and the venue door,
+ * a team invite, "I'm going" again with the old places, leaving, a spot for somebody on the waitlist, advancing the
+ * qualified, the results desk's new entry and "take out of the round" (OnlineRoundEntrantsSignalTest).
+ *
+ * `$boardToo`: the live boards of its online rounds are told as well (`online.board`, OnlineBoardSignal) - not by the
+ * results tools, whose controllers tell the board of their round (OfficialResultsLiveUpdates).
  *
  * Dispatched with DispatchAfterCurrentBusStamp: handled after the change committed. Never fails the change.
  */

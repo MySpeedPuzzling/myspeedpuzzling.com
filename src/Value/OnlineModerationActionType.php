@@ -27,4 +27,6 @@ enum OnlineModerationActionType: string
     case Ban = 'ban';
     case Reply = 'reply';
     case HostMessage = 'host_message';
+    case StopCamera = 'stop_camera';
+    case AllowCamera = 'allow_camera';
 }

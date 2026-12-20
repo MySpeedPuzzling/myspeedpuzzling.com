@@ -36,6 +36,12 @@ export const AFTER_ROUND_CAMERA_MS = 15 * 60 * 1000;
 
 // The other participants' cameras: the 180p layer (livekit_session.js DEFAULT_SIMULCAST_LAYERS[0])
 export const STRIP_LAYER = { width: 320, height: 180 };
+// The lounge's enlarged tile (F2, the spotlight): the top layer - the small one is STRIP_LAYER, the same 320 × 180
+export const SPOTLIGHT_LAYER = { width: 1280, height: 720 };
+// A page turn of the lounge subscribes at most this many new cameras at once, the next ones LOUNGE_TILE_STEP_MS later:
+// 16 new subscriptions at once are a burst of requests and of first pictures (LiveKit: of the top layer)
+export const LOUNGE_NEW_TILES_PER_STEP = 4;
+export const LOUNGE_TILE_STEP_MS = 400;
 // At most this many tiles in the strip (it scrolls; LiveKit's adaptive stream sends only the tiles on screen)
 export const STRIP_MAX = 24;
 
@@ -646,16 +652,30 @@ export function saveStripHidden(storage, hidden) {
 export function hallPeople(list) {
     const moderators = [];
     const cameras = [];
+    const all = [];
     // The lounge's voices (venue-parts.md §4): participants whose microphone the session reports - it reports only the
     // ones the server's voices list (setVoices())
     const voices = [];
+    // Cameras here since after the answers the page holds (realtimekit_session.js `unvouchedSinceMs`): not shown, read again
+    const unvouched = [];
 
     for (const entry of Array.isArray(list) ? list : []) {
         if (entry?.kind === 'moderator') {
             moderators.push(entry);
         } else if (entry?.kind === 'participant' && entry.own !== true) {
+            // (Infinity: a camera no read ever speaks for)
+            if (Number.isFinite(entry.unvouchedSinceMs)) {
+                unvouched.push({ identity: entry.identity, sinceMs: entry.unvouchedSinceMs, own: entry.unvouchedOwn === true, unnamed: entry.unvouchedUnnamed === true });
+            }
+
             if (entry.camera) {
-                cameras.push(entry);
+                all.push(entry);
+
+                // The strip: only whom the people answer marks for it (OnlinePeople::stripPeopleOf()) - never a camera
+                // met by a voice or in the lounge (another round's puzzle may be on it)
+                if (entry.strip === true) {
+                    cameras.push(entry);
+                }
             }
 
             if (entry.microphone) {
@@ -670,5 +690,9 @@ export function hallPeople(list) {
         .map((entry) => entry.name || '')
         .filter((name, index, all) => all.indexOf(name) === index);
 
-    return { moderators: moderators.sort(byName), cameras: cameras.sort(byName).slice(0, STRIP_MAX), speaking, voices };
+    cameras.sort(byName);
+    all.sort(byName);
+
+    // `allCameras`: the lounge's tiles pick from every camera (F2, lounge_panel.js pages them) - the strip keeps its 24
+    return { moderators: moderators.sort(byName), cameras: cameras.slice(0, STRIP_MAX), allCameras: all, speaking, voices, unvouched };
 }

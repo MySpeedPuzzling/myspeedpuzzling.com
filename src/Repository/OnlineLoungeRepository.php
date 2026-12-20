@@ -19,6 +19,27 @@ readonly final class OnlineLoungeRepository
         return $this->entityManager->getRepository(OnlineLounge::class)->findOneBy(['scope' => strtolower($scope)]);
     }
 
+    /**
+     * The same for many days at once - one statement
+     *
+     * @param list<string> $scopes
+     * @return array<string, OnlineLounge> by scope
+     */
+    public function ofScopes(array $scopes): array
+    {
+        if ($scopes === []) {
+            return [];
+        }
+
+        $byScope = [];
+
+        foreach ($this->entityManager->getRepository(OnlineLounge::class)->findBy(['scope' => array_map(strtolower(...), $scopes)]) as $lounge) {
+            $byScope[strtolower($lounge->scope)] = $lounge;
+        }
+
+        return $byScope;
+    }
+
     public function save(OnlineLounge $lounge): void
     {
         $this->entityManager->persist($lounge);

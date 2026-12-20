@@ -329,9 +329,16 @@ final class RoundStopwatchActionsTest extends WebTestCase
         $this->browser->request('POST', $url, ['_token' => 'csrf-token', ...$fields], [], $server);
     }
 
+    /**
+     * The stopwatch's own update - one. An online round's clock also tells its lounge (LoungeSignal::clockChanged(): who
+     * may be in it changes with the clock), a data-free `online.venue` signal of its own
+     */
     private function onlyUpdate(): Update
     {
-        $updates = self::hub()->getPublishedUpdates();
+        $updates = array_values(array_filter(
+            self::hub()->getPublishedUpdates(),
+            static fn (Update $update): bool => !str_contains($update->getData(), '"type"'),
+        ));
         self::assertCount(1, $updates);
 
         return $updates[0];

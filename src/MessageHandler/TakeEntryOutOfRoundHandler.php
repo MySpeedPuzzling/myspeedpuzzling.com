@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\OfficialResultsProtected;
 use SpeedPuzzling\Web\Exceptions\RoundEntryNotFound;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Message\TakeEntryOutOfRound;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
@@ -14,6 +15,8 @@ use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class TakeEntryOutOfRoundHandler
@@ -22,6 +25,7 @@ readonly final class TakeEntryOutOfRoundHandler
         private CompetitionRoundRepository $roundRepository,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private CompetitionTeamRepository $teamRepository,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -55,6 +59,7 @@ readonly final class TakeEntryOutOfRoundHandler
             }
 
             $this->participantRoundRepository->delete($participantRound);
+            $this->tellTheOnlinePages($message);
 
             return;
         }
@@ -75,5 +80,14 @@ readonly final class TakeEntryOutOfRoundHandler
         }
 
         $this->teamRepository->delete($team);
+        $this->tellTheOnlinePages($message);
+    }
+
+    /**
+     * The controller tells the round's board
+     */
+    private function tellTheOnlinePages(TakeEntryOutOfRound $message): void
+    {
+        $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($message->competitionId), [new DispatchAfterCurrentBusStamp()]);
     }
 }

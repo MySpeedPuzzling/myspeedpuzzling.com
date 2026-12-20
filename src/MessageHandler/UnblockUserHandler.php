@@ -40,6 +40,6 @@ readonly final class UnblockUserHandler
         $this->userBlockRepository->remove($userBlock);
 
         // An online event's open pages
-        $this->messageBus->dispatch(new SignalOnlinePeopleChanged($message->blockerId), [new DispatchAfterCurrentBusStamp()]);
+        $this->messageBus->dispatch(new SignalOnlinePeopleChanged($message->blockerId, venueToo: true), [new DispatchAfterCurrentBusStamp()]);
     }
 }

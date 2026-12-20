@@ -35,7 +35,7 @@ final class OnlineRealtimeKitSdkScriptTest extends TestCase
         $process = new Process([$node, __DIR__ . '/online-realtimekit-sdk-harness.mjs'], timeout: 90);
         $process->mustRun();
 
-        /** @var array{version: string, asItIs: array{found: array<string, int>}, built: array{steps: array<string, bool|string>, seen: list<string>, afterLeaving: int, channels: list<string>, statisticsNameCamera: bool, found: array<string, int>}, anotherWayStopsTheBuild: list<bool>, page: array{labels: list<string>, ownProperties: list<string>}} $result */
+        /** @var array{version: string, asItIs: array{found: array<string, int>}, built: array{steps: array<string, bool|string>, seen: list<string>, afterLeaving: int, channels: list<string>, statisticsNameCamera: bool, found: array<string, int>}, anotherWayStopsTheBuild: list<bool>, ourCalls: array<string, int>, anotherSdkStopsTheBuild: list<bool|string>, page: array{labels: list<string>, ownProperties: list<string>}} $result */
         $result = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
         self::assertSame(self::CHECKED_VERSION, $result['version']);
@@ -73,6 +73,11 @@ final class OnlineRealtimeKitSdkScriptTest extends TestCase
         self::assertGreaterThan(0, $built['afterLeaving']);
 
         self::assertSame([true, true, true, true], $result['anotherWayStopsTheBuild']);
+
+        // The layers of a camera and its bitrate (assets/online/realtimekit_layers.js, venue.md §2.1 "Layers"): our calls stand
+        // where the SDK decides them, no other way to ask for a layer is left, and an SDK changed there stops the build
+        self::assertSame(['simulcastOf' => 1, 'simulcastLayer' => 1, 'keepRoom' => 1, 'addSender' => 3, 'saysModified' => 1, 'otherLayersLeft' => 0], $result['ourCalls']);
+        self::assertSame(array_fill(0, 8, true), $result['anotherSdkStopsTheBuild']);
 
         // The page's own devices keep their names - the pickers need them - and nothing was put on the browser's objects
         self::assertSame(["Anna's AirPods"], $result['page']['labels']);

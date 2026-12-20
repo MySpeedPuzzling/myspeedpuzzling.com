@@ -9,11 +9,14 @@ use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\ParticipantIsWaitlisted;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotManaged;
 use SpeedPuzzling\Web\Message\MarkParticipantPaid;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Services\CompetitionRegistrationMailer;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class MarkParticipantPaidHandler
@@ -22,6 +25,7 @@ readonly final class MarkParticipantPaidHandler
         private CompetitionParticipantRepository $participantRepository,
         private ClockInterface $clock,
         private CompetitionRegistrationMailer $registrationMailer,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -50,6 +54,11 @@ readonly final class MarkParticipantPaidHandler
         }
 
         $participant->markPaid($this->clock->now());
+
+        if ($status === RegistrationStatus::Waitlisted) {
+            // Promoted with it: entered in a round already, going only now - the open online pages read it again
+            $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($message->competitionId, boardToo: true), [new DispatchAfterCurrentBusStamp()]);
+        }
 
         $this->registrationMailer->send($participant, RegistrationEmail::Paid);
     }

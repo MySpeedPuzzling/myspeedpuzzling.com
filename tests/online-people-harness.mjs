@@ -5,13 +5,14 @@
 
 import assert from 'node:assert/strict';
 import { MIN_BETWEEN_READS_MS, NET_MS, noAnswer, PeopleDirectory, readPeople, SPREAD_MS, UNKNOWN_TRIES, UNSEEN_DELAY_MS, UNSEEN_SPREAD_MS } from '../assets/online/people.js';
+import { STALE_WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
 
 const ANN = { id: 'AAAA-1', name: 'Ann', country: 'gb', avatar: null, video: 'p:aaaa' };
 const BOB = { id: 'bbbb-2', name: 'Bob', country: null, avatar: null, video: null };
 
 /** A directory on a clock the test turns */
-function directory({ answer = { people: [ANN, BOB], hosts: [] }, random = () => 0 } = {}) {
-    const world = { now: 1_000_000, answer, reads: [], tasks: new Map(), next: 1, changes: 0 };
+function directory({ answer = { people: [ANN, BOB], hosts: [] }, random = () => 0, live = true } = {}) {
+    const world = { live, now: 1_000_000, answer, reads: [], tasks: new Map(), next: 1, changes: 0 };
     world.people = new PeopleDirectory({
         load: async () => {
             world.reads.push(world.now);
@@ -28,6 +29,7 @@ function directory({ answer = { people: [ANN, BOB], hosts: [] }, random = () => 
         },
         now: () => world.now,
         random,
+        stream: () => ({ live: world.live, heardUntilMs: world.live ? world.now : world.heardUntilMs }),
         timers: {
             set: (task, ms) => {
                 world.tasks.set(world.next, { task, at: world.now + ms });
@@ -70,6 +72,31 @@ function directory({ answer = { people: [ANN, BOB], hosts: [] }, random = () => 
 }
 
 const scenarios = {
+    async 'the stream drops long after the last read: it would have told until then, so the strip stays - and is trusted on only by new reads'() {
+        const zoe = { ...ANN, strip: true };
+        const world = directory({ answer: { people: [zoe, BOB], hosts: [] } });
+        world.listen();
+        await world.pass(NET_MS - 5_000);
+        assert.equal(world.reads.length, 1);
+        world.heardUntilMs = world.now;
+        world.live = false;
+        assert.equal(world.people.onStrip(zoe), true, 'not a minute old answer but a live stream a moment ago');
+
+        world.answer = new Error('offline');
+        await world.pass(STALE_WITHOUT_STREAM_MS);
+        assert.equal(world.people.onStrip(zoe), false);
+        assert.equal(world.people.onStrip({ ...zoe, stripStays: true }), true);
+    },
+
+    async 'without a live stream nothing is read for a strip nobody may leave'() {
+        for (const strip of [{}, { strip: true, stripStays: true }]) {
+            const world = directory({ live: false, answer: { people: [{ ...ANN, ...strip }, BOB], hosts: [] } });
+            world.listen();
+            await world.pass(NET_MS - 1);
+            assert.equal(world.reads.length, 1);
+        }
+    },
+
     async 'read once somebody listens: people by their video id, whatever the case or the device, and by their id'() {
         const world = directory();
         await world.pass(10_000);

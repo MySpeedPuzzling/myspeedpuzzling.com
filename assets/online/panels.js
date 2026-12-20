@@ -28,10 +28,11 @@
  *   that threw;
  * - received(data), when the panel has it: every message of the page's live stream (the round's stopwatch topic -
  *   `online.board`, `online.message`, `online.venue`… data-free signals, venue-parts.md §0) while it is mounted;
- * - resumed(), when the panel has it: the page is back - shown again after it was hidden, online again, or its stream
+ * - resumed({sinceMs, atOnce}), when the panel has it: the page is back - shown again after it was hidden, online again, or its stream
  *   open again after a drop (the controller's visibilityChanged() / cameOnline() / the stream's state refresh) - while
  *   it is mounted: what was sent meanwhile came by no signal, a panel that reads reads again (paced_reader.js
- *   resume());
+ *   resume()). `sinceMs`: since when the page may have heard nothing (null: unknown), `atOnce`: only this page is back
+ *   (it was hidden, asleep), no need to spread the read;
  * - the host shows the element while the panel is mounted and hides it otherwise (`hidden` - never a display utility
  *   on the element, HiddenAttributeDisplayUtilityTest);
  * - saved(), when the panel has it: the server took something this page recorded itself (POST …/events answered: a Done,
@@ -403,14 +404,14 @@ export function createPanelHost({ registry = pageRegistry, element, context, rep
          * The page is back (shown again, online again): every mounted panel with resumed() - one still mounting reads
          * anyway when its mount() resolves. Never throws.
          */
-        resumed() {
+        resumed(away = {}) {
             if (closed) {
                 return;
             }
 
             for (const slot of slots.values()) {
                 if (slot.phase === 'mounted' && typeof slot.panel.resumed === 'function') {
-                    call(slot.panel, 'resumed', () => slot.panel.resumed());
+                    call(slot.panel, 'resumed', () => slot.panel.resumed(away));
                 }
             }
         },

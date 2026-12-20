@@ -11,12 +11,14 @@ use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\LoungeRefused;
 use SpeedPuzzling\Web\Exceptions\OnlineMessageNotFound;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
+use SpeedPuzzling\Web\Message\AllowLoungeCamera;
 use SpeedPuzzling\Web\Message\AnswerOnlineMessageReport;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\DeleteOnlineMessage;
 use SpeedPuzzling\Web\Message\LowerRaisedHand;
 use SpeedPuzzling\Web\Message\SendLoungeMessage;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
+use SpeedPuzzling\Web\Message\StopLoungeCamera;
 use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
@@ -46,7 +48,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * A host's action on the moderation page (venue-parts.md §4 "Moderation") - one form post `{act, day, …}`:
- * `let_speak` / `lower_hand` / `mute` (participant), the switches (`mute_everyone`, `hands_only`, `hands_free`,
+ * `let_speak` / `lower_hand` / `mute` / `stop_camera` / `allow_camera` (participant), the switches (`mute_everyone`, `hands_only`, `hands_free`,
  * `chat_open|slow|closed`, `close_lounge`, `reopen_lounge`), `delete_message` (message), `host_message` (text),
  * `answer_report` (report + answer deleted|kept|removed), `take_out` / `ban` (participant - by person). Every write is
  * its message (logged by its handler); after the commit the pages get `online.venue` / `online.lounge` and the people
@@ -140,6 +142,16 @@ final class OnlineModerationActController extends AbstractController
                 case $action === 'mute':
                     $identity = $this->liveVideoKeys->identityOf($day->firstRound(), $participantId) ?? '';
                     $this->dispatch(new StopLiveVideoVoice($day->scope, $identity, $competitionId, $host, $participantId));
+                    $this->signal->venueChanged($day);
+                    break;
+
+                case $action === 'stop_camera':
+                    $this->dispatch(new StopLoungeCamera($competitionId, $day->scope, $participantId, $host));
+                    $this->signal->venueChanged($day);
+                    break;
+
+                case $action === 'allow_camera':
+                    $this->dispatch(new AllowLoungeCamera($competitionId, $day->scope, $participantId, $host));
                     $this->signal->venueChanged($day);
                     break;
 

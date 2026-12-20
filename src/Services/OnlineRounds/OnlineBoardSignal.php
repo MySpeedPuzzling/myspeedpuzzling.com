@@ -23,8 +23,8 @@ use Symfony\Component\Mercure\Update;
  *   topic let it pass (round_state.js pushAction()).
  *
  * Nothing for a round without online timing. Called after the commit - by OfficialResultsLiveUpdates (every write of
- * official results, publishing), by ApiEventsController (a phone's finish events) and by the participants sheet's
- * controller (eventChanged()). A Mercure failure never fails the write: it is logged (warning) and the pages catch up on
+ * official results, publishing), by ApiEventsController (a phone's finish events) and after a change of the event's
+ * participants (eventChanged(), SignalOnlinePeopleChangedHandler). A Mercure failure never fails the write: it is logged (warning) and the pages catch up on
  * their next read (every 20 s without a live stream).
  */
 final readonly class OnlineBoardSignal

@@ -7,6 +7,8 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\Clock\MockClock;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -23,7 +25,9 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\LiveVideoRemoval;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\MessageHandler\ParticipantsSheet\SheetChangeSets;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionFixture;
@@ -82,7 +86,7 @@ final class OnlinePeopleTest extends WebTestCase
 
         $answer = $this->asOlivia();
 
-        self::assertSame(['serverNowMs', 'people', 'hosts', 'self'], array_keys($answer));
+        self::assertSame(['serverNowMs', 'people', 'hosts', 'self', 'stripChangesAtMs', 'ageMs'], array_keys($answer));
         self::assertSame(self::OLIVIA, $answer['self'], 'her other device is not one of the others');
         self::assertResponseHeaderSame('Cache-Control', 'no-store, private');
         self::assertSame([], $answer['hosts'], 'LiveKit, our own server, names the hosts itself');
@@ -97,6 +101,8 @@ final class OnlinePeopleTest extends WebTestCase
             // Part B (venue-parts.md §1): his card opens, Olivia does not follow him
             'following' => false,
             'card' => true,
+            // On the compete page's strip: they see each other in the link's round (OnlinePeople::stripPeopleOf())
+            'strip' => true,
         ], $people[self::ARTHUR]);
         self::assertStringEndsWith('/preset:puzzle_small/plain/' . self::AVATAR, self::string($people[self::ARTHUR]['avatar']));
         self::assertNull($people[self::NORA]['avatar']);
@@ -126,7 +132,7 @@ final class OnlinePeopleTest extends WebTestCase
         $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
 
         $masked = $this->asOlivia();
-        self::assertSame(['id' => self::ARTHUR, 'name' => 'Arthur Anonymous', 'country' => 'gb', 'avatar' => null, 'video' => 'p:' . self::ARTHUR, 'following' => false, 'card' => false], self::people($masked)[self::ARTHUR]);
+        self::assertSame(['id' => self::ARTHUR, 'name' => 'Arthur Anonymous', 'country' => 'gb', 'avatar' => null, 'video' => 'p:' . self::ARTHUR, 'following' => false, 'card' => false, 'strip' => true], self::people($masked)[self::ARTHUR]);
         self::assertStringNotContainsStringIgnoringCase(self::ARTHURS_PLAYER, (string) json_encode($masked));
 
         // The flag of the profile is the profile's too
@@ -365,6 +371,130 @@ final class OnlinePeopleTest extends WebTestCase
         self::assertArrayNotHasKey(self::ARTHUR, self::everybody($this->asOlivia()));
     }
 
+    /**
+     * The rows behind the answer are kept for a moment: it says how old the oldest of them is, and they are never older than
+     * the directory promises - the cache alone would keep them longer
+     */
+    public function testTheAnswerSaysHowOldItsRowsAre(): void
+    {
+        $clock = $this->frozenClock();
+        self::assertInstanceOf(MockClock::class, $clock);
+        $directory = self::getContainer()->get(OnlinePeopleDirectory::class);
+        $board = self::getContainer()->get(OnlineBoard::class);
+        $this->database->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:55:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        // Somebody is on the strip, so who is done matters: the board counts
+        $this->database->executeStatement('UPDATE online_round SET participants_see_each_other = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $now = $clock->now();
+
+        // [the directory's age, the board's age, what the answer says]
+        foreach ([[2900, 0, 2900], [0, 1700, 1700], [3500, 0, 0]] as [$directoryAge, $boardAge, $expected]) {
+            $said = null;
+
+            // Three tries: the cache counts real seconds, which a busy computer may take
+            for ($try = 0; $try < 3 && $said !== $expected; $try++) {
+                $directory->forget(self::EVENT);
+                $board->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+                $clock->modify('-' . $directoryAge . ' milliseconds');
+                $directory->of(self::EVENT);
+                $clock->modify($now->format('Y-m-d H:i:s.u'));
+                $clock->modify('-' . $boardAge . ' milliseconds');
+                $board->of(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+                $clock->modify($now->format('Y-m-d H:i:s.u'));
+                $said = $this->asOlivia()['ageMs'] ?? null;
+            }
+
+            self::assertSame($expected, $said);
+        }
+    }
+
+    public function testSomebodySolvingAnotherRoundIsNotOnTheStripOfThisOne(): void
+    {
+        $this->start();
+        $other = $this->anotherRound([self::ARTHUR]);
+        $onStrip = fn (): bool => $this->isOnOliviasStrip(self::ARTHUR);
+        self::assertTrue($onStrip(), 'both wait - no test otherwise');
+
+        $this->clock($other, 'scheduled', '2026-10-14 12:10:00');
+        self::assertTrue($onStrip(), 'a start ten minutes ahead');
+        self::assertFalse($this->staysOnOliviasStrip(self::ARTHUR), 'he may start there any moment: off the strip when no newer answer comes');
+        self::assertSame(new \DateTimeImmutable('2026-10-14 12:09:00 UTC')->getTimestamp() * 1000, $this->asOlivia()['stripChangesAtMs'], 'the page reads again a minute before it');
+        $this->clock($other, 'scheduled', '2026-10-14 12:00:10');
+        self::assertFalse($onStrip(), '"Start in 10 s": his puzzle is on his camera at GO');
+        $this->clock($other, 'running', '2026-10-14 11:50:00');
+        self::assertFalse($onStrip(), 'he solves the other round');
+        self::assertTrue($this->isOnOliviasStrip(self::NORA), 'who is only in this round stays');
+
+        // Done there: back
+        $this->database->executeStatement('UPDATE competition_participant_round SET result_seconds = 600 WHERE participant_id = :id AND round_id = :round', ['id' => self::ARTHUR, 'round' => $other]);
+        self::getContainer()->get(OnlineBoard::class)->forget($other);
+        self::assertTrue($onStrip());
+
+        // Solving the very round she is in is what the strip is for
+        $this->clock($other, null, null);
+        $this->clock(self::ROUND, 'running', '2026-10-14 11:50:00');
+        self::assertTrue($onStrip());
+        self::assertTrue($this->staysOnOliviasStrip(self::ARTHUR), 'also on an old answer');
+    }
+
+    public function testTheOwnPairStaysOnTheStripWhileSolvingAnotherRound(): void
+    {
+        $this->start();
+        $team = Uuid::uuid7()->toString();
+        $this->database->executeStatement("INSERT INTO competition_team (id, round_id, name) VALUES (:id, :round, 'Pair')", ['id' => $team, 'round' => self::ROUND]);
+        $this->database->executeStatement('UPDATE competition_participant_round SET team_id = :team WHERE round_id = :round AND participant_id IN (:ids)', ['team' => $team, 'round' => self::ROUND, 'ids' => [self::OLIVIA, self::ARTHUR]], ['ids' => ArrayParameterType::STRING]);
+        $this->clock($this->anotherRound([self::ARTHUR, self::NORA]), 'running', '2026-10-14 11:50:00');
+
+        self::assertFalse($this->isOnOliviasStrip(self::NORA), 'solving another round - no test otherwise');
+        self::assertTrue($this->isOnOliviasStrip(self::ARTHUR));
+        self::assertTrue($this->staysOnOliviasStrip(self::ARTHUR), 'also on an old answer');
+    }
+
+    private function staysOnOliviasStrip(string $participantId): bool
+    {
+        return isset(self::people($this->asOlivia())[$participantId]['stripStays']);
+    }
+
+    private function isOnOliviasStrip(string $participantId): bool
+    {
+        $this->forget();
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        return isset(self::people($this->asOlivia())[$participantId]['strip']);
+    }
+
+    private function clock(string $roundId, null|string $status, null|string $startedAt): void
+    {
+        $this->database->executeStatement('UPDATE competition_round SET stopwatch_status = :status, stopwatch_started_at = :started WHERE id = :id', ['status' => $status, 'started' => $startedAt, 'id' => $roundId]);
+        self::getContainer()->get(RoundStopwatchLiveUpdates::class)->stopwatchChanged($roundId);
+        self::getContainer()->get(OnlineBoard::class)->forget($roundId);
+    }
+
+    /**
+     * @param list<string> $participantIds
+     */
+    private function anotherRound(array $participantIds): string
+    {
+        $round = Uuid::uuid7()->toString();
+        $this->database->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category) SELECT :id, competition_id, 'Second', 60, starts_at + INTERVAL '1 minute', 'second-round', category FROM competition_round WHERE id = :round",
+            ['id' => $round, 'round' => self::ROUND],
+        );
+        $this->database->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+             VALUES (gen_uuid_v7(), :round, '2026-10-14 10:00:00', 'off', true, true, false, false, 'left', 'complete_required')",
+            ['round' => $round],
+        );
+
+        foreach ($participantIds as $participantId) {
+            $this->database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (gen_uuid_v7(), :participant, :round)', ['participant' => $participantId, 'round' => $round]);
+        }
+
+        return $round;
+    }
+
     public function testTheViewerIsTheLinksPlayerNeverTheSessions(): void
     {
         $this->start();
@@ -395,6 +525,35 @@ final class OnlinePeopleTest extends WebTestCase
         self::assertNull(self::people($this->asOlivia())[self::ARTHUR]['avatar']);
 
         self::assertCount($asked, RealtimeKitHttpMock::requests(), 'nothing of it is the video provider\'s business');
+    }
+
+    /**
+     * A block or an unblock changes the lounge's answer for the blocked one too (the blocker's camera left out): its
+     * pages read the venue at once (`online.venue`, the cached answer forgotten) - a name change does not
+     */
+    public function testABlockAndAnUnblockTellTheLoungeToo(): void
+    {
+        $this->start();
+        $venueSignals = function (): array {
+            $hub = self::getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+            self::assertInstanceOf(NullMercureHub::class, $hub);
+
+            return array_values(array_filter(
+                array_map(static fn (\Symfony\Component\Mercure\Update $update): mixed => json_decode($update->getData(), true), $hub->getPublishedUpdates()),
+                static fn (mixed $data): bool => is_array($data) && ($data['type'] ?? null) === 'online.venue',
+            ));
+        };
+
+        $this->edit(new EditPlayerVisibility(self::ARTHURS_PLAYER, true));
+        self::assertSame([], $venueSignals(), 'a name or a profile: the people only');
+
+        $this->edit(new BlockUser(blockerId: PlayerFixture::PLAYER_REGULAR, blockedId: self::ARTHURS_PLAYER));
+        self::assertSame([['type' => 'online.venue', 'roundId' => self::ROUND]], $venueSignals());
+
+        $blockId = $this->database->fetchOne('SELECT id FROM user_block WHERE blocker_id = ? AND blocked_id = ?', [PlayerFixture::PLAYER_REGULAR, self::ARTHURS_PLAYER]);
+        self::assertIsString($blockId);
+        $this->edit(new UnblockUser(blockId: $blockId, blockerId: PlayerFixture::PLAYER_REGULAR));
+        self::assertCount(2, $venueSignals());
     }
 
     public function testTheBlockedOnesPairGoesTooButNeverTheViewersOwn(): void
@@ -715,5 +874,10 @@ final class OnlinePeopleTest extends WebTestCase
     private static function bus(): MessageBusInterface
     {
         return self::getContainer()->get(MessageBusInterface::class);
+    }
+
+    private function frozenClock(): ClockInterface
+    {
+        return self::getContainer()->get(ClockInterface::class);
     }
 }

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query\Expr\Join;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 
 readonly final class CompetitionRoundRepository
@@ -68,6 +70,32 @@ readonly final class CompetitionRoundRepository
             ->from(CompetitionRound::class, 'r')
             ->where('r.competition = :competition')
             ->setParameter('competition', $competition)
+            ->addOrderBy('r.startsAt')
+            ->addOrderBy('r.id')
+            ->getQuery()
+            ->getResult();
+
+        return $rounds;
+    }
+
+    /**
+     * The event's rounds with online timing, by start - one statement however many (the lounge's days, LoungeDays)
+     *
+     * @return list<CompetitionRound>
+     */
+    public function withOnlineTimingOf(string $competitionId): array
+    {
+        if (!Uuid::isValid($competitionId)) {
+            return [];
+        }
+
+        /** @var list<CompetitionRound> $rounds */
+        $rounds = $this->entityManager->createQueryBuilder()
+            ->select('r')
+            ->from(CompetitionRound::class, 'r')
+            ->innerJoin(OnlineRound::class, 'o', Join::WITH, 'o.round = r')
+            ->where('IDENTITY(r.competition) = :competitionId')
+            ->setParameter('competitionId', strtolower($competitionId))
             ->addOrderBy('r.startsAt')
             ->addOrderBy('r.id')
             ->getQuery()

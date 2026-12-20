@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Query\GetLoungeModeration;
 use SpeedPuzzling\Web\Query\GetOnlineHostMessages;
 use SpeedPuzzling\Web\Query\GetOnlineRoundsWaiting;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Value\RoundClock;
 
@@ -17,7 +18,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * Everything the moderation page shows of one lounge day (venue-parts.md §4 "Moderation"), by the organiser's names
  * (OnlinePeople::forOrganiser() - the hosts see everybody, as in the control room): the day picked (`?day=` a scope of
  * the event, else the open one, else the next, else the last), its round for the messages box (`?round=`, else the one
- * running, else the last started, else the first), the switches, hands in line, open microphones, reports, the chat,
+ * running, else the last started, else the first), the switches, hands in line, open microphones, cameras shown and stopped
+ * (the section only where a round of the day has video), reports, the chat,
  * the people of the day and the log.
  */
 final readonly class LoungeModerationView
@@ -29,6 +31,7 @@ final readonly class LoungeModerationView
         private GetLoungeModeration $getLoungeModeration,
         private GetOnlineHostMessages $getOnlineHostMessages,
         private GetOnlineRoundsWaiting $getOnlineRoundsWaiting,
+        private OnlineRoundRepository $onlineRoundRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -56,12 +59,17 @@ final readonly class LoungeModerationView
         $dayPeople = $names;
         asort($dayPeople, SORT_NATURAL | SORT_FLAG_CASE);
         $waiting = $this->getOnlineRoundsWaiting->ofCompetition($competitionId);
+        $stoppedCameras = $this->loungeVenue->stoppedCameras($day->scope);
 
         return [
             'days' => $days,
             'day' => $day,
             'round' => $round,
             'venue' => $venue,
+            // Cameras a host stopped (F2) - Allow camera
+            'stoppedCameras' => $stoppedCameras,
+            // The Cameras section only where a camera can be (a round of the day with video), or one is there anyway
+            'showsCameras' => $venue['cameras'] !== [] || $stoppedCameras !== [] || $this->hasVideo($day),
             'names' => $names,
             'people' => $dayPeople,
             'reports' => $this->getLoungeModeration->openReports($day->scope),
@@ -73,6 +81,21 @@ final readonly class LoungeModerationView
                 $day->rounds,
             ),
         ];
+    }
+
+    /**
+     * Whether a round of the day has video - without it nobody's camera can be in the lounge (a simple-timer day:
+     * `not_in_room`), so the page leaves the Cameras section out
+     */
+    private function hasVideo(LoungeDay $day): bool
+    {
+        foreach ($day->rounds as $dayRound) {
+            if ($this->onlineRoundRepository->ofRound($dayRound->id->toString())?->videoEnabled === true) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

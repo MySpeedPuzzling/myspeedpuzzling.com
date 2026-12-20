@@ -9,7 +9,7 @@
 
 import assert from 'node:assert/strict';
 import {
-    CAMERA_LAYERS,
+    cameraLayers,
     CLIENT_INITIATED,
     joinRoom,
     parseIdentity,
@@ -24,8 +24,10 @@ import {
     SOURCE_SCREEN_SHARE,
     voiceAllowed,
 } from '../assets/online/realtimekit_session.js';
+import { addSender, keepRoom, simulcastLayer, simulcastOf } from '../assets/online/realtimekit_layers.js';
 import { joinRoom as joinAnyRoom, keyOptions, SESSION_METHODS, withPeople } from '../assets/online/live_session.js';
 import { noAnswer, PeopleDirectory } from '../assets/online/people.js';
+import { STALE_ANSWER_MS } from '../assets/online/paced_reader.js';
 import { Camera } from '../assets/online/camera.js';
 import { onTrackRelease, releaseTrackCopies } from '../assets/online/track_copies.js';
 import { RoomLink } from '../assets/online/console_room.js';
@@ -64,7 +66,19 @@ class FakeMediaStreamTrack {
     }
 
     getSettings() {
-        return { width: 1280, deviceId: 'device-of-anna', groupId: 'group-of-anna' };
+        return { ...(this.cloneOf?.sharesCapture ? this.cloneOf.size : this.size ?? { width: 1280, height: 720 }), deviceId: 'device-of-anna', groupId: 'group-of-anna' };
+    }
+
+    async applyConstraints(constraints) {
+        (this.constrained ??= []).push(constraints);
+
+        // A browser that shares the capture between a track and its clones: the page's track changes too
+        if (this.cloneOf?.sharesCapture) {
+            this.cloneOf.size = {
+                width: constraints.width?.max ?? constraints.width?.ideal ?? this.cloneOf.size.width,
+                height: constraints.height?.max ?? constraints.height?.ideal ?? this.cloneOf.size.height,
+            };
+        }
     }
 
     clone() {
@@ -306,6 +320,31 @@ class FakeMeeting {
     }
 }
 
+// The SDK's controller of a room, as far as realtimekit_layers.js uses it
+function fakeRoom(meeting) {
+    const room = {
+        participants: { joined: { get: (id) => meeting.peers.find((peer) => peer.id === id) } },
+        videoPeerConsumerMap: new Map(),
+        switched: [],
+        closed: [],
+        synced: 0,
+        roomNodeClient: {
+            switchConsumersToLayer: async (ids, layer) => {
+                room.switched.push([ids, layer]);
+            },
+            closeConsumersById: async (ids) => {
+                room.closed.push(...ids);
+            },
+        },
+        scheduleSyncConsumers() {
+            room.synced += 1;
+        },
+    };
+    keepRoom(room);
+
+    return room;
+}
+
 function fakeClient(setup = () => {}) {
     const client = {
         meetings: [],
@@ -534,7 +573,6 @@ const scenarios = {
         assert.equal(meeting.options.modules.devTools.logLevel, 'off');
         assert.equal(meeting.options.modules.tracing, false);
         assert.deepEqual(meeting.options.overrides.simulcastConfig.encodings.map((layer) => [layer.rid, layer.scaleResolutionDownBy]), [['q', 4], ['h', 1]]);
-        assert.equal(CAMERA_LAYERS.length, 2);
         assert.equal(meeting.joinedRoom, true);
         assert.equal(session.identity, ME);
         assert.equal(session.provider, 'realtimekit');
@@ -549,7 +587,7 @@ const scenarios = {
         assert.notEqual(clone, camera);
         assert.equal(clone.cloneOf, camera);
         // The SDK never learns what the device is called (realtimekit_navigator.js); the page still does
-        assert.deepEqual([clone.label, clone.getSettings()], ['camera', { width: 1280 }]);
+        assert.deepEqual([clone.label, clone.getSettings()], ['camera', { width: 1280, height: 720 }]);
         assert.deepEqual([camera.label, camera.getSettings().deviceId], ["Anna's AirPods", 'device-of-anna']);
 
         await session.unpublish(camera);
@@ -564,6 +602,51 @@ const scenarios = {
 
         await session.leave();
         assert.equal(camera.stops, 0);
+    },
+
+    async 'limitCamera() (F2): the lounge-only camera\'s clone at most 640x360, the page\'s track untouched; null = its own size again; kept for the next clone'() {
+        const camera = new FakeMediaStreamTrack('video');
+        const { meeting, session } = await joined({ publishTrack: camera });
+        const clone = meeting.self.given[0];
+        assert.equal(clone.constrained, undefined, 'the round\'s camera goes out as it is');
+
+        await session.limitCamera({ width: 640, height: 360 });
+        assert.deepEqual(clone.constrained, [{ width: { max: 640 }, height: { max: 360 } }]);
+        assert.equal(camera.constrained, undefined, 'never the page\'s own track - the evidence keeps its size');
+        await session.limitCamera({ width: 640, height: 360 });
+        assert.equal(clone.constrained.length, 1, 'the same limit: nothing asked again');
+
+        // The camera opened again (a new clone): limited before the SDK has it
+        await session.unpublish(camera);
+        await session.publish(camera);
+        const second = meeting.self.given.at(-1);
+        assert.notEqual(second, clone);
+        assert.deepEqual(second.constrained, [{ width: { max: 640 }, height: { max: 360 } }]);
+
+        await session.limitCamera(null);
+        assert.deepEqual(second.constrained.at(-1), { width: { ideal: 1280 }, height: { ideal: 720 } }, 'back to the page\'s size');
+        await session.leave();
+
+        // A phone held upright: the same limit turned - 640x360 as it is would leave about 202x360 of 720x1280
+        const tall = new FakeMediaStreamTrack('video');
+        tall.size = { width: 720, height: 1280 };
+        const upright = await joined({ publishTrack: tall });
+        await upright.session.limitCamera({ width: 640, height: 360 });
+        assert.deepEqual(upright.meeting.self.given[0].constrained, [{ width: { max: 360 }, height: { max: 640 } }]);
+        await upright.session.limitCamera(null);
+        assert.deepEqual(upright.meeting.self.given[0].constrained.at(-1), { width: { ideal: 720 }, height: { ideal: 1280 } });
+        await upright.session.leave();
+
+        // A browser that shares the capture with the clone: the size taken before the limit is the one restored
+        const shared = new FakeMediaStreamTrack('video');
+        shared.sharesCapture = true;
+        shared.size = { width: 1280, height: 720 };
+        const other = await joined({ publishTrack: shared });
+        await other.session.limitCamera({ width: 640, height: 360 });
+        assert.deepEqual([shared.size.width, shared.size.height], [640, 360], 'the fake shares it - no test otherwise');
+        await other.session.limitCamera(null);
+        assert.deepEqual(other.meeting.self.given[0].constrained.at(-1), { width: { ideal: 1280 }, height: { ideal: 720 } }, 'the next round\'s camera at its own size again');
+        await other.session.leave();
     },
 
     async 'a refused publish throws and keeps nothing'() {
@@ -857,6 +940,65 @@ const scenarios = {
         assert.deepEqual(meeting.unsubscribed().at(-1), ['peer-1', 'audio,screenshareAudio']);
     },
 
+    async 'setCameras() (F2): a camera the lounge does not list is not shown nor received; null = everybody again'() {
+        const { meeting, session } = await joined({ voices: ['h:*'] });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        meeting.add(new FakePeer('host-1', HOST, 'Host').produce('video'));
+        meeting.add(new FakePeer('peer-1', OTHER).produce('video'));
+        await settle();
+        const cameraOf = (identity) => list.find((entry) => entry.identity === identity)?.camera ?? null;
+        assert.notEqual(cameraOf(OTHER), null, 'not filtered before setCameras() (the console, the studio, the watch page)');
+
+        session.setCameras(['h:*']);
+        await settle();
+        assert.equal(cameraOf(OTHER), null, 'not shown');
+        assert.notEqual(cameraOf(HOST), null, 'the hosts\' cameras stay');
+        assert.deepEqual(meeting.unsubscribed().filter(([peer]) => peer === 'peer-1').at(-1)?.[0], 'peer-1', 'and its subscription dropped');
+
+        session.setCameras(['h:*', OTHER]);
+        await settle();
+        assert.notEqual(cameraOf(OTHER), null, 'listed: shown again');
+        session.setCameras(['h:*']);
+        await settle();
+        session.setCameras(null);
+        await settle();
+        assert.notEqual(cameraOf(OTHER), null, 'null: nobody filtered');
+        await session.leave();
+    },
+
+    async 'setCameras() (F2): a camera the lounge lists is shown before `people` knows the person (`listed`), and goes with the list'() {
+        // Nobody known yet (`people` gives a lounge-only person no video id)
+        const { meeting, session } = await joined({ voices: ['h:*'], isKnown: () => false });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        meeting.add(new FakePeer('peer-1', OTHER).produce('video').produce('audio'));
+        meeting.add(new FakePeer('peer-2', 'p:9999eeee9999eeee').produce('video'));
+        await settle();
+        const entryOf = (identity) => list.find((entry) => entry.identity === identity) ?? null;
+        assert.equal(entryOf(OTHER)?.camera ?? null, null, 'unknown and nothing listed: hidden - no test otherwise');
+
+        session.setCameras(['h:*', OTHER]);
+        await settle();
+        assert.notEqual(entryOf(OTHER).camera, null, 'the lounge lists it: shown at once');
+        assert.equal(entryOf(OTHER).listed, true);
+        assert.equal(entryOf(OTHER).microphone, null, 'never its voice by that');
+        entryOf(OTHER).camera.setSubscribed(true);
+        await settle();
+        assert.ok(meeting.subscribed().some(([peer]) => peer === 'peer-1'), 'received');
+        assert.equal(entryOf('p:9999eeee9999eeee')?.camera ?? null, null, 'not listed: still hidden');
+
+        session.setCameras(['h:*']);
+        await settle();
+        assert.equal(entryOf(OTHER)?.camera ?? null, null, 'off the list: gone');
+        assert.deepEqual(meeting.unsubscribed().filter(([peer]) => peer === 'peer-1').at(-1)?.[0], 'peer-1', 'and its subscription dropped');
+        await session.leave();
+    },
+
     async 'voices play in the page\'s AudioContext: lowered, silenced and moved to a new peer there'() {
         const audioContext = new FakeAudioContext();
         const { meeting, session } = await joined({ voices: ['h:*', OTHER], roomOptions: { webAudioMix: { audioContext } } });
@@ -955,7 +1097,8 @@ const scenarios = {
             load: async () => answer,
             random: () => 0,
             now: () => 0,
-            timers: { set: (task, ms) => (ms === 0 ? setImmediate(task) : (wake = task)), clear: () => {} },
+            // `wake` = the next read, never the timer that says the answer is too old for the strip
+            timers: { set: (task, ms) => (ms === 0 ? setImmediate(task) : (ms === STALE_ANSWER_MS ? null : (wake = task))), clear: () => {} },
         });
         const session = await joinAnyRoom({
             provider: 'realtimekit',
@@ -968,6 +1111,7 @@ const scenarios = {
             document: fakeDocument(),
         });
         const meeting = client.meetings[0];
+        assert.equal(session.ownConnection(), meeting.self.id, 'the pages get it through here, for their heartbeat');
         const lists = [];
         session.onParticipants((list) => lists.push(list.map(({ identity, kind, id, name, country, camera }) => [identity, kind, id, name, country, camera !== null])));
         const STRANGER = 'p:9999eeee9999eeee';
@@ -1014,7 +1158,8 @@ const scenarios = {
                     load: async () => answer,
                     random: () => 0,
                     now: () => 0,
-                    timers: { set: (task, ms) => (ms === 0 ? setImmediate(task) : (wake = task)), clear: () => {} },
+                    // `wake` = the next read, never the timer that says the answer is too old for the strip
+            timers: { set: (task, ms) => (ms === 0 ? setImmediate(task) : (ms === STALE_ANSWER_MS ? null : (wake = task))), clear: () => {} },
                 });
                 const session = await joinAnyRoom({
                     provider: 'realtimekit',
@@ -1071,6 +1216,16 @@ const scenarios = {
         const known = { person: () => ({ id: 'ME-1', name: 'Me' }), host: () => null, self: 'me-1' };
         assert.equal(withPeople([camera], known)[0].own, true);
         assert.equal(withPeople([camera], { ...known, self: 'other' })[0].own, undefined);
+
+        // The strip's mark comes from the answer (OnlinePeople::stripPeopleOf()), never by default
+        assert.equal(withPeople([camera], { ...known, self: 'other' })[0].strip, undefined);
+        assert.equal(withPeople([camera], { ...known, person: () => ({ id: 'X-1', name: 'X', strip: true }), self: 'other' })[0].strip, true);
+
+        // A camera on the lounge's list (`listed`): shown without a person - no id, no name, nobody asked for - never on the strip
+        const missed = [];
+        const listed = withPeople([{ ...camera, identity: 'p:7731', listed: true }], unknown, (entry) => missed.push(entry));
+        assert.deepEqual(listed.map(({ identity, id, name, strip }) => [identity, id, name, strip]), [['p:7731', null, '', undefined]]);
+        assert.deepEqual(missed, []);
     },
 
     async 'live_session: who the page would show or hear is looked up at once, everybody else later, a strip that opens looks again'() {
@@ -1140,31 +1295,189 @@ const scenarios = {
         assert.equal(session.room.localParticipant.identity, ME);
     },
 
-    async 'a layer hint: a hidden element of the asked size on the peer that films'() {
-        const doc = fakeDocument();
-        const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false }, document: doc });
+    async 'layers: a small tile asks for the small layer and keeps it, the spotlight for the large one - with the first request, and at once when the size changes; no size said: as the SDK asks'() {
+        const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false } });
         let list = [];
         session.onParticipants((entries) => {
             list = entries;
         });
-        const peer = meeting.add(new FakePeer('peer-1', OTHER).produce('video'));
+        const room = fakeRoom(meeting);
+        meeting.add(new FakePeer('layer-1', OTHER).produce('video'));
         await settle();
+        const small = { preferredRid: 'q', priorityOrdering: 'none', ridNotAvailable: 'asciibetical' };
+        const large = { preferredRid: 'h', priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' };
+        const asTheSdkAsks = { preferredRid: 'f', priorityOrdering: 'asciibetical', ridNotAvailable: 'asciibetical' };
+        const camera = { producingPeerId: 'layer-1', kind: 'video', screenShare: false };
 
         list[0].camera.setSubscribed(true);
         list[0].camera.setVideoDimensions({ width: 320, height: 180 });
         await settle();
-        assert.equal(peer.registered.length, 1);
-        assert.equal(peer.registered[0].style.width, '320px');
-        assert.equal(peer.registered[0].style.height, '180px');
-        assert.equal(doc.body.children.length, 1, 'one hidden box');
-        assert.equal(doc.body.children[0]['aria-hidden'], 'true');
+        // The SDK makes the subscription
+        assert.deepEqual(simulcastOf(camera), small, '`none`: the server never climbs back by itself');
+        assert.deepEqual(simulcastOf({ ...camera, screenShare: true }), asTheSdkAsks, 'a shared screen is no camera');
+        assert.deepEqual(simulcastOf({ ...camera, kind: 'audio' }), asTheSdkAsks);
+        assert.deepEqual(simulcastOf({ ...camera, producingPeerId: 'nobody-said' }), asTheSdkAsks, 'the studio, watching');
+        room.videoPeerConsumerMap.set('layer-1', 'consumer-1');
 
+        // The same size again (every drawing of the page): nothing sent
+        list[0].camera.setVideoDimensions({ width: 320, height: 180 });
+        assert.deepEqual(room.switched, []);
         list[0].camera.setVideoDimensions({ width: 1280, height: 720 });
-        assert.equal(peer.registered[0].style.width, '1280px');
-        assert.equal(peer.registered.length, 1, 'the same element, resized');
+        assert.deepEqual(room.switched, [[['consumer-1'], 1]], 'the spotlight, at once');
+        assert.deepEqual(simulcastLayer(1), large);
+        list[0].camera.setVideoDimensions({ width: 320, height: 180 });
+        assert.deepEqual(room.switched.at(-1), [['consumer-1'], 0]);
+        assert.deepEqual(simulcastLayer(0), small);
+
+        // The person's page came back as another peer: asked for small with its first request
+        meeting.remove(meeting.peers[0]);
+        meeting.add(new FakePeer('layer-2', OTHER).produce('video'));
+        await settle();
+        assert.deepEqual(simulcastOf({ ...camera, producingPeerId: 'layer-2' }), small);
+
+        // Subscribed before a size was said (everybody at once): switched as soon as it is and the subscription is there
+        meeting.add(new FakePeer('layer-3', 'p:018d0050-0000-0000-0000-000000000333').produce('video'));
+        await settle();
+        const third = list.find((entry) => entry.identity.endsWith('333'));
+        assert.deepEqual(simulcastOf({ ...camera, producingPeerId: 'layer-3' }), asTheSdkAsks);
+        third.camera.setSubscribed(true);
+        third.camera.setVideoDimensions({ width: 320, height: 180 });
+        const before = room.switched.length;
+        await settle();
+        assert.equal(room.switched.length, before, 'the subscription is still being made');
+        room.videoPeerConsumerMap.set('layer-3', 'consumer-3');
+        meeting.participants.joined.emit('videoUpdate', meeting.peers.at(-1));
+        assert.deepEqual(room.switched.at(-1), [['consumer-3'], 0], 'caught up with the next look at the room');
 
         await session.leave();
-        assert.equal(peer.registered.length, 0);
+        assert.deepEqual(simulcastOf({ ...camera, producingPeerId: 'layer-2' }), asTheSdkAsks, 'nothing kept of a room left');
+    },
+
+    async 'resubscribe(): the subscription is closed for good and made anew - off and on gives the same one back for 10-15 s'() {
+        const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false } });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        const room = fakeRoom(meeting);
+        meeting.add(new FakePeer('again-1', OTHER).produce('video'));
+        await settle();
+        assert.equal(await list[0].camera.resubscribe(), false, 'nobody wants it: nothing');
+        list[0].camera.setSubscribed(true);
+        await settle();
+        assert.equal(await list[0].camera.resubscribe(), true);
+        assert.deepEqual([room.closed, room.synced], [[], 1], 'none was made (the request failed): only asked for again');
+        room.videoPeerConsumerMap.set('again-1', 'consumer-1');
+        await list[0].camera.resubscribe();
+        assert.deepEqual([room.closed, room.synced], [['consumer-1'], 2]);
+        await session.leave();
+    },
+
+    async 'resubscribe() between two looks at the room: another connection of the person is not received on the word for the one before'() {
+        let at = 1;
+        const { meeting, session } = await joined({ connectOptions: { autoSubscribe: false }, now: () => at, vouches: ({ sinceMs }) => sinceMs === 1 });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        const room = fakeRoom(meeting);
+        const first = new FakePeer('look-1', OTHER).produce('video');
+        first.producers.forEach((producer) => { producer.producerId = 'look-1-camera'; });
+        meeting.add(first);
+        await settle();
+        const { camera } = list[0];
+        camera.setSubscribed(true);
+        await settle();
+        assert.equal(await camera.resubscribe(), true, 'no test otherwise');
+        const synced = room.synced;
+        at = 2;
+        const second = new FakePeer('look-2', OTHER).produce('video');
+        second.producers.forEach((producer) => { producer.producerId = 'look-2-camera'; });
+        // In the room, its event still to come
+        meeting.peers.splice(0, 1, second);
+        assert.equal(await camera.resubscribe(), false);
+        assert.equal(room.synced, synced);
+        await session.leave();
+    },
+
+    async 'the bitrate: the lounge\'s camera at most 450 kbit/s with a 180 px small layer, a participant\'s in the round 900 kbit/s, a host\'s and the studio\'s more - on the sender there is and on every later one'() {
+        const said = ([q, h]) => [q.rid, q.scaleResolutionDownBy, q.maxBitrate, h.rid, h.scaleResolutionDownBy, h.maxBitrate];
+        assert.deepEqual(said(cameraLayers({ width: 1280, height: 720 }, null, true)), ['q', 4, 150_000, 'h', 1, 900_000], 'a puzzle camera');
+        assert.deepEqual(said(cameraLayers({ width: 1920, height: 1080 }, null, true)), ['q', 6, 150_000, 'h', 1, 900_000]);
+        // The studio may be broadcast: neither cap is for it, nor for the hosts
+        assert.deepEqual(said(cameraLayers({ width: 1920, height: 1080 })), ['q', 6, 150_000, 'h', 1, 2_500_000]);
+        assert.deepEqual(said(cameraLayers({ width: 1280, height: 720 })), ['q', 4, 150_000, 'h', 1, 1_500_000]);
+        assert.deepEqual(said(cameraLayers({ width: 720, height: 1280 })), ['q', 4, 150_000, 'h', 1, 1_500_000], 'a phone held upright');
+        assert.deepEqual(said(cameraLayers({ width: 640, height: 480 })), ['q', 480 / 180, 150_000, 'h', 1, 900_000]);
+        assert.deepEqual(said(cameraLayers({ width: 640, height: 360 }, { width: 640, height: 360 })), ['q', 2, 150_000, 'h', 1, 450_000], '320x180 for the tiles, never 160x90');
+        assert.deepEqual(said(cameraLayers({ width: 360, height: 640 }, { width: 640, height: 360 })), ['q', 2, 150_000, 'h', 1, 450_000], 'a phone held upright');
+        assert.deepEqual(said(cameraLayers({ width: 1280, height: 720 }, { width: 640, height: 360 })), ['q', 4, 150_000, 'h', 2, 450_000], 'the browser did not make it smaller: the encoder does');
+        assert.deepEqual(said(cameraLayers({ width: 160, height: 120 }, { width: 640, height: 360 })), ['q', 1, 150_000, 'h', 1, 450_000], 'never larger than the camera');
+
+        const camera = new FakeMediaStreamTrack('video');
+        const senders = [];
+        const connection = {
+            addTransceiver(track, init) {
+                const sender = { track, parameters: { transactionId: 't', encodings: init.sendEncodings }, getParameters: () => structuredClone(sender.parameters), setParameters: async (next) => { sender.parameters = next; } };
+                senders.push(sender);
+
+                return { sender };
+            },
+        };
+        const { meeting, session } = await joined({ publishTrack: camera, puzzleCamera: true }, (fake) => {
+            // The SDK makes a sender for the first camera and puts every later one into it
+            const enable = fake.self.enableVideo;
+            fake.self.enableVideo = async (track) => {
+                await enable(track);
+
+                if (senders.length === 0) {
+                    addSender(connection, track, { direction: 'sendonly', sendEncodings: fake.options.overrides.simulcastConfig.encodings });
+                } else {
+                    senders[0].track = track;
+                }
+            };
+        });
+        const clone = meeting.self.given[0];
+        assert.deepEqual(said(senders[0].parameters.encodings), ['q', 4, 150_000, 'h', 1, 900_000]);
+
+        clone.size = { width: 640, height: 360 };
+        await session.limitCamera({ width: 640, height: 360 });
+        assert.deepEqual(said(senders[0].parameters.encodings), ['q', 2, 150_000, 'h', 1, 450_000], 'the running sender, not only the picture\'s size');
+        assert.equal(senders[0].parameters.transactionId, 't', 'the parameters it gave, changed');
+
+        // The connection made again by the SDK: the same camera, a new sender
+        addSender(connection, clone, { direction: 'sendonly', sendEncodings: meeting.options.overrides.simulcastConfig.encodings });
+        assert.deepEqual(said(senders[1].parameters.encodings), ['q', 2, 150_000, 'h', 1, 450_000]);
+        // A track that is not ours to size (the microphone, a shared screen): as the SDK says
+        addSender(connection, new FakeMediaStreamTrack('video'), { sendEncodings: [{ rid: 'f' }] });
+        assert.deepEqual(senders[2].parameters.encodings, [{ rid: 'f' }]);
+
+        clone.size = { width: 1280, height: 720 };
+        await session.limitCamera(null);
+        assert.deepEqual(said(senders[0].parameters.encodings), ['q', 4, 150_000, 'h', 1, 900_000], 'the next round\'s camera');
+
+        // Another camera into the same sender while the lounge's limit holds
+        await session.limitCamera({ width: 640, height: 360 });
+        await session.unpublish(camera);
+        senders[0].parameters.encodings = meeting.options.overrides.simulcastConfig.encodings;
+        await session.publish(new FakeMediaStreamTrack('video'));
+        assert.equal(senders[0].parameters.encodings.find(({ rid }) => rid === 'h').maxBitrate, 450_000);
+        await session.leave();
+
+        // A host, a guest on air: their 1080p camera from its first sender on
+        const large = new FakeMediaStreamTrack('video');
+        large.size = { width: 1920, height: 1080 };
+        large.sharesCapture = true;
+        const host = await joined({ publishTrack: large }, (fake) => {
+            const enable = fake.self.enableVideo;
+            fake.self.enableVideo = async (track) => {
+                await enable(track);
+                addSender(connection, track, { sendEncodings: fake.options.overrides.simulcastConfig.encodings });
+            };
+        });
+        assert.equal(host.meeting.options.overrides.simulcastConfig.encodings[1].maxBitrate, 1_500_000);
+        assert.deepEqual(said(senders.at(-1).parameters.encodings), ['q', 6, 150_000, 'h', 1, 2_500_000]);
+        await host.session.leave();
     },
 
     async 'connection: reconnecting, given up after a while, removed, left'() {
@@ -1192,6 +1505,44 @@ const scenarios = {
         assert.equal(meeting.leaves, 1);
         assert.equal(meeting.self.count(), 0, 'every listener of the SDK taken off');
         assert.equal(win.timers.filter((timer) => timer.kind === 'interval').every((timer) => timer.cleared), true);
+    },
+
+    async 'this page\'s own connection: the id it joined with, never one it only tried, none while it is away or about to join anew'() {
+        const { meeting, session } = await joined({}, (made) => { made.self.id = 'first'; });
+        assert.equal(session.ownConnection(), 'first');
+        const away = (id) => {
+            meeting.self.emit('roomLeft', { state: 'disconnected' });
+            assert.equal(session.ownConnection(), null);
+
+            // Measured: a try of the SDK that fails had an id too
+            for (const tried of ['tried-1', 'tried-2', id]) {
+                meeting.self.id = tried;
+                assert.equal(session.ownConnection(), null);
+            }
+
+            meeting.self.emit('roomJoined', { reconnected: true });
+        };
+
+        away('second');
+        assert.equal(session.ownConnection(), 'second', 'it never published: it stays');
+
+        // It did: nobody sees what it sends under the next id, and the page is about to join anew - that id is never said
+        await session.publish(new FakeMediaStreamTrack('video'));
+        const reasons = [];
+        session.onConnectionState(({ reason }) => reasons.push([reason, session.ownConnection()]));
+        away('third');
+        assert.deepEqual([reasons.at(-1), session.ownConnection()], [[REJOIN_NEEDED, null], null]);
+    },
+
+    async 'the rules for a participant\'s camera are not a host\'s: nobody vouches for one, no connection is named - seen and received'() {
+        const { meeting, session } = await joined({ vouches: () => false, connectionOf: () => null });
+        let seen = [];
+        session.onParticipants((list) => { seen = list.filter(({ camera }) => camera !== null).map(({ identity }) => identity); });
+        meeting.add(new FakePeer('host-1', HOST, 'Host').produce('video'));
+        meeting.add(new FakePeer('peer-1', OTHER, 'Guest').produce('video'));
+        await settle();
+        assert.deepEqual(seen, [HOST]);
+        assert.deepEqual(meeting.subscribed(), [['host-1', 'video']]);
     },
 
     async 'connection: back under another peer id after publishing = the page joins again; the others never see it otherwise'() {

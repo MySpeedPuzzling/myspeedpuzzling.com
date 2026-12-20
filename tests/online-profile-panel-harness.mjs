@@ -254,6 +254,8 @@ const scenarios = {
         panel.update({ entry: { noResult: true } }, { screen: 'finished' });
         assert.equal(statusLine(element).dataset.status, 'on_its_way', '"once it is official"');
         assert.equal(element.find((node) => node.tagName === 'a'), null);
+        const asksFirstTry = () => element.find((node) => node.className === 'compete-profile__first-try') !== null;
+        assert.equal(asksFirstTry(), false, 'no first try of no result');
         const reads = calls.length;
         await timers.advance(POLL_MS * 4);
         assert.equal(calls.length, reads, 'nothing to ask for');
@@ -261,6 +263,7 @@ const scenarios = {
         await flush();
         assert.equal(calls.length, reads + 1);
         assert.equal(statusLine(element).dataset.status, 'added');
+        assert.equal(asksFirstTry(), true);
         panel.unmount();
 
         // Not asked for over and over while there is none, either

@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\ClaimOnlineTeamCaptain;
@@ -194,6 +195,7 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
             return array_map(fn (array $member): mixed => ((array) $this->state($member['token'])['entry'])['noResult'] ?? null, $pair['members']);
         };
         self::assertSame([null, null], $said());
+        $this->asyncTransport()->reset();
 
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(
             competitionId: $pair['competitionId'],
@@ -206,6 +208,11 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
                 from: RoundEntryResult::finished(1234),
                 to: RoundEntryResult::none(),
             )],
+        ));
+        // The profile follows - asked for once for the pair
+        self::assertCount(1, array_filter(
+            $this->asyncTransport()->getSent(),
+            static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof AddOnlineResultToProfile,
         ));
 
         if ($published) {

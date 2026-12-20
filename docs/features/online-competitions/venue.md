@@ -800,6 +800,10 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
     While the own time is about to come back (pending, the confirmation queued) the page says "saved", never this - no flicker.
     The page hears of it from the board (its "recorded" result has no row: `boardDiffers()`), else by its own slow check.
     The control room and the review say "Result removed" instead of "Confirmed".
+    **The profile follows it at once** (`OnlineDeskResultToProfile`): a host's change of a result at the desk queued nothing
+    before, so a time removed from published results (or made "did not start") stayed on the player's profile for good.
+    A result the player changed stays theirs. Another Done after the removal is recorded by a host only (the review, or the
+    desk): until then the page goes on saying that there is no result.
   - Queued at once with the event (no 30 s), again by the round's end. Also when the round was switched to the review.
   - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), pieces missing / solved
     puzzles added, marked qualified, or the round's results published (a "Keep puzzling" from a phone offline till then)

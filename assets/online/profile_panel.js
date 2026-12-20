@@ -244,7 +244,8 @@ export function createProfilePanel({
 
             box.append(this.switchRow());
 
-            if (afterDone && this.answer.on !== false) {
+            // No result: nothing to say of a first try or a photo of it
+            if (afterDone && this.answer.on !== false && !this.noResult) {
                 box.append(this.firstTry());
                 const photo = this.photo();
 

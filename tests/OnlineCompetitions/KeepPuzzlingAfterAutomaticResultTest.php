@@ -718,6 +718,32 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
     }
 
     /**
+     * A host removed the time (pieces were missing), the puzzler keeps puzzling and taps Done again: solving in between, then
+     * a finish that nobody records by itself - the host's word stays, and every page says the same
+     */
+    public function testAnotherDoneAfterTheRemovalIsForAHost(): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $tap = $this->recordedByItself();
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::none());
+        $this->keepPuzzling(self::PHONE, $tap);
+        self::assertNull($this->onTheBoard(), 'solving again');
+
+        $this->tap(self::PHONE, $this->startMs + 80_000);
+        $this->confirm();
+        $this->confirmRound();
+        self::assertNull($this->officialSeconds());
+        self::assertTrue($this->state()['noResult'] ?? null);
+        self::assertSame(['no_result', null, null], $this->onTheBoard());
+        self::assertTrue($this->tile()['resultRemoved'] ?? null);
+
+        // The host confirms it in the review as any other
+        $this->confirmAsAHost($this->startMs + 80_000);
+        self::assertSame(80, $this->officialSeconds());
+        self::assertArrayNotHasKey('noResult', $this->state());
+    }
+
+    /**
      * The own time comes back by itself half a minute after a host took theirs back (or it was never theirs): the page says
      * it is saved until then, never "no result" in between - the same for a Done made after a host's mistake in the row
      */

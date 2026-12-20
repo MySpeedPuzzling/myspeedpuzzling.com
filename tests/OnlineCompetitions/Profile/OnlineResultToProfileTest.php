@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\OnlineCompetitions\Profile;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Events;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
@@ -203,6 +204,42 @@ final class OnlineResultToProfileTest extends KernelTestCase
         $times = $this->timesOf(self::OLIVIA_PLAYER);
         self::assertCount(1, $times);
         self::assertSame(10800, $times[0]['seconds_to_solve']);
+    }
+
+    /**
+     * A host removes the recorded time at the desk: it goes from the profile, too - at once, also from published results
+     */
+    #[DataProvider('deskRemovals')]
+    public function testAResultRemovedAtTheDeskLeavesTheProfile(bool $published, RoundEntryResult $to): void
+    {
+        $this->publishEvent();
+        $this->switchOn(self::OLIVIA);
+        $this->officialResult(OnlineRoundsFixture::ENTRY_CONNECTED, RoundEntryResult::finished(10800));
+        $this->profile(self::OLIVIA);
+        self::assertCount(1, $this->timesOf(self::OLIVIA_PLAYER));
+
+        if ($published) {
+            $this->bus()->dispatch(new PublishRoundResults(self::COMPETITION, self::ROUND));
+            $this->entityManager()->clear();
+        }
+
+        $this->transport()->reset();
+        $this->atTheDesk(RoundEntryResult::finished(10800), $to);
+        $queued = $this->queuedProfileMessages();
+        self::assertCount(1, $queued);
+        $this->handle($queued[0]);
+        self::assertSame([], $this->timesOf(self::OLIVIA_PLAYER));
+        self::assertSame(OnlineProfileResultStatus::Removed, $this->link()?->status);
+    }
+
+    /**
+     * @return iterable<string, array{bool, RoundEntryResult}>
+     */
+    public static function deskRemovals(): iterable
+    {
+        yield 'before the publishing' => [false, RoundEntryResult::none()];
+        yield 'published results' => [true, RoundEntryResult::none()];
+        yield 'published, did not start' => [true, RoundEntryResult::didNotStart()];
     }
 
     public function testACommentWrittenByHandKeepsTheResultFromACorrectionAndATakeBack(): void
@@ -727,6 +764,23 @@ final class OnlineResultToProfileTest extends KernelTestCase
         assert($entry instanceof CompetitionParticipantRound);
         $entry->recordResult($result, null, TestClock::now());
         $this->entityManager()->flush();
+        $this->entityManager()->clear();
+    }
+
+    private function atTheDesk(RoundEntryResult $from, RoundEntryResult $to): void
+    {
+        $this->bus()->dispatch(new RecordRoundResults(
+            competitionId: self::COMPETITION,
+            roundId: self::ROUND,
+            actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE,
+            changes: [RoundResultChange::forEntry(
+                clientChangeId: Uuid::uuid7()->toString(),
+                entry: RoundEntryRef::participantRound(OnlineRoundsFixture::ENTRY_CONNECTED),
+                field: RoundResultField::Result,
+                from: $from,
+                to: $to,
+            )],
+        ));
         $this->entityManager()->clear();
     }
 

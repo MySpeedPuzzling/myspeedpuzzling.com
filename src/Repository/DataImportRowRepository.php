@@ -1018,6 +1018,8 @@ SQL, $parameters, $types)->fetchAssociative();
      * - **What they removed since stays removed**: a puzzle the row put into the collection (or found there) and that is
      *   not in it any more - removed, or moved to another collection, where it stays - is answered "I don't own it"; a
      *   row whose result is gone is left out, and one whose wish is gone when it still reads as a wish.
+     * - **What it made on their own (unlisted) list is named**: read with a brand now, its puzzle has another key, and
+     *   would stand on that list a second time.
      */
     public function copyAsRead(DataImportSheet $from, DataImportSheet $to): void
     {
@@ -1051,7 +1053,11 @@ SELECT gen_uuid_v7(), :import, :to, r.row_number, :version, :version, r.cells, :
         || CASE WHEN settled.now
             AND r.wish_list_item_id IS NOT NULL
             AND NOT EXISTS (SELECT 1 FROM wish_list_item WHERE wish_list_item.id = r.wish_list_item_id)
-        THEN '{"notWished": true}'::jsonb ELSE '{}'::jsonb END,
+        THEN '{"notWished": true}'::jsonb ELSE '{}'::jsonb END
+        || CASE WHEN settled.now THEN jsonb_strip_nulls(jsonb_build_object(
+            'ownListPuzzle', (SELECT unlisted_puzzle.id FROM unlisted_puzzle WHERE unlisted_puzzle.id = CAST(r.made #>> '{unlisted,puzzleId}' AS UUID)),
+            'ownListResult', (SELECT unlisted_result.id FROM unlisted_result WHERE unlisted_result.id = CAST(r.made #>> '{unlisted,resultId}' AS UUID))
+        )) ELSE '{}'::jsonb END,
         '{}'::jsonb
     )
 FROM data_import_row r

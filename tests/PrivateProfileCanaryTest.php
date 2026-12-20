@@ -3893,6 +3893,44 @@ final class PrivateProfileCanaryTest extends WebTestCase
     }
 
     /**
+     * "Find results with you" (docs/features/pairs-and-teams/guest-claims.md): a private player's guests are offered
+     * only to the people on her allow list - for anybody else she is not there, and her preview is not found.
+     */
+    public function testAPrivatePlayersGuestsAreOfferedOnlyToHerAllowList(): void
+    {
+        $browser = self::createClient();
+        // Jane saved pairs with "Michael" (her friend's first name) and "John" (a stranger's)
+        foreach ([['Michael', '01:00:00'], ['John', '01:10:00']] as [$guest, $time]) {
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\AddPuzzleSolvingTime(
+                timeId: Uuid::uuid7(),
+                userId: PlayerFixture::PLAYER_PRIVATE_USER_ID,
+                puzzleId: PuzzleFixture::PUZZLE_1500_01,
+                competitionId: null,
+                time: $time,
+                comment: null,
+                finishedPuzzlesPhoto: null,
+                groupPlayers: [$guest],
+                finishedAt: null,
+                firstAttempt: false,
+                unboxed: false,
+            ));
+        }
+
+        TestingLogin::asPlayer($browser, self::FRIEND);
+        $browser->request('GET', '/en/pairs-and-teams/find-me?person=' . urlencode('#player2'));
+        self::assertStringContainsString(self::OWNER_NAME, (string) $browser->getResponse()->getContent(), 'No canary: her guest is not offered to her friend.');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', '/en/pairs-and-teams/find-me?person=' . urlencode('#player2'));
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::OWNER_NAME, $content, 'A private player is offered to somebody not on her allow list.');
+        self::assertStringNotContainsString(self::OWNER, $content, 'A private player\'s id is on the page of somebody not on her allow list.');
+        $browser->request('GET', '/en/pairs-and-teams/find-me/' . self::OWNER . '?guest=' . urlencode('g:john'));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
      * Giveaways of an online event (venue-parts.md §6): a private winner keeps the name the event's list has (as the
      * official results show it) and nothing of the profile - no link, no id - except for the friend on the allow list
      */

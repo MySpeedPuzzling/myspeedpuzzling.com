@@ -151,6 +151,14 @@ final readonly class PushComposer
                 $this->trans('notifications.guest_link.accepted', ['%player%' => $actor, '%guest%' => $n->guestLinkGuestName ?? '']),
                 $this->path('pairs_and_teams'),
             ],
+            NotificationType::GuestClaimRequested => [
+                $this->trans('notifications.guest_claim.requested', ['%player%' => $actor, '%guest%' => $n->guestLinkGuestName ?? '']),
+                $n->guestLinkRequestId !== null ? $this->path('pairs_and_teams_guest_link', ['requestId' => $n->guestLinkRequestId]) : $notifications,
+            ],
+            NotificationType::GuestClaimAccepted => [
+                $this->trans('notifications.guest_claim.accepted', ['%player%' => $actor, '%guest%' => $n->guestLinkGuestName ?? '']),
+                $this->path('pairs_and_teams'),
+            ],
             NotificationType::OfficialResultPublished => [
                 $this->trans('official_results.notification.published', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
                 $this->officialResultsPath($n) ?? $notifications,

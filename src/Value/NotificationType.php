@@ -44,6 +44,10 @@ enum NotificationType: string
     // "This guest of mine is you" - asked, and agreed to (GuestLinkRequest)
     case GuestLinkRequested = 'GuestLinkRequested';
     case GuestLinkAccepted = 'GuestLinkAccepted';
+    // "That guest was me" - the player asks the member who saved the results, and the member agreed
+    // (docs/features/pairs-and-teams/guest-claims.md)
+    case GuestClaimRequested = 'GuestClaimRequested';
+    case GuestClaimAccepted = 'GuestClaimAccepted';
 
     // A round's official results were published for the first time and the player has a finished result in it
     case OfficialResultPublished = 'OfficialResultPublished';

@@ -111,7 +111,6 @@ final class TrackerlessTimeQueryCoverageTest extends TestCase
         'Query/GetFirstTryTimes.php' => self::OWN,
         'Query/GetGettingStartedProgress.php' => self::OWN,
         'Query/GetGroupPuzzleFirstAttempts.php' => 'Reads PlayerBaselineCalculator::qualifyingFirstAttemptsQuery() - which leaves a time without a tracker out at the source (`pst.player_id IS NOT NULL`).',
-        'Query/GetGuestLinkRequests.php' => self::OWN,
         'Query/GetImageEstimateEvaluationRows.php' => self::PREDICTIONS,
         'Query/GetImportPuzzleCandidates.php' => 'The data import\'s pairing: whether the importing player solved a catalogue puzzle (`player_id = :playerId`) - a result nobody claimed is nobody\'s.',
         'Query/GetImportPuzzleScreen.php' => 'The data import\'s Puzzles summary: the result a row of the player\'s own import was paired with, by its id (the pairing reads only results tracked by the importing player, or made by their earlier import) - its tracker is never joined.',

@@ -753,6 +753,49 @@ final class BlocklistCanaryTest extends WebTestCase
         }
     }
 
+    /**
+     * "Find results with you" (docs/features/pairs-and-teams/guest-claims.md): the guests of a person the player blocks
+     * are not offered, their preview is not found, and nothing on the page names them.
+     */
+    public function testABlockedPersonsGuestIsNotOfferedToTheBlocker(): void
+    {
+        $browser = self::createClient();
+        // The blocked player saved a pair with a guest "Michael" - the blocker is Michael Johnson
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\AddPuzzleSolvingTime(
+            timeId: Uuid::uuid7(),
+            userId: PlayerFixture::PLAYER_WITH_STRIPE_USER_ID,
+            puzzleId: PuzzleFixture::PUZZLE_1500_01,
+            competitionId: null,
+            time: '01:00:00',
+            comment: null,
+            finishedPuzzlesPhoto: null,
+            groupPlayers: ['Michael'],
+            finishedAt: null,
+            firstAttempt: false,
+            unboxed: false,
+        ));
+        $preview = '/en/pairs-and-teams/find-me/' . self::BLOCKED . '?guest=' . urlencode('g:michael');
+
+        // Picked by her code: she is neither the blocker's co-member nor favourite in the fixtures
+        $page = '/en/pairs-and-teams/find-me?person=' . urlencode('#player4');
+
+        TestingLogin::asPlayer($browser, self::BLOCKER);
+        $browser->request('GET', $page);
+        self::assertStringContainsString(self::BLOCKED_NAME, (string) $browser->getResponse()->getContent(), 'No canary: the guest is not offered before the block.');
+        $browser->request('GET', $preview);
+        self::assertResponseIsSuccessful();
+
+        $this->block();
+
+        $browser->request('GET', $page);
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString(self::BLOCKED, $content, 'The blocker is offered a guest of a player they blocked.');
+        self::assertStringNotContainsString(self::BLOCKED_NAME, $content, 'The blocker is offered a guest of a player they blocked.');
+        $browser->request('GET', $preview);
+        self::assertResponseStatusCodeSame(404);
+    }
+
     private function block(): void
     {
         self::getContainer()->get(Connection::class)->executeStatement(

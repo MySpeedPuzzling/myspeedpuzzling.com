@@ -142,6 +142,7 @@ use SpeedPuzzling\Web\Message\GoOnWithImport;
 use SpeedPuzzling\Web\Message\ImportLeagueRoster;
 use SpeedPuzzling\Web\Message\ImportRankingPoints;
 use SpeedPuzzling\Web\Message\JoinCompetition;
+use SpeedPuzzling\Web\Message\AnswerGuestLink;
 use SpeedPuzzling\Web\Message\KeepDuplicateCopy;
 use SpeedPuzzling\Web\Message\KeepPuzzleOfHiddenResultSecret;
 use SpeedPuzzling\Web\Message\KeepRankingPeopleApart;
@@ -867,6 +868,7 @@ final class SerializedByLockMessagesTest extends TestCase
         PublishCompetitionSeries::class => 'creates, approves or publishes an event: WaitingEventLinksApplier links the players\' own times waiting for it (puzzle_solving_time, their rounds read) - never entries, teams or official results',
         EditUnfinishedPuzzleSolvingTime::class => 'a player\'s own unfinished result - reads the rounds for the limit and to link it, never writes entries or official results',
         KeepDuplicateCopy::class => 'a player\'s own times (duplicate results) - reads the rounds to link them, never writes entries or official results',
+        AnswerGuestLink::class => 'a guest becomes a player in pairs/teams: removes the player\'s own copies of solves both saved - never one of an event (GuestClaimDoubles leaves those), never an entry or an official result; moves album entries and event hides like a duplicate',
         UndoAutoRemoval::class => 'a player\'s own time restored (duplicate results) - reads the rounds to link it, never writes entries or official results',
         RemovePuzzleFromCompetitionRound::class => 'removes a puzzle from a round - entries and results are not touched',
         ApprovePuzzleMergeRequest::class => 'merges puzzles - moves round puzzles and players\' own times between puzzles of any event (no single event to lock); never entries, teams or official results',

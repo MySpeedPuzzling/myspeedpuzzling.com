@@ -89,10 +89,11 @@
     {%- set who = {name: null, icon: 'bi-bookmark-check'} -%}
     {%- set text = m.sentence(path('unlisted_puzzles'), 'unlisted_puzzles.notification.found'|trans) -%}
 {%- elseif n.isGuestLinkNotification -%}
-    {#- "This guest of mine is you" - asked, or agreed to -#}
-    {%- set asked = type == 'GuestLinkRequested' -%}
+    {#- "This guest of mine is you" / "That guest was me" (guest-claims.md) - asked, or agreed to -#}
+    {%- set asked = type in ['GuestLinkRequested', 'GuestClaimRequested'] -%}
+    {%- set key = (type starts with 'GuestClaim' ? 'notifications.guest_claim.' : 'notifications.guest_link.') ~ (asked ? 'requested' : 'accepted') -%}
     {%- set who = target_who|merge({icon: asked ? 'bi-person-plus' : 'bi-person-check'}) -%}
-    {%- set text = m.sentence(asked ? path('pairs_and_teams_guest_link', {requestId: n.guestLinkRequestId}) : path('pairs_and_teams'), ('notifications.guest_link.' ~ (asked ? 'requested' : 'accepted'))|trans({'%player%': n.targetPlayerName, '%guest%': n.guestLinkGuestName})) -%}
+    {%- set text = m.sentence(asked ? path('pairs_and_teams_guest_link', {requestId: n.guestLinkRequestId}) : path('pairs_and_teams'), key|trans({'%player%': n.targetPlayerName, '%guest%': n.guestLinkGuestName})) -%}
 {%- elseif n.isPartnerRequestNotification -%}
     {#- "I'd like to puzzle with you" on the player's partner finder listing (docs/features/partner-finder.md D6) - who
         asks is named (their consent), their profile linked only when the reader may see it -#}

@@ -26,7 +26,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * A host's click on the stage (docs/features/online-competitions/venue-parts.md §3), under the event's StageLock:
  * - the day's stage is made on the first click (no unique index for a NULL label - found or made under the lock);
  * - a click made on another number than the stage's is refused (StageRefusal::Outdated) - no two scenes fighting;
- * - a slide marked "Not before the start" refuses to go on air before every round of the day started
+ * - a slide marked "Not before the start" refuses to go on air before every online round of the event started
  *   (StageRefusal::NotBeforeStart, StageDays::everyRoundStarted());
  * - another host's screen is replaced only when asked (`replace`) - one screen at a time.
  * Every change is a new number.

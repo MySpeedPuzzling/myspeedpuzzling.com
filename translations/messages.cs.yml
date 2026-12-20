@@ -25041,7 +25041,7 @@ online_stage:
     preview_off_air: "Mimo vysílání - pořadatele nikdo neslyší. Snímky, výsledky a přestávky se ukazují dál."
     results_own_round: "Každý telefon ukazuje výsledky svého kola."
     fallback: "Kamera mluvčího zmizela - ukazuje se kamera jiného pořadatele."
-    held: "Schované, dokud nezačnou všechna kola dne."
+    held: "Schované, dokud nezačnou všechna kola akce."
     on_air_badge: "Vysíláme"
     off_air_badge: "Mimo vysílání"
     tabs:
@@ -25119,7 +25119,7 @@ online_stage:
         failed: "Nepovedlo se. Zkus to znovu."
     refusal:
         outdated: "Jiný pořadatel právě změnil scénu - takhle teď vypadá. Zkus to znovu."
-        not_before_start: "Tenhle snímek je schovaný, dokud nezačnou všechna kola dne."
+        not_before_start: "Tenhle snímek je schovaný, dokud nezačnou všechna kola akce."
         unknown_slide: "Ten snímek už neexistuje."
         no_slides: "Zatím tu nejsou žádné snímky."
         screen_taken: "Obrazovku už sdílí jiný pořadatel."

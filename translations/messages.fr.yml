@@ -25037,7 +25037,7 @@ online_stage:
     preview_off_air: "Hors antenne : personne n'entend les animateurs. Diapositives, résultats et pauses restent affichés."
     results_own_round: "Chaque téléphone affiche les résultats de sa propre manche."
     fallback: "La caméra de l'intervenant a disparu : la caméra d'un autre animateur s'affiche."
-    held: "Retenue jusqu'à ce que toutes les manches du jour aient commencé."
+    held: "Retenue jusqu'à ce que toutes les manches de l'événement aient commencé."
     on_air_badge: "À l'antenne"
     off_air_badge: "Hors antenne"
     tabs:
@@ -25115,7 +25115,7 @@ online_stage:
         failed: "Ça n'a pas marché. Réessayez."
     refusal:
         outdated: "Un autre animateur vient de changer la scène : voici à quoi elle ressemble. Réessayez."
-        not_before_start: "Cette diapositive est retenue jusqu'à ce que toutes les manches du jour aient commencé."
+        not_before_start: "Cette diapositive est retenue jusqu'à ce que toutes les manches de l'événement aient commencé."
         unknown_slide: "Cette diapositive n'existe plus."
         no_slides: "Il n'y a pas encore de diapositives."
         screen_taken: "Un autre animateur partage déjà un écran."

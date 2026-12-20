@@ -826,7 +826,7 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   Both cascade with the event (`ConvertCompetitionForeignKeyCoverageTest`). Get-or-create under the stage's lock.
 - **Writes** (each under `StageLock` = `online-stage:{competitionId}`, `SerializedByLockMessagesTest`):
   `SetOnlineStage` (`StageAct`: scene, go_live, off_air, join, leave, slide, next, back, share, stop_share; a click on
-  another `version` = `outdated`; a held-back slide before **every round of the day started** = `not_before_start`, for
+  another `version` = `outdated`; a held-back slide before **every online round of the event started** (since 2026-12-20; the deck is the event's, so a slide held for day 2 never shows on day 1 - a held slide of day 1 waits for the last day too) = `not_before_start`, for
   Next/Back too; one screen, `screen_taken` unless `replace`), `ArrangeOnlineSlides` (the order **only**),
   `HoldOnlineSlide` (one slide + the wanted `held` - never a list: an order sent from a view seconds old cannot un-hold
   a slide another host just held), `RemoveOnlineSlide` (off the stage at once, the file left for the prune),
@@ -968,7 +968,7 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
 - **On purpose**: "Only take out" leaves the stage to the person taken out - it ends their lounge only. Blocks work one
   way on the stage: a viewer who blocked a host does not see them, a host who blocked a participant stays visible to
   that participant, because a host on air speaks for the event.
-- **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start; no stage in drafts (hosts
+- **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start (since 2026-12-20 every online round of the **event**: the deck is the event's, so "of the day" let a slide held for day 2 show on day 1 - the review's safe reading, a question for Jan if a day-1 slide must show before the last day); no stage in drafts (hosts
   only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes the stage;
   push-to-talk stays audible, also of a host who is on the stage. **Closing
   the lounge ends its chat, voices and cameras only** - the stage runs on until a host takes it off air or the day

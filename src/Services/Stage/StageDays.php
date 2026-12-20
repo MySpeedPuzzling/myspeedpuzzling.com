@@ -67,14 +67,16 @@ final readonly class StageDays
 
     /**
      * "Not before the start" (§3 "Secrets"): a held-back slide may go on air only once **every** online round of the
-     * day has started (its clock running or ended) - a slide holding round 2's puzzle must not show while round 2's
-     * puzzlers wait in the lobby. The strictest reading; a slide tied to one round is a question for Jan.
+     * **event** has started (its clock running or ended) - a slide holding round 2's puzzle must not show while round
+     * 2's puzzlers wait in the lobby. The deck belongs to the event, not the day (OnlineSlide), so on a multi-day event a
+     * slide held for day 2 waits for day 2 too: never early, at the price that a held slide of day 1 also waits for the
+     * last day. The strictest reading; a slide tied to one round or day is a question for Jan.
      */
     public function everyRoundStarted(LoungeDay $day): bool
     {
         $now = $this->clock->now();
 
-        foreach ($day->rounds as $round) {
+        foreach ($day->eventRounds === [] ? $day->rounds : $day->eventRounds as $round) {
             $clock = RoundClock::fromRound($round, $now);
 
             if ($clock->status !== RoundClock::RUNNING && $clock->hasEnded() === false) {

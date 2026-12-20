@@ -20,7 +20,7 @@ use Ramsey\Uuid\UuidInterface;
  * A slide of an event's stage (docs/features/online-competitions/venue-parts.md §3 "Showing something to everybody"): a
  * picture a host uploaded, converted to a plain JPEG (`path`, private in object storage - OnlineSlideFiles), shown on
  * every device, phones included, also while the video is down. The deck belongs to the event: `position` orders it
- * (0 first), `notBeforeStart` keeps a slide that may hold the puzzle off the stage until every round of the day has
+ * (0 first), `notBeforeStart` keeps a slide that may hold the puzzle off the stage until every online round of the event has
  * started. A puzzler's page gets only the slide on air, by a link that lives for minutes, never one in advance.
  * Deleted with its file 30 days after the event (PruneOnlineSlides). Written under StageLock only.
  */

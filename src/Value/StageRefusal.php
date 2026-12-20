@@ -12,7 +12,7 @@ enum StageRefusal: string
 {
     // The click was made on an older state of the stage - the page shows the new one
     case Outdated = 'outdated';
-    // The slide is marked "Not before the start" and a round of the day has not started yet
+    // The slide is marked "Not before the start" and an online round of the event has not started yet
     case NotBeforeStart = 'not_before_start';
     case UnknownSlide = 'unknown_slide';
     case NoSlides = 'no_slides';

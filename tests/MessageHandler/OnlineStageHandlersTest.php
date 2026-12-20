@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\Filesystem;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineStageRefused;
 use SpeedPuzzling\Web\Message\AddOnlineSlides;
 use SpeedPuzzling\Web\Message\ArrangeOnlineSlides;
@@ -107,6 +110,37 @@ final class OnlineStageHandlersTest extends KernelTestCase
         self::assertSame($held, $this->shownSlide());
         self::assertNull($this->refusal(StageAct::Back, 3));
         self::assertSame($open, $this->shownSlide());
+    }
+
+    /**
+     * The deck belongs to the event, not the day: on a two-day event a slide held back for day 2's puzzle must not go on
+     * air once day 1 starts - it waits for every online round of the event (the safe reading: never early)
+     */
+    public function testAHeldBackSlideOfATwoDayEventWaitsForTheLastDaysStart(): void
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $first = $entityManager->find(CompetitionRound::class, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::assertNotNull($first);
+        $tomorrow = new CompetitionRound(id: Uuid::uuid7(), competition: $first->competition, name: 'Day 2', minutesLimit: 60, startsAt: new DateTimeImmutable('2026-10-15 13:00:00'));
+        $entityManager->persist($tomorrow);
+        $entityManager->persist(new OnlineRound(Uuid::uuid7(), $tomorrow, new DateTimeImmutable('2026-10-07 12:00:00'), null));
+        $entityManager->flush();
+        $entityManager->clear();
+
+        $held = $this->slide(0, true);
+        // Day 1's only round runs
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+
+        self::assertSame(StageRefusal::NotBeforeStart, $this->refusal(StageAct::Slide, 0, slideId: $held), 'day 2 has not started');
+
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:00:00', stopwatch_stopped_at = '2026-10-14 11:30:00', starts_at = '2026-10-14 10:00:00' WHERE id = :id",
+            ['id' => $tomorrow->id->toString()],
+        );
+        self::assertNull($this->refusal(StageAct::Slide, 0, slideId: $held), 'every round of the event has started');
     }
 
     public function testAStaleOrderNeverUnholdsASlideAnotherHostHeld(): void

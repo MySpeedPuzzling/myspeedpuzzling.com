@@ -25044,7 +25044,7 @@ online_stage:
     preview_off_air: "Fuera del aire: nadie oye a los anfitriones. Las diapositivas, los resultados y las pausas se siguen mostrando."
     results_own_round: "Cada teléfono muestra los resultados de su propia ronda."
     fallback: "La cámara de quien hablaba ya no está: se muestra la cámara de otro anfitrión."
-    held: "Reservada hasta que hayan empezado todas las rondas del día."
+    held: "Reservada hasta que hayan empezado todas las rondas del evento."
     on_air_badge: "En el aire"
     off_air_badge: "Fuera del aire"
     tabs:
@@ -25122,7 +25122,7 @@ online_stage:
         failed: "No ha funcionado. Inténtalo de nuevo."
     refusal:
         outdated: "Otro anfitrión acaba de cambiar el escenario: así se ve ahora. Inténtalo de nuevo."
-        not_before_start: "Esta diapositiva está reservada hasta que hayan empezado todas las rondas del día."
+        not_before_start: "Esta diapositiva está reservada hasta que hayan empezado todas las rondas del evento."
         unknown_slide: "Esa diapositiva ya no existe."
         no_slides: "Aún no hay diapositivas."
         screen_taken: "Otro anfitrión está compartiendo una pantalla."

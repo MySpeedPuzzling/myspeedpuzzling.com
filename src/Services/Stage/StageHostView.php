@@ -24,7 +24,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 /**
  * What a host's stage page reads (`online_stage_state`, venue-parts.md §3): the day's stage as the pages see it (the
  * preview - OnlineStageView), the number of the state a click is made on, the whole deck of slides (held-back ones too -
- * hosts only), whether every round of the day started, and the host's own place: their id in the hall, on air, sharing.
+ * hosts only), whether every round of the event started, and the host's own place: their id in the hall, on air, sharing.
  *
  * @phpstan-import-type StageAnswer from OnlineStageView
  * @phpstan-import-type OnlineBoardAnswer from OnlineBoard

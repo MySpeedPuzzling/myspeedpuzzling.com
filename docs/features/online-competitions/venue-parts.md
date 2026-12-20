@@ -1686,7 +1686,13 @@ seats); a warm venue read unchanged (a seated viewer adds 0); `…/lounge?table=
 `people` of a seated viewer +0 warm, +1 cold (the shared tables read; the table mates come from the cached venue it
 already reads - pinned); the moderation page + the tables read for the visit and one chat statement while visiting. No new
 polling: the tables ride on the venue's paced reads and signals; the table chat reads only on its own signal (and the
-20 s pace without a stream).
+20 s pace without a stream). Since the blocks both ways (2026-12-21) a cold venue build and the warm venue and `people`
+reads are one statement cheaper: who blocked the viewer comes with the viewer's relations, not a read of its own.
+`GetLoungeMessages::writersOf()` (every `people` build) is a UNION of indexed arms - the hall's lines and each table's
+lines by `online_message_scope_seq`, the tables by `online_table_scope`. EXPLAIN ANALYZE on a seeded big day (808,000
+lounge lines in the database, 3,000 in the hall of the day, 25 tables × 200 lines, 150 people): the former
+`scope = :scope OR scope IN (…)` was a Seq Scan of every lounge line, 139 ms and 28,000 buffers; the UNION reads only the
+day's 8,000 lines by index, 9 ms.
 
 **Walk** (2026-12-20, real RealtimeKit dev app, 3 participants + the host, Selenium Chromium with fake devices, own
 Mercure hub; screenshots in the session's scratchpad): Open → own table 0.35-1.2 s, others see it 0.2-0.6 s later;

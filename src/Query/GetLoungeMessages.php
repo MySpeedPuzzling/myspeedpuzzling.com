@@ -140,15 +140,22 @@ SQL,
      * wrote in one of the day's tables' chats or took a seat at one of its tables (F3: also somebody of the event entered
      * in none of the day's rounds - the table lists them by id only, `people` names them)
      *
+     * Every arm on an index: the hall's lines and each table's lines by `online_message_scope_seq` (scope first - an
+     * `OR scope IN (…)` made it one scan of every lounge line of the database), the tables by `online_table_scope`, their
+     * seats by the seat's table (venue-parts.md §4 "As built: F3" has the plan on a big event)
+     *
      * @return list<string> participant ids
      */
     public function writersOf(string $scope): array
     {
         /** @var list<string> $ids */
         $ids = $this->database->fetchFirstColumn(
-            "SELECT participant_id FROM online_message
-             WHERE channel = 'lounge' AND participant_id IS NOT NULL
-               AND (scope = :scope OR scope IN (SELECT 'table:' || t.id::text FROM online_table t WHERE t.scope = :scope))
+            "SELECT message.participant_id FROM online_message message
+             WHERE message.scope = :scope AND message.channel = 'lounge' AND message.participant_id IS NOT NULL
+             UNION
+             SELECT message.participant_id FROM online_table t
+             JOIN online_message message ON message.scope = 'table:' || t.id::text
+             WHERE t.scope = :scope AND message.channel = 'lounge' AND message.participant_id IS NOT NULL
              UNION
              SELECT seat.participant_id FROM online_table_seat seat
              JOIN online_table t ON t.id = seat.table_id

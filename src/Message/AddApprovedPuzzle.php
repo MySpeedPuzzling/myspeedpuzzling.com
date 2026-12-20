@@ -16,9 +16,9 @@ use SpeedPuzzling\Web\Value\UploadedImageMetadata;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 /**
- * An admin or a moderator adds a puzzle to the catalogue and nothing else - no time, no collection - approved at once,
- * the photo of its box optional: the "Add puzzle" page (`/admin/puzzles/add`, docs/features/puzzle-approvals.md "Adding
- * a puzzle directly") and the internal API (`POST /internal-api/puzzles`, never a photo). Besides a competition round's
+ * An admin or a moderator adds a puzzle to the catalogue and nothing else - no time, no collection - approved at once:
+ * the "Add puzzle" page (`/admin/puzzles/add`, docs/features/puzzle-approvals.md "Adding a puzzle directly"), always with
+ * a photo of the box, and the internal API (`POST /internal-api/puzzles`), never with one - besides a competition round's
  * new puzzle (AddPuzzleToCompetitionRound) the one way to add a puzzle without a photo. Players always add through
  * AddPuzzle, whose photo is required (PuzzleBoxPhoto).
  */
@@ -41,6 +41,7 @@ readonly final class AddApprovedPuzzle
         public ArtistChoices $artists = new ArtistChoices(),
         public MergeDecisionSource $source = MergeDecisionSource::InternalApi,
         public null|string $note = null,
+        // Required from the "Add puzzle" page (the handler refuses it without one), null from the internal API
         public null|UploadedFile $puzzlePhoto = null,
         // What the browser read from the photo before it changed it (docs/features/upload-image-metadata.md)
         public null|UploadedImageMetadata $puzzlePhotoBrowserMetadata = null,

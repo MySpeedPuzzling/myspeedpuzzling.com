@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\MergeDecisionSource;
 use SpeedPuzzling\Web\Value\PuzzleName;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -112,6 +113,13 @@ final class AddApprovedPuzzleHandlerTest extends KernelTestCase
         $this->dispatchUnwrapped($this->add(Uuid::uuid7(), ManufacturerFixture::MANUFACTURER_TREFL, ean: '4006381333931', eanAbsent: true));
     }
 
+    public function testAModeratorsPuzzleNeedsAPhotoOfItsBox(): void
+    {
+        $this->expectException(InvalidPuzzleValues::class);
+
+        $this->dispatchUnwrapped($this->add(Uuid::uuid7(), ManufacturerFixture::MANUFACTURER_TREFL, source: MergeDecisionSource::AdminUi));
+    }
+
     private function dispatchUnwrapped(AddApprovedPuzzle $message): void
     {
         try {
@@ -121,7 +129,7 @@ final class AddApprovedPuzzleHandlerTest extends KernelTestCase
         }
     }
 
-    private function add(\Ramsey\Uuid\UuidInterface $puzzleId, string $brand, string $reviewerId = PlayerFixture::PLAYER_ADMIN, null|string $ean = null, bool $eanAbsent = false): AddApprovedPuzzle
+    private function add(\Ramsey\Uuid\UuidInterface $puzzleId, string $brand, string $reviewerId = PlayerFixture::PLAYER_ADMIN, null|string $ean = null, bool $eanAbsent = false, MergeDecisionSource $source = MergeDecisionSource::InternalApi): AddApprovedPuzzle
     {
         return new AddApprovedPuzzle(
             puzzleId: $puzzleId,
@@ -131,6 +139,7 @@ final class AddApprovedPuzzleHandlerTest extends KernelTestCase
             piecesCount: 500,
             eans: EanList::fromStored($ean),
             brandCodes: BrandCodeList::fromStored(null),
+            source: $source,
             eanAbsent: $eanAbsent,
         );
     }

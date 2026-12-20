@@ -19,7 +19,7 @@ use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
  * The moderators' "Add puzzle" (AddCataloguePuzzleFormType): a puzzle for the catalogue and nothing else. Only the name,
- * the brand and the pieces are required.
+ * the brand, the pieces and the photo of the box are required.
  */
 #[Callback('validate')]
 final class AddCataloguePuzzleFormData
@@ -48,6 +48,8 @@ final class AddCataloguePuzzleFormData
      */
     public array $artists = [];
 
+    // A new puzzle is never added without one (PuzzleBoxPhoto)
+    #[NotBlank(message: 'A photo of the box is needed - a new puzzle is never added without one.')]
     public null|UploadedFile $puzzlePhoto = null;
 
     // The day and time as typed, in $hideTimezone - empty = public at once

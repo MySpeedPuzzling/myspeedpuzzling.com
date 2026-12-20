@@ -252,7 +252,7 @@ form: that one must never break, and nearly all of it is about the result.
 
 - **Fields**: every name with its language, brand (any, or a typed new one), pieces, EANs with the barcode scanner, "no
   barcode on the box", brand codes, artists, the photo of the box, "Hidden until", a note for the history. Only name,
-  brand and pieces are required. Every field always shows; nothing depends on another one.
+  brand, pieces and the photo are required (no new puzzle without a photo of its box; the handler refuses it too). Every field always shows; nothing depends on another one.
 - **Approved at once** (`AddApprovedPuzzle` with `source = admin_ui`, shared with the internal API), logged as
   `puzzle_approved` with `details.addedApproved`. An unapproved brand is approved with it (`brand_approved`): the queue
   shows brands by their unapproved puzzles, so nothing else would ever bring it up. Karma counts the puzzle once.

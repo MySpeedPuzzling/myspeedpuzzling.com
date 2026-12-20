@@ -14,7 +14,7 @@
             <h1 class="h4 mb-2">Add puzzle</h1>
             <p class="small text-muted mb-3">
                 Adds the puzzle to the catalogue only - no time, no collection. It is approved at once. Only the name, the
-                brand and the pieces are required.
+                brand, the pieces and the photo of the box are required.
             </p>
 
             {{ form_start(form, {attr: {'data-testid': 'add-catalogue-puzzle'}}) }}
@@ -121,7 +121,7 @@
                      data-image-editor-cancel-value="{{ 'forms.cancel'|trans }}"
                      data-image-editor-apply-value="{{ 'image_editor.apply'|trans }}"
                      data-image-editor-edit-value="{{ 'forms.edit'|trans }}">
-                    <label class="form-label fw-semibold" for="{{ form.puzzlePhoto.vars.id }}">Photo of the box</label>
+                    <label class="form-label fw-semibold required" for="{{ form.puzzlePhoto.vars.id }}">Photo of the box</label>
                     {{ include('photo_stash/_photo_drop_area.html.twig', {
                         field: form.puzzlePhoto,
                         stash_field: 'puzzlePhoto',

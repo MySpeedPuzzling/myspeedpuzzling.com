@@ -71,6 +71,10 @@ readonly final class AddApprovedPuzzleHandler
         }
 
         // Checked before anything is created
+        if ($message->puzzlePhoto === null && $message->source === MergeDecisionSource::AdminUi) {
+            throw new InvalidPuzzleValues('A new puzzle needs a photo of its box.');
+        }
+
         if ($message->eanAbsent && $message->eans->isEmpty() === false) {
             throw new InvalidPuzzleValues('Leave the EAN empty for a box without a barcode.');
         }

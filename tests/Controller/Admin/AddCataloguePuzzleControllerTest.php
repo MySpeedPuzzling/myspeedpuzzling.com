@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\Admin;
 
 use Doctrine\DBAL\Connection;
 use League\Flysystem\Filesystem;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Query\GetManufacturers;
 use SpeedPuzzling\Web\Query\SearchPuzzle;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
@@ -16,6 +17,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -28,7 +30,7 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
     private const string URL = '/admin/puzzles/add';
     private const string EAN = '4006381333931';
 
-    public function testOnlyTheNameBrandAndPiecesAreRequired(): void
+    public function testOnlyTheNameBrandPiecesAndPhotoAreRequired(): void
     {
         $browser = $this->signedInAdmin();
 
@@ -38,11 +40,16 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
 
         $fields = $this->filled($fields, 'Lighthouse of Nowhere');
         $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields]);
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSelectorTextContains('form', 'A photo of the box is needed');
+        self::assertNull($browser->getContainer()->get(PuzzleRepository::class)->findById(Uuid::fromString($fields['puzzleId'])));
+
+        $this->send($browser, $fields);
         self::assertResponseRedirects('/en/puzzle/' . $fields['puzzleId']);
 
         $puzzle = $browser->getContainer()->get(PuzzleRepository::class)->get($fields['puzzleId']);
         self::assertTrue($puzzle->approved);
-        self::assertNull($puzzle->image);
+        self::assertNotNull($puzzle->image);
         self::assertNull($puzzle->hideUntil);
         self::assertNull($puzzle->hideImageUntil);
 
@@ -74,7 +81,7 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
         $fields['hideTimezone'] = 'Europe/Prague';
         $fields['note'] = 'From the brand\'s catalogue';
 
-        $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields], ['add_catalogue_puzzle_form' => ['puzzlePhoto' => $this->photo()]]);
+        $this->send($browser, $fields);
         self::assertResponseRedirects('/en/puzzle/' . $fields['puzzleId']);
 
         $container = $browser->getContainer();
@@ -106,7 +113,7 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
         $fields['hideTimezone'] = 'UTC';
         $fields['hideMode'] = 'image_only';
 
-        $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields]);
+        $this->send($browser, $fields);
         self::assertResponseRedirects();
 
         $puzzle = $browser->getContainer()->get(PuzzleRepository::class)->get($fields['puzzleId']);
@@ -120,7 +127,7 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
         $fields = $this->filled($this->openedForm($browser), 'Yesterday');
         $fields['hideUntil'] = '15.01.2020 10:00';
 
-        $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields]);
+        $this->send($browser, $fields);
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSelectorTextContains('form', 'This moment has already passed');
@@ -132,7 +139,7 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
         $fields = $this->filled($this->openedForm($browser), 'Harbour Without a Brand');
         $fields['brand'] = '018d0002-0000-0000-0000-00000000ffff';
 
-        $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields]);
+        $this->send($browser, $fields);
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSelectorTextContains('form', 'This brand no longer exists');
@@ -146,19 +153,21 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
 
         $fields = $this->filled($this->openedForm($browser), 'Nothing Like The Other One');
         $fields['eans'] = [$existing->eans()->codes()[0]];
-        $crawler = $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields]);
+        $crawler = $this->send($browser, $fields);
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSelectorTextContains('[data-testid="possible-duplicates"]', $existing->name);
         $shown = (string) $crawler->filter('input[name="different_from"]')->attr('value');
         self::assertStringContainsString(PuzzleFixture::PUZZLE_1000_05, $shown);
 
-        // Sent again without the tick: still not added
-        $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields]);
+        // Sent again without the tick: still not added. The photo of the refused form counts, nobody picks it again
+        $kept = ['photo_stash' => ['puzzlePhoto' => $crawler->filter('input[name="photo_stash[puzzlePhoto]"]')->attr('value')]];
+        $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields] + $kept);
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
 
-        $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields, 'different_from' => $shown]);
+        $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields, 'different_from' => $shown] + $kept);
         self::assertResponseRedirects('/en/puzzle/' . $fields['puzzleId']);
+        self::assertNotNull($browser->getContainer()->get(PuzzleRepository::class)->get($fields['puzzleId'])->image);
     }
 
     public function testASecretPuzzlesBarcodeIsRefusedWithoutNamingThePuzzle(): void
@@ -172,7 +181,7 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
 
         $fields = $this->filled($this->openedForm($browser), 'Nothing Like The Other One');
         $fields['eans'] = [$secret->eans()->codes()[0]];
-        $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields]);
+        $this->send($browser, $fields);
 
         self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
         self::assertSelectorTextContains('form', 'it is not public yet');
@@ -185,7 +194,7 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
         $fields = $this->filled($this->openedForm($browser), 'First of a Series of Two');
         $fields['addAnother'] = '1';
 
-        $browser->request('POST', self::URL . '?return=%2Fadmin%2Funknown-barcodes', ['add_catalogue_puzzle_form' => $fields]);
+        $this->send($browser, $fields, self::URL . '?return=%2Fadmin%2Funknown-barcodes');
         self::assertResponseRedirects();
         $next = $this->formValues($browser, (string) $browser->getResponse()->headers->get('Location'));
         self::assertSame(ManufacturerFixture::MANUFACTURER_TREFL, $next['brand']);
@@ -202,7 +211,7 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
         $fields['brand'] = 'Brand Nobody Announced';
         $fields['hideUntil'] = '15.01.2090 10:00';
         $fields['addAnother'] = '1';
-        $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields]);
+        $this->send($browser, $fields);
         self::assertResponseRedirects();
         $next = (string) $browser->getResponse()->headers->get('Location');
 
@@ -214,6 +223,16 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
         // "Add another one" keeps it: the picker knows its name, not only its id
         $browser->request('GET', $next);
         self::assertStringContainsString('Brand Nobody Announced', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * The form with a photo of the box.
+     *
+     * @param array<string, mixed> $fields
+     */
+    private function send(KernelBrowser $browser, array $fields, string $url = self::URL): Crawler
+    {
+        return $browser->request('POST', $url, ['add_catalogue_puzzle_form' => $fields], ['add_catalogue_puzzle_form' => ['puzzlePhoto' => $this->photo()]]);
     }
 
     /**

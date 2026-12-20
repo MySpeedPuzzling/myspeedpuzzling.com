@@ -108,9 +108,9 @@ final class SharedAnswersTest extends TestCase
                         $forgotten = max($forgotten, $written);
                     }
                     : function () use (&$forgotten, $seed): void {
-                    $known = $forgotten;
-                    self::assertGreaterThanOrEqual($known, $this->ask(Fiber::suspend(...)), 'order ' . $seed);
-                };
+                        $known = $forgotten;
+                        self::assertGreaterThanOrEqual($known, $this->ask(Fiber::suspend(...)), 'order ' . $seed);
+                    };
             }
 
             $this->cache->at = static function () use ($random): void {

@@ -484,8 +484,8 @@ message to the hosts.
 ### As built: live results and publishing (2026-12-18, branch `venue-round-board`)
 
 - **The answer**: `GET /api/compete/{token}/board` (`ApiBoardController`, the compete API's limits, `private, no-store`) →
-  `OnlineBoard::of()` over `GetOnlineBoardRows` (2 statements cold, 0 warm; Redis 2 s under `online_board.v2.<round>`
-  with a generation, so an answer computed before a write's commit is not believed after it). `{roundId, asOfMs,
+  `OnlineBoard::of()` over `GetOnlineBoardRows` (2 statements cold, 0 warm; Redis 2 s, `SharedAnswers`: no answer from
+  before a write's commit after it). `{roundId, asOfMs,
   status, review, counts: {total, ready, finished, unfinished, puzzling}, rows: [{ids, state, place, seconds, pieces}], didNotStart: [ids]}`
   - participant ids only, no name, no puzzle; the same for everybody in the round. States `official`, `just_now`,
   `waiting` (review mode, or `OnlineWaitsForHost`: late, no pictures around the finish, or a tap ahead of its own
@@ -826,7 +826,7 @@ and pages show the slide or the logo with the video-down line.
   camera/screen, gone after 30 s or at once on `left`. `StageOnAir` (pure) decides the scene shown: Off air = no host's camera, screen or voice (Host
   scene = empty); the fall-back = the first host on air whose page is there with a camera, else any host's page with a
   camera, else "We'll be right back" with the logo; slides stay.
-- **The shared answer** `OnlineStageView::of()` (cache 1 s + generation, `forget()` after every write): ids only - a
+- **The shared answer** `OnlineStageView::of()` (1 s, `SharedAnswers`, `forget()` after every write): ids only - a
   host is their random hall id `h:{publicId}` (`LiveVideoHost`), never a player id; only the slide on air, by a
   5-minute presigned link, re-checked for "not before start" at every read; `quiet` = the on-air hosts' hall ids while
   off air. `forViewer()`: `null` for a draft (hosts only); a host the link's player blocked = `{kind: host, video:
@@ -1076,8 +1076,8 @@ out.
   team or participant), opens the voice below 12 (`LoungeVoices::MAX_OPEN`) without Hands only, else raises the hand
   (`online_raised_hand`, place = order raised) - nobody is let in from the line by itself. Hosts: Let speak (beyond 12
   too, lowers the hand), Lower, Mute, Mute everyone, Hands only / free. `LiveVideoVoices::of()` = `h:*` + the open
-  voices' identities (the studio stays `*`); the shared answer `GET …/venue` (`LoungeVenue`, ids only, 1 s cache with
-  a generation) carries `heard` and `me` (refused / voice / hand).
+  voices' identities (the studio stays `*`); the shared answer `GET …/venue` (`LoungeVenue`, ids only, 1 s,
+  `SharedAnswers`) carries `heard` and `me` (refused / voice / hand).
 - **The providers** (pages call only `live_session.js`; `SESSION_METHODS` is the contract both adapters' harnesses
   check): `setVoices()` on both - a microphone not on the list is reported as none, so no page subscribes to it or plays
   it. RealtimeKit: no new REST call (the puzzler preset already publishes audio; take out = `RemoveFromLiveVideo`).
@@ -1348,7 +1348,20 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   answers `{done, status}` or `{done: false, refused}`, and sends `online.venue`. **Only the entry's camera device**
   (`OnlineEntry::$activeDeviceId`, the device the hall's camera key goes to) turns it on or off: any other device of the
   entry is refused `not_camera_device` (an entry without an active device: allowed).
-- **The venue answer** (`LoungeVenue`, cache key `online_lounge.v6`; **one read costs the same with 1 or 20 cameras** -
+- **Shared answers** (`SharedAnswers`, used by the lounge, the stage, the live board, the people of an event and the lookup
+  of a link). Walk 5 of #1053: after several people tapped Camera at the same moment 1 of 79 rounds of taps answered with
+  an older list - and a page that used its signal up on it kept it for 30-37 s. **The rule: an answer given to a request
+  was either built from database reads that began after the request began, or it carries the generation current when the
+  request began and is within its age limit.** How: the generation is part of the answer's key (read first) and is
+  replaced in place once a write is committed, never deleted; 150 reads after one write cost one build (the others wait
+  for it). Two things a build must not do, each gave everybody an old answer: take rows the request read before - Doctrine
+  gives the rows it holds, so `ApiVenueController`, which asks for the lounge several times, built its second answer from
+  the camera rows of its first (`OnlineLoungeCameraRepository::allOf()` reads them over) - and use what the request read
+  before the generation without saying so (the day: its rounds' clocks, the lounge closed or not - `LoungeDay::stateHash()`
+  is in the key). `SharedAnswersTest` runs readers and writers in 400 orders, `SharedAnswersOfAnEventTest` each of the five.
+  Not under the rule: the round's clock and hashes in the heartbeat's answer (`OnlineAccessLight::roundHashes()`), up to
+  2 s old after a start, told from newer ones by their `asOfMs`
+- **The venue answer** (`LoungeVenue`; **one read costs the same with 1 or 20 cameras** -
   `LoungeVenueQueryCountTest`: the camera rows read once into the shared answer, with the stopped ids and every row's
   video id kept beside it for the viewers' filters, and the devices' presence asked once for
   all - `LiveVideoVoices::pagesAreGone()`, `OnlinePresence::devicesOfPeople()` = one HMGET): `lounge.cameras` = typed source references

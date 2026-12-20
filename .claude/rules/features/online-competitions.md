@@ -241,8 +241,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `paced_reader.js` (spread, ≥ 3 s apart, 20 s without a stream, a failed read again 3/6/12… ≤ 20 s) and reads again in
   `resumed()` (page shown / online again).
 - **Live results and publishing by itself** (venue-parts.md §2 "As built: live results and publishing"): `GET
-  /api/compete/{token}/board` = `OnlineBoard` (ids only, never a name or puzzle; one answer per round, Redis 2 s with a
-  generation; states official / just_now / waiting / unfinished; `OnlineWaitsForHost` is the one waits-for-host rule).
+  /api/compete/{token}/board` = `OnlineBoard` (ids only, never a name or puzzle; one answer per round, Redis 2 s - every
+  answer shared by an event's pages goes through `SharedAnswers`, read its rule first; states official / just_now / waiting / unfinished; `OnlineWaitsForHost` is the one waits-for-host rule).
   Names = `people`, which also lists the link's round with `video: null, boardOnly: true` - never meet anybody by that.
   Every write that moves the board sends `online.board` after the commit (`OnlineBoardSignal`: events controller,
   `OfficialResultsLiveUpdates`, the sheet). Panel `board_panel.js` (switch on the board, `localStorage`, default on).

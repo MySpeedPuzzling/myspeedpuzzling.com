@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\OnlineTimelapseVideo;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryNotFound;
 use SpeedPuzzling\Web\Message\ClaimOnlineTimelapseRender;
 use SpeedPuzzling\Web\Query\GetOnlineTimelapseRun;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineTimelapseVideoRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
@@ -34,6 +35,7 @@ readonly final class ClaimOnlineTimelapseRenderHandler
         private OnlineEntryRepository $onlineEntryRepository,
         private OnlineTimelapseVideoRepository $onlineTimelapseVideoRepository,
         private GetOnlineTimelapseRun $getOnlineTimelapseRun,
+        private OnlineAdvanceRunRepository $onlineAdvanceRunRepository,
         private ClockInterface $clock,
     ) {
     }
@@ -50,7 +52,11 @@ readonly final class ClaimOnlineTimelapseRenderHandler
             return null;
         }
 
-        if ($onlineEntry->entry->participant->wantsOnlineTimelapse() === false) {
+        // A solve recorded in advance is filmed as the evidence, whatever "Make my time-lapse" says (venue-parts.md §7)
+        $advanceRun = $this->onlineAdvanceRunRepository->startedAt($message->onlineEntryId, $message->runStartedAtMs);
+        $participant = $onlineEntry->entry->participant;
+
+        if ($advanceRun !== null ? $participant->hasWithdrawnOnlineMediaConsent() : $participant->wantsOnlineTimelapse() === false) {
             return null;
         }
 
@@ -77,6 +83,7 @@ readonly final class ClaimOnlineTimelapseRenderHandler
                 runStartedAtMs: $message->runStartedAtMs,
                 claimedAt: $now,
                 claimToken: $claimToken,
+                advanceRun: $advanceRun,
             );
             $this->onlineTimelapseVideoRepository->save($video);
         } else {
@@ -92,7 +99,7 @@ readonly final class ClaimOnlineTimelapseRenderHandler
             claimToken: $claimToken,
             objectKey: self::objectKey($onlineEntry, $video),
             runStartedAtMs: $message->runStartedAtMs,
-            finishedAtMs: $this->finishedAtMs($onlineEntry, $message->runStartedAtMs),
+            finishedAtMs: $advanceRun !== null ? $advanceRun->finishedAtMs : $this->finishedAtMs($onlineEntry, $message->runStartedAtMs),
             caption: $competition->name . ' · ' . $onlineEntry->entry->round->name,
             // The logo the event shows (EventLogo: own, series', a publicly visible organization's)
             eventLogo: EventLogo::ofCompetition($competition)?->path,

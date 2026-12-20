@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Repository;
 
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Entity\OnlineMediaCheck;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryMediaNotFound;
@@ -133,6 +134,41 @@ readonly final class OnlineEntryMediaRepository
         $rows = $query->getQuery()->getArrayResult();
 
         return array_map(static fn (array $row): string => is_string($row['id']) ? $row['id'] : $row['id']->toString(), $rows);
+    }
+
+    /**
+     * Every picture of a solve recorded in advance (venue-parts.md §7), by the moment it was taken - for the hosts' check,
+     * the release and the person's own page only
+     *
+     * @return list<OnlineEntryMedia>
+     */
+    public function ofAdvanceRun(string $runId): array
+    {
+        if (!Uuid::isValid($runId)) {
+            return [];
+        }
+
+        return $this->entityManager->getRepository(OnlineEntryMedia::class)->findBy(
+            ['advanceRun' => strtolower($runId)],
+            ['takenMs' => 'ASC', 'id' => 'ASC'],
+        );
+    }
+
+    /**
+     * The picture of the closed box with the run's code that the phone has uploaded - one made before the code was renewed
+     * proves nothing
+     */
+    public function boxPictureOf(OnlineAdvanceRun $run): null|OnlineEntryMedia
+    {
+        $latest = null;
+
+        foreach ($this->ofAdvanceRun($run->id->toString()) as $media) {
+            if ($media->kind === OnlineMediaKind::Start && $media->uploadedAtMs !== null && $media->abandonedAt === null && $media->createdAt >= $run->codeMadeAt) {
+                $latest = $media;
+            }
+        }
+
+        return $latest;
     }
 
     public function save(OnlineEntryMedia $media): void

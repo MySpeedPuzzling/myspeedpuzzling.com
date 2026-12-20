@@ -17,6 +17,7 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\OnlineAdvanceReleaseProblem;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 
 /**
  * One try at solving a round in advance (docs/features/online-competitions/venue-parts.md §7): the code shown beside the
@@ -65,14 +66,18 @@ class OnlineAdvanceRun
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $sentAt = null;
 
-    // What was sent: the finish's moment, or the pieces left at the end of the time
+    // What was sent: the finish's moment, or the pieces at the end of the time as the person counted them
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::BIGINT, nullable: true)]
     public null|int $finishedAtMs = null;
 
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(nullable: true)]
-    public null|int $piecesLeft = null;
+    public null|int $reportedPieces = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, nullable: true, enumType: OnlineUnfinishedMeasure::class)]
+    public null|OnlineUnfinishedMeasure $reportedMeasure = null;
 
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(length: self::NOTE_MAX_LENGTH, nullable: true)]
@@ -193,15 +198,16 @@ class OnlineAdvanceRun
     }
 
     /**
-     * Exactly one of `$finishedAtMs` and `$piecesLeft`
+     * Exactly one of `$finishedAtMs` and `$pieces` (with the measure they were counted in)
      */
-    public function send(null|int $finishedAtMs, null|int $piecesLeft, null|string $note, int $missingPictures, DateTimeImmutable $now): void
+    public function send(null|int $finishedAtMs, null|int $pieces, null|OnlineUnfinishedMeasure $measure, null|string $note, int $missingPictures, DateTimeImmutable $now): void
     {
-        $this->expect($this->status === OnlineAdvanceRunStatus::Running && ($finishedAtMs === null) !== ($piecesLeft === null));
+        $this->expect($this->status === OnlineAdvanceRunStatus::Running && ($finishedAtMs === null) !== ($pieces === null) && ($pieces === null) === ($measure === null));
         $this->status = OnlineAdvanceRunStatus::Sent;
         $this->sentAt = $now;
         $this->finishedAtMs = $finishedAtMs;
-        $this->piecesLeft = $piecesLeft;
+        $this->reportedPieces = $pieces;
+        $this->reportedMeasure = $measure;
         $this->note = $note;
         $this->missingPictures = $missingPictures;
     }
@@ -252,11 +258,12 @@ class OnlineAdvanceRun
     }
 
     /**
-     * Without Done and not sent: the person may solve the round live
+     * The recording does not count and the person may solve the round live - the handler allows it only for a run without
+     * a Done (DropAdvanceRunHandler reads the taps), never for one that counts
      */
     public function drop(Player $by, DateTimeImmutable $now): void
     {
-        $this->expect($this->status === OnlineAdvanceRunStatus::Running || $this->status === OnlineAdvanceRunStatus::Prepared);
+        $this->expect($this->finishedAtMs === null && $this->releasedAt === null && $this->status !== OnlineAdvanceRunStatus::Accepted);
         $this->status = OnlineAdvanceRunStatus::Dropped;
         $this->decidedBy = $by;
         $this->decidedAt = $now;
@@ -267,9 +274,14 @@ class OnlineAdvanceRun
      */
     public function giveAnotherTry(Player $by, DateTimeImmutable $now): void
     {
-        $this->expect($this->startedAtMs !== null && $this->status !== OnlineAdvanceRunStatus::Accepted && $this->status !== OnlineAdvanceRunStatus::Sent);
+        $this->expect($this->mayBeFollowedByAnother());
         $this->anotherTryAt = $now;
         $this->anotherTryBy = $by;
+    }
+
+    public function mayBeFollowedByAnother(): bool
+    {
+        return $this->startedAtMs !== null && in_array($this->status, [OnlineAdvanceRunStatus::Running, OnlineAdvanceRunStatus::Refused, OnlineAdvanceRunStatus::Dropped], true);
     }
 
     /**

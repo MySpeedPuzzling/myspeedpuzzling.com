@@ -65,7 +65,7 @@ SQL,
                 'timelapseBefore' => $endedBefore['timelapse']->format('Y-m-d H:i:s'),
                 'videoBefore' => $endedBefore['video']->format('Y-m-d H:i:s'),
                 'evidenceBefore' => $endedBefore['evidence']->format('Y-m-d H:i:s'),
-                ...($after === '' ? [] : ['afterCreatedAt' => $afterCreatedAt?->format('Y-m-d H:i:s'), 'afterId' => $afterId]),
+                ...($after === '' ? [] : ['afterCreatedAt' => $afterCreatedAt->format('Y-m-d H:i:s'), 'afterId' => $afterId]),
             ],
         );
 

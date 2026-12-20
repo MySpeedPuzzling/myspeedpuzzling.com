@@ -50,7 +50,7 @@ readonly final class RecordOnlineTimelapseRenderedHandler
 
         $participant = $video->onlineEntry->entry->participant;
 
-        if ($participant->wantsOnlineTimelapse() === false) {
+        if ($video->advanceRun !== null ? $participant->hasWithdrawnOnlineMediaConsent() : $participant->wantsOnlineTimelapse() === false) {
             $this->onlineTimelapseVideoRepository->delete($video);
 
             return false;
@@ -74,6 +74,7 @@ readonly final class RecordOnlineTimelapseRenderedHandler
             declaredBytes: $message->bytes,
             createdAt: $now,
             runStartedAtMs: $video->runStartedAtMs,
+            advanceRun: $video->advanceRun,
         );
         $media->markUploaded((int) ($now->format('U.u') * 1000));
         $media->markVerified($message->bytes);
@@ -81,7 +82,9 @@ readonly final class RecordOnlineTimelapseRenderedHandler
 
         $video->markReady($media, $now, $message->frames, $message->durationMs);
 
-        if ($participant->player !== null && $participant->isProvenToBeThePlayers()) {
+        // The video of a solve recorded in advance is on the page of the run; the bell's link leads to the round's videos,
+        // where it is not before the round is over
+        if ($video->advanceRun === null && $participant->player !== null && $participant->isProvenToBeThePlayers()) {
             $this->notificationRepository->save(new Notification(
                 id: Uuid::uuid7(),
                 player: $participant->player,

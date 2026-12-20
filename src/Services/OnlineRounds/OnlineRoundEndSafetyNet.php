@@ -8,9 +8,12 @@ use DateTimeImmutable;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\PlanOnlineTimelapsesOfRound;
-use SpeedPuzzling\Web\MessageHandler\PlanOnlineTimelapseRenderHandler;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
+use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
+use SpeedPuzzling\Web\MessageHandler\PlanOnlineTimelapseRenderHandler;
 use SpeedPuzzling\Web\MessageHandler\PublishOnlineRoundWhenDoneHandler;
+use SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunRelease;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -38,12 +41,17 @@ readonly final class OnlineRoundEndSafetyNet
     public function __construct(
         private MessageBusInterface $messageBus,
         private OnlineTimelapseSettings $onlineTimelapseSettings,
+        private GetOnlineAdvanceRounds $getOnlineAdvanceRounds,
     ) {
     }
 
     public function plan(OnlineRound $onlineRound, DateTimeImmutable $now): void
     {
         $this->planTimelapses($onlineRound, $now);
+
+        if ($this->getOnlineAdvanceRounds->hasRuns($onlineRound->round->id->toString())) {
+            $this->planAdvanceRelease($onlineRound, $now);
+        }
 
         if ($onlineRound->confirmsAutomatically() === false) {
             return;
@@ -64,6 +72,26 @@ readonly final class OnlineRoundEndSafetyNet
         );
 
         $this->planPublishing($onlineRound, $now);
+    }
+
+    /**
+     * The accepted solves recorded in advance become official (venue-parts.md §7) - a little after the end, before the
+     * round publishes itself, whatever its confirmation. Also asked by an accept while the round runs or after its end;
+     * nothing for a round that has not started (its start asks again).
+     */
+    public function planAdvanceRelease(OnlineRound $onlineRound, DateTimeImmutable $now): void
+    {
+        $round = $onlineRound->round;
+        $clock = RoundClock::fromRound($round, $now);
+
+        if ($clock->endsAtMs === null || $clock->isWaiting()) {
+            return;
+        }
+
+        $this->messageBus->dispatch(
+            new ReleaseAdvanceRuns($round->competition->id->toString(), $round->id->toString(), $clock->endsAtMs),
+            [new DelayStamp(max(0, $clock->endsAtMs + AdvanceRunRelease::AFTER_END_MS - RoundClock::milliseconds($now))), new DispatchAfterCurrentBusStamp()],
+        );
     }
 
     /**

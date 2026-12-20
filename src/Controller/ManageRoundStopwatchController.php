@@ -12,6 +12,8 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\RoundStopwatchState;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplaysPresence;
+use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Services\SecretRevealPreview;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -37,6 +39,7 @@ final class ManageRoundStopwatchController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly SecretRevealPreview $secretRevealPreview,
         private readonly CompetitionDisplaysPresence $displaysPresence,
+        private readonly PartnersOfEvent $partnersOfEvent,
     ) {
     }
 
@@ -65,6 +68,8 @@ final class ManageRoundStopwatchController extends AbstractController
         // their names), and the list + stopwatch the tick confirms - nothing of it without such a puzzle
         $stopwatchReveal = $this->secretRevealPreview->byStopwatchStart($round, $now);
 
+        $onlineTiming = $this->onlineRoundRepository->ofRound($round->id->toString()) !== null;
+
         return $this->render('manage_round_stopwatch.html.twig', [
             'round' => $round,
             'competition' => $round->competition,
@@ -73,7 +78,9 @@ final class ManageRoundStopwatchController extends AbstractController
             'server_now_ms' => RoundClock::milliseconds($now),
             'state_url' => $this->generateUrl('round_stopwatch_state', ['roundId' => $round->id->toString()]),
             // An ended online round is never resumed - no Start while it is stopped, only Reset (README §5.1)
-            'online_timing' => $this->onlineRoundRepository->ofRound($round->id->toString()) !== null,
+            'online_timing' => $onlineTiming,
+            // Null: no such round, no such line (venue-parts.md §9)
+            'pairs_to_confirm' => $onlineTiming && $round->category !== RoundCategory::Solo ? $this->partnersOfEvent->toConfirmIn($competitionId, $round->id->toString()) : null,
             'timezone' => $timezone,
             // "Start at": the round's planned start while it lies ahead, else the next whole minute but one - in the
             // round's zone, the zone the organiser reads every start of the round in

@@ -3,8 +3,15 @@
     the participant is entered in the round the page is about and it has not started. An event may have several rounds and
     the person a place in some only - who gave the morning one to somebody reads which one is theirs. Rendered for the
     round the page was loaded with; the script hides it once the page is about another one (data-compete-only-round).
-    Variables: state, round (null|CompetitionRound).
+    And, hidden, for each pair and team round to come: the page moves on to one by itself, or the person gets into it with a
+    host's answer (venue-parts.md §9). The screens this stands on show only who is in the round.
+    Variables: state, round (null|CompetitionRound), team_rounds_to_come (list<CompetitionRound>).
 #}
 {% if round is not null and state.entry is not null and state.round.status == 'waiting' and round.startTimeKnown %}
     <p class="compete-your-round" data-compete-only-round="{{ round.id }}">{{ 'online_venue.your_round'|trans({'%round%': round.name, '%time%': organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed)}) }}</p>
 {% endif %}
+{% for one in team_rounds_to_come|default([]) %}
+{% if one.startTimeKnown and not (round is not null and state.entry is not null and one.id.toString() == round.id.toString()) %}
+    <p class="compete-your-round" data-compete-only-round="{{ one.id }}" hidden>{{ 'online_venue.your_round'|trans({'%round%': one.name, '%time%': organizer_moment(one.startsAt, one.displayTimezone, one.timezoneAssumed)}) }}</p>
+{% endif %}
+{% endfor %}

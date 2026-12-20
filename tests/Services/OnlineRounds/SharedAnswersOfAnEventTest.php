@@ -15,15 +15,18 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
+use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Tests\ConcurrentRequestsCache;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
+use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Every shared answer of an online event, read while somebody writes (SharedAnswers): whoever asks after the write was
@@ -57,6 +60,9 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
         yield 'the live board: a round starts' => ['board'];
         yield 'the people' => ['people'];
         yield 'the stage' => ['stage'];
+        yield 'the partners: a host answered' => ['partners'];
+        yield 'the partners: a check-in that tells nobody' => ['partners, untold'];
+        yield 'the partners: their round starts' => ['partners at a start'];
         yield 'a link: another device' => ['link'];
         yield 'a link: a round starts' => ['link at a start'];
     }
@@ -291,6 +297,7 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
             'board' => OnlineBoard::KEY_PREFIX,
             'people' => OnlinePeopleDirectory::KEY_PREFIX,
             'stage' => OnlineStageView::KEY_PREFIX,
+            'partners', 'partners, untold', 'partners at a start' => PartnersOfEvent::KEY_PREFIX,
             default => OnlineAccessLight::CACHE_KEY_PREFIX,
         };
         $this->cache->at = static function (string $moment, string $where) use ($key, &$stopped): void {
@@ -324,6 +331,13 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
             return;
         }
 
+        if (str_starts_with($answer, 'partners')) {
+            $pairs = OnlineVenueScene::addTeamRound($this->connection, self::getContainer()->get(MessageBusInterface::class));
+            OnlineVenueScene::enter($this->connection, $pairs, [self::PERSON, OnlineVenueScene::addParticipant($this->connection, 'Somebody')], together: true);
+
+            return;
+        }
+
         $this->connection->executeStatement(
             "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
             ['id' => self::ROUND],
@@ -345,6 +359,8 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
             'lounge' => $this->connection->executeStatement("UPDATE online_lounge_camera SET turned_off_at = '2026-10-14 12:00:00' WHERE participant_id = :id", ['id' => self::PERSON]),
             'lounge at a start', 'board' => $this->connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 12:00:00' WHERE id = :id", ['id' => self::ROUND]),
             'people' => $this->connection->executeStatement("UPDATE competition_participant SET name = 'Somebody else' WHERE id = :id", ['id' => self::PERSON]),
+            'partners', 'partners, untold' => $this->connection->executeStatement("UPDATE competition_participant SET name = 'Somebody else' WHERE name = 'Somebody'"),
+            'partners at a start' => $this->connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 12:00:00' WHERE id = :id", ['id' => $this->pairRound()]),
             'stage' => $this->connection->executeStatement('UPDATE online_stage SET version = 77 WHERE competition_id = :id', ['id' => self::EVENT]),
             default => $this->connection->executeStatement("UPDATE online_entry SET active_device_id = 'phone-z' WHERE id = :id", ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]),
         };
@@ -357,11 +373,21 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
         match ($answer) {
             'lounge', 'lounge at a start' => $container->get(LoungeVenue::class)->forget('hall:' . self::EVENT . ':2026-10-14'),
             'board' => $container->get(OnlineBoard::class)->forget(self::ROUND),
-            'people' => $container->get(OnlinePeopleDirectory::class)->forget(self::EVENT),
+            'people', 'partners' => $container->get(OnlinePeopleDirectory::class)->forget(self::EVENT),
+            'partners, untold' => $container->get(PartnersOfEvent::class)->forget(self::EVENT),
+            'partners at a start' => $container->get(OnlineAccessLight::class)->roundClockChanged($this->pairRound(), self::EVENT),
             'stage' => OnlineStageScene::forget($container),
             'link' => $container->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED),
             default => $container->get(OnlineAccessLight::class)->roundClockChanged(self::ROUND, self::EVENT),
         };
+    }
+
+    private function pairRound(): string
+    {
+        $id = $this->connection->fetchOne("SELECT id FROM competition_round WHERE competition_id = :id AND category = 'duo'", ['id' => self::EVENT]);
+        self::assertIsString($id);
+
+        return $id;
     }
 
     /**
@@ -377,6 +403,9 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
             'lounge at a start' => $container->get(LoungeVenue::class)->roundFactsOf($this->day())[self::ROUND]['started'],
             'board' => ($container->get(OnlineBoard::class)->of(self::ROUND)['status'] ?? null) === 'running',
             'people' => in_array('Somebody else', array_column($container->get(OnlinePeopleDirectory::class)->of(self::EVENT)['people'], 'name'), true),
+            'partners', 'partners, untold' => array_column($container->get(PartnersOfEvent::class)->linesOf(self::EVENT, self::PERSON), 'names') === ['Somebody else'],
+            // "In with Somebody" is about a round to come
+            'partners at a start' => $container->get(PartnersOfEvent::class)->linesOf(self::EVENT, self::PERSON) === [],
             'stage' => ($container->get(OnlineStageView::class)->of($this->day())['version'] ?? null) === 77,
             default => $container->get(OnlineAccessLight::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED)->activeDeviceId === 'phone-z',
         };

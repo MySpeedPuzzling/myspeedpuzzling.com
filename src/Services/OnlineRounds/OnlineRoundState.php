@@ -99,6 +99,8 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool},
  *     settingsHash: string,
  *     heldForEnd?: true,
+ *     awaits?: 'to_confirm'|'nobody',
+ *     notConfirmed?: true,
  * }
  * @phpstan-type OnlineStateEntry array{
  *     confirmedMomentMs: null|int,
@@ -124,7 +126,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     competition: array{id: string, name: string},
  *     round: null|OnlineStateRound,
  *     entry: null|OnlineStateEntry,
- *     team: null|array{id: string, name: string, members: list<array{name: string}>, everyoneHasLink: bool},
+ *     team: null|array{id: string, name: string, members: list<array{name: string}>, everyoneHasLink: bool, severalLinks?: true},
  *     mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int},
  * }
  */
@@ -227,6 +229,16 @@ readonly final class OnlineRoundState
         // Only on a page held on the round's open end - every other state keeps its keys
         if ($context->heldForEnd) {
             $data['heldForEnd'] = true;
+        }
+
+        // Only for somebody who checked in and is not in the round yet (OnlineAccessContext::$awaits)
+        if ($context->awaits !== null) {
+            $data['awaits'] = $context->awaits;
+        }
+
+        // A field of its own: a page from before it says what it said then
+        if ($context->notConfirmed) {
+            $data['notConfirmed'] = true;
         }
 
         return $data;
@@ -390,7 +402,7 @@ readonly final class OnlineRoundState
     }
 
     /**
-     * @return null|array{id: string, name: string, members: list<array{name: string}>, everyoneHasLink: bool}
+     * @return null|array{id: string, name: string, members: list<array{name: string}>, everyoneHasLink: bool, severalLinks?: true}
      */
     private function team(OnlineAccessContext $context): null|array
     {
@@ -402,6 +414,7 @@ readonly final class OnlineRoundState
 
         $members = $this->getOnlineTeamMembers->members($team->id->toString());
         $names = array_column($members, 'name');
+        $links = count(array_filter($members, static fn (array $member): bool => $member['hasLink']));
 
         return [
             'id' => $team->id->toString(),
@@ -409,6 +422,8 @@ readonly final class OnlineRoundState
             'members' => array_map(static fn (string $name): array => ['name' => $name], $names),
             // Every member holds a personal link (the organiser's team) - a join-link team's partners hold a claim link only
             'everyoneHasLink' => $members !== [] && array_filter($members, static fn (array $member): bool => $member['hasLink'] === false) === [],
+            // Not everybody, but this link is not the only one either: a member who checked in at the venue has their own
+            ...($links > 1 && $links < count($members) ? ['severalLinks' => true] : []),
         ];
     }
 

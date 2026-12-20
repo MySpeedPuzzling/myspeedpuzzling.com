@@ -85,7 +85,7 @@ export function isDeadLink(answer) {
 // Reads of the panels that say their own trouble (people.js asks again, board_panel.js, messages_panel.js and
 // winner_panel.js keep what they have and say it in their own line): their answers never move the page's connection
 // line - a dead link still does
-const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage', 'giveaways', 'chooseGiveawayPrize', 'venue', 'lounge', 'loungeSend', 'loungeVoice', 'loungeCamera', 'loungeDelete', 'loungeReport', 'loungeBlock', 'profile', 'personCard']);
+const PANEL_REQUESTS = Object.freeze(['people', 'partners', 'board', 'messages', 'sendMessage', 'giveaways', 'chooseGiveawayPrize', 'venue', 'lounge', 'loungeSend', 'loungeVoice', 'loungeCamera', 'loungeDelete', 'loungeReport', 'loungeBlock', 'profile', 'personCard']);
 
 /**
  * Whether an answer of the request `name` counts toward the page's connection line (compete_controller.js noteAnswer())
@@ -96,7 +96,7 @@ export function countsForConnection(name, answer) {
 
 /**
  * @param {object} options
- * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, board?: string|null, giveaways?: string|null, venue?: string|null, lounge?: string|null, timelapseVideo?: string|null, studioAnswer?: string|null}} options.urls
+ * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, board?: string|null, giveaways?: string|null, partners?: string|null, venue?: string|null, lounge?: string|null, timelapseVideo?: string|null, studioAnswer?: string|null}} options.urls
  * @param {function(string, object): Promise<Response>} [options.fetch]
  * @param {function(): number} [options.now]       the monotonic clock (performance.now)
  * @param {function(): number} [options.wallNow]   Date.now - a sample the phone slept through is refused by the clock
@@ -301,6 +301,20 @@ export function createCompeteApi({
          */
         giveaways() {
             return call('giveaways', urls.giveaways ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * Whom they play with in the event's pair and team rounds to come (venue-parts.md §9, partners_panel.js):
+         * `{partners: [{roundId, round, state, names}]}`
+         */
+        partners() {
+            return call('partners', urls.partners ?? null, {
                 method: 'GET',
                 headers: { Accept: 'application/json' },
                 credentials: 'omit',

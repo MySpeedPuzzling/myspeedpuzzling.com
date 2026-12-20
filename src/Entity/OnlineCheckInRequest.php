@@ -15,8 +15,10 @@ use Doctrine\ORM\Mapping\ManyToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\VenueCheckInStatus;
+use SpeedPuzzling\Web\Value\VenueTeam;
 
 /**
  * One check-in to an online venue (docs/features/online-competitions/venue.md §3): who typed what, and how it ended.
@@ -32,8 +34,22 @@ use SpeedPuzzling\Web\Value\VenueCheckInStatus;
  * - `waitToken`: the secret of the form it was sent with, never in a URL: the waiting browser's (OnlineVenueCookie - the yes
  *   hands that browser the link), and what a second request of the same form is known by (VenueCheckInRepeat).
  * - `createdParticipant`: the check-in made the participant - "not on the list" in the attendance view.
+ * - `teams`: the partners they named for the pair and team rounds, as typed (VenueTeam, venue-parts.md §9); `cameWith`:
+ *   what came of it once they were in - the pairs/teams they got into and what the check-in itself made for that, which is
+ *   exactly what a take-back undoes (VenueTeamWriter).
+ * - `partnersToConfirm`: the person is in, and a host has to say who their partners are in these rounds
+ *   (ConfirmVenuePartners). A question is closed by itself once they play with everybody they named.
  *
- * Changed only through admit(), accept(), decline() and takeBack().
+ * Changed only through admit(), accept(), decline(), takeBack() and the methods about partners.
+ *
+ * @phpstan-type CameWith array{
+ *     round: string,
+ *     team: string,
+ *     made: bool,
+ *     entered: bool,
+ *     by: null|'form'|'host',
+ *     participants: list<array{id: string, created: bool, entered: bool, by: 'form'|'host'}>,
+ * }
  */
 #[Entity]
 #[Index(name: 'online_check_in_request_competition_status', columns: ['competition_id', 'status'])]
@@ -65,6 +81,38 @@ class OnlineCheckInRequest
     #[Column(options: ['default' => false])]
     public bool $linkedAccount = false;
 
+    /**
+     * Per round: the pair/team they are in, whether this check-in made it, whether it entered them in the round, and the
+     * people it brought along (`created` = new participants, `entered` = it entered them in the round). `by`: whose word put
+     * them into it - what they typed, or a host's (null: they were in it before) - read by VenueFormPlacements
+     *
+     * @var list<CameWith>
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::JSONB, options: ['default' => '[]'])]
+    public array $cameWith = [];
+
+    /**
+     * Round ids: whom they named there waits for a host's word, they themselves are in
+     *
+     * @var list<string>
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::JSONB, options: ['default' => '[]'])]
+    public array $partnersToConfirm = [];
+
+    /**
+     * VenueTeam::toArray() - read through teams()
+     *
+     * @var list<array<string, mixed>>
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::JSONB, options: ['default' => '[]'])]
+    public array $teams;
+
+    /**
+     * @param list<VenueTeam> $teams
+     */
     public function __construct(
         #[Id]
         #[Immutable]
@@ -102,7 +150,99 @@ class OnlineCheckInRequest
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|CompetitionParticipant $replaces = null,
+        array $teams = [],
     ) {
+        $this->teams = array_map(static fn (VenueTeam $team): array => $team->toArray(), $teams);
+    }
+
+    /**
+     * Whom they named for the pair and team rounds
+     *
+     * @return list<VenueTeam>
+     */
+    public function teams(): array
+    {
+        return VenueTeam::listFrom($this->teams);
+    }
+
+    /**
+     * What came of the partners they named - written with the check-in itself (admit(), accept())
+     *
+     * @param list<CameWith> $cameWith
+     */
+    public function broughtAlong(array $cameWith): void
+    {
+        $this->cameWith = $cameWith;
+    }
+
+    /**
+     * They are in, the host says who these rounds' partners are
+     *
+     * @param list<string> $roundIds
+     */
+    public function leavePartnersToConfirm(array $roundIds): void
+    {
+        $this->partnersToConfirm = array_values(array_unique($roundIds));
+    }
+
+    /**
+     * Whom they named in the rounds that wait for a host's word
+     *
+     * @return list<VenueTeam>
+     */
+    public function teamsToConfirm(): array
+    {
+        return array_values(array_filter($this->teams(), fn (VenueTeam $team): bool => in_array($team->roundId, $this->partnersToConfirm, true)));
+    }
+
+    /**
+     * The same person checked in once more and answered these rounds again: what they said before counts no more
+     *
+     * @param list<string> $roundIds
+     */
+    public function answeredAgain(array $roundIds): void
+    {
+        $this->partnersToConfirm = array_values(array_diff($this->partnersToConfirm, $roundIds));
+        $this->playsWithNobodyYet($roundIds, false);
+    }
+
+    /**
+     * The host's word about the partners: what came of it, and the rounds where they still have nobody
+     *
+     * @param list<string> $stillOpen
+     * @param list<string> $withNobody
+     * @param list<CameWith> $cameWith
+     */
+    public function partnersAnswered(array $stillOpen, array $withNobody, array $cameWith): void
+    {
+        $this->partnersToConfirm = array_values(array_unique($stillOpen));
+        $this->playsWithNobodyYet($withNobody, true);
+
+        foreach ($cameWith as $made) {
+            if (array_any($this->cameWith, static fn (array $one): bool => $one['team'] === $made['team']) === false) {
+                $this->cameWith = [...$this->cameWith, $made];
+
+                continue;
+            }
+
+            // More people for the pair/team this check-in got into already: one entry, so a take-back undoes it once
+            $this->cameWith = array_map(static fn (array $one): array => $one['team'] !== $made['team'] ? $one : [
+                ...$one,
+                'by' => $made['by'] ?? $one['by'],
+                'participants' => [...$one['participants'], ...$made['participants']],
+            ], $this->cameWith);
+        }
+    }
+
+    /**
+     * @param list<string> $roundIds
+     */
+    private function playsWithNobodyYet(array $roundIds, bool $later): void
+    {
+        $this->teams = array_map(
+            static fn (VenueTeam $team): array => (in_array($team->roundId, $roundIds, true) ? $team->withLater($later) : $team)->toArray(),
+            $this->teams(),
+        );
     }
 
     /**
@@ -144,6 +284,7 @@ class OnlineCheckInRequest
     public function takeBack(null|Player $by, DateTimeImmutable $at): void
     {
         $this->status = VenueCheckInStatus::TakenBack;
+        $this->partnersToConfirm = [];
         $this->decidedBy = $by;
         $this->decidedAt = $at;
     }
@@ -174,8 +315,30 @@ class OnlineCheckInRequest
             $this->insteadOfName = '';
         }
 
+        // A co-puzzler picked as a partner: the name came from their profile
+        $this->teams = array_map(static function (VenueTeam $team) use ($player): array {
+            $kept = $team->toArray();
+
+            foreach ($kept['members'] as $index => $member) {
+                if ($member['player'] === $player->id->toString()) {
+                    $kept['members'][$index] = ['name' => '', 'player' => null];
+                }
+            }
+
+            return $kept;
+        }, $this->teams());
+        // Nobody is left to be confirmed where that was the only name
+        $named = array_map(
+            static fn (VenueTeam $team): string => $team->roundId,
+            array_filter($this->teams(), static fn (VenueTeam $team): bool => array_any($team->members, static fn (OnlineJoinMember $member): bool => $member->name !== '')),
+        );
+        $this->partnersToConfirm = array_values(array_intersect($this->partnersToConfirm, $named));
+
         if ($theirs) {
             $this->player = null;
+            // The people they named are nobody's business any more; what came of it (ids) stays for a take-back
+            $this->teams = [];
+            $this->partnersToConfirm = [];
 
             if ($this->isPending()) {
                 $this->withdraw($at);

@@ -15,6 +15,12 @@ enum VenueCheckInRefusal: string
     case NotNow = 'not_now';
     case NameMissing = 'name_missing';
     case NameTooLong = 'name_too_long';
+    // A partner named for a pair or team round (venue-parts.md §9) - about what was typed only, never about the list:
+    // their own name, one name twice, a name or the pair's/team's name too long
+    case PartnerIsYou = 'partner_is_you';
+    case PartnerTwice = 'partner_twice';
+    case PartnerNameTooLong = 'partner_name_too_long';
+    case TeamNameTooLong = 'team_name_too_long';
     // The second request of a check-in (CheckInToVenue::$repeatOnly) found nothing it may repeat any more
     case Expired = 'expired';
 }

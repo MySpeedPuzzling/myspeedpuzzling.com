@@ -254,6 +254,13 @@ final readonly class OnlineTokenRedactor
                 }
             }
 
+            // `<number>.<signature>` - the whole value first, then the number alone
+            $device = $request->cookies->get(OnlineVenueCookie::DEVICE_NAME);
+
+            if (is_string($device) && OnlineToken::looksValid(explode('.', $device, 2)[0])) {
+                $tokens = [...$tokens, $device, explode('.', $device, 2)[0]];
+            }
+
             $formKey = $request->request->all()[VenueCheckInRepeat::FORM_FIELD] ?? null;
 
             if (is_string($formKey) && OnlineToken::looksValid($formKey)) {

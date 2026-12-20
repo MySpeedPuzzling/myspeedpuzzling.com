@@ -9,6 +9,7 @@ use Sentry\Event;
 use Sentry\ExceptionDataBag;
 use Sentry\Frame;
 use Sentry\Stacktrace;
+use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\UpdateOnlineVenue;
 use SpeedPuzzling\Web\Services\Sentry\GenericObjectSerializer;
@@ -16,6 +17,8 @@ use SpeedPuzzling\Web\Services\Sentry\OnlineVenueSentryScrubber;
 use SpeedPuzzling\Web\Services\Sentry\SentryBeforeSend;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Routing\RouterInterface;
+use SpeedPuzzling\Web\Value\OnlineJoinMember;
+use SpeedPuzzling\Web\Value\VenueTeam;
 
 /**
  * Neither the online venue's passcode nor a name typed at its door reaches Sentry - not with the request's body, not in a
@@ -77,7 +80,8 @@ final class OnlineVenueSentryScrubberTest extends KernelTestCase
         $serializer = new GenericObjectSerializer();
         $competitionId = Uuid::uuid7()->toString();
         $sent = (string) json_encode([
-            $serializer(new CheckInToVenue(Uuid::uuid7()->toString(), Uuid::uuid7()->toString(), $competitionId, self::PASSCODE, null, self::NAME, self::NAME, 'WaitingBrowsersSecret1')),
+            $serializer(new CheckInToVenue(Uuid::uuid7()->toString(), Uuid::uuid7()->toString(), $competitionId, self::PASSCODE, null, self::NAME, self::NAME, 'WaitingBrowsersSecret1', teams: [new VenueTeam(Uuid::uuid7()->toString(), [new OnlineJoinMember(self::NAME)], self::NAME)])),
+            $serializer(new AnswerVenueCheckInRequest($competitionId, Uuid::uuid7()->toString(), Uuid::uuid7()->toString(), true, shownName: self::NAME, partnerNames: [$competitionId => [self::NAME]])),
             $serializer(new UpdateOnlineVenue(Uuid::uuid7()->toString(), 'riverbend', self::PASSCODE)),
         ]);
 

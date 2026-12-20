@@ -507,7 +507,7 @@ RealtimeKit lists in the meeting is deleted (`LiveVideoPeopleRemoval`), then the
 - `checkedInAt` exists for managed registration (`CheckInParticipantHandler` refuses other events). The venue sets it on
   every event it runs; the participants sheet shows it as before.
 - Pairs and teams: whoever checks in first holds the team's entry, as today; partners check in on their own devices and
-  become devices of that entry (§4).
+  become devices of that entry (§4). Naming the partners at check-in: venue-parts.md §9.
 - Passcode guessing: Turnstile for guests as on the join page, wrong passcodes limited per IP address (a hall's
   right ones are not), counted per venue, the same answer for a wrong passcode and a closed venue.
   A guest is never shown the list of names.
@@ -606,7 +606,7 @@ organisation's public online events that shows official results; none = a small 
 
 **Decided in this branch (the plan left it open):** public events only (a draft test run uses the join link); window
 end = last online round's end + 6 h until the lounge and time-lapses exist; a new walk-in joins the first open solo round
-only (pairs and teams need the host or the join link); "straight in again" = the welcome-back card with one button (it
+only (partners are named in the same form since `venue-teams-check-in`, venue-parts.md §9); "straight in again" = the welcome-back card with one button (it
 names who, "Not you?" forgets); the passcode is re-checked on every POST, no "passcode passed" state; hosts = the event's
 organisers (no separate host role); a yes for a name already used hands over the participant's current link without
 making a new one (the host vouches; "Take back" is the way to cut it); check-in rows keep the typed names with no

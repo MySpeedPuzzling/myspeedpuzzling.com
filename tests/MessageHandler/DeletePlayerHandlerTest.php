@@ -39,7 +39,9 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use SpeedPuzzling\Web\Tests\MessageHandler\ParticipantsSheet\SheetChangeSets;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
+use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\OnlineToken;
+use SpeedPuzzling\Web\Value\VenueTeam;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -763,9 +765,12 @@ SQL,
         $venueId = OnlineVenueScene::build($connection, $this->messageBus);
         $this->messageBus->dispatch(new EnableOnlineJoin(OnlineVenueScene::COMPETITION));
 
-        $checkIn = function (null|string $playerId, null|string $name, null|string $insteadOf) use ($venueId): string {
+        $pairs = OnlineVenueScene::addTeamRound($connection, $this->messageBus);
+        OnlineVenueScene::coPuzzlers($connection, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES);
+
+        $checkIn = function (null|string $playerId, null|string $name, null|string $insteadOf, null|VenueTeam $team = null) use ($venueId): string {
             $id = Uuid::uuid7()->toString();
-            $this->messageBus->dispatch(new CheckInToVenue($id, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, $playerId, $name, $insteadOf, OnlineToken::generate()));
+            $this->messageBus->dispatch(new CheckInToVenue($id, $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, $playerId, $name, $insteadOf, OnlineToken::generate(), teams: $team !== null ? [$team] : []));
 
             return $id;
         };
@@ -775,6 +780,10 @@ SQL,
         $waiting = $checkIn(PlayerFixture::PLAYER_WITH_FAVORITES, null, 'Nora Notoken');
         $substitute = $checkIn(null, 'Sam Stand-in', PlayerFixture::PLAYER_WITH_FAVORITES_NAME);
         $somebodyElse = $checkIn(null, 'Arthur Anonymous', null);
+        // Somebody picked them as a partner: the name came from their profile
+        $partner = $checkIn(PlayerFixture::PLAYER_WITH_STRIPE, null, 'Olivia Online', new VenueTeam($pairs, [new OnlineJoinMember(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, PlayerFixture::PLAYER_WITH_FAVORITES)], null));
+        $teams = static fn (): mixed => $connection->fetchOne('SELECT teams FROM online_check_in_request WHERE id = :id', ['id' => $partner]);
+        self::assertStringContainsString(PlayerFixture::PLAYER_WITH_FAVORITES, (string) json_encode($teams()));
         self::assertSame(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, $connection->fetchOne('SELECT typed_name FROM online_check_in_request WHERE id = :id', ['id' => $theirs]));
         self::assertNotFalse($connection->fetchOne('SELECT replaces_id FROM online_check_in_request WHERE id = :id AND replaces_id IS NOT NULL', ['id' => $substitute]));
 
@@ -785,6 +794,8 @@ SQL,
         self::assertSame(['typed_name' => '', 'instead_of_name' => 'Nora Notoken', 'player_id' => null, 'status' => 'withdrawn'], $row($waiting));
         self::assertSame(['typed_name' => 'Sam Stand-in', 'instead_of_name' => '', 'player_id' => null, 'status' => 'pending'], $row($substitute));
         self::assertSame('Arthur Anonymous', $row($somebodyElse)['typed_name'] ?? null);
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_FAVORITES, (string) json_encode($teams()));
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_WITH_FAVORITES_NAME, (string) json_encode($teams()));
     }
 
     private function insertComparisonRow(string $ownerId, string $teamId): string

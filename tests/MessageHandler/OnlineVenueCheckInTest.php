@@ -382,7 +382,7 @@ final class OnlineVenueCheckInTest extends KernelTestCase
 
         $replaced = $this->messageBus->dispatch(new TakeBackVenueCheckIn(OnlineVenueScene::COMPETITION, self::ARTHUR, PlayerFixture::PLAYER_WITH_STRIPE))->last(HandledStamp::class)?->getResult();
 
-        self::assertSame(OnlineRoundsFixture::TOKEN_ANONYMOUS, $replaced);
+        self::assertSame([OnlineRoundsFixture::TOKEN_ANONYMOUS], $replaced);
         $row = $this->participant(self::ARTHUR);
         self::assertNull($row['checked_in_at']);
         self::assertNotSame(OnlineRoundsFixture::TOKEN_ANONYMOUS, $row['online_token']);

@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { countsOf, participantView } from '../online/review_control.js';
+import { paintPairsToConfirm } from '../online/pairs_to_confirm.js';
 
 const POLL_MS = 10000;
 
@@ -82,5 +83,7 @@ export default class extends Controller {
         this.countTarget.hidden = nobody;
         this.countTarget.textContent = live === null ? this.lostValue : this.textValue.replace('%ready%', String(ready)).replace('%entered%', String(entered));
         this.missingTarget.hidden = ready >= entered;
+        // Its line stands below the start buttons, outside this element
+        paintPairsToConfirm(document, live);
     }
 }

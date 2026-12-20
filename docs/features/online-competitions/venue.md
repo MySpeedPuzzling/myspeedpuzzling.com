@@ -800,10 +800,25 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
     While the own time is about to come back (pending, the confirmation queued) the page says "saved", never this - no flicker.
     The page hears of it from the board (its "recorded" result has no row: `boardDiffers()`), else by its own slow check.
     The control room and the review say "Result removed" instead of "Confirmed".
-    **The profile follows it at once** (`OnlineDeskResultToProfile`): a host's change of a result at the desk queued nothing
-    before, so a time removed from published results (or made "did not start") stayed on the player's profile for good.
-    A result the player changed stays theirs. Another Done after the removal is recorded by a host only (the review, or the
-    desk): until then the page goes on saying that there is no result.
+    **The profile follows the host** (`OnlineDeskResultToProfile` asks, `AddOnlineResultToProfileHandler` decides, whoever asks):
+    - *Results not published yet*: only a removal ("did not start" too) goes through, at once. **Every value a host typed waits
+      for the publishing** - the first one for a puzzler without a result and a correction of any result alike. A time of the
+      puzzler's own that is already on the profile stays there until then, and publishing replaces it by the host's.
+      What the online timing confirmed (by itself, or a host in the review) is the puzzler's own finish, never a typed value
+      (`OnlineResultConfirmation::isConfirmedResult()`): it goes to the profile at once, as before.
+    - *Results published*: every change follows at once.
+    - *The own time is about to come back* (a host took back what they had typed over it): the result stays and the handler
+      looks again 5 s after the queued confirmation. The same time: the same result, with its photo, reactions and place in the
+      feed. No time (the confirmation refused, published meanwhile): it goes.
+    - A result the player changed stays theirs.
+  - **Another finish after the removal waits for a host** (`OnlineReviewAssessment::isFinishAfterRemoval()`): a Done, or the
+    pieces, that reached the server after the host removed the confirmed result - also one tapped offline before it. Nobody has
+    seen it, so it is never recorded by itself and never passed over: the board row is `waiting`, the round does not publish
+    itself over it (the latest moment after the end stays as for any waiting finish), it counts in "to confirm", the review
+    shows it as still to decide, the control room says "Finished again", and the page says that the organiser looks at it
+    (`entry.waitsAfterRemoval`). Confirming it, or typing and removing a result again, decides it. Nothing is stored: the
+    finish's arrival is compared with the removal's time. Once the results are published, a finish made before the removal
+    changes nothing.
   - Queued at once with the event (no 30 s), again by the round's end. Also when the round was switched to the review.
   - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), pieces missing / solved
     puzzles added, marked qualified, or the round's results published (a "Keep puzzling" from a phone offline till then)

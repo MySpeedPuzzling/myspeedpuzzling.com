@@ -3024,11 +3024,13 @@ export default class extends Controller {
         const caption = finishCaption({ ...result, undoLeft });
         this.setShown('finishVerifying', caption === 'verifying');
         const forPictures = result.waiting && waitReason(this.state) === 'pictures';
+        const afterRemoval = result.waiting && waitReason(this.state) === 'removal';
         // The round's camera, not this device's: the Done button of a pairing waits for the same pictures
         const pictures = cameraModeOf(this.state) !== CAMERA_NONE;
         this.setShown('finishSaved', caption === 'saved' && !pictures);
         this.setShown('finishSavedPictures', caption === 'saved' && pictures);
-        this.setShown('finishWaiting', caption === 'waiting' && !forPictures);
+        this.setShown('finishWaiting', caption === 'waiting' && !forPictures && !afterRemoval);
+        this.setShown('finishWaitingRemoval', caption === 'waiting' && afterRemoval);
         this.setShown('finishWaitingPictures', caption === 'waiting' && forPictures);
         // "Your time is recorded" once the server recorded it - a person's decision of a time too, so publishing the
         // results changes nothing at the top; over a person's pieces or "did not start" no title (they say it under it)
@@ -3046,7 +3048,8 @@ export default class extends Controller {
         const after = finishCaption(result);
         this.setShown('afterVerifying', after === 'verifying');
         this.setShown('afterRecorded', after === 'recorded');
-        this.setShown('afterWaiting', after === 'waiting' && !forPictures);
+        this.setShown('afterWaiting', after === 'waiting' && !forPictures && !afterRemoval);
+        this.setShown('afterWaitingRemoval', after === 'waiting' && afterRemoval);
         this.setShown('afterWaitingPictures', after === 'waiting' && forPictures);
         this.setShown('afterSaved', after === 'saved' && finish !== null && !pictures);
         this.setShown('afterSavedPictures', after === 'saved' && finish !== null && pictures);
@@ -3061,6 +3064,7 @@ export default class extends Controller {
                 undoGuardLeftMs: screen === 'finished' ? undoGuard : 0,
                 caption: screen === 'finished' ? caption : after,
                 forPictures,
+                afterRemoval,
                 pictures,
                 decided,
             })

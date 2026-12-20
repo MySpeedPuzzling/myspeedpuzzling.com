@@ -12239,6 +12239,7 @@ online_rounds:
         row:
             late: "Came late"
             no_pictures: "No pictures"
+            finished_again: "Finished again"
             confirmed: "Confirmed"
             finished: "Finished"
             reported: "Pieces sent"
@@ -24081,6 +24082,8 @@ online_devices:
         title: "No result recorded"
         text: "The organiser has no result recorded for you."
         tap: "The Finished tap at %time% is saved."
+        again: "Your new result is saved and waits for the organiser. They removed the one before, so they look at this one and confirm it by hand. Your time does not change."
+        control: "Waits for you in the review: a new result after you removed the one before"
     pictures:
         waiting: "Your result is saved and waits for the organiser: no pictures of your puzzle reached us from around your finish. When they come, it is recorded by itself. Your time does not change."
         control: "Waits for you in the review: no pictures around the finish"

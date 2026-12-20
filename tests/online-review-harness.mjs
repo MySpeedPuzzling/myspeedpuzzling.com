@@ -699,6 +699,7 @@ scenarios['control room rows: one word of state, problems first, the finished fo
     assert.equal(state({ confirmed: true }, { resultRemoved: true }).word, 'solving', 'they keep puzzling');
     assert.deepEqual(state({ finished: true }, { waitsLateMs: 21000 }), { word: 'late', kind: 'warn', group: GROUP_PROBLEM, urgency: 0 }, 'a late finish waits for a host');
     assert.equal(state({ finished: true }, { waitsForPictures: true }).word, 'no_pictures');
+    assert.deepEqual(state({ finished: true }, { waitsAfterRemoval: true, waitsLateMs: 60_000 }), { word: 'finished_again', kind: 'warn', group: GROUP_PROBLEM, urgency: 0 }, 'another finish after a host removed the result');
     assert.deepEqual(state({ reported: { measure: 'left', pieces: 3 } }), { word: 'reported', kind: 'info', group: GROUP_DONE, urgency: 0 });
     assert.equal(state({ online: false }, {}, 'ended').word, 'no_finish', 'after the end nobody is chased');
 

@@ -1403,10 +1403,18 @@ export function waitsForHost({ state, finish, progress, isPending, arrivedLate =
 
 /**
  * Why it waits: `pictures` - a camera round without pictures around the finish (the state's `entry.waitsForPictures`) -
- * else `late`
+ * `removal` - it came after the organiser removed the recorded result (`entry.waitsAfterRemoval`), else `late`
  */
 export function waitReason(state) {
-    return state?.entry?.waitsForHost === true && state.entry.waitsForPictures === true ? 'pictures' : 'late';
+    if (state?.entry?.waitsForHost !== true) {
+        return 'late';
+    }
+
+    if (state.entry.waitsAfterRemoval === true) {
+        return 'removal';
+    }
+
+    return state.entry.waitsForPictures === true ? 'pictures' : 'late';
 }
 
 // Every code a checklist row can have - the page's texts are `check_<row>_<code>` (tests/CompeteTextsTest.php reads

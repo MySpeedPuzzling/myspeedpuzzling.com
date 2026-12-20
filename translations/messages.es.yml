@@ -11993,6 +11993,7 @@ online_rounds:
         row:
             late: "Llegó tarde"
             no_pictures: "Sin fotos"
+            finished_again: "Terminó otra vez"
             confirmed: "Confirmado"
             finished: "Terminado"
             reported: "Piezas indicadas"
@@ -23823,6 +23824,8 @@ online_devices:
         title: "Sin resultado registrado"
         text: "El organizador no tiene ningún resultado registrado para ti."
         tap: "El toque en «Terminado» a los %time% está guardado."
+        again: "Tu nuevo resultado está guardado y espera al organizador. Quitó el anterior, así que mira este y lo confirma a mano. Tu tiempo no cambia."
+        control: "Te espera en la revisión: un resultado nuevo después de quitar el anterior"
     pictures:
         waiting: "Tu resultado está guardado y espera al organizador: no nos ha llegado ninguna foto de tu puzzle de alrededor de tu final. Cuando lleguen, se registrará solo. Tu tiempo no cambia."
         control: "Te espera en la revisión: no hay fotos de alrededor del final"

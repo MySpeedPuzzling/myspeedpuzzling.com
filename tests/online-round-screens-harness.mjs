@@ -698,6 +698,7 @@ const scenarios = {
         assert.deepEqual(resultStatus({ caption: 'recorded' }), { status: 'final', detail: null });
         assert.deepEqual(resultStatus({ caption: 'waiting', forPictures: false }), { status: 'waiting', detail: 'late' });
         assert.deepEqual(resultStatus({ caption: 'waiting', forPictures: true }), { status: 'waiting', detail: 'pictures' });
+        assert.deepEqual(resultStatus({ caption: 'waiting', afterRemoval: true }), { status: 'waiting', detail: 'removal' });
         assert.deepEqual(resultStatus({ caption: 'verifying' }), { status: 'waiting', detail: 'verifying' });
         assert.deepEqual(resultStatus({ caption: 'saved', pictures: false }), { status: 'saved', detail: 'saved' });
     },
@@ -739,6 +740,10 @@ const scenarios = {
         setResult({ seconds: 754, limitMs: 3_600_000, undoLeftMs: 0, caption: 'waiting', forPictures: true, pictures: true, decided: false });
         await timers.advance(250);
         assert.match(text(dialog().querySelector('.compete-window__detail')), new RegExp(escape(texts.en.result.result_waiting_pictures)));
+
+        setResult({ seconds: 754, limitMs: 3_600_000, undoLeftMs: 0, caption: 'waiting', forPictures: false, afterRemoval: true, pictures: false, decided: false });
+        await timers.advance(250);
+        assert.equal(text(dialog().querySelector('.compete-window__detail')), texts.en.result.result_waiting_removal);
 
         share.set({ status: 'finished', rows: [{ ids: ['p-own'], state: 'official', place: 2, seconds: 754 }] });
         setResult({ seconds: 754, limitMs: 3_600_000, undoLeftMs: 0, caption: 'decided', forPictures: false, pictures: false, decided: true });

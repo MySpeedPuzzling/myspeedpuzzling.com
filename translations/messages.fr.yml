@@ -11988,6 +11988,7 @@ online_rounds:
         row:
             late: "Arrivé en retard"
             no_pictures: "Sans photos"
+            finished_again: "Terminé à nouveau"
             confirmed: "Confirmé"
             finished: "Terminé"
             reported: "Pièces déclarées"
@@ -23816,6 +23817,8 @@ online_devices:
         title: "Aucun résultat enregistré"
         text: "L'organisateur n'a aucun résultat enregistré pour vous."
         tap: "L'appui sur « Terminé » à %time% est conservé."
+        again: "Votre nouveau résultat est enregistré et attend l'organisateur. Il a retiré le précédent : il regarde donc celui-ci et le confirme à la main. Votre temps ne change pas."
+        control: "Vous attend dans la vérification : un nouveau résultat après le retrait du précédent"
     pictures:
         waiting: "Votre résultat est enregistré et attend l'organisateur : aucune photo de votre puzzle autour de votre arrivée ne nous est parvenue. Dès qu'elles arrivent, il est validé tout seul. Votre temps ne change pas."
         control: "Vous attend dans la vérification : pas de photos autour de l'arrivée"

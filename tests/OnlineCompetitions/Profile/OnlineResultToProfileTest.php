@@ -257,8 +257,10 @@ final class OnlineResultToProfileTest extends KernelTestCase
         $this->publishEvent();
         $this->switchOn(self::OLIVIA);
         $this->atTheDesk(RoundEntryResult::none(), RoundEntryResult::finished(10800));
+        $this->atTheDesk(RoundEntryResult::finished(10800), RoundEntryResult::none());
+        $this->atTheDesk(RoundEntryResult::none(), RoundEntryResult::finished(10800));
         $this->atTheDesk(RoundEntryResult::finished(10800), RoundEntryResult::finished(10860));
-        $this->handleQueued();
+        self::assertSame([], $this->queuedProfileMessages(), 'nothing of theirs is on a profile: nobody is asked');
         $this->bus()->dispatch(new AnswerOnlineResultWindow(self::COMPETITION, self::ROUND, self::OLIVIA, firstTry: true, keepPhoto: null, photoPublic: null));
         $this->entityManager()->clear();
         $this->handleQueued();

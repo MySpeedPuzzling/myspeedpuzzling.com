@@ -1053,7 +1053,10 @@ export default class extends Controller {
         }
 
         // Came too late to be recorded by itself (OnlineLateReport, venue.md §4) - somebody decides in the review
-        if (Number.isFinite(participant.waitsLateMs)) {
+        if (participant.waitsAfterRemoval === true) {
+            // Finished (or reported the pieces) again after a host removed the result
+            chips.push(['warn', this.t('tile_waits_removal')]);
+        } else if (Number.isFinite(participant.waitsLateMs)) {
             chips.push(['warn', this.t('tile_waits_late', { late: formatDelay(participant.waitsLateMs) })]);
         } else if (participant.waitsForPictures === true) {
             chips.push(['warn', this.t('tile_waits_pictures')]);

@@ -293,13 +293,24 @@ final readonly class OnlineBoard
 
         $finishedMs = $rule->finish->momentMs ?? $clock->endsAtMs ?? $nowMs;
 
-        if (OnlineReviewAssessment::isWithoutResult($official, $confirmed, $round['resultsPublished'], $entry['resultEnteredByPerson'], $entry['resultEnteredAt'], $finishedMs)) {
+        $afterRemoval = OnlineReviewAssessment::isFinishAfterRemoval(
+            $official,
+            $confirmed,
+            $round['resultsPublished'],
+            $entry['resultEnteredByPerson'],
+            $entry['resultEnteredAt'],
+            $finishedMs,
+            OnlineReviewAssessment::arrivalOf($rule, $entry['events']),
+        );
+
+        if ($afterRemoval === false && OnlineReviewAssessment::isWithoutResult($official, $confirmed, $round['resultsPublished'], $entry['resultEnteredByPerson'], $entry['resultEnteredAt'], $finishedMs)) {
             return ['ids' => $entry['participantIds'], 'state' => self::NO_RESULT, 'result' => $official, 'ranked' => false];
         }
 
-        $waits = $review || OnlineWaitsForHost::of(
+        $waits = $review || $afterRemoval || OnlineWaitsForHost::of(
             confirmsAutomatically: $round['confirmation'] === OnlineConfirmation::Automatic->value,
             decided: $confirmed,
+            afterRemoval: $afterRemoval,
             cameraRound: $round['cameraMode'] === OnlineCameraMode::Required->value,
             reportedPieces: $entry['reportedPieces'],
             rule: $rule,

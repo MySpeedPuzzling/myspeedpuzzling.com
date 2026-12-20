@@ -110,6 +110,11 @@ readonly final class OnlineAutoConfirmation
                 continue;
             }
 
+            // A host removed the result before this finish: they decide about this one too
+            if ($entry->afterRemoval) {
+                continue;
+            }
+
             $takenBack = $this->isTakenBack($entry, $assessment, $startedAtMs);
 
             // Decided - by itself or by a person: a person's result always wins

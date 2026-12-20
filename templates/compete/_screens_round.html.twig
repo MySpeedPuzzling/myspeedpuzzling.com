@@ -57,6 +57,7 @@
     <p class="compete-clock-caption" data-compete-show="finishSavedPictures" hidden>{{ 'online_devices.saved.pictures'|trans }}</p>
     <p class="compete-clock-caption" data-compete-show="finishWaiting" hidden>{{ 'online_devices.late.waiting'|trans }}</p>
     <p class="compete-clock-caption" data-compete-show="finishWaitingPictures" hidden>{{ 'online_devices.pictures.waiting'|trans }}</p>
+    <p class="compete-clock-caption" data-compete-show="finishWaitingRemoval" hidden>{{ 'online_devices.no_result.again'|trans }}</p>
     <p class="compete-clock-caption" data-compete-show="finishElsewhere" hidden>{{ 'online_devices.finish.elsewhere'|trans }}</p>
     {# A person decided (compete_flow.js personDecision()): their result, final - in the place of the captions above, so
        nothing above moves when it comes in #}
@@ -126,6 +127,7 @@
     <p data-compete-show="afterSavedPieces" hidden>{{ 'online_devices.saved.pieces'|trans }}</p>
     <p data-compete-show="afterWaiting" hidden>{{ 'online_devices.late.waiting'|trans }}</p>
     <p data-compete-show="afterWaitingPictures" hidden>{{ 'online_devices.pictures.waiting'|trans }}</p>
+    <p data-compete-show="afterWaitingRemoval" hidden>{{ 'online_devices.no_result.again'|trans }}</p>
     <p class="compete-alert" data-compete-show="afterPending" role="status" hidden>{{ 'compete.timeup.keep_open'|trans }}</p>
 
     {% if results_url is not null %}

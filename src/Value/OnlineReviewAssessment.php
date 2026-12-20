@@ -815,7 +815,8 @@ final readonly class OnlineReviewAssessment
      * A finish (or the pieces) without an official result that nothing records by itself any more (venue.md §4) - a host
      * removed it: it was confirmed (by itself or in the review) and is not official now, or a result a person took back
      * was the last word of published results. The puzzler's page and the live board say that there is none. Not one whose
-     * automatic confirmation is still to come - that one is pending.
+     * automatic confirmation is still to come - that one is pending -, nor a finish after the removal
+     * (isFinishAfterRemoval()).
      *
      * @param bool $confirmed the online entry's review status is Confirmed
      * @param null|int $finishedMs the finish that stands, or the round's end for reported pieces - null: neither
@@ -835,6 +836,52 @@ final readonly class OnlineReviewAssessment
     {
         // Stored in whole seconds
         return $resultsPublished && $enteredByPerson && $enteredAt !== null && RoundClock::milliseconds($enteredAt) + 1000 > $finishedMs;
+    }
+
+    /**
+     * A finish (or the pieces) that reached the server after a host removed the confirmed result (venue.md §4): nobody has
+     * seen it. Not recorded by itself - the host's word stays -, it waits for a host as any late one does, until somebody
+     * confirms it or types and removes a result again. Not once the results are published without it: those are final.
+     *
+     * @param bool $confirmed the online entry's review status is Confirmed - of the finish before
+     * @param null|int $finishedMs the finish that stands, or the round's end for reported pieces - null: neither
+     * @param null|int $receivedMs its arrival (arrivalOf())
+     */
+    public static function isFinishAfterRemoval(RoundEntryResult $official, bool $confirmed, bool $resultsPublished, bool $enteredByPerson, null|DateTimeImmutable $enteredAt, null|int $finishedMs, null|int $receivedMs): bool
+    {
+        return $confirmed
+            && $official->isNone()
+            && $enteredByPerson
+            && $enteredAt !== null
+            && $finishedMs !== null
+            && $receivedMs !== null
+            // Stored in whole seconds
+            && $receivedMs >= RoundClock::milliseconds($enteredAt) + 1000
+            && self::isRemovedFromPublished($resultsPublished, $enteredByPerson, $enteredAt, $finishedMs) === false;
+    }
+
+    /**
+     * When the finish that stands reached the server - without one, the pieces reported last
+     *
+     * @param list<array{id: string, type: string, client_ms: int, received_at_ms: int, ...}> $events
+     */
+    public static function arrivalOf(OnlineFinishRule $rule, array $events): null|int
+    {
+        $receivedMs = null;
+        $reportedMs = null;
+
+        foreach ($events as $event) {
+            if ($rule->finish !== null) {
+                if (strtolower($event['id']) === strtolower($rule->finish->eventId)) {
+                    return $event['received_at_ms'];
+                }
+            } elseif ($event['type'] === OnlineEventType::TimeUpPieces->value && ($reportedMs === null || $event['client_ms'] >= $reportedMs)) {
+                $reportedMs = $event['client_ms'];
+                $receivedMs = $event['received_at_ms'];
+            }
+        }
+
+        return $receivedMs;
     }
 
     /**

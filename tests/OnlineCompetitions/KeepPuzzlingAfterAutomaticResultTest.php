@@ -760,7 +760,7 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
         $tile = $this->tile();
         self::assertSame(['pending', true, null], [$tile['review'], $tile['waitsAfterRemoval'] ?? null, $tile['resultRemoved'] ?? null]);
         $row = $this->review();
-        self::assertSame($what === 'pieces' ? OnlineReviewAssessment::STATUS_UNFINISHED : OnlineReviewAssessment::STATUS_NEEDS_LOOK, $row->status);
+        self::assertSame(OnlineReviewAssessment::STATUS_NEEDS_LOOK, $row->status);
         self::assertTrue($row->waitsForHost);
         self::assertSame([null, null, null], [$row->confirmedMomentMs, $row->autoConfirmedAtMs, $row->reviewedAtMs], 'nothing is decided about this one');
         self::assertSame(1, $this->toConfirm());

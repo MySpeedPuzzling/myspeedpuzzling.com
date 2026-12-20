@@ -54,7 +54,7 @@ final class OnlineRoundsTextsTest extends KernelTestCase
 
         // A row's one word without live video (assets/online/control_rows.js rowState()) and the number beside the clock
         // (summaryOf())
-        foreach (['late', 'no_pictures', 'confirmed', 'removed', 'finished', 'reported', 'no_finish', 'not_opened', 'offline', 'not_ready', 'not_started', 'camera_off', 'page_hidden', 'other_device', 'ready', 'solving'] as $word) {
+        foreach (['late', 'no_pictures', 'finished_again', 'confirmed', 'removed', 'finished', 'reported', 'no_finish', 'not_opened', 'offline', 'not_ready', 'not_started', 'camera_off', 'page_hidden', 'other_device', 'ready', 'solving'] as $word) {
             $used[] = 'row_' . $word;
         }
 

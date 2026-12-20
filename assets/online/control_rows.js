@@ -17,7 +17,8 @@ const BEFORE_START = ['waiting', 'scheduled', 'countdown'];
 /**
  * One word of a person's state, its colour and its group - the first that applies:
  *
- * - finished: waits for a host's decision because it came late, or waits for pictures (a problem), else confirmed /
+ * - finished: again after a host removed the result, or waits for a host's decision because it came late, or waits for
+ *   pictures (a problem), else confirmed /
  *   finished (done);
  * - reported their pieces when time was up (done);
  * - their page never opened, offline, not ready before the start ("not started - time runs" once it runs: their time
@@ -80,6 +81,10 @@ function stateOf(view, participant, { screen, camera }) {
     }
 
     if (view.finished) {
+        if (participant?.waitsAfterRemoval === true) {
+            return { word: 'finished_again', kind: 'warn', group: GROUP_PROBLEM };
+        }
+
         if (Number.isFinite(participant?.waitsLateMs)) {
             return { word: 'late', kind: 'warn', group: GROUP_PROBLEM };
         }

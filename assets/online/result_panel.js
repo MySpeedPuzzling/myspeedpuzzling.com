@@ -48,7 +48,7 @@ export const GUARD_ATTRIBUTE = 'data-compete-result-guard';
  * What the status line says under the time: `final`, `waiting` (for the organiser - late, no pictures, or a round the
  * organiser reviews), `saved`, or null while the undo runs. Read from the page's caption (compete_flow.js finishCaption()).
  *
- * @param {{caption: string, forPictures?: boolean, pictures?: boolean}|null} result   context.result()
+ * @param {{caption: string, forPictures?: boolean, afterRemoval?: boolean, pictures?: boolean}|null} result   context.result()
  * @returns {{status: 'final'|'waiting'|'saved'|null, detail: string|null}}
  */
 export function resultStatus(result) {
@@ -58,7 +58,7 @@ export function resultStatus(result) {
         case 'recorded':
             return { status: 'final', detail: null };
         case 'waiting':
-            return { status: 'waiting', detail: result.forPictures === true ? 'pictures' : 'late' };
+            return { status: 'waiting', detail: result.afterRemoval === true ? 'removal' : (result.forPictures === true ? 'pictures' : 'late') };
         case 'verifying':
             return { status: 'waiting', detail: 'verifying' };
         case 'saved':
@@ -413,6 +413,8 @@ export function createResultPanel({
                 return context.t('result_waiting_pictures');
             case 'late':
                 return context.t('result_waiting_late');
+            case 'removal':
+                return context.t('result_waiting_removal');
             case 'verifying':
                 return context.t('result_verifying');
             case 'saved':

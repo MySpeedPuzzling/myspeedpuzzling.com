@@ -379,6 +379,7 @@ final class AdvancePagesTest extends WebTestCase
         self::assertCount(0, $page->filter('[data-advance-another], [data-advance-drop]'));
         self::assertStringContainsString('They are solving right now', $page->filter('[data-advance-solving-now]')->text());
         self::assertCount(0, $page->filter('[data-advance-result]'), 'never "Not finished" of somebody at their table');
+        self::assertStringNotContainsString('about 0 pictures', $page->filter('[data-advance-check]')->text());
 
         $this->scene->pass(31 * 60);
         $page = $this->get(self::RUNS . '/' . $run->id->toString());

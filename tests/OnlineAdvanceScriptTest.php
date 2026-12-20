@@ -47,6 +47,22 @@ final class OnlineAdvanceScriptTest extends TestCase
     }
 
     /**
+     * The page stays open over the tries: whoever agreed to the first one is asked again before the next, and a browser that
+     * fills forms in after a reload does not agree for them
+     */
+    public function testTheConsentIsNeverTickedInAdvance(): void
+    {
+        $source = (string) file_get_contents(__DIR__ . '/../assets/controllers/advance_run_controller.js');
+        self::assertMatchesRegularExpression("/if \\(step !== this\\.step\\) \\{.*?if \\(step === 'prepare' && this\\.hasConsentTarget\\) \\{\\s*this\\.consentTarget\\.checked = false;/s", $source);
+        self::assertStringNotContainsString('consentTarget.checked = true', $source);
+
+        $template = (string) file_get_contents(__DIR__ . '/../templates/compete/advance.html.twig');
+        self::assertSame(1, preg_match('/<input[^>]*id="advance-consent"[^>]*>/', $template, $box));
+        self::assertStringContainsString('autocomplete="off"', $box[0]);
+        self::assertStringNotContainsString('checked', $box[0]);
+    }
+
+    /**
      * Stimulus gives a controller these as getters only: writing one throws in connect(), and the page stands still
      */
     public function testNoControllerWritesAnAttributeOfStimulus(): void

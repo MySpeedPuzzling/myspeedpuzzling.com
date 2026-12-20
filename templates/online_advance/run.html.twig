@@ -75,7 +75,8 @@
                     <button type="button" class="btn btn-outline-secondary" data-action="advance-check#step" data-advance-check-by-param="1">{{ 'online_advance.check.next'|trans }}</button>
                     {% if pictures.finishMs is not null %}<button type="button" class="btn btn-outline-secondary" data-action="advance-check#to" data-advance-check-at-param="{{ pictures.finishMs }}">{{ 'online_advance.check.to_finish'|trans }}</button>{% endif %}
                 </div>
-                <p class="small mb-0 mt-2" data-advance-arrived>{{ 'online_advance.check.arrived'|trans({'%arrived%': arrived.arrived, '%expected%': arrived.expected}) }}</p>
+                {# The first minute of a solve going on: nothing can be missing yet, nothing to count #}
+                {% if arrived.expected > 0 %}<p class="small mb-0 mt-2" data-advance-arrived>{{ 'online_advance.check.arrived'|trans({'%arrived%': arrived.arrived, '%expected%': arrived.expected}) }}</p>{% endif %}
                 <p class="small mb-0 mt-2" role="status" data-advance-check-target="status"></p>
                 {% if gaps is not empty %}
                     <h3 class="h6 mt-3">{{ 'online_advance.check.gaps'|trans }}</h3>

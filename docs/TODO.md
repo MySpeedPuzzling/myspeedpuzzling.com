@@ -46,6 +46,8 @@ that would otherwise be forgotten. Newest section on top.
 ## Online venue - hosts hear the lounge (`docs/features/online-competitions/venue-parts.md` §4 "Hosts hear the lounge", 2026-12-20)
 
 - [ ] The lounge's sound in the control room: it has audio code and an identity of its own (`…call`) and its answer carries no `heard`
+- [ ] The phones' list of voices has no age (`lounge_panel.js` `syncVideo()`): without an answer a phone goes on playing the last one - the cameras end after `trustedUntilMs()`, the hosts' pages after 15 s
+- [ ] A microphone opened before a round is on again by itself after the Done (the row stays, `LoungeVenue`) - should it wait for a tap?
 - [ ] Try it in Safari and in the apps (Web Locks, "Tap to hear"), and loudspeaker + microphone without headphones
 
 ## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)

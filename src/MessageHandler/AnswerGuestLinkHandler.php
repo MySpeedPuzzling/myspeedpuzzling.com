@@ -12,6 +12,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Notification;
 use SpeedPuzzling\Web\Exceptions\GuestLinkRequestNotFound;
 use SpeedPuzzling\Web\Message\AnswerGuestLink;
+use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
 use SpeedPuzzling\Web\Message\RecalculateXpForPlayer;
 use SpeedPuzzling\Web\Repository\GuestLinkRequestRepository;
@@ -30,6 +31,7 @@ readonly final class AnswerGuestLinkHandler
         private PuzzlingTeamMemberConversion $conversion,
         private GuestClaimDoubles $guestClaimDoubles,
         private Connection $connection,
+        private GetUserBlocks $getUserBlocks,
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
     ) {
@@ -50,6 +52,11 @@ readonly final class AnswerGuestLinkHandler
 
         $memberId = $request->requester->id->toString();
         $playerId = $request->target->id->toString();
+
+        // A block since the question: it is gone for both (the page and the notification are), a kept address included
+        if ($this->getUserBlocks->blockedEitherWay($memberId, [$playerId]) !== []) {
+            throw new GuestLinkRequestNotFound();
+        }
 
         if ($message->accept === false) {
             $request->resolve(false, $this->clock->now());

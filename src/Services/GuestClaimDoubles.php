@@ -129,6 +129,7 @@ readonly final class GuestClaimDoubles
         return $copy->canBeDeletedBy($player)
             && $copy->memberPlayerIds() === [$player->id->toString()]
             && $copy->competition === null
-            && $copy->competitionRound === null;
+            && $copy->competitionRound === null
+            && $copy->competitionSeries === null;
     }
 }

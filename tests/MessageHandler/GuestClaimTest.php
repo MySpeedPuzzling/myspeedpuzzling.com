@@ -79,6 +79,17 @@ final class GuestClaimTest extends KernelTestCase
         // Michael saved the same solves himself, a few seconds apart (two clocks)
         $plainCopy = $this->addTime(self::PLAYER_USER_ID, [], '01:00:04', PuzzleFixture::PUZZLE_1500_01);
         $copyWithComment = $this->addTime(self::PLAYER_USER_ID, [], '01:19:58', PuzzleFixture::PUZZLE_1000_01, comment: 'Our best one');
+        // A friend applauded this one, and that one is his first try while the pair result is not: both are his to decide
+        $pairD = $this->addTime(self::MEMBER_USER_ID, ['Michael'], '00:30:00', PuzzleFixture::PUZZLE_500_02);
+        $applaudedCopy = $this->addTime(self::PLAYER_USER_ID, [], '00:30:02', PuzzleFixture::PUZZLE_500_02);
+        $this->database->executeStatement(
+            "INSERT INTO result_reaction (id, kind, created_at, solving_time_id, player_id) VALUES (:id, 'applause', " . TestClock::SQL_NOW . ", :time, :friend)",
+            ['id' => Uuid::uuid7()->toString(), 'time' => $applaudedCopy, 'friend' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $pairE = $this->addTime(self::MEMBER_USER_ID, ['Michael'], '01:10:00', PuzzleFixture::PUZZLE_1000_02);
+        $firstTryCopy = $this->addTime(self::PLAYER_USER_ID, [], '01:10:05', PuzzleFixture::PUZZLE_1000_02);
+        $this->database->executeStatement('UPDATE puzzle_solving_time SET first_attempt = true WHERE id = :id', ['id' => $firstTryCopy]);
+
         // Saved after he asked - he never saw it listed
         $requestId = $this->claim('g:michael');
         $laterCopy = $this->addTime(self::PLAYER_USER_ID, [], '00:40:03', PuzzleFixture::PUZZLE_500_01);
@@ -86,7 +97,7 @@ final class GuestClaimTest extends KernelTestCase
 
         $this->messageBus->dispatch(new AnswerGuestLink($requestId, self::MEMBER, true));
 
-        foreach ([$pairA, $pairB, $pairC] as $pairTime) {
+        foreach ([$pairA, $pairB, $pairC, $pairD, $pairE] as $pairTime) {
             self::assertSame([], $this->guestNamesOf($pairTime), 'The guest is Michael now');
         }
 
@@ -94,6 +105,8 @@ final class GuestClaimTest extends KernelTestCase
         self::assertSame('guest_link_partners_result', $this->database->fetchOne('SELECT deleted_via FROM solving_time_graveyard WHERE solving_time_id = :id', ['id' => $plainCopy]));
         self::assertSame(1, $this->rowCount('SELECT COUNT(*) FROM puzzle_solving_time WHERE id = :id', $copyWithComment), 'A copy with a comment stays');
         self::assertSame(1, $this->rowCount('SELECT COUNT(*) FROM puzzle_solving_time WHERE id = :id', $laterCopy), 'A copy saved after the claim stays');
+        self::assertSame(1, $this->rowCount('SELECT COUNT(*) FROM puzzle_solving_time WHERE id = :id', $applaudedCopy), 'A copy somebody applauded stays');
+        self::assertSame(1, $this->rowCount('SELECT COUNT(*) FROM puzzle_solving_time WHERE id = :id', $firstTryCopy), 'A first try the kept result does not say stays');
 
         self::assertSame(1, $this->database->fetchOne("SELECT COUNT(*) FROM notification WHERE type = 'GuestClaimAccepted' AND player_id = :player AND actor_player_id = :member", ['player' => self::PLAYER, 'member' => self::MEMBER]));
     }
@@ -122,6 +135,19 @@ final class GuestClaimTest extends KernelTestCase
         $this->claim('g:michael');
 
         self::assertSame(0, $this->rowCount('SELECT COUNT(*) FROM guest_link_request WHERE requester_id = :id', self::MEMBER));
+    }
+
+    public function testABlockAfterTheQuestionLeavesItUnanswerable(): void
+    {
+        $this->addTime(self::MEMBER_USER_ID, ['Michael'], '01:00:00');
+        $requestId = $this->claim('g:michael');
+        $this->database->executeStatement(
+            'INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, ' . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::PLAYER, 'blocked' => self::MEMBER],
+        );
+
+        $this->expectException(GuestLinkRequestNotFound::class);
+        $this->messageBus->dispatch(new AnswerGuestLink($requestId, self::MEMBER, true));
     }
 
     public function testWhenTheMemberAskedAlreadyThePlayerAnswersThatInsteadOfClaiming(): void

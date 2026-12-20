@@ -334,9 +334,16 @@ SELECT DISTINCT ON (own.id)
         COALESCE(TRIM(own.comment), '') = ''
         AND own.finished_puzzle_photo IS NULL
         AND NOT EXISTS (SELECT 1 FROM result_photo photo WHERE photo.puzzle_solving_time_id = own.id)
-        -- An event's result is the event's, and another registered person's result is theirs too
+        -- An event's result is the event's (a series pick too), and another registered person's result is theirs too
         AND own.competition_id IS NULL
         AND own.competition_round_id IS NULL
+        AND own.competition_series_id IS NULL
+        -- What others wrote or applauded goes with the copy - such a copy is the player's to decide about
+        AND NOT EXISTS (SELECT 1 FROM result_comment comment WHERE comment.solving_time_id = own.id)
+        AND NOT EXISTS (SELECT 1 FROM result_reaction reaction WHERE reaction.solving_time_id = own.id)
+        -- A first try or an unboxed solve the kept result does not say would be lost
+        AND (own.first_attempt = false OR kept.first_attempt = true)
+        AND (own.unboxed = false OR kept.unboxed = true)
         AND (own.puzzling_team_id IS NULL OR NOT EXISTS (
             SELECT 1 FROM puzzling_team_member other
             WHERE other.team_id = own.puzzling_team_id AND other.player_id IS NOT NULL AND other.player_id <> own.player_id

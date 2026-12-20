@@ -72,7 +72,10 @@
                             <p class="small mb-2" data-venue-alike>{{ 'online_venue.attendance.alike'|trans({'%name%': name, '%count%': count}) }}</p>
                         {% endfor %}
                         {# They named partners: one answer for all of them - who each one is, then everybody or this person alone #}
-                        {{ include('online_venue/_begun_teams.html.twig', {teams: check_in.teams}, with_context: false) }}
+                        {# Partners named for a round that began before a host answered: nothing changes there any more (venue-parts.md §9) #}
+                        {% for team in check_in.teams|filter(team => team.begun) %}
+                            <p class="small mb-2" data-venue-begun="{{ team.roundId }}">{{ 'online_venue.attendance.teams.begun'|trans({'%round%': team.roundName, '%names%': team.names|join(', ')}) }}</p>
+                        {% endfor %}
                         {% set with_partners = check_in.teamsToCome is not empty and not check_in.isSubstitution %}
                         {% set no_form = 'venue-no-' ~ check_in.id %}
                         {% if with_partners %}

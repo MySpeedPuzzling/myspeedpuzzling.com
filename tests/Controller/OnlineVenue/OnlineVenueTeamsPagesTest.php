@@ -21,7 +21,6 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 /**
  * Pairs and teams at check-in on the pages (docs/features/online-competitions/venue-parts.md §9): the folded question for
@@ -252,13 +251,41 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
     }
 
     /**
+     * A hall of pages reads its lines again after each person: one answer for the event, two statements for all of them - and
+     * whoever just checked in finds theirs in it
+     */
+    public function testAHallSharesOneReadOfThePartners(): void
+    {
+        $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+        $reads = function (string $name): int {
+            $token = $this->tokenOf($name);
+            $this->startCountingQueries($this->browser);
+            $this->browser->request('GET', '/api/compete/' . $token . '/partners');
+            self::assertStringContainsString('"state":"to_confirm"', (string) $this->browser->getResponse()->getContent(), $name);
+
+            return count(array_filter($this->executedSql($this->browser), static fn (string $sql): bool => str_contains($sql, 'own.team_id') || str_contains($sql, 'partners_to_confirm')));
+        };
+        $names = ['Gus Harbour', 'Hilda Meadow', 'Ivo Quarry'];
+
+        foreach ($names as $i => $name) {
+            OnlineVenueScene::addParticipant($this->database, $name);
+            $this->checkIn($name, [$pairs => ['members' => [['name' => 'Olivia Online']], 'name' => '']]);
+            $this->browser->getCookieJar()->clear();
+            self::assertSame(2, $reads($name), 'Their own check-in is in the first answer');
+
+            foreach (array_slice($names, 0, $i) as $earlier) {
+                self::assertSame(0, $reads($earlier), 'The others take that one');
+            }
+        }
+    }
+
+    /**
      * The address' room is counted in people, whatever device numbers a script makes up (venue-parts.md §9)
      */
     public function testPeopleAFormMakesAreCountedForTheAddress(): void
     {
         $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
         $room = self::getContainer()->get('limiter.online_venue_partners_people');
-        self::assertInstanceOf(RateLimiterFactoryInterface::class, $room);
         $room = $room->create('127.0.0.1');
         $all = $room->consume(0)->getRemainingTokens();
         $this->browser->request('GET', self::PAGE);
@@ -390,11 +417,15 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $this->checkIn('Nora Notoken', [$pairs => ['members' => [['name' => 'Olivia Online']], 'name' => ''], $teams => ['members' => [['name' => 'Sam Double'], ['name' => 'Wren Newcomer']], 'name' => '']]);
         $this->checkIn('Ida Undecided', [$pairs => ['members' => [['name' => '']], 'name' => '', 'later' => '1']]);
         $this->checkIn('Eve Entered', []);
+        OnlineVenueScene::addParticipant($this->database, 'Gus Harbour');
+        $this->checkIn('Gus Harbour', [$pairs => ['members' => [['name' => 'Olivia Online']], 'name' => '']]);
         $this->checkIn('Olivia', []);
         $requests = $this->database->fetchAllKeyValue('SELECT typed_name, id FROM online_check_in_request');
         $arthur = $requests['Arthur Anonymous'] ?? null;
         $nora = $requests['Nora Notoken'] ?? null;
-        self::assertTrue(is_string($arthur) && is_string($nora));
+        $gus = $requests['Gus Harbour'] ?? null;
+        $olivia = $requests['Olivia'] ?? null;
+        self::assertTrue(is_string($arthur) && is_string($nora) && is_string($gus) && is_string($olivia));
 
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $crawler = $this->browser->request('GET', self::ATTENDANCE);
@@ -419,11 +450,23 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         self::assertResponseRedirects(self::ATTENDANCE . '#venue-partners', 303);
         self::assertSame('with', $this->partnersOn($this->browser->request('GET', '/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS))[0]['state'] ?? null);
 
-        // The round began meanwhile: the row says so, and can be put away
+        // The round began meanwhile: its question is gone by itself, the later one stays - and somebody with no other is too
+        self::assertCount(1, $this->browser->request('GET', self::ATTENDANCE . '?part=list')->filter('[data-venue-confirm="' . $gus . '"]'));
         OnlineVenueScene::start($this->database, $pairs);
-        $two = $this->browser->request('GET', self::ATTENDANCE . '?part=list')->filter('[data-venue-confirm="' . $nora . '"]');
-        self::assertStringContainsString('Pairs, with Olivia Online: the round has begun, so nothing changed there.', $two->filter('[data-venue-begun]')->text());
-        self::assertSame([$teams], $two->filter('[data-venue-partners]')->extract(['data-venue-partners']));
+        $crawler = $this->browser->request('GET', self::ATTENDANCE . '?part=list');
+        self::assertSame([$nora], $crawler->filter('[data-venue-confirm]')->extract(['data-venue-confirm']));
+        self::assertSame([$teams], $crawler->filter('[data-venue-confirm] [data-venue-partners]')->extract(['data-venue-partners']));
+        self::assertStringNotContainsString('has begun', $crawler->filter('#venue-partners')->text());
+
+        // A form from before names somebody the organiser took off the list meanwhile
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $doubles[0]]);
+        $this->browser->request('POST', self::ATTENDANCE . '/' . $nora . '/partners', ['_token' => 'csrf-token', 'decision' => 'yes', 'partners' => [$teams => [$doubles[0], 'new']]], server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('no longer on the list', (string) $this->browser->getResponse()->getContent());
+        $this->browser->request('POST', self::ATTENDANCE . '/' . $olivia, ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => $doubles[0]]);
+        self::assertResponseRedirects(self::ATTENDANCE . '#venue-waiting', 303);
+        self::assertStringContainsString('no longer on the list', $this->browser->followRedirect()->filter('.alert-warning')->text());
+
         $this->browser->request('POST', self::ATTENDANCE . '/' . $nora . '/partners', ['_token' => 'csrf-token', 'decision' => 'no'], server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertStringContainsString('Nora Notoken has no partner for now.', (string) $this->browser->getResponse()->getContent());
         $crawler = $this->browser->request('GET', self::ATTENDANCE . '?part=list');

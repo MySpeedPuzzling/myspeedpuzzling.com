@@ -143,7 +143,11 @@ readonly final class OnlineAccess
             heldForEnd: $held !== null,
             onlineRoundIds: array_map(static fn (OnlineRound $onlineRound): string => $onlineRound->round->id->toString(), $onlineRounds),
             hasTeamRounds: $hasTeamRounds,
-            awaits: $entry === null && $awaited !== null && $awaited->roundId === $round?->id->toString() ? $awaited->state : null,
+            awaits: match (true) {
+                $entry !== null || $awaited === null || $awaited->roundId !== $round?->id->toString() => null,
+                $awaited->state === PartnersAtEvent::TO_CONFIRM => PartnersAtEvent::TO_CONFIRM,
+                default => PartnersAtEvent::NOBODY,
+            },
         );
     }
 

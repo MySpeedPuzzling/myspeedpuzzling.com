@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OnlineVenue;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\VenueAnswerRefusal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -67,7 +69,12 @@ final class OnlineVenueTakeBackController extends AbstractController
             return $this->answerTheHost($request, $back, 'warning', $this->translator->trans('online_venue.attendance.flash.expired'));
         }
 
-        $changed = $this->messageBus->dispatch(new TakeBackVenueCheckIn($competitionId, $participantId, $profile->playerId))->last(HandledStamp::class)?->getResult();
+        try {
+            $changed = $this->messageBus->dispatch(new TakeBackVenueCheckIn($competitionId, $participantId, $profile->playerId))->last(HandledStamp::class)?->getResult();
+        } catch (CompetitionParticipantNotFound) {
+            // A page from before somebody took them off the list
+            return $this->answerTheHost($request, $back, 'warning', $this->translator->trans('online_venue.attendance.refusal.' . VenueAnswerRefusal::PersonGone->value));
+        }
 
         foreach (is_array($changed) ? array_filter($changed, is_string(...)) : [] as $token) {
             $this->onlineAccessLight->forget($token);

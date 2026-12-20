@@ -24310,7 +24310,6 @@ online_venue:
             to_confirm_help: "These people are in already. Say who they play with, and their own page shows it."
             confirm: "Confirm"
             no_partner: "No partner for now"
-            ok: "OK"
             begun: "%round%, with %names%: the round has begun, so nothing changed there."
             let_in_all: "Let in all"
             let_in_alone: "Let in only %name%"
@@ -24338,6 +24337,7 @@ online_venue:
             partner_not_chosen: "Choose who each partner is, or leave them out."
             partner_in_a_team: "This pair or team can't be put together: somebody is with others already, there is no place left, or there is a result. Change it on the participants sheet, or let in this person only."
             partner_is_playing: "A phone of one of these people has already taken part in this round, so they can't join another pair or team here. Leave that person out."
+            person_gone: "This person is no longer on the list, so nothing changed. Choose again - the list is up to date."
     links_card:
         title: "Online venue"
         line: "People check in at %address%."

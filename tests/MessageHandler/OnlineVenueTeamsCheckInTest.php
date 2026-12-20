@@ -592,7 +592,8 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         $picking = $this->send(new VenueTeam($pairs, [new OnlineJoinMember('whatever', PlayerFixture::PLAYER_WITH_FAVORITES)]), playerId: PlayerFixture::PLAYER_WITH_STRIPE);
         self::assertTrue($picking->isIn());
         self::assertSame([$pairs], $this->toConfirm($picking->checkInId));
-        $bob = (string) $this->participant((string) $picking->participantId)['name'];
+        $bob = $this->participant((string) $picking->participantId)['name'];
+        self::assertIsString($bob);
 
         $stranger = $this->send(self::teams([$pairs => [$bob]], null), name: $name, playerId: $playerId);
 

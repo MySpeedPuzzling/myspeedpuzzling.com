@@ -28,4 +28,6 @@ enum VenueAnswerRefusal: string
     case PartnerInATeam = 'partner_in_a_team';
     // A partner's phone holds an entry of its own in this round: never two entries in one pair/team
     case PartnerIsPlaying = 'partner_is_playing';
+    // A page opened before the organiser took the person off the list
+    case PersonGone = 'person_gone';
 }

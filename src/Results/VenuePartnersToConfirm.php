@@ -11,7 +11,7 @@ namespace SpeedPuzzling\Web\Results;
 readonly final class VenuePartnersToConfirm
 {
     /**
-     * @param list<VenueWaitingTeam> $teams the rounds to confirm - also those that began unanswered
+     * @param list<VenueWaitingTeam> $teams the rounds to confirm - none that began: its question goes by itself
      */
     public function __construct(
         // Their check-in (ConfirmVenuePartners)
@@ -23,20 +23,11 @@ readonly final class VenuePartnersToConfirm
     }
 
     /**
-     * @return list<VenueWaitingTeam>
-     */
-    public function stillToCome(): array
-    {
-        return array_values(array_filter($this->teams, static fn (VenueWaitingTeam $team): bool => $team->begun === false));
-    }
-
-    /**
      * One name in one round and nothing clear about it: a button for each person it may be answers it with one tap
      */
     public function singleQuestion(): null|VenueWaitingTeam
     {
-        $teams = $this->stillToCome();
-        $team = count($teams) === 1 && count($teams[0]->partners) === 1 ? $teams[0] : null;
+        $team = count($this->teams) === 1 && count($this->teams[0]->partners) === 1 ? $this->teams[0] : null;
 
         return $team !== null && array_any($team->partners, static fn (VenueNamedPartner $partner): bool => $partner->suggested === null && $partner->candidates !== []) ? $team : null;
     }
@@ -50,7 +41,7 @@ readonly final class VenuePartnersToConfirm
     {
         $people = [];
 
-        foreach ($this->stillToCome() as $team) {
+        foreach ($this->teams as $team) {
             foreach ($team->partners as $partner) {
                 $people = [...$people, ...$partner->candidates];
             }

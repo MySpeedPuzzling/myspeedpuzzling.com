@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCoPuzzlers;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
+use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
@@ -116,6 +117,7 @@ final class OnlineVenueController extends AbstractController
         private readonly LockFactory $lockFactory,
         private readonly OnlineJoinCoPuzzlers $coPuzzlers,
         private readonly OnlineAccessLight $onlineAccessLight,
+        private readonly PartnersOfEvent $partnersOfEvent,
     ) {
     }
 
@@ -309,6 +311,10 @@ final class OnlineVenueController extends AbstractController
 
             if ($outcome !== null && $event !== null) {
                 $this->liveUpdates->attendanceChanged($event->competitionId);
+
+                if ($teams !== []) {
+                    $this->partnersOfEvent->forget($event->competitionId);
+                }
 
                 if ($repeats === false && self::nameSomebody($teams)) {
                     $this->attempts->partnersCame($request->getClientIp(), 1 + $outcome->newPartners);

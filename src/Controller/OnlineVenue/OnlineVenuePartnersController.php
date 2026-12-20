@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
+use SpeedPuzzling\Web\Value\VenueAnswerRefusal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -78,6 +79,9 @@ final class OnlineVenuePartnersController extends AbstractController
                 partnerNames: $accept ? self::perPartner($request, 'partner_names') : [],
             ))->last(HandledStamp::class)?->getResult();
             assert($answer instanceof VenueCheckInAnswer);
+        } catch (CompetitionParticipantNotFound) {
+            // Named by a page from before somebody took them off the list
+            return $this->answerTheHost($request, $back, 'warning', $this->translator->trans('online_venue.attendance.refusal.' . VenueAnswerRefusal::PersonGone->value));
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
 
@@ -85,7 +89,7 @@ final class OnlineVenuePartnersController extends AbstractController
                 return $this->answerTheHost($request, $back, 'warning', $this->translator->trans('online_venue.attendance.refusal.' . $previous->refusal->value));
             }
 
-            if ($previous instanceof OnlineCheckInRequestNotFound || $previous instanceof CompetitionParticipantNotFound) {
+            if ($previous instanceof OnlineCheckInRequestNotFound) {
                 throw $this->createNotFoundException();
             }
 

@@ -24049,7 +24049,6 @@ online_venue:
             to_confirm_help: "Tihle lidé už jsou uvnitř. Řekněte, s kým hrají, a uvidí to i na své stránce."
             confirm: "Potvrdit"
             no_partner: "Zatím bez spoluhráče"
-            ok: "OK"
             begun: "%round%, %names%: kolo už začalo, takže se tam nic nezměnilo."
             let_in_all: "Pustit všechny"
             let_in_alone: "Pustit jen: %name%"
@@ -24077,6 +24076,7 @@ online_venue:
             partner_not_chosen: "U každého vyberte, kdo to je, nebo ho vynechte."
             partner_in_a_team: "Tuto dvojici nebo tým nejde sestavit: někdo už hraje s jinými, není volné místo, nebo už je zapsaný výsledek. Upravte to v tabulce účastníků, nebo pusťte jen tohoto člověka."
             partner_is_playing: "Telefon někoho z nich se už tohoto kola účastnil, takže ho tady nejde přidat do jiné dvojice nebo týmu. Tohoto člověka vynechte."
+            person_gone: "Tento člověk už na seznamu není, takže se nic nezměnilo. Vyberte znovu, seznam je aktuální."
     links_card:
         title: "Online místo"
         line: "Lidé vstupují na %address%."

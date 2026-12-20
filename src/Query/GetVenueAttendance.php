@@ -149,6 +149,8 @@ SQL,
 
                 if (
                     $round !== null
+                    // A round that began unanswered: nothing is left to decide, the question goes by itself
+                    && $round['begun'] === false
                     && in_array($team->roundId, $open, true)
                     && isset($names[$row['participant_id']])
                     && VenuePartnerQuestion::isOpen($team, $mates[$row['participant_id']][$team->roundId] ?? [], $round['category'], $round['teamSize'])

@@ -9,6 +9,8 @@
  *   Drawn anew only when something changed: an answer changes the line by itself, nothing blinks.
  * - The round the page is about shows its pair in its own team box, so "in with" is left out for it - "will confirm" and
  *   "no partner yet" never are.
+ * - Another answer than the one held = the person's pair or round changed: the page's state is asked for too (context.refresh()),
+ *   so "checked in, the organiser will confirm" becomes their round without a reload.
  * - Only between rounds: never near the clock or Finished. The element exists only for an event with such rounds.
  * - Names only ever as textContent. No DOM at import; the reading's timers are injected (tests/online-partners-panel-harness.mjs).
  */
@@ -101,8 +103,13 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
                 onAnswer: (data) => {
                     // A failed read keeps what is known
                     if (Array.isArray(data?.partners)) {
+                        const before = JSON.stringify(lines);
                         lines = partnersOf(data.partners);
                         draw();
+
+                        if (JSON.stringify(lines) !== before) {
+                            context?.refresh?.();
+                        }
                     }
                 },
                 streamLive: () => (typeof context?.streamLive === 'function' ? context.streamLive() : false),

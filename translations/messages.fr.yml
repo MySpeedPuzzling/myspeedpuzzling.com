@@ -24045,7 +24045,6 @@ online_venue:
             to_confirm_help: "Ces personnes sont déjà entrées. Dites avec qui elles jouent : leur propre page l'affichera."
             confirm: "Confirmer"
             no_partner: "Personne pour l'instant"
-            ok: "OK"
             begun: "%round%, avec %names% : la manche a déjà commencé, rien n'y a changé."
             let_in_all: "Faire entrer tout le monde"
             let_in_alone: "Faire entrer seulement %name%"
@@ -24073,6 +24072,7 @@ online_venue:
             partner_not_chosen: "Choisissez qui est chaque personne, ou ne l'incluez pas."
             partner_in_a_team: "Impossible de former ce duo ou cette équipe : quelqu'un joue déjà avec d'autres, il n'y a plus de place, ou il y a déjà un résultat. Modifiez-le dans le tableau des participants, ou faites entrer seulement cette personne."
             partner_is_playing: "Le téléphone d'une de ces personnes a déjà participé à cette manche : elle ne peut pas rejoindre ici un autre duo ou une autre équipe. Ne l'incluez pas."
+            person_gone: "Cette personne n'est plus sur la liste, rien n'a donc changé. Choisissez à nouveau : la liste est à jour."
     links_card:
         title: "Salle en ligne"
         line: "Les gens entrent sur %address%."

@@ -57,7 +57,7 @@ const TEXTS = {
 };
 const line = (state, names = '', roundId = 'pairs', round = 'Pairs') => ({ roundId, round, state, names });
 
-function setUp({ first = [], answers = [], live = true } = {}) {
+function setUp({ first = [], answers = [], live = true, random = () => 0.5 } = {}) {
     const timers = fakeTimers();
     const attributes = { 'data-compete-partners': JSON.stringify(first) };
     const stream = { live };
@@ -71,6 +71,7 @@ function setUp({ first = [], answers = [], live = true } = {}) {
         replaceChildren(...nodes) { draws += 1; this.children = nodes; },
     };
     let reads = 0;
+    let refreshes = 0;
     const context = {
         api: {
             partners: async () => {
@@ -82,12 +83,14 @@ function setUp({ first = [], answers = [], live = true } = {}) {
         },
         t: (key, params) => fill(TEXTS[key], params),
         streamLive: () => stream.live,
+        refresh: () => { refreshes += 1; },
     };
 
     return {
-        panel: createPartnersPanel({ readerOptions: { now: timers.now, random: () => 0.5, timers } }),
+        panel: createPartnersPanel({ readerOptions: { now: timers.now, random, timers } }),
         element, context, timers,
         reads: () => reads,
+        refreshes: () => refreshes,
         draws: () => draws,
         texts: () => element.children.map((node) => node.textContent),
     };
@@ -143,6 +146,58 @@ const scenarios = {
         scene.panel.mount(scene.element, scene.context);
         assert.deepEqual(scene.texts(), ['Pairs: you are in with Sam Double'], 'not what came with the page');
         scene.panel.unmount();
+    },
+
+    'what changed here changes the page too: the state is asked for once, never for the same answer': async () => {
+        const scene = setUp({ first: [line('to_confirm', 'Sam')], answers: [[line('to_confirm', 'Sam')], [line('with', 'Sam Double')], [line('with', 'Sam Double')]] });
+        scene.panel.mount(scene.element, scene.context);
+        await scene.timers.advance(0);
+        assert.equal(scene.refreshes(), 0, 'what came with the page is what the state says');
+
+        for (let i = 0; i < 3; i++) {
+            scene.panel.received({ type: PEOPLE_MESSAGE });
+            await scene.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        }
+
+        assert.equal(scene.refreshes(), 1);
+        scene.panel.unmount();
+    },
+
+    'a rush of check-ins: signals are merged to a read every three seconds, and a hall spreads its reads': async () => {
+        const answer = [line('to_confirm', 'Sam')];
+        const scene = setUp({ first: answer, answers: [answer] });
+        scene.panel.mount(scene.element, scene.context);
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        const before = scene.reads();
+
+        // Ten signals a second for half a minute
+        for (let i = 0; i < 300; i++) {
+            scene.panel.received({ type: PEOPLE_MESSAGE });
+            await scene.timers.advance(100);
+        }
+
+        assert.ok(scene.reads() - before <= 30_000 / MIN_BETWEEN_READS_MS, `${scene.reads() - before} reads`);
+        assert.equal(scene.draws(), 1);
+        scene.panel.unmount();
+
+        // One signal, 150 pages: nobody asks at once, everybody within the spread
+        const hall = Array.from({ length: 150 }, (_, i) => setUp({ first: answer, answers: [answer], random: () => i / 150 }));
+
+        for (const page of hall) {
+            page.panel.mount(page.element, page.context);
+            await page.timers.advance(MIN_BETWEEN_READS_MS);
+            page.panel.received({ type: PEOPLE_MESSAGE });
+        }
+
+        const readAfter = async (ms) => {
+            await Promise.all(hall.map((page) => page.timers.advance(ms)));
+
+            return hall.filter((page) => page.reads() === 2).length;
+        };
+        const half = await readAfter(SPREAD_MS / 2);
+        assert.ok(half > 60 && half < 90, `${half} of 150 after half the spread`);
+        assert.equal(await readAfter(SPREAD_MS / 2), 150);
+        hall.forEach((page) => page.panel.unmount());
     },
 
     'only between rounds, registered, and anything unknown is dropped': async () => {

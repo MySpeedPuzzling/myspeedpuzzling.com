@@ -24049,7 +24049,6 @@ online_venue:
             to_confirm_help: "Diese Personen sind schon drin. Sagen Sie, mit wem sie spielen, dann steht es auch auf ihrer eigenen Seite."
             confirm: "Bestätigen"
             no_partner: "Vorerst allein"
-            ok: "OK"
             begun: "%round%, mit %names%: Die Runde hat schon begonnen, dort hat sich nichts geändert."
             let_in_all: "Alle hineinlassen"
             let_in_alone: "Nur %name% hineinlassen"
@@ -24077,6 +24076,7 @@ online_venue:
             partner_not_chosen: "Wählen Sie bei jedem Namen aus, wer das ist, oder lassen Sie ihn weg."
             partner_in_a_team: "Dieses Paar oder Team lässt sich nicht bilden: Jemand spielt schon mit anderen, es ist kein Platz frei, oder es gibt schon ein Ergebnis. Ändern Sie das in der Teilnehmertabelle, oder lassen Sie nur diese Person hinein."
             partner_is_playing: "Ein Handy einer dieser Personen hat an dieser Runde schon teilgenommen, deshalb kann sie hier keinem anderen Paar oder Team beitreten. Lassen Sie diese Person weg."
+            person_gone: "Diese Person steht nicht mehr auf der Liste, deshalb hat sich nichts geändert. Wählen Sie noch einmal - die Liste ist aktuell."
     links_card:
         title: "Online-Treffpunkt"
         line: "Die Leute checken unter %address% ein."

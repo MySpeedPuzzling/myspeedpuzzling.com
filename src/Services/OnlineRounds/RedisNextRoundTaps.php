@@ -50,8 +50,21 @@ final readonly class RedisNextRoundTaps implements NextRoundTaps
 
     public function lastOf(string $participantId, string $nextRoundId): null|int
     {
+        return $this->latest([$this->keyPrefix . strtolower($participantId), $this->roundKey($nextRoundId)]);
+    }
+
+    public function calledAt(string $nextRoundId): null|int
+    {
+        return $this->latest([$this->roundKey($nextRoundId)]);
+    }
+
+    /**
+     * @param non-empty-list<string> $keys
+     */
+    private function latest(array $keys): null|int
+    {
         try {
-            $moments = $this->redis->mGet([$this->keyPrefix . strtolower($participantId), $this->roundKey($nextRoundId)]);
+            $moments = $this->redis->mGet($keys);
         } catch (\Throwable $e) {
             // Asked by every page that stays, every few seconds: no warning each time (Sentry's hourly cap) - that redis-state
             // is gone is said by the presence

@@ -100,9 +100,10 @@ final readonly class OfficialResultsSubscription
      * them can change it - a page following only the round it shows learned of its own next round's start by its slowest
      * poll, 30-50 s late. Issue it only after the personal link was checked.
      *
-     * With `entryId` (the round entry the link opens in the shown round - a team's captain row; only while its devices
-     * compete in a pairing, so a link on one device keeps exactly the topics it had) also the entry's private
-     * signal topic (OnlineEntryLiveSignal, venue.md §4: two devices of one entry), listed last - a signal only, no data.
+     * With `entryId` (OnlineEntryLiveSignal::keyOf() of the round entry the link opens in the shown round; only of a
+     * pair/team or while its devices compete in a pairing, so one person's link on one device keeps exactly the topics it
+     * had) also the entry's private signal topic (venue.md §4: two devices of one entry), listed last - a signal only, no
+     * data.
      *
      * @param list<string> $roundIds every round of the event with online timing
      * @return null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int}

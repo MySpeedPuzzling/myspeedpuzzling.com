@@ -47,6 +47,7 @@ import {
     deviceIdFrom,
     fill,
     finishCaption,
+    followsTeam,
     GO_ON_WAITS_AT_MOST_MS,
     GO_SHOWN_MS,
     goesOnByItself,
@@ -77,6 +78,7 @@ import {
     resultReport,
     reloadReported,
     runKeyOf,
+    saysTheSame,
     saveConsent,
     saveIntroSeen,
     saveProgress,
@@ -209,6 +211,10 @@ const RENDER_EVERY_MS = 50;
 const SLOW_POLL_MS = 60000;
 // The state fetch of a page held on a round's open end (state `round.heldForEnd`, OnlineAccess::roundWithOpenEnd())
 const HELD_POLL_MS = 5000;
+// A phone that only follows its pair/team, without a live stream: the team's round that runs is read this often
+const FOLLOW_POLL_MS = 30000;
+// The next round's state is here and waits (waitsToGoOn()): read again this often, at once when a beat says something new
+const WAITING_READ_MS = 15000;
 // The longest single wait of the state-check timer (it re-plans itself)
 const MAX_TIMER_MS = 10 * 60 * 1000;
 // iOS mutes the camera for a moment on many occasions - logged as lost only when it lasts
@@ -365,6 +371,9 @@ export default class extends Controller {
         this.eventsOutbox = null;
         this.mediaOutbox = null;
         this.stateFetch = null;
+        // When the state was read last (performance.now()), and the next round's while the page holds it back
+        this.stateReadAt = performance.now();
+        this.heldBack = null;
         this.streamsStarted = 0;
         // The other rounds of the event whose last push said that they count down or run
         this.otherLiveRounds = new Set();
@@ -778,7 +787,7 @@ export default class extends Controller {
         // Within the window (of the finish's last tap - another device's may be part of it) - and never the click the
         // phone makes of the Finished tap itself, which lands here when this button appears under the finger
         // (compete_flow.js UNDO_GUARD_MS)
-        if (finish === null || !undoAccepted({ momentMs: finish.lastMomentMs }, this.clock.serverNow())) {
+        if (finish === null || !this.competesHere() || !undoAccepted({ momentMs: finish.lastMomentMs }, this.clock.serverNow())) {
             return;
         }
 
@@ -791,7 +800,7 @@ export default class extends Controller {
     keepPuzzling() {
         const finish = this.shownFinish();
 
-        if (finish !== null) {
+        if (finish !== null && this.competesHere()) {
             const at = this.clock.stamp();
             this.takeBack(finish, 'continued', at.clientMs);
             // The server learns it too: the tap stays as evidence, but it is not the finish - an automatic result gives way
@@ -834,6 +843,22 @@ export default class extends Controller {
      */
     shownFinish() {
         return pageFinish(this.state, this.progress, this.deviceId);
+    }
+
+    /**
+     * This phone only follows the one that competes for its pair/team (compete_flow.js followsTeam())
+     */
+    followsTeam() {
+        return followsTeam({
+            state: this.state,
+            ready: this.progress.ready === true,
+            takenOver: this.takenOver === true,
+            secondScreen: this.secondScreen === true,
+        });
+    }
+
+    competesHere() {
+        return this.progress.ready === true && !this.followsTeam();
     }
 
     /**
@@ -1492,7 +1517,7 @@ export default class extends Controller {
         this.onTapOver = () => this.tapOver();
         this.onPageHide = () => markAlive(this.storage, this.participantId, this.roundId, Date.now());
         this.onBeforeUnload = createBeforeUnloadHandler(() => this.hasUnsent()
-            || (this.progress.ready && !this.preview && COMPETING_SCREENS.includes(this.screen)));
+            || (this.competesHere() && !this.preview && COMPETING_SCREENS.includes(this.screen)));
 
         document.addEventListener('visibilitychange', this.onVisibility);
         window.addEventListener('offline', this.onOffline);
@@ -1687,6 +1712,8 @@ export default class extends Controller {
 
         this.stateFetch = this.api.state().then((answer) => {
             if (answer.kind === 'ok' && answer.data !== null && typeof answer.data === 'object') {
+                this.stateReadAt = performance.now();
+
                 if (Object.prototype.hasOwnProperty.call(answer.data, 'studio')) {
                     this.videoHint('stateStudio', answer.data.studio);
                 }
@@ -1746,6 +1773,7 @@ export default class extends Controller {
         }
 
         this.goOnWaitsSince ??= performance.now();
+        this.heldBack = next;
 
         if (performance.now() - this.goOnWaitsSince >= GO_ON_WAITS_AT_MOST_MS) {
             this.stopWaitingToGoOn();
@@ -1768,6 +1796,7 @@ export default class extends Controller {
         window.clearInterval(this.goOnTimer);
         this.goOnTimer = null;
         this.goOnWaitsSince = null;
+        this.heldBack = null;
     }
 
     afterStateChange(previous) {
@@ -1817,6 +1846,8 @@ export default class extends Controller {
 
     roundChanged() {
         this.roundId = this.state?.round?.id ?? null;
+        // Called to the round left behind - a later one waits for whoever is in the middle of something again
+        this.calledOn = null;
         this.runKey = runKeyOf(this.state);
         this.progress = loadProgress(this.storage, this.participantId, this.roundId, this.runKey);
         this.lastPeriodicMs = null;
@@ -2069,7 +2100,7 @@ export default class extends Controller {
             }
 
             // Another round, round clock or online timing settings than the state held
-            if (needsStateFetch(this.state, data)) {
+            if (needsStateFetch(this.state, data) ? !this.holdsTheSame(data) : this.missedByTheStream()) {
                 this.refreshState();
             }
 
@@ -2091,6 +2122,26 @@ export default class extends Controller {
                 this.beat();
             }
         }
+    }
+
+    /**
+     * The next round is here and waits for somebody in the middle of something: a beat that says nothing else of it has the
+     * state read only now and then - a countdown, a start or the hosts' call is something else
+     */
+    holdsTheSame(beat) {
+        return this.goOnTimer !== null && this.goOnTimer !== undefined
+            && saysTheSame(this.heldBack, beat)
+            && performance.now() - this.stateReadAt < WAITING_READ_MS;
+    }
+
+    /**
+     * The team's phone recorded something and this one, which only follows it, could not be told (OnlineEntryLiveSignal)
+     */
+    missedByTheStream() {
+        return this.followsTeam()
+            && this.view?.screen === 'running'
+            && this.stream?.isLive() !== true
+            && performance.now() - this.stateReadAt >= FOLLOW_POLL_MS;
     }
 
     /**
@@ -2625,7 +2676,7 @@ export default class extends Controller {
             this.record('page.visible', { hiddenMs });
         }
 
-        if (hiddenMs > HIDDEN_WARNING_MS && this.progress.ready && CLOCK_SCREENS.includes(this.screen)) {
+        if (hiddenMs > HIDDEN_WARNING_MS && this.competesHere() && CLOCK_SCREENS.includes(this.screen)) {
             this.notify(this.t('hidden_warning', { time: formatClock(hiddenMs) }), 'warning');
         }
 
@@ -2814,7 +2865,10 @@ export default class extends Controller {
             return false;
         }
 
-        return cameraWanted(this.screen, this.practice !== null) || this.videoHolds === true;
+        // A phone that only follows its pair's/team's other one films nothing - getting ready (and a practice) still does
+        const follows = this.followsTeam() && this.screen !== 'checklist' && this.practice === null;
+
+        return (!follows && cameraWanted(this.screen, this.practice !== null)) || this.videoHolds === true;
     }
 
     /**
@@ -2864,7 +2918,7 @@ export default class extends Controller {
             this.beeps.cancelCountdown();
         }
 
-        if (view.screen === 'running' && COMPETING_SCREENS.includes(screen)) {
+        if (view.screen === 'running' && COMPETING_SCREENS.includes(screen) && !this.followsTeam()) {
             this.sawRunning = startKey;
             this.once(`start:${startKey}`, () => {
                 this.record('start.seen', { lateMs: Math.round(view.elapsedMs), startedAtMs: view.startedAtMs });
@@ -3134,16 +3188,17 @@ export default class extends Controller {
         this.setShown('afterDecidedPieces', decided && Number.isFinite(decision.piecesPlaced));
         this.setShown('afterDecidedDidNotStart', decided && decision.didNotStart === true);
 
-        // Somebody who joined a pair/team that has finished reads the result - what becomes of it is for the phones that took part
-        this.setShown('undo', screen === 'finished' && this.progress.ready && undoLeft > 0);
+        // A phone that only follows its pair/team reads the result - what becomes of it is for the phone that competes
+        const competes = this.competesHere();
+        this.setShown('undo', screen === 'finished' && competes && undoLeft > 0);
         // The Finished tap's own click must not undo it (UNDO_GUARD_MS): until then the button says so - disabled
         const undoGuard = finish === null || decided ? 0 : undoGuardLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
         this.setDisabled('undo', undoGuard > 0);
-        this.setShown('keepPuzzling', screen === 'finished' && this.progress.ready && !decided && undoLeft <= 0 && view.screen === 'running');
-        // A phone that never got ready joined the team after its finish: it was a teammate's, not a device of their own
+        this.setShown('keepPuzzling', screen === 'finished' && competes && !decided && undoLeft <= 0 && view.screen === 'running');
+        // On a phone that only follows, the tap was a teammate's - not one of a device of their own
         const tappedElsewhere = screen === 'finished' && !decided && finish !== null && !finish.own && !noResult;
-        this.setShown('finishElsewhere', tappedElsewhere && this.progress.ready);
-        this.setShown('finishByTeam', tappedElsewhere && !this.progress.ready);
+        this.setShown('finishElsewhere', tappedElsewhere && competes);
+        this.setShown('finishByTeam', tappedElsewhere && !competes);
         this.setField('undoLabel', this.t('undo', { seconds: Math.ceil(undoLeft / 1000) }));
 
         // Automatic confirmation (join-link.md §3.2, venue.md §4): "Your time is recorded" once the server recorded it -
@@ -3197,8 +3252,8 @@ export default class extends Controller {
             ? Object.freeze({
                 seconds,
                 limitMs: view.limitMs,
-                undoLeftMs: screen === 'finished' ? undoLeft : 0,
-                undoGuardLeftMs: screen === 'finished' ? undoGuard : 0,
+                undoLeftMs: screen === 'finished' && competes ? undoLeft : 0,
+                undoGuardLeftMs: screen === 'finished' && competes ? undoGuard : 0,
                 caption: screen === 'finished' ? caption : after,
                 forPictures,
                 afterRemoval,
@@ -3209,7 +3264,7 @@ export default class extends Controller {
     }
 
     paintBanners(screen, view) {
-        const ready = this.progress.ready === true;
+        const ready = this.competesHere();
         const competing = ready && CLOCK_SCREENS.includes(screen) && this.practice === null;
         const live = view.screen === 'running' || view.screen === 'countdown';
 
@@ -3223,6 +3278,8 @@ export default class extends Controller {
         // A device of the same pairing is no surprise - the devices panel names it
         this.setShown('otherDevice', screen === 'checklist' && this.otherDeviceActive && plan.mode !== 'controls' && !this.isLinked());
         this.setShown('takenOverElsewhere', !this.unpaired);
+        this.setShown('takenOverText', !this.unpaired && !isTeamRound(this.state));
+        this.setShown('takenOverTeam', !this.unpaired && isTeamRound(this.state));
         this.setShown('takenOverUnpaired', this.unpaired);
         // ... but a Done tapped here counts all the same (a tap made offline, after it was let go)
         // Never "saved" for a tap once a person decided the result - their result stands

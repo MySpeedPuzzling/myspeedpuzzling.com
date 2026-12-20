@@ -75,7 +75,7 @@ final class ApiNextRoundController extends AbstractController
             $this->onlineAccessLight->forget($token);
 
             if ($access->entry !== null) {
-                $this->onlineEntryLiveSignal->changed($access->entry->id->toString());
+                $this->onlineEntryLiveSignal->changed(OnlineEntryLiveSignal::keyOf($access->entry));
             }
         }
 

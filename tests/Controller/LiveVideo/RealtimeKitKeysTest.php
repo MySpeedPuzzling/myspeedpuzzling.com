@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
@@ -289,6 +290,18 @@ final class RealtimeKitKeysTest extends WebTestCase
 
         $this->post($host, '/en/online-rounds/' . self::ROUND . '/live-video/voices', ['participantId' => self::ARTHUR, 'allowed' => 'yes']);
         self::assertResponseStatusCodeSame(422);
+
+        // Whose voice it was is known - and nobody who solves is let in
+        $database = $host->getContainer()->get(Connection::class);
+        self::assertSame([[self::ARTHUR, 'let_speak'], [self::ARTHUR, 'mute']], $database->fetchAllNumeric('SELECT participant_id, action FROM online_moderation_action ORDER BY id'));
+        $database->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :at, stopwatch_stopped_at = NULL WHERE id = :id",
+            ['at' => TestClock::now()->modify('-5 minutes')->format('Y-m-d H:i:s'), 'id' => self::ROUND],
+        );
+        $this->post($host, '/en/online-rounds/' . self::ROUND . '/live-video/voices', ['participantId' => self::ARTHUR, 'allowed' => true]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('still_solving', $this->organiserJson($host)['error']);
+        self::assertSame(0, self::number($database->fetchOne('SELECT COUNT(*) FROM live_video_voice')));
     }
 
     public function testRealtimeKitNotAnsweringIsAServiceError(): void

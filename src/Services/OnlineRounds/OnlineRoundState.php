@@ -67,7 +67,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *   them (`{eventId, momentMs, deviceId, receivedAtMs, undone, continued, takenBackAtMs}` - the page's own judgement runs the same rule
  *   over them and its taps not sent yet: compete_flow.js pageFinish()), `devices` the entry's devices in a pairing
  *   (`{deviceId, camera, controls, sound, lastSeenMs}` - `lastSeenMs` when the server heard from it last, a heartbeat
- *   (OnlinePresence) or its events, null when not known now: never read as silence; empty for a device alone; with any, or any `pairs`, `mercure` also lists the entry's private
+ *   (OnlinePresence) or its events, null when not known now: never read as silence; empty for a device alone; with any, or any `pairs`, or in a pair/team, `mercure` also lists the entry's private
  *   signal topic, OnlineEntryLiveSignal), `pairs` which devices were paired with a code for this link - the device that
  *   showed it, the one that typed it (OnlineDevicePairs): a page whose device is in none is a device alone. `waitsForHost: true`, only then: in
  *   a round that confirms by itself, the finish (or the pieces) came too late after its own moment to be confirmed so
@@ -122,6 +122,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     solvedInAdvance?: true,
  *     nextRound?: array{id: string, name: string, startsAtMs: null|int, staysUntilMs: null|int},
  *     earlierRounds?: true,
+ *     calledAtMs?: int,
  *     serverNowMs: int,
  *     asOfMs: int,
  *     participant: array{id: string, name: string, connectedPlayer: null|array{id: string, name: null|string, code: string}, timelapse: bool, timelapseOffered: bool},
@@ -146,6 +147,7 @@ readonly final class OnlineRoundState
         private OnlinePresence $onlinePresence,
         private LoggerInterface $logger,
         private OnlineTimelapseSettings $onlineTimelapseSettings,
+        private NextRoundTaps $nextRoundTaps,
     ) {
     }
 
@@ -159,11 +161,18 @@ readonly final class OnlineRoundState
         $round = $this->round($context);
         $entry = $this->entry($context);
         // Only an entry whose devices compete in a pairing (or were paired with a code and are not ready yet) follows its
-        // signal topic - a link on one device keeps its topics
-        $pairedEntryId = $entry !== null && ($entry['devices'] !== [] || $entry['pairs'] !== []) ? $context->entry?->id->toString() : null;
+        // signal topic - and the one of a pair/team, whose other phones read what their one phone recorded. One person's
+        // link on one device keeps its topics
+        $signalled = $context->entry !== null && $entry !== null && ($context->entry->team !== null || $entry['devices'] !== [] || $entry['pairs'] !== [])
+            ? OnlineEntryLiveSignal::keyOf($context->entry)
+            : null;
         $mercure = $context->round === null
             ? null
-            : $this->officialResultsSubscription->forOnlineParticipantOfEvent($context->round->id->toString(), $context->onlineRoundIds, $pairedEntryId);
+            : $this->officialResultsSubscription->forOnlineParticipantOfEvent($context->round->id->toString(), $context->onlineRoundIds, $signalled);
+
+        $calledAtMs = $context->round !== null && $context->nextRound === null && $context->earlierRoundEnded
+            ? $this->nextRoundTaps->calledAt($context->round->id->toString())
+            : null;
 
         return [
             // Only then (venue-parts.md §7): their page of the round says so, the panel of the card has the words
@@ -178,6 +187,9 @@ readonly final class OnlineRoundState
             ]]),
             // ... and that another round is over: the page reads their own results of those (earlier_rounds_panel.js)
             ...($context->earlierRoundEnded ? ['earlierRounds' => true] : []),
+            // ... and when the hosts last called everybody to the round they are about to get ready for: a page that still
+            // stays with the one before goes on without waiting (compete_flow.js goesOnByItself())
+            ...($calledAtMs === null ? [] : ['calledAtMs' => $calledAtMs]),
             // Taken once everything is read - every answer is also a clock sample for the phone
             'serverNowMs' => RoundClock::milliseconds($this->clock->now()),
             'asOfMs' => $context->asOfMs,

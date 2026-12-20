@@ -11843,6 +11843,7 @@ compete:
         no_partner_over_text: "%round% is over. If you played, please write to the organiser."
         taken_over_title: "Opened on another device"
         taken_over_text: "Your link is now in use on another phone or computer, and that one takes the photos."
+        taken_over_team_text: "Another phone of your team is timing this round. Your team's result will show here."
         taken_over_button: "Use this device instead"
         hidden_warning: "This page was in the background for %time%. Keep it open and in front of you for the whole round."
         offline_banner: "Offline - everything is kept on this phone and sent when the connection is back."

@@ -324,6 +324,7 @@ final class OnlineRoundStateTest extends KernelTestCase
             $container->get(OnlinePresence::class),
             new NullLogger(),
             new OnlineTimelapseSettings(false, $container->get(OnlineMediaStores::class)),
+            $container->get(NextRoundTaps::class),
         );
 
         return $roundState->forParticipant($this->access()->forToken($token));

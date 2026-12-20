@@ -970,11 +970,23 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   - The event keeps its id and moment in IndexedDB over a reload or a closed page (`online-outbox-harness.mjs`).
   - `ARRIVED_LATE` (30 s, the device heard meanwhile) stays a flag of the review only; a moment later than its arrival
     (`clock_ahead`) is held as before. Part D's live results must show `waitsForHost` results as waiting.
-- **Hearing the other device:** a private Mercure topic `/online-entry/{entryId}` (signal `{type: "online.entry"}`,
-  `OnlineEntryLiveSignal`), in the subscription **only while the entry has paired devices** - the characterisation test
-  pins one device's topics; `round_state.js roundTopicCount()` leaves it out of "how many rounds", so a paired page of a
+- **Hearing the other device:** a private Mercure topic `/online-entry/{key}` (signal `{type: "online.entry"}`,
+  `OnlineEntryLiveSignal`), in the subscription **only while the entry has paired devices or belongs to a pair/team** - the
+  characterisation test pins one person's device;
+  `round_state.js roundTopicCount()` leaves it out of "how many rounds", so a paired page of a
   one-round event still beats slowly after the end; plus a state poll every 15-17 s while a paired round runs (no clock
   sync with it).
+- **A partner's phone follows the pair's round** (2026-12-20). One phone times the pair; the others - replaced by it, opened as
+  a second screen, or still on the start page - were told nothing of the Done, since only paired devices got the signal.
+  - The topic's key is the **team's** id (`keyOf()`; without a team the entry's): before anybody is ready the pair has no
+    captain and every member's page holds its own row, so the entry's id would be another one after the first "I'm ready".
+  - `compete_flow.js followsTeam()`: in a pair/team, and this phone is not the one that competes. Its screen: the clock while
+    they solve (the start page stays what it is, with the live banner), then the pair's time and place, then the end - the
+    same a fresh browser gets, also after a reload. The second screen of one person stays as it was.
+  - **It only looks**: no camera, no Finished, no undo, no "Keep puzzling", no event of its own. "Use this device instead" on
+    the replaced phone is the only way back, and it is a tap.
+  - No polling while the stream is there. Without one such a page asks for the state every 30 s while the round runs
+    (`FOLLOW_POLL_MS`), nobody else does.
 - **Evidence:** a camera device with a partner keeps 60 s of frames, capped at 16 MB (`frame_buffer.js setWindow()`),
   and for every tap of another device in its run takes the nearest frame (640×360 - the buffer's, not a full-resolution
   still) as the `button` photo and the ±5 s burst. `RegisterOnlineMediaHandler` accepts `button` / `burst` of a

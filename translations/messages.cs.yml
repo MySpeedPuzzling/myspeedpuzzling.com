@@ -11596,6 +11596,7 @@ compete:
         no_partner_over_text: "%round% už skončilo. Pokud jste hráli, napište pořadateli."
         taken_over_title: "Otevřeno na jiném zařízení"
         taken_over_text: "Váš odkaz se teď používá na jiném telefonu nebo počítači a fotky pořizuje to zařízení."
+        taken_over_team_text: "Toto kolo měří jiný telefon vašeho týmu. Výsledek týmu se ukáže i tady."
         taken_over_button: "Použít toto zařízení"
         hidden_warning: "Tato stránka byla %time% na pozadí. Mějte ji po celé kolo otevřenou a na očích."
         offline_banner: "Offline - vše zůstává v tomto telefonu a odešle se, až se obnoví připojení."

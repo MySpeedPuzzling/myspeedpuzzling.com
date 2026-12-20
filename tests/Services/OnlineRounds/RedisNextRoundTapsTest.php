@@ -62,6 +62,7 @@ final class RedisNextRoundTapsTest extends TestCase
         $taps->record(self::PERSON, self::NEXT, self::NOW + 1000);
         self::assertSame(self::NOW + 1000, $taps->lastOf(strtolower(self::PERSON), strtolower(self::NEXT)));
         self::assertNull($taps->lastOf(self::OTHER, self::NEXT));
+        self::assertNull($taps->calledAt(self::NEXT), 'one person\'s tap calls nobody');
 
         $taps->recordForEverybody(self::NEXT, self::NOW + 2000, onlyIfKnown: true);
         self::assertNull($taps->lastOf(self::OTHER, self::NEXT), 'nothing to renew');
@@ -73,6 +74,7 @@ final class RedisNextRoundTapsTest extends TestCase
         self::assertNull($taps->lastOf(self::OTHER, self::SOLO), 'of that round only');
         $taps->recordForEverybody(strtolower(self::NEXT), self::NOW + 3000, onlyIfKnown: true);
         self::assertSame(self::NOW + 3000, $taps->lastOf(self::OTHER, self::NEXT));
+        self::assertSame(self::NOW + 3000, $taps->calledAt(self::NEXT));
     }
 
     #[DataProvider('stores')]

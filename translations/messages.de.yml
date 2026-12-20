@@ -11597,6 +11597,7 @@ compete:
         no_partner_over_text: "%round% ist vorbei. Falls Sie gespielt haben, schreiben Sie bitte dem Veranstalter."
         taken_over_title: "Auf einem anderen Gerät geöffnet"
         taken_over_text: "Ihr Link wird jetzt auf einem anderen Handy oder Computer verwendet – dort werden die Fotos gemacht."
+        taken_over_team_text: "Ein anderes Handy Ihres Teams misst diese Runde. Das Ergebnis Ihres Teams erscheint auch hier."
         taken_over_button: "Stattdessen dieses Gerät verwenden"
         hidden_warning: "Diese Seite war %time% lang im Hintergrund. Lassen Sie sie während der ganzen Runde geöffnet und im Vordergrund."
         offline_banner: "Offline – alles bleibt auf diesem Handy und wird gesendet, sobald die Verbindung wieder da ist."

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\ScheduleRoundStart;
 use SpeedPuzzling\Web\Message\SendOnlineHostMessage;
 use SpeedPuzzling\Web\Services\Api\ApiRoundStopwatchActions;
+use SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -215,6 +216,29 @@ final class ApiAfterARoundTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
         $this->browser->request('GET', self::api('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'earlier-rounds/en'));
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * A page that was still with the round before when its time to go on came, and missed the push of "Bring everyone to this
+     * round": both answers say when that was - and only to who comes from an earlier round
+     */
+    public function testTheHostsCallIsInTheAnswers(): void
+    {
+        $this->database()->executeStatement('UPDATE competition_round SET starts_at = :at WHERE id = :id', ['at' => TestClock::now()->modify('+10 minutes')->format('Y-m-d H:i:s'), 'id' => $this->pairs]);
+        self::forgetCachedAccess($this->browser);
+        $state = $this->get(self::OLIVIA, 'state');
+        self::assertSame($this->pairs, self::at($state, 'round', 'id'), 'time to get ready');
+        self::assertArrayNotHasKey('calledAtMs', $state);
+        $beat = $this->heartbeat(self::OLIVIA);
+        self::assertSame($this->pairs, $beat['roundId'] ?? null);
+        self::assertArrayHasKey('calledAtMs', $beat);
+        self::assertNull($beat['calledAtMs']);
+
+        $calledAtMs = TestClock::milliseconds();
+        $this->browser->getContainer()->get(NextRoundTaps::class)->recordForEverybody($this->pairs, $calledAtMs);
+        self::assertSame($calledAtMs, $this->get(self::OLIVIA, 'state')['calledAtMs'] ?? null);
+        self::assertSame($calledAtMs, $this->heartbeat(self::OLIVIA)['calledAtMs'] ?? null);
+        self::assertArrayNotHasKey('calledAtMs', $this->heartbeat(self::OLIVIA, $this->pairs), 'a page that is there already');
     }
 
     public function testTheEarlierRoundsAreTheLinksOwn(): void
@@ -450,9 +474,9 @@ final class ApiAfterARoundTest extends WebTestCase
     /**
      * @return array<string, mixed>
      */
-    private function heartbeat(string $token): array
+    private function heartbeat(string $token, string $at = self::SOLO): array
     {
-        self::postJson($this->browser, self::api($token, 'heartbeat'), ['deviceId' => 'a-device', 'roundId' => self::SOLO, 'visible' => true]);
+        self::postJson($this->browser, self::api($token, 'heartbeat'), ['deviceId' => 'a-device', 'roundId' => $at, 'visible' => true]);
         self::assertResponseIsSuccessful();
 
         return self::json($this->browser);

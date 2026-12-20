@@ -33,6 +33,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReview;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
@@ -48,6 +49,7 @@ use SpeedPuzzling\Web\Value\RoundResultField;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
@@ -111,6 +113,47 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
 
         // Both links read the same entry
         self::assertSame($this->state($alice['token'])['entry'], $this->state($bob['token'])['entry']);
+    }
+
+    /**
+     * One phone runs the pair's timing, the other one's page hears of its Finished, its undo and the pieces at time-up at once:
+     * the pair's own signal - also for a page opened before anybody was ready, when the pair had no captain yet. Nobody
+     * else's page is told
+     */
+    public function testThePhoneOfAPartnerHearsOfThePairsFinish(): void
+    {
+        $pair = $this->seedTeam(RoundCategory::Duo, ['Alice Aster', 'Bob Birch']);
+        [$alice, $bob] = $pair['members'];
+        $this->forgetLinks($pair);
+        $topicsOf = function (string $token): array {
+            $topics = ((array) $this->state($token)['mercure'])['topics'] ?? null;
+            self::assertIsArray($topics);
+
+            return array_values(array_filter($topics, static fn (mixed $topic): bool => is_string($topic) && str_starts_with($topic, '/online-entry/')));
+        };
+        $before = $topicsOf($alice['token']);
+        self::assertCount(1, $before, 'no captain yet');
+
+        $this->ready($bob['token'], 'phone-b', $pair['roundId']);
+        $startMs = $this->startRound($pair['roundId']);
+        self::assertSame($before, $topicsOf($alice['token']), 'the same with a captain');
+        self::assertSame($before, $topicsOf($bob['token']));
+
+        $signalled = function (array $event) use ($bob): array {
+            $this->events($bob['token'], 'phone-b', [$event]);
+            $hub = self::getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+            assert($hub instanceof NullMercureHub);
+
+            return array_values(array_filter(
+                array_merge(...array_map(static fn (Update $update): array => $update->getTopics(), $hub->getPublishedUpdates())),
+                static fn (mixed $topic): bool => is_string($topic) && str_starts_with($topic, '/online-entry/'),
+            ));
+        };
+        $tap = self::phoneEvent('finish.button', $startMs + 60_000, $pair['roundId']);
+        self::assertSame($before, $signalled($tap));
+        self::assertSame($before, $signalled(self::phoneEvent('finish.button.undone', $startMs + 62_000, $pair['roundId'], ['eventId' => $tap['id']])));
+        self::assertSame($before, $signalled(self::phoneEvent('timeup.pieces', $startMs + 70_000, $pair['roundId'], ['measure' => 'left', 'pieces' => 3])));
+        self::assertSame([], $signalled(self::phoneEvent('page.hidden', $startMs + 80_000, $pair['roundId'])));
     }
 
     /**

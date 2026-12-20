@@ -13,7 +13,7 @@
  * Pinned by tests/online-compete-harness.mjs.
  */
 
-import { formatClock, readClock, resultSeconds } from './round_state.js';
+import { formatClock, needsStateFetch, readClock, resultSeconds } from './round_state.js';
 
 export const SCREENS = [
     'welcome', 'checklist', 'waiting', 'countdown', 'running', 'finished', 'timeup', 'after',
@@ -457,11 +457,6 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
         return 'not_entered';
     }
 
-    // Watching next to the camera phone - the round's clock to its end, never Finished
-    if (secondScreen) {
-        return 'second_screen';
-    }
-
     const ready = progress?.ready === true;
     const finish = currentFinish(progress);
     // This device's own taps decide (an undo or "keep puzzling" may not have reached the state held yet); the server's
@@ -471,6 +466,17 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
     const finished = shownFinish !== undefined
         ? shownFinish !== null
         : finish !== null || (!tappedHere && Number(state.entry.taps ?? 0) > 0);
+
+    // Watching next to the camera phone - the round's clock to its end, never Finished. In a pair/team also what the team's
+    // phone recorded, and how the round ended: the pieces question is that phone's
+    if (secondScreen) {
+        if (!isTeamRound(state)) {
+            return 'second_screen';
+        }
+
+        return view?.screen === 'ended' ? 'after' : (finished ? 'finished' : 'second_screen');
+    }
+
     const reported = (progress?.pieces !== null && progress?.pieces !== undefined)
         || (state.entry.reportedPieces !== null && state.entry.reportedPieces !== undefined);
 
@@ -482,13 +488,14 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
         return ready && consent && !finished && !reported && !decided ? 'timeup' : 'after';
     }
 
-    // Said before the photos are asked for: a Done button that another device let go never agreed to them (venue.md §4)
+    // Said before the photos are asked for: a Done button that another device let go never agreed to them (venue.md §4).
+    // In a pair/team the phone that took the place is a partner's: its result is this page's too
     if (ready && takenOver) {
-        return 'taken_over';
+        return finished && isTeamRound(state) ? 'finished' : 'taken_over';
     }
 
     // Another phone of the pair/team finished it (whoever joined them may open the page later): the result, not how it works
-    if (!ready && finished && !tappedHere && (state.team ?? null) !== null) {
+    if (!ready && finished && !tappedHere && isTeamRound(state)) {
         return 'finished';
     }
 
@@ -512,6 +519,15 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
         default:
             return 'waiting';
     }
+}
+
+/**
+ * A phone of a pair/team that only follows the one that competes for it: never ready, replaced by that one, or a second
+ * screen. It reads the team's result and takes part in nothing: no camera, no undo, no "Keep puzzling" - until its person
+ * taps "I'm ready" or "Use this device instead". Never one person's own devices.
+ */
+export function followsTeam({ state, ready, takenOver = false, secondScreen = false }) {
+    return isTeamRound(state) && (ready !== true || takenOver || secondScreen);
 }
 
 /**
@@ -2156,17 +2172,30 @@ const GO_ON_TOLERANCE_MS = 2000;
 /**
  * Whether the step from a page that stays with a round that is over to the next one (`incoming`, a newer state) may wait a
  * little: only when it was simply time to get ready (`nextRound.staysUntilMs`). A countdown, a round that runs, the host's
- * button and the person's own tap (`called`) never wait.
+ * button (`incoming.calledAtMs` after the end of the round the page stays with, or the push of it) and the person's own tap
+ * (`called`) never wait.
  */
 export function goesOnByItself(state, incoming, { serverNowMs, called = false } = {}) {
     const next = state?.nextRound ?? null;
+    const endedAtMs = state?.round?.stoppedAtMs ?? state?.round?.endsAtMs ?? null;
 
     return next !== null
         && incoming?.round?.id === next.id
         && incoming.round.status === 'waiting'
         && called !== true
+        && !(Number.isFinite(incoming.calledAtMs) && Number.isFinite(endedAtMs) && incoming.calledAtMs > endedAtMs)
         && Number.isFinite(next.staysUntilMs)
         && serverNowMs >= next.staysUntilMs - GO_ON_TOLERANCE_MS;
+}
+
+/**
+ * Whether a heartbeat's answer says the same as the state the page holds back meanwhile (`waiting`, goesOnByItself()): the
+ * same round, the same clock, nobody called since - nothing to read again at once.
+ */
+export function saysTheSame(waiting, hint) {
+    return waiting !== null
+        && !needsStateFetch(waiting, hint)
+        && (hint?.calledAtMs ?? null) === (waiting.calledAtMs ?? null);
 }
 
 /**

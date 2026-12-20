@@ -6,9 +6,11 @@ namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -85,6 +87,27 @@ final class AdvanceDeskScriptTest extends WebTestCase
         self::assertStringContainsString('Arthur Anonymous', (string) $desk['missing']);
     }
 
+    /**
+     * Times are missing: while the round runs (or is played at tables) entering them is the solid button, on the page and in
+     * the question - once an online round is over nobody can, and it is Publish. Also when the page is told of it live
+     */
+    public function testPublishIsTheSolidButtonOnceAnOnlineRoundIsOver(): void
+    {
+        $enter = ['page' => ['enterLink'], 'question' => ['publishEnter']];
+        $publish = ['page' => ['publishButton'], 'question' => ['publishConfirm']];
+
+        $all = ['first' => $enter, 'running' => $enter, 'stopped' => $publish, 'timeUp' => $publish, 'reset' => $enter];
+        self::assertSame($all, $this->desk()['buttons']);
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = :start, stopwatch_stopped_at = :end WHERE id = :id",
+            ['start' => TestClock::now()->modify('-1 hour')->format('Y-m-d H:i:s'), 'end' => TestClock::now()->modify('-5 minutes')->format('Y-m-d H:i:s'), 'id' => AdvanceRunScene::ROUND],
+        );
+        self::assertSame(['first' => $publish] + $all, $this->desk()['buttons'], 'as the page opens');
+
+        self::assertSame(array_fill_keys(array_keys($all), $enter), $this->desk(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION)['buttons'], 'played at tables');
+    }
+
     public function testAPairIsKnownByItsOwnRow(): void
     {
         $database = self::getContainer()->get(Connection::class);
@@ -102,12 +125,12 @@ final class AdvanceDeskScriptTest extends WebTestCase
     }
 
     /**
-     * @return array{errors: list<string>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string, unchecked: null|string, checkAt: null|string, confirm: null|string}
+     * @return array{errors: list<string>, buttons: array<string, array{page: list<string>, question: list<string>}>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string, unchecked: null|string, checkAt: null|string, confirm: null|string}
      */
-    private function desk(): array
+    private function desk(string $round = AdvanceRunScene::ROUND): array
     {
         TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
-        $this->browser->request('GET', '/en/manage-round-results/' . AdvanceRunScene::ROUND);
+        $this->browser->request('GET', '/en/manage-round-results/' . $round);
         self::assertResponseIsSuccessful();
 
         $node = new ExecutableFinder()->find('node');
@@ -115,7 +138,7 @@ final class AdvanceDeskScriptTest extends WebTestCase
         $process = new Process([$node, __DIR__ . '/../results-desk-page-harness.mjs'], input: (string) $this->browser->getResponse()->getContent());
         $process->mustRun();
 
-        /** @var array{errors: list<string>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string, unchecked: null|string, checkAt: null|string, confirm: null|string} $facts */
+        /** @var array{errors: list<string>, buttons: array<string, array{page: list<string>, question: list<string>}>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string, unchecked: null|string, checkAt: null|string, confirm: null|string} $facts */
         $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame([], $facts['errors']);
         self::assertTrue($facts['asked']);

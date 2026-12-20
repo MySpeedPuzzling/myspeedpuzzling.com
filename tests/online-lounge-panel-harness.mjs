@@ -491,6 +491,19 @@ const tableScenarios = {
         await timers.advance(0);
         assert.equal(video.lastPlan().table ?? null, null, '`not_at_table`: the hall again, no retry');
         assert.match(part.find(byClass('compete-lounge__tables-line')).textContent, /lounge_table_refused_not_at_table/);
+
+        // Sat down again; the table closes (Call tables back): its room ends - the hall again, read at once, no "not at
+        // this table" (walk of 2026-12-20: it stood after every close)
+        button(part, 'lounge_table_sit_down').click();
+        await timers.advance(0);
+        assert.equal(video.lastPlan().table, 't-2');
+        const reads = log.venue.length;
+        video.lastPlan().onTableRefused('t-2', 'ended');
+        await timers.advance(0);
+        await timers.advance(0);
+        assert.equal(video.lastPlan().table ?? null, null, 'the room ended: the hall again');
+        assert.equal(part.find(byClass('compete-lounge__tables-line')).textContent, '', 'a close says nothing by itself');
+        assert.equal(log.venue.length, reads + 1, 'the venue is read at once - it tells why');
     },
 
     'F3: a knock waits; the people at the table see it with Let in / Not now': async () => {
@@ -508,9 +521,13 @@ const tableScenarios = {
         const knocks = tablesPart(host.element).find(byClass('compete-lounge__knocks'));
         assert.equal(knocks.children.length, 1);
         assert.match(knocks.children[0].textContent, /lounge_table_would_join/);
+        const readsBefore = host.log.venue.length;
         button(knocks.children[0], 'lounge_table_let_in').click();
         await host.timers.advance(0);
         assert.deepEqual(host.log.table[0], { action: 'answer', tableId: 't-4', knockerId: ID(2), letIn: true });
+        await host.timers.advance(0);
+        // The page's own act read at once - right after the mount's read, no spread, no 3 s gap (walk of 2026-12-20)
+        assert.equal(host.log.venue.length, readsBefore + 1, 'the venue is read at once after the page\'s own act');
     },
 
     'F3: the table\'s chat reads only on its own signal, sends with the table, and a table without video is a chat': async () => {

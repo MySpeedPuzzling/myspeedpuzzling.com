@@ -628,8 +628,14 @@ export function createLoungePanel({
             t: context.t,
             api: context.api,
             personName: (id) => people?.personById?.(id)?.name ?? null,
-            changed: () => {
-                askVenue();
+            changed: ({ atOnce = false } = {}) => {
+                if (atOnce) {
+                    venueWanted();
+                    venueReader?.readAtOnce();
+                } else {
+                    askVenue();
+                }
+
                 draw();
             },
             serverNow,
@@ -752,8 +758,8 @@ export function createLoungePanel({
                 tiles: toldStale ? [] : shownTiles,
                 owns: true,
                 table,
-                onTableRefused: (refusedTable) => {
-                    tables?.refused(refusedTable);
+                onTableRefused: (refusedTable, code) => {
+                    tables?.refused(refusedTable, code);
                     askVenue();
                 },
             });

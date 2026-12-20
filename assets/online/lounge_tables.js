@@ -106,7 +106,8 @@ export function countdownSeconds(table, serverNowMs) {
  * @param {function(string, object=): string} options.t
  * @param {object} options.api                    compete_api.js: loungeTable(), lounge({table}), loungeSend({tableId})
  * @param {function(string): (string|null)} options.personName
- * @param {function(): void} options.changed      the lounge reads the venue again and redraws
+ * @param {function({atOnce?: boolean}=): void} options.changed  the lounge reads the venue again and redraws -
+ *                                                `atOnce`: the server took this page's own act (PacedReader readAtOnce())
  * @param {function(): number} [options.serverNow]
  * @param {function(): string} [options.newId]   uuid v7 of a new table / line
  * @param {object} [options.readerOptions]
@@ -314,7 +315,9 @@ export function createLoungeTables({
             micOn = false;
         }
 
-        changed();
+        // The server took this page's own act: its answer changed - read now, not after the signal's spread (a "Let in"
+        // left the knock on the page for up to 5 s, and a second tap on it was refused - walk of 2026-12-20)
+        changed({ atOnce: data !== null && data.done !== false });
     };
 
     const join = (table) => act({ action: 'join', tableId: table.id }, (data) => {
@@ -566,14 +569,18 @@ export function createLoungeTables({
             return micOn && this.videoTable() !== null;
         },
 
-        /** The table's key was refused or the room ended the person: back to the hall (the venue tells the rest) */
-        refused(tableId) {
+        /**
+         * The table's key was refused or its room ended: back to the hall (the venue tells the rest). `ended` (the table
+         * closed - Call tables back, a start, the lounge's end - or the person was moved out) says nothing: the venue read
+         * right after shows why, while "not at this table" stood after every close (walk of 2026-12-20)
+         */
+        refused(tableId, code = null) {
             if (tapped === tableId) {
                 tapped = null;
                 tappedSeen = false;
                 micOn = false;
-                said = t('lounge_table_refused_not_at_table');
-                changed();
+                said = code === 'ended' ? '' : t('lounge_table_refused_not_at_table');
+                changed({ atOnce: true });
             }
         },
 

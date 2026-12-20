@@ -83,7 +83,15 @@ final readonly class LoungeModerationView
             'chat' => $this->getLoungeModeration->chat($day->scope),
             'log' => $this->getLoungeModeration->log($day->scope),
             // F3: the open tables (the venue's list, unfiltered: hosts see everybody), the visited one and its chat
-            'tables' => $venue['tables'],
+            // `closing`: its 30 s countdown stands now - every table has a close time (the lounge's end at the latest)
+            // and a countdown planned before it; the walk of 2026-12-20 showed "closing" on a table nobody called back
+            'tables' => array_map(
+                static fn (array $table): array => [
+                    ...$table,
+                    'closing' => $table['countdownFromMs'] !== null && $table['countdownFromMs'] <= $venue['builtAtMs'],
+                ],
+                $venue['tables'],
+            ),
             'visiting' => $visiting,
             'tableChat' => $visiting === null ? [] : $this->getLoungeModeration->chat('table:' . $visiting),
             'messages' => $this->getOnlineHostMessages->ofRound($round->id->toString(), RoundClock::fromRound($round, $this->clock->now())->startedAtMs),

@@ -103,7 +103,7 @@ final class SeriesOnlineTimingControllerTest extends WebTestCase
         $browser->request('POST', self::PAGE, ['rounds' => [$first['round'], $begun]] + $values);
         self::assertResponseRedirects(self::PAGE, 303);
         $crawler = $browser->followRedirect();
-        self::assertStringContainsString('Online timing is on for 1 round. 1 round was left as it was.', $crawler->filter('body')->text());
+        self::assertStringContainsString('Online timing is on for 1 round. 1 round was left as it was: ', $crawler->filter('body')->text());
         self::assertSame(1, $this->countOnlineRounds($browser));
         // That date has nothing left to set up: folded below, with the way to its settings
         self::assertSame([$second['round']], $crawler->filter('input[name="rounds[]"]')->extract(['value']));

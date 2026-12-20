@@ -11,6 +11,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Two devices of one solve: no pairing code as in the live round (the second one opens the same personal link and shows the clock and Done)
 - [ ] A reminder for a recording that was never sent (today: the hosts see "Not sent", the person sees it on their page)
 - [ ] The hosts' list refreshes by reload only
+- [ ] Who solved a round in advance has only the chat in the lounge while their link is about that round: no camera, no microphone (`LiveVideoKeys::mayBeInTheHall()` asks for an entry of the round). Letting them in means a hall key without an entry - decide with the first organiser who asks
 - [ ] `AdvanceCards` reads fresh with every state of a personal link: the shared-cache helper of #1053 belongs there if it ever shows up in the traces
 
 ## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)

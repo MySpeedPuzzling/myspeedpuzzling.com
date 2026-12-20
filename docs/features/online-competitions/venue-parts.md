@@ -1091,7 +1091,8 @@ out.
   closed, hands forced, closed at, kept open. Its writes are serialized by `LoungeLock::key($scope)` (also
   `AllowLiveVideoVoice` / `StopLiveVideoVoice` now).
 - **Who gets in** = `LoungeAccess` (the one rule, asked by every lounge write and read): `closed`, `taken_out` (a
-  `LiveVideoBan` of the row or its player), `still_solving` (entered in the link's round while its clock runs and in no
+  `LiveVideoBan` of the row or its player), `still_solving` (recording a solve in advance right now, §7 "The lounge"; or
+  entered in the link's round, not solved in advance, while its clock runs and in no
   row of `OnlineBoard` - a standing finish; handlers read the board fresh). People not in the running round get in. A
   Done undone = solving again: the events controller asks `LoungeSolvingAgain`, which dispatches `StopSpeaking`.
 - **Voices**: `POST /api/compete/{token}/lounge/voice` `{action: open|hand|stop}` → `AskToSpeak` / `StopSpeaking`.
@@ -1947,13 +1948,17 @@ a solve of an hour, the network lost at Done, the time-lapse video (no ffmpeg th
 they are filming and whether their lounge camera is on (`GetOnlinePeople::directory()`, `OnlineAdvanceSolvers`):
 - **Filming now = solving**: no camera, voice or message of theirs in any lounge, also not in another event's of the same
   account, and the whole pair or team with them (`LoungeAccess::isFilmingInAdvance()`). A run left behind ends with its own clock.
-- **Who solved the round in advance is not solving it** on the day: the lounge is open to them while the others solve.
+- **Who solved the round in advance is not solving it** on the day: the lounge is open to them while the others solve, as to
+  anybody of the event who is not in that round. Their link has no entry of it, so they have the chat but no camera, no
+  microphone and no hall (`not_in_room`) as long as the link is about that round; with another round of theirs they have them.
 - Their camera stays hidden from whoever still has that puzzle before them, as for a round of the day already shown
   (`LoungeVenue::solvedAheadOf()`).
-- **Nobody is told why.** `SignalAdvanceRunMoved` (start, send, drop) has the directory of every event of theirs read again; the open pages hear of it only
+- **Nobody is told why.** `SignalAdvanceRunMoved` (start, send, drop, a deleted account) has the directory of every event of theirs read again; the open pages hear of it only
   when a lounge camera of theirs is on, because it goes or comes back before everybody's eyes anyway. What others are sent of
   somebody without a camera is the same with and without a recording (the strip of the round, the wall). With one, a camera
-  during a round they are entered in shows that they are not solving it: their own choice on the day.
+  during a round they are entered in shows that they are not solving it: their own choice on the day. And before that round two
+  people comparing their lounges could tell: the camera is there for who is not in the round and missing for who is. Chosen
+  over showing that table to somebody who still has the puzzle before them.
 - A yes that enters somebody into the round tells board, people and lounge (`SignalOnlineEventPeopleChanged`); a release reaches
   the board through `OfficialResultsLiveUpdates`, as every other result.
 

@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\SharedAnswers;
 use SpeedPuzzling\Web\Entity\OnlineRaisedHand;
 use SpeedPuzzling\Web\Repository\OnlineRaisedHandRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\RoundClock;
 
@@ -155,7 +156,13 @@ final readonly class LoungeVenue
         return $this->sharedAnswers->get(
             self::KEY_PREFIX . self::cacheKey($day->scope) . '.' . $day->stateHash(),
             self::TTL_SECONDS,
-            [self::GENERATION_KEY_PREFIX . self::cacheKey($day->scope)],
+            // Its own, and those of the two answers it is made of - who still solves (LoungeAccess::stillSolvingAmong()): the
+            // people with their rounds, and the boards of the rounds that run now
+            [
+                self::GENERATION_KEY_PREFIX . self::cacheKey($day->scope),
+                OnlinePeopleDirectory::generationKey($day->competitionId),
+                ...array_map(OnlineBoard::generationKey(...), $this->loungeAccess->solvingRoundsOf($day)),
+            ],
             fn (): array => [...$this->build($day), 'rounds' => $this->roundFacts($day)],
         );
     }

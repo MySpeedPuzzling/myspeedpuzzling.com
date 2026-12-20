@@ -14,14 +14,16 @@ use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoardSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Value\LoungeDay;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * `{type: "online.people", roundId}` on the public stopwatch topic of the player's online rounds - who it was about is
- * not in it; after a block or an unblock (`venueToo`) also `online.venue` of the lounges of those rounds' days. The cached directory goes first, so a page that reads at once gets the new one. One statement and nothing
- * more for a player without an online event now.
+ * not in it; after a block or an unblock (`venueToo`) and after a change of an event's participants also `online.venue` of
+ * the lounge. The cached answers go first, so a page that reads at once gets the new ones. One statement and nothing more
+ * for a player, or an event, without an online round now.
  */
 readonly final class SignalOnlinePeopleChangedHandler
 {
@@ -62,21 +64,37 @@ readonly final class SignalOnlinePeopleChangedHandler
     }
 
     /**
-     * The event's participants changed (the participants sheet, a join, the venue door)
+     * The event's participants changed: everything they are in is forgotten before the first page is told. The lounge hears
+     * of it too - somebody put into a round that runs is solving now, their camera there is out (LoungeVenue). One signal,
+     * however many people changed and days the event has: every page of the event follows it (LoungeSignal), and the
+     * answers of the other days name the people's generation
      */
     #[AsMessageHandler]
     public function eventChanged(SignalOnlineEventPeopleChanged $message): void
     {
-        try {
-            $this->onlinePeopleDirectory->forget($message->competitionId);
-            $this->tell($this->getOnlinePeople->roundsNowOfEvent($message->competitionId, $this->clock->now()));
-        } catch (\Throwable $e) {
-            $this->logger->warning('The pages of an online event were not told that its participants changed', ['exception' => $e]);
-        }
+        $this->onlinePeopleDirectory->forget($message->competitionId);
 
         // Somebody entered or taken out: the boards' counts and rows (it never throws)
         if ($message->boardToo) {
             $this->onlineBoardSignal->eventChanged($message->competitionId);
+        }
+
+        try {
+            $roundIds = $this->getOnlinePeople->roundsNowOfEvent($message->competitionId, $this->clock->now());
+            $this->tell($roundIds);
+
+            if ($roundIds !== []) {
+                $day = array_find(
+                    $this->loungeDays->allOf($message->competitionId),
+                    static fn (LoungeDay $day): bool => array_intersect($day->roundIds(), array_map(strtolower(...), $roundIds)) !== [],
+                );
+
+                if ($day !== null) {
+                    $this->loungeSignal->venueChanged($day);
+                }
+            }
+        } catch (\Throwable $e) {
+            $this->logger->warning('The pages of an online event were not told that its participants changed', ['exception' => $e]);
         }
     }
 

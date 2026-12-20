@@ -31,6 +31,15 @@ final class ConcurrentRequestsCache implements AdapterInterface, CacheInterface,
     /** False: nobody waits for anybody - answers built within another one, or on two servers */
     public bool $locks = true;
 
+    /** A full or a lost cache: so many writes to come are refused (PHP_INT_MAX: all) */
+    public int $refusedSaves = 0;
+
+    /** False: a lost cache - it does not delete either */
+    public bool $deletes = true;
+
+    /** @var list<list<string>> the keys of every getItems() */
+    public array $multiReads = [];
+
     private readonly ArrayAdapter $pool;
 
     /** @var array<string, int> key => who builds it */
@@ -69,7 +78,7 @@ final class ConcurrentRequestsCache implements AdapterInterface, CacheInterface,
                     $this->at('built', $key);
 
                     if ($save) {
-                        $this->pool->save($item->set($value));
+                        $this->store($item->set($value));
                     }
                 } finally {
                     if ($mine) {
@@ -122,7 +131,11 @@ final class ConcurrentRequestsCache implements AdapterInterface, CacheInterface,
      */
     public function getItems(array $keys = []): iterable
     {
-        return $this->pool->getItems($keys);
+        $items = iterator_to_array($this->pool->getItems($keys));
+        $this->multiReads[] = array_map(strval(...), array_values($keys));
+        $this->at('read', implode(' ', $keys));
+
+        return $items;
     }
 
     public function hasItem(string $key): bool
@@ -137,7 +150,7 @@ final class ConcurrentRequestsCache implements AdapterInterface, CacheInterface,
 
     public function deleteItem(string $key): bool
     {
-        $deleted = $this->pool->deleteItem($key);
+        $deleted = $this->deletes && $this->pool->deleteItem($key);
         $this->at('deleted', $key);
 
         return $deleted;
@@ -150,7 +163,7 @@ final class ConcurrentRequestsCache implements AdapterInterface, CacheInterface,
 
     public function save(CacheItemInterface $item): bool
     {
-        $saved = $this->pool->save($item);
+        $saved = $this->store($item);
         $this->at('saved', $item->getKey());
 
         return $saved;
@@ -171,6 +184,17 @@ final class ConcurrentRequestsCache implements AdapterInterface, CacheInterface,
      */
     public function reset(): void
     {
+    }
+
+    private function store(CacheItemInterface $item): bool
+    {
+        if ($this->refusedSaves > 0) {
+            $this->refusedSaves--;
+
+            return false;
+        }
+
+        return $this->pool->save($item);
     }
 
     private function at(string $moment, string $key): void

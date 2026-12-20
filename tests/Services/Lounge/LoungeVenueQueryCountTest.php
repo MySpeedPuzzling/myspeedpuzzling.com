@@ -15,7 +15,6 @@ use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
 use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
-use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
@@ -279,8 +278,8 @@ final class LoungeVenueQueryCountTest extends WebTestCase
             self::getContainer()->get(CacheItemPoolInterface::class)->clear();
         }
 
-        // The directory and the light access are computed again either way
-        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        // The light access is computed again either way - not the people: the shared answer is made of them, a change there
+        // builds it again (SharedAnswers)
         self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
         $holder = self::getContainer()->get('doctrine.debug_data_holder');

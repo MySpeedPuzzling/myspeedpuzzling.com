@@ -215,6 +215,51 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
     }
 
     /**
+     * The lounge is made of two other answers: who still solves comes from the people (with their rounds) and the boards.
+     * Written there, the lounge asked next is right - also when only that inner answer was forgotten, and whoever is still
+     * building the lounge from before
+     */
+    #[DataProvider('innerAnswers')]
+    public function testTheLoungeFollowsTheAnswersItIsMadeOf(bool $somebodyComesIn): void
+    {
+        $this->rows('lounge');
+        $this->write('board');
+        $cameras = function (): int {
+            return count(self::getContainer()->get(LoungeVenue::class)->of($this->day())['cameras']);
+        };
+        $entry = OnlineRoundsFixture::ENTRY_CONNECTED;
+
+        if ($somebodyComesIn) {
+            $this->connection->executeStatement('UPDATE competition_participant_round SET participant_id = :other WHERE id = :id', ['other' => OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN, 'id' => $entry]);
+        }
+
+        $before = $cameras();
+        $this->cache->clear();
+        $earlier = $this->requestThatStopsBeforeStoring('lounge');
+
+        if ($somebodyComesIn) {
+            $this->connection->executeStatement('UPDATE competition_participant_round SET participant_id = :person WHERE id = :id', ['person' => self::PERSON, 'id' => $entry]);
+            self::getContainer()->get(OnlinePeopleDirectory::class)->forget(self::EVENT);
+        } else {
+            $this->connection->executeStatement('UPDATE competition_participant_round SET result_seconds = 60 WHERE id = :id', ['id' => $entry]);
+            self::getContainer()->get(OnlineBoard::class)->forget(self::ROUND);
+        }
+
+        $earlier->resume();
+
+        self::assertSame($somebodyComesIn ? [1, 0] : [0, 1], [$before, $cameras()]);
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function innerAnswers(): iterable
+    {
+        yield 'the people: somebody put into the round that runs is out of the lounge' => [true];
+        yield 'the board: somebody done is in it again' => [false];
+    }
+
+    /**
      * One request asks for the lounge several times (ApiVenueController). A camera turned off in between: the second time
      * the rows are read again, not taken from what the request holds already - its answer is everybody's
      */

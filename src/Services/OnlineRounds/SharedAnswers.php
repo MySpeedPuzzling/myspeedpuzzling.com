@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 use Closure;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -30,7 +31,13 @@ use Symfony\Contracts\Cache\ItemInterface;
  *   and nobody has to throw away an answer of somebody else. All who read after a write wait for **one** build.
  * - **The age limit** is checked here: the cache rounds a lifetime up by as much as a second, and a slow build is stored
  *   with a full lifetime. An answer too old is dropped and asked for once more; what comes back may be older than its limit
- *   only when its build began after this request did. Else the request builds one for itself.
+ *   only when its build began after this request did. Else the request builds one for itself. So an answer whose building
+ *   takes longer than its limit is shared only by those who asked before the building began.
+ * - **An answer made of another one** (the lounge: who still solves comes from the people and the boards) names that one's
+ *   generations among its own `$generationKeys`: the rule then holds for the whole, whichever of them is written and
+ *   forgotten first. Its parts may be as old as their own limits on top of its own.
+ * - **The cache refuses to store a new generation** (changed() - full, gone): logged, the request goes on. All that is
+ *   certain then is the age limit (with those of its parts): nobody is told "now", an outdated answer is gone within seconds.
  *
  * **What `$build` may use:** what it reads itself - and rows the entity manager holds from earlier in the request are not
  * read, however often a query returns them. So it reads by SQL, clears the entity manager first, or refreshes the rows
@@ -44,6 +51,7 @@ final readonly class SharedAnswers
         private CacheInterface $cache,
         private CacheItemPoolInterface $pool,
         private ClockInterface $clock,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -94,11 +102,26 @@ final readonly class SharedAnswers
     }
 
     /**
-     * Something the answers are made of was written **and committed**: none built before is given to who asks from now on
+     * Something the answers are made of was written **and committed**: none built before is given to who asks from now on.
+     * Never fails the request that wrote it (the cache's own failures are no exceptions)
      */
     public function changed(string $generationKey): void
     {
-        $this->pool->save($this->pool->getItem($generationKey)->set(Uuid::uuid7()->toString())->expiresAfter(self::GENERATION_SECONDS));
+        $generation = $this->pool->getItem($generationKey)->set(Uuid::uuid7()->toString())->expiresAfter(self::GENERATION_SECONDS);
+
+        // Once more: a dropped connection is open again by then
+        if ($this->pool->save($generation) || $this->pool->save($generation)) {
+            return;
+        }
+
+        // A full cache stores nothing but still deletes. Without the generation nobody finds what was kept under it - the
+        // answers of now, the ones surely outdated. Found at most: one from before that generation, within its age limit
+        $forgotten = $this->pool->deleteItem($generationKey);
+
+        $this->logger->warning('The cache did not store that a shared answer changed - an outdated one may be given until its age limit', [
+            'generation_key' => $generationKey,
+            'old_generation_deleted' => $forgotten,
+        ]);
     }
 
     /**
@@ -113,11 +136,27 @@ final readonly class SharedAnswers
     }
 
     /**
+     * The generations in one read, however many (Redis: MGET)
+     *
      * @param list<string> $generationKeys
      */
     private function keyNow(string $key, array $generationKeys): string
     {
-        return implode('.', [$key, ...array_filter(array_map($this->generation(...), $generationKeys), is_string(...))]);
+        $generations = [];
+
+        foreach ($this->pool->getItems($generationKeys) as $item) {
+            /** @var mixed $generation */
+            $generation = $item->get();
+
+            if (is_string($generation)) {
+                $generations[$item->getKey()] = $generation;
+            }
+        }
+
+        // Always in the same order, whatever the pool answers first
+        ksort($generations);
+
+        return implode('.', [$key, ...array_values($generations)]);
     }
 
     private function nowMs(): int

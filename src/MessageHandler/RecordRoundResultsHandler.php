@@ -42,6 +42,7 @@ use SpeedPuzzling\Web\Value\RoundResultChange;
 use SpeedPuzzling\Web\Value\RoundResultChangeStatus;
 use SpeedPuzzling\Web\Value\RoundResultField;
 use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
@@ -165,6 +166,12 @@ readonly final class RecordRoundResultsHandler
         foreach ($plan['newEntries'] as $ref => $newEntry) {
             $entries[$ref] = $this->create($newEntry, $round, $context['rowsByParticipant']);
             $changed[$ref] = true;
+        }
+
+        if ($plan['newEntries'] !== []) {
+            // Somebody typed in at the venue, or put into this round: solving now when it runs and their result is not in yet -
+            // the open online pages read it again (the controller tells the board)
+            $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($message->competitionId), [new DispatchAfterCurrentBusStamp()]);
         }
 
         $finishedResultRecorded = false;

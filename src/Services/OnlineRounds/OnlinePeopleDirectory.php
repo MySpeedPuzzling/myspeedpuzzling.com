@@ -57,7 +57,7 @@ final readonly class OnlinePeopleDirectory
         return $this->sharedAnswers->get(
             self::KEY_PREFIX . strtolower($competitionId),
             self::TTL_SECONDS,
-            [self::GENERATION_KEY_PREFIX . strtolower($competitionId)],
+            [self::generationKey($competitionId)],
             function () use ($competitionId): array {
                 // Before the database is read: never newer than it says
                 $builtAtMs = RoundClock::milliseconds($this->clock->now());
@@ -69,6 +69,14 @@ final readonly class OnlinePeopleDirectory
 
     public function forget(string $competitionId): void
     {
-        $this->sharedAnswers->changed(self::GENERATION_KEY_PREFIX . strtolower($competitionId));
+        $this->sharedAnswers->changed(self::generationKey($competitionId));
+    }
+
+    /**
+     * For an answer made of this one too (SharedAnswers: the lounge)
+     */
+    public static function generationKey(string $competitionId): string
+    {
+        return self::GENERATION_KEY_PREFIX . strtolower($competitionId);
     }
 }

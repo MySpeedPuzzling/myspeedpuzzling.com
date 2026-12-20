@@ -87,14 +87,22 @@ final readonly class OnlineBoard
         return $this->sharedAnswers->get(
             self::KEY_PREFIX . strtolower($roundId),
             self::TTL_SECONDS,
-            [self::GENERATION_KEY_PREFIX . strtolower($roundId)],
+            [self::generationKey($roundId)],
             fn (): null|array => $this->compute($roundId),
         );
     }
 
     public function forget(string $roundId): void
     {
-        $this->sharedAnswers->changed(self::GENERATION_KEY_PREFIX . strtolower($roundId));
+        $this->sharedAnswers->changed(self::generationKey($roundId));
+    }
+
+    /**
+     * For an answer made of this one too (SharedAnswers: the lounge)
+     */
+    public static function generationKey(string $roundId): string
+    {
+        return self::GENERATION_KEY_PREFIX . strtolower($roundId);
     }
 
     /**

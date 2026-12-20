@@ -7,12 +7,15 @@ namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
 use Closure;
 use Fiber;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 use SpeedPuzzling\Web\Services\OnlineRounds\SharedAnswers;
 use SpeedPuzzling\Web\Tests\ConcurrentRequestsCache;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 
 /**
  * The rule of every shared answer (SharedAnswers): built from reads that began after the request did, or of the generation
@@ -34,7 +37,7 @@ final class SharedAnswersTest extends TestCase
     {
         $this->cache = new ConcurrentRequestsCache();
         $this->clock = new MockClock(TestClock::now());
-        $this->answers = new SharedAnswers($this->cache, $this->cache, $this->clock);
+        $this->answers = $this->answers(new NullLogger());
     }
 
     public function testAnAnswerIsBuiltOnceUntilSomethingIsWritten(): void
@@ -232,6 +235,84 @@ final class SharedAnswersTest extends TestCase
         }
     }
 
+    /**
+     * The lounge's is made of the people and of the boards of every round that runs: one read of the cache for them all
+     */
+    public function testTheGenerationsAreReadAtOnce(): void
+    {
+        $keys = ['own', 'people', 'board-1', 'board-2'];
+        $build = fn (): int => $this->database;
+        self::assertSame(0, $this->answers->get('answer', self::SECONDS, $keys, $build));
+        $this->answers->changed('people');
+        $this->answers->changed('board-2');
+        $this->cache->multiReads = [];
+        $looks = [];
+        $this->cache->at = static function (string $moment, string $key) use (&$looks, $keys): void {
+            if ($moment === 'read' && in_array($key, $keys, true)) {
+                $looks[] = $key;
+            }
+        };
+
+        $this->database = 1;
+        self::assertSame(1, $this->answers->get('answer', self::SECONDS, $keys, $build));
+        self::assertSame([[$keys], []], [$this->cache->multiReads, $looks]);
+
+        $this->database = 2;
+        self::assertSame(1, $this->answers->get('answer', self::SECONDS, array_reverse($keys), $build), 'the same answer, whatever order they are named in');
+    }
+
+    /**
+     * A dropped connection: the second try stores it, nothing to tell
+     */
+    public function testAGenerationTheCacheRefusesOnceIsStoredAtTheSecondTry(): void
+    {
+        $logger = new BufferingLogger();
+        $this->ask();
+        $this->database = 1;
+        $this->cache->refusedSaves = 1;
+        $this->answers($logger)->changed(self::GENERATION);
+
+        self::assertSame([1, []], [$this->ask(), $logger->cleanLogs()]);
+        self::assertNotNull($this->answers->generation(self::GENERATION));
+    }
+
+    /**
+     * A full cache stores nothing, and still deletes: the answers kept under the generation of before are not found any more
+     */
+    public function testAFullCacheStillGivesNoAnswerOfTheGenerationBefore(): void
+    {
+        $logger = new BufferingLogger();
+        $this->answers->changed(self::GENERATION);
+        self::assertSame(0, $this->ask());
+        $this->database = 1;
+        $this->cache->refusedSaves = PHP_INT_MAX;
+        $this->answers($logger)->changed(self::GENERATION);
+
+        self::assertSame(1, $this->ask());
+        $logs = $logger->cleanLogs();
+        self::assertCount(1, $logs);
+        self::assertSame(['warning', ['generation_key' => self::GENERATION, 'old_generation_deleted' => true]], [$logs[0][0], $logs[0][2]]);
+    }
+
+    /**
+     * A cache that does nothing any more: the write goes on, what was kept is given until its age limit - and no longer
+     */
+    public function testWithALostCacheTheAgeLimitIsWhatIsLeft(): void
+    {
+        $logger = new BufferingLogger();
+        $this->ask();
+        $this->database = 1;
+        $this->cache->refusedSaves = PHP_INT_MAX;
+        $this->cache->deletes = false;
+        $this->answers($logger)->changed(self::GENERATION);
+        $logs = $logger->cleanLogs();
+        self::assertSame([['warning'], false], [array_column($logs, 0), $logs[0][2]['old_generation_deleted'] ?? null]);
+
+        self::assertSame(0, $this->ask(), 'the age limit is all that is left');
+        $this->clock->sleep(self::SECONDS + 0.1);
+        self::assertSame(1, $this->ask());
+    }
+
     public function testALookFindsWhatIsKeptAndBuildsNothing(): void
     {
         self::assertNull($this->answers->peek('answer', [self::GENERATION]));
@@ -247,6 +328,11 @@ final class SharedAnswersTest extends TestCase
     /**
      * @param null|Closure(): mixed $afterReading another request may come in after the database was read
      */
+    private function answers(LoggerInterface $logger): SharedAnswers
+    {
+        return new SharedAnswers($this->cache, $this->cache, $this->clock, $logger);
+    }
+
     private function ask(null|Closure $afterReading = null): int
     {
         return $this->answers->get('answer', self::SECONDS, [self::GENERATION], function () use ($afterReading): int {

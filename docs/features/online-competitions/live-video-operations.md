@@ -40,13 +40,12 @@ with the old id until it reports nothing left, or delete them in Cloudflare's da
 | Command | When | Without it |
 |---|---|---|
 | `myspeedpuzzling:prune-live-video-people` | daily (runs on production and the sandbox) | people stay at RealtimeKit after the event; the privacy text promises 7 days. Does nothing while `REALTIMEKIT_*` is empty, so on production it waits for the keys |
-| **`myspeedpuzzling:prune-online-slides`** | daily, production and sandbox - **missing on both** | the stage's slides stay in the store (30 days promised) |
-| `myspeedpuzzling:prune-online-media` | daily (runs since 2026-10-13) | photos of online rounds stay |
+| `myspeedpuzzling:prune-online-slides` | daily 03:54 (runs on production and the sandbox since 2026-12-20) | the stage's slides stay in the store (30 days promised) |
+| `myspeedpuzzling:prune-online-media` | daily (runs since 2026-10-13; on the sandbox 03:47) | photos of online rounds stay |
 | `myspeedpuzzling:prune-online-messages` | daily (runs since 2026-12-18) | messages and the lounge's chat stay; reports of them are not passed on |
 | `myspeedpuzzling:prune-unofficial-results` | daily (runs since 2026-12-19) | old unofficial results stay |
 
-**Only `prune-online-slides` is still to be added on the server** (`docs/TODO.md`); the others run on production and on the
-sandbox. No webhook, queue or worker belongs to the live video.
+All of them run on production and on the sandbox. No webhook, queue or worker belongs to the live video.
 
 ## 3. Network
 

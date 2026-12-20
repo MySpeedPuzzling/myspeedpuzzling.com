@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Repository\OnlineAdvanceRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRecordingNotifications;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -36,6 +37,7 @@ readonly final class AskToSolveInAdvanceHandler
         private GetCompetitionParticipants $getCompetitionParticipants,
         private PlayerRepository $playerRepository,
         private AdvanceRecordingNotifications $notifications,
+        private AdvanceSolving $advanceSolving,
         private LoggerInterface $logger,
         private ClockInterface $clock,
     ) {
@@ -52,6 +54,11 @@ readonly final class AskToSolveInAdvanceHandler
 
         if ($onlineRound === null || $onlineRound->advanceAccess !== OnlineAdvanceAccess::Link) {
             throw new OnlineAdvanceRefused(OnlineAdvanceRefused::NOT_ALLOWED);
+        }
+
+        // Nothing can be solved, so nothing is kept - neither a name nor a permission (venue.md §7)
+        if ($this->advanceSolving->isRecordingPossible($onlineRound) === false) {
+            throw new OnlineAdvanceRefused(OnlineAdvanceRefused::NO_RECORDING);
         }
 
         $round = $onlineRound->round;

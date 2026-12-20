@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\OnlineAdvanceRequest;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Message\AskToSolveInAdvance;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueAttempts;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Services\Turnstile\TurnstileVerifier;
@@ -30,7 +31,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * The private address of a round that can be solved in advance (docs/features/online-competitions/venue-parts.md §7): type
  * your name, a host says yes. It tells nothing of who takes part - the same words for every name, known or not - and of
  * the round only its event and its own name. A signed-in player whose own row is in the round goes straight to their
- * personal link. Renewed or closed: the neutral 404 of an address that never was.
+ * personal link. Renewed or closed, and while no round can be recorded here (AdvanceSolving::isRecordingPossible() - the
+ * privacy policy says nothing of the typed name then, venue.md §7): the neutral 404 of an address that never was.
  */
 final class SolveAheadController extends AbstractController
 {
@@ -39,6 +41,7 @@ final class SolveAheadController extends AbstractController
 
     public function __construct(
         private readonly OnlineRoundRepository $onlineRoundRepository,
+        private readonly AdvanceSolving $advanceSolving,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly TurnstileVerifier $turnstile,
         private readonly RateLimiterFactoryInterface $onlineAdvanceIpLimiter,
@@ -67,6 +70,7 @@ final class SolveAheadController extends AbstractController
         if (
             $onlineRound === null
             || $onlineRound->advanceAccess !== OnlineAdvanceAccess::Link
+            || $this->advanceSolving->isRecordingPossible($onlineRound) === false
             || RoundClock::fromRound($onlineRound->round, $this->clock->now())->isWaiting() === false
         ) {
             return self::private($this->render('online_advance/not_found.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));

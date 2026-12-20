@@ -356,6 +356,24 @@ XML, ['http_code' => 200, 'response_headers' => ['content-type' => 'application/
     }
 
     /**
+     * The privacy policy names Cloudflare and the EU only for this bucket (LegalTextTwigExtension)
+     */
+    public function testOnlyTheEuEndpointOfR2IsCloudflaresStorageInTheEu(): void
+    {
+        $inTheEu = static fn (string $endpoint): bool => self::stores(new MockHttpClient(), dedicated: true, dedicatedEndpoint: $endpoint)->isDedicatedInCloudflareEu();
+
+        self::assertTrue($inTheEu('https://0123abcd.eu.r2.cloudflarestorage.com'));
+        self::assertTrue($inTheEu('https://0123abcd.EU.r2.cloudflarestorage.com:443/'));
+        self::assertFalse($inTheEu('https://0123abcd.r2.cloudflarestorage.com'), 'no jurisdiction');
+        self::assertFalse($inTheEu('https://0123abcd.fedramp.r2.cloudflarestorage.com'));
+        self::assertFalse($inTheEu('https://0123abcd.eu.r2.cloudflarestorage.com.example.org'));
+        self::assertFalse($inTheEu('https://example.org/0123abcd.eu.r2.cloudflarestorage.com'));
+        self::assertFalse($inTheEu('http://garage:3900'));
+        self::assertFalse(self::stores(new MockHttpClient())->isDedicatedInCloudflareEu());
+        self::assertFalse(self::stores(new MockHttpClient(), dedicated: true, dedicatedBucket: '')->isDedicatedInCloudflareEu(), 'set only in part: not used');
+    }
+
+    /**
      * The stores of these tests - with `dedicated` the online media's own bucket (ONLINE_MEDIA_PRIMARY_*, an R2 bucket of
      * the `eu` jurisdiction) as well
      */

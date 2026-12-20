@@ -12582,7 +12582,12 @@ online_rounds:
             ended: "オンエア済み"
             lost: "接続が切れました"
             withdrawn: "招待を取り消しました"
+            let_speak: "ラウンジで話せるようにする"
+            let_speak_done: "%name%さんはラウンジで話せます。"
+            remove: "ビデオから外す"
+            remove_confirm: "イベントが終わるまで%name%さんをビデオから外しますか？スタジオ、ステージ、ラウンジから退出します。ラウンドの記録は変わりません。"
             error:
+                participant_not_in_room: "今はラウンジにいません。"
                 already_invited: "すでに招待済みです。回答を待っています。"
                 still_solving: "まだパズル中です - 完了のあとで招待してください。"
                 taken_out: "ホストがラウンジから外しました - 招待できません。"

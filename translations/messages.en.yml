@@ -12837,7 +12837,12 @@ online_rounds:
             ended: "Was on air"
             lost: "Connection lost"
             withdrawn: "Invitation withdrawn"
+            let_speak: "Let speak in the lounge"
+            let_speak_done: "%name% can speak in the lounge."
+            remove: "Remove from video"
+            remove_confirm: "Remove %name% from the video for the rest of the event? They leave the studio, the stage and the lounge. Their round is not touched."
             error:
+                participant_not_in_room: "Not in the lounge right now."
                 already_invited: "Already invited - waiting for the answer."
                 still_solving: "Still solving - invite them after their Done."
                 taken_out: "Taken out of the venue by a host - cannot be invited."

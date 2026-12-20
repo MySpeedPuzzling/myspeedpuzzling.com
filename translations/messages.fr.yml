@@ -12586,7 +12586,12 @@ online_rounds:
             ended: "Est passé(e) à l'antenne"
             lost: "Connexion perdue"
             withdrawn: "Invitation retirée"
+            let_speak: "Laisser parler dans le salon"
+            let_speak_done: "%name% peut parler dans le salon."
+            remove: "Retirer de la vidéo"
+            remove_confirm: "Retirer %name% de la vidéo jusqu'à la fin de l'événement ? La personne quitte le studio, la scène et le salon. Sa manche n'est pas touchée."
             error:
+                participant_not_in_room: "N'est pas dans le salon en ce moment."
                 already_invited: "Déjà invité(e) – en attente de la réponse."
                 still_solving: "Puzzle encore – invitez cette personne après son Terminé."
                 taken_out: "Retiré(e) du salon par un hôte – impossible d'inviter."

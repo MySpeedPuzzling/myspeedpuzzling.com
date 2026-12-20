@@ -12590,7 +12590,12 @@ online_rounds:
             ended: "Vysílání skončilo"
             lost: "Spojení ztraceno"
             withdrawn: "Pozvání zrušeno"
+            let_speak: "Pustit ke slovu v salonku"
+            let_speak_done: "%name% může mluvit v salonku."
+            remove: "Odebrat z videa"
+            remove_confirm: "Odebrat %name% z videa do konce akce? Odejde ze studia, z pódia i ze salonku. Jeho kolo zůstane, jak je."
             error:
+                participant_not_in_room: "Teď není v salonku."
                 already_invited: "Už pozváno - čeká se na odpověď."
                 still_solving: "Ještě skládá - pozvi ho až po jeho Hotovo."
                 taken_out: "Pořadatel ho vyvedl ze salonku - pozvat ho nejde."

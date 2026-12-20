@@ -397,6 +397,50 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertSame(0, $this->connection->fetchOne('SELECT COUNT(*) FROM live_video_voice WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]));
     }
 
+    /**
+     * "Remove from video" (the studio's button, `online_live_video_ban`) ends the person's open invitations at once - the
+     * stage's through StageGuestLeaves (off the spotlight, their voice back), the studio's as a Thank you - so neither
+     * list shows them as joined or "lost" until LostStudioGuests notices them gone
+     */
+    public function testRemovedFromTheVideoEndsTheirInvitationsToTheStageAndTheStudio(): void
+    {
+        $this->publish();
+        $this->round("starts_at = '2026-10-14 11:30:00'");
+        self::resetLiveVideoDoubles();
+        self::turnRoundVideoOn($this->connection);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:stageguest01');
+        $this->hostOnAir();
+
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+        $invite = self::at($this->read(), 'me', 'invite');
+        self::assertIsString($invite);
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => $invite, 'answer' => 'join']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([OnlineRoundsFixture::PARTICIPANT_CONNECTED], self::at($this->read(), 'stage', 'guests'));
+
+        // Asked to the round's studio as well (an older invitation, waiting for an answer)
+        $studioInvite = Uuid::uuid7()->toString();
+        $this->connection->executeStatement(
+            "INSERT INTO studio_invite (id, round_id, participant_id, invited_by_id, status, place, invited_at)
+             VALUES (:id, :round, :participant, :host, 'invited', 'studio', '2026-10-14 11:59:30')",
+            ['id' => $studioInvite, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'host' => self::HOST],
+        );
+
+        TestingLogin::asPlayer($this->browser, self::HOST);
+        $this->postAsThePage('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/live-video/ban', ['participantId' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        self::assertResponseIsSuccessful();
+
+        self::assertSame('ended', $this->connection->fetchOne('SELECT status FROM studio_invite WHERE id = :id', ['id' => $invite]), 'off the stage');
+        self::assertSame('ended', $this->connection->fetchOne('SELECT status FROM studio_invite WHERE id = :id', ['id' => $studioInvite]), 'the studio\'s invitation withdrawn');
+        self::assertSame(0, $this->connection->fetchOne('SELECT COUNT(*) FROM live_video_voice WHERE participant_id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]));
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+        self::assertSame([], self::getContainer()->get(OnlineStageView::class)->compute($day)['guests'] ?? null);
+    }
+
     private function refused(): null|string
     {
         $answer = $this->read();

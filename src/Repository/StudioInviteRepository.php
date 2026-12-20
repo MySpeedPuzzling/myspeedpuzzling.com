@@ -185,6 +185,37 @@ readonly final class StudioInviteRepository
     }
 
     /**
+     * Every invitation of these participant rows that is open in the database (`invited` or `joined`), studio and stage
+     * alike, the oldest first - who is removed from the video leaves them all (RemovedGuestsLeave)
+     *
+     * @param list<string> $participantIds
+     * @return list<StudioInvite>
+     */
+    public function openOfParticipants(array $participantIds): array
+    {
+        $participantIds = array_values(array_filter($participantIds, static fn (string $id): bool => Uuid::isValid($id)));
+
+        if ($participantIds === []) {
+            return [];
+        }
+
+        /** @var list<StudioInvite> $invites */
+        $invites = $this->entityManager->createQueryBuilder()
+            ->select('invite')
+            ->from(StudioInvite::class, 'invite')
+            ->where('invite.participant IN (:participantIds)')
+            ->andWhere('invite.status IN (:open)')
+            ->setParameter('participantIds', $participantIds)
+            ->setParameter('open', [StudioInviteStatus::Invited->value, StudioInviteStatus::Joined->value])
+            ->orderBy('invite.invitedAt', 'ASC')
+            ->addOrderBy('invite.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $invites;
+    }
+
+    /**
      * A studio invitation for a write, locked like getForUpdate() - not found for an invitation to the stage
      *
      * @throws StudioInviteNotFound

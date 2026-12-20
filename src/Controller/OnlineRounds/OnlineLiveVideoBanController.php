@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
+use SpeedPuzzling\Web\Services\Stage\RemovedGuestsLeave;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -44,6 +45,7 @@ final class OnlineLiveVideoBanController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly LoungeDays $loungeDays,
         private readonly StageSignal $stageSignal,
+        private readonly RemovedGuestsLeave $removedGuestsLeave,
     ) {
     }
 
@@ -95,6 +97,9 @@ final class OnlineLiveVideoBanController extends AbstractController
         } catch (CompetitionParticipantNotFound) {
             return OfficialResultsApi::error('participant_not_found', JsonResponse::HTTP_NOT_FOUND);
         }
+
+        // Committed - their open invitations end (stage and studio), each in its own transaction
+        $this->removedGuestsLeave->leave($competitionId, $participantId, $access['playerId']);
 
         // A ban takes the stage too (StageAccess `taken_out`): the pages read it again now, not at their next poll
         $day = $this->loungeDays->ofRound($access['round']);

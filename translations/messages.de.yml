@@ -12591,7 +12591,12 @@ online_rounds:
             ended: "War auf Sendung"
             lost: "Verbindung verloren"
             withdrawn: "Einladung zurückgezogen"
+            let_speak: "In der Lounge sprechen lassen"
+            let_speak_done: "%name% kann in der Lounge sprechen."
+            remove: "Aus dem Video entfernen"
+            remove_confirm: "%name% für den Rest der Veranstaltung aus dem Video entfernen? Die Person verlässt Studio, Bühne und Lounge. Ihre Runde bleibt unberührt."
             error:
+                participant_not_in_room: "Gerade nicht in der Lounge."
                 already_invited: "Bereits eingeladen – die Antwort steht noch aus."
                 still_solving: "Puzzelt noch – lade die Person nach ihrem Fertig ein."
                 taken_out: "Von einem Gastgeber aus der Lounge genommen – kann nicht eingeladen werden."

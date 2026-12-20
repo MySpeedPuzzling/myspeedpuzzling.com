@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
+use SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStores;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
@@ -341,6 +342,7 @@ final class OnlineRoundStateTest extends KernelTestCase
             $container->get(PartnersOfEvent::class),
             $this->clock,
             $container->get(AdvanceSolving::class),
+            $container->get(NextRoundTaps::class),
         );
     }
 }

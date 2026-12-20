@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
@@ -45,6 +46,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * puzzling holds their page until they answered its end (`heldForEnd`, roundWithOpenEnd()) - the time's up screen and the pieces question of THAT round, before the
  * page moves on to the next round (organiser guide feedback 2026-12-12: "End now" on round 1 sent a puzzler still solving
  * straight to round 2's "You are not entered in this round", their end never asked).
+ * Another exception to 2.: after a round they were in, the page stays with it - result, live results, lounge, time-lapse -
+ * until they go on to their next one or it is time to get ready for it (roundToStayOn(), `nextRound`).
  * The participant may not be entered in it (`entry` null). In a pair/team round `entry` is the team's captain's row
  * (OnlineEntryHolder) - every member's link opens the team's one online entry.
  */
@@ -53,6 +56,21 @@ readonly final class OnlineAccess
     // How long a round's open end may hold a participant's page after the round ended (roundWithOpenEnd()) - long enough
     // to answer the pieces question, short enough that a page left alone shows the next round well before its start
     public const int END_HOLD_SECONDS = 15 * 60;
+
+    // A page that stays with the round that ended goes on to the next one by itself this long before its planned start:
+    // enough for the photo consent, the camera and the checks - and the latest moment the hosts can count who is ready
+    public const int GET_READY_BEFORE_START_SECONDS = 20 * 60;
+
+    // ... but not before this long after the end: a schedule that runs late must not take the result away at once. Nobody
+    // misses a start by it - a countdown always comes first
+    public const int STAY_AT_LEAST_SECONDS = 5 * 60;
+
+    // ... and never longer than this after the end: the next day the link opens the next round, the result is under "Your
+    // earlier rounds". Also how long it stays when nobody knows yet when the next one starts
+    public const int STAY_AT_MOST_SECONDS = 6 * 3600;
+
+    // Each person's page goes on at a second of its own within this: a hall of phones never reads at one moment
+    public const int GO_ON_SPREAD_SECONDS = 60;
 
     public function __construct(
         private CompetitionParticipantRepository $competitionParticipantRepository,
@@ -63,6 +81,7 @@ readonly final class OnlineAccess
         private PartnersOfEvent $partnersOfEvent,
         private ClockInterface $clock,
         private AdvanceSolving $advanceSolving,
+        private NextRoundTaps $nextRoundTaps,
     ) {
     }
 
@@ -111,6 +130,11 @@ readonly final class OnlineAccess
             };
         }
 
+        // What comes next for them, entered there or not yet - until it begins their page may stay with the round that ended
+        $toCome = $next !== null ? $next->onlineRound : self::onlineRoundOf($onlineRounds, $awaited);
+        $stay = $toCome !== null && $held === null && RoundClock::fromRound($toCome->round, $now)->isWaiting()
+            ? $this->roundToStayOn($participantId, $onlineRounds, $toCome, $next?->memberRound, $now)
+            : null;
         $over = $entered === null && $next === null && $held === null && $awaited === null ? $this->mostRecentOfTheirs($participantId, $onlineRounds, $now) : null;
 
         if ($next === null && $over === null) {
@@ -127,11 +151,11 @@ readonly final class OnlineAccess
             $over = $neverConfirmed->endsAtMs > self::endMs($overClock) ? null : $over;
         }
 
-        $theirs = $entered ?? $held ?? $next ?? $over;
+        $theirs = $entered ?? $held ?? $stay ?? $next ?? $over;
         $about = $awaited ?? ($theirs === null ? $neverConfirmed : null);
         $onlineRound = match (true) {
             $theirs !== null => $theirs->onlineRound,
-            $about !== null => array_find($onlineRounds, static fn (OnlineRound $onlineRound): bool => $onlineRound->round->id->toString() === $about->roundId) ?? $others,
+            $about !== null => self::onlineRoundOf($onlineRounds, $about) ?? $others,
             default => $others,
         };
         $round = $onlineRound?->round;
@@ -195,7 +219,106 @@ readonly final class OnlineAccess
             },
             solvedInAdvance: $solvedInAdvance,
             notConfirmed: $theirs === null && $neverConfirmed !== null && $neverConfirmed->roundId === $round?->id->toString(),
+            nextRound: $stay === null ? null : $toCome->round,
+            staysUntilMs: $stay === null ? null : self::staysUntilMs(RoundClock::fromRound($stay->onlineRound->round, $now), $toCome, $participantId),
+            earlierRoundEnded: array_any($onlineRounds, static fn (OnlineRound $one): bool => $one !== $onlineRound && RoundClock::fromRound($one->round, $now)->hasEnded()),
         );
+    }
+
+    /**
+     * The round of theirs that ended last, while their page stays with it although another one of theirs is next
+     * (README §5.4 "After a round") - null: the page is about the next one. Asked only with nothing of theirs live (a
+     * countdown always wins) and no end still to be answered (roundWithOpenEnd()). It stays until
+     * - staysUntilMs(): time to get ready for the next one (by the clocks, no statement);
+     * - they went on since that end: the tap on "Get ready for …", everybody at once (the host's button, a countdown of the
+     *   next round - both NextRoundTaps), or this very person's phone said "I'm ready" in the next round - so a countdown
+     *   called off, a Reset or a start moved later never brings them back here.
+     * Who took no part in it - their phone never ready, no result, not solved in advance - goes to the next one at once.
+     * Costs two statements while it stays, none otherwise.
+     *
+     * @param list<OnlineRound> $onlineRounds
+     * @param null|CompetitionParticipantRound $nextRow null: a host still has to confirm who they play with there (venue-parts.md §9)
+     */
+    private function roundToStayOn(string $participantId, array $onlineRounds, OnlineRound $next, null|CompetitionParticipantRound $nextRow, DateTimeImmutable $now): null|OnlineRoundOfParticipant
+    {
+        $nowMs = RoundClock::milliseconds($now);
+        $ended = [];
+
+        foreach ($onlineRounds as $onlineRound) {
+            $clock = RoundClock::fromRound($onlineRound->round, $now);
+            $endMs = $clock->hasEnded() ? self::endMs($clock) : null;
+
+            if ($endMs !== null && self::staysUntilMs($clock, $next, $participantId) > $nowMs) {
+                $ended[$onlineRound->round->id->toString()] = [$endMs, $onlineRound];
+            }
+        }
+
+        if ($ended === []) {
+            return null;
+        }
+
+        $wentOnAtMs = $this->nextRoundTaps->lastOf($participantId, $next->round->id->toString()) ?? 0;
+        $ended = array_filter($ended, static fn (array $one): bool => $one[0] > $wentOnAtMs);
+        $last = null;
+        $lastEndMs = 0;
+
+        foreach ($this->competitionParticipantRoundRepository->findOfParticipantInRounds($participantId, array_keys($ended)) as $memberRound) {
+            [$endMs, $onlineRound] = $ended[$memberRound->round->id->toString()];
+
+            if ($endMs > $lastEndMs && OnlineEntryHolder::rowOf($memberRound) !== null) {
+                $last = new OnlineRoundOfParticipant($onlineRound, $memberRound);
+                $lastEndMs = $endMs;
+            }
+        }
+
+        $row = $last === null ? null : OnlineEntryHolder::rowOf($last->memberRound);
+
+        if ($last === null || $row === null) {
+            return null;
+        }
+
+        $rowId = $row->id->toString();
+        $nextRowId = $nextRow?->id->toString() ?? '';
+        $readyAt = $this->onlineEntryRepository->readyAtOfEntries([$rowId, $nextRowId]);
+
+        // Their own row only: a pair's captain who is ready takes no partner's page along
+        if (isset($readyAt[$nextRowId]) && RoundClock::milliseconds($readyAt[$nextRowId]) > $lastEndMs) {
+            return null;
+        }
+
+        $result = (OnlineEntryHolder::teamOf($last->memberRound) ?? $last->memberRound)->officialResult();
+        $tookPart = isset($readyAt[$rowId])
+            || $result->isFinished()
+            || $result->isUnfinished()
+            || ($last->onlineRound->advanceEverAllowed && $this->advanceSolving->keepsOutOfTheLiveRound($rowId));
+
+        return $tookPart ? $last : null;
+    }
+
+    /**
+     * When a page that stays with an ended round goes on to the next one by itself: in time to get ready for a start that is
+     * known (a league night's day or time may not be), else by the end alone - the same for the person every time it is asked
+     */
+    private static function staysUntilMs(RoundClock $ended, OnlineRound $next, string $participantId): int
+    {
+        $endMs = self::endMs($ended) ?? 0;
+        $atMostMs = $endMs + self::STAY_AT_MOST_SECONDS * 1000;
+        $untilMs = $next->round->isStartKnown()
+            ? min($atMostMs, max(
+                $endMs + self::STAY_AT_LEAST_SECONDS * 1000,
+                RoundClock::milliseconds($next->round->startsAt) - self::GET_READY_BEFORE_START_SECONDS * 1000,
+            ))
+            : $atMostMs;
+
+        return $untilMs + crc32(strtolower($participantId)) % self::GO_ON_SPREAD_SECONDS * 1000;
+    }
+
+    /**
+     * @param list<OnlineRound> $onlineRounds
+     */
+    private static function onlineRoundOf(array $onlineRounds, null|PartnersAtEvent $line): null|OnlineRound
+    {
+        return $line === null ? null : array_find($onlineRounds, static fn (OnlineRound $onlineRound): bool => $onlineRound->round->id->toString() === $line->roundId);
     }
 
     private static function isInWithNobody(OnlineRoundOfParticipant $theirs): bool

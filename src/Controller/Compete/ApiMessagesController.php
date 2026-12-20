@@ -21,6 +21,10 @@ use Symfony\Component\Routing\Attribute\Route;
  * hosts. Personal and stateless: the personal link is the right (OnlineParticipantApi, its limits), the link's round
  * comes from OnlineAccessLight's cache (no statement for the link), the messages from two statements.
  *
+ * While the page stays with a round that is over (README §5.4 "After a round") the answer also has `next`, the same of the
+ * round that is next for them (`roundId`, messages, more, mine), after its own `nextAfter=` - each round numbers its messages
+ * itself: two statements more, only then.
+ *
  * The page reads it on the data-free `online.message` signal (spread over 2 s, at most once per 3 s) and every 20 s
  * without a live stream (assets/online/messages_panel.js). `{messages: [], …}` with `roundId: null` without a round.
  */
@@ -53,10 +57,20 @@ final class ApiMessagesController extends AbstractController
         }
 
         $after = $request->query->getString('after');
-
-        return $this->api->json([
+        $answer = [
             'roundId' => $access->roundId,
             ...$this->getOnlineMessages->forParticipant($access->roundId, $access->participantId, $after === '' ? null : $after),
-        ]);
+        ];
+
+        // The page stays with a round that is over: what the hosts of the next one say is theirs already
+        if ($access->nextRoundId !== null) {
+            $nextAfter = $request->query->getString('nextAfter');
+            $answer['next'] = [
+                'roundId' => $access->nextRoundId,
+                ...$this->getOnlineMessages->forParticipant($access->nextRoundId, $access->participantId, $nextAfter === '' ? null : $nextAfter),
+            ];
+        }
+
+        return $this->api->json($answer);
     }
 }

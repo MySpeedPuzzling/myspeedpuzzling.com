@@ -55,6 +55,12 @@ final readonly class OnlineAccessContext
         public bool $solvedInAdvance = false,
         // The round ended before any host said who they play with (venue-parts.md §9): the page says that, not "not entered"
         public bool $notConfirmed = false,
+        // The page stays with a round of theirs that is over (OnlineAccess::roundToStayOn()): what comes next for them, until
+        // they go on or - at the latest - until this moment
+        public null|CompetitionRound $nextRound = null,
+        public null|int $staysUntilMs = null,
+        // Another round of the event is over: their own result and time-lapse of it stay in reach (OnlineEarlierRounds)
+        public bool $earlierRoundEnded = false,
     ) {
     }
 }

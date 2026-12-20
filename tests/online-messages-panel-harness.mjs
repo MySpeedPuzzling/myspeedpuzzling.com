@@ -228,8 +228,8 @@ function setUp({ storage = memoryStorage(), answers = [], streamLive = true, tim
     });
     const context = {
         api: {
-            messages: async ({ after }) => {
-                reads.push({ at: timers.now(), after });
+            messages: async ({ after, nextAfter }) => {
+                reads.push({ at: timers.now(), after, ...(nextAfter === undefined ? {} : { nextAfter }) });
                 const next = queue.length > 0 ? queue.shift() : { roundId: ROUND, messages: [], more: false, mine: [] };
 
                 return next === null ? { kind: 'offline' } : { kind: 'ok', data: next };
@@ -266,7 +266,87 @@ const allShownTexts = (element) => {
 const historyButton = (element, count) => element.children[1].children.find((node) => node._text === historyLabel(count));
 const linkButton = (element) => element.children[1].children.find((node) => node._text === TEXTS.messages_link) ?? null;
 
+// The page stays with a round that is over while "Pairs" is next (README §5.4 "After a round")
+const staying = (extra = {}) => ({ round: { id: ROUND, status: 'ended', startedAtMs: STARTED_AT, stoppedAtMs: STARTED_AT + 600_000 }, nextRound: { id: ROUND_2, name: 'Pairs' }, serverNowMs: STARTED_AT + 700_000, ...extra });
+const ofNext = (messages, extra = {}) => ({ roundId: ROUND, messages: [], more: false, mine: [], next: { roundId: ROUND_2, messages, more: false, mine: [], ...extra } });
+
 const scenarios = {
+    'between two rounds: a message of the next round shows with its name, each round keeps its own cursor': async () => {
+        const scene = setUp({ answers: [{ roundId: ROUND, messages: [message(1, 'Well done')], more: false, mine: [], next: { roundId: ROUND_2, messages: [message(2, 'Back at four')], more: false, mine: [] } }] });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(staying(), { screen: 'after' });
+        await scene.timers.advance(0);
+        assert.deepEqual(scene.reads.at(-1), { at: 0, after: null, nextAfter: null });
+        assert.equal(notice(scene.element).children[0]._text, 'From the hosts · Pairs');
+        assert.deepEqual(shownTexts(scene.element), ['Back at four']);
+        assert.deepEqual(allShownTexts(scene.element), ['Back at four', 'Well done']);
+
+        // Its own signal, and one of the round on the page - another round's is nobody's here
+        scene.panel.received({ type: 'online.message', roundId: ROUND_2 });
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        assert.deepEqual([scene.reads.at(-1).after, scene.reads.at(-1).nextAfter], [message(1).id, message(2).id]);
+        const reads = scene.reads.length;
+        scene.panel.received({ type: 'online.message', roundId: '0190a000-0000-7000-8000-000000000003' });
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(scene.reads.length, reads);
+
+        okButton(scene.element).click();
+        historyButton(scene.element, 2).click();
+        assert.deepEqual(scene.element.children[4].children[1].children.map((item) => item._text), ['Pairs: Back at four', 'Well done']);
+
+        // The page goes on: there already, nothing alerts again, read on after the last one
+        scene.panel.update({ round: { id: ROUND_2, status: 'waiting' } }, { screen: 'welcome' });
+        assert.equal(notice(scene.element).hidden, true);
+        assert.ok(historyButton(scene.element, 1));
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        assert.deepEqual([scene.reads.at(-1).after, scene.reads.at(-1).nextAfter], [message(2).id, undefined]);
+        assert.equal(scene.beeps.notices, 1);
+    },
+
+    'the round ended while the page was open: what the next one said before is read too': async () => {
+        const scene = setUp({ answers: [{ roundId: ROUND, messages: [message(1)], more: false, mine: [] }, ofNext([message(0, 'Pairs start at four')])] });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(running(), { screen: 'running' });
+        await scene.timers.advance(0);
+        assert.deepEqual(scene.reads, [{ at: 0, after: null }], 'nothing of another round while it runs');
+        okButton(scene.element).click();
+        scene.panel.update(staying(), { screen: 'after' });
+        await scene.timers.advance(MIN_BETWEEN_READS_MS);
+        assert.deepEqual([scene.reads.at(-1).after, scene.reads.at(-1).nextAfter], [message(1).id, null]);
+        assert.deepEqual(shownTexts(scene.element), ['Pairs start at four']);
+    },
+
+    'who writes after the next round\'s host answers that round, else the round on the page': async () => {
+        const scene = setUp({ answers: [ofNext([message(2, 'Is everybody there?')]), ofNext([], { mine: [{ id: 'm1', receivedMs: STARTED_AT + 5, read: true, handled: false }] })] });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(staying(), { screen: 'after' });
+        linkButton(scene.element).click();
+        assert.equal(scene.element.children[3].children[0]._text, 'Message the hosts');
+        scene.element.children[3].children.find((node) => node._text === TEXTS.messages_problem).click();
+        await scene.timers.advance(0);
+        assert.equal(scene.sent[0].roundId, ROUND, 'the hosts of the next round said nothing yet');
+
+        linkButton(scene.element).click();
+        assert.equal(scene.element.children[3].children[0]._text, 'Message the hosts · Pairs');
+        scene.element.children[3].children.find((node) => node._text === TEXTS.messages_problem).click();
+        await scene.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        assert.equal(scene.sent[1].roundId, ROUND_2);
+        assert.equal(scene.element.children[2]._text, TEXTS.messages_seen, 'what became of it is read of both rounds');
+    },
+
+    'the server is at the next round before the page: asked again as that round is read, nothing is missed': async () => {
+        const scene = setUp({ answers: [ofNext([message(2)])] });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(staying(), { screen: 'after' });
+        await scene.timers.advance(0);
+        scene.queue.push({ roundId: ROUND_2, messages: [], more: false, mine: [] }, { roundId: ROUND_2, messages: [message(3, 'Ten minutes')], more: false, mine: [] });
+        scene.panel.received({ type: 'online.message', roundId: ROUND_2 });
+        await scene.timers.advance(3 * MIN_BETWEEN_READS_MS);
+        assert.deepEqual(scene.reads.at(-1), { at: scene.reads.at(-1).at, after: message(2).id });
+        assert.equal(scene.reads.length, 3);
+        assert.deepEqual(shownTexts(scene.element), ['Ten minutes']);
+    },
+
     'the panel is registered on every screen but a dead link': async () => {
         const panel = registeredPanels().list().find((candidate) => candidate.name === 'messages');
         assert.ok(panel);

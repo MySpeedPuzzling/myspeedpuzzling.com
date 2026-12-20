@@ -50,12 +50,22 @@ export function videoLook(answer) {
     return { look: 'rendering', video };
 }
 
-export function createTimelapseVideoPanel({ schedule = (fn, ms) => setTimeout(fn, ms), cancel = (id) => clearTimeout(id), now = () => Date.now() } = {}) {
+/**
+ * `pollForMs` / `shareId`: the same for a round that is over already (earlier_rounds_panel.js) - beside this page's own
+ */
+export function createTimelapseVideoPanel({
+    schedule = (fn, ms) => setTimeout(fn, ms),
+    cancel = (id) => clearTimeout(id),
+    now = () => Date.now(),
+    pollForMs = POLL_FOR_MS,
+    shareId = 'compete-timelapse-share',
+} = {}) {
     return {
         name: 'timelapse_video',
         screens: SCREENS,
         element: null,
         context: null,
+        round: undefined,
         timer: null,
         since: 0,
         look: null,
@@ -75,6 +85,9 @@ export function createTimelapseVideoPanel({ schedule = (fn, ms) => setTimeout(fn
             if (this.element === null) {
                 return;
             }
+
+            // A page that stays with a round that is over asks for that one by name: the link may be at the next already
+            this.round = state?.nextRound ? { roundId: state.round?.id ?? null } : undefined;
 
             const applies = !this.context.preview
                 && state?.participant?.timelapseOffered === true
@@ -113,7 +126,7 @@ export function createTimelapseVideoPanel({ schedule = (fn, ms) => setTimeout(fn
             let answer = null;
 
             try {
-                answer = await this.context.api.timelapseVideo();
+                answer = await this.context.api.timelapseVideo(null, this.round);
             } catch (e) {
                 answer = null;
             }
@@ -131,7 +144,7 @@ export function createTimelapseVideoPanel({ schedule = (fn, ms) => setTimeout(fn
                 this.draw(view);
             }
 
-            if ((view === null || view.look === 'none' || view.look === 'rendering') && now() - this.since < POLL_FOR_MS) {
+            if ((view === null || view.look === 'none' || view.look === 'rendering') && now() - this.since < pollForMs) {
                 this.timer = schedule(() => {
                     this.timer = null;
 
@@ -228,7 +241,7 @@ export function createTimelapseVideoPanel({ schedule = (fn, ms) => setTimeout(fn
             const input = document.createElement('input');
             input.type = 'checkbox';
             input.className = 'form-check-input';
-            input.id = 'compete-timelapse-share';
+            input.id = shareId;
             input.setAttribute('role', 'switch');
             input.checked = video.shared === true;
             const label = document.createElement('label');
@@ -250,7 +263,7 @@ export function createTimelapseVideoPanel({ schedule = (fn, ms) => setTimeout(fn
             let answer = null;
 
             try {
-                answer = await this.context.api.timelapseVideo({ shared: wanted });
+                answer = await this.context.api.timelapseVideo({ shared: wanted }, this.round);
             } catch (e) {
                 answer = null;
             }

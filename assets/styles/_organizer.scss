@@ -4511,6 +4511,33 @@ html:has(.has-bar) {
     }
 }
 
+// Who still looks at the result of an earlier round (README §5.4 "After a round"): a hint, under the buttons too
+.online-staying {
+    margin: .75rem 0 0;
+    padding: .75rem 0 0;
+    border-top: 1px solid $mng-line;
+
+    &[hidden] {
+        display: none;
+    }
+
+    &__line {
+        margin: 0;
+        color: $mng-ink;
+        font-weight: 500;
+    }
+
+    &__help {
+        margin: .125rem 0 .625rem;
+        color: $mng-muted;
+        font-size: .875rem;
+    }
+
+    .btn {
+        min-height: 2.75rem;
+    }
+}
+
 // As high whatever it says: the start button below it stays under the finger
 .round-clock-ready {
     display: flex;

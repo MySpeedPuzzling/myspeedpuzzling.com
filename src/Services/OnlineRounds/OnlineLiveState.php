@@ -9,6 +9,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Query\GetOnlineLiveParticipants;
+use SpeedPuzzling\Web\Query\GetStayingPeople;
 use SpeedPuzzling\Web\Results\OnlineLiveParticipant;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
@@ -46,8 +47,12 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  * - `partnersToConfirm` (only a pair or team round): how many people who checked in at the venue wait for a host's word about
  *   their partners here (PartnersOfEvent, venue-parts.md §9) - the hint beside the start.
  *
+ * - `staying` (only before the start, and only while there is somebody): `{count, rounds}` - how many people's open page still
+ *   stays with the result of an earlier round (README §5.4 "After a round", NextRoundTaps::staying()), and its name. Their
+ *   rows say so too (`staysOn`): nobody is missing.
+ *
  * Statements: the participants and their photos - two, constant in the number of participants (the presence is one
- * Redis call), + two of the event's shared answer in a pair or team round.
+ * Redis call), + two of the event's shared answer in a pair or team round, + one while somebody stays with an earlier round.
  *
  * @phpstan-import-type OnlineLiveRow from GetOnlineLiveParticipants
  */
@@ -64,13 +69,15 @@ readonly final class OnlineLiveState
         private OnlineMediaStorage $onlineMediaStorage,
         private OfficialResultsSubscription $officialResultsSubscription,
         private PartnersOfEvent $partnersOfEvent,
+        private NextRoundTaps $nextRoundTaps,
+        private GetStayingPeople $getStayingPeople,
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
     }
 
     /**
-     * @return array{serverNowMs: int, asOfMs: int, round: array<string, mixed>, detection: string, presenceAvailable: bool, participants: list<OnlineLiveParticipant>, mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int}, partnersToConfirm?: int}
+     * @return array{serverNowMs: int, asOfMs: int, round: array<string, mixed>, detection: string, presenceAvailable: bool, participants: list<OnlineLiveParticipant>, mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int}, partnersToConfirm?: int, staying?: array{count: int, rounds: list<string>}}
      */
     public function forRound(CompetitionRound $round, OnlineRound $onlineRound): array
     {
@@ -93,6 +100,8 @@ readonly final class OnlineLiveState
             ]);
         }
 
+        $staying = $clock->isWaiting() ? $this->staying($roundId, $presence, RoundClock::milliseconds($asOf)) : [];
+        $staysOn = array_column($staying, 'roundName', 'rowKey');
         $photoUrls = $this->photoUrls(array_values(array_filter(array_column($rows, 'photo_id'), is_string(...))));
         $participants = [];
 
@@ -145,6 +154,7 @@ readonly final class OnlineLiveState
                 resultRemoved: $removed && $afterRemoval === false,
                 waitsAfterRemoval: $afterRemoval,
                 ahead: $row['ahead'] === null ? null : ($row['ahead'] === OnlineAdvanceRunStatus::Running->value ? 'solving' : 'solved'),
+                staysOn: $staysOn[$row['presence_key']] ?? null,
             );
         }
 
@@ -163,7 +173,39 @@ readonly final class OnlineLiveState
             $state['partnersToConfirm'] = $this->partnersOfEvent->toConfirmIn($round->competition->id->toString(), $roundId);
         }
 
+        if ($staying !== []) {
+            $state['staying'] = ['count' => count($staying), 'rounds' => array_values(array_unique(array_column($staying, 'roundName')))];
+        }
+
         return $state;
+    }
+
+    /**
+     * Whose page stays with an earlier round - without whoever's page beat for this round since
+     *
+     * @param array<string, array<string, mixed>> $presence of this round
+     * @return list<array{participantId: string, rowKey: null|string, roundName: string}>
+     */
+    private function staying(string $roundId, array $presence, int $nowMs): array
+    {
+        try {
+            $pages = array_filter(
+                $this->nextRoundTaps->staying($roundId, $nowMs),
+                static fn (array $page, string $participantId): bool => (self::integer($presence[$participantId]['lastSeenMs'] ?? null) ?? 0) < $page['seenMs'],
+                ARRAY_FILTER_USE_BOTH,
+            );
+        } catch (\Throwable $exception) {
+            // Only the hint is missing - that redis-state is gone is said by the presence
+            $this->logger->info('Reading who stays with an earlier round failed', ['round_id' => $roundId, 'exception' => $exception]);
+
+            return [];
+        }
+
+        return $this->getStayingPeople->ofRound($roundId, array_column(array_map(
+            static fn (string $participantId, array $page): array => [$participantId, $page['roundId']],
+            array_keys($pages),
+            $pages,
+        ), 1, 0));
     }
 
     /**

@@ -14,6 +14,8 @@
     (result_panel.js); in the iOS app with the leave-guard component it holds the back swipe while open
     (data-compete-result-guard).
 #}
+{# After a round (README §5.4): what comes next, above the result of the round that is over - next_round_panel.js #}
+<div class="compete-panel" data-compete-panel="next_round" data-compete-panel-texts="{{ include('compete/panels/_next_round_texts.html.twig')|e('html_attr') }}" hidden></div>
 {# "Pairs: with Sam - the organiser will confirm" (venue-parts.md §9): only for an event with pair or team rounds #}
 {% if partners is defined and partners is not null %}
 <div class="compete-panel" data-compete-panel="partners" data-compete-panel-texts="{{ include('compete/panels/_partners_texts.html.twig')|e('html_attr') }}" data-compete-partners="{{ partners|json_encode|e('html_attr') }}" hidden></div>
@@ -36,6 +38,8 @@
 <div class="compete-panel" data-compete-panel="profile" data-compete-panel-texts="{{ include('compete/panels/_profile_texts.html.twig')|e('html_attr') }}" hidden></div>
 {# "While I puzzle" (Get ready, the lobby's "Change my settings") - right above "Make my time-lapse" #}
 <div class="compete-panel" data-compete-panel="settings" data-compete-panel-texts="{{ include('compete/panels/_settings_texts.html.twig')|e('html_attr') }}" hidden></div>
+{# After a round: the rounds before, with their result and time-lapse - the time-lapse's own words go along (earlier_rounds_panel.js) #}
+<div class="compete-panel" data-compete-panel="earlier_rounds" data-compete-panel-texts="{{ include('compete/panels/_earlier_rounds_texts.html.twig')|e('html_attr') }}" hidden></div>
 {# Only while the time-lapse is offered (ONLINE_TIMELAPSE, OnlineTimelapseSettings): off = no element, no texts #}
 {% if timelapse_offered|default(false) %}
 <div class="compete-panel" data-compete-panel="timelapse" data-compete-panel-texts="{{ include('compete/panels/_timelapse_texts.html.twig')|e('html_attr') }}" hidden></div>

@@ -2,6 +2,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { countsOf, participantView } from '../online/review_control.js';
 import { paintPairsToConfirm } from '../online/pairs_to_confirm.js';
+import { paintStayingPeople } from '../online/staying_people.js';
 
 const POLL_MS = 10000;
 
@@ -71,7 +72,7 @@ export default class extends Controller {
     }
 
     show(live) {
-        const { entered, ready } = countsOf((live?.participants ?? []).map((participant) => participantView(participant, { serverNowMs: live.serverNowMs })));
+        const { entered, ready, staying } = countsOf((live?.participants ?? []).map((participant) => participantView(participant, { serverNowMs: live.serverNowMs })));
         const nobody = live !== null && entered === 0;
 
         if (!this.nobodyTarget.hidden) {
@@ -82,8 +83,10 @@ export default class extends Controller {
         this.nobodyTarget.hidden = !nobody;
         this.countTarget.hidden = nobody;
         this.countTarget.textContent = live === null ? this.lostValue : this.textValue.replace('%ready%', String(ready)).replace('%entered%', String(entered));
-        this.missingTarget.hidden = ready >= entered;
-        // Its line stands below the start buttons, outside this element
+        // Who still looks at the result of an earlier round is not missing - a line of their own says so
+        this.missingTarget.hidden = ready + staying >= entered;
+        // These lines stand below the start buttons, outside this element
         paintPairsToConfirm(document, live);
+        paintStayingPeople(document, live);
     }
 }

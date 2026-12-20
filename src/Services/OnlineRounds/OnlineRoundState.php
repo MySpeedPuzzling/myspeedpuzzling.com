@@ -120,6 +120,8 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  * }
  * @phpstan-type OnlineState array{
  *     solvedInAdvance?: true,
+ *     nextRound?: array{id: string, name: string, startsAtMs: null|int, staysUntilMs: null|int},
+ *     earlierRounds?: true,
  *     serverNowMs: int,
  *     asOfMs: int,
  *     participant: array{id: string, name: string, connectedPlayer: null|array{id: string, name: null|string, code: string}, timelapse: bool, timelapseOffered: bool},
@@ -166,6 +168,16 @@ readonly final class OnlineRoundState
         return [
             // Only then (venue-parts.md §7): their page of the round says so, the panel of the card has the words
             ...($context->solvedInAdvance ? ['solvedInAdvance' => true] : []),
+            // Only then (README §5.4 "After a round"): what comes next for a page that stays with the round that ended ...
+            ...($context->nextRound === null ? [] : ['nextRound' => [
+                'id' => $context->nextRound->id->toString(),
+                'name' => $context->nextRound->name,
+                // Null: its day or its time is not set yet
+                'startsAtMs' => $context->nextRound->isStartKnown() ? RoundClock::milliseconds($context->nextRound->startsAt) : null,
+                'staysUntilMs' => $context->staysUntilMs,
+            ]]),
+            // ... and that another round is over: the page reads their own results of those (earlier_rounds_panel.js)
+            ...($context->earlierRoundEnded ? ['earlierRounds' => true] : []),
             // Taken once everything is read - every answer is also a clock sample for the phone
             'serverNowMs' => RoundClock::milliseconds($this->clock->now()),
             'asOfMs' => $context->asOfMs,

@@ -85,7 +85,7 @@ export function isDeadLink(answer) {
 // Reads of the panels that say their own trouble (people.js asks again, board_panel.js, messages_panel.js and
 // winner_panel.js keep what they have and say it in their own line): their answers never move the page's connection
 // line - a dead link still does
-const PANEL_REQUESTS = Object.freeze(['people', 'partners', 'board', 'messages', 'sendMessage', 'giveaways', 'chooseGiveawayPrize', 'venue', 'lounge', 'loungeSend', 'loungeVoice', 'loungeCamera', 'loungeDelete', 'loungeReport', 'loungeBlock', 'profile', 'personCard']);
+const PANEL_REQUESTS = Object.freeze(['people', 'partners', 'board', 'messages', 'sendMessage', 'giveaways', 'chooseGiveawayPrize', 'venue', 'lounge', 'loungeSend', 'loungeVoice', 'loungeCamera', 'loungeDelete', 'loungeReport', 'loungeBlock', 'profile', 'personCard', 'nextRound', 'earlierRounds']);
 
 /**
  * Whether an answer of the request `name` counts toward the page's connection line (compete_controller.js noteAnswer())
@@ -196,6 +196,27 @@ export function createCompeteApi({
         },
 
         /**
+         * "Get ready for …" on the page of a round that is over (README §5.4, next_round_panel.js): `{roundId}` = the
+         * state's `nextRound` - from now on the link opens that one
+         */
+        nextRound(body) {
+            return json('nextRound', urls.nextRound ?? null, body);
+        },
+
+        /**
+         * The link's own rounds that are over, besides the one on the page (earlier_rounds_panel.js): `{rounds: […]}`
+         */
+        earlierRounds() {
+            return call('earlierRounds', urls.earlierRounds ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
          * "Make my time-lapse" (venue.md §5): `{consent: bool}` → `{timelapse: bool}` (off whatever was asked while the
          * media consent is withdrawn). A page without the switch: never sent.
          */
@@ -207,12 +228,15 @@ export function createCompeteApi({
          * The person's time-lapse video (venue.md §5, timelapse_video_panel.js): GET → `{video: null|{status, watchUrl,
          * downloadUrl, shared, pageUrl, durationMs}}`; with `{shared: bool}` the owner's "Others can watch it" (POST)
          */
-        timelapseVideo(body = null) {
+        timelapseVideo(body = null, { roundId = null } = {}) {
+            // Of an earlier round of theirs (earlier_rounds_panel.js) - without it the round of the page
+            const url = roundId === null || !urls.timelapseVideo ? urls.timelapseVideo ?? null : `${urls.timelapseVideo}?round=${encodeURIComponent(roundId)}`;
+
             if (body !== null) {
-                return json('timelapseVideo', urls.timelapseVideo ?? null, body);
+                return json('timelapseVideo', url, body);
             }
 
-            return call('timelapseVideo', urls.timelapseVideo ?? null, {
+            return call('timelapseVideo', url, {
                 method: 'GET',
                 headers: { Accept: 'application/json' },
                 credentials: 'omit',
@@ -242,12 +266,15 @@ export function createCompeteApi({
          * The result to the profile (venue-parts.md §1, profile_panel.js): GET → `{offered, on, result, firstTry, photo}`;
          * with a body `{on?, firstTry?, keepPhoto?, photoPublic?}` the person's answers (POST), answered the same way
          */
-        profile(body = null) {
+        profile(body = null, { roundId = null } = {}) {
+            // Between two rounds: of the round on the page, the link may be at the next one already
+            const url = roundId === null || !urls.profile ? urls.profile ?? null : `${urls.profile}?round=${encodeURIComponent(roundId)}`;
+
             if (body !== null) {
-                return json('profile', urls.profile ?? null, body);
+                return json('profile', url, body);
             }
 
-            return call('profile', urls.profile ?? null, {
+            return call('profile', url, {
                 method: 'GET',
                 headers: { Accept: 'application/json' },
                 credentials: 'omit',
@@ -273,11 +300,16 @@ export function createCompeteApi({
         /**
          * Messages of the link's round (venue-parts.md §2, messages_panel.js): `after` = the last host message the page
          * has (paging by arrival) → `{roundId, messages: [{id, text, atMs}], more, mine: [{id, kind, claimedMs,
-         * receivedMs, read, handled}]}`
+         * receivedMs, read, handled}]}`, with `next` = the same of the round that is next while the page stays with one that
+         * is over (`nextAfter`: the last message of that one)
          */
-        messages({ after = null } = {}) {
+        messages({ after = null, nextAfter = null } = {}) {
             const base = urls.messages ?? null;
-            const url = base === null || typeof after !== 'string' || after === '' ? base : `${base}?after=${encodeURIComponent(after)}`;
+            const query = Object.entries({ after, nextAfter })
+                .filter(([, id]) => typeof id === 'string' && id !== '')
+                .map(([name, id]) => `${name}=${encodeURIComponent(id)}`)
+                .join('&');
+            const url = base === null || query === '' ? base : `${base}?${query}`;
 
             return call('messages', url, {
                 method: 'GET',

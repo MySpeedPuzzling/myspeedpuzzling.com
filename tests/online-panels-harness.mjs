@@ -94,6 +94,27 @@ function asyncPanel(name, screens, log) {
 }
 
 const scenarios = {
+    'a panel with applies() stays away while the state has nothing for it': () => {
+        const log = [];
+        const { registry, elements, host, reports } = setUp(['lounge', 'broken']);
+        registry.register({ ...panel('lounge', ['welcome'], log), applies: (screen, state) => state.earlierRounds === true });
+        registry.register({ ...panel('broken', ['welcome'], log), applies: () => { throw new Error('asked'); } });
+
+        host.sync('welcome', { v: 1 });
+        host.sync('welcome', { v: 1 });
+        assert.deepEqual(log, []);
+        assert.deepEqual(reports, ['broken.applies: asked'], 'a question that breaks is a no, told once');
+
+        host.sync('welcome', { v: 2, earlierRounds: true });
+        assert.deepEqual(log, ['lounge.mount', 'lounge.update:2:welcome']);
+        assert.equal(elements.get('lounge').hidden, false);
+
+        host.sync('welcome', { v: 3 });
+        assert.equal(log.at(-1), 'lounge.unmount');
+        assert.equal(elements.get('lounge').hidden, true);
+        assert.throws(() => registry.register({ ...panel('other', ['welcome'], log), applies: true }), /applies that is not a function/);
+    },
+
     'a panel shows only on the screens it names': () => {
         const log = [];
         const { registry, elements, host } = setUp(['board']);

@@ -1154,7 +1154,7 @@ first real round (`online_timelapse_video.claimed_at` → `finished_at`).
   last-chunk trigger - no chunk is still on its way. **A chunk that arrives after its run's video was made is not in it**:
   the video is not made again (the chunk stays 7 days and goes with the prune). "Keep puzzling" after a video was made
   keeps that video (question for Jan).
-- **"Your time-lapse is ready"**: on the compete page by the panel `assets/online/timelapse_video_panel.js` (seam of
+- **"Your time-lapse is ready"** (also of an earlier round once the page is at the next one: README §5.4 "After a round"): on the compete page by the panel `assets/online/timelapse_video_panel.js` (seam of
   venue-parts.md §0; screens finished / time-up / after; asks `GET /api/compete/{token}/timelapse/video` at once, every
   20 s while it is made, for 90 minutes at most; the video plays there, Download, the share switch) - the personal link
   is the owner, so a guest watches and downloads there too. **Signed-in players** whose link is proven

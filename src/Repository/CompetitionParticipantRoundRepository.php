@@ -91,6 +91,26 @@ readonly final class CompetitionParticipantRoundRepository
     }
 
     /**
+     * The participant's entries in these rounds, in no order - one statement whatever the number of rounds
+     *
+     * @param list<string> $roundIds
+     * @return list<CompetitionParticipantRound>
+     */
+    public function findOfParticipantInRounds(string $participantId, array $roundIds): array
+    {
+        $roundIds = array_values(array_filter($roundIds, Uuid::isValid(...)));
+
+        if (!Uuid::isValid($participantId) || $roundIds === []) {
+            return [];
+        }
+
+        return $this->entityManager->getRepository(CompetitionParticipantRound::class)->findBy([
+            'participant' => $participantId,
+            'round' => $roundIds,
+        ]);
+    }
+
+    /**
      * Every entry of the round - also those of removed (soft-deleted) participants; callers skip what they hide.
      *
      * @return list<CompetitionParticipantRound>

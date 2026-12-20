@@ -289,6 +289,22 @@ const scenarios = {
     },
 };
 
+scenarios['beside the page\'s own video: a shorter poll, its own switch id'] = async () => {
+    const timers = fakeTimers();
+    const element = fakeElement('div');
+    const reads = [];
+    const panel = createTimelapseVideoPanel({ schedule: timers.set, cancel: timers.clear, now: timers.now, pollForMs: 0, shareId: 'share-solo' });
+    const answers = [RENDERING, READY];
+    panel.mount(element, { preview: false, t: (key) => key, notify: () => {}, api: { timelapseVideo: async () => ({ kind: 'ok', data: answers[reads.push(1) - 1] }) } });
+    panel.update(STATE);
+    await flush();
+    assert.equal(timers.pending(), 0, 'a round over for long: asked once');
+    panel.look = null;
+    panel.update(STATE);
+    await flush();
+    assert.equal(switchOf(element).id, 'share-solo');
+};
+
 const results = {};
 
 for (const [name, scenario] of Object.entries(scenarios)) {

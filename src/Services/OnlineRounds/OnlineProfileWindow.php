@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Exceptions\OnlineResultRefused;
 use SpeedPuzzling\Web\MessageHandler\AddOnlineResultToProfileHandler;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
@@ -44,25 +45,28 @@ readonly final class OnlineProfileWindow
     }
 
     /**
+     * @param null|CompetitionParticipantRound $earlier their own entry in the round the page still shows, when the link is at the
+     *     next one already (README §5.4 "After a round")
      * @return array{offered: bool, on: null|bool, result: null|array{status: string, url: null|string, showsAtMs: null|int, reason: null|string}, firstTry: null|bool, photo: null|array{url: string, offset: null|int, length: null|int, kept: bool, public: bool}}
      */
-    public function of(OnlineAccessContext $access): array
+    public function of(OnlineAccessContext $access, null|CompetitionParticipantRound $earlier = null): array
     {
+        $entry = $earlier ?? $access->entry;
         $participant = $access->participant;
         $offered = $participant->isProvenToBeThePlayers() && $participant->player?->userId !== null;
         $answer = ['offered' => $offered, 'on' => $offered ? $participant->onlineResultToProfile ?? true : null, 'result' => null, 'firstTry' => null, 'photo' => null];
 
-        if ($offered === false || $access->round === null || $access->entry === null) {
+        if ($offered === false || $access->round === null || $entry === null) {
             return $answer;
         }
 
         try {
-            $entryRef = OnlineResultConfirmation::entryRef($access->entry)->toString();
+            $entryRef = OnlineResultConfirmation::entryRef($entry)->toString();
         } catch (OnlineResultRefused) {
             return $answer;
         }
 
-        $link = $this->profileResultRepository->ofEntry($access->round->id->toString(), $entryRef);
+        $link = $this->profileResultRepository->ofEntry($entry->round->id->toString(), $entryRef);
         $player = $participant->player;
 
         if ($link?->isTeammatesOf($player) === true) {
@@ -84,7 +88,7 @@ readonly final class OnlineProfileWindow
             ];
         }
 
-        $holder = OnlineEntryHolder::rowOf($access->entry);
+        $holder = OnlineEntryHolder::rowOf($entry);
         $onlineEntry = $holder !== null ? $this->onlineEntryRepository->ofEntry($holder->id->toString()) : null;
 
         if ($onlineEntry === null) {
@@ -100,7 +104,7 @@ readonly final class OnlineProfileWindow
         // Removed = gone from the window too (bringing it back is not built - venue-parts.md §1 "As built: B")
         $photoAnswers = $onlineEntry->photoAnswersOf($participant);
         $kept = $photoAnswers->isRemoved() === false;
-        $theirs = ($link !== null && $link->status !== OnlineProfileResultStatus::Removed) || $this->profileMembers->goesTo($participant, $access->entry);
+        $theirs = ($link !== null && $link->status !== OnlineProfileResultStatus::Removed) || $this->profileMembers->goesTo($participant, $entry);
         $still = $kept && $theirs ? $this->photos->stillOf($onlineEntry, $holder->participant) : null;
 
         if ($still !== null) {

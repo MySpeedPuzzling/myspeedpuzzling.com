@@ -69,6 +69,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Services/CompetitionSelfJoin.php::hasOnlineEntry' => 'Whether a row may be given up: one with a recording may not.',
         'Repository/OnlineEntryRepository.php::get' => 'One entry by its id - who asks: ENTRY_CALLERS.',
         'Repository/OnlineEntryRepository.php::ofEntry' => 'One entry of one round entry - who asks: ENTRY_CALLERS.',
+        'Repository/OnlineEntryRepository.php::readyAtOfEntries' => self::LIVE_FACTS . ' Read by the page of the person themselves only (OnlineAccess, OnlineEarlierRounds).',
         'Repository/OnlineEntryRepository.php::hasRecorded' => 'Whether a host\'s yes may take somebody out of a pair a guest\'s form made: anything recorded, live or in advance, keeps them. The host reads one refusal for every reason (VenueTeamPlanner::leaves()).',
         'Repository/OnlineEntryRepository.php::ofRound' => 'Reset: gives every entry\'s live state back - nothing of an advance run is on the entry itself.',
     ];
@@ -166,6 +167,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
      * The files none of the lists above has a method of
      */
     private const array ELSEWHERE = [
+        'Services/OnlineRounds/OnlineEarlierRounds.php' => 'The link\'s own rounds that are over: ready of the live round, the official result of the board, the video of the live run - entryIdIn() gives no entry of whoever solved in advance (keepsOutOfTheLiveRound()), as OnlineAccess.',
         'Services/OnlineAdvance/AdvanceRunOnProfile.php' => self::PERSON,
         'Controller/Compete/ApiAdvanceMediaController.php' => self::PERSON,
         'Controller/Compete/ApiMediaController.php' => 'The address for one picture of the live round, just registered by the same phone.',

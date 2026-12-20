@@ -8,6 +8,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\LiveVideo\StudioInviteSignal;
+use SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
@@ -46,6 +47,7 @@ final class ApiHeartbeatController extends AbstractController
         private readonly OnlinePresence $onlinePresence,
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly StudioInviteSignal $studioInviteSignal,
+        private readonly NextRoundTaps $nextRoundTaps,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -94,6 +96,11 @@ final class ApiHeartbeatController extends AbstractController
         // the connection that device reports here (LoungeCameraDevices::connectionsOf())
         try {
             $this->onlinePresence->seen($access->competitionId, $access->participantId, $heartbeat->deviceId, $this->api->nowMs(), $heartbeat->connection);
+
+            // Their page stays with a round that is over: the hosts of the next one see who still looks at a result
+            if ($access->nextRoundId !== null && $access->roundId !== null) {
+                $this->nextRoundTaps->stays($access->participantId, $access->nextRoundId, $access->roundId, $this->api->nowMs());
+            }
         } catch (\Throwable $e) {
             $this->logger->warning('Recording that somebody\'s page is open failed', [
                 'competition_id' => $access->competitionId,

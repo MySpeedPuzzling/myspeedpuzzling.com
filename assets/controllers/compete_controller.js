@@ -47,8 +47,11 @@ import {
     deviceIdFrom,
     fill,
     finishCaption,
+    GO_ON_WAITS_AT_MOST_MS,
     GO_SHOWN_MS,
+    goesOnByItself,
     goneSince,
+    isInTheMiddle,
     isTeamRound,
     loadConsent,
     loadIntroSeen,
@@ -79,6 +82,7 @@ import {
     saveProgress,
     screenFor,
     shortClock,
+    startBanner,
     TAKEOVER_GRACE_MS,
     TapHold,
     takeoverVerdict,
@@ -454,6 +458,7 @@ export default class extends Controller {
         window.clearTimeout(this.noticeTimer);
         window.clearTimeout(this.muteTimer);
         window.clearTimeout(this.refreshTimer);
+        this.stopWaitingToGoOn();
         this.catchUp?.close();
         window.clearTimeout(this.recheckTimer);
         this.unlisten();
@@ -1603,6 +1608,11 @@ export default class extends Controller {
 
         // Another round of the event started, was scheduled, called off or ended: the page may be about it now
         if (action === 'fetch_newer') {
+            // The hosts did something with the round that is next: whatever it was, the page follows without waiting
+            if (data.roundId === this.state?.nextRound?.id) {
+                this.calledOn = data.roundId;
+            }
+
             this.otherLiveRounds[isLiveClock(data) ? 'add' : 'delete'](data.roundId);
             this.catchUp.want(data.asOfMs);
             // Who solves another round now is not on the strip (`people`'s `strip`, OnlinePeople::stripPeopleOf())
@@ -1707,6 +1717,10 @@ export default class extends Controller {
             return;
         }
 
+        if (this.waitsToGoOn(previous, next)) {
+            return;
+        }
+
         this.state = next;
 
         // The server's word about the late report from here on - once it has it
@@ -1717,10 +1731,53 @@ export default class extends Controller {
         this.afterStateChange(previous);
     }
 
+    /**
+     * It is time to get ready for the next round, and somebody is in the middle of something: the page goes on once they
+     * are through, at most GO_ON_WAITS_AT_MOST_MS later (README §5.4 "After a round", compete_flow.js goesOnByItself())
+     */
+    waitsToGoOn(previous, next) {
+        const waits = goesOnByItself(previous, next, { serverNowMs: this.clock.serverNow(), called: this.calledOn === next.round?.id })
+            && isInTheMiddle(this.element);
+
+        if (!waits) {
+            this.stopWaitingToGoOn();
+
+            return false;
+        }
+
+        this.goOnWaitsSince ??= performance.now();
+
+        if (performance.now() - this.goOnWaitsSince >= GO_ON_WAITS_AT_MOST_MS) {
+            this.stopWaitingToGoOn();
+
+            return false;
+        }
+
+        this.goOnTimer ??= window.setInterval(() => {
+            if (!isInTheMiddle(this.element) || performance.now() - this.goOnWaitsSince >= GO_ON_WAITS_AT_MOST_MS) {
+                window.clearInterval(this.goOnTimer);
+                this.goOnTimer = null;
+                this.refreshState();
+            }
+        }, 1000);
+
+        return true;
+    }
+
+    stopWaitingToGoOn() {
+        window.clearInterval(this.goOnTimer);
+        this.goOnTimer = null;
+        this.goOnWaitsSince = null;
+    }
+
     afterStateChange(previous) {
         const roundId = this.state?.round?.id ?? null;
 
         if (roundId !== (previous?.round?.id ?? null)) {
+            if (roundId !== null && previous?.nextRound?.id === roundId) {
+                this.wentOn();
+            }
+
             this.roundChanged();
         } else {
             this.followStream();
@@ -1742,6 +1799,20 @@ export default class extends Controller {
         this.followDevices(previous);
         this.scheduleStateCheck();
         this.requestRender();
+    }
+
+    /**
+     * From the result of a round that is over to the next one: the hosts hear at once that this page is there, and who did not
+     * tap themselves is told what happened - a countdown says it better
+     */
+    wentOn() {
+        this.beatSoon();
+
+        if (this.state.round.status === 'waiting' && this.tappedOn !== true) {
+            this.notify(this.t('went_on', { round: this.state.round.name }));
+        }
+
+        this.tappedOn = false;
     }
 
     roundChanged() {
@@ -3145,8 +3216,9 @@ export default class extends Controller {
         this.setShown('preview', this.preview);
         this.setShown('offline', navigator.onLine === false);
         this.setShown('cameraAlert', competing && this.withCamera() && screen !== 'timeup' && !['live', 'opening'].includes(this.camera.status));
-        this.setShown('liveBanner', screen === 'checklist' && view.screen === 'running');
-        this.setShown('countdownBanner', screen === 'checklist' && view.screen === 'countdown');
+        const startBannerShown = startBanner(screen, view);
+        this.setShown('liveBanner', startBannerShown === 'live');
+        this.setShown('countdownBanner', startBannerShown === 'countdown');
         const plan = this.devices();
         // A device of the same pairing is no surprise - the devices panel names it
         this.setShown('otherDevice', screen === 'checklist' && this.otherDeviceActive && plan.mode !== 'controls' && !this.isLinked());
@@ -4022,6 +4094,13 @@ export default class extends Controller {
             preview: this.preview,
             // Ask for the state now (a panel changed something the state carries - the time-lapse switch)
             refresh: () => this.refreshState(),
+            // "Get ready for …" was tapped (next_round_panel.js): the state takes the page there, and nothing holds it
+            goOn: () => {
+                this.calledOn = this.state?.nextRound?.id ?? null;
+                this.tappedOn = true;
+
+                return this.refreshState();
+            },
             // Who is who (people.js): the page's one directory, live video's too - read only while somebody listens
             people: () => this.peopleDirectory(),
             // Whether the live stream is up - without it a panel asks by itself (the board every 20 s)

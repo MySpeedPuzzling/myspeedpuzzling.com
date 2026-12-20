@@ -104,13 +104,16 @@ export function participantView(participant, { serverNowMs, startedAtMs = null, 
     // Solved the round in advance (venue-parts.md §7) - or that clock still runs: nobody to wait for on the day, so nothing
     // about a page or a phone is said, least of all in red
     const ahead = ['solving', 'solved'].includes(participant?.ahead) ? participant.ahead : null;
+    // Their open page stays with the result of an earlier round (README §5.4 "After a round"): it comes here in time by itself -
+    // not missing, not offline
+    const staying = ahead === null && !finished && readiness !== 'ready' && online !== true && typeof participant?.staysOn === 'string';
     const elapsed = (moment) => (moment !== null && Number.isFinite(startedAtMs) && moment >= startedAtMs ? moment - startedAtMs : null);
     const finishElapsedMs = elapsed(finishMs);
 
     return {
         ahead,
-        readiness: ahead === null ? readiness : 'ahead',
-        online: ahead === null ? online : null,
+        readiness: ahead !== null ? 'ahead' : (staying ? 'staying' : readiness),
+        online: ahead === null && !staying ? online : null,
         lastSeenAgoMs,
         camera: ahead === null ? camera : 'unknown',
         hidden: ahead === null && online === true && presence?.visible === false,
@@ -140,7 +143,7 @@ export function participantView(participant, { serverNowMs, startedAtMs = null, 
  * @param {Array<ReturnType<typeof participantView>>} views
  */
 export function countsOf(views) {
-    const counts = { entered: 0, seen: 0, ready: 0, online: 0, cameraOff: 0, finished: 0, reported: 0, ahead: 0 };
+    const counts = { entered: 0, seen: 0, ready: 0, online: 0, cameraOff: 0, finished: 0, reported: 0, ahead: 0, staying: 0 };
 
     for (const view of Array.isArray(views) ? views : []) {
         counts.entered += 1;
@@ -154,6 +157,7 @@ export function countsOf(views) {
 
         counts.seen += view.readiness !== 'not_seen' ? 1 : 0;
         counts.ready += view.readiness === 'ready' ? 1 : 0;
+        counts.staying += view.readiness === 'staying' ? 1 : 0;
         counts.online += view.online === true ? 1 : 0;
         counts.cameraOff += view.camera === 'off' ? 1 : 0;
         counts.finished += view.finished ? 1 : 0;
@@ -186,7 +190,7 @@ export function matchesFilter(view, filter) {
         case 'not_ready':
             return (view.ahead ?? null) === null && view.readiness !== 'ready' && !view.finished;
         case 'offline':
-            return (view.ahead ?? null) === null && view.online !== true;
+            return (view.ahead ?? null) === null && view.readiness !== 'staying' && view.online !== true;
         case 'finished':
             return view.finished;
         default:

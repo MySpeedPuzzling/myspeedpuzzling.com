@@ -16,7 +16,7 @@ registerHooks({
 });
 
 const { window } = new JSDOM(`<!doctype html><html><body><div id="place"><p id="line" data-controller="online-ready" data-online-ready-url-value="/live.json" data-online-ready-text-value="%ready% of %entered% ready" data-online-ready-lost-value="Can't see">
-    <span data-online-ready-target="count">Checking</span><a data-online-ready-target="missing" hidden>Who is missing?</a><b data-online-ready-target="nobody" hidden>Nobody</b></p></div><p id="pairs" data-online-pairs-to-confirm='{"message":"{1}1 pair to confirm|[0,Inf[%count% pairs to confirm","locale":"en"}' hidden><a href="/venue">0</a></p></body></html>`, { url: 'https://msp.test/', pretendToBeVisual: true });
+    <span data-online-ready-target="count">Checking</span><a data-online-ready-target="missing" hidden>Who is missing?</a><b data-online-ready-target="nobody" hidden>Nobody</b></p></div><div id="staying" data-online-staying='{"url":"/bring","token":"csrf-token","line":{"message":"%count% person at %round%|%count% people at %round%","locale":"en"},"called":"On their way","failed":"Try again"}' hidden><p><span data-online-staying-text></span></p><p data-online-staying-help>Nobody is missing</p><button data-online-staying-call>Bring everyone</button></div><p id="pairs" data-online-pairs-to-confirm='{"message":"{1}1 pair to confirm|[0,Inf[%count% pairs to confirm","locale":"en"}' hidden><a href="/venue">0</a></p></body></html>`, { url: 'https://msp.test/', pretendToBeVisual: true });
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent']) {
     globalThis[name] = name === 'window' ? window : window[name];
 }
@@ -26,16 +26,24 @@ let asked = 0;
 let answer = { status: 200, ready: 146 };
 globalThis.setInterval = (run) => { tick = run; return 1; };
 globalThis.clearInterval = () => { tick = null; };
-globalThis.fetch = async () => {
+let brought = [];
+let bringAnswer = { status: 200, called: true };
+globalThis.fetch = async (url, options = {}) => {
+    if (url === '/bring') {
+        brought.push([options.method, String(options.body)]);
+
+        return { ok: bringAnswer.status === 200, status: bringAnswer.status, json: async () => ({ called: bringAnswer.called }) };
+    }
+
     asked += 1;
 
     if (answer === 'offline') {
         throw new TypeError('offline');
     }
 
-    const participants = Array.from({ length: answer.entered ?? 150 }, (_, i) => ({ readyAtMs: i < answer.ready ? 1000 : null }));
+    const participants = Array.from({ length: answer.entered ?? 150 }, (_, i) => ({ readyAtMs: i < answer.ready ? 1000 : null, staysOn: i >= answer.ready && i < answer.ready + (answer.staying ?? 0) ? 'Solo' : null }));
 
-    return { ok: answer.status === 200, status: answer.status, json: async () => ({ serverNowMs: 2000, participants, ...(answer.pairs === undefined ? {} : { partnersToConfirm: answer.pairs }) }) };
+    return { ok: answer.status === 200, status: answer.status, json: async () => ({ serverNowMs: 2000, participants, ...(answer.pairs === undefined ? {} : { partnersToConfirm: answer.pairs }), ...(answer.staying === undefined ? {} : { staying: { count: answer.staying, rounds: ['Solo'] } }) }) };
 };
 
 const { Application } = await import('@hotwired/stimulus');
@@ -77,6 +85,34 @@ for (const [name, next] of Object.entries({ three: { status: 200, ready: 1, pair
     delete result[`pairs ${name}`];
     result.pairs[name] = pairs.hidden ? null : pairs.textContent;
 }
+// Who still looks at the result of the round before: said below the buttons, and nobody of them is "missing"
+const staying = window.document.getElementById('staying');
+const line2 = () => ({ text: staying.hidden ? null : staying.querySelector('span').textContent, button: !staying.querySelector('button').hidden, missing: result.last?.missing });
+const later = [];
+const stepTimer = globalThis.setTimeout;
+globalThis.setTimeout = (run, ms) => (ms >= 1000 ? later.push(run) : stepTimer(run, ms));
+result.staying = {};
+const stay = async (name, next) => {
+    await step('last', next);
+    result.staying[name] = line2();
+};
+await stay('two', { status: 200, ready: 1, entered: 3, staying: 2 });
+await stay('one of two', { status: 200, ready: 1, entered: 3, staying: 1 });
+bringAnswer = { status: 503 };
+staying.querySelector('button').click();
+await settle();
+result.staying.failed = line2();
+later.splice(0).forEach((run) => run());
+bringAnswer = { status: 200, called: true };
+staying.querySelector('button').click();
+await settle();
+result.staying.called = line2();
+await stay('said until it was read', { status: 200, ready: 1, entered: 3, staying: 1 });
+later.splice(0).forEach((run) => run());
+await stay('nobody', { status: 200, ready: 1, entered: 3 });
+result.staying.brought = brought;
+delete result.last;
+globalThis.setTimeout = stepTimer;
 await step('refused', { status: 403 });
 result.stillAsking = tick !== null;
 

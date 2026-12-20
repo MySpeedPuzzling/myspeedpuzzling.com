@@ -6,6 +6,7 @@ import { adoptRoundClock, adoptState, deriveView, formatClock } from '../online/
 import { formatDelay } from '../online/review_logic.js';
 import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
 import { paintPairsToConfirm } from '../online/pairs_to_confirm.js';
+import { paintStayingPeople } from '../online/staying_people.js';
 import { GROUP_DONE, freshness, offlineToCome, rowOrder, rowState, summaryOf, waitingForReview } from '../online/control_rows.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { officialResultsRequest } from '../official_results_api.js';
@@ -626,6 +627,7 @@ export default class extends Controller {
         this.renderSummary(counts, round.screen, views, fresh.stale);
         this.renderStartReach(round, views);
         paintPairsToConfirm(this.element, this.state);
+        paintStayingPeople(this.element, this.state);
 
         // "Offline" lists exactly the people the number beside the clock counts (still to come and gone)
         const shown = views.filter((item) => (this.filter === 'offline' ? offlineToCome(item.view, round.screen) : matchesFilter(item.view, this.filter)));
@@ -931,7 +933,7 @@ export default class extends Controller {
         row.element.dataset.state = state.word;
         row.name.replaceChildren(...this.nameNodes(participant));
         row.state.className = `online-chip online-chip--${state.kind} online-row-state`;
-        row.state.textContent = this.t(`row_${state.word}`);
+        row.state.textContent = this.t(`row_${state.word}`, { round: participant.staysOn ?? '' });
         row.time.textContent = time;
         this.drawChips(row.chips, chips);
         this.drawFinish(row.finish, finish, finishKind);
@@ -1012,6 +1014,10 @@ export default class extends Controller {
 
         if (view.ahead !== null) {
             return { chips: [['muted', this.t(`row_${view.ahead}_ahead`)]], finish: '', finishKind: null };
+        }
+
+        if (view.readiness === 'staying') {
+            return { chips: [['info', this.t('row_staying', { round: participant.staysOn })]], finish: '', finishKind: null };
         }
 
         chips.push([{ ready: 'ok', waiting: 'warn', not_seen: 'bad' }[view.readiness], this.t(`tile_${view.readiness}`)]);

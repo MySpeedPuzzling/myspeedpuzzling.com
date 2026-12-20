@@ -15,6 +15,7 @@ import {
     piecesConfirmation,
     piecesPlaced,
     reloadedLine,
+    resultRemoved,
     splitByRun,
     resultSeconds,
     reviewKey,
@@ -686,7 +687,7 @@ export default class extends Controller {
      * removed at the desk since: that is said instead
      */
     statusText(entry) {
-        if (this.isRemoved(entry)) {
+        if (resultRemoved(entry)) {
             return this.t('status_removed');
         }
 
@@ -695,12 +696,8 @@ export default class extends Controller {
             : this.t(`status_${entry.status}`);
     }
 
-    isRemoved(entry) {
-        return entry.status === 'confirmed' && this.resultText(entry.official) === null;
-    }
-
     statusBadge(entry) {
-        return this.isRemoved(entry) ? 'text-bg-secondary' : (STATUS_BADGES[entry.status] ?? 'text-bg-secondary');
+        return resultRemoved(entry) ? 'text-bg-secondary' : (STATUS_BADGES[entry.status] ?? 'text-bg-secondary');
     }
 
     renderDetailHeader() {

@@ -17,6 +17,7 @@ import {
     photosAround,
     piecesPlaced,
     reloadedLine,
+    resultRemoved,
     resultSeconds,
     reviewKey,
     splitByRun,
@@ -661,6 +662,13 @@ scenarios['the photos around the moment the camera moved: the last before it, th
     assert.deepEqual([photosAround(media, 200).before.id, photosAround(media, 200).after.id], ['p2', 'p3']);
     assert.deepEqual(photosAround(media, 50), { before: null, after: media[1] });
     assert.deepEqual(photosAround(undefined, 50), { before: null, after: null });
+};
+
+scenarios['a confirmed finish whose official result a host removed says so, never "Confirmed"'] = () => {
+    assert.equal(resultRemoved({ status: 'confirmed', confirmed: { automatic: true }, official: null }), true);
+    assert.equal(resultRemoved({ status: 'confirmed', official: { seconds: 113 } }), false);
+    assert.equal(resultRemoved({ status: 'confirmed', official: { didNotStart: true } }), false);
+    assert.equal(resultRemoved({ status: 'needs_look', official: null }), false, 'nobody decided yet');
 };
 
 scenarios['control room rows: one word of state, problems first, the finished folded at the end'] = () => {

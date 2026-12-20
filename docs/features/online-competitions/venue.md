@@ -494,7 +494,8 @@ RealtimeKit lists in the meeting is deleted (`LiveVideoPeopleRemoval`), then the
   - The passcode is known to every buyer of a puzzle, so a name alone must never open an account holder's entry:
     results go to profiles. This is the rule `JoinOnlineRoundHandler` has today.
 - **"I'm playing instead of…"** is always a request. The host ticks which of the original's remaining rounds the
-  substitute takes over (the next one is ticked already; a single one is no choice; at least one). A yes makes a **new**
+  substitute takes over (the next one is ticked already, and the card says how many there are and whom the original plays
+  with in each; a single one is no choice; at least one). A yes makes a **new**
   participant with their own link - or uses the place a signed-in substitute already has - and gives it those rounds; the
   original keeps their row, account and the other rounds, and their link while a round is left. What remains is worked out
   again when the yes is processed: a round that started or got a result meanwhile stays.

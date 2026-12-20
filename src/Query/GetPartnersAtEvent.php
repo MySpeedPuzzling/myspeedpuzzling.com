@@ -50,22 +50,23 @@ readonly final class GetPartnersAtEvent
 
         $competitionId = strtolower($competitionId);
         $joined = self::joinedSql(...);
-        /** @var list<array{participant_id: string, id: string, round: string, category: string, team_size: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, minutes_limit: null|int, entry_id: null|string, own_team_id: null|string, own_joined: bool, mates: null|string}> $rounds */
+        /** @var list<array{participant_id: string, id: string, round: string, category: string, team_size: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, minutes_limit: null|int, entry_id: null|string, own_team_id: null|string, team_name: null|string, own_joined: bool, mates: null|string}> $rounds */
         $rounds = $this->database->fetchAllAssociative(
             "SELECT participant.id AS participant_id, round.id, round.name AS round, round.category, round.team_size,
                 round.stopwatch_status, round.stopwatch_started_at, round.stopwatch_stopped_at, round.minutes_limit,
-                own.id AS entry_id, own.team_id AS own_team_id, {$joined('participant')} AS own_joined,
+                own.id AS entry_id, own.team_id AS own_team_id, team.name AS team_name, {$joined('participant')} AS own_joined,
                 json_agg(json_build_object('id', person.id, 'name', person.name, 'joined', {$joined('person')}) ORDER BY person.name) FILTER (WHERE person.id IS NOT NULL) AS mates
              FROM competition_participant participant
              INNER JOIN competition_round round ON round.competition_id = participant.competition_id
              INNER JOIN online_round online ON online.round_id = round.id
              LEFT JOIN competition_participant_round own ON own.participant_id = participant.id AND own.round_id = round.id
+             LEFT JOIN competition_team team ON team.id = own.team_id
              LEFT JOIN competition_participant_round mate ON mate.team_id = own.team_id AND mate.id <> own.id
              LEFT JOIN competition_participant person ON person.id = mate.participant_id AND person.deleted_at IS NULL
              WHERE participant.competition_id = :id
                 AND participant.deleted_at IS NULL
                 AND round.category <> :solo
-             GROUP BY participant.id, round.id, own.id
+             GROUP BY participant.id, round.id, own.id, team.id
              ORDER BY round.starts_at, round.id",
             ['id' => $competitionId, 'solo' => RoundCategory::Solo->value],
         );
@@ -112,7 +113,7 @@ readonly final class GetPartnersAtEvent
                     && isset($typed['named'][$roundId])
                     && ($placements->isByHost($participantId, $teamId) || ($row['own_joined'] === false && in_array(true, array_column($others, 'joined'), true) === false))
                     && self::namesNobodyLike($typed['named'][$roundId], $mates);
-                $add($participantId, new PartnersAtEvent($roundId, $row['round'], $isByOrganiser ? PartnersAtEvent::BY_ORGANISER : PartnersAtEvent::WITH, implode(', ', $mates), ...$moments));
+                $add($participantId, new PartnersAtEvent($roundId, $row['round'], $isByOrganiser ? PartnersAtEvent::BY_ORGANISER : PartnersAtEvent::WITH, implode(', ', $mates), $moments[0], $moments[1], teamName: self::anotherName($typed['named'][$roundId] ?? null, $row['team_name'])));
             }
 
             if ($toConfirm !== null && $question !== null) {
@@ -222,6 +223,14 @@ readonly final class GetPartnersAtEvent
         }
 
         return $typed;
+    }
+
+    /**
+     * What the pair/team is called where they had typed another name: the first one typed stays
+     */
+    private static function anotherName(null|VenueTeam $typed, null|string $name): null|string
+    {
+        return $typed?->teamName === null || $name === null || VenueNameMatcher::areSame($typed->teamName, $name) ? null : $name;
     }
 
     /**

@@ -22,11 +22,11 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * something about partners, which tells nobody (forget()). What a start or an end takes away goes at that moment: the lines
  * are kept with the clock and looked at when they are read (PartnersAtEvent::stands()).
  *
- * @phpstan-type Line array{roundId: string, round: string, state: PartnersAtEvent::WITH|PartnersAtEvent::BY_ORGANISER|PartnersAtEvent::TO_CONFIRM|PartnersAtEvent::NOBODY, names: string, startsAtMs: null|int, endsAtMs: null|int, untilTheEnd: bool}
+ * @phpstan-type Line array{roundId: string, round: string, state: PartnersAtEvent::WITH|PartnersAtEvent::BY_ORGANISER|PartnersAtEvent::TO_CONFIRM|PartnersAtEvent::NOBODY, names: string, startsAtMs: null|int, endsAtMs: null|int, untilTheEnd: bool, teamName: null|string}
  */
 final readonly class PartnersOfEvent
 {
-    public const string KEY_PREFIX = 'online_partners.v4.';
+    public const string KEY_PREFIX = 'online_partners.v5.';
     public const string GENERATION_KEY_PREFIX = 'online_partners_generation.';
     public const int TTL_SECONDS = 3;
 
@@ -66,7 +66,7 @@ final readonly class PartnersOfEvent
     }
 
     /**
-     * @return list<array{roundId: string, round: string, state: string, names: string}> as they go to the page: what stands now, and
+     * @return list<array{roundId: string, round: string, state: string, names: string, teamName?: string}> as they go to the page: what stands now, and
      *     what no host confirmed before its round was over
      */
     public function linesOf(string $competitionId, string $participantId): array
@@ -113,6 +113,7 @@ final readonly class PartnersOfEvent
                     'startsAtMs' => $line->startsAtMs,
                     'endsAtMs' => $line->endsAtMs,
                     'untilTheEnd' => $line->untilTheEnd,
+                    'teamName' => $line->teamName,
                 ], $lines),
                 $this->getPartnersAtEvent->ofCompetition($competitionId, $this->clock->now()),
             ),

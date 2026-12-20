@@ -1033,13 +1033,24 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   take out" lets them come back). Stage presence is one field per host **and page** (`{player}|{device}`, the page's
   id in `sessionStorage`), folded into one presence per host, so a host on two devices no longer flaps the speaker.
   Held slides wait for every online round of the event (above).
-- **Known limits**: guests are hidden while the lounge is closed (the read rule is the lounge's). **Seen in the walk, in a
-  simple-timer round: a guest is heard, not seen** - that page published no video, and the lounge's own "Show my camera"
-  published none either (`cameras[].connection` stayed null). Not traced to its rule yet (F2's area). A guest's picture
-  was not walked at all: the "nothing reaches a solver" half for pictures rests on the harness
-  (`online-compete-video-harness.mjs`). The guest's countdown of the invitation is not shown. The intro text names the 4.
+- **The second review (2026-12-21)**: a stage invitation is never read as the studio's - not by the people answer
+  (`GetOnlinePeople::guestsOnAirOf()`: a stage guest, joined or long ended, was named to everybody of the round, also to
+  those still solving it) nor by a solve in advance (`GetEventsOfAdvanceRun::studioInvitesOpen()`: it was ended as a
+  studio guest, refused, and tried again for ever). Every end of a stage invitation goes through `StageGuestLeaves`: a
+  host's Thank you, the guest's Leave, the next Ask for a guest gone from the stage, the guest taking their Done back
+  (`LoungeSolvingAgain`, before the lounge forgets the camera, so the stage's camera stays their own "off" and the next
+  Done puts nothing back by itself) and a solve in advance (`SignalAdvanceRunMovedHandler`, `EndStageGuest` without a
+  host). Leaving keeps a microphone open before the Join (the voice's `allowed_at` older than the Join's moment; the Join's
+  Let speak leaves such a voice as it is).
+- **Known limits**: guests are hidden while the lounge is closed (the read rule is the lounge's). The guest's countdown
+  of the invitation is not shown. The intro text names the 4. **Somebody of a simple-timer round is never asked**: that
+  round has no live video (`OnlineRound::changeSettings()` forces it off without the camera, since the join link), so
+  nobody of it has a number in the hall (`not_in_room`), the lounge offers no camera and the hosts' lists no "Ask to the
+  stage". The first walk below ran such a round with video forced on by SQL - a state the site cannot reach - which is why
+  its guest was heard and never seen (the page opens no camera in a round without one: `compete_controller.js`
+  `cameraIsWanted()`). Not a bug of the lounge (re-checked 2026-12-21).
 - **Walk on RealtimeKit (2026-12-20)**: two hosts (a computer 1280 px with camera on air, a phone 390 px), two puzzlers
-  (phones), a simple-timer round, load average 9-14. Ask while solving: refused (`still_solving`). Finished → the Ask
+  (phones), a simple-timer round **with live video forced on by SQL** (see above), load average 9-14. Ask while solving: refused (`still_solving`). Finished → the Ask
   went through 4.6 s later (inside the 10 s undo window - the lounge's rule counts a Done at once; an undo hides the
   guest again by the read rule). Ask → prompt on the guest's phone: 1.0 s and 2.0 s. A puzzler still solving: no stage,
   **no subscribe and 0 bytes** for the whole time the guest stood there (voice only); Finished → the stage 0.2 s, the host's

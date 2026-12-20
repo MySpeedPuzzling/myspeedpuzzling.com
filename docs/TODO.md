@@ -64,7 +64,7 @@ that would otherwise be forgotten. Newest section on top.
   `LegalTextTwigExtension` cannot do that yet (venue.md §7 "A part stays visible until its data is gone")
 - [x] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts (As built: E2, PR #1114 - not released before 24 Dec)
 - [ ] People on the stage: the guest's phone shows no countdown of the 2-minute invitation - As built: E2 "Known limits"
-- [ ] People on the stage in a simple-timer round: the walk saw a guest heard, not seen - the page published no video, and the lounge's own "Show my camera" none either (`cameras[].connection` null); trace why (F2's area) and decide whether such a page may open a camera for the lounge/stage (walk of E2, 2026-12-20)
+- [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
 - [ ] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - the E2 walk ran a simple-timer round
 - [ ] People on the stage: a held slide of day 1 waits for the last day's start (the deck is the event's) - ask Jan whether a slide tied to a day or round is wanted
 - [ ] The studio's own "Remove from video" and "Let speak" buttons (part of the brief of E2, not built)

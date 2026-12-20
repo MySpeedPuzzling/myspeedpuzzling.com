@@ -62,9 +62,37 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Services/UnofficialResults/UnofficialResultRules.php::anyTookPart' => self::LIVE_FACTS . ' An accepted advance run is an official result by then.',
         'Query/GetParticipantOnlineMedia.php::objectKeyPrefixes' => 'Where a participant\'s pictures lie in the store, to delete them all.',
         'Services/CompetitionSelfJoin.php::hasOnlineEntry' => 'Whether a row may be given up: one with a recording may not.',
-        'Repository/OnlineEntryRepository.php::get' => 'One entry by its id.',
-        'Repository/OnlineEntryRepository.php::ofEntry' => 'One entry of one round entry.',
+        'Repository/OnlineEntryRepository.php::get' => 'One entry by its id - who asks: ENTRY_CALLERS.',
+        'Repository/OnlineEntryRepository.php::ofEntry' => 'One entry of one round entry - who asks: ENTRY_CALLERS.',
         'Repository/OnlineEntryRepository.php::ofRound' => 'Reset: gives every entry\'s live state back - nothing of an advance run is on the entry itself.',
+    ];
+
+    private const string THE_LIVE_ENTRY = 'Asks with OnlineAccessContext::$entry, which is null for whoever solved in advance (OnlineAccess).';
+
+    /**
+     * Who asks the repository for an entry by its id or its row - the entry of somebody who only solved in advance exists too
+     */
+    private const array ENTRY_CALLERS = [
+        'Controller/Compete/ApiVideoTokenController.php::__invoke' => self::THE_LIVE_ENTRY,
+        'MessageHandler/AddOnlineResultToProfileHandler.php::reconcile' => 'Runs on the official result, so after the release.',
+        'MessageHandler/AnswerOnlineResultWindowHandler.php::__invoke' => 'The person\'s own answers on the window of their official result.',
+        'MessageHandler/ClaimOnlineTeamCaptainHandler.php::__invoke' => 'The captain\'s row stays the team\'s as long as it holds an entry, also one solved in advance: the result of the team stands on it. Shows nothing.',
+        'MessageHandler/ClaimOnlineTeamCaptainHandler.php::mayAnchor' => 'A row holding any entry can not become another team\'s. Shows nothing (an internal warning names ids).',
+        'MessageHandler/ClaimOnlineTimelapseRenderHandler.php::__invoke' => 'The worker that makes the video of either kind of run.',
+        'MessageHandler/ConfirmOnlineResultHandler.php::__invoke' => 'A host\'s own act on a moment of the live round, or pieces they counted: what they write stands, and a release that finds another result says so to the hosts (AdvanceRunRelease).',
+        'MessageHandler/PlanOnlineTimelapseRenderHandler.php::__invoke' => 'Plans the video of the LIVE run, by the round\'s start.',
+        'MessageHandler/ResetRoundStopwatchHandler.php::__invoke' => 'Gives every entry\'s live state back; nothing of a run stands on the entry before its release.',
+        'Services/OnlineAdvance/AdvanceSolving.php::onlineEntryOf' => self::OWN,
+        'Services/OnlineRounds/OnlineAccess.php::forToken' => 'Whether the captain\'s row holds the team\'s evidence - a run in advance is some; then keepsOutOfTheLiveRound() takes the entry away.',
+        'Services/OnlineRounds/OnlineAccess.php::openEndIn' => 'Holds the page at the end of a round whose phone was ready in the live round; whoever solved in advance was not.',
+        'Services/OnlineRounds/OnlineAccessLight.php::compute' => self::THE_LIVE_ENTRY,
+        'Services/OnlineRounds/OnlineAutoConfirmation.php::confirmSettled' => 'The entries of the review whose live tap is settled (GetOnlineReviewData: events of the live round only).',
+        'Services/OnlineRounds/OnlineAutoConfirmation.php::settled' => 'The same entries, the pieces of a live tap followed by "Keep puzzling".',
+        'Services/OnlineRounds/OnlineEntryResolver.php::resolve' => 'Refuses the live page of whoever solved in advance as of somebody not entered (keepsOutOfTheLiveRound()).',
+        'Services/OnlineRounds/OnlineHostResultTakenBack.php::onlineEntryOf' => 'After a host took an official result back: plans the automatic confirmation, which looks at live taps only.',
+        'Services/OnlineRounds/OnlineProfileWindow.php::of' => 'The person\'s own window, shown with an official result only.',
+        'Services/OnlineRounds/OnlineRoundState.php::entry' => self::THE_LIVE_ENTRY,
+        'Services/OnlineVenue/VenueSubstitution.php::remainingEntries' => 'Which rounds a host may hand to a substitute: one with a recording may not go, its result would be lost. On the hosts\' page only; whoever asks at the check-in waits for a host in either case.',
     ];
 
     /**
@@ -121,6 +149,53 @@ final class OnlineEntryMediaReadersTest extends TestCase
     public function testEveryReaderOfAnEntryDecidesAboutASolveInAdvance(): void
     {
         self::assertDecided('/online_entry\b(?!_)|OnlineEntry::class/', self::ENTRIES);
+    }
+
+    public function testEveryCallerOfTheEntryRepositoryDecidesAboutASolveInAdvance(): void
+    {
+        $callers = [];
+
+        foreach (self::parts() as $part => $code) {
+            if (preg_match('/onlineEntryRepository\s*->\s*(?:ofEntry|ofRound|get)\(/', $code) === 1) {
+                $callers[] = $part;
+            }
+        }
+
+        sort($callers);
+        $listed = array_keys(self::ENTRY_CALLERS);
+        sort($listed);
+
+        self::assertSame($listed, $callers, 'An entry exists for whoever only solved in advance, too. List the caller with why it tells nobody.');
+    }
+
+    /**
+     * The exports, the feed, the displays, the lounge, API v1 and the internal API read official results, participants and
+     * the clock - no entry of an online round, so nothing to filter. (The internal API's answer about a person's pictures
+     * goes through GetParticipantOnlineMedia, the list of MEDIA above.)
+     */
+    public function testTheOtherSurfacesReadNoEntryAtAll(): void
+    {
+        $surfaces = 0;
+        $readers = [];
+        $root = (string) realpath(__DIR__ . '/../../src');
+
+        /** @var \SplFileInfo $file */
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
+            $path = substr($file->getPathname(), strlen($root) + 1);
+
+            if ($file->getExtension() !== 'php' || preg_match('~^Api/|InternalApi|Export|Feed|Display|Lounge~', $path) !== 1) {
+                continue;
+            }
+
+            $surfaces++;
+
+            if (preg_match('/\bonline_(?:entry|timelapse|advance)\w*|\bOnlineEntry(?:Media|Event)?Repository\b|\bOnlineAdvance(?:Run|Permission|Request|Event)\w*Repository\b/', (string) file_get_contents($file->getPathname())) === 1) {
+                $readers[] = $path;
+            }
+        }
+
+        self::assertGreaterThan(100, $surfaces);
+        self::assertSame([], $readers);
     }
 
     public function testOnlyThePersonsAndTheHostsOwnPagesReadARun(): void

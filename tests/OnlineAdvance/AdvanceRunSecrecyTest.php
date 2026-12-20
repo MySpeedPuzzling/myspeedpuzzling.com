@@ -9,6 +9,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
+use SpeedPuzzling\Web\Message\AnswerAdvanceRequest;
+use SpeedPuzzling\Web\Message\AskToSolveInAdvance;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -19,9 +21,12 @@ use SpeedPuzzling\Web\Tests\PatTestHelper;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
@@ -135,6 +140,81 @@ final class AdvanceRunSecrecyTest extends WebTestCase
         // The comparison sees a recording where there is one: the hosts' own page
         self::assertContains('online_advance_runs.en as a host', $different);
         self::assertSame(['online_advance_runs.en as a host'], $different, $this->firstDifference($with, $without, $different));
+    }
+
+    /**
+     * Who was allowed and who asked by the private address, before anybody recorded anything: the rows change no page but the
+     * hosts' own - and the address itself answers a name of the event, a name of somebody allowed already and a name nobody
+     * has with the same page, letter by letter
+     */
+    public function testWhoIsAllowedAndWhoAskedIsNowhereElse(): void
+    {
+        $this->scene->allow(OnlineAdvanceAccess::Link);
+        $database = $this->database();
+        $address = $database->fetchOne('SELECT advance_token FROM online_round WHERE round_id = :round', ['round' => AdvanceRunScene::ROUND]);
+        self::assertIsString($address);
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $traces = [];
+        $waiting = [];
+
+        foreach (['known' => 'Olivia Online', 'allowed' => 'Arthur Anonymous', 'unknown' => 'Somebody Unknown', 'answered' => 'Nobody Either'] as $who => $name) {
+            $request = Uuid::uuid7()->toString();
+            $waiting[$name] = OnlineToken::generate();
+            $bus->dispatch(new AskToSolveInAdvance($request, AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $name, null, $waiting[$name]));
+            $traces['the request of ' . $who] = $request;
+            $traces['the waiting address of ' . $who] = $waiting[$name];
+
+            if ($who === 'allowed') {
+                $bus->dispatch(new AnswerAdvanceRequest(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $request, AdvanceRunScene::HOST, true, AdvanceRunScene::PERSON));
+                // Asked for again: still the same answer as for anybody
+                $waiting[$name] = OnlineToken::generate();
+                $bus->dispatch(new AskToSolveInAdvance(Uuid::uuid7()->toString(), AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $name, null, $waiting[$name]));
+            } elseif ($who === 'answered') {
+                $bus->dispatch(new AnswerAdvanceRequest(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $request, AdvanceRunScene::HOST, false));
+                unset($waiting[$name]);
+            }
+        }
+
+        $permission = $database->fetchOne('SELECT id FROM online_advance_permission WHERE round_id = :round', ['round' => AdvanceRunScene::ROUND]);
+        self::assertIsString($permission);
+        $traces['the permission'] = $permission;
+        $this->browser->getCookieJar()->clear();
+        $answers = [];
+
+        foreach ($waiting as $name => $waitToken) {
+            $answer = $this->read('/en/solve-ahead/wait/' . $waitToken);
+            self::assertStringStartsWith('200', $answer, $name);
+            self::assertStringContainsString($name, $answer);
+            $answers[] = str_replace([$name, $waitToken], ['NAME', 'WAIT'], $answer);
+        }
+
+        self::assertCount(1, array_unique($answers), 'the waiting page tells one name from another');
+        $asked = $this->read('/en/solve-ahead/' . $address);
+        self::assertStringStartsWith('200', $asked);
+
+        // The personal page of the walk is Olivia's: she asked, and nobody answered
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $this->read('/en');
+        $this->read('/en/events');
+        $with = $this->walk(AdvanceRunScene::PERSON, false);
+
+        foreach ($with as $page => $body) {
+            foreach ($traces as $what => $trace) {
+                if (str_contains($page, 'online_advance_runs') === false) {
+                    self::assertStringNotContainsString($trace, $body, $page . ' prints ' . $what);
+                }
+            }
+        }
+
+        $database->executeStatement('DELETE FROM online_advance_request WHERE round_id = :round', ['round' => AdvanceRunScene::ROUND]);
+        $database->executeStatement('DELETE FROM online_advance_permission WHERE round_id = :round', ['round' => AdvanceRunScene::ROUND]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $without = $this->walk(AdvanceRunScene::PERSON, false);
+        self::assertSame(array_keys($with), array_keys($without));
+        $different = array_values(array_filter(array_keys($with), static fn (string $page): bool => $with[$page] !== $without[$page]));
+        self::assertSame(['online_advance_runs.en as a host'], $different, $this->firstDifference($with, $without, $different));
+        $this->browser->getCookieJar()->clear();
+        self::assertSame($asked, $this->read('/en/solve-ahead/' . $address));
     }
 
     /**

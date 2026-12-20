@@ -244,6 +244,32 @@ final class AdvancePagesTest extends WebTestCase
         self::assertNotSame($run->id->toString(), $this->state()['id']);
     }
 
+    /**
+     * Once the round has started a refused person can neither join it nor record again: said before the host refuses. And
+     * whoever took the consent back meanwhile can not be accepted - the page says why, refusing stays possible
+     */
+    public function testTheHostIsToldBeforeRefusingAndWhyNothingCanBeAccepted(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->sent();
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        $url = self::RUNS . '/' . $run->id->toString();
+        $page = $this->get($url);
+        self::assertCount(1, $page->filter('[data-advance-refuse]'));
+        self::assertCount(0, $page->filter('[data-advance-refuse-warning]'), 'they can still solve it live');
+
+        $this->scene->roundRan(1);
+        $page = $this->get($url);
+        self::assertStringContainsString('can neither solve it live nor record it again', $page->filter('[data-advance-refuse] [data-advance-refuse-warning]')->text());
+        self::assertCount(1, $page->filter('[data-advance-accept]'));
+
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_participant SET online_media_consent_withdrawn_at = ' . \SpeedPuzzling\Web\Tests\TestClock::SQL_NOW . ' WHERE id = :id', ['id' => AdvanceRunScene::PERSON]);
+        $page = $this->get($url);
+        self::assertStringContainsString('no longer agree to being recorded', $page->filter('[data-advance-withdrawn]')->text());
+        self::assertCount(0, $page->filter('[data-advance-accept]'));
+        self::assertCount(1, $page->filter('[data-advance-refuse]'));
+    }
+
     public function testARunThatWasNeverSentIsListedAndDropped(): void
     {
         $this->scene->allow();

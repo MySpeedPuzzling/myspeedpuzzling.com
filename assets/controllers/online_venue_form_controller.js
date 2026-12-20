@@ -8,11 +8,12 @@ const GIVE_UP_MS = 20000;
  * goes out once: a second tap on "Check in" does nothing while the first one is on its way, and the button says it is
  * working. It works again after the browser's Back, and when no answer came. The server knows a second request of the
  * same form anyway (VenueCheckInRepeat) - this only spares the guest the doubt.
+ * With several competitions open it shows the partner questions of the chosen one (venue-parts.md §9).
  * Turnstile's own controller decides when the button may be pressed at all; its token is used up once sent, so a form
  * that works again asks for a new one.
  */
 export default class extends Controller {
-    static targets = ['submit', 'label', 'busy'];
+    static targets = ['submit', 'label', 'busy', 'teams'];
 
     connect() {
         this.sent = false;
@@ -23,6 +24,12 @@ export default class extends Controller {
     disconnect() {
         window.removeEventListener('pageshow', this.onPageShow);
         clearTimeout(this.timer);
+    }
+
+    chooseEvent(event) {
+        this.teamsTargets.forEach((teams) => {
+            teams.hidden = teams.dataset.venueTeams !== event.target.value;
+        });
     }
 
     lock(event) {

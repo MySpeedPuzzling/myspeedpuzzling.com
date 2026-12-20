@@ -352,13 +352,13 @@ export function formControlKeyOf(element) {
 
 /**
  * What a host is in the middle of in the attendance view survives the live swap of the list: the rounds ticked for a
- * substitute, a name being typed, an opened question, the focus and the place on the screen. Take it before the swap
+ * substitute, who the partners are, a name being typed, an opened question, the focus and the place on the screen. Take it before the swap
  * (stateOf), give it back after it (restoreState). Anything without an id, or gone since, stays as the server sent it.
  */
 export function ticksOf(root) {
     const ticks = new Map();
 
-    for (const box of root.querySelectorAll('input[type="checkbox"][id]')) {
+    for (const box of root.querySelectorAll('input[type="checkbox"][id], input[type="radio"][id]')) {
         ticks.set(box.id, box.checked);
     }
 
@@ -366,7 +366,7 @@ export function ticksOf(root) {
 }
 
 export function restoreTicks(root, ticks) {
-    for (const box of root.querySelectorAll('input[type="checkbox"][id]')) {
+    for (const box of root.querySelectorAll('input[type="checkbox"][id], input[type="radio"][id]')) {
         if (ticks.has(box.id)) {
             box.checked = ticks.get(box.id);
         }

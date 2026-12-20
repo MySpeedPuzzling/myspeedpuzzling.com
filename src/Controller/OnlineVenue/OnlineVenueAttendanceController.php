@@ -67,9 +67,9 @@ final class OnlineVenueAttendanceController extends AbstractController
         // Who gave every round to a substitute is neither here nor missing
         $replaced = array_values(array_filter($attendance['people'], static fn (VenueAttendanceRow $row): bool => $row->isReplaced()));
         $people = array_filter($attendance['people'], static fn (VenueAttendanceRow $row): bool => $row->isReplaced() === false);
-        $arrived = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->checkedInAt !== null && $row->notOnList === false));
-        $newcomers = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->checkedInAt !== null && $row->notOnList));
-        $missing = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->checkedInAt === null));
+        $arrived = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->isHere() && $row->notOnList === false));
+        $newcomers = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->isHere() && $row->notOnList));
+        $missing = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->isHere() === false));
 
         $response = $this->render($request->query->getString('part') === 'list' ? 'online_venue/_attendance_list.html.twig' : 'online_venue/attendance.html.twig', [
             'competition' => $competition,
@@ -80,6 +80,7 @@ final class OnlineVenueAttendanceController extends AbstractController
             'newcomers' => $newcomers,
             'missing' => $missing,
             'replaced' => $replaced,
+            'without_partner' => self::withoutPartner($people),
             'facts' => $attendance['facts'],
             // Arrival times in the zone of the event's first round with online timing
             'event_timezone' => ($this->onlineRoundRepository->ofCompetition($competitionId)[0] ?? null)?->round->displayTimezone() ?? 'UTC',
@@ -90,5 +91,25 @@ final class OnlineVenueAttendanceController extends AbstractController
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
         return $response;
+    }
+
+    /**
+     * Who is here and has nobody to play with, per pair and team round that has not started (venue-parts.md §9)
+     *
+     * @param array<VenueAttendanceRow> $people
+     *
+     * @return array<array-key, list<string>> round name => names
+     */
+    private static function withoutPartner(array $people): array
+    {
+        $names = [];
+
+        foreach ($people as $person) {
+            foreach ($person->isHere() ? $person->withoutPartner : [] as $round) {
+                $names[$round][] = $person->name;
+            }
+        }
+
+        return $names;
     }
 }

@@ -601,11 +601,11 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
      */
     private function signals(): array
     {
-        return array_map(static function (\Symfony\Component\Mercure\Update $update): mixed {
+        return array_values(array_map(static function (\Symfony\Component\Mercure\Update $update): mixed {
             $data = json_decode($update->getData(), true);
 
             return is_array($data) ? ($data['type'] ?? null) : null;
-        }, $this->hub()->getPublishedUpdates());
+        }, $this->hub()->getPublishedUpdates()));
     }
 
     private function resetHub(): void

@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Value\CountryCode;
 readonly final class VenueCandidateFacts
 {
     /**
-     * @param list<array{name: string, table: null|int}> $rounds by start
+     * @param list<array{name: string, table: null|int, with: null|string}> $rounds by start
      */
     public function __construct(
         public null|CountryCode $country,

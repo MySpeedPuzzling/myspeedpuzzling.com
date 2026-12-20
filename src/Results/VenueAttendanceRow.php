@@ -25,7 +25,20 @@ readonly final class VenueAttendanceRow
         public null|string $insteadOf = null,
         // The rounds with online timing they are entered in, by start - only where a round changed hands
         public null|string $rounds = null,
+        // Named as a partner by somebody who checked in (venue-parts.md §9) - who, while they have not come themselves
+        public null|string $cameWith = null,
+        // The pair and team rounds that have not started and in which they have nobody to play with
+        /** @var list<string> */
+        public array $withoutPartner = [],
     ) {
+    }
+
+    /**
+     * Checked in themselves, or somebody who did brought them along
+     */
+    public function isHere(): bool
+    {
+        return $this->checkedInAt !== null || $this->cameWith !== null;
     }
 
     /**

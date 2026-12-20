@@ -6,7 +6,8 @@
     tells them apart (_new_person_name). Organiser names only; an account is a mark. Every form is sent by the page's script
     (online_venue_live_controller.js), so the host stays at the queue; without it the server answers with a redirect. Variables:
     competition, waiting (list<VenueWaitingCheckIn>), round_choices (check-in id => participant id => the original's
-    rounds a substitute may take over, VenueSubstitution - ticked by the host, the next one already; a single one without a choice), arrived, newcomers, missing, replaced (list<VenueAttendanceRow>), facts (participant id => VenueCandidateFacts), event_timezone, csrf_token_id.
+    rounds a substitute may take over, VenueSubstitution - ticked by the host, the next one already; a single one without a choice), arrived, newcomers, missing, replaced (list<VenueAttendanceRow>), without_partner (round name => names),
+    facts (participant id => VenueCandidateFacts), event_timezone, csrf_token_id.
 #}
 <div data-venue-attendance-list>
     <section class="mng-form-section" id="venue-waiting" tabindex="-1">
@@ -53,7 +54,11 @@
                                                 </fieldset>
                                             {% endif %}
                                             {% if check_in.nameTaken %}{{ include('online_venue/_new_person_name.html.twig', {check_in: check_in, field_id: 'venue-name-' ~ check_in.id ~ '-' ~ candidate.participantId}, with_context: false) }}{% endif %}
-                                            <button type="submit" class="btn btn-sm btn-outline-primary" aria-describedby="venue-facts-{{ check_in.id }}-{{ candidate.participantId }}" data-venue-let-in-as="{{ candidate.participantId }}">{{ 'online_venue.attendance.replace'|trans({'%name%': candidate.name}) }}</button>
+                                            {% if check_in.teams is not empty %}
+                                                {{ include('online_venue/_request_partners.html.twig', {check_in: check_in, facts: facts, scope: candidate.participantId}, with_context: false) }}
+                                            {% else %}
+                                                <button type="submit" class="btn btn-sm btn-outline-primary" aria-describedby="venue-facts-{{ check_in.id }}-{{ candidate.participantId }}" data-venue-let-in-as="{{ candidate.participantId }}">{{ 'online_venue.attendance.replace'|trans({'%name%': candidate.name}) }}</button>
+                                            {% endif %}
                                         </form>
                                     {% endif %}
                                 </div>
@@ -64,7 +69,35 @@
                         {% for name, count in check_in.alike(facts) %}
                             <p class="small mb-2" data-venue-alike>{{ 'online_venue.attendance.alike'|trans({'%name%': name, '%count%': count}) }}</p>
                         {% endfor %}
-                        {% for candidate in check_in.isSubstitution ? [] : check_in.candidates %}
+                        {# They named partners: one answer for all of them - who each one is, then everybody or this person alone #}
+                        {% set with_partners = check_in.teams is not empty and not check_in.isSubstitution %}
+                        {% if with_partners %}
+                            <form method="post" action="{{ answer_url }}" data-venue-team-answer>
+                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                <input type="hidden" name="decision" value="yes">
+                                {% if check_in.candidates is empty %}
+                                    <input type="hidden" name="participant" value="new">
+                                {% else %}
+                                    <fieldset class="online-venue-who" data-venue-who>
+                                        <legend class="small mb-0">{{ 'online_venue.attendance.teams.who'|trans({'%name%': check_in.typedName}) }}</legend>
+                                        {% for candidate in check_in.candidates %}
+                                            {% set refused = candidate.linked and not check_in.signedIn %}
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="participant" value="{{ candidate.participantId }}" id="venue-who-{{ check_in.id }}-{{ loop.index }}"{% if refused %} disabled{% elseif check_in.suggested == candidate.participantId %} checked{% endif %} required>
+                                                <label class="form-check-label" for="venue-who-{{ check_in.id }}-{{ loop.index }}">{{ candidate.name }} <span class="small text-muted d-block">{{ include('online_venue/_candidate_facts.html.twig', {candidate: candidate, facts: facts[candidate.participantId] ?? null}, with_context: false) }}</span></label>
+                                            </div>
+                                        {% endfor %}
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="participant" value="new" id="venue-who-{{ check_in.id }}-new" required>
+                                            <label class="form-check-label" for="venue-who-{{ check_in.id }}-new">{{ 'online_venue.attendance.teams.new_person'|trans }}</label>
+                                        </div>
+                                        {% if check_in.nameTaken %}<div class="online-venue-new-name">{{ include('online_venue/_new_person_name.html.twig', {check_in: check_in, field_id: 'venue-name-' ~ check_in.id, required: false}, with_context: false) }}</div>{% endif %}
+                                    </fieldset>
+                                {% endif %}
+                                {{ include('online_venue/_request_partners.html.twig', {check_in: check_in, facts: facts, scope: 'all'}, with_context: false) }}
+                            </form>
+                        {% endif %}
+                        {% for candidate in check_in.isSubstitution or with_partners ? [] : check_in.candidates %}
                             {% set refused = candidate.linked and not check_in.signedIn %}
                             <form method="post" action="{{ answer_url }}" class="mb-2" data-venue-candidate="{{ candidate.participantId }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
@@ -77,15 +110,20 @@
                             </form>
                         {% endfor %}
                         <div class="d-flex flex-wrap align-items-start gap-2">
-                            {% if check_in.nameTaken %}
+                            {% if with_partners %}
+                            {% elseif check_in.nameTaken or check_in.teams is not empty %}
                                 <details class="online-venue-new" id="venue-new-{{ check_in.id }}" data-venue-new-person>
                                     <summary class="btn btn-sm btn-outline-primary" data-venue-new-open>{{ 'online_venue.attendance.let_in_new'|trans }}</summary>
                                     <form method="post" action="{{ answer_url }}" class="mt-2">
                                         <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                         <input type="hidden" name="decision" value="yes">
                                         <input type="hidden" name="participant" value="new">
-                                        {{ include('online_venue/_new_person_name.html.twig', {check_in: check_in, field_id: 'venue-name-' ~ check_in.id}, with_context: false) }}
-                                        <button type="submit" class="btn btn-sm btn-primary" data-venue-let-in-new>{{ 'online_venue.attendance.let_in'|trans }}</button>
+                                        {% if check_in.nameTaken %}{{ include('online_venue/_new_person_name.html.twig', {check_in: check_in, field_id: 'venue-name-' ~ check_in.id}, with_context: false) }}{% endif %}
+                                        {% if check_in.teams is not empty %}
+                                            {{ include('online_venue/_request_partners.html.twig', {check_in: check_in, facts: facts, scope: 'new'}, with_context: false) }}
+                                        {% else %}
+                                            <button type="submit" class="btn btn-sm btn-primary" data-venue-let-in-new>{{ 'online_venue.attendance.let_in'|trans }}</button>
+                                        {% endif %}
                                     </form>
                                 </details>
                             {% else %}
@@ -111,6 +149,17 @@
         {% endif %}
     </section>
 
+    {% if without_partner is not empty %}
+        <section class="mng-form-section" data-venue-without-partner>
+            {{ include('organizer/_section_head.html.twig', {title: 'online_venue.attendance.teams.without_partner'|trans, help: 'online_venue.attendance.teams.without_partner_help'|trans}, with_context: false) }}
+            <div class="mng-card">
+                {% for round, names in without_partner %}
+                    <p class="small{{ loop.last ? ' mb-0' : ' mb-2' }}"><strong>{{ round }} ({{ names|length }}):</strong> {{ names|join(', ') }}</p>
+                {% endfor %}
+            </div>
+        </section>
+    {% endif %}
+
     {% for group in [{key: 'arrived', rows: arrived, take_back: true}, {key: 'newcomers', rows: newcomers, take_back: true}, {key: 'missing', rows: missing, take_back: false}]|merge(replaced is empty ? [] : [{key: 'replaced', rows: replaced, take_back: false}]) %}
         <section class="mng-form-section" data-venue-group="{{ group.key }}">
             {{ include('organizer/_section_head.html.twig', {title: ('online_venue.attendance.' ~ group.key)|trans({'%count%': group.rows|length})}, with_context: false) }}
@@ -128,9 +177,10 @@
                                     </div>
                                     {% if row.checkedInAt and not row.isReplaced %}<div class="small text-muted">{{ organizer_moment(row.checkedInAt, event_timezone) }}</div>{% endif %}
                                     {% if row.replacedBy %}<div class="small" data-venue-replaced-by>{{ (row.rounds ? 'online_venue.attendance.replaced_by_partly' : 'online_venue.attendance.replaced_by')|trans({'%name%': row.replacedBy, '%rounds%': row.rounds}) }}</div>{% endif %}
+                                    {% if row.cameWith %}<div class="small" data-venue-came-with>{{ 'online_venue.attendance.teams.came_with'|trans({'%name%': row.cameWith}) }}</div>{% endif %}
                                     {% if row.insteadOf %}<div class="small" data-venue-instead-of>{{ 'online_venue.attendance.instead_of'|trans({'%name%': row.insteadOf}) }}</div>{% endif %}
                                 </div>
-                                {% if group.take_back %}
+                                {% if group.take_back and row.checkedInAt %}
                                     <div class="mng-row-aside">
                                         <form method="post" action="{{ path('online_venue_take_back', {competitionId: competition.id, participantId: row.participantId}) }}" {{ include('online_venue/_take_back_question.html.twig', {name: row.name}, with_context: false) }}>
                                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">

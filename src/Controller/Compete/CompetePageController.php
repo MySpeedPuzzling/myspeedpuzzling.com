@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Compete;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
+use SpeedPuzzling\Web\Query\GetPartnersAtEvent;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
@@ -82,6 +84,8 @@ final class CompetePageController extends AbstractController
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly OnlineDetectorAssets $onlineDetectorAssets,
         private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
+        private readonly GetPartnersAtEvent $getPartnersAtEvent,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -144,6 +148,8 @@ final class CompetePageController extends AbstractController
             'organiser_stopwatch_url' => $this->organiserStopwatchUrl($context),
             // "Make my time-lapse" (venue.md §5): its panel and texts are on the page only while it is offered
             'timelapse_offered' => $this->onlineTimelapseSettings->isOn(),
+            // "You are in with Ben" for the event's later pair and team rounds (venue-parts.md §9)
+            'partners' => $this->getPartnersAtEvent->ofParticipant($context->participant->id->toString(), $this->clock->now()),
         ]));
     }
 

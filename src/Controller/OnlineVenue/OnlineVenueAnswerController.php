@@ -87,6 +87,9 @@ final class OnlineVenueAnswerController extends AbstractController
                 asNewPerson: $accept && $participant === 'new',
                 roundIds: $accept ? array_values(array_filter($request->request->all('rounds'), is_string(...))) : [],
                 shownName: $accept ? $request->request->getString('shown_name') : null,
+                withoutPartners: $request->request->getString('with') === 'none',
+                partners: $accept ? self::perPartner($request, 'partners') : [],
+                partnerNames: $accept ? self::perPartner($request, 'partner_names') : [],
             ))->last(HandledStamp::class)?->getResult();
             assert($answer instanceof VenueCheckInAnswer);
 
@@ -97,11 +100,17 @@ final class OnlineVenueAnswerController extends AbstractController
             $this->liveUpdates->checkInAnswered($requestId);
             $this->liveUpdates->attendanceChanged($competitionId);
 
+            $partners = array_values(array_unique(array_merge(...array_column($answer->partners, 'names'))));
             $message = $this->translator->trans(match (true) {
                 $accept === false => 'online_venue.attendance.flash.not_let_in',
                 $answer->someRoundsStayed => 'online_venue.attendance.flash.let_in_some_rounds',
+                $partners !== [] => 'online_venue.attendance.flash.let_in_with',
                 default => 'online_venue.attendance.flash.let_in',
-            }, ['%name%' => $answer->name]);
+            }, ['%name%' => $answer->name, '%partners%' => implode(', ', $partners)]);
+
+            if ($answer->startedRounds !== []) {
+                $message .= ' ' . $this->translator->trans('online_venue.attendance.flash.round_began', ['%rounds%' => implode(', ', $answer->startedRounds)]);
+            }
 
             return $this->answerTheHost($request, $back, 'success', $message, $this->answeredCard($accept ? 'in' : 'not_in', $message, $competitionId, $answer->participantId, $answer->name));
         } catch (HandlerFailedException $failed) {
@@ -117,5 +126,25 @@ final class OnlineVenueAnswerController extends AbstractController
 
             throw $failed;
         }
+    }
+
+    /**
+     * What the host says about each partner the request named: round id => place among the names => value
+     *
+     * @return array<string, array<int, string>>
+     */
+    private static function perPartner(Request $request, string $field): array
+    {
+        $rounds = [];
+
+        foreach ($request->request->all($field) as $roundId => $values) {
+            foreach (is_array($values) ? $values : [] as $index => $value) {
+                if (is_string($value)) {
+                    $rounds[strtolower((string) $roundId)][(int) $index] = $value;
+                }
+            }
+        }
+
+        return $rounds;
     }
 }

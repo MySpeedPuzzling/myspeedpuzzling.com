@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineVenue;
 
 use DateTimeImmutable;
-use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
@@ -45,7 +44,6 @@ readonly final class VenueTeamWriter
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private OnlineEntryRepository $onlineEntryRepository,
         private MessageBusInterface $messageBus,
-        private ClockInterface $clock,
     ) {
     }
 

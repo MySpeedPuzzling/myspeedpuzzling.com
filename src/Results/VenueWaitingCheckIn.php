@@ -14,6 +14,7 @@ readonly final class VenueWaitingCheckIn
     /**
      * @param list<VenueNameCandidate> $candidates who the typed name may be (exact first) - or, for "instead of", who
      *                                             they may replace
+     * @param list<VenueWaitingTeam> $teams the partners they named, per pair/team round that has not started
      */
     public function __construct(
         public string $id,
@@ -24,6 +25,9 @@ readonly final class VenueWaitingCheckIn
         public DateTimeImmutable $createdAt,
         // Somebody at the event has the typed name: a new person needs something that tells them apart
         public bool $nameTaken = false,
+        public array $teams = [],
+        // Who they are, unless the host has to say: a participant's id, VenueTeamPlanner::NEW_PERSON - null: not clear
+        public null|string $suggested = null,
     ) {
     }
 

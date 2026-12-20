@@ -1,0 +1,52 @@
+{#
+    "Who is your partner?" for each pair and team round of an event that has not started (docs/features/
+    online-competitions/venue-parts.md §9): folded, one line a round - open and wanted when the event has no individual
+    round. The join link's own fields. It asks everybody the same and shows nobody's name, whoever is on the list.
+    Variables: event (VenueEvent), shown (the event is the chosen one - the form's script shows another one's when it is picked),
+    teams (round id => {members, name, later} as typed), errors, co_puzzlers.
+#}
+<div class="online-venue-teams" data-venue-teams="{{ event.competitionId }}" data-online-venue-form-target="teams"{% if not shown %} hidden{% endif %}>
+    {% for round in event.teamRounds %}
+        {% set typed = teams[round.id] ?? {members: [], name: '', later: false} %}
+        {% set key = 'team_' ~ round.id ~ '_' %}
+        {% set partner_errors = {} %}
+        {% for index in 0..(round.slots.count - 1) %}
+            {% if errors[key ~ index] is defined %}{% set partner_errors = partner_errors|merge({('i' ~ index): errors[key ~ index]}) %}{% endif %}
+        {% endfor %}
+        {% set typed_something = typed.name != '' or typed.members|filter(member => member.name != '' or member.pick != '') is not empty %}
+        <details class="online-venue-team" id="venue-team-{{ round.id }}" data-venue-team="{{ round.id }}" data-controller="online-join"{% if event.teamsOnly or typed_something or partner_errors is not empty or errors[key ~ 'name'] is defined %} open{% endif %}>
+            <summary>
+                <span class="online-venue-team-question">
+                    <strong>{{ ('online_venue.form.teams.question_' ~ (round.isPair ? 'pair' : 'team'))|trans }}</strong>
+                    <span class="small text-muted">{{ round.name }} · {{ round.isPair ? 'online_join.round.duo'|trans : (round.teamSize is not null ? 'online_join.round.team_of'|trans({'%count%': round.teamSize}) : 'online_join.round.team'|trans) }}</span>
+                </span>
+                <i class="bi bi-chevron-down" aria-hidden="true"></i>
+            </summary>
+            <div class="online-venue-team-fields">
+                {{ include('online_join/_partners.html.twig', {
+                    slots: round.slots,
+                    is_pair: round.isPair,
+                    members: typed.members,
+                    errors: partner_errors,
+                    co_puzzlers: co_puzzlers,
+                    field: 'teams[' ~ round.id ~ '][members]',
+                    id_prefix: 'venue-partner-' ~ round.id,
+                }, with_context: false) }}
+                {{ include('online_join/_team_name.html.twig', {
+                    is_pair: round.isPair,
+                    value: typed.name,
+                    error: errors[key ~ 'name'] ?? null,
+                    field: 'teams[' ~ round.id ~ '][name]',
+                    id: 'venue-team-name-' ~ round.id,
+                }, with_context: false) }}
+                {% if event.teamsOnly %}
+                    <div class="form-check online-venue-later">
+                        <input class="form-check-input" type="checkbox" name="teams[{{ round.id }}][later]" value="1" id="venue-later-{{ round.id }}"{% if typed.later %} checked{% endif %}>
+                        <label class="form-check-label" for="venue-later-{{ round.id }}">{{ ('online_venue.form.teams.later_' ~ (round.isPair ? 'pair' : 'team'))|trans }}</label>
+                    </div>
+                {% endif %}
+                <p class="online-join-why mb-0">{{ ('online_venue.form.teams.help_' ~ (round.isPair ? 'pair' : 'team'))|trans }}</p>
+            </div>
+        </details>
+    {% endfor %}
+</div>

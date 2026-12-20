@@ -8,6 +8,8 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\VenueEvent;
+use SpeedPuzzling\Web\Results\VenueTeamRound;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
@@ -22,6 +24,8 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
  * An event stays in it after its last round, so that people may look back: it is marked finished (`isFinished`, by the
  * rounds' clocks - stopped, or the time limit passed; a late start is not an end) and comes after the others.
  * The lounge and the watching of time-lapses (§5, §1 F) do not exist yet - they will move the end when they come.
+ * The event's pair and team rounds that have not started come with it (VenueEvent::$teamRounds) - the check-in form asks
+ * for the partners (venue-parts.md §9).
  *
  * One statement for both lists.
  */
@@ -51,6 +55,7 @@ readonly final class GetVenueEvents
         $opensBefore = self::OPENS_BEFORE_HOURS;
         $closesAfter = self::CLOSES_AFTER_HOURS;
         $stopped = RoundStopwatchStatus::STOPPED;
+        $solo = RoundCategory::Solo->value;
 
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
@@ -64,6 +69,9 @@ WITH rounds AS (
         c.location_country_code AS own_country,
         cs.location_country_code AS series_country,
         cr.id AS round_id,
+        cr.name AS round_name,
+        cr.category,
+        cr.team_size,
         cr.timezone,
         cr.start_time_known,
         LEAST(cr.starts_at, COALESCE(cr.stopwatch_started_at, cr.starts_at)) AS round_start,
@@ -101,11 +109,14 @@ events AS (
         MIN(round_start) - make_interval(hours => {$opensBefore}) AS opens_at,
         MAX(round_end) + make_interval(hours => {$closesAfter}) AS closes_at,
         bool_or(has_begun) AS has_begun,
-        bool_and(has_ended) AS is_finished
+        bool_and(has_ended) AS is_finished,
+        bool_and(category <> '{$solo}') AS teams_only,
+        json_agg(json_build_object('id', round_id, 'name', round_name, 'category', category, 'size', team_size) ORDER BY round_start, round_id)
+            FILTER (WHERE category <> '{$solo}' AND NOT has_begun AND NOT has_ended) AS team_rounds
     FROM rounds
     GROUP BY competition_id, name, slug, is_edition, series_slug, own_country, series_country
 )
-SELECT competition_id, name, slug, is_edition, series_slug, own_country, series_country, first_round_id, first_timezone, first_time_known, first_start, opens_at, closes_at, has_begun, is_finished
+SELECT competition_id, name, slug, is_edition, series_slug, own_country, series_country, first_round_id, first_timezone, first_time_known, first_start, opens_at, closes_at, has_begun, is_finished, teams_only, team_rounds
 FROM events
 WHERE closes_at > CAST(:now AS timestamp)
 ORDER BY is_finished, first_start, competition_id
@@ -120,7 +131,7 @@ SQL,
         $next = null;
 
         foreach ($rows as $row) {
-            /** @var array{competition_id: string, name: string, slug: null|string, is_edition: bool, series_slug: null|string, own_country: null|string, series_country: null|string, first_round_id: string, first_timezone: null|string, first_time_known: bool, first_start: string, opens_at: string, closes_at: string, has_begun: bool, is_finished: bool} $row */
+            /** @var array{competition_id: string, name: string, slug: null|string, is_edition: bool, series_slug: null|string, own_country: null|string, series_country: null|string, first_round_id: string, first_timezone: null|string, first_time_known: bool, first_start: string, opens_at: string, closes_at: string, has_begun: bool, is_finished: bool, teams_only: bool, team_rounds: null|string} $row */
             $event = new VenueEvent(
                 competitionId: strtolower($row['competition_id']),
                 name: $row['name'],
@@ -136,6 +147,8 @@ SQL,
                 slug: $row['slug'],
                 isEdition: $row['is_edition'],
                 seriesSlug: $row['series_slug'],
+                teamRounds: self::teamRounds($row['team_rounds']),
+                teamsOnly: $row['teams_only'],
             );
 
             if ($event->opensAt <= $now) {
@@ -146,6 +159,22 @@ SQL,
         }
 
         return ['open' => $open, 'next' => $next];
+    }
+
+    /**
+     * @return list<VenueTeamRound>
+     */
+    private static function teamRounds(null|string $json): array
+    {
+        /** @var list<array{id: string, name: string, category: string, size: null|int}> $rounds */
+        $rounds = $json !== null ? json_decode($json, true, flags: JSON_THROW_ON_ERROR) : [];
+
+        return array_map(static fn (array $round): VenueTeamRound => new VenueTeamRound(
+            id: strtolower($round['id']),
+            name: $round['name'],
+            category: RoundCategory::from($round['category']),
+            teamSize: $round['size'],
+        ), $rounds);
     }
 
     /**

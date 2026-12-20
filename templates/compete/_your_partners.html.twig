@@ -1,0 +1,10 @@
+{#
+    "Pairs: you are in with Ben" (docs/features/online-competitions/venue-parts.md §9): the event's later pair and team
+    rounds, so who named a partner at check-in reads at once that it worked. The round the page is about has its own team box.
+    Variables: partners (round id => {round, names}), round (null|CompetitionRound).
+#}
+{% for round_id, partner in partners %}
+    {% if round is null or round_id != round.id.toString %}
+        <p class="compete-your-round" data-compete-partners="{{ round_id }}">{{ 'online_venue.in_with'|trans({'%round%': partner.round, '%names%': partner.names}) }}</p>
+    {% endif %}
+{% endfor %}

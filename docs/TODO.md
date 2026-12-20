@@ -4,6 +4,14 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - a solve in advance (`docs/features/online-competitions/venue-parts.md` §7 "As built", 2026-12-20)
+- [ ] Walk one full solve (hours, not minutes) in a browser and in both apps: screen stays on, the charger row, a page closed and opened again, network lost at Done
+- [ ] **Before the first recording**: the own bucket (R2) must have no lifecycle rule that deletes by the age of an upload - these pictures are kept from the end of the round, which can be months later
+- [ ] Two devices of one solve: no pairing code as in the live round (the second one opens the same personal link and shows the clock and Done)
+- [ ] A reminder for a recording that was never sent (today: the hosts see "Not sent", the person sees it on their page)
+- [ ] The hosts' list refreshes by reload only
+- [ ] `AdvanceCards` reads fresh with every state of a personal link: the shared-cache helper of #1053 belongs there if it ever shows up in the traces
+
 ## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)
 - [ ] lily cron: `myspeedpuzzling:prune-online-slides` daily, production and sandbox
 - [ ] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts

@@ -1455,14 +1455,15 @@ over.
   | Everybody who has the link | a private address of this round, `/{locale}/solve-ahead/{token}`, to send to whom the host likes; it can be renewed, the old one stops |
   | Everybody in the event | each participant sees the card on their personal link |
 
-  The private address asks for the name and goes through the same check-in as the venue (matching, the host's yes where a name
-  is taken), so a recording always belongs to one participant. Beside the last two choices stands what they cost: "You check every
+  The private address asks for the name. Every typed name waits for a host's yes, whatever it is (the answer never tells who
+  is on the list); only somebody signed in whose own row is in the round goes straight on. So a recording always belongs to
+  one participant. Beside the last two choices stands what they cost: "You check every
   recording yourself", and an optional limit of how many may start. Narrowing the choice later never takes away a run that
   has started.
 - **The person who may** sees the card "Solve in advance, until the round starts" on their personal link. Anybody else sees
   nothing, also not that it exists.
-- **Hosts** find recordings at `online_advance_runs`, `/en/online-rounds/{roundId}/advance`, in three lists: waiting,
-  accepted (held until the end), refused; and a mail or notification when one is sent.
+- **Hosts** find recordings at `online_advance_runs`, `/en/online-rounds/{roundId}/advance`: to check, accepted (held until
+  the end), solving right now, not sent, official, not accepted, does not count; and an in-app notification when one is sent.
 
 ### Steps
 
@@ -1511,7 +1512,8 @@ over.
 - Guests: the same; the personal link is their key. The consent is the event's (camera, time-lapse); with the
   time-lapse switched off it cannot be used, because it **is** the evidence. The page says so before the start.
 - Retention: the general 7 days for pictures would delete the evidence before the event. For these runs the days count
-  **from the end of the round**. The privacy text says so.
+  **from the end of the round**: 7 for the pictures of the solve, 30 for the video, 365 for the box and the finish. The
+  privacy text and the consent say so.
 
 ### Video down, platforms
 
@@ -1520,14 +1522,14 @@ row): one full solve in each app before it is called done.
 
 ### Data, messages, files
 
-- `online_round.advance_access` (off / chosen / link / everybody), its token and limit, `online_advance_permission` (round,
-  participant, given by), `online_advance_run` (round, participant or team, code,
-  device, start and end moment, pieces, `status` running / left / sent / accepted / refused, decided by, reason,
-  released at). Media are `OnlineEntryMedia` of the person's online entry with the run's key - the same key part G gives
+- `online_round.advance_access` (off / chosen / link / everybody), its day, token and limit, `online_advance_permission`
+  (round, participant, given by), `online_advance_request` (a name typed at the private address), `online_advance_run` (online
+  entry, code, start and end moment, pieces, `status` prepared / running / sent / accepted / refused / dropped, decided by,
+  reason, released at), `online_advance_event` (the run's taps and moments - never `online_entry_event`). Media are `OnlineEntryMedia` of the person's online entry with the run's key - the same key part G gives
   its chunks, so a Reset or the live run never mixes with it. **Every reader of an entry's media and events filters by
   run**; the branch lists them in a coverage test.
-- `AllowSolvingInAdvance`, `StartAdvanceRun`, `FinishAdvanceRun`, `SendAdvanceRun`, `DecideAdvanceRun`,
-  `ReleaseAdvanceRuns` (queued at the round's end and by an accept after it). The last one writes through
+- `AllowSolvingInAdvance`, `PrepareAdvanceRun`, `StartAdvanceRun`, `RecordAdvanceRunEvents` (Done, its undo, the pieces),
+  `SendAdvanceRun`, `DecideAdvanceRun`, `ReleaseAdvanceRuns` (queued at the round's end and by an accept after it). The last one writes through
   `RecordRoundResults` with the host who accepted as the acting player, and runs before `PublishOnlineRoundWhenDone`.
   `OnlineResultConfirmation::decide()` is not used: it wants a moment inside the round's own run.
 - Branch `venue-recorded` owns `assets/online/advance_*.js`, the two pages, the handlers. Needs G (chunks, rendering) and
@@ -1543,6 +1545,55 @@ at Done, retention from the round's end.
 **Built last:** correcting the time, the note, teams, the notification (hosts look at the page). **If the time-lapse is
 late**, the single pictures every few seconds with the clock beside them are enough for a host; then only G's chunks are
 needed, not its rendering.
+
+### As built (2026-12-20, branch `venue-recorded`)
+
+Everything above, with the time-lapse switch of part G (`ONLINE_TIMELAPSE` + the own bucket) as its one condition: without
+it the settings card, the person's page and the hosts' page say that the round cannot be solved in advance.
+
+**The person.** Panel `advance_panel.js` on the personal link: a card while the round may be solved in advance, and from the
+start on "You have solved this round already." The solve has a **page of its own** (`compete_advance`,
+`/en/compete/{token}/advance/{roundId}`; `advance_run_controller.js`, pure steps in `assets/online/advance_flow.js`): the compete
+page's controller knows one round and its clock, and an advance run has neither. Its API is
+`/api/compete/{token}/advance/{roundId}/state|prepare|start|events|media|send`. The page shows "the puzzle you received", never
+a name or a picture.
+- The code (4 characters, 30 min, a new one on the page) comes first, then the box picture has to have **arrived** before Start
+  is taken. Start only while the round's clock waits; the start moment is the server's plus the 10 s countdown. The end is the
+  round's limit, 12 h without one, fixed at the start.
+- Done goes through the same rules as a live one (`OnlineFinishRule`, `OnlineLateReport`): a Done reported more than 15 s late
+  keeps its moment, is flagged, and cannot be accepted without "I have looked at what is listed above". The result is what the
+  server reads from the events (`OnlineAdvanceOutcome`); Send carries no time.
+- A run past its end without being sent is listed as "Not sent" when the page is read - no cron, nothing is stored.
+- A second device with the same link sees the clock and Done and "Film with this device"; no pairing code, no partner rules.
+- Pairs and teams: the run hangs on the captain's entry (`ClaimOnlineTeamCaptain` before the first one), every member sees it.
+
+**The hosts.** `templates/online_advance/`: a settings card of its own on the round's Online timing settings (its own form,
+so an open settings form never overwrites it), ticks at the personal links, the list, and one page per recording
+(`online_advance_run`). The check works **without a video**: `advance_check_controller.js` fetches whole chunks, cuts the
+pictures by the manifest and shows them with the time of the solve beside them, stretches without pictures marked; the video
+stands above only when it was made. A decision carries the status the host saw (409 otherwise). Accept with another time or
+pieces; another try (also after a refusal); "let them solve it live" only without a Done.
+- **Told by the bell**: `AdvanceRecordingSent` to every organiser of the event, one while unread per round, no name in it, never
+  a push.
+- Release: `OnlineRoundEndSafetyNet` queues `ReleaseAdvanceRuns` 2 minutes after the end of the running clock
+  (an "End now" by mistake can still be reset; publishing by itself comes at 5), `PublishRoundResults` releases first when a
+  host publishes earlier, an accept after the end asks for it at once. An official result already standing is never overwritten:
+  the recording says "There is already another result" and can be tried again. By hand only for a round whose planned end
+  has passed and whose clock never ran.
+
+**Secrecy** has three guards. `AdvanceRunSecrecyTest` walks every GET route of the event, its rounds and people (taken from the
+router, so a new page is in by itself) as a host, a guest and another player, with the recording and once more without it at
+the same moment of the same clock: **the answers have to be equal**. `OnlineEntryMediaReadersTest` lists every class and statement
+that reads an entry's pictures, entries or runs with what it does about advance runs; a new reader fails it. And the live
+write side refuses an entry that solved in advance (`OnlineEntryResolver`), so nothing of a live run can join it. `advance_run_id`
+on `online_entry_media` and `online_timelapse_video` is the filter everywhere; the internal API's media summary leaves
+unreleased ones out, while a withdrawn consent or a deleted account takes them too.
+
+**Privacy.** A deleted account: its unreleased recording counts for nothing, note, reason and typed names go, its chunks too.
+Typed names are pruned after a year. The private address is redacted from logs like the personal links.
+
+**Not shared caches**: everything of part J is read fresh. `AdvanceCards` (the card on the personal link) would be the place
+for the shared "never older than the last commit" helper of `venue-lounge-cameras`, if its reads ever show up.
 
 ## 8. Part K - an organisation's ranking
 

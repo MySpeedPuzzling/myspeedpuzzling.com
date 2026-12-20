@@ -297,3 +297,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   A guest goes on air only by a tap (a reload = "Go back to the studio", `LeaveStudio` stored, told after a reload too, without live
   video as well: `LeftStudios`); a host's change of the own
   result reaches the page through the board (`boardDiffers()`), never touching the player's own Done.
+- **Solved in advance** (venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,
+  rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
+  before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every
+  page stays the same with and without one (`AdvanceRunSecrecyTest`). Official only through `AdvanceRunRelease`; retention counts
+  from the round's end.

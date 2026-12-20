@@ -19,8 +19,14 @@ use Symfony\Component\Lock\Exception\LockAcquiringException;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\InMemoryStore;
 use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Middleware\MiddlewareInterface;
 use Symfony\Component\Messenger\Middleware\StackInterface;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
+use Symfony\Component\Messenger\Transport\Sender\SenderInterface;
+use Symfony\Component\Messenger\Transport\Sender\SendersLocatorInterface;
+use Symfony\Component\Messenger\Transport\Sync\SyncTransport;
 
 final class LockUntilCommittedMiddlewareTest extends TestCase
 {
@@ -63,6 +69,56 @@ final class LockUntilCommittedMiddlewareTest extends TestCase
             self::assertSame($failure, $caught);
         }
 
+        self::assertTrue($this->isLockFree());
+    }
+
+    /**
+     * Production 2026-12-19: Stripe's webhooks waited 20 minutes to queue a message whose earlier copy a worker was
+     * handling. Queueing must not wait for the lock.
+     */
+    public function testQueueingAMessageDoesNotWaitForTheLock(): void
+    {
+        $store = $this->recordingStore();
+        $this->lockFactory = new LockFactory($store);
+        $envelope = new Envelope($this->lockedMessage());
+
+        $result = $this->middleware(new InMemoryTransport())->handle($envelope, $this->stack(static fn (): Envelope => $envelope));
+
+        self::assertSame($envelope, $result);
+        self::assertSame([], $store->saved);
+    }
+
+    public function testTheWorkerHandlingAQueuedMessageHoldsTheLock(): void
+    {
+        $lockWasFreeInside = null;
+        $envelope = new Envelope($this->lockedMessage(), [new ReceivedStamp('async')]);
+
+        $this->middleware(new InMemoryTransport())->handle($envelope, $this->stack(function () use (&$lockWasFreeInside, $envelope): Envelope {
+            $lockWasFreeInside = $this->isLockFree();
+
+            return $envelope;
+        }));
+
+        self::assertFalse($lockWasFreeInside);
+        self::assertTrue($this->isLockFree());
+    }
+
+    /**
+     * The `sync` transport handles the message inside this dispatch's transaction: the lock is held until that commit
+     */
+    public function testAMessageSentToTheSyncTransportHoldsTheLock(): void
+    {
+        $lockWasFreeInside = null;
+        $envelope = new Envelope($this->lockedMessage());
+        $sync = new SyncTransport(self::createStub(MessageBusInterface::class));
+
+        $this->middleware($sync)->handle($envelope, $this->stack(function () use (&$lockWasFreeInside, $envelope): Envelope {
+            $lockWasFreeInside = $this->isLockFree();
+
+            return $envelope;
+        }));
+
+        self::assertFalse($lockWasFreeInside);
         self::assertTrue($this->isLockFree());
     }
 
@@ -298,9 +354,23 @@ final class LockUntilCommittedMiddlewareTest extends TestCase
         return new ConnectionLost($driverException, null);
     }
 
-    private function middleware(): LockUntilCommittedMiddleware
+    /**
+     * @param null|SenderInterface $sender Where the messages are routed, null = handled at once
+     */
+    private function middleware(null|SenderInterface $sender = null): LockUntilCommittedMiddleware
     {
-        return new LockUntilCommittedMiddleware($this->lockFactory, new NullLogger());
+        $sendersLocator = new class ($sender) implements SendersLocatorInterface {
+            public function __construct(private null|SenderInterface $sender)
+            {
+            }
+
+            public function getSenders(Envelope $envelope): iterable
+            {
+                return $this->sender === null ? [] : ['transport' => $this->sender];
+            }
+        };
+
+        return new LockUntilCommittedMiddleware($this->lockFactory, new NullLogger(), $sendersLocator);
     }
 
     private function isLockFree(string $key = self::LOCK_KEY): bool

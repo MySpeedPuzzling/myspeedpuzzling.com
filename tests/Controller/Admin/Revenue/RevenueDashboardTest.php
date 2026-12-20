@@ -197,7 +197,7 @@ final class RevenueDashboardTest extends WebTestCase
 
     public function testASyncNeverHoldsUpAWebhookAndItsWritesTakeTurns(): void
     {
-        // A SerializedByLock message takes its lock at the dispatch, before it is queued: the webhook would wait
+        // A sync can read for minutes: nothing may wait for it, only its short writes take turns
         self::assertNotContains(SerializedByLock::class, class_implements(SyncRevenue::class));
 
         foreach ([RecordRevenuePayments::class, RecordStripeSubscriptions::class, RecordExchangeRates::class] as $write) {

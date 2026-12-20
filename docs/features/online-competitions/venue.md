@@ -294,7 +294,8 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   come back at once, so nothing tries that again - the host reads that they may still be connected and presses again
   (`still_connected`). Hosts read "Connection lost" and "Invite again"; the
   guest's page says it too, also when it was opened again (state `studio.connectionLostAtMs`, 30 min): a line that stays until
-  it is closed, a new invitation or the next round, at the top of the "Your result" window while that is open. The studio page's
+  it is closed, a new invitation or the next round, at the top of the "Your result" window while that is open - on every
+  screen of their own device except while they solve or practise; not in the organiser's preview nor on a second screen. The studio page's
   list says "connection lost" of a guest who was in the room and is not (`guestLine()`), never "joining".
   **A host who is gone** leaves nothing behind: the stage works out who is there at every read (`StagePresence`, 30 s), a
   studio stores no host. Their guest reads "Waiting for the host…" and can leave; nobody ends a guest who stays (TODO).

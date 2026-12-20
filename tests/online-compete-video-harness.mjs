@@ -1758,9 +1758,33 @@ const scenarios = {
         assert.equal(solving.see('countdown'), false);
         assert.equal(solving.see('finished'), false);
 
-        // Another phone: the screens before the round's own are the first they see
-        assert.equal(open(memoryStorage(), { screen: 'welcome' }).see(), true);
-        assert.equal(open(memoryStorage(), { screen: 'second_screen' }).see(), false, 'the round runs beside it');
+        // Every screen: also the ones before the round's own, the first another phone shows
+        const on = (screen, input = {}) => {
+            const page = open(memoryStorage(), { screen });
+            page.page.plan({ ...pageInput(), screen, ...input });
+            page.page.tick();
+
+            return page.shown.get('videoStudioLost');
+        };
+
+        for (const [screen, expected] of Object.entries({
+            welcome: true, checklist: true, waiting: true, finished: true, timeup: true, after: true, countdown: false, running: false,
+        })) {
+            assert.equal(on(screen), expected, screen);
+        }
+
+        // Not on a device that is not the guest's: the organiser's preview, the one that gave way, a dead link, the second
+        // screen - nor over the practice, which does not end it either
+        assert.equal(on('welcome', { preview: true }), false, 'preview');
+        assert.equal(on('taken_over', { takenOver: true }), false, 'taken over');
+        assert.equal(on('dead_link', { linkDead: true }), false, 'dead link');
+        assert.equal(on('second_screen', { secondScreen: true }), false, 'second screen');
+        const practising = open(memoryStorage(), { screen: 'checklist' });
+        assert.equal(practising.see(), true);
+        practising.page.plan({ ...pageInput(), screen: 'practice', practice: true });
+        practising.page.tick();
+        assert.equal(practising.shown.get('videoStudioLost'), false, 'practice');
+        assert.equal(practising.see(), true, 'after the practice');
 
         // An invitation that ended otherwise leaves no line
         const thanked = videoPage();

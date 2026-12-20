@@ -449,17 +449,18 @@ export class CompeteVideoPage {
     }
 
     /**
-     * On every screen but a solver's clock (a second screen: the round's own); the next round's start ends a line they had
-     * before their eyes
+     * On every screen of the guest's own device but a solver's clock; the next round's start ends a line they had before
+     * their eyes. A practice only hides it
      */
-    lostShown({ screen, view }) {
-        const solving = ['countdown', 'running'].includes(screen === 'second_screen' ? view?.screen : screen);
+    lostShown({ screen, preview, takenOver, linkDead, secondScreen, practice }) {
+        const solving = ['countdown', 'running'].includes(screen);
+        const notHere = preview || takenOver || linkDead || secondScreen || practice;
 
         if (this.lost.shown && solving) {
             this.closeLost();
         }
 
-        const shown = this.lost.inviteId !== null && !solving;
+        const shown = this.lost.inviteId !== null && !solving && !notHere;
         this.lost.shown ||= shown;
 
         return shown;

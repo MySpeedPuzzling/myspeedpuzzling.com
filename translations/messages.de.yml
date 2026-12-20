@@ -11663,6 +11663,7 @@ compete:
     screen:
         waiting: "Warten auf den Veranstalter"
         starts_in: "Start in %time%"
+        starts_in_seconds: "%seconds% s"
         left: "Noch %time%"
         go: "LOS!"
         get_ready: "Gleich geht es los"

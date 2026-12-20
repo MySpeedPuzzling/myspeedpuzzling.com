@@ -72,6 +72,8 @@ export const DEVICE_KEY = 'msp-online-device';
  * @property {string|boolean} teamConsent   the pair/team (its id) the photos were agreed to for, false for none, true for
  *                                    a device that was ready before the mark existed
  * @property {boolean} ready          "I'm ready" was tapped (device.ready)
+ * @property {boolean} takenOver      another device held the link when this page was last told - a page loaded again in a
+ *                                    pair/team starts from it
  * @property {Finish[]} finishes      this run's Finished taps
  * @property {{eventId: string, momentMs: number}[]} detections   this run's finish candidates recorded on this device
  *                                    (Phase 2: raised hands - compete_detection_page.js; shown in `on` mode)
@@ -85,7 +87,7 @@ export const DEVICE_KEY = 'msp-online-device';
  */
 
 export function emptyProgress() {
-    return { consentSent: false, teamConsent: false, ready: false, finishes: [], detections: [], pieces: null, emptyMat: false, seen: {}, takenBack: {}, evidence: [] };
+    return { consentSent: false, teamConsent: false, ready: false, takenOver: false, finishes: [], detections: [], pieces: null, emptyMat: false, seen: {}, takenBack: {}, evidence: [] };
 }
 
 /**
@@ -1860,6 +1862,20 @@ export function countdownText(ms) {
     return full.startsWith('00:') ? full.slice(3) : full;
 }
 
+// Up to here the start banner counts in seconds alone ("8 s"), before it in minutes and seconds ("05:12")
+export const SECONDS_ALONE_MS = 120_000;
+
+/**
+ * The time left in the banner "The round is about to start." - `seconds` is the text with %seconds%; '' without a start
+ */
+export function startsInText(ms, seconds) {
+    if (!Number.isFinite(ms) || ms <= 0) {
+        return '';
+    }
+
+    return ms > SECONDS_ALONE_MS ? countdownText(ms) : fill(seconds, { seconds: Math.ceil(ms / 1000) });
+}
+
 /**
  * A text with its %placeholders% filled.
  */
@@ -2027,6 +2043,7 @@ export function loadProgress(storage, participantId, roundId, runKey = null) {
             ? stored.consentSent === true && stored.ready === true
             : (typeof stored.teamConsent === 'string' || stored.teamConsent === true) && stored.teamConsent;
         progress.ready = stored.ready === true;
+        progress.takenOver = stored.takenOver === true;
         progress.emptyMat = stored.emptyMat === true;
         progress.seen = stored.seen && typeof stored.seen === 'object' ? { ...stored.seen } : {};
     }

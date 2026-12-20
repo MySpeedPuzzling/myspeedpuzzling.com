@@ -11654,6 +11654,7 @@ compete:
     screen:
         waiting: "主催者の開始を待っています"
         starts_in: "開始まで%time%"
+        starts_in_seconds: "%seconds%秒"
         left: "残り%time%"
         go: "スタート！"
         get_ready: "まもなくスタート"

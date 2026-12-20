@@ -71,6 +71,7 @@ import {
     SCREENS,
     screenFor,
     startBanner,
+    startsInText,
     shortClock,
     TAKEOVER_GRACE_MS,
     takeoverVerdict,
@@ -248,6 +249,7 @@ const scenarios = {
         for (const screen of ['welcome', 'checklist']) {
             assert.equal(startBanner(screen, deriveView(state(), START - 9_000)), null, 'no start yet');
             assert.equal(startBanner(screen, deriveView(scheduled, START - 9_000)), 'countdown');
+            assert.equal(startsInText(deriveView(scheduled, START - 7_400).countdownMs, '%seconds% s'), '8 s', 'rounded up: zero is the start');
             assert.equal(startBanner(screen, deriveView(scheduled, START + MINUTE)), 'live');
             assert.equal(startBanner(screen, deriveView(scheduled, START + 61 * MINUTE)), null, 'over');
         }

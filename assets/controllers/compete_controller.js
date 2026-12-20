@@ -85,6 +85,7 @@ import {
     screenFor,
     shortClock,
     startBanner,
+    startsInText,
     TAKEOVER_GRACE_MS,
     TapHold,
     takeoverVerdict,
@@ -342,7 +343,10 @@ export default class extends Controller {
         this.connectFailed = false;
 
         this.linkDead = false;
-        this.takenOver = false;
+        // The team's other phone took over before this page was loaded again: no camera and no Finished until the first
+        // heartbeat answers. Only in a pair/team - one person's own device is trusted until it is told otherwise
+        this.takenOver = this.progress.ready && this.progress.takenOver && isTeamRound(this.state);
+        this.takenOverRemembered = this.takenOver;
         this.otherDeviceActive = false;
         // This page's last claim of the link ("I'm ready", "Use this device instead") - takeoverVerdict()
         this.claim = null;
@@ -912,6 +916,7 @@ export default class extends Controller {
         this.beeps.unlock();
         this.setDeviceMode('controls');
         this.takenOver = false;
+        this.rememberTakeover();
         this.otherDeviceActive = false;
         this.filmChosen = false;
         this.filmAsk = null;
@@ -2152,6 +2157,17 @@ export default class extends Controller {
         this.noteClaim();
         this.lastHolder = typeof activeDevice === 'string' ? activeDevice : null;
 
+        // What the page before this one knew is over: nobody else holds the link any more
+        if (this.takenOverRemembered) {
+            this.takenOverRemembered = false;
+
+            if (this.lastHolder === null || this.lastHolder === this.deviceId) {
+                this.takenOver = false;
+                this.rememberTakeover();
+                this.requestRender();
+            }
+        }
+
         // This device chose to film and now holds the entry: its claim is through
         if (this.lastHolder === null || this.lastHolder === this.deviceId) {
             this.filmChosen = false;
@@ -2177,6 +2193,7 @@ export default class extends Controller {
 
         if (verdict.takenOver !== this.takenOver) {
             this.takenOver = verdict.takenOver;
+            this.rememberTakeover();
             this.requestRender();
 
             // The other device of this pairing took the camera: this one becomes its Done button - the state names the
@@ -2194,6 +2211,18 @@ export default class extends Controller {
             this.scheduleRecheck(verdict.recheckAt);
         } else if (verdict.otherDeviceActive && this.claim?.pending) {
             this.recheckAfterClaim = true;
+        }
+    }
+
+    /**
+     * For the page after a reload (connect())
+     */
+    rememberTakeover() {
+        this.takenOverRemembered = false;
+
+        if (this.progress.takenOver !== this.takenOver) {
+            this.progress.takenOver = this.takenOver;
+            this.saveProgress();
         }
     }
 
@@ -2273,6 +2302,7 @@ export default class extends Controller {
         const claim = { eventId: null, pending: true, ackedAt: null };
         this.claim = claim;
         this.takenOver = false;
+        this.rememberTakeover();
 
         return claim;
     }
@@ -3057,6 +3087,7 @@ export default class extends Controller {
         this.setField('waitingLine', Number.isFinite(view.countdownMs) && view.countdownMs > 0
             ? this.t('starts_in', { time: countdownText(view.countdownMs) })
             : this.t('waiting'));
+        this.setField('startsIn', startsInText(view.countdownMs, this.t('starts_in_seconds')));
         this.setField('countdown', digit === 0 ? this.t('go') : String(digit));
         this.setField('timeLimit', Number.isFinite(round?.minutesLimit) ? this.tc('time_limit', round.minutesLimit) : '');
 

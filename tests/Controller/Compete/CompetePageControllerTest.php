@@ -72,7 +72,8 @@ final class CompetePageControllerTest extends WebTestCase
 
         // Who is not ready yet reads that the round starts or runs - on both screens before "I'm ready"
         foreach (['welcome', 'checklist'] as $screen) {
-            self::assertCount(1, $crawler->filter("[data-compete-screen=\"{$screen}\"] [data-compete-show=\"countdownBanner\"]"), $screen);
+            self::assertCount(1, $crawler->filter("[data-compete-screen=\"{$screen}\"] [data-compete-show=\"countdownBanner\"] [role=\"timer\"][data-compete-field=\"startsIn\"]"), $screen);
+            self::assertCount(0, $crawler->filter("[data-compete-screen=\"{$screen}\"] [data-compete-show=\"countdownBanner\"][role=\"status\"], [data-compete-screen=\"{$screen}\"] [role=\"status\"] [data-compete-field=\"startsIn\"]"), 'the seconds are never read out one by one');
             self::assertCount(1, $crawler->filter("[data-compete-screen=\"{$screen}\"] [data-compete-show=\"liveBanner\"] [data-compete-field=\"elapsed\"]"), $screen);
         }
 

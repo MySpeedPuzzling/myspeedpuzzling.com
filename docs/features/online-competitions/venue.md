@@ -984,7 +984,9 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
     they solve (the start page stays what it is, with the live banner), then the pair's time and place, then the end - the
     same a fresh browser gets, also after a reload. The second screen of one person stays as it was.
   - **It only looks**: no camera, no Finished, no undo, no "Keep puzzling", no event of its own. "Use this device instead" on
-    the replaced phone is the only way back, and it is a tap.
+    the replaced phone is the only way back, and it is a tap. Also right after a reload: the page keeps that it was replaced
+    (`progress.takenOver`) and starts from it, until the first heartbeat says that nobody else holds the link. One person's own
+    phone still starts as the one that competes - it must never wait for an answer to be let in.
   - No polling while the stream is there. Without one such a page asks for the state every 30 s while the round runs
     (`FOLLOW_POLL_MS`), nobody else does.
 - **Evidence:** a camera device with a partner keeps 60 s of frames, capped at 16 MB (`frame_buffer.js setWindow()`),

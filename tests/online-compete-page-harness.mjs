@@ -155,7 +155,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
     if (phone?.ready) {
         saveConsent(w.localStorage, ME);
         const first = phone.state();
-        saveProgress(w.localStorage, ME, first.round.id, { ...emptyProgress(), ready: true, teamConsent: first.team?.id ?? false }, runKeyOf(first));
+        saveProgress(w.localStorage, ME, first.round.id, { ...emptyProgress(), ready: true, takenOver: phone.wasTakenOver === true, teamConsent: first.team?.id ?? false }, runKeyOf(first));
     }
 
     const state = phone !== null ? phone.state : () => ({
@@ -236,6 +236,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
             case '/heartbeat':
                 page.beats.push({ at: now, connection: JSON.parse(body).connection });
                 await page.slowBeat;
+                await phone?.slowBeat;
 
                 return json({ serverNowMs: Date.now(), ...phone?.beat() });
             default:
@@ -404,6 +405,35 @@ const scenarios = {
             assert.deepEqual(page.events.filter((type) => type.startsWith('finish') || type === 'device.ready' || type === 'start.seen'), [], `${way}: nothing recorded by it`);
             await page.close();
         }
+    },
+
+    async 'a replaced phone of a pair loaded again: no camera and no Finished before the first answer either - back only when nobody else holds the link; one person\'s phone runs at once'() {
+        for (const [team, holder, before, after] of [[PAIR, 'phone-b', 'taken_over', 'taken_over'], [PAIR, null, 'taken_over', 'running'], [null, null, 'running', 'running'], [null, 'phone-b', 'running', 'taken_over']]) {
+            const phone = Object.assign(aPhone({ ready: true, team }), { wasTakenOver: true, takenOverBy: holder });
+            let answer;
+            phone.slowBeat = new Promise((resolve) => { answer = resolve; });
+            const page = await openPage({ phone });
+            const what = `${team === null ? 'one person' : 'a pair'}, held by ${holder}`;
+            const camera = () => page.element.querySelector('[data-compete-target="cameraBox"]').hidden === false;
+            assert.equal(page.screen(), before, `${what}: before the first answer`);
+            assert.equal(camera(), before === 'running', what);
+            answer();
+            await pass(20_000);
+            assert.equal(page.screen(), after, `${what}: answered`);
+            assert.equal(camera(), after === 'running', what);
+            await page.close();
+        }
+
+        // Replaced while open: the page after a reload knows
+        const phone = aPhone({ ready: true });
+        phone.takenOverBy = 'phone-b';
+        const page = await openPage({ phone });
+        const { loadProgress } = await import('../assets/online/compete_flow.js');
+        assert.equal(loadProgress(w.localStorage, ME, ROUND, runKeyOf(phone.state())).takenOver, true);
+        page.controller.claimHere();
+        await pass(1000);
+        assert.equal(loadProgress(w.localStorage, ME, ROUND, runKeyOf(phone.state())).takenOver, false, '"Use this device instead"');
+        await page.close();
     },
 
     async 'a partner who only has the start page open reads the pair\'s result without a reload; one person\'s other phone asks nothing'() {

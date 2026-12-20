@@ -11662,6 +11662,7 @@ compete:
     screen:
         waiting: "Čeká se na organizátora"
         starts_in: "Start za %time%"
+        starts_in_seconds: "%seconds% s"
         left: "Zbývá %time%"
         go: "TEĎ!"
         get_ready: "Připravte se"

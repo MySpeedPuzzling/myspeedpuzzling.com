@@ -11909,6 +11909,7 @@ compete:
     screen:
         waiting: "Waiting for the organiser"
         starts_in: "Starts in %time%"
+        starts_in_seconds: "%seconds% s"
         left: "%time% left"
         go: "GO!"
         get_ready: "Get ready"

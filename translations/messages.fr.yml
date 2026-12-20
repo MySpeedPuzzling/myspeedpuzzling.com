@@ -11658,6 +11658,7 @@ compete:
     screen:
         waiting: "En attente de l'organisateur"
         starts_in: "Départ dans %time%"
+        starts_in_seconds: "%seconds% s"
         left: "Il reste %time%"
         go: "GO !"
         get_ready: "À vos marques"

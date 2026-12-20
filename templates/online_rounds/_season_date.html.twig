@@ -29,8 +29,8 @@
                 {% for round in left_alone %}
                     <li class="mng-fact-line" data-season-left-alone="{{ round.state.value }}">
                         {{- _self.words(round) }}: {{ ('online_rounds.season.state.' ~ round.state.value)|trans -}}
-                        {%- if round.state.value == 'in_use' %} <a href="{{ path('online_round_settings', {roundId: round.id}|merge(back)) }}">{{ 'online_rounds.links.rounds.settings'|trans }}<span class="visually-hidden">: {{ date.name }}, {{ round.name }}</span></a>
-                        {%- elseif round.state.value in ['no_time_limit', 'pick_format'] %} <a href="{{ path('edit_competition_round', {roundId: round.id}|merge(back)) }}">{{ 'online_rounds.season.edit_round'|trans }}<span class="visually-hidden">: {{ date.name }}, {{ round.name }}</span></a>{% endif -%}
+                        {%- if round.state.value == 'in_use' %} <span aria-hidden="true">·</span> <a href="{{ path('online_round_settings', {roundId: round.id}|merge(back)) }}">{{ 'online_rounds.links.rounds.settings'|trans }}<span class="visually-hidden">: {{ date.name }}, {{ round.name }}</span></a>
+                        {%- elseif round.state.value in ['no_time_limit', 'pick_format'] %} <span aria-hidden="true">·</span> <a href="{{ path('edit_competition_round', {roundId: round.id}|merge(back)) }}">{{ 'online_rounds.season.edit_round'|trans }}<span class="visually-hidden">: {{ date.name }}, {{ round.name }}</span></a>{% endif -%}
                     </li>
                 {% else %}
                     <li>{{ 'event_manage.rounds.empty_title'|trans }}</li>

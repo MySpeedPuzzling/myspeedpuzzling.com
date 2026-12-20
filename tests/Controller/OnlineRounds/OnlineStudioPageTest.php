@@ -235,7 +235,7 @@ final class OnlineStudioPageTest extends WebTestCase
         self::assertNull($expired['answeredAtMs']);
 
         self::assertIsArray($onAir);
-        self::assertSame(['id', 'participantId', 'name', 'country', 'status', 'invitedAtMs', 'expiresAtMs', 'answeredAtMs', 'onAirFromMs', 'onAirToMs'], array_keys($onAir));
+        self::assertSame(['id', 'participantId', 'name', 'country', 'status', 'invitedAtMs', 'expiresAtMs', 'answeredAtMs', 'onAirFromMs', 'onAirToMs', 'connectionLostAtMs'], array_keys($onAir));
         self::assertSame($olivia, $onAir['id']);
         self::assertSame('joined', $onAir['status']);
         self::assertIsInt($onAir['answeredAtMs']);

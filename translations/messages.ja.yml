@@ -11687,6 +11687,7 @@ compete:
         outcome_thanks: "スタジオへのご参加ありがとうございました！"
         outcome_left: "スタジオから退出しました。"
         outcome_moved_on: "スタジオでの出番は終了しました。ありがとうございました！"
+        outcome_lost: "スタジオとの接続が長く途切れたため、オンエアは終了しました。進行役からもう一度招待してもらえます。"
         outcome_expired: "スタジオへの招待の期限が切れました。"
         outcome_withdrawn: "スタジオへの招待は取り消されました。"
         outcome_declined: "スタジオへの招待を見送りました。"
@@ -12455,6 +12456,7 @@ online_rounds:
             declined: "招待を辞退しました"
             expired: "回答がありませんでした"
             ended: "オンエア済み"
+            lost: "接続が切れました"
             withdrawn: "招待を取り消しました"
             error:
                 already_invited: "すでに招待済みです。回答を待っています。"

@@ -27,7 +27,9 @@ use SpeedPuzzling\Web\Value\StudioInviteStatus;
  *   `expired` only once something wrote it (a new invitation of the participant, an end).
  * - `onAirFrom` is when the guest got their key to the studio (RecordStudioGuestPresence), `onAirTo` when they left or were thanked.
  *
- * Changed only through join(), decline(), end(), expire() and cameOnAir().
+ * - A guest whose pages are all gone is ended too (EndLostStudioGuests), with `connectionLostAt`.
+ *
+ * Changed only through join(), decline(), end(), connectionLost(), expire() and cameOnAir().
  */
 #[Entity]
 class StudioInvite
@@ -50,6 +52,11 @@ class StudioInvite
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $onAirTo = null;
+
+    // Ended because the guest was gone: when a page of theirs was there last - null for every other end
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $connectionLostAt = null;
 
     public function __construct(
         #[Id]
@@ -132,6 +139,19 @@ class StudioInvite
             $this->onAirTo = $at;
         } elseif ($this->status === StudioInviteStatus::Invited) {
             $this->status = StudioInviteStatus::Ended;
+        }
+    }
+
+    /**
+     * The guest is gone - no page of theirs since $lastSeenAt (StudioGuestPresence): off air since then, and back only with
+     * a new invitation
+     */
+    public function connectionLost(DateTimeImmutable $lastSeenAt): void
+    {
+        if ($this->status === StudioInviteStatus::Joined) {
+            $this->status = StudioInviteStatus::Ended;
+            $this->connectionLostAt = $lastSeenAt;
+            $this->onAirTo = $this->onAirFrom !== null && $this->onAirFrom > $lastSeenAt ? $this->onAirFrom : $lastSeenAt;
         }
     }
 

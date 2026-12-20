@@ -671,6 +671,35 @@ const scenarios = {
         assert.equal(studioReducer({ ...studio, phase: 'on_air', outcome: null }, { type: 'refused_studio', code: 'video_unavailable', atMs: 2 }, new Set()).outcome, 'unavailable');
     },
 
+    'gone for too long: whichever way the page hears of it, it says so - once'() {
+        const onAir = (phase = 'on_air') => ({ ...studioReducer(null, { type: 'learned', inviteId: INVITE, source: 'heartbeat', atMs: 0 }, new Set()), phase });
+        const ended = { type: 'learned', inviteId: INVITE, status: 'ended', connectionLostAtMs: 1_000, source: 'state', atMs: 90_000 };
+
+        // The state, its own key refused, taken out by the server
+        assert.equal(studioReducer(onAir(), ended, new Set()).outcome, 'lost');
+        assert.equal(studioReducer(onAir('joining'), ended, new Set()).outcome, 'lost');
+        assert.equal(studioReducer(onAir('away'), ended, new Set()).outcome, 'lost');
+        assert.equal(studioReducer(onAir(), { type: 'refused_studio', code: 'studio_connection_lost', atMs: 90_000 }, new Set()).outcome, 'lost');
+        assert.equal(studioReducer(onAir(), { type: 'left', reason: PARTICIPANT_REMOVED, wasGone: true, atMs: 90_000 }, new Set()).outcome, 'lost');
+
+        // Another way ended meanwhile: no second word about it
+        const handled = new Set();
+        const over = studioReducer(onAir(), ended, handled);
+        assert.equal(studioReducer(over, { type: 'left', reason: PARTICIPANT_REMOVED, wasGone: true, atMs: 90_001 }, handled), over);
+        assert.equal(studioReducer(null, ended, handled), null);
+
+        // Opened again after it: said too - not when this device said so, nor long after, nor for any other end
+        const back = studioReducer(null, ended, new Set());
+        assert.deepEqual([back.phase, back.outcome], ['over', 'lost']);
+        assert.equal(studioHoldsPhone(back), false);
+        assert.equal(studioReducer(null, { ...ended, told: true }, new Set()), null);
+        assert.equal(studioReducer(null, { ...ended, atMs: 1_000 + 31 * 60_000 }, new Set()), null);
+        assert.equal(studioReducer(null, { ...ended, connectionLostAtMs: undefined }, new Set()), null);
+
+        // Invited again: offered as ever
+        assert.equal(studioReducer(back, { type: 'learned', inviteId: OTHER_INVITE, source: 'heartbeat', atMs: 90_002 }, new Set()).phase, 'invited');
+    },
+
     '"Leave the studio", and the end when the phone can not be in it any more'() {
         const handled = new Set();
         let studio = { ...studioReducer(null, { type: 'learned', inviteId: INVITE, source: 'heartbeat', atMs: 0 }, handled), phase: 'on_air' };
@@ -1652,6 +1681,49 @@ const scenarios = {
         assert.equal(page.data.get('studio'), '');
         page.events.onStudio({ type: 'left', reason: CLIENT_INITIATED });
         assert.equal(page.notices.length, 1, 'never twice');
+    },
+
+    async 'the page: back after the server counted its guest as gone - said once, also after a reload, never "Thank you"'() {
+        const onAirPage = async () => {
+            const page = videoPage();
+            const finished = { ...pageInput(), screen: 'finished' };
+            page.page.heartbeat({ studioInviteId: INVITE }, page.now());
+            page.page.plan(finished);
+            page.page.tick();
+            await page.page.join();
+            page.events.onStudio({ type: 'connected' });
+            page.page.heartbeat({ studioInviteId: null }, page.now());
+
+            return page;
+        };
+
+        // A minute without a heartbeat is a short drop, and a "Thank you" stays one
+        const short = await onAirPage();
+        short.clock += 60_000;
+        short.events.onStudio({ type: 'left', reason: PARTICIPANT_REMOVED });
+        assert.deepEqual(short.notices, [['video_outcome_thanks', 'success']]);
+
+        // Longer: the server took them out - before the page's first heartbeat, or right after it
+        for (const beatsFirst of [false, true]) {
+            const page = await onAirPage();
+            page.clock += 63_000;
+
+            if (beatsFirst) {
+                page.page.heartbeat({ studioInviteId: null }, page.now());
+            }
+
+            page.events.onStudio({ type: 'left', reason: PARTICIPANT_REMOVED });
+            assert.deepEqual(page.notices, [['video_outcome_lost', 'info']], `beats first: ${beatsFirst}`);
+        }
+
+        const storage = memoryStorage();
+        const said = [1, 2].map(() => {
+            const page = videoPage({ storage });
+            page.page.stateStudio({ inviteId: INVITE, status: 'ended', connectionLostAtMs: page.now() - 70_000 });
+
+            return page.notices;
+        });
+        assert.deepEqual(said, [[['video_outcome_lost', 'info']], []]);
     },
 
     async 'the page: a reload on air sends nothing before "Go back to the studio", the microphone then as it was; Leave stays left'() {

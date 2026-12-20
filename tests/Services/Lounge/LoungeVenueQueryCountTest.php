@@ -180,6 +180,11 @@ final class LoungeVenueQueryCountTest extends WebTestCase
             {
             }
 
+            public function lastSeenOfPeople(string $competitionId, array $participantIds): array
+            {
+                return [];
+            }
+
             public function devicesOfPeople(string $competitionId, array $participantIds): array
             {
                 $this->many++;

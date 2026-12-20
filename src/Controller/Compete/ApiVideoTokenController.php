@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LostStudioGuests;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Value\LiveVideoDeviceRole;
@@ -39,7 +40,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * - the link's current round (`round_not_online` 409), the participant entered in it (`not_entered` 409);
  * - the camera role only for the device holding the entry (the last `device.ready`, OnlineEntry::$activeDeviceId) -
  *   any other device asks as a screen (`not_active_device` 409);
- * - the studio only with a joined invitation (`studio_not_joined` 409);
+ * - the studio only with a joined invitation (`studio_not_joined` 409) of a guest who was there all the time since -
+ *   somebody gone for too long needs a new one (`studio_connection_lost` 409, LostStudioGuests);
  * - `invalid_fields` 422 for a body that names no device, room or role;
  * - `video_banned` 403 for a participant a host kept out of the event's video (LiveVideoBan);
  * - `video_unreachable` 503 when RealtimeKit did not answer (logged as a warning), or another request makes the same
@@ -63,6 +65,7 @@ final class ApiVideoTokenController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly LoggerInterface $logger,
         private readonly OnlinePresence $onlinePresence,
+        private readonly LostStudioGuests $lostStudioGuests,
     ) {
     }
 
@@ -133,6 +136,11 @@ final class ApiVideoTokenController extends AbstractController
 
             if ($invite?->statusAt($this->clock->now()) !== StudioInviteStatus::Joined) {
                 return $this->api->error('studio_not_joined', JsonResponse::HTTP_CONFLICT);
+            }
+
+            // Gone for too long and back: nobody is put on air again without a new invitation, also when no host looked
+            if ($this->lostStudioGuests->endIfLost($invite)) {
+                return $this->api->error('studio_connection_lost', JsonResponse::HTTP_CONFLICT);
             }
         }
 

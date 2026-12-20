@@ -19,8 +19,11 @@ import {
     formatSecondsLeft,
     hallPlan,
     loadStripHidden,
+    GUEST_GONE_MS,
+    loadStudioLost,
     loadStudioMuted,
     saveStripHidden,
+    saveStudioLost,
     saveStudioMuted,
     secondScreenOffered,
     stripPlan,
@@ -77,6 +80,9 @@ export class CompeteVideoPage {
         this.studioOnScreen = null;
         // The invitation the page has shown (its end is said only then - never in the middle of a solve)
         this.shownId = null;
+        // The last heartbeat answered, and when one came after a silence the server counts as gone
+        this.heardAt = null;
+        this.backAt = null;
         this.stripHidden = loadStripHidden(storage);
         this.input = null;
         this.hall = { room: null, publish: false };
@@ -200,6 +206,10 @@ export class CompeteVideoPage {
             return;
         }
 
+        const now = this.serverNow();
+        this.backAt = this.heardAt !== null && now - this.heardAt > GUEST_GONE_MS ? now : this.backAt;
+        this.heardAt = now;
+
         if (typeof data.studioInviteId === 'string' && data.studioInviteId !== '') {
             this.dispatch({ type: 'learned', inviteId: data.studioInviteId, source: 'heartbeat' });
         } else {
@@ -212,7 +222,14 @@ export class CompeteVideoPage {
      */
     stateStudio(studio) {
         if (studio !== null && typeof studio === 'object' && typeof studio.inviteId === 'string') {
-            this.dispatch({ type: 'learned', inviteId: studio.inviteId, status: studio.status, source: 'state' });
+            this.dispatch({
+                type: 'learned',
+                inviteId: studio.inviteId,
+                status: studio.status,
+                connectionLostAtMs: studio.connectionLostAtMs,
+                told: loadStudioLost(this.storage) === studio.inviteId,
+                source: 'state',
+            });
         }
     }
 
@@ -380,11 +397,20 @@ export class CompeteVideoPage {
     }
 
     /**
+     * This page was out of reach for so long that the server counts its guest as gone - it still is, or came back just now
+     */
+    wasGone() {
+        const now = this.serverNow();
+
+        return (this.heardAt !== null && now - this.heardAt > GUEST_GONE_MS) || (this.backAt !== null && now - this.backAt <= GUEST_GONE_MS);
+    }
+
+    /**
      * The invitation moves on (compete_video.js studioReducer()); an end is said once - when the page had shown it.
      */
     dispatch(event) {
         const before = this.studio;
-        const after = studioReducer(before, { ...event, atMs: this.serverNow() }, this.handled);
+        const after = studioReducer(before, { ...event, atMs: this.serverNow(), wasGone: this.wasGone() }, this.handled);
 
         if (after === before) {
             return;
@@ -392,7 +418,14 @@ export class CompeteVideoPage {
 
         this.studio = after;
 
-        if (after?.phase === 'over' && before?.phase !== 'over' && after.outcome && this.shownId === after.inviteId) {
+        const ended = after?.phase === 'over' && before?.phase !== 'over' && after.outcome;
+
+        if (ended && after.outcome === 'lost') {
+            saveStudioLost(this.storage, after.inviteId);
+        }
+
+        // 'lost' also on a page that never showed the invitation: they come back to a studio that is closed to them
+        if (ended && (this.shownId === after.inviteId || after.outcome === 'lost')) {
             this.paint.notify(this.paint.t(`video_outcome_${after.outcome}`), ['thanks', 'left'].includes(after.outcome) ? 'success' : 'info');
         }
 

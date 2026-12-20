@@ -309,6 +309,15 @@ const scenarios = {
         assert.deepEqual([left.status, left.canInvite], ['ended', true]);
         assert.equal(studioSections(new Map([['p', invite({ status: 'ended', onAirToMs: NOW })]]), NOW).earlier[0].status, 'ended');
 
+        // Gone (closed page, dead phone): the server ended it - said as that, and invited again at once
+        const gone = invite({ status: 'ended', onAirFromMs: NOW - 90_000, onAirToMs: NOW - 70_000, connectionLostAtMs: NOW - 70_000 });
+        const lost = inviteView(gone, NOW, true);
+        assert.deepEqual([lost.status, lost.open, lost.canInvite, lost.canEnd], ['lost', false, true, false]);
+        assert.equal(studioSections(new Map([['p', gone]]), NOW).earlier[0].status, 'lost');
+        const merged = mergeInvite(invite({ status: 'joined', onAirFromMs: NOW - 90_000, connectionLostAtMs: null }), gone);
+        assert.equal(inviteView(merged, NOW, true).status, 'lost');
+        assert.equal(inviteView(mergeInvite(merged, invite({ status: 'ended', onAirToMs: NOW })), NOW, true).status, 'lost', 'an answer without the field');
+
         assert.equal(formatRemaining(110_000), '1:50');
         assert.equal(formatRemaining(1_200), '0:02');
         assert.equal(formatRemaining(0), '0:00');

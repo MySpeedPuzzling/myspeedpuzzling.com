@@ -40,7 +40,7 @@ final class CompeteTextsTest extends KernelTestCase
         'devices_mode_' => ['both', 'camera', 'controls'],
         // live video (assets/online/compete_video.js): the quiet line, the invitation's ends and errors, the studio panel
         'video_status_' => ['connecting', 'live', 'weak', 'retrying', 'off'],
-        'video_outcome_' => ['thanks', 'left', 'moved_on', 'expired', 'withdrawn', 'declined', 'unavailable'],
+        'video_outcome_' => ['thanks', 'left', 'moved_on', 'lost', 'expired', 'withdrawn', 'declined', 'unavailable'],
         'video_invite_error_' => ['offline', 'failed'],
         'video_studio_' => ['joining', 'on_air', 'leaving'],
     ];

@@ -184,7 +184,7 @@ what that is (`GET` state + Mercure):
 - Settings: `REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID`, `REALTIMEKIT_API_TOKEN`. Empty = video is not available.
   Production and sandbox have an app each.
 - No webhooks: presence comes from our heartbeats. A guest is on air with
-  their studio key (`RecordStudioGuestPresence`, §2.6), an uninvited person is simply not on the voice list.
+  their studio key (`RecordStudioGuestPresence`, §2.6), off air once no page of theirs is there (§2.6 "A guest who is gone"), an uninvited person is simply not on the voice list.
 
 ### 2.4 Browser
 
@@ -257,6 +257,19 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   invitation reaches the phone by the heartbeat as before plus a public hint `{type: "online.studio", roundId}` on the
   stopwatch topic (no ids): the device that films asks the heartbeat within a second (`round_state.js pushAction()` =
   `beat`).
+- **A guest who is gone** (page closed, network or battery gone - no webhook tells us) ends by themselves. The rule is
+  `StudioGuestPresence`, by the heartbeats of their link: no device of the person beat for `OnlinePresence::GONE_AFTER_MS`
+  (62 s) - now, or at any time since they joined (`lastSeenOfPeople()` keeps the last such gap, so "gone and back before
+  anybody looked" counts too). Anything shorter changes nothing; a second device is enough; another round's page counts;
+  pagehide alone says nothing (a reload looks the same). Presence that is down or was restarted ends nobody. No cron and
+  nothing in the heartbeat: whoever comes across them ends them (`LostStudioGuests` → `EndLostStudioGuests`, looked at again
+  under the row lock) - the hosts' read of the invitations (every 3 s while a guest is on air), the next invitation (so a
+  host invites again at once), the guest's own key to the studio (409 `studio_connection_lost`: nobody is put on air again
+  without a new invitation). The invitation is `ended` with `connection_lost_at` = when they were there last, their
+  participant at RealtimeKit is deleted like after a "Thank you". Hosts read "Connection lost" and "Invite again"; the
+  guest's page says it too, once, also when it was opened again (state `studio.connectionLostAtMs`, 30 min).
+  **A host who is gone** leaves nothing behind: the stage works out who is there at every read (`StagePresence`, 30 s), a
+  studio stores no host. Their guest reads "Waiting for the host…" and can leave; nobody ends a guest who stays (TODO).
 - The watch page's limit counts RealtimeKit's live count of the studio (hosts and guests included - a few places fewer).
 - RealtimeKit failing = `video_unreachable` 503 (warning); the pages retry it like a lost connection. **Nobody queues
   behind a slow API** (it would take every PHP worker): `LiveVideoLocks` never waits for a room somebody else is making
@@ -297,10 +310,6 @@ frames, a voice allowed then muted at once, the camera following a reload to the
 **Not done here / known gaps:**
 - the console, studio and watch pages walked in a browser against RealtimeKit (their harnesses run with fake rooms;
   the adapter has its own harness); push of the voices list; a ban button; real phones; §2.5;
-- a guest who closes the page or loses the connection for good is not recorded as off air (no webhook; the invitation
-  stays `joined` until the host's "Thank you") - the heartbeat could carry it, but it must stay Postgres-free. "Leave the
-  studio" is recorded (`LeaveStudio`), and a page opened again is on air only after "Go back to the studio"
-  (venue-parts.md §3 "As built: E");
 - the studio's audience count is 0 with RealtimeKit (hidden viewers are not visible to the page);
 - every watch-page key makes a participant of its own in the studio meeting, never deleted (they expire);
 - a ban takes out the banned participant row's participant; another participant row of the same player in the event is

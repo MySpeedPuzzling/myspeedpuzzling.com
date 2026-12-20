@@ -81,6 +81,7 @@ No Redis in dev (a single node; egress comes in Phase 4).
 | `InviteToStudio` | `competitionId`, `roundId`, `participantId`, `actingPlayerId` | a new invite (one open invite per participant); LiveKit `SendData` to `p:{participantId}` in the hall, topic `studio`, payload `{inviteId}` |
 | `AnswerStudioInvite` | `inviteId`, `participantId`, `answer` (`join` / `decline`) | `join` → `joined` + `onAirFrom`; the participant then fetches a studio token |
 | `LeaveStudio` (since 2026-12-19) | `inviteId`, `participantId` | "Leave the studio": `joined` → `ended` + `onAirTo`, the guest taken out of the studio; repeated = the same answer, never joined = `invite_not_open`; also without a media server |
+| `EndLostStudioGuests` (since 2026-12-20) | `roundId`, `participantIds` | a guest gone for more than 62 s: `joined` → `ended` + `connectionLostAt` - venue.md §2.6 "A guest who is gone" |
 | `EndStudioGuest` | `inviteId`, `actingPlayerId` | `ended` + `onAirTo`; LiveKit `UpdateParticipant` revokes publishing in the studio |
 
 An invite unanswered for 2 minutes is `expired` (checked on read). The participant state JSON gains `studio: {inviteId, status} | null`. The heartbeat answer also carries the open invite id, so a missed data message costs nothing.

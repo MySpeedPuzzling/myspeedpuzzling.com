@@ -67,4 +67,15 @@ interface OnlinePresence
      * @return array<string, array<string, array{sinceMs: int, lastMs: int, connection: null|string}>> lower-case participant id => by device id
      */
     public function devicesOfPeople(string $competitionId, array $participantIds): array;
+
+    /**
+     * When each of these people was seen() last, on whichever device (one round trip) - nobody without a beat. `gap`: the
+     * last time none of their devices beat for longer than GONE_AFTER_MS and then one came back - [the last beat before it,
+     * the first after it], null when that never happened since they are known: devicesOfPeople() can not tell it, a device
+     * that came back forgets what it did before.
+     *
+     * @param list<string> $participantIds
+     * @return array<string, array{lastMs: int, gap: null|array{int, int}}> by lower-case participant id
+     */
+    public function lastSeenOfPeople(string $competitionId, array $participantIds): array;
 }

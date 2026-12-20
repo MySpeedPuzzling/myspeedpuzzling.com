@@ -11942,6 +11942,7 @@ compete:
         outcome_thanks: "Thank you for joining the studio!"
         outcome_left: "You left the studio."
         outcome_moved_on: "Your time in the studio is over - thanks!"
+        outcome_lost: "Your connection to the studio was lost for too long, so you are off air. The host can invite you again."
         outcome_expired: "The invitation to the studio has expired."
         outcome_withdrawn: "The invitation to the studio was withdrawn."
         outcome_declined: "You said not now to the studio."
@@ -12710,6 +12711,7 @@ online_rounds:
             declined: "Declined the invitation"
             expired: "Did not answer"
             ended: "Was on air"
+            lost: "Connection lost"
             withdrawn: "Invitation withdrawn"
             error:
                 already_invited: "Already invited - waiting for the answer."

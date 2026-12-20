@@ -29,7 +29,7 @@ LiveKit in the tables below is history.
 | **Every phone starts at the same instant (2026-12-16)** | Phones hear of a start before GO even behind a dead stream, online rounds start with a countdown only, the press counts from the click, the control room says who has the start - measured under seven kinds of bad connection: [start-precision.md](start-precision.md) |
 | **Resumed** | 2026-10-14 after the pause of 2026-10-13 |
 | **Next milestone** | M1 → Test Cup #1 (was targeted Tue 2026-11-10 - **not run yet**: production has never had an online round, checked 2026-11-17) - runbook [test-cup-1.md](test-cup-1.md) |
-| **Live video** | **Cloudflare RealtimeKit only** (2026-12-20). On where `REALTIMEKIT_*` is set; production and the sandbox get an app each - [live-video-operations.md](live-video-operations.md). LiveKit (live on lily 2026-11-17 to the release of this change, never used by an event) can be removed from the servers: §5 there |
+| **Live video** | **Cloudflare RealtimeKit only** (2026-12-20). On where `REALTIMEKIT_*` is set: the sandbox runs on it with an app of its own, production has none yet (no round with live video there) - [live-video-operations.md](live-video-operations.md). LiveKit (live on lily 2026-11-17 to the release of this change, never used by an event) can be removed from the servers: §5 there |
 | **Sandbox demo** | draft event "Online timing demo" on sandbox.myspeedpuzzling.com (15-minute solo round, detection `on`, video + see each other on, Demo Phone 1-3) - how to run it: [sandbox-demo.md](sandbox-demo.md) |
 
 ## Next

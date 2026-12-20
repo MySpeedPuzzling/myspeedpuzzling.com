@@ -587,7 +587,7 @@ message to the hosts.
   moment in once), else the results desk with `?entry=&time=H:MM:SS` (the editor opens with the time typed in). **Handled**
   marks it for every host. ONLINE_ROUNDS_MANAGE on every route.
 - **Keeping**: account deletion deletes a player's messages to the hosts and nulls their authorship;
-  `myspeedpuzzling:prune-online-messages` (30 days) - its cron on lily is still to add.
+  `myspeedpuzzling:prune-online-messages` (30 days, daily on production and the sandbox).
 - **The connection line**: a failed messages read or send does not move the compete page's connection line, like the
   board's and the names' (`compete_api.js` `countsForConnection()` - a dead link still does); the panel says it in its
   own line. Reply to one person and the Moderation page come with part F.

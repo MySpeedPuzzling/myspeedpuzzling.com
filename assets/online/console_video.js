@@ -40,6 +40,7 @@ const STATE_CHIP = {
     declined: '',
     expired: '',
     ended: 'ok',
+    lost: 'warn',
     withdrawn: '',
 };
 

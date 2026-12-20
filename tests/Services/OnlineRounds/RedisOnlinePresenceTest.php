@@ -163,6 +163,37 @@ final class RedisOnlinePresenceTest extends TestCase
         self::assertSame([strtolower(self::PARTICIPANT) => ['deviceId' => 'a', 'lastSeenMs' => 1_000]], $this->presence->forRound(self::ROUND));
     }
 
+    /**
+     * The last time none of a person's devices was there - a device that came back no longer knows it (StudioGuestPresence)
+     */
+    public function testThePersonsLastSilenceIsKept(): void
+    {
+        $presence = $this->presence;
+        $at = 1_792_000_000_000;
+        $seen = static fn (): mixed => $presence->lastSeenOfPeople('Event-1', ['Person-A', 'nobody'])['person-a'] ?? null;
+
+        self::assertSame([], $presence->lastSeenOfPeople('event-1', ['person-a']));
+        self::assertSame([], $presence->lastSeenOfPeople('event-1', []));
+
+        $presence->seen('event-1', 'person-a', 'phone', $at);
+        self::assertSame(['lastMs' => $at, 'gap' => null], $seen());
+        // As long as a page may be silent; then the phone is away for longer, but a tablet is there
+        $presence->seen('event-1', 'person-a', 'phone', $at + OnlinePresence::GONE_AFTER_MS);
+        $presence->seen('event-1', 'person-a', 'tablet', $at + 100_000);
+        $presence->seen('event-1', 'person-a', 'tablet', $at + 160_000);
+        $presence->seen('event-1', 'person-a', 'phone', $at + 170_000);
+        self::assertSame(['lastMs' => $at + 170_000, 'gap' => null], $seen());
+
+        $back = $at + 170_000 + OnlinePresence::GONE_AFTER_MS + 1;
+        $presence->seen('event-1', 'person-b', 'phone', $back);
+        self::assertSame(['lastMs' => $at + 170_000, 'gap' => null], $seen(), 'somebody else is nothing to them');
+        $presence->seen('EVENT-1', 'PERSON-A', 'laptop', $back);
+        $presence->seen('event-1', 'person-a', 'phone', $back + 15_000);
+        self::assertSame(['lastMs' => $back + 15_000, 'gap' => [$at + 170_000, $back]], $seen(), 'known also while they stay');
+        self::assertCount(3, $presence->devicesOfPeople('event-1', ['person-a'])['person-a'] ?? []);
+        self::assertSame(['person-a', 'person-b'], array_keys($presence->devicesOfPeople('event-1', ['person-a', 'person-b'])));
+    }
+
     public function testAPersonIsSeenInTheEventWhicheverRoundTheirPageShows(): void
     {
         $presence = $this->presence;

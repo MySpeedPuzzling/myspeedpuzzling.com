@@ -307,15 +307,18 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Every new version of `@cloudflare/realtimekit`: check again that its log sender stays off and what its statistics carry
       (venue.md §2.7; `OnlineRealtimeKitSdkScriptTest` fails until its version is changed on purpose), and measure
       the layers again (§2.1 "Layers": our calls inside the SDK; the build stops when they no longer fit).
-- [ ] lily.srv: a daily cron row for `myspeedpuzzling:prune-live-video-people` (venue.md §2.8) - before the first real room;
-  does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
+- [x] lily.srv: the daily cron of `myspeedpuzzling:prune-live-video-people` runs on production and the sandbox (does nothing
+  while `REALTIMEKIT_*` is empty). With production's keys the messenger consumer needs `REALTIMEKIT_*` too (deleted events).
 - [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
       otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18).
 - [ ] `venue-studio`: buttons for "Remove from video" and "Let speak" in the studio itself - the lounge's Moderation page
       has them since F1 (`venue-lounge-voices`).
 - [ ] One release after `venue-names`: drop `live_video_member.name_hash` (written with a constant, read by nobody).
-- [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` only with the privacy texts (§7), then
-  `myspeedpuzzling:live-video:roles` once per app - `live-video-operations.md` §1 and §4.
+- [ ] Production: its own RealtimeKit app, `REALTIMEKIT_*` only with the privacy texts (#1006), then
+  `myspeedpuzzling:live-video:roles` and a check with two devices - `live-video-operations.md` §4 "The switch on
+  production". The sandbox has its app and keys.
+- [ ] A host whose page is gone leaves a guest alone in the studio: the guest reads "Waiting for the host…" and can leave, but
+  nobody ends them while they stay (venue.md §2.6 "A guest who is gone"). End them too, or say it louder?
 
 ## Online venue - live results (`docs/features/online-competitions/venue-parts.md` §2 "As built: live results and publishing", 2026-12-18)
 - [ ] RealtimeKit: a camera of the control room appears only once `people` names it - `console_video.js` `roomChanged()`

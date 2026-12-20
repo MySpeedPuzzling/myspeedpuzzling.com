@@ -7,7 +7,7 @@
  * - studioSections(): the side lists - waiting for an answer, on air, earlier.
  */
 
-import { inviteStatusAt } from './console_invites.js';
+import { inviteOutcome, inviteStatusAt } from './console_invites.js';
 
 /**
  * @param {number} numParticipants everybody in the room, this page included (the session's `room.numParticipants`)
@@ -68,8 +68,7 @@ export function studioSections(invites, serverNowMs, earlierLimit = 5) {
         } else if (status === 'joined') {
             onAir.push(invite);
         } else if (status !== null) {
-            // Ended before it was joined: withdrawn (console_invites.js inviteView())
-            earlier.push({ ...invite, status: status === 'ended' && !Number.isFinite(invite.onAirFromMs) && !Number.isFinite(invite.onAirToMs) ? 'withdrawn' : status });
+            earlier.push({ ...invite, status: inviteOutcome(invite, status) });
         }
     }
 

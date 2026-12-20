@@ -11696,6 +11696,7 @@ compete:
         outcome_thanks: "¡Gracias por pasar por el estudio!"
         outcome_left: "Has salido del estudio."
         outcome_moved_on: "Tu paso por el estudio ha terminado: ¡gracias!"
+        outcome_lost: "La conexión con el estudio se perdió demasiado tiempo y ya no estás en antena. El presentador puede invitarte de nuevo."
         outcome_expired: "La invitación al estudio ha caducado."
         outcome_withdrawn: "Se ha retirado la invitación al estudio."
         outcome_declined: "Le has dicho «Ahora no» al estudio."
@@ -12464,6 +12465,7 @@ online_rounds:
             declined: "Rechazó la invitación"
             expired: "No respondió"
             ended: "Estuvo en antena"
+            lost: "Conexión perdida"
             withdrawn: "Invitación retirada"
             error:
                 already_invited: "Ya tiene una invitación: esperando la respuesta."

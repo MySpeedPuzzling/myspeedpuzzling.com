@@ -11695,6 +11695,7 @@ compete:
         outcome_thanks: "Děkujeme za návštěvu studia!"
         outcome_left: "Odešli jste ze studia."
         outcome_moved_on: "Studio už pokračuje dál - děkujeme!"
+        outcome_lost: "Spojení se studiem bylo přerušené příliš dlouho, už nejste ve vysílání. Moderátor vás může pozvat znovu."
         outcome_expired: "Pozvání do studia vypršelo."
         outcome_withdrawn: "Pozvání do studia bylo zrušeno."
         outcome_declined: "Na pozvání do studia jste odpověděli „Teď ne“."
@@ -12463,6 +12464,7 @@ online_rounds:
             declined: "Pozvání odmítnuto"
             expired: "Bez odpovědi"
             ended: "Vysílání skončilo"
+            lost: "Spojení ztraceno"
             withdrawn: "Pozvání zrušeno"
             error:
                 already_invited: "Už pozváno - čeká se na odpověď."

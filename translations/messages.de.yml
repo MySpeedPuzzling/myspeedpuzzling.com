@@ -11696,6 +11696,7 @@ compete:
         outcome_thanks: "Danke, dass Sie ins Studio gekommen sind!"
         outcome_left: "Sie haben das Studio verlassen."
         outcome_moved_on: "Das Studio macht weiter – danke!"
+        outcome_lost: "Die Verbindung zum Studio war zu lange unterbrochen, Sie sind nicht mehr auf Sendung. Der Moderator kann Sie erneut einladen."
         outcome_expired: "Die Einladung ins Studio ist abgelaufen."
         outcome_withdrawn: "Die Einladung ins Studio wurde zurückgezogen."
         outcome_declined: "Sie haben dem Studio mit „Jetzt nicht“ geantwortet."
@@ -12464,6 +12465,7 @@ online_rounds:
             declined: "Einladung abgelehnt"
             expired: "Hat nicht geantwortet"
             ended: "War auf Sendung"
+            lost: "Verbindung verloren"
             withdrawn: "Einladung zurückgezogen"
             error:
                 already_invited: "Bereits eingeladen – die Antwort steht noch aus."

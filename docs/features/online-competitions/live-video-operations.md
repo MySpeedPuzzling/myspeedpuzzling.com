@@ -3,9 +3,12 @@
 For whoever runs the servers. How the video works inside the app: [venue.md](venue.md) §2. Since 2026-12-20 the only
 live video is **Cloudflare RealtimeKit**; our own LiveKit and everything the app had for it are gone (Jan, 2026-12-19).
 
+**Where it stands (2026-12-20):** the sandbox already runs on RealtimeKit, with an app and keys of its own. Production has
+`LIVEKIT_*` alone, so it has no live video from this release until its switch (§4).
+
 ## 1. Settings
 
-| Variable | Production | Sandbox | What it is |
+| Variable | Production (from its switch on) | Sandbox (set) | What it is |
 |---|---|---|---|
 | `REALTIMEKIT_ACCOUNT_ID` | set | the same account | the Cloudflare account |
 | `REALTIMEKIT_APP_ID` | production's own app | the sandbox's own app | an app per environment, never a shared one: an app's people and rooms are one pool |
@@ -36,13 +39,14 @@ with the old id until it reports nothing left, or delete them in Cloudflare's da
 
 | Command | When | Without it |
 |---|---|---|
-| **`myspeedpuzzling:prune-live-video-people`** | daily, production and sandbox | people stay at RealtimeKit after the event; the privacy text promises 7 days. Does nothing while `REALTIMEKIT_*` is empty, so the row may exist before the keys |
-| `myspeedpuzzling:prune-online-slides` | daily, production and sandbox | the stage's slides stay in the store (30 days promised) |
+| `myspeedpuzzling:prune-live-video-people` | daily (runs on production and the sandbox) | people stay at RealtimeKit after the event; the privacy text promises 7 days. Does nothing while `REALTIMEKIT_*` is empty, so on production it waits for the keys |
+| **`myspeedpuzzling:prune-online-slides`** | daily, production and sandbox - **missing on both** | the stage's slides stay in the store (30 days promised) |
 | `myspeedpuzzling:prune-online-media` | daily (runs since 2026-10-13) | photos of online rounds stay |
 | `myspeedpuzzling:prune-online-messages` | daily (runs since 2026-12-18) | messages and the lounge's chat stay; reports of them are not passed on |
 | `myspeedpuzzling:prune-unofficial-results` | daily (runs since 2026-12-19) | old unofficial results stay |
 
-The first two are still to be added on the server (`docs/TODO.md`). No webhook, queue or worker belongs to the live video.
+**Only `prune-online-slides` is still to be added on the server** (`docs/TODO.md`); the others run on production and on the
+sandbox. No webhook, queue or worker belongs to the live video.
 
 ## 3. Network
 
@@ -69,28 +73,48 @@ The first two are still to be added on the server (`docs/TODO.md`). No webhook, 
 
 ## 4. Deploying the release that removed LiveKit
 
+**Production has no round with live video today, so this release may go out there before the keys.** Live video is then off
+on production until the switch below: the switches are gone from the organisers' pages, a round runs as without video.
+Look again right before the release - no round may have its live video on:
+`SELECT count(*) FROM online_round WHERE video_enabled`.
+
+**The sandbox** already has its app, its keys and `LIVE_VIDEO_PROVIDER=realtimekit`: nothing to do, video goes on.
+
+**The switch on production**, any time after the release, in this order:
+
+1. The privacy texts that name Cloudflare are live (pull request #1006; venue.md §7).
+2. Production's own RealtimeKit app and API token exist (§1).
+3. `REALTIMEKIT_*` in the settings of every container (§1) - **these three values are what turns the video on**.
+4. The roles command (§1), once for the new app.
+5. A check with two devices: a test round with live video, a camera in the control room, a guest in the studio and the
+   watch page on the other device; "Thank you" takes the guest off air.
+
+**Who may see a camera is decided by our answers and pages, not by RealtimeKit.** Everybody with a key to a room can
+subscribe to every camera in it; RealtimeKit enforces who may *publish*, never who watches whom. Our server says who is who
+and whom a page may show (`OnlinePeople`, the lounge's camera list), and our pages subscribe to nothing else - a person
+with a changed page could. What that means for an event with a secret puzzle in a later round of the same day, and what to
+look into: `docs/TODO.md` "Provider-level camera permissions on RealtimeKit".
+
 Old and new containers answer side by side for minutes, and the order of release and settings is free:
 
 | Server has | The new release | The old release (during the change, after a rollback) |
 |---|---|---|
-| no `REALTIMEKIT_*` (as before) | video off | LiveKit, as before |
+| `LIVEKIT_*` only (production) | video off | LiveKit, as before |
 | `REALTIMEKIT_*`, no `LIVE_VIDEO_PROVIDER` or `livekit` | RealtimeKit | LiveKit |
-| `REALTIMEKIT_*` and `LIVE_VIDEO_PROVIDER=realtimekit` | RealtimeKit | RealtimeKit |
+| `REALTIMEKIT_*` and `LIVE_VIDEO_PROVIDER=realtimekit` (sandbox) | RealtimeKit | RealtimeKit |
 
-1. **Mind the second row: setting the three values is what turns the video on**, whatever `LIVE_VIDEO_PROVIDER` says. Set
-   them only when the privacy texts that name Cloudflare are live (venue.md §7).
-2. Set `LIVE_VIDEO_PROVIDER=realtimekit` together with them and keep it for one release, so a rollback keeps the video.
-3. Release, run the roles command, join a test round from two devices.
-4. One release later remove `LIVE_VIDEO_PROVIDER` and `LIVEKIT_*`.
+Keep `LIVE_VIDEO_PROVIDER=realtimekit` beside the keys for one release, so a rollback keeps the video; one release later
+`LIVE_VIDEO_PROVIDER` and `LIVEKIT_*` can go.
 
 A page that was open during the deploy asks again by itself: a key it cannot use (LiveKit's from an old container) counts
 as "no answer yet" and the page tries again after its usual pause. The round - clock, Finished, photos - never waits for
-the video. The migrations of this release: none; no table or column goes (what can go later: `docs/TODO.md`).
+the video. The migration of this release adds one empty column (`studio_invite.connection_lost_at`, venue.md §2.6 "A guest who
+is gone"); no table or column goes (what can go later: `docs/TODO.md`).
 
 ## 5. What can be removed on the server
 
-After the release (a running LiveKit is not used by it; its webhook `/-/livekit-webhook` answers 404, which LiveKit only
-logs). Production and sandbox each:
+After the release (a running LiveKit is not used by it; its webhook `/-/livekit-webhook` answers a plain 404 -
+`OldLiveKitWebhookTest` -, which LiveKit only logs). Production and sandbox each:
 
 - [ ] the `livekit` service (and a Redis of its own, if there is one), its place in the deploy script's list, its image,
       `livekit.yaml` and the template with the key pair

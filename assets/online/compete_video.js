@@ -56,6 +56,12 @@ export const DUCK_ALARM_MS = 2300;
 export const STORAGE_STRIP_HIDDEN = 'msp-compete-video-strip-hidden';
 // The invitation whose guest turned the microphone off
 export const STORAGE_STUDIO_MUTED = 'msp-compete-studio-muted';
+export const STORAGE_STUDIO_LOST = 'msp-compete-studio-lost';
+
+// Without a heartbeat for longer than this the server counts a guest as gone (OnlinePresence::GONE_AFTER_MS)
+export const GUEST_GONE_MS = 62000;
+// A page opened again says that the guest was gone for too long only this long after it
+export const LOST_SAID_MS = 30 * 60 * 1000;
 
 // Why a session ended - what decides what comes next (realtimekit_session.js)
 export const CLIENT_INITIATED = 1;
@@ -304,6 +310,7 @@ function invited(inviteId, atMs) {
  * says. Events (`atMs` = the server's time now):
  * - learned {inviteId, status?, source: 'heartbeat'|'state'} - the
  *   heartbeat's `studioInviteId`, the state's `studio` {inviteId, status}; status absent = invited;
+ *   `connectionLostAtMs`: ended because no page of the guest was there for too long (`told`: this device said so already);
  * - cleared {sentAtMs} - a heartbeat without an open invitation (sent at sentAtMs, server time);
  * - tick - the time passes (the answer window);
  * - join / decline - the participant's taps; answered {status} / refused {code} - the answer's outcome;
@@ -385,6 +392,11 @@ export function studioReducer(studio, event, handled = new Set()) {
                 return studio;
             }
 
+            // Gone for too long and back: only a new invitation puts them on air again
+            if (event.code === 'studio_connection_lost') {
+                return finish('lost');
+            }
+
             // studio_not_joined: the host ended it
             return finish(event.code === 'video_unavailable' ? 'unavailable' : 'moved_on');
         case 'left':
@@ -393,9 +405,9 @@ export function studioReducer(studio, event, handled = new Set()) {
             }
 
             if (studio?.phase === 'on_air' || studio?.phase === 'joining') {
-                // "Thank you": the server removed the guest. Any other drop: the runtime tries again (the server says
-                // "studio_not_joined" when the studio has moved on)
-                return event.reason === PARTICIPANT_REMOVED ? finish('thanks') : studio;
+                // "Thank you": the server removed the guest - or they were gone for too long (`wasGone`). Any other drop: the
+                // runtime tries again (the server says "studio_not_joined" when the studio has moved on)
+                return event.reason === PARTICIPANT_REMOVED ? finish(event.wasGone === true ? 'lost' : 'thanks') : studio;
             }
 
             return studio;
@@ -452,6 +464,7 @@ function refused(studio, code, finish) {
 function learned(studio, event, atMs, handled) {
     const inviteId = typeof event.inviteId === 'string' && event.inviteId !== '' ? event.inviteId.toLowerCase() : null;
     const status = typeof event.status === 'string' ? event.status : 'invited';
+    const lost = status === 'ended' && Number.isFinite(event.connectionLostAtMs);
 
     if (inviteId === null || handled.has(inviteId)) {
         return studio;
@@ -467,13 +480,13 @@ function learned(studio, event, atMs, handled) {
         if ((studio.phase === 'on_air' || studio.phase === 'joining') && status === 'ended') {
             handled.add(inviteId);
 
-            return over(studio, 'thanks', atMs);
+            return over(studio, lost ? 'lost' : 'thanks', atMs);
         }
 
         if (studio.phase === 'away' && status === 'ended') {
             handled.add(inviteId);
 
-            return over(studio, 'moved_on', atMs);
+            return over(studio, lost ? 'lost' : 'moved_on', atMs);
         }
 
         return studio;
@@ -496,6 +509,11 @@ function learned(studio, event, atMs, handled) {
 
     // Answered, ended or expired before this page heard of it - nothing to offer
     handled.add(inviteId);
+
+    // ... but whoever was on air and comes back too late hears why there is no way back, once
+    if (lost && event.told !== true && atMs - event.connectionLostAtMs <= LOST_SAID_MS) {
+        return over(invited(inviteId, atMs), 'lost', atMs);
+    }
 
     return studio;
 }
@@ -609,6 +627,25 @@ export function saveStudioMuted(storage, inviteId, muted) {
         }
     } catch (e) {
         // Only the reload forgets it
+    }
+}
+
+/**
+ * The invitation whose "gone for too long" this device has said - a reload does not say it again
+ */
+export function loadStudioLost(storage) {
+    try {
+        return storage?.getItem(STORAGE_STUDIO_LOST) ?? null;
+    } catch (e) {
+        return null;
+    }
+}
+
+export function saveStudioLost(storage, inviteId) {
+    try {
+        storage?.setItem(STORAGE_STUDIO_LOST, inviteId);
+    } catch (e) {
+        // Said again after a reload
     }
 }
 

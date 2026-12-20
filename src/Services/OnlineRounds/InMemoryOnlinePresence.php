@@ -31,6 +31,9 @@ final class InMemoryOnlinePresence implements OnlinePresence
     /** @var array<string, array{sinceMs: int, reportedAtMs: int}> "competition participant device" => of its connection */
     private array $connections = [];
 
+    /** @var array<string, array{int, int}> "competition participant" => nobody of them was there between these two beats */
+    private array $gaps = [];
+
     /** How many reads of people were asked (one per call, whatever it asks for) - what a test counts round trips by */
     public int $peopleReads = 0;
 
@@ -67,6 +70,12 @@ final class InMemoryOnlinePresence implements OnlinePresence
     {
         $devices = $this->people[strtolower($competitionId)][strtolower($participantId)] ?? [];
         $before = $devices[$deviceId] ?? null;
+        $lastMs = $devices === [] ? null : max(array_column($devices, 'lastMs'));
+
+        if ($lastMs !== null && $nowMs - $lastMs > self::GONE_AFTER_MS) {
+            $this->gaps[strtolower($competitionId . ' ' . $participantId)] = [$lastMs, $nowMs];
+        }
+
         $devices[$deviceId] = [
             'sinceMs' => $before !== null && $nowMs - $before['lastMs'] <= self::GONE_AFTER_MS ? $before['sinceMs'] : $nowMs,
             'lastMs' => $nowMs,
@@ -95,5 +104,19 @@ final class InMemoryOnlinePresence implements OnlinePresence
         $this->peopleReads++;
 
         return array_intersect_key($this->people[strtolower($competitionId)] ?? [], array_flip(array_map(strtolower(...), $participantIds)));
+    }
+
+    public function lastSeenOfPeople(string $competitionId, array $participantIds): array
+    {
+        $seen = [];
+
+        foreach ($this->devicesOfPeople($competitionId, $participantIds) as $participantId => $devices) {
+            $seen[$participantId] = [
+                'lastMs' => max([0, ...array_column($devices, 'lastMs')]),
+                'gap' => $this->gaps[strtolower($competitionId . ' ' . $participantId)] ?? null,
+            ];
+        }
+
+        return $seen;
     }
 }

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -14,6 +15,8 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\PatTestHelper;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
@@ -39,6 +42,9 @@ final class AdvanceRunSecrecyTest extends WebTestCase
     private const string HOSTS_LINE = '~<p[^>]*data-advance-held.*?</p>~s';
 
     private KernelBrowser $browser;
+    private string $videoId = '';
+    private string $apiToken = '';
+    private string $personsApiToken = '';
     private AdvanceRunScene $scene;
 
     protected function setUp(): void
@@ -52,6 +58,8 @@ final class AdvanceRunSecrecyTest extends WebTestCase
         $this->scene = $this->scene();
         OnlineVenueScene::build($this->database(), self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class));
         $this->scene->allow();
+        $this->apiToken = PatTestHelper::createToken($this->browser, AdvanceRunScene::HOST);
+        $this->personsApiToken = PatTestHelper::createToken($this->browser, PlayerFixture::PLAYER_REGULAR);
     }
 
     protected function tearDown(): void
@@ -77,9 +85,15 @@ final class AdvanceRunSecrecyTest extends WebTestCase
     public function testNoPageAndNoAnswerOfTheEventIsAnyDifferent(string $participantId, OnlineAdvanceRunStatus $status, null|int $roundStartedMinutesAgo): void
     {
         $run = $this->make($participantId, $status);
+        $this->videoId = $this->videoOf($run);
 
         if ($roundStartedMinutesAgo !== null) {
             $this->scene->roundRan($roundStartedMinutesAgo);
+        }
+
+        // Published without it: nothing but the filter by run keeps a refused recording's video from the results page
+        if ($status === OnlineAdvanceRunStatus::Refused) {
+            $this->database()->executeStatement('UPDATE competition_round SET results_published_at = ' . TestClock::SQL_NOW . ' WHERE id = :round', ['round' => AdvanceRunScene::ROUND]);
         }
 
         $traces = $this->traces($run);
@@ -99,6 +113,14 @@ final class AdvanceRunSecrecyTest extends WebTestCase
             }
         }
 
+        // Two refusals would be equal as well: these have to answer
+        foreach (['event_detail.en as a guest', 'compete_api_state as a guest', 'compete_api_board as a guest', 'compete_api_people as a guest', 'online_control_room.en as a host', 'online_live.en as a host', 'online_review.en as a host', 'speedpuzzling_web_internalapi_roundresults__invoke as a host', 'api_rounds as a host', 'api_my_results as a host', 'api_my_statistics as a host', 'api_competition as a host'] as $page) {
+            self::assertArrayHasKey($page, $with);
+            self::assertStringStartsWith('200', $with[$page], $page);
+        }
+
+        // The finished video, shared by its owner: there, and nobody else may watch it
+        self::assertStringStartsWith('404', $with['online_timelapse_watch.en as a guest']);
         $this->forget($run);
         $without = $this->walk($participantId, $everything);
         self::assertSame(array_keys($with), array_keys($without));
@@ -155,6 +177,29 @@ final class AdvanceRunSecrecyTest extends WebTestCase
     }
 
     /**
+     * The recording made into a video, its owner sharing it - as far as a time-lapse of the live round ever comes
+     */
+    private function videoOf(OnlineAdvanceRun $run): string
+    {
+        $id = Uuid::uuid7()->toString();
+        $values = ['id' => $id, 'entry' => $run->onlineEntry->id->toString(), 'run' => $run->id->toString(), 'started' => $run->startedAtMs, 'key' => 'online/advance/' . $id . '.mp4'];
+        $this->database()->executeStatement(
+            "INSERT INTO online_entry_media (id, online_entry_id, kind, taken_ms, store, object_key, content_type, declared_bytes, created_at, run_started_at_ms, uploaded_at_ms, verified_bytes, advance_run_id)
+             VALUES (:id, :entry, 'timelapse_video', :started, 'dedicated', :key, 'video/mp4', 5, " . TestClock::SQL_NOW . ', :started, :started, 5, :run)',
+            $values,
+        );
+        $this->database()->executeStatement('DELETE FROM online_timelapse_video WHERE advance_run_id = :run', ['run' => $values['run']]);
+        unset($values['key']);
+        $this->database()->executeStatement(
+            "INSERT INTO online_timelapse_video (id, online_entry_id, run_started_at_ms, status, attempts, claimed_at, claim_token, finished_at, media_id, frames, duration_ms, shared_at, advance_run_id)
+             VALUES (:id, :entry, :started, 'ready', 1, " . TestClock::SQL_NOW . ", '0123456789abcdef', " . TestClock::SQL_NOW . ', :id, 40, 4334, ' . TestClock::SQL_NOW . ', :run)',
+            $values,
+        );
+
+        return $id;
+    }
+
+    /**
      * @return array<string, string>
      */
     private function traces(OnlineAdvanceRun $run): array
@@ -207,6 +252,7 @@ final class AdvanceRunSecrecyTest extends WebTestCase
             'token' => $otherToken,
             'roundSlug' => 'online-round',
             'playerId' => PlayerFixture::PLAYER_REGULAR,
+            'videoId' => $this->videoId,
         ];
         $hosts = [];
         $public = [];
@@ -220,7 +266,7 @@ final class AdvanceRunSecrecyTest extends WebTestCase
             $slugs = ['slug' => str_contains($route->getPath(), '/play/') ? OnlineVenueScene::SLUG : 'online-test-cup'];
             $known = [...$values, ...$slugs];
 
-            if (array_intersect($matches[1], ['competitionId', 'roundId', 'token', 'slug', 'participantId']) === [] || array_diff($matches[1], array_keys($known)) !== []) {
+            if (array_intersect($matches[1], ['competitionId', 'roundId', 'token', 'slug', 'participantId', 'videoId']) === [] || array_diff($matches[1], array_keys($known)) !== []) {
                 continue;
             }
 
@@ -238,6 +284,11 @@ final class AdvanceRunSecrecyTest extends WebTestCase
         $public['home'] = '/en';
         $public['events'] = '/en/events';
         $public['profile'] = '/en/player-profile/' . PlayerFixture::PLAYER_REGULAR;
+        // API v1 names its parameters its own way; /me is the signed-in person of the round (PLAYER_REGULAR)
+        $hosts['api_competition'] = '/api/v1/competitions/' . AdvanceRunScene::COMPETITION;
+        $hosts['api_rounds'] = '/api/v1/competitions/' . AdvanceRunScene::COMPETITION . '/manage/rounds';
+        $hosts['api_my_results'] = '/api/v1/me/results';
+        $hosts['api_my_statistics'] = '/api/v1/me/statistics';
         self::assertGreaterThan($everything ? 100 : 40, count($hosts));
         $answers = [];
 
@@ -264,7 +315,12 @@ final class AdvanceRunSecrecyTest extends WebTestCase
 
     private function read(string $path): string
     {
-        $headers = str_starts_with($path, '/internal-api/') ? ['HTTP_AUTHORIZATION' => 'Bearer test-internal-api-token'] : [];
+        $headers = match (true) {
+            str_starts_with($path, '/internal-api/') => ['HTTP_AUTHORIZATION' => 'Bearer test-internal-api-token'],
+            str_starts_with($path, '/api/v1/me/') => ['HTTP_AUTHORIZATION' => 'Token ' . $this->personsApiToken],
+            str_starts_with($path, '/api/v1/') => ['HTTP_AUTHORIZATION' => 'Token ' . $this->apiToken],
+            default => [],
+        };
         // A streamed answer (a CSV) is read as it is sent
         ob_start();
         $this->browser->request('GET', $path, server: $headers);

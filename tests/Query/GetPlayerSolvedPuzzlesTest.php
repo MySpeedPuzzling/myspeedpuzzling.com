@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Exceptions\PuzzleSolvingTimeNotFound;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
 use SpeedPuzzling\Web\Query\GetPlayerSolvedPuzzles;
+use SpeedPuzzling\Web\Results\SolvedPuzzle;
 use SpeedPuzzling\Web\Results\SolvedPuzzleOverview;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\DuplicateResultsFixture;
@@ -47,6 +48,29 @@ final class GetPlayerSolvedPuzzlesTest extends KernelTestCase
         // All results should be solo (no team)
         foreach ($results as $solvedPuzzle) {
             self::assertNull($solvedPuzzle->teamId, 'Solo solves should not have teamId');
+        }
+    }
+
+    public function testResultsOfOneTimeAlwaysStandInTheSameOrder(): void
+    {
+        $this->database->executeStatement(
+            "UPDATE puzzle_solving_time SET seconds_to_solve = 3600, tracked_at = '2024-01-01 10:00:00', finished_at = '2024-01-01 10:00:00' WHERE player_id = :player AND seconds_to_solve IS NOT NULL",
+            ['player' => PlayerFixture::PLAYER_REGULAR],
+        );
+        $lists = [
+            'all' => $this->query->soloByPlayerId(PlayerFixture::PLAYER_REGULAR),
+            'of one puzzle' => $this->query->soloByPlayerIdAndPuzzleId(PlayerFixture::PLAYER_REGULAR, PuzzleFixture::PUZZLE_500_01),
+        ];
+
+        foreach ($lists as $list => $results) {
+            // An unfinished one has no time
+            $finished = array_filter($results, static fn (SolvedPuzzle $solved): bool => $solved->time !== null);
+            $ids = array_values(array_map(static fn (SolvedPuzzle $solved): string => $solved->timeId, $finished));
+            $inOrder = $ids;
+            sort($inOrder);
+
+            self::assertGreaterThan(1, count($ids), $list);
+            self::assertSame($inOrder, $ids, $list);
         }
     }
 

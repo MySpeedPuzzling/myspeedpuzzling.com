@@ -3517,10 +3517,13 @@ looked at. To try on a phone (390 px) and a desktop, with an import that has all
 
 ## Data import - reading an import again (`docs/features/data-import/layouts.md` "Read before we knew it")
 
-- [ ] Puzzles on the player's own (unlisted) list are recognised by their exact name, brand and pieces: when a better
-  reading sees a brand the first one missed, the same puzzle may stand on that list twice, and a solo result read as a
-  pair's now is not asked about there (`UnlistedRowWriter::knownResult()`). Compare row by row before adding for a player.
-- [ ] A re-read whose proposal failed counts as "read well" (`ImportReadBetterNow`): discard it, then read again.
+- [ ] Read again **in place** (nothing was added as "owned"), a waiting row whose brand is seen only now does not find the
+  puzzle another row put on the player's own (unlisted) list without it: the puzzle may stand there twice. A re-read as
+  a new import does find it. Matching by name and pieces alone would merge puzzles of two brands.
+- [ ] The same when the row that made the own-list puzzle is left out in the new import: a left-out row has no puzzle, so
+  the other rows of it do not find it (`DataImportRowRepository::ownListPuzzleOfAnotherRow()`).
+- [ ] A copy whose **parse** was given up (`parse_failed`) still answers `nothing_better` (`ImportReadBetterNow::neverSetUp()`
+  knows only sheets without a mapping): discard it, then read again.
 
 ## Data import - a guessed sheet is checked first (docs/features/data-import/guided-flow.md "As built - a guessed sheet is checked first")
 

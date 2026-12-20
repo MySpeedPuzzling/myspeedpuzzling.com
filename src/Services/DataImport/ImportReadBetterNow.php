@@ -38,12 +38,29 @@ readonly final class ImportReadBetterNow
         return array_values(array_filter($this->sheets->ofImport($import), $this->isBetterNow(...)));
     }
 
-    private function isBetterNow(DataImportSheet $sheet): bool
+    /**
+     * @return list<DataImportSheet> the sheets that are a known export and never got a mapping: the proposal failed,
+     *         or is still on its way
+     */
+    public function neverSetUp(DataImport $import): array
     {
-        if ($sheet->mappingVersion === 0 || ($sheet->mapping['layout'] ?? null) !== null) {
-            return false;
+        if ($import->cellsWipedAt !== null || $import->isBeingSetUp() === false) {
+            return [];
         }
 
+        return array_values(array_filter(
+            $this->sheets->ofImport($import),
+            fn (DataImportSheet $sheet): bool => $sheet->mappingVersion === 0 && $this->isKnownExport($sheet),
+        ));
+    }
+
+    private function isBetterNow(DataImportSheet $sheet): bool
+    {
+        return $sheet->mappingVersion !== 0 && ($sheet->mapping['layout'] ?? null) === null && $this->isKnownExport($sheet);
+    }
+
+    private function isKnownExport(DataImportSheet $sheet): bool
+    {
         foreach ($this->rows->page($sheet->id->toString(), 0, self::ROWS_LOOKED_AT) as $row) {
             if (KnownExportLayout::matching(array_map(StoredCells::shown(...), $row['cells'])) !== null) {
                 return true;

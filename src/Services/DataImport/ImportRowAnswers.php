@@ -47,6 +47,10 @@ final readonly class ImportRowAnswers
     /** The wish the row made once was removed since (DataImportRowRepository::copyAsRead()): a wish is left out */
     public const string NOT_WISHED = 'notWished';
 
+    /** The puzzle / the result this very row made on the player's own (unlisted) list when it was read before - ids */
+    public const string OWN_LIST_PUZZLE = 'ownListPuzzle';
+    public const string OWN_LIST_RESULT = 'ownListResult';
+
     /**
      * The answer for the time field that says "No time - I didn't time this one": kept as
      * `{"text": "no_time", "value": 0}`. The row is then what an empty time cell of the file makes of it - and a

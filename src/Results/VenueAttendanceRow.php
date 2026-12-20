@@ -28,7 +28,7 @@ readonly final class VenueAttendanceRow
         // Named as a partner by somebody who checked in (venue-parts.md §9) - who, while they have not come themselves
         public null|string $cameWith = null,
         // The pair and team rounds that have not started and in which they have nobody to play with
-        /** @var list<string> */
+        /** @var list<array{id: string, name: string, startsAt: string}> */
         public array $withoutPartner = [],
     ) {
     }

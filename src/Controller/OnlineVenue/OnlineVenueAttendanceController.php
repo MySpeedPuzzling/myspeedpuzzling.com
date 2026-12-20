@@ -98,18 +98,21 @@ final class OnlineVenueAttendanceController extends AbstractController
      *
      * @param array<VenueAttendanceRow> $people
      *
-     * @return array<array-key, list<string>> round name => names
+     * @return list<array{round: string, startsAt: string, names: list<string>}> by start
      */
     private static function withoutPartner(array $people): array
     {
-        $names = [];
+        $rounds = [];
 
         foreach ($people as $person) {
             foreach ($person->isHere() ? $person->withoutPartner : [] as $round) {
-                $names[$round][] = $person->name;
+                $rounds[$round['id']] ??= ['round' => $round['name'], 'startsAt' => $round['startsAt'], 'names' => []];
+                $rounds[$round['id']]['names'][] = $person->name;
             }
         }
 
-        return $names;
+        uasort($rounds, static fn (array $a, array $b): int => $a['startsAt'] <=> $b['startsAt']);
+
+        return array_values($rounds);
     }
 }

@@ -6,7 +6,7 @@
     tells them apart (_new_person_name). Organiser names only; an account is a mark. Every form is sent by the page's script
     (online_venue_live_controller.js), so the host stays at the queue; without it the server answers with a redirect. Variables:
     competition, waiting (list<VenueWaitingCheckIn>), round_choices (check-in id => participant id => the original's
-    rounds a substitute may take over, VenueSubstitution - ticked by the host, the next one already; a single one without a choice), arrived, newcomers, missing, replaced (list<VenueAttendanceRow>), without_partner (round name => names),
+    rounds a substitute may take over, VenueSubstitution - ticked by the host, the next one already; a single one without a choice), arrived, newcomers, missing, replaced (list<VenueAttendanceRow>), without_partner (list of {round, names}),
     facts (participant id => VenueCandidateFacts), event_timezone, csrf_token_id.
 #}
 <div data-venue-attendance-list>
@@ -153,8 +153,8 @@
         <section class="mng-form-section" data-venue-without-partner>
             {{ include('organizer/_section_head.html.twig', {title: 'online_venue.attendance.teams.without_partner'|trans, help: 'online_venue.attendance.teams.without_partner_help'|trans}, with_context: false) }}
             <div class="mng-card">
-                {% for round, names in without_partner %}
-                    <p class="small{{ loop.last ? ' mb-0' : ' mb-2' }}"><strong>{{ round }} ({{ names|length }}):</strong> {{ names|join(', ') }}</p>
+                {% for group in without_partner %}
+                    <p class="small{{ loop.last ? ' mb-0' : ' mb-2' }}"><strong>{{ group.round }} ({{ group.names|length }}):</strong> {{ group.names|join(', ') }}</p>
                 {% endfor %}
             </div>
         </section>

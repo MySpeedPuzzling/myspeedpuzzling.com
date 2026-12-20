@@ -94,7 +94,7 @@ SELECT
         WHERE entry.participant_id = cp.id
     ) AS rounds,
     (
-        SELECT json_agg(round.name ORDER BY round.starts_at, round.id)
+        SELECT json_agg(json_build_object('id', round.id, 'name', round.name, 'startsAt', round.starts_at) ORDER BY round.starts_at, round.id)
         FROM competition_round round
         INNER JOIN online_round online ON online.round_id = round.id
         WHERE round.competition_id = cp.competition_id
@@ -122,7 +122,7 @@ SQL,
 
         foreach ($rows as $row) {
             /** @var array{id: string, name: string, checked_in_at: null|string, has_account: bool, not_on_list: bool, replaced_by: null|string, instead_of: null|string, rounds: null|string, without_partner: null|string} $row */
-            /** @var list<string> $withoutPartner */
+            /** @var list<array{id: string, name: string, startsAt: string}> $withoutPartner */
             $withoutPartner = $row['without_partner'] !== null ? json_decode($row['without_partner'], true, flags: JSON_THROW_ON_ERROR) : [];
             $people[] = new VenueAttendanceRow(
                 participantId: strtolower($row['id']),

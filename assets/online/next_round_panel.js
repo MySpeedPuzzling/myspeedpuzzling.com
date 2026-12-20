@@ -3,8 +3,8 @@
  * online-competitions/README.md §5.4 "After a round"): the page stays with that round - the result, the live results, the
  * lounge, the time-lapse - until this button, or until it is time to get ready (OnlineAccess::roundToStayOn()).
  *
- * - **What it shows** is the state's `nextRound` (`{id, name, startsAtMs}`, only there while the page stays), its start in
- *   this device's own time.
+ * - **What it shows** is the state's `nextRound` (`{id, name, startsAtMs, staysUntilMs}`, only there while the page stays), its
+ *   start in this device's own time - `startsAtMs` null: its day or time is not set yet, and nothing is made up.
  * - **The state may not say it yet**: "End now" reaches the page as a clock push alone, and the heartbeat goes on naming
  *   the same round. So a state read before the end is asked for again once, within a few seconds (spread - a whole round
  *   ends at one moment), and again every ASK_AGAIN_MS while that fails. Only in an event with more rounds than one.
@@ -43,9 +43,13 @@ export function dateLocale(lang) {
 }
 
 /**
- * When the next round starts, in this device's time: {day: 'today'|'other'|'soon', date, time}
+ * When the next round starts, in this device's time: {day: 'today'|'other'|'soon'|'unknown', date, time}
  */
 export function startsWhen(startsAtMs, nowMs, locale = undefined) {
+    if (startsAtMs === null) {
+        return { day: 'unknown', date: '', time: '' };
+    }
+
     if (!Number.isFinite(startsAtMs) || startsAtMs <= nowMs) {
         return { day: 'soon', date: '', time: '' };
     }
@@ -107,7 +111,8 @@ export function createNextRoundPanel({
         }
 
         if (answer?.kind === 'ok') {
-            await context?.refresh();
+            // Their own word: the page goes on at once, whatever is open on it
+            await context?.goOn();
 
             // A read that was under way before the tap answers the round before
             if (element !== null && state?.round?.id === from) {
@@ -143,6 +148,7 @@ export function createNextRoundPanel({
             today: () => context.t('next_round_today', { time: when.time }),
             other: () => context.t('next_round_day', { date: when.date, time: when.time }),
             soon: () => context.t('next_round_soon'),
+            unknown: () => context.t('next_round_unknown'),
         }[when.day]();
         const key = JSON.stringify([next.id, next.name, line]);
 

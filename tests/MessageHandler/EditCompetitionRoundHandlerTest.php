@@ -15,7 +15,9 @@ use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
+use SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\TestDouble\InMemoryNextRoundTaps;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -79,6 +81,35 @@ final class EditCompetitionRoundHandlerTest extends KernelTestCase
         self::assertSame(60, $round->minutesLimit);
         self::assertSame('Europe/Prague', $round->displayTimezone());
         self::assertSame('#007bff', $round->badgeBackgroundColor);
+    }
+
+    /**
+     * It was time to get ready and the pages went on by themselves (online-competitions README §5.4 "After a round"): a start
+     * moved later then sends nobody back to the result in the middle of their set-up
+     */
+    public function testAStartMovedLaterSendsNobodyBackWhoWasGettingReady(): void
+    {
+        $taps = self::getContainer()->get(NextRoundTaps::class);
+        $lastOf = static fn (): null|int => $taps->lastOf(Uuid::uuid7()->toString(), CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
+
+        foreach (['far from the start' => ['+3 hours', '+5 hours'], 'moved into the past' => ['+10 minutes', '-1 minute']] as $case => [$before, $after]) {
+            InMemoryNextRoundTaps::reset();
+            $this->editRound(TestClock::now()->modify($before), 'Europe/Prague');
+            $this->editRound(TestClock::now()->modify($after), 'Europe/Prague');
+            self::assertNull($lastOf(), $case);
+        }
+
+        $this->editRound(TestClock::now()->modify('+19 minutes'), 'Europe/Prague');
+        $this->editRound(TestClock::now()->modify('+2 hours'), 'Europe/Prague');
+        // Whose round ended less than five minutes ago was still there, and stays
+        self::assertSame(TestClock::milliseconds() - 5 * 60_000, $lastOf());
+
+        // Without redis-state the edit is saved all the same
+        $this->editRound(TestClock::now()->modify('+19 minutes'), 'Europe/Prague');
+        InMemoryNextRoundTaps::$broken = true;
+        $this->editRound(TestClock::now()->modify('+3 hours'), 'Europe/Prague');
+        self::assertSame(TestClock::now()->modify('+3 hours')->getTimestamp(), $this->round()->startsAt->getTimestamp());
+        InMemoryNextRoundTaps::reset();
     }
 
     public function testRoundWithoutStoredTimezoneIsReadInItsCountrysZone(): void

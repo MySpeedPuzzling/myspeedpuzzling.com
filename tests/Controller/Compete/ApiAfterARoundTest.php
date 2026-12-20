@@ -12,8 +12,10 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Message\SendOnlineHostMessage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -21,6 +23,7 @@ use SpeedPuzzling\Web\Tests\TestDouble\InMemoryNextRoundTaps;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Between two rounds over the participant API (README §5.4 "After a round"): `next-round` (go on), `earlier-rounds` (the
@@ -104,6 +107,58 @@ final class ApiAfterARoundTest extends WebTestCase
         $this->goOn(self::OLIVIA);
 
         self::assertSame($this->pairs, self::at($this->get(self::OLIVIA, 'state'), 'round', 'id'));
+    }
+
+    /**
+     * Without redis-state the tap says "try again" (never a 500), the page stays, and everything else of it works
+     */
+    public function testATapThatIsNotStoredSaysTryAgain(): void
+    {
+        InMemoryNextRoundTaps::$broken = true;
+        self::postJson($this->browser, self::api(self::OLIVIA, 'next-round'), ['roundId' => $this->pairs]);
+        self::assertRefused($this->browser, 503, 'try_again');
+        self::assertSame($this->pairs, self::at($this->get(self::OLIVIA, 'state'), 'nextRound', 'id'));
+        self::assertSame(self::SOLO, self::at($this->heartbeat(self::OLIVIA), 'roundId'));
+
+        InMemoryNextRoundTaps::$broken = false;
+        $this->goOn(self::OLIVIA);
+    }
+
+    /**
+     * What the hosts of the next round say reaches who still looks at their result, each round on its own cursor - and a
+     * message moves nobody. An answer goes to the round it answers
+     */
+    public function testTheMessagesOfTheNextRoundReachWhoStays(): void
+    {
+        $bus = $this->browser->getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new SendOnlineHostMessage(Uuid::uuid7()->toString(), self::SOLO, PlayerFixture::PLAYER_ADMIN, 'Well done, everyone'));
+        $bus->dispatch(new SendOnlineHostMessage(Uuid::uuid7()->toString(), $this->pairs, PlayerFixture::PLAYER_ADMIN, 'Pairs start at four'));
+
+        $read = $this->get(self::OLIVIA, 'messages');
+        self::assertSame(self::SOLO, $read['roundId'] ?? null);
+        self::assertSame(['Well done, everyone'], self::textsOf($read));
+        $next = self::at($read, 'next');
+        self::assertIsArray($next);
+        self::assertSame($this->pairs, $next['roundId'] ?? null);
+        self::assertSame(['Pairs start at four'], self::textsOf($next));
+        self::assertSame(self::SOLO, self::at($this->get(self::OLIVIA, 'state'), 'round', 'id'));
+
+        $bus->dispatch(new SendOnlineHostMessage(Uuid::uuid7()->toString(), $this->pairs, PlayerFixture::PLAYER_ADMIN, 'Ten minutes'));
+        $later = $this->get(self::OLIVIA, 'messages?after=' . self::lastIdOf($read) . '&nextAfter=' . self::lastIdOf($next));
+        self::assertSame([], self::textsOf($later));
+        $next = self::at($later, 'next');
+        self::assertIsArray($next);
+        self::assertSame(['Ten minutes'], self::textsOf($next));
+
+        self::postJson($this->browser, self::api(self::OLIVIA, 'messages'), ['id' => Uuid::uuid7()->toString(), 'roundId' => $this->pairs, 'kind' => 'text', 'text' => 'We are here', 'claimedMs' => TestClock::milliseconds()]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([$this->pairs], $this->database()->fetchFirstColumn("SELECT round_id FROM online_message WHERE text = 'We are here'"));
+
+        // At the next round its messages are the page's own
+        $this->goOn(self::OLIVIA);
+        $read = $this->get(self::OLIVIA, 'messages');
+        self::assertSame(['Pairs start at four', 'Ten minutes'], self::textsOf($read));
+        self::assertArrayNotHasKey('next', $read);
     }
 
     public function testNextRoundRefusesWhatDoesNotRead(): void
@@ -263,6 +318,29 @@ final class ApiAfterARoundTest extends WebTestCase
     {
         self::postJson($this->browser, self::api($token, 'next-round'), ['roundId' => $this->pairs]);
         self::assertTrue(self::json($this->browser)['goesOn'] ?? null);
+    }
+
+    /**
+     * @param array<mixed> $read
+     * @return list<mixed>
+     */
+    private static function textsOf(array $read): array
+    {
+        self::assertIsArray($read['messages'] ?? null);
+
+        return array_column($read['messages'], 'text');
+    }
+
+    /**
+     * @param array<mixed> $read
+     */
+    private static function lastIdOf(array $read): string
+    {
+        self::assertIsArray($read['messages'] ?? null);
+        $id = array_column($read['messages'], 'id')[count($read['messages']) - 1] ?? null;
+        self::assertIsString($id);
+
+        return $id;
     }
 
     /**

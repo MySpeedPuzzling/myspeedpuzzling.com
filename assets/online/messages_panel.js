@@ -26,6 +26,10 @@
  *
  * **In the lobby** (`waiting`) the hosts' newest message stays readable in a line above the rest - after its OK too.
  *
+ * **Between two rounds** (README §5.4 "After a round"): while the page stays with a round that is over, what the hosts of the
+ * next one say (the state's `nextRound`) is shown as well - its name beside it - and somebody who writes to the hosts after it
+ * answers that round (the sheet says so). Each round numbers its messages itself, so each has its own cursor (`nextAfter`).
+ *
  * **When it reads** `GET …/messages?after=<id>` (compete_api.js messages()): at once when it mounts; on the data-free
  * signal `online.message` of the round's stopwatch topic after a random 0-2 s; never closer than 3 s; every 20 s without
  * a live stream (paced_reader.js, like the board); a failed read again after 3, 6, 12… ≤ 20 s, also with a stream; again
@@ -241,6 +245,10 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
     let generation = 0;
     let messages = [];
     let mine = [];
+    // The round that is next for a page that stays with one that is over: {id, name, cursor, messages, mine} - null else
+    let next = null;
+    // The server answers about that round already, the page did not go on yet (compete_controller.js waitsToGoOn())
+    let servedNext = false;
     let okIds = new Set();
     // When this device first read the link's messages (SINCE_KEY) - null until the first answer
     let sinceMs = null;
@@ -284,6 +292,33 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
         return node;
     };
 
+    // ---- the messages of the round on the page and of the next one
+
+    // Each round's in its own order, between the two by their moment
+    const shownMessages = () => {
+        const merged = [];
+        const [own, others] = [[...messages], [...(next?.messages ?? [])]];
+
+        while (own.length > 0 || others.length > 0) {
+            merged.push(others.length === 0 || (own.length > 0 && own[0].atMs <= others[0].atMs) ? own.shift() : others.shift());
+        }
+
+        return merged;
+    };
+
+    const isOfNext = (message) => next !== null && next.messages.includes(message);
+
+    const textOf = (message) => (isOfNext(message) ? `${next.name}: ${message.text}` : message.text);
+
+    const ownMessages = () => [...mine, ...(next?.mine ?? [])].sort((a, b) => (b.receivedMs ?? 0) - (a.receivedMs ?? 0));
+
+    // The hosts spoke last about the next round: what is written now answers that
+    const answersNext = () => {
+        const last = shownMessages().pop();
+
+        return last !== undefined && isOfNext(last);
+    };
+
     const build = () => {
         const notice = make('section', 'compete-messages__notice');
         notice.setAttribute('role', 'alertdialog');
@@ -317,8 +352,10 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
     const startReading = () => {
         reader = new PacedReader({
             load: async () => {
-                const asked = { cursor, generation };
-                const read = await context.api.messages?.({ after: asked.cursor });
+                const asked = { cursor, nextCursor: next?.cursor ?? null, servedNext, generation };
+                const read = await context.api.messages?.(servedNext
+                    ? { after: asked.nextCursor }
+                    : { after: asked.cursor, ...(next === null ? {} : { nextAfter: asked.nextCursor }) });
 
                 return read?.kind === 'ok' ? { data: read.data, asked } : null;
             },
@@ -338,26 +375,44 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
 
         // Asked before the page moved to another round (update() started over), or with a cursor an answer meanwhile
         // moved: the next read is the one that counts
-        if (asked.generation !== generation || asked.cursor !== cursor) {
+        if (asked.generation !== generation || asked.cursor !== cursor || asked.nextCursor !== (next?.cursor ?? null)) {
+            return;
+        }
+
+        const answered = typeof data.roundId === 'string' ? data.roundId.toLowerCase() : null;
+
+        // The server is at the next round, the page not yet: asked again as that round is read
+        if ((next !== null && answered === next.id) !== asked.servedNext) {
+            servedNext = !asked.servedNext;
+            reader?.signal();
+
             return;
         }
 
         // The device's first read: what arrived before it (and FRESH_MS more) is no news here
         if (sinceMs === null) {
-            const atMs = (Array.isArray(data.messages) ? data.messages : []).map((message) => (Number.isFinite(message?.atMs) ? message.atMs : 0));
+            const atMs = [data, data.next].flatMap((one) => (Array.isArray(one?.messages) ? one.messages : [])).map((message) => (Number.isFinite(message?.atMs) ? message.atMs : 0));
             sinceMs = Number.isFinite(data.serverNowMs) ? data.serverNowMs : Math.max(0, ...atMs);
             saveSince(store, participantId, sinceMs);
         }
 
-        messages = mergeMessages(messages, data.messages);
-        mine = Array.isArray(data.mine) ? data.mine : mine;
-        const last = Array.isArray(data.messages) && data.messages.length > 0 ? data.messages[data.messages.length - 1] : null;
+        const lastOf = (one) => (Array.isArray(one.messages) && typeof one.messages[one.messages.length - 1]?.id === 'string' ? one.messages[one.messages.length - 1].id : null);
 
-        if (typeof last?.id === 'string') {
-            cursor = last.id;
+        if (!servedNext) {
+            messages = mergeMessages(messages, data.messages);
+            mine = Array.isArray(data.mine) ? data.mine : mine;
+            cursor = lastOf(data) ?? cursor;
         }
 
-        if (data.more === true) {
+        const ofNext = servedNext ? data : data.next ?? null;
+
+        if (next !== null && ofNext !== null && String(ofNext.roundId ?? '').toLowerCase() === next.id) {
+            next.messages = mergeMessages(next.messages, ofNext.messages);
+            next.mine = Array.isArray(ofNext.mine) ? ofNext.mine : next.mine;
+            next.cursor = lastOf(ofNext) ?? next.cursor;
+        }
+
+        if (data.more === true || data.next?.more === true) {
             reader?.signal();
         }
 
@@ -367,7 +422,7 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
 
     // A message shown for the first time on this page: the sound, on the device that has it
     const announce = () => {
-        const fresh = unanswered(messages, okIds, sinceMs).filter((message) => !announced.has(message.id));
+        const fresh = unanswered(shownMessages(), okIds, sinceMs).filter((message) => !announced.has(message.id));
 
         if (fresh.length === 0) {
             return;
@@ -386,7 +441,7 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
 
     const ok = () => {
         noticeExpanded = false;
-        answeredByOk(messages, okIds, sinceMs).forEach((id) => okIds.add(id));
+        answeredByOk(shownMessages(), okIds, sinceMs).forEach((id) => okIds.add(id));
         saveOk(store, participantId, okIds);
         draw();
     };
@@ -413,7 +468,14 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
 
     const openSheet = () => {
         const claimedMs = Math.round(serverNow());
-        sheet = { claimedMs, elapsedMs: screen === AWAITING_SCREEN ? null : timeAtTap(state, claimedMs), roundId, text: draft };
+        const toNext = answersNext();
+        sheet = {
+            claimedMs,
+            elapsedMs: screen === AWAITING_SCREEN ? null : timeAtTap(state, claimedMs),
+            roundId: toNext ? next.id : roundId,
+            about: toNext ? next.name : null,
+            text: draft,
+        };
         note = '';
         draw();
     };
@@ -497,7 +559,7 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
     // ---- drawing
 
     const drawNotice = () => {
-        const shown = unanswered(messages, okIds, sinceMs);
+        const shown = unanswered(shownMessages(), okIds, sinceMs);
         parts.notice.hidden = shown.length === 0;
 
         if (shown.length === 0) {
@@ -518,13 +580,14 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
         drawnNotice = key;
 
         const title = make('h2', 'compete-messages__notice-title');
-        title.textContent = context.t('messages_notice_title');
+        const newest = shown[shown.length - 1];
+        title.textContent = isOfNext(newest) ? `${context.t('messages_notice_title')} · ${next.name}` : context.t('messages_notice_title');
         // The newest in full, the earlier ones behind "+N more" (newest first, like "read again") - the notice stays low
         // enough to leave Finished free (its texts scroll inside a bounded box, compete.scss)
         const list = make('div', 'compete-messages__notice-texts');
         (noticeExpanded ? [...shown].reverse() : shown.slice(-1)).forEach((message) => {
             const line = make('p', 'compete-messages__notice-text');
-            line.textContent = message.text;
+            line.textContent = message === newest ? message.text : textOf(message);
             list.append(line);
         });
         const actions = make('div', 'compete-messages__notice-actions');
@@ -548,8 +611,8 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
             nodes.push(button('btn btn-link btn-sm compete-messages__link', context.t('messages_link'), openSheet));
         }
 
-        if (messages.length > 0) {
-            const count = Math.min(messages.length, HISTORY);
+        if (shownMessages().length > 0) {
+            const count = Math.min(shownMessages().length, HISTORY);
             nodes.push(button('btn btn-link btn-sm compete-messages__link', context.tc('messages_history', count), () => {
                 historyOpen = !historyOpen;
                 draw();
@@ -601,7 +664,7 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
         drawnSheet = sheet;
 
         const title = make('h2', 'compete-messages__title');
-        title.textContent = context.t('messages_title');
+        title.textContent = sheet.about === null ? context.t('messages_title') : `${context.t('messages_title')} · ${sheet.about}`;
         const nodes = [title];
 
         if (sheet.elapsedMs !== null) {
@@ -644,7 +707,7 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
 
     const drawStatus = () => {
         // The newest of the own messages (the answer lists them newest first)
-        const last = mine[0] ?? null;
+        const last = ownMessages()[0] ?? null;
         let line = note;
 
         if (outbox.length === 0 && last !== null && note !== context.t('messages_refused')) {
@@ -656,7 +719,7 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
     };
 
     const drawHistory = () => {
-        parts.history.hidden = !historyOpen || messages.length === 0;
+        parts.history.hidden = !historyOpen || shownMessages().length === 0;
 
         if (parts.history.hidden) {
             parts.history.replaceChildren();
@@ -667,9 +730,9 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
         const title = make('h3', 'compete-messages__history-title');
         title.textContent = context.t('messages_history_title');
         const list = make('ul', 'compete-messages__history-list');
-        messages.slice(-HISTORY).reverse().forEach((message) => {
+        shownMessages().slice(-HISTORY).reverse().forEach((message) => {
             const item = make('li', 'compete-messages__history-item');
-            item.textContent = message.text;
+            item.textContent = textOf(message);
             list.append(item);
         });
         parts.history.replaceChildren(title, list);
@@ -758,11 +821,25 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
 
                 if (hadRound) {
                     generation += 1;
-                    cursor = null;
-                    messages = [];
-                    mine = [];
+                    // The page went on: what the hosts of this round said while it stayed is there already
+                    const known = next !== null && next.id === roundId ? next : null;
+                    cursor = known?.cursor ?? null;
+                    messages = known?.messages ?? [];
+                    mine = known?.mine ?? [];
+                    next = null;
+                    servedNext = false;
                     reader?.signal();
                 }
+            }
+
+            const ahead = nextState?.nextRound ?? null;
+            const aheadId = typeof ahead?.id === 'string' ? ahead.id.toLowerCase() : null;
+
+            if (aheadId !== (next?.id ?? null)) {
+                generation += 1;
+                next = aheadId === null ? null : { id: aheadId, name: String(ahead.name ?? ''), cursor: null, messages: [], mine: [] };
+                servedNext = false;
+                reader?.signal();
             }
 
             if (shown !== screen) {
@@ -785,7 +862,7 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
         },
 
         received(data) {
-            if (data?.type === MESSAGE_SIGNAL && reader !== null && (roundId === null || String(data.roundId ?? '').toLowerCase() === roundId)) {
+            if (data?.type === MESSAGE_SIGNAL && reader !== null && (roundId === null || [roundId, next?.id].includes(String(data.roundId ?? '').toLowerCase()))) {
                 reader.signal();
             }
         },
@@ -809,6 +886,8 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
             cursor = null;
             messages = [];
             mine = [];
+            next = null;
+            servedNext = false;
             announced = new Set();
             sheet = null;
             draft = '';

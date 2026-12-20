@@ -26,8 +26,8 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
 /**
  * Between two rounds (README §5.4 "After a round"): somebody who was in the round that just ended and is in another one
- * stays with the one that ended - until they tap "Get ready for …", until it is time to get ready, or until a round of
- * theirs counts down. Every rule is a row of situations(), and the heartbeat's light copy names the same round each time.
+ * stays with the one that ended - until they tap "Get ready for …", a host brings everyone on, it is time to get ready, six
+ * hours are over, or a round of theirs counts down. Every rule is a row of situations(), and the heartbeat's light copy names the same round each time.
  *
  * Olivia is in "Online Round" (solo, the fixture's), started an hour before it ended, and in "Pairs", on a clock of its own.
  *
@@ -56,7 +56,7 @@ final class OnlineAfterARoundTest extends KernelTestCase
     /**
      * Seconds from now (negative = ago), except `is`: where the link is
      *
-     * @return iterable<string, array{array{ended?: int, next?: int, tapped?: int, nextReady?: int, countdown?: int, others?: bool, finished?: bool, noShow?: bool, noShowWithResult?: bool, alsoEnded?: int}, string, string}>
+     * @return iterable<string, array{array{ended?: int, next?: int, tapped?: int, nextReady?: int, countdown?: int, others?: bool, finished?: bool, noShow?: bool, noShowWithResult?: bool, alsoEnded?: int, called?: int, unknown?: 'time'|'day'}, string, string}>
      */
     public static function situations(): iterable
     {
@@ -67,15 +67,25 @@ final class OnlineAfterARoundTest extends KernelTestCase
         yield 'ended long ago, the next one still far' => [['ended' => -3 * $hour, 'next' => 2 * $hour], $solo, 'Pairs'];
         yield 'the next one is another day' => [['ended' => -$hour, 'next' => 24 * $hour], $solo, 'Pairs'];
         yield 'a moment before it is time to get ready' => [['ended' => -$hour, 'next' => 20 * self::MINUTE + 1], $solo, 'Pairs'];
-        yield 'time to get ready' => [['ended' => -$hour, 'next' => 20 * self::MINUTE], 'Pairs', ''];
+        // Each page within the minute after (GO_ON_SPREAD_SECONDS)
+        yield 'time to get ready' => [['ended' => -$hour, 'next' => 19 * self::MINUTE], 'Pairs', ''];
         yield 'the next one is late' => [['ended' => -$hour, 'next' => -10 * self::MINUTE], 'Pairs', ''];
         yield 'ended late, the next one was to start by now: a few minutes with the result all the same' => [['ended' => -4 * self::MINUTE, 'next' => -2 * self::MINUTE], $solo, 'Pairs'];
-        yield 'ended late, those minutes are over' => [['ended' => -5 * self::MINUTE, 'next' => -2 * self::MINUTE], 'Pairs', ''];
+        yield 'ended late, those minutes are over' => [['ended' => -6 * self::MINUTE, 'next' => -2 * self::MINUTE], 'Pairs', ''];
+
+        yield 'the next one is tomorrow: six hours with the result' => [['ended' => -6 * $hour, 'next' => 24 * $hour], $solo, 'Pairs'];
+        yield 'the next one is tomorrow, the six hours are over' => [['ended' => -6 * $hour - self::MINUTE, 'next' => 24 * $hour], 'Pairs', ''];
+        yield 'nobody knows the hour of the next one yet: the one kept for it says nothing' => [['ended' => -$hour, 'next' => -10 * self::MINUTE, 'unknown' => 'time'], $solo, 'Pairs'];
+        yield 'nobody knows its day' => [['ended' => -$hour, 'next' => 10 * self::MINUTE, 'unknown' => 'day'], $solo, 'Pairs'];
+        yield 'nor its hour, the six hours are over' => [['ended' => -6 * $hour - self::MINUTE, 'next' => 24 * $hour, 'unknown' => 'time'], 'Pairs', ''];
 
         yield 'went on' => [['ended' => -30 * self::MINUTE, 'next' => $hour, 'tapped' => -60], 'Pairs', ''];
         yield 'a tap from before the round ended (run again after a Reset)' => [['ended' => -30 * self::MINUTE, 'next' => $hour, 'tapped' => -$hour], $solo, 'Pairs'];
         yield 'ready for the next one since (its countdown was called off)' => [['ended' => -30 * self::MINUTE, 'next' => $hour, 'nextReady' => -60], 'Pairs', ''];
         yield 'was ready for the next one before this one even ended' => [['ended' => -30 * self::MINUTE, 'next' => $hour, 'nextReady' => -$hour], $solo, 'Pairs'];
+
+        yield 'a host brought everyone to the next one' => [['ended' => -30 * self::MINUTE, 'next' => $hour, 'called' => -60], 'Pairs', ''];
+        yield 'a host did so before this one even ended' => [['ended' => -30 * self::MINUTE, 'next' => $hour, 'called' => -$hour], $solo, 'Pairs'];
 
         yield 'the next one counts down' => [['ended' => -2, 'next' => $hour, 'countdown' => 10], 'Pairs', ''];
         yield 'the next one runs, hours early' => [['ended' => -2, 'next' => 5 * $hour, 'countdown' => -30], 'Pairs', ''];
@@ -89,7 +99,7 @@ final class OnlineAfterARoundTest extends KernelTestCase
     }
 
     /**
-     * @param array{ended?: int, next?: int, tapped?: int, nextReady?: int, countdown?: int, others?: bool, finished?: bool, noShow?: bool, noShowWithResult?: bool, alsoEnded?: int} $situation
+     * @param array{ended?: int, next?: int, tapped?: int, nextReady?: int, countdown?: int, others?: bool, finished?: bool, noShow?: bool, noShowWithResult?: bool, alsoEnded?: int, called?: int, unknown?: 'time'|'day'} $situation
      */
     #[DataProvider('situations')]
     public function testWhichRoundTheLinkIsAbout(array $situation, string $round, string $next): void
@@ -106,6 +116,7 @@ final class OnlineAfterARoundTest extends KernelTestCase
         $light = self::getContainer()->get(OnlineAccessLight::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
         self::assertSame($context->round->id->toString(), $light->roundId);
         self::assertSame($context->entry->id->toString(), $light->entryId);
+        self::assertSame($context->nextRound?->id->toString(), $light->nextRoundId);
     }
 
     public function testTheStateNamesTheNextRoundOnlyWhileThePageStays(): void
@@ -113,11 +124,11 @@ final class OnlineAfterARoundTest extends KernelTestCase
         $pairs = $this->seed(['ended' => -2, 'next' => 90 * self::MINUTE]);
 
         $state = $this->state();
-        self::assertSame(['id' => $pairs->id->toString(), 'name' => 'Pairs', 'startsAtMs' => TestClock::milliseconds() + 90 * self::MINUTE * 1000], $state['nextRound'] ?? null);
+        self::assertSame(['id' => $pairs->id->toString(), 'name' => 'Pairs', 'startsAtMs' => TestClock::milliseconds() + 90 * self::MINUTE * 1000, 'staysUntilMs' => TestClock::milliseconds() + (70 * self::MINUTE + self::spread()) * 1000], $state['nextRound'] ?? null);
         self::assertArrayNotHasKey('earlierRounds', $state, 'the round on the page is the only one that is over');
 
         InMemoryNextRoundTaps::reset();
-        self::getContainer()->get(NextRoundTaps::class)->record(OnlineRoundsFixture::PARTICIPANT_CONNECTED, TestClock::milliseconds());
+        self::getContainer()->get(NextRoundTaps::class)->record(OnlineRoundsFixture::PARTICIPANT_CONNECTED, $pairs->id->toString(), TestClock::milliseconds());
 
         $state = $this->state();
         self::assertSame($pairs->id->toString(), $state['round']['id'] ?? null);
@@ -165,7 +176,7 @@ final class OnlineAfterARoundTest extends KernelTestCase
         self::assertSame(2, $this->extraStatements(), 'while the page stays');
         self::assertNotNull($this->access()->nextRound);
 
-        self::getContainer()->get(NextRoundTaps::class)->record(OnlineRoundsFixture::PARTICIPANT_CONNECTED, TestClock::milliseconds());
+        self::getContainer()->get(NextRoundTaps::class)->record(OnlineRoundsFixture::PARTICIPANT_CONNECTED, $pairs->id->toString(), TestClock::milliseconds());
         self::assertSame(0, $this->extraStatements(), 'they went on');
 
         $this->reload($pairs)->startStopwatch(TestClock::now()->modify('-1 minute'), onlineTiming: true);
@@ -180,11 +191,32 @@ final class OnlineAfterARoundTest extends KernelTestCase
     public function testTheStayEndsByItself(): void
     {
         $this->seed(['ended' => -60, 'next' => 60 * self::MINUTE]);
-        self::assertSame(TestClock::milliseconds() + 40 * self::MINUTE * 1000, $this->access()->staysUntilMs);
+        self::assertSame(TestClock::milliseconds() + (40 * self::MINUTE + self::spread()) * 1000, $this->access()->staysUntilMs);
+    }
+
+    public function testAStartThatIsNotSetIsNotMadeUp(): void
+    {
+        $this->seed(['ended' => -60, 'next' => 60 * self::MINUTE, 'unknown' => 'time']);
+
+        $next = $this->state()['nextRound'] ?? null;
+        self::assertNotNull($next);
+        self::assertNull($next['startsAtMs']);
+        self::assertSame(TestClock::milliseconds() + (6 * 60 * self::MINUTE - 60 + self::spread()) * 1000, $next['staysUntilMs']);
     }
 
     /**
-     * @param array{ended?: int, next?: int, tapped?: int, nextReady?: int, countdown?: int, others?: bool, finished?: bool, noShow?: bool, noShowWithResult?: bool, alsoEnded?: int} $situation
+     * A hall of phones never goes on in one second
+     */
+    private static function spread(): int
+    {
+        $spread = crc32(OnlineRoundsFixture::PARTICIPANT_CONNECTED) % OnlineAccess::GO_ON_SPREAD_SECONDS;
+        self::assertGreaterThan(0, $spread, 'this person would show nothing');
+
+        return $spread;
+    }
+
+    /**
+     * @param array{ended?: int, next?: int, tapped?: int, nextReady?: int, countdown?: int, others?: bool, finished?: bool, noShow?: bool, noShowWithResult?: bool, alsoEnded?: int, called?: int, unknown?: 'time'|'day'} $situation
      */
     private function seed(array $situation): CompetitionRound
     {
@@ -236,7 +268,15 @@ final class OnlineAfterARoundTest extends KernelTestCase
         }
 
         if (isset($situation['tapped'])) {
-            self::getContainer()->get(NextRoundTaps::class)->record(OnlineRoundsFixture::PARTICIPANT_CONNECTED, TestClock::milliseconds() + $situation['tapped'] * 1000);
+            self::getContainer()->get(NextRoundTaps::class)->record(OnlineRoundsFixture::PARTICIPANT_CONNECTED, $pairs->id->toString(), TestClock::milliseconds() + $situation['tapped'] * 1000);
+        }
+
+        if (isset($situation['called'])) {
+            self::getContainer()->get(NextRoundTaps::class)->recordForEverybody($pairs->id->toString(), TestClock::milliseconds() + $situation['called'] * 1000);
+        }
+
+        if (isset($situation['unknown'])) {
+            $situation['unknown'] === 'time' ? $pairs->startTimeKnown = false : $pairs->dayKnown = false;
         }
 
         $this->entityManager()->flush();

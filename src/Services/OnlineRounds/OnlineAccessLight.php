@@ -452,6 +452,7 @@ final readonly class OnlineAccessLight
             activeDeviceId: $onlineEntry?->activeDeviceId,
             // One control-room row per pair/team (join-link.md §3.3) - whichever member's phone beats
             presenceKey: $access->team?->id->toString(),
+            nextRoundId: $access->nextRound?->id->toString(),
         ))->toArray();
     }
 }

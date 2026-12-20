@@ -82,13 +82,13 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   still exactly what the automatic confirmation wrote and nobody touched it. Its other half, `decidedByPerson()` (confirmed, typed, qualified, published), also feeds the state's `entry.decidedByPerson`: the page shows that result as final, no "Keep puzzling" (`personDecision()`) - never a JS copy of the rule; no push carries it, the page asks every 60 s for 2 h after a finish (`DECISION_POLL_MS`). A typed same value over an automatic result is sent and becomes the organiser's - desk and participants sheet (`PendingChanges.set(…, adopt)`, `enteredAutomatically` in both states). Publishing takes the participants lock (venue.md §4). Never add "confirmed, but…"
   conditions to single pages. The puzzler's page says "recorded" only once the state does (`finishCaption()`), never by time.
 - **A round's open end holds the page** (`OnlineAccess::roundWithOpenEnd()`). A participant still solving when a round
-  ends (End now or the time limit) keeps that round until they answer the pieces question, get a result, a Reset
-  happens, 15 min pass, or a round of theirs goes live (that always wins, `firstEntered()`). State `round.heldForEnd`,
+  ends keeps that round until they answer the pieces, get a result, a Reset
+  happens, 15 min pass, or a round of theirs goes live (always wins, `firstEntered()`). State `round.heldForEnd`,
   only then: polled every 5 s, light cache 5 s.
 - **After a round the page stays with it** (README §5.4 "After a round", `OnlineAccess::roundToStayOn()`) until the person
-  taps "Get ready for …" (`NextRoundTaps`, redis-state), 20 min before their next start, or its countdown. State
-  `nextRound` / `earlierRounds`, only then; panels `next_round`, `earlier_rounds` (`OnlineEarlierRounds`,
-  `timelapse/video?round=`: the link's own entries only).
+  taps "Get ready for …" or a host "Bring everyone to this round" (`NextRoundTaps`, redis-state), 20 min before their next
+  start, 6 h, or its countdown (writes the host's moment too). State `nextRound` / `earlierRounds`, only then; panels
+  `next_round`, `earlier_rounds` (the link's own entries only); messages of both rounds; hosts see `staying`.
 - Simple-timer rounds (`camera_mode` none): control room and review get `camera=false` and show nothing of a camera; nor
   do the intros (`*.intro_simple`; the links page while no round of the event films).
 - **A phone follows the stopwatch of every online round of its event** (`forOnlineParticipantOfEvent()`, one stream, the

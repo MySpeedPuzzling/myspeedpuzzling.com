@@ -2145,3 +2145,42 @@ export function pageNames(state) {
         },
     };
 }
+
+// ---- going on to the next round by itself (README §5.4 "After a round")
+
+// How long the page waits at most while its window is open or somebody types
+export const GO_ON_WAITS_AT_MOST_MS = 5 * 60_000;
+// The server's moment and this clock are not the same to the millisecond
+const GO_ON_TOLERANCE_MS = 2000;
+
+/**
+ * Whether the step from a page that stays with a round that is over to the next one (`incoming`, a newer state) may wait a
+ * little: only when it was simply time to get ready (`nextRound.staysUntilMs`). A countdown, a round that runs, the host's
+ * button and the person's own tap (`called`) never wait.
+ */
+export function goesOnByItself(state, incoming, { serverNowMs, called = false } = {}) {
+    const next = state?.nextRound ?? null;
+
+    return next !== null
+        && incoming?.round?.id === next.id
+        && incoming.round.status === 'waiting'
+        && called !== true
+        && Number.isFinite(next.staysUntilMs)
+        && serverNowMs >= next.staysUntilMs - GO_ON_TOLERANCE_MS;
+}
+
+/**
+ * Somebody is in the middle of something on the page: a window is open on it, or a field they write in holds words
+ */
+export function isInTheMiddle(root) {
+    if (root.querySelector('dialog[open], .modal.show') !== null) {
+        return true;
+    }
+
+    const field = root.ownerDocument.activeElement;
+
+    return field !== null
+        && root.contains(field)
+        && field.matches('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="button"])')
+        && field.value.trim() !== '';
+}

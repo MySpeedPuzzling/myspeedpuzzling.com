@@ -132,13 +132,16 @@ export class PacedReader {
         this.readWithStream = null;
     }
 
-    start() {
+    /**
+     * `spread`: the first read too within SPREAD_MS - a panel that comes to every page of a round at one moment
+     */
+    start({ spread = false } = {}) {
         if (this.running) {
             return;
         }
 
         this.running = true;
-        this.ask(0);
+        this.ask(spread ? this.random() * SPREAD_MS : 0);
     }
 
     stop() {

@@ -5,8 +5,9 @@
 import assert from 'node:assert/strict';
 import { ASK_AFTER_MS, ASK_AGAIN_MS, ASK_SPREAD_MS, createNextRoundPanel, isFromBeforeTheEnd, startsWhen } from '../assets/online/next_round_panel.js';
 import { createEarlierRoundsPanel, earlierRounds, resultLine } from '../assets/online/earlier_rounds_panel.js';
+import { SPREAD_MS } from '../assets/online/paced_reader.js';
 import { POLL_FOR_MS } from '../assets/online/timelapse_video_panel.js';
-import { fill } from '../assets/online/compete_flow.js';
+import { fill, goesOnByItself, isInTheMiddle } from '../assets/online/compete_flow.js';
 import { chooseTranslation } from '../assets/translation_choice.js';
 import { panelTexts, registeredPanels } from '../assets/online/panels.js';
 
@@ -94,18 +95,18 @@ function fakeElement(tag) {
 // The page's own rules for placeholders and plurals (panelTexts()), so a parameter named wrongly shows
 const { t, tc } = panelTexts({
     next_round_title: 'next_round_title %round%', next_round_today: 'next_round_today %time%', next_round_day: 'next_round_day %date% %time%',
-    next_round_soon: 'next_round_soon', next_round_help: 'next_round_help', next_round_button: 'next_round_button %round%', next_round_failed: 'next_round_failed',
+    next_round_soon: 'next_round_soon', next_round_unknown: 'next_round_unknown', next_round_help: 'next_round_help', next_round_button: 'next_round_button %round%', next_round_failed: 'next_round_failed',
     earlier_rounds_place: 'earlier_rounds_place %place%', board_pieces: { message: 'board_pieces one|board_pieces %count%', locale: 'en' },
 }, () => ({}), { fill, choose: chooseTranslation });
 const TOPICS = { topics: ['/round-stopwatch/r1', '/round-stopwatch/r2', '/online-entry/e1'] };
 // The solo round ended a minute ago; the state was read since then
 const over = (extra = {}) => ({ asOfMs: NOW, round: { id: 'r1', startedAtMs: NOW - HOUR, stoppedAtMs: NOW - 60_000, minutesLimit: 90 }, mercure: TOPICS, ...extra });
-const NEXT = { id: 'r2', name: 'Pairs', startsAtMs: NOW + 2 * HOUR };
+const NEXT = { id: 'r2', name: 'Pairs', startsAtMs: NOW + 2 * HOUR, staysUntilMs: NOW + 100 * 60_000 };
 
 function nextRound({ answer = { kind: 'ok', data: { goesOn: true } }, preview = false, onRefresh = () => {} } = {}) {
     const timers = fakeTimers();
     const element = fakeElement('div');
-    const log = { asked: [], refreshed: 0, notices: [] };
+    const log = { asked: [], refreshed: 0, wentOn: 0, notices: [] };
     const panel = createNextRoundPanel({ timers, random: () => 0.5 });
     panel.mount(element, {
         api: { nextRound: async (body) => { log.asked.push(body); return answer; } },
@@ -115,6 +116,7 @@ function nextRound({ answer = { kind: 'ok', data: { goesOn: true } }, preview = 
         preview,
         notify: (text, level) => log.notices.push([text, level]),
         refresh: async () => { log.refreshed += 1; onRefresh(panel, log.refreshed); },
+        goOn: async () => { log.wentOn += 1; log.refreshed += 1; onRefresh(panel, log.refreshed); },
     });
 
     return { panel, element, timers, log, button: () => element.all((node) => node.tagName === 'button')[0] };
@@ -170,6 +172,42 @@ const scenarios = {
         assert.deepEqual(startsWhen(NOW + 12 * HOUR, NOW, 'en-GB'), { day: 'other', date: 'Thursday 15 October', time: '2:00' }, 'the next day there');
         assert.equal(startsWhen(NOW, NOW, 'en').day, 'soon');
         assert.equal(startsWhen(undefined, NOW, 'en').day, 'soon');
+        assert.equal(startsWhen(null, NOW, 'en').day, 'unknown', 'not set yet: nothing is made up');
+    },
+
+    'a next round without a start says so': () => {
+        const { panel, element } = nextRound();
+        panel.update(over({ nextRound: { ...NEXT, startsAtMs: null } }));
+        assert.match(element.text(), /next_round_title Pairs\|next_round_unknown\|/);
+    },
+
+    'the page goes on by itself only when it was time to get ready - and only that may wait': () => {
+        const held = over({ nextRound: NEXT });
+        const waiting = { round: { id: 'r2', status: 'waiting' } };
+        const at = (serverNowMs, incoming = waiting, called = false, state = held) => goesOnByItself(state, incoming, { serverNowMs, called });
+        assert.equal(at(NEXT.staysUntilMs), true);
+        assert.equal(at(NEXT.staysUntilMs - 60_000), false, 'before its time somebody called: the host, or a tap on another device');
+        assert.equal(at(NEXT.staysUntilMs, waiting, true), false, 'the host\'s button, the own tap');
+        assert.equal(at(NEXT.staysUntilMs, { round: { id: 'r2', status: 'scheduled' } }), false, 'a countdown never waits');
+        assert.equal(at(NEXT.staysUntilMs, { round: { id: 'r2', status: 'running' } }), false);
+        assert.equal(at(NEXT.staysUntilMs, { round: { id: 'r1', status: 'ended' } }), false, 'the same round');
+        assert.equal(at(NEXT.staysUntilMs, waiting, false, over()), false);
+        assert.equal(at(NEXT.staysUntilMs, waiting, false, over({ nextRound: { ...NEXT, staysUntilMs: undefined } })), false);
+    },
+
+    'in the middle of something: a window open on the page, or a field with words in it': () => {
+        const page = ({ open = false, field = null, inside = true } = {}) => ({
+            querySelector: () => (open ? {} : null),
+            contains: () => inside,
+            ownerDocument: { activeElement: field },
+        });
+        const field = (value, writes = true) => ({ value, matches: () => writes });
+        assert.equal(isInTheMiddle(page()), false);
+        assert.equal(isInTheMiddle(page({ open: true })), true);
+        assert.equal(isInTheMiddle(page({ field: field('Well done, ') })), true);
+        assert.equal(isInTheMiddle(page({ field: field(' ') })), false, 'sent: the focus alone holds nothing');
+        assert.equal(isInTheMiddle(page({ field: field('x', false) })), false, 'a button');
+        assert.equal(isInTheMiddle(page({ field: field('x'), inside: false })), false);
     },
 
     'the line and the button, once per change, gone with the next round': () => {
@@ -214,6 +252,7 @@ const scenarios = {
         await flush();
         assert.deepEqual(log.asked, [{ roundId: 'r2' }], 'one tap');
         assert.equal(log.refreshed, 2);
+        assert.equal(log.wentOn, 1, 'their own word: nothing holds the page');
         assert.deepEqual(log.notices, []);
     },
 
@@ -282,7 +321,9 @@ const scenarios = {
     'a row per round, read once; its time-lapse is asked for only when the row is opened': async () => {
         const { panel, element, timers, log, rows } = earlier();
         panel.update({ round: { id: 'r2' }, earlierRounds: true, participant: { timelapseOffered: true, timelapse: false } });
-        await timers.advance(0);
+        await timers.advance(SPREAD_MS / 2 - 1);
+        assert.equal(log.reads, 0, 'spread: a whole round goes on at one moment');
+        await timers.advance(1);
         assert.match(element.text(), /earlier_rounds_title\|Solo\|00:20:34 · earlier_rounds_place 3\|earlier_rounds_timelapse/);
         assert.equal(element.all((node) => node.tagName === 'a')[0].href, ROUND.resultsUrl);
         assert.equal(log.videos.length, 0);
@@ -293,7 +334,7 @@ const scenarios = {
         row.open = true;
         row.fire('toggle');
         assert.equal(log.videos.length, 1);
-        assert.deepEqual(log.videos[0].options, { pollForMs: POLL_FOR_MS - HOUR - 10 * 60_000, shareId: 'compete-timelapse-share-r1' });
+        assert.deepEqual(log.videos[0].options, { pollForMs: POLL_FOR_MS - HOUR - 10 * 60_000 - SPREAD_MS / 2, shareId: 'compete-timelapse-share-r1' });
         assert.equal(log.videos[0].states[0].participant.timelapse, true, 'whatever the switch says for the next round');
         await log.videos[0].context.api.timelapseVideo();
         await log.videos[0].context.api.timelapseVideo({ shared: true });
@@ -314,7 +355,7 @@ const scenarios = {
     'a failed read is tried again; the page at another round reads anew': async () => {
         const { panel, timers, log, rows } = earlier({ answers: ['offline', { rounds: [ROUND] }, { rounds: [{ ...ROUND, id: 'r2', name: 'Pairs', timelapse: false, resultsUrl: null }, ROUND] }] });
         panel.update({ round: { id: 'r2' } });
-        await timers.advance(0);
+        await timers.advance(SPREAD_MS / 2);
         assert.equal(rows().length, 0);
         await timers.advance(10_000);
         assert.equal(rows().length, 1);

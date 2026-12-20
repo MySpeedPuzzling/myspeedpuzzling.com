@@ -16,6 +16,8 @@ use Ramsey\Uuid\Uuid;
  * `eventGeneration`: the same for the event - a round of it started, stopped or was reset since (roundClockChanged()).
  * `presenceKey`: whose row of the control room a heartbeat lights up - the participant, or in a pair/team round their
  * team's id (one row per team, join-link.md §3.3); a lookup cached without it (an older release) means the participant.
+ * `nextRoundId`: only while the page stays with a round that is over (OnlineAccess::roundToStayOn()) - the round that is next
+ * for them; a lookup cached without it means none.
  */
 final readonly class OnlineAccessLightContext
 {
@@ -26,6 +28,7 @@ final readonly class OnlineAccessLightContext
         public null|string $entryId,
         public null|string $activeDeviceId,
         public null|string $presenceKey = null,
+        public null|string $nextRoundId = null,
     ) {
     }
 
@@ -38,7 +41,7 @@ final readonly class OnlineAccessLightContext
     }
 
     /**
-     * @return array{participantId: string, competitionId: string, roundId: null|string, entryId: null|string, activeDeviceId: null|string, presenceKey: null|string}
+     * @return array{participantId: string, competitionId: string, roundId: null|string, entryId: null|string, activeDeviceId: null|string, presenceKey: null|string, nextRoundId: null|string}
      */
     public function toArray(): array
     {
@@ -49,6 +52,7 @@ final readonly class OnlineAccessLightContext
             'entryId' => $this->entryId,
             'activeDeviceId' => $this->activeDeviceId,
             'presenceKey' => $this->presenceKey,
+            'nextRoundId' => $this->nextRoundId,
         ];
     }
 
@@ -67,6 +71,7 @@ final readonly class OnlineAccessLightContext
         $entryId = $cached['entryId'] ?? null;
         $activeDeviceId = $cached['activeDeviceId'] ?? null;
         $presenceKey = $cached['presenceKey'] ?? null;
+        $nextRoundId = $cached['nextRoundId'] ?? null;
 
         if (
             !is_string($participantId) || !Uuid::isValid($participantId)
@@ -75,10 +80,11 @@ final readonly class OnlineAccessLightContext
             || ($entryId !== null && (!is_string($entryId) || !Uuid::isValid($entryId)))
             || ($activeDeviceId !== null && !is_string($activeDeviceId))
             || ($presenceKey !== null && (!is_string($presenceKey) || !Uuid::isValid($presenceKey)))
+            || ($nextRoundId !== null && (!is_string($nextRoundId) || !Uuid::isValid($nextRoundId)))
         ) {
             return null;
         }
 
-        return new self($participantId, $competitionId, $roundId, $entryId, $activeDeviceId, $presenceKey);
+        return new self($participantId, $competitionId, $roundId, $entryId, $activeDeviceId, $presenceKey, $nextRoundId);
     }
 }

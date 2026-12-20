@@ -4,7 +4,7 @@
  * the personal link is the access right.
  *
  * - **When**: only while the state says that another round of the event is over (`earlierRounds`).
- * - **What it reads**: `GET …/earlier-rounds` once when it mounts, on the page's return and when a row is opened - never in
+ * - **What it reads**: `GET …/earlier-rounds` once when it mounts (spread: a whole round ends, and goes on, at one moment), on the page's return and when a row is opened - never in
  *   the state, so the phones' frequent reads carry nothing of it. `{rounds: [{id, name, endedAtMs, result: {state, place,
  *   seconds, pieces}|null, timelapse, resultsUrl|null}]}`, the latest first; only the link's own rounds.
  * - **The time-lapse** is the panel of "Your time-lapse is ready" itself (timelapse_video_panel.js: being made, watch,
@@ -200,7 +200,7 @@ export function createEarlierRoundsPanel({ readerOptions = {}, createVideo = cre
                 streamLive: () => true,
                 ...readerOptions,
             });
-            reader.start();
+            reader.start({ spread: true });
         },
 
         update(current) {

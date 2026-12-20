@@ -321,6 +321,8 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
     let failing = false;
     let screen = null;
     let roundId = null;
+    // The round that is next, while the page stays with one that is over
+    let nextId = null;
     let roundStatus = null;
     let on = true;
     let parts = null;
@@ -418,6 +420,11 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
                 return read?.kind === 'ok' ? read.data : null;
             },
             onAnswer: (read) => {
+                // The link is at the next round already, the page goes on in a moment: the results here stay
+                if (nextId !== null && String(read?.roundId ?? '').toLowerCase() === nextId) {
+                    return;
+                }
+
                 if (read !== null && typeof read === 'object' && Array.isArray(read.rows)) {
                     answer = read;
                     failing = false;
@@ -534,6 +541,7 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
             const round = state?.round ?? null;
             const nextRoundId = typeof round?.id === 'string' ? round.id.toLowerCase() : null;
             const nextStatus = typeof round?.status === 'string' ? round.status : null;
+            nextId = typeof state?.nextRound?.id === 'string' ? state.nextRound.id.toLowerCase() : null;
 
             // Another round, or the round ended: what the board says moved without a signal
             if (reader !== null && roundId !== null && (nextRoundId !== roundId || nextStatus !== roundStatus)) {

@@ -1,0 +1,17 @@
+{#
+    "3 people are still looking at their results of Solo" + "Bring everyone to this round" - before the start, on the control room
+    and the Round Stopwatch (docs/features/online-competitions/README.md §5.4 "After a round"). A hint: the start never waits for
+    it, and it stands below the buttons, so it moves none of them. Drawn and hidden with the answers of online_live
+    (assets/online/staying_people.js). Variables: round_id, csrf_token.
+#}
+<div class="online-staying" data-online-staying="{{ {
+    url: path('online_round_bring_everyone', {roundId: round_id}),
+    token: csrf_token,
+    line: browser_translation('online_rounds.control.staying.line'),
+    called: 'online_rounds.control.staying.called'|trans,
+    failed: 'online_rounds.control.staying.failed'|trans,
+}|json_encode|e('html_attr') }}" hidden>
+    <p class="online-staying__line" role="status"><i class="bi bi-hourglass me-1" aria-hidden="true"></i><span data-online-staying-text></span></p>
+    <p class="online-staying__help" data-online-staying-help>{{ 'online_rounds.control.staying.help'|trans }}</p>
+    <button type="button" class="btn btn-outline-primary btn-sm" data-online-staying-call>{{ 'online_rounds.control.staying.button'|trans }}</button>
+</div>

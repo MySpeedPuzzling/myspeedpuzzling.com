@@ -65,6 +65,7 @@ export function createTimelapseVideoPanel({
         screens: SCREENS,
         element: null,
         context: null,
+        round: undefined,
         timer: null,
         since: 0,
         look: null,
@@ -84,6 +85,9 @@ export function createTimelapseVideoPanel({
             if (this.element === null) {
                 return;
             }
+
+            // A page that stays with a round that is over asks for that one by name: the link may be at the next already
+            this.round = state?.nextRound ? { roundId: state.round?.id ?? null } : undefined;
 
             const applies = !this.context.preview
                 && state?.participant?.timelapseOffered === true
@@ -122,7 +126,7 @@ export function createTimelapseVideoPanel({
             let answer = null;
 
             try {
-                answer = await this.context.api.timelapseVideo();
+                answer = await this.context.api.timelapseVideo(null, this.round);
             } catch (e) {
                 answer = null;
             }
@@ -259,7 +263,7 @@ export function createTimelapseVideoPanel({
             let answer = null;
 
             try {
-                answer = await this.context.api.timelapseVideo({ shared: wanted });
+                answer = await this.context.api.timelapseVideo({ shared: wanted }, this.round);
             } catch (e) {
                 answer = null;
             }

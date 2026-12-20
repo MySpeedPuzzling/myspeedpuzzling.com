@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
+use SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantRules;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleFormatRefused;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
@@ -53,6 +58,8 @@ readonly final class EditCompetitionRoundHandler
         private CompetitionTeamRepository $teamRepository,
         private RoundUnofficialResultRepository $unofficialResultRepository,
         private OnlineCheckInRequestRepository $checkInRequestRepository,
+        private NextRoundTaps $nextRoundTaps,
+        private LoggerInterface $logger,
     ) {
     }
 
@@ -176,6 +183,7 @@ readonly final class EditCompetitionRoundHandler
 
         $minutesLimitBefore = $round->minutesLimit;
         $startsAtBefore = $round->startsAt->getTimestamp();
+        $startWasKnown = $round->isStartKnown();
 
         $round->edit(
             name: $keep('name') ? $round->name : $message->name,
@@ -212,6 +220,10 @@ readonly final class EditCompetitionRoundHandler
             }
         }
 
+        if ($startWasKnown && $startsAtBefore - OnlineAccess::GET_READY_BEFORE_START_SECONDS <= $now->getTimestamp()) {
+            $this->whoeverGotReadyStays($round, $now);
+        }
+
         // An ended round may run or wait again: a camera its solvers in advance turned on since goes off (AdvanceCameraOff)
         if ($round->minutesLimit !== $minutesLimitBefore || $round->startsAt->getTimestamp() !== $startsAtBefore) {
             $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($round->competition->id->toString()), [new DispatchAfterCurrentBusStamp()]);
@@ -229,6 +241,27 @@ readonly final class EditCompetitionRoundHandler
         // where they are.
         foreach ($round->roundPuzzles as $roundPuzzle) {
             $this->secretPuzzleHides->resync($roundPuzzle->puzzle);
+        }
+    }
+
+    /**
+     * It was time to get ready and the pages went on to this round by themselves (README §5.4 "After a round"): a start moved
+     * later now must not send anybody back to the result in the middle of their set-up. Whose round ended less than
+     * STAY_AT_LEAST_SECONDS ago was still there - and stays. No write per person, and none when the start is not ahead.
+     */
+    private function whoeverGotReadyStays(CompetitionRound $round, DateTimeImmutable $now): void
+    {
+        if ($round->startsAt <= $now && $round->isStartKnown()) {
+            return;
+        }
+
+        try {
+            $this->nextRoundTaps->recordForEverybody($round->id->toString(), RoundClock::milliseconds($now) - OnlineAccess::STAY_AT_LEAST_SECONDS * 1000);
+        } catch (\Throwable $e) {
+            $this->logger->warning('Who was getting ready for a round was not stored - its later start may show them the round before again', [
+                'round_id' => $round->id->toString(),
+                'exception' => $e,
+            ]);
         }
     }
 

@@ -2503,6 +2503,17 @@ html:has(.compete) body {
         }
     }
 
+    // Readable in both schemes (the page's text on its surface) - .btn-light alone keeps its dark text in the dark one
+    &__ok.btn {
+        --bs-btn-color: var(--compete-text);
+        --bs-btn-hover-color: var(--compete-text);
+        --bs-btn-active-color: var(--compete-text);
+        --bs-btn-bg: var(--compete-surface);
+        --bs-btn-hover-bg: var(--compete-surface);
+        --bs-btn-active-bg: var(--compete-surface);
+        color: var(--compete-text);
+    }
+
     &__notice-actions {
         display: flex;
         flex-wrap: wrap;

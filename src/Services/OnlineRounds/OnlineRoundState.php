@@ -120,7 +120,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  * }
  * @phpstan-type OnlineState array{
  *     solvedInAdvance?: true,
- *     nextRound?: array{id: string, name: string, startsAtMs: int},
+ *     nextRound?: array{id: string, name: string, startsAtMs: null|int, staysUntilMs: null|int},
  *     earlierRounds?: true,
  *     serverNowMs: int,
  *     asOfMs: int,
@@ -172,7 +172,9 @@ readonly final class OnlineRoundState
             ...($context->nextRound === null ? [] : ['nextRound' => [
                 'id' => $context->nextRound->id->toString(),
                 'name' => $context->nextRound->name,
-                'startsAtMs' => RoundClock::milliseconds($context->nextRound->startsAt),
+                // Null: its day or its time is not set yet
+                'startsAtMs' => $context->nextRound->isStartKnown() ? RoundClock::milliseconds($context->nextRound->startsAt) : null,
+                'staysUntilMs' => $context->staysUntilMs,
             ]]),
             // ... and that another round is over: the page reads their own results of those (earlier_rounds_panel.js)
             ...($context->earlierRoundEnded ? ['earlierRounds' => true] : []),

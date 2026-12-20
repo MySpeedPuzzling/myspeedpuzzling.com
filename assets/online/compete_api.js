@@ -297,11 +297,16 @@ export function createCompeteApi({
         /**
          * Messages of the link's round (venue-parts.md §2, messages_panel.js): `after` = the last host message the page
          * has (paging by arrival) → `{roundId, messages: [{id, text, atMs}], more, mine: [{id, kind, claimedMs,
-         * receivedMs, read, handled}]}`
+         * receivedMs, read, handled}]}`, with `next` = the same of the round that is next while the page stays with one that
+         * is over (`nextAfter`: the last message of that one)
          */
-        messages({ after = null } = {}) {
+        messages({ after = null, nextAfter = null } = {}) {
             const base = urls.messages ?? null;
-            const url = base === null || typeof after !== 'string' || after === '' ? base : `${base}?after=${encodeURIComponent(after)}`;
+            const query = Object.entries({ after, nextAfter })
+                .filter(([, id]) => typeof id === 'string' && id !== '')
+                .map(([name, id]) => `${name}=${encodeURIComponent(id)}`)
+                .join('&');
+            const url = base === null || query === '' ? base : `${base}?${query}`;
 
             return call('messages', url, {
                 method: 'GET',

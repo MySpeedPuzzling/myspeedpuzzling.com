@@ -572,7 +572,7 @@ message to the hosts.
   the newest own message (sent / seen / dealt with).
 - **Host → everybody**: the control room's box (`templates/online_rounds/_messages.html.twig`, a partial Moderation can
   include) - presets + 300 characters → `SendOnlineHostMessage` → `online.message` on the stopwatch topic (data-free)
-  + the hosts' list. Phones read `GET /api/compete/{token}/messages?after=<id>` (`GetOnlineMessages::forParticipant()`:
+  + the hosts' list. Phones read `GET /api/compete/{token}/messages?after=<id>` (between two rounds also the next one's, `&nextAfter=`: README §5.4 "After a round") (`GetOnlineMessages::forParticipant()`:
   the round's `to_all` messages after the id **in `seq` order** - the next number is taken under the round's lock, so a
   later number is never committed before an earlier one; never the arrival (to the second, taken before the commit) or
   the id - never a name - and the link's own `to_hosts` ones, nobody else's) with the

@@ -53,7 +53,7 @@ final class AfterARoundBeforeThePairIsConfirmedTest extends KernelTestCase
         self::assertSame([self::SOLO, $pairs, null], $this->page(), 'his result stays, the card names the pairs round');
 
         // "Get ready for Pairs": what that page says of him
-        self::getContainer()->get(NextRoundTaps::class)->record(self::ARTHUR, TestClock::milliseconds());
+        self::getContainer()->get(NextRoundTaps::class)->record(self::ARTHUR, $pairs, TestClock::milliseconds());
         self::assertSame([$pairs, '', 'to_confirm'], $this->page());
 
         // He did not tap: the countdown comes first all the same

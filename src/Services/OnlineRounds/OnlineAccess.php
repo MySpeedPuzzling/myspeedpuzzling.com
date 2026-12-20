@@ -65,6 +65,13 @@ readonly final class OnlineAccess
     // misses a start by it - a countdown always comes first
     public const int STAY_AT_LEAST_SECONDS = 5 * 60;
 
+    // ... and never longer than this after the end: the next day the link opens the next round, the result is under "Your
+    // earlier rounds". Also how long it stays when nobody knows yet when the next one starts
+    public const int STAY_AT_MOST_SECONDS = 6 * 3600;
+
+    // Each person's page goes on at a second of its own within this: a hall of phones never reads at one moment
+    public const int GO_ON_SPREAD_SECONDS = 60;
+
     public function __construct(
         private CompetitionParticipantRepository $competitionParticipantRepository,
         private CompetitionParticipantRoundRepository $competitionParticipantRoundRepository,
@@ -213,7 +220,7 @@ readonly final class OnlineAccess
             solvedInAdvance: $solvedInAdvance,
             notConfirmed: $theirs === null && $neverConfirmed !== null && $neverConfirmed->roundId === $round?->id->toString(),
             nextRound: $stay === null ? null : $toCome->round,
-            staysUntilMs: $stay === null ? null : self::staysUntilMs(RoundClock::fromRound($stay->onlineRound->round, $now), $toCome),
+            staysUntilMs: $stay === null ? null : self::staysUntilMs(RoundClock::fromRound($stay->onlineRound->round, $now), $toCome, $participantId),
             earlierRoundEnded: array_any($onlineRounds, static fn (OnlineRound $one): bool => $one !== $onlineRound && RoundClock::fromRound($one->round, $now)->hasEnded()),
         );
     }
@@ -223,8 +230,9 @@ readonly final class OnlineAccess
      * (README §5.4 "After a round") - null: the page is about the next one. Asked only with nothing of theirs live (a
      * countdown always wins) and no end still to be answered (roundWithOpenEnd()). It stays until
      * - staysUntilMs(): time to get ready for the next one (by the clocks, no statement);
-     * - they went on since that end: the tap on "Get ready for …" (NextRoundTaps), or this very person's phone said
-     *   "I'm ready" in the next round - so a countdown called off or a Reset of it never brings them back here.
+     * - they went on since that end: the tap on "Get ready for …", everybody at once (the host's button, a countdown of the
+     *   next round - both NextRoundTaps), or this very person's phone said "I'm ready" in the next round - so a countdown
+     *   called off, a Reset or a start moved later never brings them back here.
      * Who took no part in it - their phone never ready, no result, not solved in advance - goes to the next one at once.
      * Costs two statements while it stays, none otherwise.
      *
@@ -240,7 +248,7 @@ readonly final class OnlineAccess
             $clock = RoundClock::fromRound($onlineRound->round, $now);
             $endMs = $clock->hasEnded() ? self::endMs($clock) : null;
 
-            if ($endMs !== null && self::staysUntilMs($clock, $next) > $nowMs) {
+            if ($endMs !== null && self::staysUntilMs($clock, $next, $participantId) > $nowMs) {
                 $ended[$onlineRound->round->id->toString()] = [$endMs, $onlineRound];
             }
         }
@@ -249,7 +257,7 @@ readonly final class OnlineAccess
             return null;
         }
 
-        $wentOnAtMs = $this->nextRoundTaps->lastOf($participantId) ?? 0;
+        $wentOnAtMs = $this->nextRoundTaps->lastOf($participantId, $next->round->id->toString()) ?? 0;
         $ended = array_filter($ended, static fn (array $one): bool => $one[0] > $wentOnAtMs);
         $last = null;
         $lastEndMs = 0;
@@ -288,14 +296,21 @@ readonly final class OnlineAccess
     }
 
     /**
-     * When a page that stays with an ended round goes on to the next one by itself
+     * When a page that stays with an ended round goes on to the next one by itself: in time to get ready for a start that is
+     * known (a league night's day or time may not be), else by the end alone - the same for the person every time it is asked
      */
-    private static function staysUntilMs(RoundClock $ended, OnlineRound $next): int
+    private static function staysUntilMs(RoundClock $ended, OnlineRound $next, string $participantId): int
     {
-        return max(
-            (self::endMs($ended) ?? 0) + self::STAY_AT_LEAST_SECONDS * 1000,
-            RoundClock::milliseconds($next->round->startsAt) - self::GET_READY_BEFORE_START_SECONDS * 1000,
-        );
+        $endMs = self::endMs($ended) ?? 0;
+        $atMostMs = $endMs + self::STAY_AT_MOST_SECONDS * 1000;
+        $untilMs = $next->round->isStartKnown()
+            ? min($atMostMs, max(
+                $endMs + self::STAY_AT_LEAST_SECONDS * 1000,
+                RoundClock::milliseconds($next->round->startsAt) - self::GET_READY_BEFORE_START_SECONDS * 1000,
+            ))
+            : $atMostMs;
+
+        return $untilMs + crc32(strtolower($participantId)) % self::GO_ON_SPREAD_SECONDS * 1000;
     }
 
     /**

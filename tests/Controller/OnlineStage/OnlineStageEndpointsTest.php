@@ -80,10 +80,22 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(0, $crawler->filter('[data-online-stage-held-by-day]'), 'one day: nothing to say');
 
+        $this->copyRound($browser, 'day-two', '2026-10-15 13:00:00');
+
+        $crawler = $browser->request('GET', self::BASE);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString("upload the next day's puzzle slides on that day", $crawler->filter('[data-online-stage-held-by-day]')->text());
+    }
+
+    /**
+     * Another online round of the fixture's: a copy of its round with its online timing - its id
+     */
+    private function copyRound(KernelBrowser $browser, string $slug, string $startsAt): string
+    {
         $connection = $this->connection($browser);
         $round = Uuid::uuid7()->toString();
         $connection->executeStatement('CREATE TEMP TABLE copied_round AS SELECT * FROM competition_round WHERE id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
-        $connection->executeStatement("UPDATE copied_round SET id = :round, slug = 'day-two', starts_at = '2026-10-15 13:00:00'", ['round' => $round]);
+        $connection->executeStatement("UPDATE copied_round SET id = :round, slug = :slug, name = :slug, starts_at = :startsAt, stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL", ['round' => $round, 'slug' => $slug, 'startsAt' => $startsAt]);
         $connection->executeStatement('INSERT INTO competition_round SELECT * FROM copied_round');
         $connection->executeStatement('DROP TABLE copied_round');
         $connection->executeStatement(
@@ -92,9 +104,7 @@ final class OnlineStageEndpointsTest extends WebTestCase
             ['id' => Uuid::uuid7()->toString(), 'round' => $round, 'first' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
 
-        $crawler = $browser->request('GET', self::BASE);
-        self::assertResponseIsSuccessful();
-        self::assertStringContainsString("upload the next day's puzzle slides on that day", $crawler->filter('[data-online-stage-held-by-day]')->text());
+        return $round;
     }
 
     /**
@@ -111,6 +121,7 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertMatchesRegularExpression('/^Ready: \d+ of \d+$/', trim($crawler->filter('[data-online-stage-counts]')->text()));
         self::assertCount(1, $crawler->filter('form[data-online-messages-send][action$="/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/messages/send"]'));
+        self::assertCount(0, $crawler->filter('[data-online-stage-messages-of]'), 'one round that day: no choice of round');
 
         $browser->request('GET', self::BASE . '/state');
         $counts = $this->json($browser)['counts'] ?? null;
@@ -127,6 +138,15 @@ final class OnlineStageEndpointsTest extends WebTestCase
         $counts = $this->json($browser)['counts'] ?? null;
         self::assertIsString($counts);
         self::assertMatchesRegularExpression('/^Solving: \d+ · Finished: \d+ of \d+$/', $counts);
+
+        // A day of two rounds: the box is the running round's, the other one a link away - never a message to the wrong round
+        $later = $this->copyRound($browser, 'later-round', '2026-10-14 15:00:00');
+        $crawler = $browser->request('GET', self::BASE);
+        self::assertCount(1, $crawler->filter('form[data-online-messages-send][action$="/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/messages/send"]'));
+        self::assertCount(1, $crawler->filter('[data-online-stage-messages-of] a[href*="round=' . $later . '"]'));
+        $crawler = $browser->request('GET', self::BASE . '?day=' . rawurlencode(self::DAY) . '&round=' . $later);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $crawler->filter('form[data-online-messages-send][action$="/online-rounds/' . $later . '/messages/send"]'));
     }
 
     public function testAHostRunsTheStageAndAnOlderClickIsRefused(): void

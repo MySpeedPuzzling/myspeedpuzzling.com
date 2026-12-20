@@ -139,8 +139,8 @@ final readonly class StageHostView
 
     /**
      * Counts of the round that runs, else the last one started (§3 "Who sees what": "counts (ready, solving, finished)"),
-     * from its live board's `counts` - the same shared answer every phone reads (2 s), so a host's page adds no statement
-     * of its own beside it. One line, worded on the server: before the start who is ready, while it runs who solves and
+     * from its live board's `counts` - the same shared answer every phone reads (2 s): warm it costs a host's read no
+     * statement, cold its build (2 statements, measured 2026-12-21), which then serves every phone of the round. One line, worded on the server: before the start who is ready, while it runs who solves and
      * who finished, after it who finished. Named after the round when the day has several. Null without a board.
      */
     public function countsOf(LoungeDay $day): null|string

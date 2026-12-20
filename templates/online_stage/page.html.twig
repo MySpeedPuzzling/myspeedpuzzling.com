@@ -147,7 +147,16 @@
             {#- The hosts' messages of the round now (venue-parts.md §3 "Who sees what": the hosts' message form) - the control
                 room's and the moderation page's box as it is, its own script -#}
             {% if messages_round is not null %}
-                <div class="mt-4">{{ include('online_rounds/_messages.html.twig', {round: messages_round, messages: messages, timezone: messages_round.displayTimezone}) }}</div>
+                <div class="mt-4">
+                    {% if day.rounds|length > 1 %}
+                        <p class="small mb-2" data-online-stage-messages-of>{{ 'online_moderation.messages_of'|trans }}
+                            {% for dayRound in day.rounds %}
+                                {% if dayRound.id.toString == messages_round.id.toString %}<strong>{{ dayRound.name }}</strong>{% else %}<a href="{{ path('online_stage', {competitionId: competition_id, day: day.scope, round: dayRound.id}) }}#online-messages">{{ dayRound.name }}</a>{% endif %}{{ not loop.last ? ' · ' }}
+                            {% endfor %}
+                        </p>
+                    {% endif %}
+                    {{ include('online_rounds/_messages.html.twig', {round: messages_round, messages: messages, timezone: messages_round.displayTimezone}) }}
+                </div>
             {% endif %}
         {% endif %}
     </div>

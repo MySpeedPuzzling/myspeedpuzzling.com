@@ -81,8 +81,15 @@ final class OnlineStageController extends AbstractController
 
         $day = $this->stageDays->pick($competitionId, $scope === '' ? null : $scope);
         $video = $day !== null && $this->liveVideoSettings->isAvailable();
-        // The hosts' messages box and the counts: the round that runs, else the last one started (as the Results preview)
+        // The hosts' messages box: the round asked for (`?round=`, the box's links on a day of several rounds), else the one
+        // that runs, else the last one started - as the counts and the Results preview
         $messagesRound = $day?->roundNow($this->clock->now());
+
+        foreach ($day === null ? [] : $day->rounds as $dayRound) {
+            if (strtolower($dayRound->id->toString()) === strtolower($roundId)) {
+                $messagesRound = $dayRound;
+            }
+        }
 
         $response = $this->render('online_stage/page.html.twig', [
             'competition' => $competition,

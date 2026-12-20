@@ -574,8 +574,8 @@ export default class extends Controller {
         this.renderGuests();
 
         // Counts of the round now (ready, solving, finished) - worded by the server (StageHostView::countsOf())
-        if (this.hasCountsTarget && typeof this.state?.counts === 'string') {
-            this.countsTarget.textContent = this.state.counts;
+        if (this.hasCountsTarget && this.state) {
+            this.countsTarget.textContent = typeof this.state?.counts === 'string' ? this.state.counts : '';
         }
     }
 

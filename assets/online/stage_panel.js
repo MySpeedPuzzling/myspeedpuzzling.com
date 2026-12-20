@@ -70,7 +70,7 @@ export function guestPlace(read, participantId, dismissed = new Set()) {
     return invite !== null && !dismissed.has(invite) ? { kind: 'asked', inviteId: invite } : null;
 }
 
-/** `POST …/stage/answer` - `{ok: true, status}` or `{ok: false, error}` */
+/** `POST …/stage/answer` - `{ok: true, status, cameraWasOn}` or `{ok: false, error}` */
 export async function answerStage(url, inviteId, answer, { fetch: request = (...args) => globalThis.fetch(...args) } = {}) {
     if (typeof url !== 'string' || url === '') {
         return { ok: false, error: 'no_url' };
@@ -86,7 +86,7 @@ export async function answerStage(url, inviteId, answer, { fetch: request = (...
         });
         const data = await response.json().catch(() => null);
 
-        return response.ok ? { ok: true, status: data?.stage?.status ?? null } : { ok: false, error: data?.error ?? 'failed' };
+        return response.ok ? { ok: true, status: data?.stage?.status ?? null, cameraWasOn: data?.stage?.cameraWasOn === true } : { ok: false, error: data?.error ?? 'failed' };
     } catch (e) {
         return { ok: false, error: 'offline' };
     }
@@ -231,14 +231,21 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         }
 
         if (result.ok && kind === 'join') {
-            // Seen and heard: the microphone opens by the lounge's answer, the camera is asked for here
-            cameraForStage = true;
+            // Seen and heard: the microphone opens by the lounge's answer, the camera is asked for here - unless it was on
+            // before the Join: then it is theirs and stays when they leave (the server keeps the same rule, StageGuestLeaves)
+            cameraForStage = result.cameraWasOn !== true;
             joinedInvite = inviteId;
-            camera('on');
+
+            if (cameraForStage) {
+                camera('on');
+            }
         } else if (kind === 'leave') {
+            if (cameraForStage) {
+                camera('off');
+            }
+
             cameraForStage = false;
             joinedInvite = null;
-            camera('off');
         }
 
         if (!result.ok && kind === 'join') {

@@ -338,6 +338,7 @@ final class ApiStageControllerTest extends WebTestCase
         $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => $invite, 'answer' => 'join']);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('"joined"', (string) $this->browser->getResponse()->getContent());
+        self::assertStringContainsString('"cameraWasOn":false', (string) $this->browser->getResponse()->getContent(), 'their lounge camera was off: the page turns it on for the stage and off again');
         self::assertTrue($this->signalledTheStage(), 'every page reads the stage again');
 
         $answer = $this->read();

@@ -124,6 +124,8 @@ final class ApiStageAnswerController extends AbstractController
             'stage' => [
                 'inviteId' => $invite->id->toString(),
                 'status' => $invite->statusAt($this->clock->now())->value,
+                // Their lounge camera was on before the Join: it is theirs, the page never turns it off for the stage
+                'cameraWasOn' => $invite->loungeCameraBefore === true,
             ],
         ]);
     }

@@ -635,6 +635,36 @@ const scenarios = {
         setup.panel.unmount();
     },
 
+    // Walk of E2: a camera the guest had on before the Join is theirs - Leave the stage never turned it off before
+    'a guest whose lounge camera was on before the Join: the stage neither turns it on nor off': async () => {
+        const invited = { stage: stage(), me: { invite: 'inv-2' } };
+        const joined = { stage: { status: 'joined', cameraWasOn: true } };
+        const on = { stage: stage({ guests: ['abc'] }), me: { invite: null } };
+        const left = { stage: { status: 'ended' } };
+        const off = { stage: stage({ guests: [] }), me: { invite: null } };
+        const setup = setUpPanel({ answers: [invited, joined, on, left, off] });
+        setup.context.participantId = 'abc';
+        const camera = [];
+        setup.context.api.loungeCamera = async ({ action }) => {
+            camera.push(action);
+
+            return { kind: 'ok', data: { done: true } };
+        };
+        setup.panel.mount(setup.element, setup.context);
+        await setup.timers.advance(0);
+        setup.element.find((node) => node.tagName === 'button' && node.textContent === 'stage_join').fire('click');
+        await setup.timers.advance(0);
+        await setup.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        const leave = setup.element.find((node) => node.tagName === 'button' && node.textContent === 'stage_leave');
+        assert.ok(leave, 'on the stage');
+        leave.fire('click');
+        await setup.timers.advance(0);
+        await setup.timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
+        await setup.timers.advance(POLL_MS);
+        assert.deepEqual(camera, [], 'their own camera: untouched');
+        setup.panel.unmount();
+    },
+
     'the panel lets go on unmount: the video\'s stage emptied, no timers, no reads, nothing drawn': async () => {
         const { panel, element, video, timers, log } = await mounted();
         panel.unmount();

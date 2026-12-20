@@ -9,11 +9,13 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
+use SpeedPuzzling\Web\Message\AnswerAdvanceRequest;
+use SpeedPuzzling\Web\Message\AskToSolveInAdvance;
 use SpeedPuzzling\Web\Message\ChooseAdvanceSolvers;
-use SpeedPuzzling\Web\Message\DropAdvanceRun;
-use SpeedPuzzling\Web\Message\GiveAnotherAdvanceTry;
 use SpeedPuzzling\Web\Message\ClaimOnlineTeamCaptain;
 use SpeedPuzzling\Web\Message\DeletePlayer;
+use SpeedPuzzling\Web\Message\DropAdvanceRun;
+use SpeedPuzzling\Web\Message\GiveAnotherAdvanceTry;
 use SpeedPuzzling\Web\Message\PruneOnlineMedia;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
@@ -38,6 +40,7 @@ use SpeedPuzzling\Web\Value\OnlineAdvanceReleaseProblem;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -101,6 +104,36 @@ final class AdvanceRunTest extends KernelTestCase
         $this->scene = $this->scene();
 
         self::assertSame(OnlineAdvanceRefused::NO_RECORDING, $this->refusal(fn () => $this->scene->prepare()));
+    }
+
+    /**
+     * Recording turned off after the hosts opened the round to chosen people or somebody asked: nobody new is allowed, but
+     * a permission can be taken away and a request declined
+     */
+    public function testWithoutTheTimelapseNobodyNewIsAllowed(): void
+    {
+        $this->scene->allow(OnlineAdvanceAccess::Link);
+        $other = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
+        $this->dispatch(new ChooseAdvanceSolvers(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, AdvanceRunScene::HOST, [AdvanceRunScene::PERSON], [AdvanceRunScene::PERSON]));
+        $request = Uuid::uuid7()->toString();
+        $this->dispatch(new AskToSolveInAdvance($request, AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, 'Somebody Unknown', null, OnlineToken::generate()));
+
+        $this->overrideFeatureFlagEnvValue('ONLINE_TIMELAPSE', '0');
+        $this->scene = $this->scene();
+        $database = self::getContainer()->get(Connection::class);
+        $allowed = static fn (): array => $database->fetchFirstColumn('SELECT participant_id FROM online_advance_permission');
+        $people = $database->fetchOne('SELECT COUNT(*) FROM competition_participant');
+
+        // Nothing of the form is saved: the person who was unticked in it keeps the permission too
+        self::assertSame(OnlineAdvanceRefused::NO_RECORDING, $this->refusal(fn () => $this->dispatch(new ChooseAdvanceSolvers(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, AdvanceRunScene::HOST, [AdvanceRunScene::PERSON, $other], [$other]))));
+        self::assertSame(OnlineAdvanceRefused::NO_RECORDING, $this->refusal(fn () => $this->dispatch(new AnswerAdvanceRequest(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $request, AdvanceRunScene::HOST, true))));
+        self::assertSame([AdvanceRunScene::PERSON], $allowed());
+        self::assertSame($people, $database->fetchOne('SELECT COUNT(*) FROM competition_participant'));
+
+        $this->dispatch(new AnswerAdvanceRequest(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $request, AdvanceRunScene::HOST, false));
+        self::assertSame('declined', $database->fetchOne('SELECT status FROM online_advance_request WHERE id = :id', ['id' => $request]));
+        $this->dispatch(new ChooseAdvanceSolvers(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, AdvanceRunScene::HOST, [AdvanceRunScene::PERSON], []));
+        self::assertSame([], $allowed());
     }
 
     public function testTheClockIsTheServersAndTheBoxComesFirst(): void

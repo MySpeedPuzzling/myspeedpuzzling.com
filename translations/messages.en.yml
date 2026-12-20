@@ -25535,6 +25535,7 @@ online_advance:
         request_yes: "They can start now."
         request_no: "They see that you did not confirm them."
         refused:
+            no_recording: "Solving in advance needs the camera on the puzzle and time-lapse recordings. This round cannot be solved in advance."
             not_allowed: "That is not possible any more."
             changed_meanwhile: "Something changed meanwhile. Look at it again."
             still_solving: "They are solving right now, so nothing was changed."

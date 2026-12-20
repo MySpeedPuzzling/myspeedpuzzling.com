@@ -25274,6 +25274,7 @@ online_advance:
         request_yes: "Die Person kann jetzt starten."
         request_no: "Die Person sieht, dass Sie sie nicht bestätigt haben."
         refused:
+            no_recording: "Im Voraus puzzeln braucht die Kamera über dem Puzzle und Zeitraffer-Aufnahmen. Diese Runde kann nicht im Voraus gepuzzelt werden."
             not_allowed: "Das geht nicht mehr."
             changed_meanwhile: "Inzwischen hat sich etwas geändert. Sehen Sie es sich noch einmal an."
             still_solving: "Die Person puzzelt gerade, deshalb wurde nichts geändert."

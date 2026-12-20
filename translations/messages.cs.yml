@@ -25274,6 +25274,7 @@ online_advance:
         request_yes: "Teď můžou začít."
         request_no: "Uvidí, že jsi je nepotvrdil(a)."
         refused:
+            no_recording: "Skládání předem potřebuje kameru nad puzzlemi a časosběrné záznamy. Tohle kolo předem složit nejde."
             not_allowed: "To už nejde."
             changed_meanwhile: "Mezitím se něco změnilo. Podívej se na to znovu."
             still_solving: "Právě skládá, takže se nic nezměnilo."

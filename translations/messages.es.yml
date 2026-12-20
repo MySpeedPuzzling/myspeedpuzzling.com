@@ -25277,6 +25277,7 @@ online_advance:
         request_yes: "Ya puede empezar."
         request_no: "Verá que no le has confirmado."
         refused:
+            no_recording: "Para hacerla por adelantado hacen falta la cámara sobre el puzzle y las grabaciones en timelapse. Esta ronda no se puede hacer por adelantado."
             not_allowed: "Eso ya no es posible."
             changed_meanwhile: "Algo ha cambiado mientras tanto. Vuelve a mirarlo."
             still_solving: "Está haciendo el puzzle ahora mismo, así que no se ha cambiado nada."

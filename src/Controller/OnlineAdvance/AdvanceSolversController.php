@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Controller\OnlineAdvance;
 
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Message\ChooseAdvanceSolvers;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHostActions;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -47,15 +48,19 @@ final class AdvanceSolversController extends AbstractController
         $competitionId = $onlineRound->round->competition->id->toString();
 
         if ($playerId !== null) {
-            $count = $this->messageBus->dispatch(new ChooseAdvanceSolvers(
-                competitionId: $competitionId,
-                roundId: $roundId,
-                actingPlayerId: $playerId,
-                shownParticipantIds: self::ids($request, 'shown'),
-                chosenParticipantIds: self::ids($request, 'chosen'),
-            ))->last(HandledStamp::class)?->getResult();
+            try {
+                $count = $this->messageBus->dispatch(new ChooseAdvanceSolvers(
+                    competitionId: $competitionId,
+                    roundId: $roundId,
+                    actingPlayerId: $playerId,
+                    shownParticipantIds: self::ids($request, 'shown'),
+                    chosenParticipantIds: self::ids($request, 'chosen'),
+                ))->last(HandledStamp::class)?->getResult();
 
-            $this->actions->say('success', 'people', ['%count%' => is_int($count) ? $count : 0, '%round%' => $onlineRound->round->name], 'advance-people-' . $roundId);
+                $this->actions->say('success', 'people', ['%count%' => is_int($count) ? $count : 0, '%round%' => $onlineRound->round->name], 'advance-people-' . $roundId);
+            } catch (OnlineAdvanceRefused $refused) {
+                $this->actions->refused($refused);
+            }
         }
 
         return $this->redirect($this->generateUrl('online_links', ['competitionId' => $competitionId]) . '#advance-people-' . $roundId, Response::HTTP_SEE_OTHER);

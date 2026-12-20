@@ -19,9 +19,11 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvancePermissionRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRequestRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRequestStatus;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
@@ -43,6 +45,8 @@ readonly final class AnswerAdvanceRequestHandler
         private CompetitionSelfJoin $competitionSelfJoin,
         private VenueNameMatcher $nameMatcher,
         private PlayerRepository $playerRepository,
+        private OnlineRoundRepository $onlineRoundRepository,
+        private AdvanceSolving $advanceSolving,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
@@ -71,6 +75,13 @@ readonly final class AnswerAdvanceRequestHandler
             $request->decline($now);
 
             return;
+        }
+
+        $onlineRound = $this->onlineRoundRepository->ofRound($message->roundId);
+
+        // Recording was turned off after they asked: no permission, no new person on the list
+        if ($onlineRound === null || $this->advanceSolving->isRecordingPossible($onlineRound) === false) {
+            throw new OnlineAdvanceRefused(OnlineAdvanceRefused::NO_RECORDING);
         }
 
         $host = $this->playerRepository->get($message->actingPlayerId);

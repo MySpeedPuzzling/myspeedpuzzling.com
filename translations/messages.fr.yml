@@ -25270,6 +25270,7 @@ online_advance:
         request_yes: "Cette personne peut commencer maintenant."
         request_no: "Cette personne voit que vous ne l'avez pas confirmée."
         refused:
+            no_recording: "Pour faire une manche à l'avance, il faut la caméra sur le puzzle et les enregistrements en timelapse. Cette manche ne peut pas être faite à l'avance."
             not_allowed: "Ce n'est plus possible."
             changed_meanwhile: "Quelque chose a changé entre-temps. Regardez à nouveau."
             still_solving: "Le puzzle est en cours en ce moment, rien n’a donc été modifié."

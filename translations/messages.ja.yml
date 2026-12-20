@@ -25238,6 +25238,7 @@ online_advance:
         request_yes: "今から始められます。"
         request_no: "承認されなかったことが本人に表示されます。"
         refused:
+            no_recording: "事前に組むには、パズルを写すカメラとタイムラプス録画が必要です。このラウンドは事前に組めません。"
             not_allowed: "それはもうできません。"
             changed_meanwhile: "その間に変更がありました。もう一度確認してください。"
             still_solving: "今まさに組み立て中のため、何も変更していません。"

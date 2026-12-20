@@ -27,7 +27,9 @@ const LIMIT = 120 * MINUTE;
 const OFFLINE = 20_000;
 const clock = createVirtualClock(T0);
 const performanceNow = () => clock.now() - T0;
-Date.now = () => clock.now();
+// Minutes that pass without firing the page's timers one by one (it draws ten times a second): added to Date.now only
+let skippedMs = 0;
+Date.now = () => clock.now() + skippedMs;
 Object.assign(globalThis, {
     setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout, setInterval: clock.setInterval, clearInterval: clock.clearTimeout,
     requestAnimationFrame: clock.requestAnimationFrame, cancelAnimationFrame: clock.cancelAnimationFrame,
@@ -277,21 +279,23 @@ const scenarios = {
         await clock.advance(16_000);
         assert.deepEqual([page.shows('firstTry'), page.shows('onProfile'), said(page)], [false, true, 'On your profile this result is marked as your first try.']);
         assert.deepEqual([link(page).hidden, link(page).getAttribute('href')], [false, '/en/result/1']);
-        const reads = page.server.calls.length;
+        const readsThen = page.server.calls.length;
         await clock.advance(60_000);
-        assert.equal(page.server.calls.length, reads, 'nothing more to wait for');
+        assert.equal(page.server.calls.length, readsThen, 'nothing more to wait for');
         await page.close();
 
         // It never gets there (an event that is not public yet): not asked for ever - once more when the page is shown again
         const waiting = await open([official(null)], { asksFirstTry: true });
-        await clock.advance(4 * MINUTE);
-        const asked = waiting.server.calls.length;
-        await clock.advance(MINUTE / 2);
-        assert.ok(waiting.server.calls.length > asked, 'still waited for');
-        await clock.advance(MINUTE);
-        const given = waiting.server.calls.length;
-        await clock.advance(30 * MINUTE);
-        assert.equal(waiting.server.calls.length, given, 'given up');
+        // The run read again - the page's clock asks for the time by itself after a skip
+        const reads = () => waiting.server.calls.filter((call) => call === 'state').length;
+        skippedMs = 4 * MINUTE;
+        const asked = reads();
+        await clock.advance(16_000);
+        assert.ok(reads() > asked, 'still waited for');
+        skippedMs = 5 * MINUTE;
+        const given = reads();
+        await clock.advance(31_000);
+        assert.equal(reads(), given, 'given up');
         waiting.server.runs[0].onProfile = { says: 'not_first', url: '/en/result/1' };
         window.document.dispatchEvent(new window.Event('visibilitychange'));
         await clock.advance(1000);
@@ -435,6 +439,7 @@ for (const [name, scenario] of Object.entries(scenarios)) {
     }
 
     clock.reset?.();
+    skippedMs = 0;
 }
 
 process.stdout.write(JSON.stringify(results), () => process.exit(0));

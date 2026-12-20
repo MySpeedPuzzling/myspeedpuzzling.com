@@ -4,6 +4,12 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Online venue - pairs and teams at check-in (`docs/features/online-competitions/venue-parts.md` §9 "As built", 2026-12-20)
+- [ ] Walk it on two phones and in both apps: a pair by names, the partner later on their own phone, a host's answer, take back
+- [ ] The attendance card asks one question a partner: with a team of 6 it is long on a phone - fold the clear ones if hosts find it so
+- [ ] "Without a partner" names people only; pairing two of them is done on the participants sheet - a button here if hosts ask
+- [ ] The check-in button and links have the brand coral's 2.82:1 - part of the decision in "Hosts' page contrast" below
+
 ## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)
 - [ ] lily cron: `myspeedpuzzling:prune-online-slides` daily, production and sandbox
 - [ ] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts
@@ -1091,7 +1097,7 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] Puzzle plan (`leagues/puzzle-plan.md`): a set takes puzzles of the league's nights only - add any catalogue puzzle right there
 - [ ] Ranking over time: API v1 and the internal API list seasons only - add rankings (lines, people) once somebody asks
 - [ ] Ranking over time (`leagues/ranking.md` "One event from two sources"): two different events of one day with mostly the same people (≥ 2 and ≥ half) both count until the organiser answers - measure on real lists whether this asks too often, and lower or raise the share in `RankingDoubles`
-- [ ] Ranking over time: "It starts at the door" (venue-parts §8) - asking for more than a first name at check-in when the name is on the event's list already belongs to `venue-teams-check-in`
+- [x] Ranking over time: "It starts at the door" (venue-parts §8) - the host adds what tells two people of one name apart, the guest is never asked (`venue-teams-check-in`)
 - [ ] Clearer words (2026-12-18, cr4-d): "To make up a missed night, enter its result in that week's night" was left out of the rules sentences - the make-up words belong to the make-up nights work; say it there next to "A missed week is the first one dropped"
 - [ ] An event per place (`EventLeaguePlacesNotes`): a league built from events without a place on their nights (place NULL = the event is the place) says nothing on its events - name the other events there too
 - [ ] Puzzle plan, "Who sees the plan": the internal API neither reads nor sets it; an open league page shows "Your puzzle" on its next load, not at the night's start by itself; the competitor page (QR tag) does not show it

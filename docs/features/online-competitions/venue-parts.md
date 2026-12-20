@@ -1930,9 +1930,9 @@ lines, never others. This does two jobs:
   else", several rows at once; the answer is remembered. A waiting line counts for nobody, and the organiser sees how many wait.
 - Two people of one name are told apart in public by the flag when it differs, else "Anna K. (2)"; the organiser can set the
   shown name. E-mails and tickets are compared only, never shown.
-- **It starts at the door:** a new person whose name is on the event's list already is asked for something more ("There is
-  already an Anna K. here. Add your surname or your city"), at check-in and when a host lets somebody in as a new person
-  (`venue-teams-check-in`).
+- **It starts at the door:** when a host lets somebody in as a new person whose name is on the event's list already, the host
+  adds something more ("Anna K. is here already. Add a surname or a city"), also for a partner named at check-in. The guest is
+  never asked: it would tell them that the name is on the list (§9).
 - An account linked later moves the lines to that person.
 
 ### Rules and edge cases
@@ -2011,9 +2011,10 @@ line). Where it departs:
 ### What changes
 
 Today (part A) a typed name joins only an individual round; a pair or team needs a host or the join link. Now the one who
-checks in names the partners in the same form and the whole pair or team is in.
+checks in names the partners in the same form and the whole pair or team is in. ("As built" at the end of this section says
+what came out differently.)
 
-**On `/play/{slug}`:** after the event is known, for each pair or team round of the day that takes people, a folded line
+**On `/play/{slug}`:** after the event is known, for each pair or team round of the event that has not started, a folded line
 "Round 2 is for pairs. Who is your partner?" with the join link's fields (`OnlineJoinPartnerSlots`: one for a pair, team
 size minus one for a team, "Add teammate" without a set size) and an optional team name. A signed-in player also picks
 from their own co-puzzlers (`OnlineJoinCoPuzzlers`, blocked people never offered). If the event has **only** pair or team
@@ -2040,8 +2041,8 @@ per round, under the event's lock:
   normal rule lets them in and their device becomes one of the entry (part C).
 - Both name each other at the same time: the lock takes one after the other; the second finds the pair made.
 - The first device is the captain (`claimOnlineCaptain`), only that person has the personal link, as with the join link.
-- **A name that is there already** (new person, guest): the form asks for something that tells the two apart (§8 "People")
-  before it makes a second one; a host who lets somebody in as a new person gets the same question.
+- **A name that is there already** is the host's question, never the guest's: asking at the door would say that the name is
+  on the list. A host who lets somebody in as a new person adds what tells the two apart (§8 "People").
 - "I'm playing instead of…" for a pair: the host's answer moves the place in the pair (part A does that already).
 - The host's answer is one for the whole team: Let in all / let in only Anna / Don't let in. "Take back" frees the person;
   a pair made by this check-in is dissolved while the round has not started.
@@ -2063,6 +2064,60 @@ attendance view. **Offline / video:** nothing. **Platforms:** one form, the same
 `SerializedByLockMessagesTest`, the canaries of the check-in page. **Built last:** joining a pair with a free place,
 picking co-puzzlers, the answer for a part of the team. Without this part a host enters pairs in the participants sheet
 before the event, which works today.
+
+### As built (2026-12-20, branch `venue-teams-check-in`)
+
+**The form.** `online_venue/_teams_question.html.twig`: one folded `<details>` for each pair and team round that has not
+started ("Who is your partner?" + the round's name), open after an error. The fields are the join page's own, taken out of
+it into `online_join/_partners.html.twig` and `_team_name.html.twig`. An event with pair and team rounds only opens them and
+wants an answer: a name or "I don't know yet" (422 otherwise, before anybody is looked up). The questions are the same for
+everybody. They come with the events' one statement (`GetVenueEvents` → `VenueEvent::$teamRounds`), so an event with
+individual rounds only has neither a field nor a query more. Several events open: only the chosen one's questions show
+(`online_venue_form_controller.js`). Posted as `teams[<round>][members][i][name|pick]`, `[name]`, `[later]`.
+
+**The decision** (`CheckInToVenueHandler`, under the event's lock): the own name first, then `VenueTeamPlanner::forGuest()` for
+every round - reads only, each round's row locked and read again - and only then the writes (`VenueTeamWriter`). One doubt in
+one round = nothing is written and the host gets one request with all names. `OnlineTeamSetUp` makes the pair or team for
+the join link and the venue alike.
+
+| Case | Test (`OnlineVenueTeamsCheckInTest`) |
+|---|---|
+| in a pair or team already | `testWhoIsInAPairAlreadyIsInWithItWhateverTheyType` |
+| the partner's pair or team has a free place | `testAPartnerWithAFreePlaceIsJoined` |
+| two people of the list; the partner later on their own device | `testTwoPeopleOfTheListBecomeAPairAndThePartnerComesOnTheirOwnDevice` |
+| the partner has an account | `testAPartnerWithAnAccountNeedsAHost` |
+| picked from the co-puzzlers | `testAPartnerPickedFromTheCoPuzzlersIsAskedAndPlaysMeanwhileAsAName` |
+| nobody of that name | `testNobodyOfThatNameIsANewPersonForEveryRoundTheyAreNamedFor`, `testAnEventOfPairsOnlyTakesANewPersonTogetherWithAPartner` |
+| similar, several, waitlisted, taken back, replaced, in another pair, a team with an account in it, full, begun, closed | `testEveryDoubtIsOneRequestToTheHostWithAllNames` |
+| "I don't know yet" / empty | `testWithoutAPartnerTheyAreInAsBefore` |
+
+- **What the door gives away.** In at once or waiting is all there is, as in part A; every reason to wait has the same
+  answer, the same cookies and the same page, which repeats only what was typed
+  (`OnlineVenueTeamsPagesTest::testEveryReasonToWaitLooksTheSame`). Errors are about the typed text alone (own name, a name
+  twice, too long). A pick that is no longer offered (a block) is treated as a typed name, not as an error. A solve recorded
+  in advance is never looked at.
+- **Who may enter a round by a name.** Somebody without an entry in the round needs it to take people by link
+  (`OnlineJoinWindow`, not with managed registration), the partner of the list as much as a new person. Two people the
+  organiser entered need nothing.
+- **One person per name**: "Wren" named for two rounds is one new participant.
+- **The host's one answer** (`_request_partners.html.twig`): who the person is and who each partner is - somebody of the list
+  with what tells them apart (rounds, table, "with Ben"), a new person, or left out; the one clear answer is chosen already.
+  "Let in all", "Let in only …", "Don't let in". A host may put an account holder into the pair, never move somebody out of
+  another one (`partner_in_a_team`). A round that began meanwhile is left as it is and said. A request without partners
+  looks as before.
+- **Attendance**: who was brought along stands under Arrived or Not on your list with "Came with …" and no Take back until
+  they check in themselves; "Without a partner" lists who is here and has nobody, per round, all rounds that have not started.
+- **Take back** undoes exactly what `came_with` says: the pair it made goes, entries it made go (not one whose person came
+  since or whose phone joined the round), new people who never came go. A pair somebody else joined since stays without this
+  person. A running round and one with results never change.
+- **The puzzler** reads "Pairs: you are in with Ben" on their competition page for every later pair or team round
+  (`GetPartnersAtEvent`, one statement a page); the round the page is about has its own team box.
+- **Boards, people, lounge** learn of it by `SignalOnlineEventPeopleChanged`, cached lookups of the links touched go after
+  the commit (`VenueCheckInOutcome::$changedTokens`).
+- **Data**: `online_check_in_request.teams` and `came_with` (jsonb, default `[]`, so an old container's rows and messages
+  stay readable). An old container that answers such a request during the deploy lets in the person alone. Account deletion
+  empties names picked from the account. Names never reach Sentry (`GenericObjectSerializer`).
+- **Canaries**: Blocklist (co-puzzlers at the door), PrivateProfile, Draft, HtmlEscaping.
 
 ## 10. Files and order
 

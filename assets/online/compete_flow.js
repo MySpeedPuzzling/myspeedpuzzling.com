@@ -402,13 +402,14 @@ function hasRound(state) {
 
 /**
  * What somebody reads who is not in the round (docs/features/online-competitions/venue-parts.md §9, the server's words:
- * templates/compete/_screens_other.html.twig): nothing of a pair or team ('not_entered'), nobody to play with yet ('nobody'),
+ * templates/compete/_screens_other.html.twig): nothing of a pair or team ('not_entered'), nobody to play with yet ('nobody', while the round
+ * runs 'nobody_late', once it is over 'nobody_over'),
  * a host still confirms whom they play with ('host'), the round runs already without that word ('host_late'), or it ended
  * before it ('not_confirmed' - by the time limit at once, the state says so a moment later).
  *
  * @param {object|null} state
  * @param {object} view   deriveView(state, serverNow)
- * @returns {'not_entered'|'nobody'|'host'|'host_late'|'not_confirmed'}
+ * @returns {'not_entered'|'nobody'|'nobody_late'|'nobody_over'|'host'|'host_late'|'not_confirmed'}
  */
 export function waitsFor(state, view) {
     const round = state?.round ?? null;
@@ -421,7 +422,11 @@ export function waitsFor(state, view) {
         return view?.screen === 'running' ? 'host_late' : 'host';
     }
 
-    return round?.awaits === 'nobody' ? 'nobody' : 'not_entered';
+    if (round?.awaits !== 'nobody') {
+        return 'not_entered';
+    }
+
+    return { running: 'nobody_late', ended: 'nobody_over' }[view?.screen] ?? 'nobody';
 }
 
 /**
@@ -480,6 +485,11 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
     // Said before the photos are asked for: a Done button that another device let go never agreed to them (venue.md §4)
     if (ready && takenOver) {
         return 'taken_over';
+    }
+
+    // Another phone of the pair/team finished it (whoever joined them may open the page later): the result, not how it works
+    if (!ready && finished && !tappedHere && (state.team ?? null) !== null) {
+        return 'finished';
     }
 
     if (!consent) {
@@ -2119,6 +2129,7 @@ export function pageNames(state) {
             name: text(team.name),
             members: (Array.isArray(team.members) ? team.members : []).map((member) => text(member?.name)).filter((name) => name !== ''),
             everyoneHasLink: team.everyoneHasLink === true,
+            ...(team.severalLinks === true ? { severalLinks: true } : {}),
         },
     };
 }

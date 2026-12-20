@@ -1,6 +1,6 @@
 {#
     What tells a participant apart from another one of the same name, for the hosts (_attendance_list): the flag, the
-    organiser's own number, the rounds with the table and the partners, a linked account or one that was asked and has not answered, who replaced them, or that they came,
+    organiser's own number, the rounds with the table and the partners (and whose form put them together), a linked account or one that was asked and has not answered, who replaced them, or that they came,
     opened their personal link or were not let in before. Variables: candidate
     (VenueNameCandidate), facts (null|VenueCandidateFacts).
 #}
@@ -8,7 +8,7 @@
 {% if facts is not null and facts.externalId %}{% set parts = parts|merge(['online_venue.attendance.number'|trans({'%number%': facts.externalId})]) %}{% endif %}
 {% for round in facts.rounds ?? [] %}
     {% set place = round.table is not null ? 'online_venue.attendance.round_table'|trans({'%round%': round.name, '%table%': round.table}) : round.name %}
-    {% set parts = parts|merge([round.with ? 'online_venue.attendance.round_with'|trans({'%round%': place, '%names%': round.with}) : place]) %}
+    {% set parts = parts|merge([round.with ? ('online_venue.attendance.' ~ (round.by is null ? 'round_with' : 'round_with_by'))|trans({'%round%': place, '%names%': round.with, '%by%': round.by}) : place]) %}
 {% endfor %}
 {% if candidate.linked %}{% set parts = parts|merge(['online_venue.attendance.has_account'|trans]) %}{% elseif candidate.invited %}{% set parts = parts|merge(['online_venue.attendance.account_asked'|trans]) %}{% endif %}
 {% if facts is not null and facts.replacedBy %}{% set parts = parts|merge(['online_venue.attendance.replaced_by'|trans({'%name%': facts.replacedBy})]) %}{% elseif candidate.used %}{% set parts = parts|merge([('online_venue.attendance.' ~ (candidate.arrived ? 'used' : (candidate.turnedAway ? 'turned_away' : 'opened_link')))|trans]) %}{% endif %}

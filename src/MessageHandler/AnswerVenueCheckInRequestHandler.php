@@ -136,7 +136,7 @@ readonly final class AnswerVenueCheckInRequestHandler
             $this->enterOpenSoloRounds($request->competition, $participant, $now);
             $made = $this->letIn($request, $participant, $host, $now, $teams, created: $own === null);
 
-            return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, endedRounds: $teams['unchanged'], leftAlone: $made->leftAlone);
+            return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $this->partners($participant, $made, $teams['plans'], $now), endedRounds: $teams['unchanged'], leftAlone: $made->leftAlone);
         }
 
         $participant = $this->participantRepository->getActiveOfCompetition($message->competitionId, $message->participantId);
@@ -177,7 +177,7 @@ readonly final class AnswerVenueCheckInRequestHandler
 
         $made = $this->letIn($request, $participant, $host, $now, $teams, created: false, linkedAccount: $linkedAccount);
 
-        return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, endedRounds: $teams['unchanged'], leftAlone: $made->leftAlone);
+        return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $this->partners($participant, $made, $teams['plans'], $now), endedRounds: $teams['unchanged'], leftAlone: $made->leftAlone);
     }
 
     /**
@@ -275,7 +275,26 @@ readonly final class AnswerVenueCheckInRequestHandler
 
         $made = $this->letIn($request, $substitute, $host, $now, $teams, created: $own === null, replaced: $original);
 
-        return new VenueCheckInAnswer($substitute->id->toString(), $substitute->name, $replaced, someRoundsStayed: count($entries) < count($roundIds), changedTokens: [...$changed, ...$made->changedTokens], partners: $made->partners, endedRounds: $teams['unchanged'], leftAlone: $made->leftAlone);
+        return new VenueCheckInAnswer($substitute->id->toString(), $substitute->name, $replaced, someRoundsStayed: count($entries) < count($roundIds), changedTokens: [...$changed, ...$made->changedTokens], partners: $this->partners($substitute, $made, $teams['plans'], $now), endedRounds: $teams['unchanged'], leftAlone: $made->leftAlone);
+    }
+
+    /**
+     * Whom they are in with now - also where the check-in said nothing or the host let in the person alone: never a partner
+     * the host finds out about later
+     *
+     * @param list<VenueTeamPlan> $plans
+     *
+     * @return list<array{round: string, names: list<string>}>
+     */
+    private function partners(CompetitionParticipant $participant, VenueTeamsMade $made, array $plans, DateTimeImmutable $now): array
+    {
+        $others = $this->teamWriter->partnersOf($participant, $now);
+
+        foreach ($plans as $plan) {
+            unset($others[$plan->round->id->toString()]);
+        }
+
+        return [...$made->partners, ...array_values($others)];
     }
 
     /**

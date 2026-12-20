@@ -450,7 +450,7 @@ const scenarios = {
         const browser = {
             addEventListener() {},
             removeEventListener() {},
-            sessionStorage: { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) },
+            sessionStorage: { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) },
             location: { reload: () => { loads += 1; } },
         };
         const opened = () => panelOn(null, { page: browser }).panel;
@@ -461,9 +461,14 @@ const scenarios = {
         panel.update({ solvedInAdvance: true, round: { id: 'r1' } });
         opened().update({ solvedInAdvance: true, round: { id: 'r1' } });
         assert.equal(loads, 1, 'a server without cards makes no loop');
+        // Another try in the same tab (the first was given up): its words are asked for too - once
+        panel.update({ round: { id: 'r1' } });
+        panel.update({ solvedInAdvance: true, round: { id: 'r1' } });
+        panel.update({ solvedInAdvance: true, round: { id: 'r1' } });
+        assert.equal(loads, 2, 'per run, not per round and tab');
         // With its cards the page says it itself
         panelOn([{ round: 'r2', name: 'Round 2', url: '/x', status: 'accepted' }], { page: browser }).panel.update({ solvedInAdvance: true, round: { id: 'r2' } });
-        assert.equal(loads, 1);
+        assert.equal(loads, 2);
     },
 };
 

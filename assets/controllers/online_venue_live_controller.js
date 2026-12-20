@@ -5,6 +5,8 @@ import { FRESH_MS, FreshControls, HeldList, restoreState, ROW, stateOf, swallowF
 const POLL_MS = 20000;
 const FETCH_TIMEOUT_MS = 10000;
 const ANSWER_TIMEOUT_MS = 20000;
+// How long "The list has just changed" stands over the page
+const CHANGED_MS = 4000;
 // The server's Date header has whole seconds: never a moment too early
 const AFTER_THE_CHANGE_MS = 1000;
 // What a hand in the list does - the list then stands still for a moment (HeldList)
@@ -21,13 +23,14 @@ const TOUCHES = ['pointerdown', 'keydown', 'input'];
  * never wait for each other. An answer that adds somebody to a pair that plays already is asked once more (askFirst()). Without this script the forms are plain ones.
  */
 export default class extends Controller {
-    static targets = ['list', 'said'];
+    static targets = ['list', 'said', 'changed'];
 
     static values = {
         url: String,
         topic: String,
         hub: String,
         failed: String,
+        changed: String,
     };
 
     connect() {
@@ -78,6 +81,7 @@ export default class extends Controller {
         this.listTarget.removeEventListener('click', this.onClick, true);
         this.held.drop();
         clearTimeout(this.changeTimer);
+        clearTimeout(this.changedTimer);
         this.live?.stop();
         this.live = null;
     }
@@ -156,7 +160,18 @@ export default class extends Controller {
 
     /** Before any other listener: the question dialog (organizer_confirm_controller.js) must not open either */
     ignoreFresh(event) {
-        swallowFreshTap(event, this.controls);
+        // Never a tap that seems broken: the host reads that the list moved under it
+        const ignored = swallowFreshTap(event, this.controls);
+
+        if (ignored && this.hasSaidTarget) {
+            this.saidTarget.textContent = this.changedValue;
+        }
+
+        if (this.hasChangedTarget && (ignored || event.target?.closest?.('button, summary, a[href]'))) {
+            clearTimeout(this.changedTimer);
+            this.changedTarget.hidden = !ignored;
+            this.changedTimer = ignored ? setTimeout(() => { this.changedTarget.hidden = true; }, CHANGED_MS) : null;
+        }
     }
 
     async answer(event) {

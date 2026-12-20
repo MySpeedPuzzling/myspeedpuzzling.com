@@ -6,6 +6,7 @@
 {% for team in teams %}
     <div class="online-venue-partners" data-venue-partners="{{ team.roundId }}">
         <p class="small fw-semibold mb-1">{{ team.roundName }}{% if team.teamName %} <span class="fw-normal text-muted">{{ team.teamName }}</span>{% endif %}</p>
+        {{ include('online_venue/_together.html.twig', {team: team}, with_context: false) }}
         {{ include('online_venue/_solved_ahead.html.twig', {reasons: team.solvedAhead}, with_context: false) }}
         {% for index, partner in team.partners %}
             <div data-venue-partner="{{ index }}">
@@ -15,6 +16,7 @@
                     id: 'venue-partner-' ~ id ~ '-' ~ team.roundId ~ '-' ~ index,
                     candidates: partner.candidates,
                     suggested: partner.suggested,
+                    unavailable: partner.unavailable,
                     facts: facts,
                     name_taken: partner.nameTaken,
                     name_field: 'partner_names[' ~ team.roundId ~ '][' ~ index ~ ']',

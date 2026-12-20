@@ -1,7 +1,8 @@
 /**
  * Whom this person plays with in the event's pair and team rounds to come (docs/features/online-competitions/
  * venue-parts.md §9), a line for each round: "Pairs: you are in with Ben", "Pairs: with Sam Double - the organiser will
- * confirm" (what they typed at check-in, whatever the reason) or "Pairs: no partner yet".
+ * confirm" (what they typed at check-in, whatever the reason; once the round is over "was not confirmed"), "Pairs: the
+ * organiser put you together with Ben" (they had typed somebody else) or "Pairs: no partner yet".
  *
  * - **First paint**: the server put the lines on the mount element (`data-compete-partners`), so they stand there at
  *   once; `GET /api/compete/{token}/partners` (compete_api.js partners()) follows on the data-free `online.people` signal
@@ -12,7 +13,8 @@
  * - Another answer than the one held = the person's pair or round changed: the page's state is asked for too (context.refresh()),
  *   so "checked in, the organiser will confirm" becomes their round without a reload.
  * - A round that has begun takes "in with" and "no partner yet" away at the start itself; "will confirm" stays while it
- *   runs - a host's yes still lets them in - and goes when it is over. Known from the state (the page's round) or from the
+ *   runs - a host's yes still lets them in - and then says it was not confirmed (who plays in the round already only asked to
+ *   play with somebody else: that ends with the start). Known from the state (the page's round) or from the
  *   clock's push (any round of the event), no read for it; a round that is over asks for the state once, so the page goes
  *   on. A reset asks again.
  * - Only between rounds: never near the clock or Finished. The element exists only for an event with such rounds.
@@ -28,7 +30,7 @@ import { readClock } from './round_state.js';
 const LONGEST_TIMER_MS = 3_600_000;
 
 export const SCREENS = Object.freeze(['welcome', 'checklist', 'waiting', 'finished', 'after', 'no_round', 'not_entered']);
-const TEXTS = Object.freeze({ with: 'partners_with', to_confirm: 'partners_to_confirm', nobody: 'partners_nobody' });
+const TEXTS = Object.freeze({ with: 'partners_with', by_organiser: 'partners_by_organiser', to_confirm: 'partners_to_confirm', nobody: 'partners_nobody', not_confirmed: 'partners_not_confirmed' });
 
 /**
  * The lines of an answer, each checked - anything else is dropped
@@ -53,6 +55,10 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
     let reader = null;
     let lines = null;
     let roundId = null;
+    // They are in the page's round (an entry): whatever a host answers changes it only before the start
+    let isIn = false;
+    // The page's own words say that no host confirmed them
+    let saysNotConfirmed = false;
     let drawn = null;
     // The round that ended unanswered and whose page asked for its state already
     let askedForNext = null;
@@ -86,17 +92,34 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
         momentTimer = coming.length === 0 ? null : timers.set(draw, Math.min(Math.min(...coming) - now(), LONGEST_TIMER_MS));
     }
 
+    const isOver = (line) => now() >= (clocks.get(line.roundId.toLowerCase())?.endsAtMs ?? Infinity);
+
     const stands = (line) => {
         const known = clocks.get(line.roundId.toLowerCase());
 
-        return known === undefined || now() < (line.state === 'to_confirm' ? known.endsAtMs : known.startedAtMs);
+        if (line.state === 'not_confirmed') {
+            return !(saysNotConfirmed && line.roundId === roundId);
+        }
+
+        return known === undefined || now() < (line.state === 'to_confirm' && !(isIn && line.roundId === roundId) ? known.endsAtMs : known.startedAtMs);
     };
+
+    // The round is over before the server said so
+    const asItIsNow = (line) => (line.state === 'to_confirm' && isOver(line) && !(isIn && line.roundId === roundId) ? { ...line, state: 'not_confirmed' } : line);
 
     const text = (line) => {
         const params = { round: line.round, names: line.names };
 
         if (line.state === 'with') {
             return context.t('partners_with', params);
+        }
+
+        if (line.state === 'by_organiser') {
+            return context.t('partners_by_organiser', params);
+        }
+
+        if (line.state === 'not_confirmed') {
+            return context.t('partners_not_confirmed', params);
         }
 
         return line.state === 'to_confirm' ? context.t('partners_to_confirm', params) : context.t('partners_nobody', params);
@@ -110,7 +133,7 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
         drawAtNextMoment();
 
         // Nobody confirmed them and the round is over: what the page is about now is the server's to say, once
-        if ((lines ?? []).some((line) => line.state === 'to_confirm' && line.roundId === roundId && !stands(line))) {
+        if ((lines ?? []).some((line) => line.state === 'to_confirm' && line.roundId === roundId && !isIn && isOver(line))) {
             if (askedForNext !== roundId) {
                 askedForNext = roundId;
                 context.refresh?.();
@@ -119,7 +142,7 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
             askedForNext = null;
         }
 
-        const shown = (lines ?? []).filter((line) => stands(line) && (line.state !== 'with' || line.roundId !== roundId));
+        const shown = (lines ?? []).map(asItIsNow).filter((line) => stands(line) && (line.state !== 'with' || line.roundId !== roundId));
         const key = JSON.stringify(shown);
 
         if (key === drawn) {
@@ -183,6 +206,8 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
 
         update(state) {
             roundId = state?.round?.id ?? null;
+            isIn = state?.entry !== null && typeof state?.entry === 'object';
+            saysNotConfirmed = state?.round?.notConfirmed === true;
 
             if (roundId !== null && keepClock(roundId, readClock(state))) {
                 reader?.signal();

@@ -510,6 +510,29 @@
     font-size: $font-size-sm;
 }
 
+// "The list has just changed - tap again": over the page for a moment, so nothing under a finger moves again
+.online-venue-changed {
+    position: fixed;
+    z-index: 1030;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    left: 1rem;
+    width: fit-content;
+    max-width: calc(100% - 2rem);
+    margin: 0 auto;
+    padding: 0.625rem 1rem;
+    border-radius: 0.75rem;
+    background: $gray-900;
+    box-shadow: $box-shadow;
+    color: $white;
+    font-size: $font-size-sm;
+    pointer-events: none;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
 // "Let in as a new person" of a name somebody has already: a button beside "Don't let in", a whole row once it asks
 .online-venue-new[open] {
     flex-basis: 100%;

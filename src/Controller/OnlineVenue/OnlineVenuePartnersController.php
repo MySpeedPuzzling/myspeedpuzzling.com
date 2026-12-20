@@ -118,8 +118,14 @@ final class OnlineVenuePartnersController extends AbstractController
 
         if ($partners !== []) {
             $said[] = $this->translator->trans('online_venue.attendance.flash.partners_confirmed', ['%name%' => $answer->name, '%partners%' => implode(', ', $partners)]);
+        } elseif ($answer->stays !== []) {
+            $said[] = $this->translator->trans('online_venue.attendance.flash.stays', ['%name%' => $answer->name, '%partners%' => implode(', ', $answer->stays)]);
         } elseif ($answer->endedRounds === []) {
             $said[] = $this->translator->trans('online_venue.attendance.flash.no_partner', ['%name%' => $answer->name]);
+        }
+
+        foreach ($answer->leftAlone as $left) {
+            $said[] = $this->translator->trans('online_venue.attendance.flash.left_alone', ['%round%' => $left['round'], '%names%' => implode(', ', $left['names'])]);
         }
 
         if ($answer->endedRounds !== []) {

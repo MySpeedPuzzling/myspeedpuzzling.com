@@ -126,7 +126,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     competition: array{id: string, name: string},
  *     round: null|OnlineStateRound,
  *     entry: null|OnlineStateEntry,
- *     team: null|array{id: string, name: string, members: list<array{name: string}>, everyoneHasLink: bool},
+ *     team: null|array{id: string, name: string, members: list<array{name: string}>, everyoneHasLink: bool, severalLinks?: true},
  *     mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int},
  * }
  */
@@ -402,7 +402,7 @@ readonly final class OnlineRoundState
     }
 
     /**
-     * @return null|array{id: string, name: string, members: list<array{name: string}>, everyoneHasLink: bool}
+     * @return null|array{id: string, name: string, members: list<array{name: string}>, everyoneHasLink: bool, severalLinks?: true}
      */
     private function team(OnlineAccessContext $context): null|array
     {
@@ -414,6 +414,7 @@ readonly final class OnlineRoundState
 
         $members = $this->getOnlineTeamMembers->members($team->id->toString());
         $names = array_column($members, 'name');
+        $links = count(array_filter($members, static fn (array $member): bool => $member['hasLink']));
 
         return [
             'id' => $team->id->toString(),
@@ -421,6 +422,8 @@ readonly final class OnlineRoundState
             'members' => array_map(static fn (string $name): array => ['name' => $name], $names),
             // Every member holds a personal link (the organiser's team) - a join-link team's partners hold a claim link only
             'everyoneHasLink' => $members !== [] && array_filter($members, static fn (array $member): bool => $member['hasLink'] === false) === [],
+            // Not everybody, but this link is not the only one either: a member who checked in at the venue has their own
+            ...($links > 1 && $links < count($members) ? ['severalLinks' => true] : []),
         ];
     }
 

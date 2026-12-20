@@ -9,9 +9,10 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] A pair confirmed with one tap has no Undo (the answer at the door has one): two buttons can both say "Sam Double". Today: Take back or the participants sheet
 - [ ] A POST to `/play/{slug}` from a second tab while the first one waits is answered 200 with the waiting page (part A) - Turbo drops it; make it a redirect
 - [ ] A claim link (`/claim/…`) can also meet somebody who came under that name at the venue: it links at once, while an invited account then waits for the organiser. Left as built
-- [ ] A solve in advance and a new pair: somebody who solved ahead in a pair they were taken out of since, and is paired again, plays the round live in the new pair; their recording then cannot become official and the hosts read why (`AdvanceRunRelease`). §7 says nothing about it - decide whether the host should be asked first
+- [ ] A solve in advance and a new pair: the host is asked since 2026-12-20 (§9). Left: whose recording was made in a pair they were taken out of since plays the round live in the new pair; that recording then cannot become official and the hosts read why (`AdvanceRunRelease`)
 - [ ] 200 forms with a partner's name from one address in 10 minutes still end the naming there (`online_venue_partners_ip`) - people get in alone
-- [ ] Somebody the list has **alone** in a pair (a pair or team with one person) and who names a partner at the check-in is "in with it" and the name is dropped without a word (first row of §9's table: meant for a full pair). Their host sees them under "Without a partner". Better: the name goes "to confirm"
+- [ ] A bulk answer for a host who is flooded with check-ins: several at once, or all of one device
+- [ ] The picker of one's own co-puzzlers shows two people of the same name alike - something that tells them apart
 - [ ] "Without a partner" names people only; pairing two of them is done on the participants sheet - a button here if hosts ask
 - [ ] The check-in button and links have the brand coral's 2.82:1 - part of the decision in "Hosts' page contrast" below
 

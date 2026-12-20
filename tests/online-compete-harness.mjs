@@ -271,6 +271,15 @@ const scenarios = {
         assert.equal(screenAt({ ...state(), round: null }, START, { linkDead: true }), 'dead_link');
     },
 
+    async 'joined a pair that has finished: the result, never "How it works" and "Continue"'() {
+        const at = (extra, options = {}) => screenAt({ ...state({ startedAtMs: START, entry: { taps: 1, ...extra.entry } }), team: extra.team ?? null }, START + MINUTE, { consent: false, ready: false, ...options });
+        const team = { id: 'team-1', name: 'Corners', members: [{ name: 'Nora' }, { name: 'Arthur' }], everyoneHasLink: true };
+
+        assert.equal(at({ team }), 'finished');
+        assert.equal(at({ team, entry: { taps: 0 } }), 'welcome', 'they still puzzle: how it works comes first');
+        assert.equal(at({}), 'welcome', 'a new phone of one person: as ever');
+    },
+
     async 'not in the round: what somebody who checked in with a partner waits for, and how it ended'() {
         const at = (awaits, nowMs, extra = {}) => {
             const own = state({ entry: null, startedAtMs: START, minutesLimit: 30, ...extra });
@@ -281,6 +290,8 @@ const scenarios = {
 
         assert.equal(at({}, START + MINUTE), 'not_entered');
         assert.equal(at({ awaits: 'nobody' }, START - MINUTE), 'nobody');
+        assert.equal(at({ awaits: 'nobody' }, START + MINUTE), 'nobody_late');
+        assert.equal(at({ awaits: 'nobody' }, START + 31 * MINUTE), 'nobody_over');
         assert.equal(at({ awaits: 'to_confirm' }, START - MINUTE), 'host');
         assert.equal(at({ awaits: 'to_confirm' }, START + MINUTE), 'host_late');
         // The time limit passes before the page has read again: never "nothing to do, this page changes by itself"

@@ -2958,7 +2958,9 @@ export default class extends Controller {
             this.paintPractice(serverNow);
         }
 
-        this.setShown('practiceButton', this.practice === null && practiceAllowed(view));
+        // A round that is over: no "before the round" - and no set-up at all for who was not in it
+        this.setShown('practiceButton', this.practice === null && practiceAllowed(view) && !(screen === 'not_entered' && view.screen === 'ended'));
+        this.setShown('practiceHint', view.screen !== 'ended');
     }
 
     /**
@@ -2993,12 +2995,15 @@ export default class extends Controller {
         this.setShown('notEntered', waits === 'not_entered');
         this.setShown('notEnteredClock', waits === 'not_entered' && round !== '');
         this.setShown('notConfirmed', waits === 'not_confirmed');
-        this.setShown('checkedIn', ['nobody', 'host', 'host_late'].includes(waits));
+        this.setField('noPartnerOver', this.t('no_partner_over', { round }));
+        this.setShown('noPartnerOver', waits === 'nobody_over');
+        this.setShown('checkedIn', ['nobody', 'nobody_late', 'host', 'host_late'].includes(waits));
         this.setShown('roundTimes', ['nobody', 'host'].includes(waits));
         this.setShown('awaitsHost', waits === 'host');
         // Their round runs without them until a host says who they play with: what is going on, and the round's clock
         this.setShown('awaitsHostLate', waits === 'host_late');
-        this.setShown('awaitsPartner', waits === 'nobody');
+        this.setShown('lateClock', ['nobody_late', 'host_late'].includes(waits));
+        this.setShown('awaitsPartner', ['nobody', 'nobody_late'].includes(waits));
         this.setShown('team', team !== null);
         this.setShown('alone', team === null);
         this.paintRoundLinks(this.state?.round?.id ?? null);
@@ -3009,7 +3014,7 @@ export default class extends Controller {
 
         this.setField('teamName', team.name);
         this.setField('yourTeam', this.t('your_team', { name: team.name }));
-        this.setField('teamHint', this.t(team.everyoneHasLink ? 'team_one_phone' : 'team_one_phone_only_link'));
+        this.setField('teamHint', this.t(team.everyoneHasLink ? 'team_one_phone' : (team.severalLinks === true ? 'team_one_phone_some_links' : 'team_one_phone_only_link')));
 
         const members = JSON.stringify(team.members);
 
@@ -3058,11 +3063,12 @@ export default class extends Controller {
         this.setShown('afterDecidedPieces', decided && Number.isFinite(decision.piecesPlaced));
         this.setShown('afterDecidedDidNotStart', decided && decision.didNotStart === true);
 
-        this.setShown('undo', screen === 'finished' && undoLeft > 0);
+        // Somebody who joined a pair/team that has finished reads the result - what becomes of it is for the phones that took part
+        this.setShown('undo', screen === 'finished' && this.progress.ready && undoLeft > 0);
         // The Finished tap's own click must not undo it (UNDO_GUARD_MS): until then the button says so - disabled
         const undoGuard = finish === null || decided ? 0 : undoGuardLeftMs({ momentMs: finish.lastMomentMs }, serverNow);
         this.setDisabled('undo', undoGuard > 0);
-        this.setShown('keepPuzzling', screen === 'finished' && !decided && undoLeft <= 0 && view.screen === 'running');
+        this.setShown('keepPuzzling', screen === 'finished' && this.progress.ready && !decided && undoLeft <= 0 && view.screen === 'running');
         this.setShown('finishElsewhere', screen === 'finished' && !decided && finish !== null && !finish.own && !noResult);
         this.setField('undoLabel', this.t('undo', { seconds: Math.ceil(undoLeft / 1000) }));
 

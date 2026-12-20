@@ -1538,6 +1538,9 @@ export class PeopleView {
             return { text: chip.text, html: chip.html, marker, copy: '' };
         }
 
+        // A narrow column: the player's name and the request's text give way, the request's buttons stay
+        const withChip = (html) => (chip.html === '' ? html : `<span class="sheet-request-cell"><span class="sheet-request-who">${html}</span>${chip.html}</span>`);
+
         // How the link was made (participant-linking.md §7.1) - nothing for the organiser's own links
         const via = linkedViaText(person.linkedVia, (key) => this.t(key));
         const viaHtml = via !== null ? ` <span class="sheet-muted sheet-linked-via">· ${escapeHtml(via)}</span>` : '';
@@ -1545,7 +1548,7 @@ export class PeopleView {
         if (player.visible !== true) {
             const text = this.t('people_profile_hidden');
 
-            return { text, html: `<span class="sheet-muted">${escapeHtml(text)}</span>${viaHtml}${chip.html}`, marker, copy: '' };
+            return { text, html: withChip(`<span class="sheet-muted">${escapeHtml(text)}</span>${viaHtml}`), marker, copy: '' };
         }
 
         const code = player.code ? `#${String(player.code).toUpperCase()}` : '';
@@ -1559,7 +1562,7 @@ export class PeopleView {
 
         return {
             text: [name, code !== name ? code : ''].filter(Boolean).join(' '),
-            html: `${avatar}${escapeHtml(name)}${code && code !== name ? ` <span class="sheet-muted">${escapeHtml(code)}</span>` : ''}${link}${viaHtml}${chip.html}`,
+            html: withChip(`${avatar}${escapeHtml(name)}${code && code !== name ? ` <span class="sheet-muted">${escapeHtml(code)}</span>` : ''}${link}${viaHtml}`),
             marker,
             copy: code,
         };
@@ -1593,8 +1596,8 @@ export class PeopleView {
 
         return {
             text,
-            html: ` <span class="sheet-request-chip" data-link-request="${escapeHtml(request.id)}">${escapeHtml(text)}`
-                + ` <button type="button" class="sheet-request-action" data-row-action="approve:${escapeHtml(request.id)}" tabindex="-1" title="${escapeHtml(approve)}" aria-label="${escapeHtml(approve)}"><i class="bi bi-check-lg" aria-hidden="true"></i></button>`
+            html: ` <span class="sheet-request-chip" data-link-request="${escapeHtml(request.id)}" title="${escapeHtml(text)}"><span class="sheet-request-chip-text">${escapeHtml(text)}</span>`
+                + `<button type="button" class="sheet-request-action" data-row-action="approve:${escapeHtml(request.id)}" tabindex="-1" title="${escapeHtml(approve)}" aria-label="${escapeHtml(approve)}"><i class="bi bi-check-lg" aria-hidden="true"></i></button>`
                 + `<button type="button" class="sheet-request-action" data-row-action="decline:${escapeHtml(request.id)}" tabindex="-1" title="${escapeHtml(decline)}" aria-label="${escapeHtml(decline)}"><i class="bi bi-x-lg" aria-hidden="true"></i></button></span>`,
         };
     }

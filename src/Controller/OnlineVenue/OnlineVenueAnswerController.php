@@ -113,6 +113,10 @@ final class OnlineVenueAnswerController extends AbstractController
                 default => 'online_venue.attendance.flash.let_in',
             }, ['%name%' => $answer->name, '%partners%' => implode(', ', $partners)]);
 
+            foreach ($answer->leftAlone as $left) {
+                $message .= ' ' . $this->translator->trans('online_venue.attendance.flash.left_alone', ['%round%' => $left['round'], '%names%' => implode(', ', $left['names'])]);
+            }
+
             if ($answer->endedRounds !== []) {
                 $message .= ' ' . $this->translator->trans('online_venue.attendance.flash.round_over', ['%rounds%' => implode(', ', $answer->endedRounds)]);
             }

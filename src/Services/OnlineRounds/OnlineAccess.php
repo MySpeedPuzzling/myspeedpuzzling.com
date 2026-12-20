@@ -187,7 +187,9 @@ readonly final class OnlineAccess
             )),
             awaits: match (true) {
                 // Solved in advance: that is what the page says, nobody is awaited for a round that is done
-                $entry !== null || $solvedInAdvance || $awaited === null || $awaited->roundId !== $round?->id->toString() => null,
+                $entry !== null || $solvedInAdvance => null,
+                // In a pair or team round with nobody, whoever entered them and whatever was typed: never "not entered"
+                ($awaited === null || $awaited->roundId !== $round?->id->toString()) => $memberRound !== null && $memberRound->team === null && $memberRound->round->category !== RoundCategory::Solo ? PartnersAtEvent::NOBODY : null,
                 $awaited->state === PartnersAtEvent::TO_CONFIRM => PartnersAtEvent::TO_CONFIRM,
                 default => PartnersAtEvent::NOBODY,
             },

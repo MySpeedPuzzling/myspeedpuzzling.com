@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTeamSetUp;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
+use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
@@ -407,6 +408,26 @@ readonly final class VenueTeamWriter
             new SignalOnlineEventPeopleChanged($participant->competition->id->toString(), boardToo: true),
             [new DispatchAfterCurrentBusStamp()],
         );
+    }
+
+    /**
+     * Whom somebody is in with, in the rounds that are not over - for what a host reads after an answer
+     *
+     * @return array<string, array{round: string, names: list<string>}> by round id
+     */
+    public function partnersOf(CompetitionParticipant $participant, DateTimeImmutable $now): array
+    {
+        $partners = [];
+
+        foreach ($this->participantRoundRepository->ofParticipant($participant->id->toString()) as $row) {
+            $names = $row->team === null || RoundClock::fromRound($row->round, $now)->hasEnded() ? [] : $this->othersIn($row->team, $participant);
+
+            if ($names !== []) {
+                $partners[$row->round->id->toString()] = ['round' => $row->round->name, 'names' => $names];
+            }
+        }
+
+        return $partners;
     }
 
     /**

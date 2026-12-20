@@ -4,18 +4,21 @@
     a small "Change"; only what needs the host is open. Variables: name (as typed), field (the radios' name), id (prefix),
     candidates (list<VenueNameCandidate>), suggested (a participant's id, VenueTeamPlanner::NEW_PERSON or null), facts,
     name_taken, name_field (the new person's name), leave_out (false for the person themselves), needs_account (an
-    account holder can not be chosen: they have to sign in), required.
+    account holder can not be chosen: they have to sign in), required, unavailable (ids of those who can not be chosen: they
+    play with others, no place is left there). Suggested NOBODY = left out unless the host says otherwise.
 #}
 {% set new_person = constant('SpeedPuzzling\\Web\\Services\\OnlineVenue\\VenueTeamPlanner::NEW_PERSON') %}
 {% set nobody = constant('SpeedPuzzling\\Web\\Services\\OnlineVenue\\VenueTeamPlanner::NOBODY') %}
 {% set decided = candidates|find(candidate => candidate.participantId == suggested) %}
-{% set is_clear = suggested is not null and (decided is not null or suggested == new_person) %}
+{% set unavailable = unavailable|default([]) %}
+{% set is_clear = suggested is not null and (decided is not null or suggested in [new_person, nobody]) %}
 {% set choices %}
     {% for candidate in candidates %}
-        {% set refused = needs_account and candidate.linked %}
+        {% set no_place = candidate.participantId in unavailable %}
+        {% set refused = no_place or (needs_account and candidate.linked) %}
         <div class="form-check">
             <input class="form-check-input" type="radio" name="{{ field }}" value="{{ candidate.participantId }}" id="{{ id }}-{{ loop.index }}"{% if refused %} disabled{% elseif suggested == candidate.participantId %} checked{% endif %}{% if required and not is_clear %} required{% endif %}>
-            <label class="form-check-label" for="{{ id }}-{{ loop.index }}">{{ candidate.name }} <span class="small text-muted d-block">{{ include('online_venue/_candidate_facts.html.twig', {candidate: candidate, facts: facts[candidate.participantId] ?? null}, with_context: false) }}</span></label>
+            <label class="form-check-label" for="{{ id }}-{{ loop.index }}">{{ candidate.name }} <span class="small text-muted d-block">{{ include('online_venue/_candidate_facts.html.twig', {candidate: candidate, facts: facts[candidate.participantId] ?? null}, with_context: false) }}{% if no_place %}<br>{{ 'online_venue.attendance.teams.unavailable'|trans }}{% endif %}</span></label>
         </div>
     {% endfor %}
     <div class="form-check">
@@ -27,7 +30,7 @@
     {% endif %}
     {% if leave_out %}
         <div class="form-check">
-            <input class="form-check-input" type="radio" name="{{ field }}" value="{{ nobody }}" id="{{ id }}-none">
+            <input class="form-check-input" type="radio" name="{{ field }}" value="{{ nobody }}" id="{{ id }}-none"{% if suggested == nobody %} checked{% endif %}>
             <label class="form-check-label" for="{{ id }}-none">{{ 'online_venue.attendance.teams.leave_out'|trans }}</label>
         </div>
     {% endif %}
@@ -39,7 +42,7 @@
                 {% if decided is not null %}
                     <strong>{{ decided.name }}</strong> <span class="small text-muted">{{ include('online_venue/_candidate_facts.html.twig', {candidate: decided, facts: facts[decided.participantId] ?? null}, with_context: false) }}</span>
                 {% else %}
-                    <strong>{{ name }}</strong> <span class="small text-muted">{{ 'online_venue.attendance.teams.new_person'|trans }}</span>
+                    <strong>{{ name }}</strong> <span class="small text-muted">{{ ('online_venue.attendance.teams.' ~ (suggested == nobody ? 'leave_out' : 'new_person'))|trans }}</span>
                 {% endif %}
             </span>
             <span class="online-venue-decided-change">{{ 'online_venue.attendance.teams.change'|trans }}<span class="visually-hidden">: {{ name }}</span></span>

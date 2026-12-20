@@ -85,6 +85,9 @@ readonly final class ConfirmVenuePartnersHandler
         $request->partnersAnswered([...$made->notMade, ...$waitOn], $answered['alone'], $made->cameWith);
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($request->competition->id->toString(), boardToo: $made->leftAlone !== []), [new DispatchAfterCurrentBusStamp()]);
 
-        return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: array_values(array_unique([...$made->changedTokens, ...($participant->onlineToken !== null ? [$participant->onlineToken] : [])])), partners: $made->partners, endedRounds: $answered['unchanged'], leftAlone: $made->leftAlone);
+        // A no to their own word: the pair a form made stays, and that is what the host reads
+        $stays = $message->accept ? [] : array_intersect_key($this->teamWriter->partnersOf($participant, $this->clock->now()), array_flip(array_map(static fn (VenueTeam $team): string => $team->roundId, $teams)));
+
+        return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: array_values(array_unique([...$made->changedTokens, ...($participant->onlineToken !== null ? [$participant->onlineToken] : [])])), partners: $made->partners, endedRounds: $answered['unchanged'], leftAlone: $made->leftAlone, stays: array_values(array_unique(array_merge(...array_column($stays, 'names')))));
     }
 }

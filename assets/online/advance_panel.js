@@ -63,10 +63,19 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
 
     /**
      * The page was opened before this person had anything solved in advance - it can not say it. There is no entry of the
-     * live round then, so nothing is lost by a new load; the mark keeps a server that still gives no cards from a loop
+     * live round then, so nothing is lost by a new load; the mark keeps a server that still gives no cards from a loop.
+     * It is this run's: gone with it, so another one solved in this tab reads its words too
      */
+    const markOf = (round) => `msp:compete:advance-words:${round}`;
+    const forgetMark = (round) => {
+        try {
+            page.sessionStorage.removeItem(markOf(round));
+        } catch (e) {
+            // No storage: no mark either
+        }
+    };
     const loadWithWords = (round) => {
-        const key = `msp:compete:advance-words:${round}`;
+        const key = markOf(round);
 
         try {
             if (page.sessionStorage.getItem(key) !== null) {
@@ -191,6 +200,8 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
 
             if (state?.solvedInAdvance === true && cards.length === 0 && round !== null) {
                 loadWithWords(round);
+            } else if (round !== null) {
+                forgetMark(round);
             }
 
             if (drawn === solved && round === roundId) {

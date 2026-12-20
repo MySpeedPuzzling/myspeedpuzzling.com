@@ -1809,6 +1809,9 @@ over.
 - Pairs and teams: one run per entry, all members are told it counts for the team. So nobody gets into such a pair or team by
   names typed at the venue's check-in: a host says yes, having read that whoever joins counts as having solved it, and only then
   does the new member learn of it (§9 "A solve recorded in advance").
+- The same for somebody with a recording of their own who names partners for a new pair or team: a host's word, like every other
+  doubt. Accepted (2026-12-20): "the organiser will confirm" for a free and clear name can therefore mean that this person solved
+  ahead. Who wants to find out has to name them as their own partner, the hosts see every attempt, and the door limits the tries (§9).
 - Guests: the same; the personal link is their key. The consent is the event's (camera, time-lapse); with the
   time-lapse switched off it cannot be used, because it **is** the evidence. The page says so before the start.
 - Retention: the general 7 days for pictures would delete the evidence before the event. For these runs the days count
@@ -2221,7 +2224,9 @@ event's lock:
 
 | Case | Result |
 |---|---|
-| I am in a pair or team of this round already (the organiser's list) | in with it; typed partners are ignored, the answer says "You are in with Ben" |
+| I am in a full pair or team of this round that the **organiser** made | it stays; my page says "the organiser put you together with Ben" when I typed somebody else |
+| I am in a pair or team that **another guest's form** made, and I name somebody else | my own word is a question to the host; until the answer the pair stays |
+| I am **alone** in a pair or team of the list | whom I name is a question to the host |
 | My partner, exactly one match, has not come yet and is in one with a free place where nobody has come yet | I join it |
 | My partner is on the list, one exact match, not come yet, no pair yet, no account | the pair is made of the two entries |
 | My partner **has come** (checked in, opened their link, an online entry, not let in before) or has an account | a host confirms - unless they named me for this round themselves: then we both said it, and the pair is made |
@@ -2281,7 +2286,10 @@ The writer reads the online entries once more and makes no team with two of them
 
 | Case | Test (`OnlineVenueTeamsCheckInTest`) |
 |---|---|
-| in a pair or team already | `testWhoIsInAPairAlreadyIsInWithItWhateverTheyType` |
+| in the organiser's full pair or team | `testWhoIsInAPairAlreadyIsInWithItWhateverTheyType`, `OnlineVenueTeamsPagesTest::testAnOrganisersPairStaysAndNobodyIsOfferedWhoHasNoPlace` |
+| put together by a guest's form, and they name somebody else; a name typed twice, spelled in another way | `OnlineVenueOwnWordTest`, `OnlineVenueTeamsPagesTest::testWhomSomebodyNamesThemselvesStandsAboveAFormOnEveryPage` |
+| alone in a pair of the list | `OnlineVenueOwnWordTest` |
+| entered without a partner, nothing typed, taken back | `OnlineVenueTeamsPagesTest::testEnteredWithoutAPartnerIsSaidSo` |
 | the partner's pair or team has a free place | `testAPartnerWithAFreePlaceIsJoined`, `testATeamOfFourStartsWithTwoNamesAndTheFourthTakesTheFreePlace` |
 | somebody of that team has come already | `testATeamSomebodyPlaysInAlreadyIsNotJoinedByNamingAnotherMember` |
 | two people of the list; the partner later on their own device | `testTwoPeopleOfTheListBecomeAPairAndThePartnerComesOnTheirOwnDevice` |
@@ -2306,7 +2314,26 @@ The writer reads the online entries once more and makes no team with two of them
   "Their own word" = their own check-in, or their own signed-in one, named this person for this round and no host closed it
   since. Whom they picked from their co-puzzlers is that account only, never somebody who types the same name: neither to make the pair, nor to
   take the place kept for the account until it answered (`VenueNameCandidate::$invited`, `testThePlaceKeptForAPickedAccountIsNotOpenedByItsName`). An account holder counts the same way: they signed in and said it themselves.
+- **Their own word stands above a form.** Whoever checks in first must not decide for the others. `came_with` says for every
+  place who put it there (`by`: `form` or `host`; `VenueFormPlacements`, `GetVenueFormPlacements`). Somebody whom a form put into a
+  pair and who names another partner, at the door or signed in, is a question to the host (`VenuePartnerQuestion::MOVE`): the pair
+  stays meanwhile and their line says "with Jana - the organiser will confirm". The host reads both words: "Hilda named Gus. Gus
+  wants to play with Jana. Say who that is, and Gus no longer plays with Hilda". A yes takes them out (`VenueTeamPlan::$leaving`),
+  and who stays there alone is told: on their page, under "Without a partner" and in the host's answer. Refused once the round has
+  begun or anybody of the pair has recorded something or has a result (`OnlineEntryRepository::hasRecorded()`; a phone that only
+  waits in the lobby is none). The question closes when the round begins. A no says "Gus stays with Hilda". An **organiser's**
+  full pair is never taken apart here: the person reads that the organiser put them together, the host at the door reads it on
+  the card, with nobody else preselected, and changes it on the participants sheet.
+- **Who was made by a form is a new person like any other.** When they check in themselves they get the open individual rounds
+  too, and their own spelling of the name replaces the one the partner typed; a name on the organiser's list never changes. The
+  team's name is the first one typed, whoever completes the team.
+- **What the card shows is what "Let in all" does.** Somebody who is in a full pair already stands there disabled with the
+  reason. A round for which they said nothing, but in which a form put them into a pair, is said in the facts ("named by Hilda")
+  and in the answer, which names everybody they are in with now.
 - **The captain.** Joining never takes the captain's seat. `ClaimOnlineTeamCaptain` gives it to whoever's phone starts first.
+- **Accepted: "will confirm" can hint at a solve in advance.** For a name that is clear and free it can mean that this person
+  recorded a solve ahead. The guest has to name them as their own partner for it, the host sees every attempt, and the limits of
+  the door hold (§7).
 - **What the door gives away.** An unclear own name waits, a clear one is in: as in part A. With a partner there is one
   difference more, and it is accepted: "you are in with Ben" at once or "with Ben - the organiser will confirm". It tells
   that the list has one free Ben (or none) or that something about the name needs a host. It never tells what: every reason
@@ -2340,11 +2367,14 @@ The writer reads the online entries once more and makes no team with two of them
   is left out of "in with". No element for an event without such rounds. Another answer than the one held makes the page ask for
   its state too.
   At the start itself "in with" and "no partner yet" go, known from the round's clock on the stream (no read); "the organiser will
-  confirm" stays until the round is over; a reset asks again.
+  confirm" stays until the round is over and then says "was not confirmed"; a reset asks again.
+  One more line: "the organiser put you together with Ben", for who typed somebody else.
 - **The page opens at their round.** `OnlineAccess`: live round of theirs, an end they still owe, their next one, then **the
   first round to come whose partner a host still confirms**, their last one, the first round they have nobody for, and only then
   a round of others. State `round.awaits` = `to_confirm` / `nobody`, only then; `entry` stays null. The screen is still
-  `not_entered`, with "You are checked in", the round with its time and what comes next. Who is in no round and waits for
+  `not_entered`, with "You are checked in", the round with its time and what comes next. Whoever is entered in a pair or team round without a
+  partner - whoever entered them, also after a take-back - reads "You have no partner for this round yet", while the round runs too
+  (with its clock), and after it "You had no partner in this round". Who is in no round and waits for
   nothing reads "You are not entered in this round" as before. Somebody with an individual round still to come opens at that one,
   the pair stands in the line above.
 - **The round begins and no host has confirmed the pair.** The page goes to that round, before any later one of theirs, and
@@ -2361,7 +2391,9 @@ The writer reads the online entries once more and makes no team with two of them
   In everything else it changes nothing: an entry that exists only for a recording does not make its person "used" (`HasOnlineEntry`).
   Not covered, because there is no new member or a host decides anyway: the join link (always makes a new pair), an account put into the place it was
   invited to or claims (the team stays the same people), somebody who is in the pair already, and the sheet, the import and the advance
-  pages. Somebody with a recording of their own who makes a **new** pair brings it along (docs/TODO.md).
+  pages. Somebody with a recording of their own who makes a **new** pair or
+  team by names needs the host's word as well (`VenueTeamRecordings::needAHost()` looks at their own entry too): else they would take
+  free people of the list out of the live round.
   A recording hangs on the pair's one row, so whoever joins such a pair has the round behind them too: their page says "You have solved this
   round already", their camera goes off (a page opened before has no word of it and loads itself again, once - `advance_panel.js`; `SignalOnlineEventPeopleChanged`, sent by the check-in, the confirmation - also the late one - and
   the take-back). A take-back never deletes a round entry with a recording, and such an entry is not handed to a substitute.
@@ -2369,8 +2401,8 @@ The writer reads the online entries once more and makes no team with two of them
   start - but never by one tap nobody read. While the round runs `VenueTeamsInPlay` looks at the entry the new member would share
   (the team's, or the own one of somebody who plays alone and whose entry becomes the pair's): nothing is written, and the host reads
   "Round 2, Nora: finished already, in 48:12. Add Sam only if they solved it together" or "… playing since 14:02 …"
-  (`VenueTogetherNotConfirmed`). "Yes, together" sends the same answer again with `together[]` = what was read (the entry and whether it
-  had finished), so a pair that finishes meanwhile is asked about anew. In the page's dialog; without JavaScript on a page of its own.
+  (`VenueTogetherNotConfirmed`). "Yes, together" sends the same answer again with `together[]` = what was read (the entry, whether it
+  plays or has finished, since when or in what time, and who joins), so whatever changed meanwhile is asked about anew. In the page's dialog; without JavaScript on a page of its own.
   An official result, or a joiner whose own phone plays, is refused as before.
 - **The round is over and no host answered.** The page says "Your pair or team was not confirmed" and to write to the organiser (state
   `round.notConfirmed`, a field of its own: a page opened before the deploy reads what it read then; worked out when asked, so a Reset brings the question
@@ -2392,10 +2424,14 @@ The writer reads the online entries once more and makes no team with two of them
 - **At the door** first: who can not get in without an answer. Who the person is and who each partner is
   (`_who_question.html.twig`): where it is clear (one free person of that name, or nobody of it) one line says what happens, with
   "Change"; only the rest is open. "Let in all", "Let in only ...", "Don't let in" in one row.
+- **One word for what a host has to answer**: "Waiting for your answer" - at the door, for pairs and teams, in the hint above.
+  While anything waits in another box the door never says "Nobody is waiting".
+- **An ignored tap speaks.** A tap on a button the list moved less than 700 ms ago does nothing; "The list has just changed -
+  tap again" stands over the page for four seconds (`ignoreFresh()`), so nothing moves again.
 - **Pairs and teams to confirm** below (`_partners_to_confirm.html.twig`, `ConfirmVenuePartners`, POST `online_venue_partners`):
   these people are in. One name in one round = one tap on the right person; several = the same questions and "Confirm".
   "No partner for now" closes it and the round counts as "no partner yet". A question closes by itself when the pair comes about
-  another way (`VenuePartnerQuestion::isOpen()`).
+  another way (`VenuePartnerQuestion::of()`).
 - **A round that runs comes first** ("Pairs has started"), above the door, in a marked box of its own. Each running round is a
   question of its own (`ConfirmVenuePartners::$roundIds`), the later rounds of the same check-in wait on below. The same yes as before
   the start, with the same guards: nobody whose phone plays in the round, no second entry, no official result, no place in a full team

@@ -138,6 +138,57 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Services/OnlineRounds/OnlineRoundEndSafetyNet.php' => self::WRITE,
     ];
 
+    private const string NAMES_AN_ENTRY = '/\bonline_(?:entry(?:_media|_event|_device)?|timelapse_video|media_check|review_moment_verdict)\b|\bOnline(?:Entry(?:Media|Event|Device)?|TimelapseVideo|MediaCheck|ReviewMomentVerdict)(?:Repository)?\b/';
+
+    private const string LIVE_PICTURES = 'Its statements take pictures with `advance_run_id IS NULL` only.';
+    private const string LIVE_EVENTS = 'Reads the events of the live round (online_entry_event) - an advance run has its own table.';
+    private const string ONE_PICTURE = 'Works on the one picture it is given, shows it to nobody: the caller decides.';
+
+    /**
+     * The files none of the lists above has a method of
+     */
+    private const array ELSEWHERE = [
+        'Controller/Compete/ApiAdvanceMediaController.php' => self::PERSON,
+        'Controller/Compete/ApiMediaController.php' => 'The address for one picture of the live round, just registered by the same phone.',
+        'Controller/OnlineRounds/OnlineRoundSettingsController.php' => 'Counts finish photos to check again (OnlineEntryMediaRepository::finishPhotoIdsOfRound(), live ones only), for hosts.',
+        'MessageHandler/CheckOnlineFinishPhotoHandler.php' => self::ONE_PICTURE . ' Asked for live finish photos only (VerifyOnlineMediaHandler, finishPhotoIdsOfRound()).',
+        'MessageHandler/CheckOnlineRoundFinishPhotosHandler.php' => 'finishPhotoIdsOfRound(): live ones only.',
+        'MessageHandler/MarkOnlineMomentGapHandler.php' => 'A host\'s mark on a moment of the live round (OnlineReviewMoments).',
+        'MessageHandler/RecordOnlineEntryEventsHandler.php' => 'Writes the live round\'s events; refuses whoever solved in advance (OnlineEntryResolver) and a picture of a run.',
+        'MessageHandler/RecordOnlineMediaCheckHandler.php' => self::ONE_PICTURE . ' Only live finish photos are checked.',
+        'MessageHandler/RecordOnlineTimelapseRenderFailedHandler.php' => 'The worker\'s answer about one video of either kind.',
+        'MessageHandler/RecordOnlineTimelapseRenderedHandler.php' => 'The worker\'s answer about one video: its picture row gets the video\'s own run.',
+        'MessageHandler/RegisterOnlineMediaHandler.php' => 'Writes the live round\'s pictures; refuses whoever solved in advance (OnlineEntryResolver).',
+        'MessageHandler/ShareOnlineTimelapseVideoHandler.php' => 'The owner\'s own switch; others see the video only once the result is official (GetOnlineTimelapseVideos::NOT_HELD).',
+        'MessageHandler/UnmarkOnlineMomentGapHandler.php' => 'A host\'s mark on a moment of the live round (OnlineReviewMoments).',
+        'MessageHandler/VerifyOnlineMediaHandler.php' => 'Checks the upload of either kind; what follows for the live round (the automatic check, the confirmation) is not asked for a run\'s picture.',
+        'Query/GetAdvanceMediaPastRetention.php' => 'The run\'s pictures that are to be deleted, for the prune.',
+        'Query/GetLatestOnlineEntryEventMoment.php' => self::LIVE_EVENTS,
+        'Query/GetOnlineEntryRecordedMoments.php' => self::LIVE_EVENTS . ' ' . self::LIVE_PICTURES,
+        'Query/GetOnlineEntryUsage.php' => 'Counts against the quota, each kind for itself (advance_run_id).',
+        'Query/GetOnlineFinishPhotoChecks.php' => self::LIVE_PICTURES,
+        'Query/GetOnlineGiveawayPool.php' => 'Who was there, by LiveOnlineEntry::condition().',
+        'Query/GetVenueNameCandidates.php' => 'Whose name was used already, by LiveOnlineEntry::condition().',
+        'Query/OnlineFinishPictureFacts.php' => self::LIVE_PICTURES,
+        'Repository/OnlineEntryDeviceRepository.php' => 'The phones of the live round - a run keeps its own device.',
+        'Repository/OnlineEntryEventRepository.php' => self::LIVE_EVENTS,
+        'Repository/OnlineMediaCheckRepository.php' => 'The automatic checks of finish photos, made for live ones only.',
+        'Repository/OnlineReviewMomentVerdictRepository.php' => 'The hosts\' marks on moments of the live round.',
+        'Services/OnlineRounds/FakeOnlineMediaStorage.php' => self::ONE_PICTURE,
+        'Services/OnlineRounds/OnlineCvInputs.php' => self::ONE_PICTURE . ' The empty mat beside it is a live one (latestVerified()).',
+        'Services/OnlineRounds/OnlineFinishPictureArrived.php' => 'A picture of the live round that arrived late, looked for among live taps.',
+        'Services/OnlineRounds/OnlineMediaStorage.php' => self::ONE_PICTURE,
+        'Services/OnlineRounds/OnlineResultConfirmation.php' => 'The live round\'s confirmation, of the entry it is given.',
+        'Services/OnlineRounds/OnlineResultPhotos.php' => 'Live finish stills (finishStillsBetween()), or the advance photo the release has chosen.',
+        'Services/OnlineRounds/OnlineReview.php' => 'What GetOnlineReviewData read: the live round\'s events and pictures.',
+        'Services/OnlineRounds/OnlineReviewMoments.php' => self::LIVE_EVENTS,
+        'Services/OnlineRounds/OnlineTimelapseRenderer.php' => 'Reads a constant only.',
+        'Services/OnlineRounds/OnlineTimelapseViewer.php' => 'The file of a video GetOnlineTimelapseVideos let through.',
+        'Services/OnlineRounds/S3OnlineMediaStorage.php' => self::ONE_PICTURE,
+        'Value/OnlineResultPhotoPick.php' => 'Picks among the stills it is given.',
+        'Value/OnlineResultStill.php' => 'Holds one still.',
+    ];
+
     /** @var array<string, string> */
     private static array $parts = [];
 
@@ -169,33 +220,31 @@ final class OnlineEntryMediaReadersTest extends TestCase
     }
 
     /**
-     * The exports, the feed, the displays, the lounge, API v1 and the internal API read official results, participants and
-     * the clock - no entry of an online round, so nothing to filter. (The internal API's answer about a person's pictures
-     * goes through GetParticipantOnlineMedia, the list of MEDIA above.)
+     * The whole of `src/`, whatever the directory: a file that names an entry, its pictures, events, devices, checks or videos -
+     * the table, the entity or the repository - is in one of the lists. So an export, the feed, a display, the lounge, API v1
+     * or the internal API reads them through a class listed here or not at all, also through a query written somewhere else.
      */
-    public function testTheOtherSurfacesReadNoEntryAtAll(): void
+    public function testEveryFileThatNamesAnEntryIsListed(): void
     {
-        $surfaces = 0;
-        $readers = [];
-        $root = (string) realpath(__DIR__ . '/../../src');
+        $naming = [];
 
-        /** @var \SplFileInfo $file */
-        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)) as $file) {
-            $path = substr($file->getPathname(), strlen($root) + 1);
+        foreach (self::parts() as $part => $code) {
+            $file = explode('::', $part)[0];
 
-            if ($file->getExtension() !== 'php' || preg_match('~^Api/|InternalApi|Export|Feed|Display|Lounge~', $path) !== 1) {
-                continue;
-            }
-
-            $surfaces++;
-
-            if (preg_match('/\bonline_(?:entry|timelapse|advance)\w*|\bOnlineEntry(?:Media|Event)?Repository\b|\bOnlineAdvance(?:Run|Permission|Request|Event)\w*Repository\b/', (string) file_get_contents($file->getPathname())) === 1) {
-                $readers[] = $path;
+            if (str_starts_with($file, 'Entity/') === false && preg_match(self::NAMES_AN_ENTRY, $code) === 1) {
+                $naming[$file] = true;
             }
         }
 
-        self::assertGreaterThan(100, $surfaces);
-        self::assertSame([], $readers);
+        $known = [...self::ELSEWHERE, ...self::RUN_READERS];
+
+        foreach (array_keys([...self::MEDIA, ...self::ENTRIES, ...self::ENTRY_CALLERS]) as $part) {
+            $known[explode('::', $part)[0]] = 'per method';
+        }
+
+        self::assertGreaterThan(70, count($naming));
+        self::assertSame([], array_keys(array_diff_key($naming, $known)), 'These read an online entry, or what hangs on it. List them with how nobody learns of a solve in advance from them.');
+        self::assertSame([], array_keys(array_diff_key(self::ELSEWHERE, $naming)), 'These name no entry any more - remove them from the list.');
     }
 
     public function testOnlyThePersonsAndTheHostsOwnPagesReadARun(): void
@@ -267,7 +316,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
             $path = substr($file->getPathname(), strlen($root) + 1);
             $source = (string) file_get_contents($file->getPathname());
 
-            if (preg_match('/online_(?:entry|timelapse|advance)|Online(?:Entry|Timelapse|Advance)/', $source) !== 1) {
+            if (preg_match('/online_(?:entry|timelapse|advance|media_check|review_moment)|Online(?:Entry|Timelapse|Advance|MediaCheck|ReviewMoment)/', $source) !== 1) {
                 continue;
             }
 

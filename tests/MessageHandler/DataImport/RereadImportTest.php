@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Message\RereadImport;
 use SpeedPuzzling\Web\Message\StartImport;
 use SpeedPuzzling\Web\Services\DataImport\ImportFileStorage;
 use SpeedPuzzling\Web\Tests\Controller\DataImport\ImportedWorkbookScenario;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\DataImport\KnownExportLayout;
 use SpeedPuzzling\Web\Value\DataImport\RereadImportOutcome;
 use SpeedPuzzling\Web\Value\DataImportFileKind;
@@ -101,8 +102,8 @@ final class RereadImportTest extends KernelTestCase
         // The player said which puzzle one of them is
         $chosen = $this->seedCataloguePuzzle('Zq Reread Chosen By Hand', 500);
         $this->pairingDatabase()->executeStatement(
-            "UPDATE data_import_puzzle SET choice = 'catalogue', puzzle_id = :puzzle, decided_how = 'player', decided_at = now() WHERE import_id = :id AND name = 'Zq Reread Alpha'",
-            ['puzzle' => $chosen, 'id' => $import],
+            "UPDATE data_import_puzzle SET choice = 'catalogue', puzzle_id = :puzzle, decided_how = 'player', decided_at = :now WHERE import_id = :id AND name = 'Zq Reread Alpha'",
+            ['puzzle' => $chosen, 'id' => $import, 'now' => TestClock::sqlParameter()],
         );
 
         self::assertSame(RereadImportOutcome::InPlace, $this->reread($import));

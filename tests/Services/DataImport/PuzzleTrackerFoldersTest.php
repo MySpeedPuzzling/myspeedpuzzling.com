@@ -126,7 +126,7 @@ final class PuzzleTrackerFoldersTest extends TestCase
         self::assertSame(2, $questions[0]->rows);
         self::assertTrue($questions[0]->accepts('2025'));
         self::assertTrue($questions[0]->accepts(ImportQuestion::COLLECTION_ONLY));
-        self::assertFalse($questions[0]->accepts('yesterday'));
+        self::assertFalse($questions[0]->accepts('some year'));
 
         $asking = $proposal->mapping->withQuestions($questions);
         $parse = static fn (ImportMapping $mapping, ImportSheetOptions $with): array => array_map(

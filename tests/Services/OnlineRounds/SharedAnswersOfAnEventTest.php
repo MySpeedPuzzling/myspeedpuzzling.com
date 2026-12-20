@@ -1,0 +1,324 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Fiber;
+use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
+use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
+use SpeedPuzzling\Web\Tests\ConcurrentRequestsCache;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\LoungeDay;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+/**
+ * Every shared answer of an online event, read while somebody writes (SharedAnswers): whoever asks after the write was
+ * committed and forgotten gets an answer with it - also when a request that read the database before the write is still
+ * building its answer. Their pages read once after a signal and keep what they got for half a minute.
+ */
+final class SharedAnswersOfAnEventTest extends KernelTestCase
+{
+    private const string EVENT = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+    private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
+    private const string PERSON = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
+
+    private ConcurrentRequestsCache $cache;
+    private Connection $connection;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->cache = new ConcurrentRequestsCache();
+        self::getContainer()->set('cache.app', $this->cache);
+        $this->connection = self::getContainer()->get(Connection::class);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function answers(): iterable
+    {
+        yield 'the lounge: a camera' => ['lounge'];
+        yield 'the lounge: a round starts' => ['lounge at a start'];
+        yield 'the live board: a round starts' => ['board'];
+        yield 'the people' => ['people'];
+        yield 'the stage' => ['stage'];
+        yield 'a link: another device' => ['link'];
+        yield 'a link: a round starts' => ['link at a start'];
+    }
+
+    /**
+     * Several people write at the same moment. Two requests that read before the last write are still building (one answer
+     * is worked out within another, or on another server: Symfony's lock does not keep them apart); the one who asks after it
+     * finds the answer of the first, throws it away - and must not take the second's, which comes in right then
+     */
+    #[DataProvider('answers')]
+    public function testAnOlderAnswerComingInForTheOneThrownAwayIsNeverTaken(string $answer): void
+    {
+        $this->seed($answer);
+        $this->cache->locks = false;
+        $first = $this->requestThatStopsBeforeStoring($answer);
+        $second = $this->requestThatStopsBeforeStoring($answer);
+
+        $this->write($answer);
+        $this->forget($answer);
+        $first->resume();
+        $this->cache->at = static function (string $moment) use ($second): void {
+            if ($moment === 'deleted' && $second->isSuspended()) {
+                $second->resume();
+            }
+        };
+
+        self::assertSame('after', $this->read($answer));
+        self::assertSame('after', $this->read($answer), 'and so does the next one');
+    }
+
+    /**
+     * Symfony's lock: who finds nothing stored waits for the request that builds it and takes its answer - not when that
+     * one read the database before the write
+     */
+    #[DataProvider('answers')]
+    public function testTheAnswerWaitedForIsNotTheOneFromBeforeTheWrite(string $answer): void
+    {
+        $this->seed($answer);
+        $earlier = $this->requestThatStopsBeforeStoring($answer);
+
+        $this->write($answer);
+        $this->forget($answer);
+        $this->cache->at = static function (string $moment) use ($earlier): void {
+            if ($moment === 'waiting' && $earlier->isSuspended()) {
+                $earlier->resume();
+            }
+        };
+
+        self::assertSame('after', $this->read($answer));
+        self::assertSame('after', $this->read($answer), 'and so does the next one');
+    }
+
+    /**
+     * A slow request stores what it read before the write only after everything else is over
+     */
+    #[DataProvider('answers')]
+    public function testAnOlderAnswerStoredLateIsNeverBelieved(string $answer): void
+    {
+        $this->seed($answer);
+        $earlier = $this->requestThatStopsBeforeStoring($answer);
+
+        $this->write($answer);
+        $this->forget($answer);
+        $earlier->resume();
+
+        self::assertSame('after', $this->read($answer));
+    }
+
+    /**
+     * A request that asks in the middle of a forget knows nothing of "nobody wrote lately": an answer from the middle of
+     * the forget before would look as new as its own
+     */
+    #[DataProvider('answers')]
+    public function testARequestInTheMiddleOfAForgetBelievesNoAnswerOfTheForgetBefore(string $answer): void
+    {
+        $this->seed($answer);
+        $slow = null;
+        $this->cache->at = function () use (&$slow, $answer): void {
+            $this->cache->at = null;
+            $slow = $this->requestThatStopsBeforeStoring($answer);
+        };
+        $this->forget($answer);
+        self::assertInstanceOf(Fiber::class, $slow);
+        $slow->resume();
+
+        $this->write($answer);
+        $inTheMiddle = null;
+        $this->cache->at = function () use (&$inTheMiddle, $answer): void {
+            $this->cache->at = null;
+            $inTheMiddle = $this->read($answer);
+        };
+        $this->forget($answer);
+
+        self::assertSame('after', $inTheMiddle);
+        self::assertSame('after', $this->read($answer));
+    }
+
+    /**
+     * The request's own rows: the day (its rounds, their clocks, the lounge's switches) was read before the write, the
+     * lounge asked after the forget - what it works out is for itself, never for those who ask after the write
+     */
+    public function testADayReadBeforeARoundsStartIsNotSharedAfterIt(): void
+    {
+        $this->seed('lounge at a start');
+        $day = $this->day();
+
+        $this->write('lounge at a start');
+        $this->forget('lounge at a start');
+        self::getContainer()->get(LoungeVenue::class)->of($day);
+
+        self::assertSame('after', $this->read('lounge at a start'));
+    }
+
+    public function testAClosedLoungeIsClosedForEverybodyWhoAsksAfterIt(): void
+    {
+        $this->seed('lounge');
+        $day = $this->day();
+
+        $this->connection->executeStatement(
+            "INSERT INTO online_lounge (id, competition_id, scope, chat, hands_forced, closed_at, kept_open) VALUES (gen_uuid_v7(), :competition, :scope, 'open', false, '2026-10-14 12:00:00', false)",
+            ['competition' => self::EVENT, 'scope' => $day->scope],
+        );
+        $this->forget('lounge');
+        self::assertTrue(self::getContainer()->get(LoungeVenue::class)->of($day)['open'], 'what that request knows');
+
+        self::assertFalse(self::getContainer()->get(LoungeVenue::class)->of($this->day())['open']);
+    }
+
+    /**
+     * One request asks for the lounge several times (ApiVenueController). A camera turned off in between: the second time
+     * the rows are read again, not taken from what the request holds already - its answer is everybody's
+     */
+    public function testARequestAskingTwiceSharesTheRowsAsTheyAreNow(): void
+    {
+        $this->seed('lounge');
+        $day = $this->day();
+        $venue = self::getContainer()->get(LoungeVenue::class);
+        self::assertCount(1, $venue->of($day)['cameras']);
+
+        $this->write('lounge');
+        $this->forget('lounge');
+        self::assertSame([], $venue->of($day)['cameras']);
+
+        self::assertSame('after', $this->read('lounge'));
+    }
+
+    /**
+     * @return Fiber<void, void, void, void>
+     */
+    private function requestThatStopsBeforeStoring(string $answer): Fiber
+    {
+        $stopped = false;
+        $fiber = new Fiber(function () use ($answer): void {
+            $this->read($answer);
+        });
+        $key = match ($answer) {
+            'lounge', 'lounge at a start' => LoungeVenue::KEY_PREFIX,
+            'board' => OnlineBoard::KEY_PREFIX,
+            'people' => OnlinePeopleDirectory::KEY_PREFIX,
+            'stage' => OnlineStageView::KEY_PREFIX,
+            default => OnlineAccessLight::CACHE_KEY_PREFIX,
+        };
+        $this->cache->at = static function (string $moment, string $where) use ($key, &$stopped): void {
+            if ($moment === 'built' && !$stopped && str_starts_with($where, $key)) {
+                $stopped = true;
+                Fiber::suspend();
+            } elseif ($moment === 'waiting') {
+                Fiber::suspend();
+            }
+        };
+        $fiber->start();
+        $this->cache->at = null;
+        self::assertTrue($fiber->isSuspended(), 'the earlier request built nothing');
+
+        return $fiber;
+    }
+
+    private function seed(string $answer): void
+    {
+        $this->rows($answer);
+        self::assertSame('before', $this->read($answer));
+        // As if nobody had asked
+        $this->cache->clear();
+    }
+
+    private function rows(string $answer): void
+    {
+        if ($answer === 'stage') {
+            OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+
+            return;
+        }
+
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+
+        if ($answer === 'lounge') {
+            $this->connection->executeStatement(
+                "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at, presence_round_id, presence_key)
+                 VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, '2026-10-14 12:00:00', :round, :device)",
+                ['competition' => self::EVENT, 'scope' => $this->day()->scope, 'participant' => self::PERSON, 'identity' => 'p:' . self::PERSON, 'round' => self::ROUND, 'device' => OnlineRoundsFixture::DEVICE_CONNECTED],
+            );
+            self::getContainer()->get(OnlinePresence::class)->seen(self::EVENT, self::PERSON, OnlineRoundsFixture::DEVICE_CONNECTED, TestClock::milliseconds());
+        }
+    }
+
+    private function write(string $answer): void
+    {
+        match ($answer) {
+            'lounge' => $this->connection->executeStatement("UPDATE online_lounge_camera SET turned_off_at = '2026-10-14 12:00:00' WHERE participant_id = :id", ['id' => self::PERSON]),
+            'lounge at a start', 'board' => $this->connection->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 12:00:00' WHERE id = :id", ['id' => self::ROUND]),
+            'people' => $this->connection->executeStatement("UPDATE competition_participant SET name = 'Somebody else' WHERE id = :id", ['id' => self::PERSON]),
+            'stage' => $this->connection->executeStatement('UPDATE online_stage SET version = 77 WHERE competition_id = :id', ['id' => self::EVENT]),
+            default => $this->connection->executeStatement("UPDATE online_entry SET active_device_id = 'phone-z' WHERE id = :id", ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]),
+        };
+    }
+
+    private function forget(string $answer): void
+    {
+        $container = self::getContainer();
+
+        match ($answer) {
+            'lounge', 'lounge at a start' => $container->get(LoungeVenue::class)->forget('hall:' . self::EVENT . ':2026-10-14'),
+            'board' => $container->get(OnlineBoard::class)->forget(self::ROUND),
+            'people' => $container->get(OnlinePeopleDirectory::class)->forget(self::EVENT),
+            'stage' => OnlineStageScene::forget($container),
+            'link' => $container->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED),
+            default => $container->get(OnlineAccessLight::class)->roundClockChanged(self::ROUND, self::EVENT),
+        };
+    }
+
+    /**
+     * One request: nothing in its entity manager yet
+     */
+    private function read(string $answer): string
+    {
+        $container = self::getContainer();
+        $container->get(EntityManagerInterface::class)->clear();
+
+        $after = match ($answer) {
+            'lounge' => $container->get(LoungeVenue::class)->of($this->day())['cameras'] === [],
+            'lounge at a start' => $container->get(LoungeVenue::class)->roundFactsOf($this->day())[self::ROUND]['started'],
+            'board' => ($container->get(OnlineBoard::class)->of(self::ROUND)['status'] ?? null) === 'running',
+            'people' => in_array('Somebody else', array_column($container->get(OnlinePeopleDirectory::class)->of(self::EVENT)['people'], 'name'), true),
+            'stage' => ($container->get(OnlineStageView::class)->of($this->day())['version'] ?? null) === 77,
+            default => $container->get(OnlineAccessLight::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED)->activeDeviceId === 'phone-z',
+        };
+
+        return $after ? 'after' : 'before';
+    }
+
+    private function day(): LoungeDay
+    {
+        $container = self::getContainer();
+        $container->get(EntityManagerInterface::class)->clear();
+        $round = $container->get(EntityManagerInterface::class)->find(CompetitionRound::class, self::ROUND);
+        self::assertNotNull($round);
+        $day = $container->get(LoungeDays::class)->ofScope(self::EVENT, LiveVideoScope::hall($round)->value);
+        self::assertNotNull($day);
+
+        return $day;
+    }
+}

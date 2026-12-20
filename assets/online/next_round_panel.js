@@ -200,7 +200,7 @@ export function createNextRoundPanel({
         unmount() {
             // The page goes on - by the button or by itself, wherever it was scrolled to: the next round starts at its top
             if (shown !== null) {
-                element?.ownerDocument.defaultView?.scrollTo(0, 0);
+                element?.ownerDocument.defaultView?.scrollTo({ top: 0, behavior: 'instant' });
             }
 
             timers.clear(timer);

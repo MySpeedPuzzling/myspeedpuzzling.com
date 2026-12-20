@@ -20,6 +20,10 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class ApiNextRoundController extends AbstractController
 {
+    // "End now" stores the end rounded up to the next whole second (CompetitionRound::endStopwatch()), so a tap right after
+    // it may come before the stored end - and only a tap that is not older than the end counts (OnlineAccess::roundToStayOn())
+    private const int END_ROUNDED_UP_MS = 1000;
+
     public function __construct(
         private readonly OnlineParticipantApi $api,
         private readonly NextRoundTaps $nextRoundTaps,
@@ -57,7 +61,7 @@ final class ApiNextRoundController extends AbstractController
         $goesOn = $access->nextRound !== null && $access->nextRound->id->toString() === strtolower($roundId);
 
         if ($goesOn) {
-            $this->nextRoundTaps->record($access->participant->id->toString(), $this->api->nowMs());
+            $this->nextRoundTaps->record($access->participant->id->toString(), $this->api->nowMs() + self::END_ROUNDED_UP_MS);
             // The heartbeat names the next round from now on, on every device of the link
             $this->onlineAccessLight->forget($token);
         }

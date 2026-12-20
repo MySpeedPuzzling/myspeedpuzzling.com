@@ -87,6 +87,25 @@ final class ApiAfterARoundTest extends WebTestCase
         self::assertSame(self::SOLO, self::at($this->get(self::GUEST, 'state'), 'round', 'id'));
     }
 
+    /**
+     * "End now" stores the end rounded up to the next whole second (CompetitionRound::endStopwatch()): the card is on the
+     * page at once, and a tap within that second is after the end all the same
+     */
+    public function testAQuickTapRightAfterTheEndCounts(): void
+    {
+        $this->database()->executeStatement('UPDATE competition_round SET stopwatch_started_at = :start, stopwatch_stopped_at = :end WHERE id = :id', [
+            'start' => TestClock::now()->modify('-10 minutes')->format('Y-m-d H:i:s'),
+            'end' => TestClock::now()->modify('+1 second')->format('Y-m-d H:i:s'),
+            'id' => self::SOLO,
+        ]);
+        self::forgetCachedAccess($this->browser);
+        self::assertSame($this->pairs, self::at($this->get(self::OLIVIA, 'state'), 'nextRound', 'id'));
+
+        $this->goOn(self::OLIVIA);
+
+        self::assertSame($this->pairs, self::at($this->get(self::OLIVIA, 'state'), 'round', 'id'));
+    }
+
     public function testNextRoundRefusesWhatDoesNotRead(): void
     {
         self::postJson($this->browser, self::api(self::OLIVIA, 'next-round'), ['roundId' => 5]);

@@ -58,7 +58,7 @@ async function flush() {
 }
 
 const scrolls = [];
-const doc = { documentElement: { lang: 'en' }, createElement: (tag) => fakeElement(tag), defaultView: { scrollTo: (...to) => scrolls.push(to) } };
+const doc = { documentElement: { lang: 'en' }, createElement: (tag) => fakeElement(tag), defaultView: { scrollTo: (to) => scrolls.push(to) } };
 
 function fakeElement(tag) {
     const listeners = {};
@@ -195,7 +195,7 @@ const scenarios = {
         second.panel.update(over({ nextRound: NEXT }), { screen: 'after' });
         assert.deepEqual(scrolls, []);
         second.panel.unmount();
-        assert.deepEqual(scrolls, [[0, 0]]);
+        assert.deepEqual(scrolls, [{ top: 0, behavior: 'instant' }], 'at once, never the site\'s smooth scrolling');
     },
 
     'an organiser\'s preview says it without the button': () => {

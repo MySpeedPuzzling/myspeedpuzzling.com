@@ -27,7 +27,7 @@ The orchestrator creates (or re-creates) it and gives you the links:
 |---|---|---|---|
 | 1 | laptop | Open the control room link | The live grid: every participant "Offline" |
 | 2 | phone | Open "Demo Phone 1"'s link (scan its QR from the laptop or send it to yourself) → Enter on the sandbox welcome page if asked | The welcome screen of the round, the participant's name on top |
-| 3 | phone | Consent → allow the camera → frame the puzzle (the phone 1-1.5 m away, sees the table and you) | Checklist green: camera, clock "Synced (± N ms)", connection, sound |
+| 3 | phone | Consent → allow the camera → frame the puzzle (the phone 1-1.5 m away, sees the table and you) | Checklist green: camera, clock "In sync", connection, sound |
 | 4 | phone | Try the set-up test: raise both hands for a second | "Detection works" (the view it picked: angled / top-down) |
 | 5 | phone | "I'm ready" | Waiting screen with the start time; the laptop's grid shows the phone "Ready", camera thumbnail, clock quality |
 | 6 | laptop | Control room → **"Start at"** a whole minute **at least 2 minutes ahead** | Every phone counts down to that moment (10 → 0 with beeps), GO on all of them at the same instant |

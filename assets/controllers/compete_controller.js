@@ -2389,6 +2389,8 @@ export default class extends Controller {
                 ok: this.camera.status === 'live',
                 facing: this.camera.facing,
                 pick: this.camera.pick,
+                // Which way the open camera looks as the browser says (null: it does not) - `facing` is what was asked
+                lens: settings.facingMode ?? null,
                 w: settings.width ?? null,
                 h: settings.height ?? null,
                 fps: settings.frameRate ?? null,

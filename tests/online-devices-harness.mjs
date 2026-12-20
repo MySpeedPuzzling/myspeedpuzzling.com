@@ -15,6 +15,7 @@ import {
     STORAGE_BACK_LENS,
     STORAGE_FACING,
 } from '../assets/online/camera.js';
+import { onTrackRelease } from '../assets/online/track_copies.js';
 import { ScreenWakeLock } from '../assets/online/wake_lock.js';
 import { ALARM_PATTERN_MS, Beeps, CHIME_PATTERN, CHIME_VIBRATION, countdownPlan, GO_VIBRATION, TONES } from '../assets/online/beeps.js';
 import {
@@ -50,14 +51,26 @@ function storage(initial = {}) {
 // ---- a fake camera
 
 class FakeTrack {
-    constructor(device, { width = 1920, height = 1080, frameRate = 30, focusMode = undefined } = {}) {
+    constructor(device, { width = 1920, height = 1080, frameRate = 30, focusMode = undefined } = {}, registry = null) {
         this.device = device;
-        this.settings = { deviceId: device.deviceId, width, height, frameRate };
+        // facingMode only for a camera that says it (phones; desktop webcams do not)
+        this.settings = { deviceId: device.deviceId, width, height, frameRate, ...(device.facing ? { facingMode: device.facing } : {}) };
         this.focusMode = focusMode;
         this.readyState = 'live';
         this.muted = false;
         this.stopped = false;
         this.listeners = {};
+        this.registry = registry;
+    }
+
+    // A copy keeps the camera busy until it is stopped too (live video's clone)
+    clone() {
+        const copy = new FakeTrack(this.device, {}, this.registry);
+        copy.settings = { ...this.settings };
+        copy.cloneOf = this;
+        this.registry?.push(copy);
+
+        return copy;
     }
 
     getSettings() {
@@ -168,6 +181,72 @@ function mediaDevices({ devices = null, fail = null, focus = {}, hold = false } 
             }
 
             return Promise.resolve(stream);
+        },
+    };
+
+    return media;
+}
+
+/**
+ * iPhone-like (Safari and the iOS app's WKWebView):
+ * - Documented: one camera at a time - a request for another camera while a track or a copy of a track still holds one
+ *   is refused (`busy: 'refuse'`, NotReadableError) or answered with the camera that is open (`busy: 'same'`); labels
+ *   and ids are empty until the camera was allowed; every track says its facingMode.
+ * - Assumed (reported for several iOS releases, not reproduced here): `sticky` - facingMode `ideal` answered with the
+ *   camera the page had last, `exact` still honoured; `exact: false` - an older Safari refusing `exact` facingMode.
+ */
+function iosMediaDevices({ sticky = false, exact = true, busy = 'refuse', devices = null } = {}) {
+    const list = devices ?? [
+        { kind: 'videoinput', deviceId: 'ios-front', label: 'Front Camera', facing: 'user' },
+        { kind: 'videoinput', deviceId: 'ios-back', label: 'Back Camera', facing: 'environment' },
+    ];
+    let granted = false;
+    let last = null;
+    const media = {
+        calls: [],
+        tracks: [],
+        // The most cameras (not tracks) ever open at once
+        mostCameras: 0,
+        live() {
+            return media.tracks.filter((track) => track.readyState === 'live');
+        },
+        async enumerateDevices() {
+            return list.map(({ kind, deviceId, label }) => (granted ? { kind, deviceId, label, groupId: 'g' } : { kind, deviceId: '', label: '', groupId: '' }));
+        },
+        async getUserMedia(constraints) {
+            media.calls.push(constraints);
+            const video = constraints.video;
+            let device;
+
+            if (video.deviceId?.exact) {
+                device = list.find((item) => item.deviceId === video.deviceId.exact);
+            } else if (video.facingMode?.exact) {
+                device = exact ? list.find((item) => item.facing === video.facingMode.exact) : undefined;
+            } else {
+                device = sticky && last !== null ? last : (list.find((item) => item.facing === video.facingMode?.ideal) ?? list[0]);
+            }
+
+            if (!device) {
+                throw namedError('OverconstrainedError');
+            }
+
+            const holding = media.live().find((track) => track.device !== device);
+
+            if (holding) {
+                if (busy === 'refuse') {
+                    throw namedError('NotReadableError');
+                }
+
+                device = holding.device;
+            }
+
+            granted = true;
+            last = device;
+            const track = new FakeTrack(device, {}, media.tracks);
+            media.tracks.push(track);
+            media.mostCameras = Math.max(media.mostCameras, new Set(media.live().map((item) => item.device)).size);
+
+            return new FakeStream(track);
         },
     };
 
@@ -578,6 +657,123 @@ const scenarios = {
         await opening;
         assert.equal(stopped.status, 'idle');
         assert.equal(later.tracks[0].stopped, true);
+    },
+
+    async 'an iPhone: Switch camera reaches the back camera and comes back, one camera open at a time - also when Safari answers "ideal" with the camera it had'() {
+        for (const sticky of [false, true]) {
+            const media = iosMediaDevices({ sticky });
+            const store = storage();
+            const camera = new Camera({ mediaDevices: media, storage: store, userAgent: IPHONE });
+
+            assert.equal(await camera.open(), 'live');
+            assert.equal(camera.settings().facingMode, 'user');
+
+            assert.equal(await camera.switchFacing(), 'live');
+            assert.equal(camera.settings().facingMode, 'environment', `the back camera is open (sticky: ${sticky})`);
+            assert.equal(camera.facing, FACING_BACK);
+            assert.equal(store.getItem(STORAGE_FACING), FACING_BACK);
+            assert.equal(camera.pick, sticky ? 'exact facingMode' : 'facingMode');
+
+            assert.equal(await camera.switchFacing(), 'live');
+            assert.equal(camera.settings().facingMode, 'user', `the front camera again (sticky: ${sticky})`);
+            assert.equal(camera.facing, FACING_FRONT);
+
+            assert.equal(media.mostCameras, 1, 'never two cameras at once');
+            assert.equal(media.live().length, 1, 'every other stream was stopped');
+            assert.equal(store.getItem(STORAGE_BACK_LENS), null, 'the scanner\'s key is not written on an iPhone');
+
+            if (!sticky) {
+                assert.equal(media.calls.length, 3, 'one ask per open where Safari answers as asked');
+            }
+        }
+
+        // A Safari without `exact`: another camera by its id - the names are there once the camera was allowed
+        const old = iosMediaDevices({ sticky: true, exact: false });
+        const camera = new Camera({ mediaDevices: old, storage: storage(), userAgent: IPHONE });
+        await camera.open();
+        assert.equal(await camera.switchFacing(), 'live');
+        assert.equal(camera.settings().facingMode, 'environment');
+        assert.equal(camera.pick, 'by device');
+        assert.equal(old.calls.at(-1).video.deviceId.exact, 'ios-back');
+        assert.equal(old.mostCameras, 1);
+
+        // The back camera remembered: the next page opens it at once
+        const next = iosMediaDevices({ sticky: true });
+        const back = new Camera({ mediaDevices: next, storage: storage({ [STORAGE_FACING]: FACING_BACK }), userAgent: IPHONE });
+        assert.equal(await back.open(), 'live');
+        assert.equal(back.settings().facingMode, 'environment');
+        assert.equal(next.calls.length, 1);
+    },
+
+    async 'one camera at a time: the copy live video sends is let go before the other camera is asked for; a copy left behind is never taken for the other camera'() {
+        for (const busy of ['refuse', 'same']) {
+            const media = iosMediaDevices({ busy });
+            const camera = new Camera({ mediaDevices: media, storage: storage(), userAgent: IPHONE });
+            await camera.open();
+
+            // The live video's clone of the front camera (realtimekit_session.js registers how to let it go)
+            const copy = camera.track.clone();
+            const asksBefore = media.calls.length;
+            let letGoFirst = null;
+            onTrackRelease(camera.track, () => {
+                letGoFirst = media.calls.length === asksBefore;
+                copy.stop();
+            });
+
+            assert.equal(await camera.switchFacing(), 'live', busy);
+            assert.equal(letGoFirst, true, 'the copy went before the back camera was asked for');
+            assert.equal(camera.settings().facingMode, 'environment', busy);
+            assert.equal(media.mostCameras, 1);
+
+            // A copy nobody lets go keeps the back camera: refused (Try again) - or the back camera again, and the page
+            // says so instead of calling it the front one
+            const stray = camera.track.clone();
+            const status = await camera.switchFacing();
+
+            if (busy === 'refuse') {
+                assert.equal(status, 'busy');
+            } else {
+                assert.equal(status, 'live');
+                assert.equal(camera.settings().facingMode, 'environment');
+                assert.equal(camera.facing, FACING_BACK, 'the facing follows the camera it really has');
+            }
+
+            assert.equal(media.mostCameras, 1);
+            stray.stop();
+        }
+    },
+
+    async 'a laptop whose only camera says it faces the user: Switch camera keeps it and says so; a remembered back lens facing the user is forgotten'() {
+        const media = iosMediaDevices({ devices: [{ kind: 'videoinput', deviceId: 'facetime', label: 'FaceTime HD Camera', facing: 'user' }] });
+        const store = storage();
+        const camera = new Camera({ mediaDevices: media, storage: store, userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Safari/605.1.15' });
+        await camera.open();
+
+        assert.equal(await camera.switchFacing(), 'live');
+        assert.equal(camera.settings().deviceId, 'facetime');
+        assert.equal(camera.facing, FACING_FRONT, 'said as what it is - mirrored, reported, the next tap asks for the back one again');
+        assert.equal(store.getItem(STORAGE_FACING), FACING_FRONT);
+        assert.equal(media.live().length, 1);
+
+        // Android: the remembered back lens' id now opens the front camera (ids rotated) - the back camera instead
+        const lenses = mediaDevices({ devices: [
+            { kind: 'videoinput', deviceId: 'front-id', label: 'camera2 1, facing front', facing: 'user' },
+            { kind: 'videoinput', deviceId: 'main-id', label: 'camera2 0, facing back', facing: 'environment' },
+        ] });
+        const androidStore = storage({ [STORAGE_FACING]: FACING_BACK, [STORAGE_BACK_LENS]: 'front-id' });
+        const android = new Camera({ mediaDevices: lenses, storage: androidStore, userAgent: ANDROID });
+        assert.equal(await android.open(), 'live');
+        assert.equal(android.settings().facingMode, 'environment');
+        assert.equal(lenses.tracks[0].stopped, true, 'the front camera went before the back one was asked for');
+        assert.equal(androidStore.getItem(STORAGE_BACK_LENS), null, 'picked again next time');
+
+        // A browser that does not say which way its camera looks is taken at its word, as before
+        const webcam = iosMediaDevices({ devices: [{ kind: 'videoinput', deviceId: 'usb', label: 'USB Camera' }] });
+        const desktop = new Camera({ mediaDevices: webcam, storage: storage(), userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130.0' });
+        await desktop.open();
+        assert.equal(await desktop.switchFacing(), 'live');
+        assert.equal(webcam.calls.length, 2);
+        assert.equal(desktop.facing, FACING_BACK);
     },
 
     async 'the wake lock: asked on a tap, let go when hidden, asked again on the way back - and not when no longer wanted'() {

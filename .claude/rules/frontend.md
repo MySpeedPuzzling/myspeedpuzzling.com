@@ -22,6 +22,28 @@ paths:
 - See `.claude/symfony-ux-hotwire-architecture-guide.md` for modal architecture patterns and the full Gotchas list
 
 
+## Private addresses
+A page whose address carries a secret (a personal competition link, a claim link, a password reset, a gallery) tells the
+address to nobody. Two independent halves:
+- **Google Analytics hears only addresses we built** (`assets/analytics_address.js`): site + path + the parameters in
+  `MEASURED_PARAMETERS` (campaign and ad-click marks), everything else is dropped. `analytics_controller.js` tells each page
+  view itself (`send_page_view: false`, one per `turbo:load` at a new address) and gives the same to whatever GA sends later
+  (`gtag('set')`, the first one before `config`, or the site search event carries the raw address); a referrer of ours is only the site. GA's enhanced measurement reads addresses by itself and wins over
+  `set`, so `keepAddressesOut()` stands before `dataLayer`: its history events are dropped, the address of a sent form or
+  a clicked link is cut. **Never hand GA `location.href`, a path or a link of your own**; `gtag('event', …)` needs none.
+  A filter that changes the address is no page view.
+- **A page with a secret in its address has no analytics at all**, and the layout's links (Feedback `url`, progression
+  `return`) leave the address out. `PrivateAddress` decides it: any `{…token}` in the route, its `QUERY_PARAMETERS`, and
+  `?return=` back to such a page - **a new page with a `{token}` sets nothing**. A layout include tests
+  `private_address|default(false)`. No analytics on error pages either (a mangled personal link).
+- GA stays in a Turbo document, so it is **off (`ga-disable-<id>`) from every `turbo:visit`** until a page with the
+  `analytics` controller is shown and 1.5 s old (GA reads a changed address after one); our page views wait for that. The
+  filter above is the second net, for what happens on the page. Turbo works to and from private pages as everywhere - nothing to set on their forms.
+- `{% set no_analytics = true %}` is for a page whose route does not tell; it also turns Turbo Drive off (galleries).
+- `PrivateAddressCanaryTest` asks about every new `{variable}` and `?parameter=` of a controller: a secret goes into
+  `PrivateAddress`, anything else into the test's lists. `AnalyticsScriptTest` runs the real controller. Public on purpose:
+  `/play/{slug}`, `/@{code}`, `/puzzled/2026/{code}`.
+
 ## Frontend Architecture
 - **The puzzle icon** is Lucide's `puzzle` through `{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}` (an `<i>` with the glyph's classes holding an inline 1em SVG - Jan 2026-12-06, the Android tab's piece; iOS's tab uses an SF Symbol), never `bi-puzzle`
 - **Stimulus Controllers** (`assets/controllers/`): Interactive components (stopwatch, barcode scanner, charts)

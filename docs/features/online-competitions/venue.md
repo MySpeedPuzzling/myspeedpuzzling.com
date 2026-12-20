@@ -834,7 +834,10 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
     keeps "Keep puzzling" while the clock runs. Nobody else is told: no row on their board, no name.
     While the own time is about to come back (pending, the confirmation queued) the page says "saved", never this - no flicker.
     The page hears of it from the board (its "recorded" result has no row: `boardDiffers()`), else by its own slow check.
-    The control room and the review say "Result removed" instead of "Confirmed".
+    The control room and the review say "Result removed" instead of "Confirmed"; the review's other lines go with it
+    (`officialLine()`, `lookLine()`): "No official result: it was removed after it was confirmed" without the source, and
+    "Nothing left to confirm · results removed: 1" instead of "Everything is confirmed". A paired phone says "Recorded on
+    your other device" only while there is a result.
     **The profile follows the host** (`OnlineDeskResultToProfile` asks, `AddOnlineResultToProfileHandler` decides, whoever asks):
     - *Results not published yet*: only a removal ("did not start" too) goes through, at once. **Every value a host typed waits
       for the publishing** - the first one for a puzzler without a result and a correction of any result alike. A time of the

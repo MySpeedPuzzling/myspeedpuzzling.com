@@ -1368,6 +1368,8 @@ page; the warning modal and Android Back; My galleries on the You page and the n
   into a chat message gets `data-turbo="false"` from `chat_links` (`ChatLinksTwigExtensionTest`). On the token pages
   the modal links (Feedback for the signed-in, the photo viewer's "Open the result" / "Report photo") open as whole
   pages - walked: each a working page, Back a fresh gallery document without GA.
+- Since 2026-12-20 every page with a token in its address loads no GA and puts the address into no layout link, told by its
+  route (`.claude/rules/frontend.md` "Private addresses"); the galleries' `no_analytics` stays for Turbo Drive off.
 - A page with `no_analytics` puts its own address into no other link of the layout: the topbar, footer and apps' menu
   Feedback links lose `url`, the account menu's progression link loses `return` (flag-off bytes unchanged - the pages
   without `no_analytics` render as before). `PhotoWallFlowTest` asserts the token appears only in the gallery's own

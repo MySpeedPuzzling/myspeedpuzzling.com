@@ -1547,6 +1547,39 @@ html:has(.compete) body {
     .compete-studio-short {
         display: inline;
     }
+
+    // Never a second row: a title longer than its room ("Sie betreten das Studio…") breaks in two lines, no higher than
+    // the buttons
+    .compete-studio-bar {
+        flex-wrap: nowrap;
+        column-gap: 0.5rem;
+    }
+
+    .compete-studio-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        line-height: 1.2;
+    }
+
+    .compete-studio-dot {
+        flex: none;
+    }
+
+    .compete-studio-actions {
+        flex: none;
+        flex-wrap: nowrap;
+    }
+}
+
+// "Auf Sendung" in one line beside Mute and "Verlassen" down to 360 px - the buttons keep their 2.75rem
+@media (max-width: 23.99rem) {
+    .compete-studio-bar {
+        padding-inline: 0.75rem;
+    }
+
+    .compete-studio-title {
+        font-size: 1.125rem;
+    }
 }
 
 // The other participants: a strip under the stage, scrolling sideways (LiveKit sends only the tiles on screen)

@@ -289,6 +289,40 @@ final class OnlinePeopleTest extends WebTestCase
     }
 
     /**
+     * Somebody asked to the stage (venue-parts.md §3 "As built: E2") is never met through the studio's guests on air: the
+     * stage invitation is no studio invitation, so a person still solving the round never learns of them - joined, or
+     * ended long ago. A finished viewer meets them by the stage's own rules (their voice, their lounge camera).
+     */
+    public function testAStageGuestIsNeverMetAsAStudioGuest(): void
+    {
+        $this->start();
+        self::turnRoundVideoOn($this->database, seeEachOther: false);
+        $this->database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::EVENT]);
+        $insert = fn (string $place, string $status) => $this->database->insert('studio_invite', [
+            'id' => Uuid::uuid7()->toString(),
+            'round_id' => self::ROUND,
+            'participant_id' => self::ARTHUR,
+            'invited_by_id' => PlayerFixture::PLAYER_ADMIN,
+            'invited_at' => '2026-10-14 12:00:00',
+            'status' => $status,
+            'place' => $place,
+        ]);
+
+        foreach (['joined', 'ended'] as $status) {
+            $this->database->executeStatement('DELETE FROM studio_invite');
+            $insert('stage', $status);
+            $this->forget();
+            self::assertSame([self::OLIVIA], array_keys(self::people($this->asOlivia())), "a stage guest ({$status}) reached the round's people");
+        }
+
+        // ... the studio's guest on air is met, as ever (the control: the same row in the studio)
+        $this->database->executeStatement('DELETE FROM studio_invite');
+        $insert('studio', 'ended');
+        $this->forget();
+        self::assertSame([self::OLIVIA, self::ARTHUR], array_keys(self::people($this->asOlivia())));
+    }
+
+    /**
      * With the switch off, a participant a host lets speak in the hall is heard by everybody - so they are known to
      * everybody. The voice is kept by their number of the day.
      */

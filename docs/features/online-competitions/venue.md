@@ -1253,7 +1253,8 @@ them:
 
 **Switching one of them on changes the policy**: move `PrivacyPolicyController::UPDATED_ON` (the only place of the "Last
 updated" day) in the same change. `LegalTextPartsTest` compares the markers of every language with English and checks that
-nothing of it is said while it is off. The own bucket must have the `eu` jurisdiction (§6), the text promises it. Slides are
+nothing of it is said while it is off. The own bucket must have the `eu` jurisdiction (§6): the policy names no other storage
+than the hosting provider's and this one. Slides are
 in the site's own bucket, not at Cloudflare.
 
 **A part stays visible until its data is gone.** The switches say what may be collected from now on; the marked passages also

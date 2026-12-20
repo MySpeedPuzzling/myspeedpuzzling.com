@@ -42,6 +42,12 @@ final class LegalTextPartsTest extends TestCase
             self::assertMatchesRegularExpression($switchedOff, $all, "{$locale} {$key}");
             self::assertDoesNotMatchRegularExpression($tables, $all, "{$locale} {$key}");
 
+            // An own bucket elsewhere than at R2's EU endpoint: the time-lapse is said, the storage is not
+            $timelapseOnly = LegalTextParts::keep($text, [LegalTextParts::TIMELAPSE]);
+            self::assertStringNotContainsString('[[', $timelapseOnly, "{$locale} {$key}");
+            self::assertStringNotContainsString('Cloudflare R2', $timelapseOnly, "{$locale} {$key}");
+            self::assertMatchesRegularExpression($switchedOff, $timelapseOnly, "{$locale} {$key}");
+
             // The bucket is there first, the time-lapse comes later: the storage is named, the time-lapse is not
             $storageOnly = LegalTextParts::keep($text, [LegalTextParts::CLOUDFLARE_STORAGE]);
             self::assertStringNotContainsString('[[', $storageOnly, "{$locale} {$key}");

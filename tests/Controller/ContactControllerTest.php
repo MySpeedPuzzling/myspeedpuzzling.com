@@ -311,6 +311,26 @@ final class ContactControllerTest extends WebTestCase
     }
 
     /**
+     * An own bucket anywhere else than at R2's EU endpoint: the time-lapse is there, but nothing is said of Cloudflare's
+     * storage and the EU (OnlineMediaStores::isDedicatedInCloudflareEu())
+     */
+    public function testAnOwnBucketOutsideTheEuEndpointIsNeverCalledOne(): void
+    {
+        self::legalDraftsOn();
+
+        foreach ([...OnlineTimelapseScene::env(), 'ONLINE_MEDIA_PRIMARY_ENDPOINT' => 'https://0123abcd.r2.cloudflarestorage.com'] as $name => $value) {
+            $this->overrideFeatureFlagEnvValue($name, $value);
+        }
+
+        $text = self::createClient()->request('GET', '/en/privacy-policy')->filter('.terms-of-service')->text();
+        $this->assertResponseIsSuccessful();
+        self::assertStringContainsString('uploaded straight to our storage; we make the video from them', $text);
+        self::assertStringNotContainsString('Cloudflare R2', $text);
+        self::assertStringNotContainsString('storage restricted to the EU', $text);
+        self::assertStringNotContainsString('[[', $text);
+    }
+
+    /**
      * Jan 2026-12-03 (replacing "no minimum age" of 12-02): an account needs the age of digital consent of Art. 8 GDPR
      * in the EU/EEA (15 in the Czech Republic, 13-16 elsewhere) and 13 everywhere else; no hour promise for reports
      */

@@ -17,6 +17,7 @@ import {
     photosAround,
     piecesPlaced,
     reloadedLine,
+    resultRemoved,
     resultSeconds,
     reviewKey,
     splitByRun,
@@ -663,6 +664,13 @@ scenarios['the photos around the moment the camera moved: the last before it, th
     assert.deepEqual(photosAround(undefined, 50), { before: null, after: null });
 };
 
+scenarios['a confirmed finish whose official result a host removed says so, never "Confirmed"'] = () => {
+    assert.equal(resultRemoved({ status: 'confirmed', confirmed: { automatic: true }, official: null }), true);
+    assert.equal(resultRemoved({ status: 'confirmed', official: { seconds: 113 } }), false);
+    assert.equal(resultRemoved({ status: 'confirmed', official: { didNotStart: true } }), false);
+    assert.equal(resultRemoved({ status: 'needs_look', official: null }), false, 'nobody decided yet');
+};
+
 scenarios['control room rows: one word of state, problems first, the finished folded at the end'] = () => {
     const base = { readiness: 'ready', online: true, camera: 'ok', hidden: false, otherDevice: false, otherDevicePaired: false, finished: false, confirmed: false, reported: null };
     const state = (view, participant = {}, screen = 'running', camera = true) => rowState({ ...base, ...view }, participant, { screen, camera });
@@ -686,8 +694,12 @@ scenarios['control room rows: one word of state, problems first, the finished fo
     assert.equal(state({ otherDevice: true, otherDevicePaired: true }).word, 'solving', 'two paired devices are nothing unusual');
     assert.deepEqual(state({ finished: true }), { word: 'finished', kind: 'ok', group: GROUP_DONE, urgency: 0 });
     assert.equal(state({ finished: true, confirmed: true }).word, 'confirmed');
+    assert.deepEqual(state({ finished: true, confirmed: true }, { resultRemoved: true }), { word: 'removed', kind: 'muted', group: GROUP_DONE, urgency: 0 }, 'a host removed the result at the desk');
+    assert.equal(state({ confirmed: true, reported: { measure: 'left', pieces: 3 } }, { resultRemoved: true }).word, 'removed');
+    assert.equal(state({ confirmed: true }, { resultRemoved: true }).word, 'solving', 'they keep puzzling');
     assert.deepEqual(state({ finished: true }, { waitsLateMs: 21000 }), { word: 'late', kind: 'warn', group: GROUP_PROBLEM, urgency: 0 }, 'a late finish waits for a host');
     assert.equal(state({ finished: true }, { waitsForPictures: true }).word, 'no_pictures');
+    assert.deepEqual(state({ finished: true }, { waitsAfterRemoval: true, waitsLateMs: 60_000 }), { word: 'finished_again', kind: 'warn', group: GROUP_PROBLEM, urgency: 0 }, 'another finish after a host removed the result');
     assert.deepEqual(state({ reported: { measure: 'left', pieces: 3 } }), { word: 'reported', kind: 'info', group: GROUP_DONE, urgency: 0 });
     assert.equal(state({ online: false }, {}, 'ended').word, 'no_finish', 'after the end nobody is chased');
 

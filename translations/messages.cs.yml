@@ -11688,6 +11688,7 @@ compete:
         studio_mic_blocked: "Váš mikrofon je vypnutý - studio vás vidí, ale neslyší."
         studio_hint: "Vy i vaše puzzle jste ve vysílání. Proti ozvěně pomohou sluchátka."
         studio_leave: "Odejít ze studia"
+        studio_leave_short: "Odejít"
         studio_back: "Vrátit se do studia"
         studio_back_title: "Byli jste ve vysílání"
         studio_back_text: "Stránka se načetla znovu, takže vás studio teď nevidí ani neslyší."
@@ -12009,6 +12010,7 @@ online_rounds:
         row:
             late: "Přišlo pozdě"
             no_pictures: "Bez fotek"
+            finished_again: "Znovu hotovo"
             confirmed: "Potvrzeno"
             finished: "Dokončeno"
             reported: "Dílky nahlášeny"
@@ -12156,6 +12158,7 @@ online_rounds:
             needs_look: "Ke kontrole"
             confirmed: "Potvrzeno"
             automatic: "Zaznamenáno automaticky"
+            removed: "Výsledek odebrán"
             unfinished: "Nedokončeno"
             no_finish: "Bez dokončení"
         list:
@@ -23832,6 +23835,12 @@ online_devices:
         result: "Organizátor potvrdil váš výsledek"
         did_not_start: "Zapsáno: bez startu"
         help: "Něco nesedí? Dejte vědět organizátorovi."
+    no_result:
+        title: "Bez zapsaného výsledku"
+        text: "Organizátor u vás nemá zapsaný žádný výsledek."
+        tap: "Klepnutí na Hotovo v čase %time% je uložené."
+        again: "Váš nový výsledek je uložený a čeká na organizátora. Ten předchozí odstranil, proto se na tento podívá a potvrdí ho ručně. Váš čas se nemění."
+        control: "Čeká na vás v kontrole: nový výsledek po tom, který jste odstranili"
     pictures:
         waiting: "Váš výsledek je uložený a čeká na organizátora: z doby kolem dokončení k nám nedorazily žádné fotky vašeho puzzle. Až dorazí, výsledek se zapíše sám. Váš čas se nemění."
         control: "Čeká na vás v kontrole: kolem dokončení nejsou fotky"

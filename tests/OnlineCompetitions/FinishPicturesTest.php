@@ -10,6 +10,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryAlreadyConfirmed;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
+use SpeedPuzzling\Web\Message\ConfirmOnlineResult;
 use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -20,12 +21,15 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReview;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
+use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
+use SpeedPuzzling\Web\Value\RoundEntryResult;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\ReceivedStamp;
@@ -215,6 +219,35 @@ final class FinishPicturesTest extends KernelTestCase
         $this->endOnlineRound(800);
         $this->entityManager()->clear();
         $this->assertRefused($secondMs + 30_000);
+    }
+
+    /**
+     * A result a host confirmed closes the evidence - removed again, the puzzler may go on and finish again: the host needs
+     * the pictures of that finish
+     */
+    public function testARemovedResultOfAHostOpensTheEvidenceAgain(): void
+    {
+        $this->round(OnlineCameraMode::Required, OnlineConfirmation::Review);
+        $firstMs = $this->startMs + 600_000;
+        $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $firstMs);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ConfirmOnlineResult(
+            self::COMPETITION,
+            self::ROUND,
+            self::OLIVIA,
+            $firstMs,
+            OnlineConfirmedSource::Button,
+            null,
+            PlayerFixture::PLAYER_ADMIN,
+            RoundEntryResult::none(),
+        ));
+        $this->entityManager()->clear();
+        $this->assertRefused($firstMs + 60_000);
+
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_participant_round SET result_seconds = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        $this->entityManager()->clear();
+        $this->register(OnlineMediaKind::Periodic, $firstMs + 60_000);
+        self::assertSame(1, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM online_entry_media WHERE taken_ms = :taken', ['taken' => $firstMs + 60_000]));
+        $this->assertRefused($this->startMs - 5_000);
     }
 
     private function round(OnlineCameraMode $cameraMode, OnlineConfirmation $confirmation): void

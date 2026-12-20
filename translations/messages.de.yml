@@ -11689,6 +11689,7 @@ compete:
         studio_mic_blocked: "Ihr Mikrofon ist aus – das Studio sieht Sie, kann Sie aber nicht hören."
         studio_hint: "Sie und Ihr Puzzle sind live. Kopfhörer helfen gegen Echo."
         studio_leave: "Studio verlassen"
+        studio_leave_short: "Verlassen"
         studio_back: "Zurück ins Studio"
         studio_back_title: "Sie waren auf Sendung"
         studio_back_text: "Die Seite wurde neu geladen – das Studio sieht und hört Sie gerade nicht."
@@ -12010,6 +12011,7 @@ online_rounds:
         row:
             late: "Kam zu spät"
             no_pictures: "Keine Bilder"
+            finished_again: "Erneut fertig"
             confirmed: "Bestätigt"
             finished: "Fertig"
             reported: "Teile gemeldet"
@@ -12157,6 +12159,7 @@ online_rounds:
             needs_look: "Zu prüfen"
             confirmed: "Bestätigt"
             automatic: "Automatisch erfasst"
+            removed: "Ergebnis entfernt"
             unfinished: "Nicht fertig"
             no_finish: "Keine Zielzeit"
         list:
@@ -23832,6 +23835,12 @@ online_devices:
         result: "Der Veranstalter hat Ihr Ergebnis bestätigt"
         did_not_start: "Eingetragen: nicht gestartet"
         help: "Stimmt etwas nicht? Sagen Sie es dem Veranstalter."
+    no_result:
+        title: "Kein Ergebnis eingetragen"
+        text: "Beim Veranstalter ist für Sie kein Ergebnis eingetragen."
+        tap: "Der Tipp auf „Fertig“ bei %time% ist gespeichert."
+        again: "Ihr neues Ergebnis ist gespeichert und wartet auf den Veranstalter. Das vorherige hat er entfernt, deshalb sieht er sich dieses an und bestätigt es von Hand. Ihre Zeit ändert sich nicht."
+        control: "Wartet in der Prüfung auf Sie: ein neues Ergebnis, nachdem Sie das vorherige entfernt haben"
     pictures:
         waiting: "Ihr Ergebnis ist gespeichert und wartet auf den Veranstalter: Aus der Zeit um Ihr Ziel sind keine Fotos Ihres Puzzles bei uns angekommen. Sobald sie da sind, wird es von selbst erfasst. Ihre Zeit ändert sich nicht."
         control: "Wartet in der Prüfung auf Sie: keine Fotos um das Ziel"

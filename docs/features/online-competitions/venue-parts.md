@@ -159,7 +159,8 @@ guest is nobody: sees what a signed-out visitor sees. Hosts get the organiser's 
 |---|---|
 | Confirmed by itself (undo passed, part of the automatic results: about 30 s after Done) | at once |
 | Waits for a host (late Done, nobody filmed, review mode, a wrong clock) | when the host confirms it |
-| Entered or first confirmed by a host later | then |
+| Confirmed by a host in the review later | then |
+| Typed or corrected at the results desk | with the publishing; once published, at once (venue.md §4) |
 | Pieces at the end of the time | as an unfinished result, when they are confirmed |
 
 **A secret puzzle keeps the result hidden.** The organiser already says per round puzzle how long it is secret
@@ -201,7 +202,8 @@ The message is `HandledOutsideTransaction`: it reads the photo from the store fi
 - **Correction by the host after that:** while the player has not touched the result (same time, same people), the profile
   follows through the unchanged edit message. Touched: it stays, and the player is told that the official time is another
   one. The link between the two is `online_profile_result` (entry, player, time id, seconds written).
-- **The official result taken away:** the profile's result stays. It is the player's.
+- **The official result taken away:** the result goes from the profile, also before the publishing, unless the player changed
+  it - then it stays theirs. While the own time is about to be recorded again it waits for that (venue.md §4).
 - **First try:** the window after Done asks "Was it your first time with this puzzle?" with Yes and No, **nothing
   preselected, ever** (Jan, 2026-12-17). Until it is answered the result is saved without the mark; the answer is added
   later, also from the result's own page. `FirstTryAssessor` has the last word; a conflict leaves the mark out and says why.
@@ -416,9 +418,13 @@ the pieces question at time-up stay as they are.
 |---|---|
 | Official result | place, time |
 | Done tapped, undo running or not confirmed yet | place and time, marked "just now" |
-| `waitsForHost`, or the round is in review mode | time, "waiting for the host", no place |
+| `waitsForHost` (late, no pictures, finished again after a removal), or the round is in review mode | time, "waiting for the host", no place |
 | Not finished at the end | pieces, after everybody with a time |
 | Undone or taken out | the row goes |
+| A host removed the result (venue.md §4) | the row goes; neither finished nor still puzzling in the counts |
+
+The last one stays in the service's answer as `no_result` (ids only): they are not solving - the lounge and the stage stay
+open to them -, and it does not hold the publishing. `OnlineBoard::forPages()` takes it out of what the pages get.
 
 Places follow `OfficialResultsRanking`, so nothing jumps when a time becomes official. One finish per entry by
 `OnlineFinishRule`. Before the start the same answer holds `{ready, total}`. A new "just now" finish sends the signal
@@ -919,7 +925,9 @@ and pages show the slide or the logo with the video-down line.
     a media server and with the round's video turned off.
   - **"On air", Mute and Leave are a bar of their own** (`_video_studio_bar.html.twig`): above the camera, the studio and the
     panels on every size, sticky while the page scrolls. It is there only while the studio has taken the place of the
-    round's screens, so it never covers a solver's clock or Finished. The microphone's trouble is said in the studio under
+    round's screens, so it never covers a solver's clock or Finished. Under 576 px one row (62 px at 390 px, two while it says
+    "Joining…" in a long language): Mute is its icon (a microphone while on, a crossed one while off), Leave one word - the
+    full names stay for a screen reader. The microphone's trouble is said in the studio under
     it, so the bar stays one row on a phone held sideways. The panels stand after the studio.
   - **A mute is told to the room before our clone of the track stops** (`letGo()`): the SDK's `audioEnabled` /
     `videoEnabled` are "the given track is live and enabled", so its disable does nothing once the clone is dead - the

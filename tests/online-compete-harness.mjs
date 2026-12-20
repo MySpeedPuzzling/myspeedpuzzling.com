@@ -36,6 +36,8 @@ import {
     LATE_MAX_MS,
     reportKnown,
     resultReport,
+    resultRemoved,
+    resultSettled,
     waitsForHost,
     GO_SHOWN_MS,
     goneSince,
@@ -1429,6 +1431,31 @@ Object.assign(scenarios, {
         assert.equal(caption({ autoConfirm: false }), 'decided', 'a round the organiser reviews too');
         assert.equal(caption({ ageMs: CONFIRM_LONG_MS }), 'decided', 'never "being verified" for good');
         assert.equal(caption({ decided: false }), 'saved');
+    },
+
+    async 'a host removed the recorded result: no "recorded", no "being verified" - the page says there is none'() {
+        const finish = { eventId: 'tap-1', momentMs: START + 113_000 };
+        const confirmed = { review: 'confirmed', confirmedMomentMs: finish.momentMs, finish: { eventId: 'tap-1' } };
+        const recorded = state({ round: { settings: { autoConfirm: true } }, entry: confirmed });
+        const removed = state({ round: { settings: { autoConfirm: true } }, entry: { ...confirmed, noResult: true } });
+
+        assert.equal(resultSettled(recorded, null), true);
+        assert.equal(resultRemoved(recorded, finish), false);
+        assert.equal(resultSettled(removed, null), false);
+        assert.equal(resultRemoved(removed, finish), true);
+        assert.equal(resultRemoved(removed, { eventId: 'tap-2', momentMs: START + 200_000 }), false, 'a newer Done: the state says nothing of it yet');
+        assert.equal(resultRemoved({ ...removed, entry: { ...removed.entry, decidedByPerson: { seconds: 160 } } }, finish), false, 'a person\'s result');
+        assert.equal(resultRemoved(state({ entry: { review: 'confirmed', noResult: true } }), null), true, 'the pieces at the time-up');
+
+        const caption = (more = {}) => finishCaption({ removed: true, autoConfirm: true, undoLeft: 0, waiting: false, settled: false, ageMs: 15_000, ...more });
+        assert.equal(caption(), 'no_result');
+        assert.equal(caption({ ageMs: CONFIRM_LONG_MS }), 'no_result', 'published within the half minute: nothing is being verified');
+        assert.equal(caption({ waiting: true }), 'no_result');
+        assert.equal(caption({ autoConfirm: false }), 'no_result', 'a round the organiser reviews too');
+        assert.equal(caption({ undoLeft: 5_000 }), 'undo', 'the undo first');
+        assert.equal(caption({ decided: true }), 'decided');
+        // Their own time is about to come back: pending, so it is saved until then - never "no result" in between
+        assert.equal(caption({ removed: resultRemoved(state({ entry: { review: 'pending', finish: { eventId: 'tap-1' } } }), finish) }), 'saved');
     },
 
     async 'a Done made offline: the page says it waits for the organiser as soon as it can only arrive too late'() {

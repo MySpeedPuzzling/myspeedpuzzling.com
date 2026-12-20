@@ -428,6 +428,14 @@ export function photosAround(media, atMs) {
 }
 
 /**
+ * Confirmed (by itself or by a person), and the official result removed at the results desk since: "Result removed", never
+ * "Confirmed" or "Recorded automatically"
+ */
+export function resultRemoved(entry) {
+    return entry?.status === 'confirmed' && (entry.official ?? null) === null;
+}
+
+/**
  * Still to look at: a row nobody confirmed that has something to confirm (what nextToReview() stops at)
  *
  * @param {{status: string}} row

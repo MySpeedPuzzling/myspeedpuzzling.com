@@ -11680,6 +11680,7 @@ compete:
         studio_mic_blocked: "マイクがオフになっています。スタジオにあなたの映像は届いていますが、声は聞こえていません。"
         studio_hint: "あなたとパズルがライブで映っています。ヘッドホンを使うとエコーを防げます。"
         studio_leave: "スタジオから退出"
+        studio_leave_short: "退出"
         studio_back: "スタジオに戻る"
         studio_back_title: "オンエア中でした"
         studio_back_text: "ページが再読み込みされたため、現在スタジオにはあなたの映像も音声も届いていません。"
@@ -12001,6 +12002,7 @@ online_rounds:
         row:
             late: "遅れて届いた"
             no_pictures: "写真なし"
+            finished_again: "再び完成"
             confirmed: "確定済み"
             finished: "完成"
             reported: "ピース数報告済み"
@@ -12148,6 +12150,7 @@ online_rounds:
             needs_look: "要確認"
             confirmed: "確定済み"
             automatic: "自動で記録"
+            removed: "結果を取り消し済み"
             unfinished: "未完成"
             no_finish: "完成なし"
         list:
@@ -23796,6 +23799,12 @@ online_devices:
         result: "主催者が結果を確定しました"
         did_not_start: "記録：未開始"
         help: "違っていますか？主催者に伝えてください。"
+    no_result:
+        title: "結果の記録はありません"
+        text: "主催者側にあなたの結果は記録されていません。"
+        tap: "「完成」のタップ（%time%）は保存されています。"
+        again: "新しい結果は保存され、主催者の確認を待っています。前の結果は主催者が取り消したため、今回の結果は主催者が見て手動で確認します。タイムは変わりません。"
+        control: "確認待ち：前の結果を取り消したあとの新しい結果です"
     pictures:
         waiting: "結果は保存され、主催者の確認を待っています。完成前後のパズルの写真が届いていません。写真が届くと自動で記録されます。タイムは変わりません。"
         control: "確認待ち：完成前後の写真がありません"

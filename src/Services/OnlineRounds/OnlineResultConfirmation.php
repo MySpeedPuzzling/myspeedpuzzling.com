@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Exception as DbalException;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineRound;
@@ -21,6 +22,7 @@ use SpeedPuzzling\Web\Results\ConfirmedOnlineResult;
 use SpeedPuzzling\Web\Results\RecordedRoundResults;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
+use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -174,7 +176,8 @@ readonly final class OnlineResultConfirmation
             if ($reviewer === null) {
                 $onlineEntry->confirmAutomatically($momentMs, $source, $now);
             } else {
-                $onlineEntry->confirm($momentMs, $source, $reviewer, $now);
+                // Never before the write it made (isConfirmedResult())
+                $onlineEntry->confirm($momentMs, $source, $reviewer, max($now, $officialEntry->resultEnteredAt ?? $now));
             }
         }
 
@@ -208,6 +211,55 @@ readonly final class OnlineResultConfirmation
         $this->queueProfile($entry);
 
         return $recorded->changedEntryRefs;
+    }
+
+    /**
+     * What a confirmation recorded: the confirmed moment's time, or the pieces reported at the time-up (a host who confirmed
+     * another count in the review: isConfirmedResult())
+     */
+    public static function confirmedResultOf(OnlineEntry $onlineEntry, CompetitionRound $round, DateTimeImmutable $at): RoundEntryResult
+    {
+        if ($onlineEntry->confirmedMomentMs === null) {
+            $pieces = $onlineEntry->reportedPieces === null
+                ? null
+                : OnlineReviewAssessment::piecesPlaced($onlineEntry->reportedMeasure?->value, $onlineEntry->reportedPieces, $round->singlePuzzlePiecesCount());
+
+            return $pieces === null ? RoundEntryResult::none() : RoundEntryResult::unfinished($pieces);
+        }
+
+        $startedAtMs = RoundClock::fromRound($round, $at)->startedAtMs;
+
+        return $startedAtMs === null ? RoundEntryResult::none() : RoundEntryResult::finished(intdiv($onlineEntry->confirmedMomentMs - $startedAtMs, 1000));
+    }
+
+    /**
+     * The official result is the one the online timing confirmed - by itself, or by a host in the review - and not a value
+     * typed at the results desk
+     */
+    public static function isConfirmedResult(CompetitionParticipantRound|CompetitionTeam $officialEntry, null|OnlineEntry $onlineEntry, CompetitionRound $round, DateTimeImmutable $now): bool
+    {
+        // Nobody entered it: the automatic confirmation
+        if ($officialEntry->resultEnteredBy === null) {
+            return true;
+        }
+
+        if ($onlineEntry === null || $onlineEntry->reviewStatus !== OnlineReviewStatus::Confirmed) {
+            return false;
+        }
+
+        $official = $officialEntry->officialResult();
+
+        if ($official->equals(self::confirmedResultOf($onlineEntry, $round, $now))) {
+            return true;
+        }
+
+        // The pieces a host counted in the review are kept nowhere else - written by that confirmation, not after it
+        return $onlineEntry->autoConfirmedAt === null
+            && $onlineEntry->confirmedMomentMs === null
+            && $official->isUnfinished()
+            && $officialEntry->resultEnteredAt !== null
+            && $onlineEntry->reviewedAt !== null
+            && $officialEntry->resultEnteredAt->getTimestamp() <= $onlineEntry->reviewedAt->getTimestamp();
     }
 
     /**

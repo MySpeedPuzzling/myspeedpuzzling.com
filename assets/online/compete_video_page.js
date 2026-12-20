@@ -455,6 +455,8 @@ export class CompeteVideoPage {
         field('videoStudioTitle', invite.panel === null ? '' : t(`video_studio_${invite.panel}`));
         field('videoStudioPeople', invite.panel !== 'on_air' ? '' : (names.length > 0 ? t('video_studio_people', { names: names.join(', ') }) : t('video_studio_alone')));
         shown('videoStudioMic', invite.panel === 'on_air' && snapshot.micError === null && (snapshot.micOn || snapshot.micMuted));
+        shown('videoStudioMicOn', !snapshot.micMuted);
+        shown('videoStudioMicOff', snapshot.micMuted === true);
         field('videoStudioMic', t(snapshot.micMuted ? 'video_studio_unmute' : 'video_studio_mute'));
         field('videoStudioMicError', invite.panel === 'on_air' && snapshot.micError ? t('video_studio_mic_blocked') : '');
 

@@ -245,6 +245,37 @@ const scenarios = {
         assert.equal(timers.pending(), 0);
     },
 
+    'a host removed the official result: never "on your profile" with a link to it; there again, it is read again': async () => {
+        const { panel, element, calls, timers } = setUp({ answers: [ADDED] });
+        await flush();
+        panel.update({ entry: {} }, { screen: 'finished' });
+        await flush();
+        assert.equal(statusLine(element).dataset.status, 'added');
+        panel.update({ entry: { noResult: true } }, { screen: 'finished' });
+        assert.equal(statusLine(element).dataset.status, 'on_its_way', '"once it is official"');
+        assert.equal(element.find((node) => node.tagName === 'a'), null);
+        const asksFirstTry = () => element.find((node) => node.className === 'compete-profile__first-try') !== null;
+        assert.equal(asksFirstTry(), false, 'no first try of no result');
+        const reads = calls.length;
+        await timers.advance(POLL_MS * 4);
+        assert.equal(calls.length, reads, 'nothing to ask for');
+        panel.update({ entry: {} }, { screen: 'finished' });
+        await flush();
+        assert.equal(calls.length, reads + 1);
+        assert.equal(statusLine(element).dataset.status, 'added');
+        assert.equal(asksFirstTry(), true);
+        panel.unmount();
+
+        // Not asked for over and over while there is none, either
+        const none = setUp({ answers: [{ ...ON_ITS_WAY, on: true }] });
+        none.panel.update({ entry: { noResult: true } }, { screen: 'finished' });
+        await flush();
+        const asked = none.calls.length;
+        await none.timers.advance(POLL_MS * 4);
+        assert.equal(none.calls.length, asked);
+        none.panel.unmount();
+    },
+
     'the photo: the burst frame sliced, Remove and Show to others sent': async () => {
         const { panel, element, calls, slices } = setUp({ answers: [{ ...ADDED, photo: PHOTO }, { ...ADDED, photo: PHOTO }, { ...ADDED, photo: { ...PHOTO, kept: false } }] });
         await flush();

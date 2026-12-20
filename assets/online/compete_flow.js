@@ -1085,8 +1085,22 @@ export function personDecision(state) {
 }
 
 /**
+ * A host removed the result of the finish this page shows (the state's `entry.noResult`, the server's
+ * OnlineReviewAssessment::isWithoutResult()): there is none, and none comes by itself. The state's word about its own finish
+ * only - one tapped since is saved until the state knows it.
+ *
+ * @param {object|null} state
+ * @param {{eventId: string}|null} finish   pageFinish()
+ */
+export function resultRemoved(state, finish) {
+    return state?.entry?.noResult === true && personDecision(state) === null
+        && (state.entry.finish?.eventId ?? null) === (finish?.eventId ?? null);
+}
+
+/**
  * Did the server settle the result this page shows? A person decided it (personDecision()), or it was confirmed by
- * itself - not while what it confirmed is a tap its puzzler took back since ("Keep puzzling"): that result goes.
+ * itself - not while what it confirmed is a tap its puzzler took back since ("Keep puzzling"): that result goes. Nor one a
+ * host removed (resultRemoved()).
  *
  * @param {FinishTap[]|null} taps   mergeFinishTaps()
  */
@@ -1097,7 +1111,7 @@ export function resultSettled(state, taps) {
         return true;
     }
 
-    return entry?.review === 'confirmed'
+    return entry?.review === 'confirmed' && entry.noResult !== true
         && !(taps ?? []).some((tap) => tap.momentMs === entry.confirmedMomentMs && (tap.undone || tap.continued));
 }
 
@@ -1110,7 +1124,7 @@ export function resultSettled(state, taps) {
  * @param {object} input
  * @param {object} input.state
  * @param {{momentMs: number}|null} input.report   resultReport()
- * @param {boolean} input.settled   resultSettled()
+ * @param {boolean} input.settled   resultSettled() - or removed for good (resultRemoved()): nothing comes by itself
  * @param {number} input.serverNowMs
  * @param {boolean} [input.decided]   personDecision() !== null
  */
@@ -1264,8 +1278,8 @@ export function autoConfirmOf(state) {
  * decides ("being verified"), also when a result that should come by itself did not for CONFIRM_LONG_MS; `undo` -
  * automatic, the tap may still be taken back (nothing more under the time, the undo button counts down); `saved` - on the
  * server, not recorded yet ("checking the pictures" in a camera round); `recorded` - the server recorded it; `waiting` -
- * it can not be recorded by itself (waitsForHost()); `decided` - a person decided it (personDecision()): final. Nothing
- * final before the server's word.
+ * it can not be recorded by itself (waitsForHost()); `decided` - a person decided it (personDecision()): final;
+ * `no_result` - a host removed it (resultRemoved()). Nothing final before the server's word.
  *
  * @param {object} input
  * @param {boolean} input.autoConfirm   autoConfirmOf()
@@ -1274,12 +1288,18 @@ export function autoConfirmOf(state) {
  * @param {boolean} input.settled       resultSettled()
  * @param {number} input.ageMs          since the finish (or the pieces) shown
  * @param {boolean} [input.decided]    personDecision() !== null
- * @returns {'decided'|'verifying'|'undo'|'saved'|'recorded'|'waiting'}
+ * @param {boolean} [input.removed]    resultRemoved()
+ * @returns {'decided'|'no_result'|'verifying'|'undo'|'saved'|'recorded'|'waiting'}
  */
-export function finishCaption({ decided = false, autoConfirm, undoLeft = 0, waiting, settled, ageMs }) {
+export function finishCaption({ decided = false, removed = false, autoConfirm, undoLeft = 0, waiting, settled, ageMs }) {
     // A person decided: their result, final - in a round the organiser reviews too
     if (decided) {
         return 'decided';
+    }
+
+    // Of a round the organiser reviews too
+    if (removed && undoLeft <= 0) {
+        return 'no_result';
     }
 
     if (!autoConfirm) {
@@ -1383,10 +1403,18 @@ export function waitsForHost({ state, finish, progress, isPending, arrivedLate =
 
 /**
  * Why it waits: `pictures` - a camera round without pictures around the finish (the state's `entry.waitsForPictures`) -
- * else `late`
+ * `removal` - it came after the organiser removed the recorded result (`entry.waitsAfterRemoval`), else `late`
  */
 export function waitReason(state) {
-    return state?.entry?.waitsForHost === true && state.entry.waitsForPictures === true ? 'pictures' : 'late';
+    if (state?.entry?.waitsForHost !== true) {
+        return 'late';
+    }
+
+    if (state.entry.waitsAfterRemoval === true) {
+        return 'removal';
+    }
+
+    return state.entry.waitsForPictures === true ? 'pictures' : 'late';
 }
 
 // Every code a checklist row can have - the page's texts are `check_<row>_<code>` (tests/CompeteTextsTest.php reads

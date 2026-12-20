@@ -51,6 +51,9 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
         // Came too late to be confirmed by itself (venue.md §4) - and whether it still waits for a host
         public null|OnlineLateReport $late = null,
         public bool $waitsForHost = false,
+        // Finished again after a host removed the confirmed result (OnlineReviewAssessment::isFinishAfterRemoval()): a host
+        // decides, never the automatic confirmation
+        public bool $afterRemoval = false,
     ) {
     }
 
@@ -82,6 +85,7 @@ readonly final class OnlineReviewEntry implements \JsonSerializable
             notes: $this->notes,
             late: $this->late,
             waitsForHost: $this->waitsForHost,
+            afterRemoval: $this->afterRemoval,
         );
     }
 

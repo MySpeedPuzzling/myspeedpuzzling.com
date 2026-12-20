@@ -80,6 +80,7 @@ final class PublishOnlineRoundWhenDoneHandlerTest extends KernelTestCase
         yield 'everybody official after 5 minutes' => [$board(['official', 'official'], 2, 0), 300_000, true];
         yield 'somebody silent after 5 minutes' => [$board(['official'], 2, 1), 300_000, true];
         yield 'a result just now waits for its confirmation' => [$board(['official', 'just_now'], 2, 0), 600_000, false];
+        yield 'a result a host removed is decided' => [$board(['official', 'no_result'], 2, 0), 300_000, true];
         yield 'waiting for the host' => [$board(['waiting'], 1, 0), 29 * 60_000, false];
         yield 'pieces not official yet' => [$board(['unfinished'], 1, 0, unfinished: 1), 600_000, false];
         yield 'waiting at 30 minutes: published all the same' => [$board(['waiting'], 1, 0), 30 * 60_000, true];

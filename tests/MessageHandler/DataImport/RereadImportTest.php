@@ -12,13 +12,16 @@ use SpeedPuzzling\Web\Message\ConfirmImportUploaded;
 use SpeedPuzzling\Web\Message\ParseImportSheet;
 use SpeedPuzzling\Web\Message\RereadImport;
 use SpeedPuzzling\Web\Message\StartImport;
+use SpeedPuzzling\Web\Query\GetImportAddScreen;
 use SpeedPuzzling\Web\Services\DataImport\ImportFileStorage;
 use SpeedPuzzling\Web\Tests\Controller\DataImport\ImportedWorkbookScenario;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\DataImport\KnownExportLayout;
 use SpeedPuzzling\Web\Value\DataImport\RereadImportOutcome;
 use SpeedPuzzling\Web\Value\DataImportFileKind;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
@@ -58,6 +61,8 @@ final class RereadImportTest extends KernelTestCase
         self::getContainer()->get(Filesystem::class)->delete(ImportFileStorage::objectKey($player->id->toString(), $old, DataImportFileKind::Csv));
         self::assertSame(RereadImportOutcome::AsNewImport, $this->reread($old));
         $this->workImportsQueue();
+        // Asked for twice: the good one is there
+        self::assertSame(RereadImportOutcome::NothingBetter, $this->reread($old));
         $new = $this->newestImport($player);
         self::assertNotSame($old, $new);
         self::assertSame('setting_up', $this->pairingDatabase()->fetchOne('SELECT status FROM data_import WHERE id = :id', ['id' => $new]));
@@ -167,6 +172,40 @@ final class RereadImportTest extends KernelTestCase
             [[2710, 'year'], [null, 'year']],
             array_map(static fn (array $result): array => [$result['seconds_to_solve'], $result['finished_at_precision']], $this->resultsOf($player)),
         );
+    }
+
+    public function testAYearForAllUndatedSolvesNeverDoublesAPuzzleThatIsSolvedAlready(): void
+    {
+        $player = $this->playerWithCatalogue('solved');
+        $alpha = $this->pairingDatabase()->fetchOne("SELECT id FROM puzzle WHERE name = 'Zq Reread Alpha'");
+        self::assertIsString($alpha);
+        $this->typedResult($player, $alpha, '2024-02-02', 3000);
+        $import = $this->uploaded($player, self::HEADER . "\n1,Zq Reread Alpha,Completed,Zqreread,500,,,\n2,Zq Reread Beta,Completed,Zqreread,500,,,\n");
+
+        $add = $this->commandOf('myspeedpuzzling:add-import-rows');
+        $add->execute(['importId' => $import, '--undated' => '2025']);
+        self::assertStringContainsString('answered', $add->getDisplay());
+        $this->workImportsQueue();
+        $this->pair($import);
+        $add->execute(['importId' => $import]);
+        self::assertStringContainsString('started', $add->getDisplay());
+        $batch = $this->pairingDatabase()->fetchOne('SELECT id FROM data_import_batch WHERE import_id = :id', ['id' => $import]);
+        self::assertIsString($batch);
+        $this->work($batch);
+
+        // The other puzzle has its result; the one that is solved here already is asked about, with that result beside
+        self::assertCount(2, $this->resultsOf($player));
+        $row = $this->pairingDatabase()->fetchOne("SELECT id FROM data_import_row WHERE import_id = :id AND failure = 'similar_result_exists' AND row_number = 2", ['id' => $import]);
+        self::assertIsString($row);
+        $beside = self::getContainer()->get(GetImportAddScreen::class)->resultsBeside($import, $player->id->toString(), [$row]);
+        self::assertSame([3000], array_column($beside[$row] ?? [], 'seconds'));
+    }
+
+    private function commandOf(string $name): CommandTester
+    {
+        self::assertNotNull(self::$kernel);
+
+        return new CommandTester((new Application(self::$kernel))->find($name));
     }
 
     private function playerWithCatalogue(string $name): Player

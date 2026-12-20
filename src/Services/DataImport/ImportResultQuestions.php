@@ -51,8 +51,8 @@ use SpeedPuzzling\Web\Value\SuspicionAssessment;
  *    finer row of the same file made (`equal_row`);
  * 3. the people fit the kind (`people_do_not_fit_type`);
  * 4. somebody else's pair/team result of that day and time (`somebody_elses_result`);
- * 5. a result on the profile that may be this one written differently - or one another import made of the same day
- *    and time (`similar_result_exists`);
+ * 5. a result on the profile that may be this one written differently - or one another row made of the same day and
+ *    time, or any result of the puzzle when the row's year is only the answer given for all undated solves (`similar_result_exists`);
  * 6. the time verification's judgement (`unusual_time`);
  * 7. the file says the result is on MySpeedPuzzling, and none was found (`said_already_on_profile`);
  * 8. ImportedResultWriter::write() - and with it: "these are two" recorded for the duplicate job
@@ -352,7 +352,9 @@ readonly final class ImportResultQuestions
             $row->isWavedThrough(ImportRowRefusal::SimilarResultExists->value, $puzzleId) === false
             && (
                 ImportNeverTwice::similar($free, $day, $seconds, $precision) !== null
-                || $this->neverTwice->anotherImportHasIt($player, $onProfile, $row->import->id->toString(), $day, $seconds, $precision)
+                || $this->neverTwice->anotherRowHasIt($player, $onProfile, $row, $day, $seconds, $precision)
+                // One year said for every solve without a day is no news about a puzzle that is solved here already
+                || ($onProfile !== [] && ($row->parsed['undated'] ?? null) === true)
             )
         ) {
             return [...$none, 'refused' => ImportRowRefusal::SimilarResultExists->value];

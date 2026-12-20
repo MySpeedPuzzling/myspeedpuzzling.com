@@ -368,6 +368,24 @@ final class ImportNeverTwiceTest extends KernelTestCase
         self::assertSame('added', $this->rowNow($timed)['state']);
     }
 
+    public function testOnePuzzleNamedInTwoWaysInAFileIsAskedAboutNotAddedTwice(): void
+    {
+        $player = $this->seedPairingPlayer('two-names');
+        $brand = $this->seedBrand('Zqnames');
+        $puzzle = $this->seedCataloguePuzzle('Zq Red White and Blue', 500, $brand);
+        $this->typedResult($player, $puzzle, '2024-05-05', 3136);
+        [$import, $sheet] = $this->importOf($player);
+        $first = $this->resultRow($import, $sheet, 'Zq Red White and Blue', 500, 'Zqnames', '2024-05-05', 3136);
+        $second = $this->resultRow($import, $sheet, 'Zq Red White and Blue', 500, '', '2024-05-05', 3136);
+        $this->pair($import);
+        $this->pairingDatabase()->executeStatement("UPDATE data_import_puzzle SET choice = 'catalogue', puzzle_id = :puzzle WHERE import_id = :id", ['puzzle' => $puzzle, 'id' => $import->id->toString()]);
+        $this->addAndWork($import, $player);
+
+        self::assertSame('already_yours', $this->rowNow($first)['state']);
+        self::assertSame(['waiting', 'similar_result_exists'], [$this->rowNow($second)['state'], $this->rowNow($second)['failure']]);
+        self::assertCount(1, $this->resultsOf($player));
+    }
+
     public function testEqualRowsAreOneResultUnlessThePlayerSaysTwo(): void
     {
         $player = $this->seedPairingPlayer('equal');

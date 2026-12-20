@@ -10,7 +10,7 @@ enum RereadImportOutcome: string
     case InPlace = 'in_place';
     /** Its puzzles are in the collection already: the same rows are read as a new import beside it */
     case AsNewImport = 'as_new_import';
-    /** We would not read it better than we did */
+    /** We would not read it better than we did - or another import of the same file is read well already */
     case NothingBetter = 'nothing_better';
     /** The player has as many open imports as anybody may have */
     case NoFreePlace = 'no_free_place';

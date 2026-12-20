@@ -902,6 +902,34 @@ SQL, $parameters, $types)->fetchAssociative();
     }
 
     /**
+     * Whether a row of another import of the player speaks for one of the results - or, with a puzzle key, a row of
+     * this import that names its puzzle in another way.
+     *
+     * @param non-empty-list<string> $solvingTimeIds
+     */
+    public function isSpokenForElsewhere(string $playerId, array $solvingTimeIds, string $importId, null|string $puzzleKey): bool
+    {
+        $query = $this->entityManager->createQueryBuilder()
+            ->select('r.id')
+            ->from(DataImportRow::class, 'r')
+            ->join('r.import', 'i')
+            ->where('i.player = :player')
+            ->andWhere('r.solvingTimeId IN (:ids) OR (r.alreadyYoursSolvingTimeId IN (:ids) AND r.state IN (:settled))')
+            ->andWhere($puzzleKey === null ? 'i.id <> :import' : 'i.id <> :import OR r.puzzleKey <> :puzzleKey')
+            ->setParameter('player', $playerId)
+            ->setParameter('ids', $solvingTimeIds)
+            ->setParameter('settled', [DataImportRowState::AlreadyYours->value, DataImportRowState::Added->value])
+            ->setParameter('import', $importId)
+            ->setMaxResults(1);
+
+        if ($puzzleKey !== null) {
+            $query->setParameter('puzzleKey', $puzzleKey);
+        }
+
+        return $query->getQuery()->getArrayResult() !== [];
+    }
+
+    /**
      * Which of the results are spoken for by a row of the player's imports: the result a row made, or the result a
      * row was settled as "already yours" with. A result on the profile pairs off with one row only (README "Never
      * twice", step 2). With $importId: only by the rows of that one import.

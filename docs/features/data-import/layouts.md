@@ -117,11 +117,13 @@ again. Nothing is ever added by it - the player looks at it and taps "Add":
     are, decisions about puzzles stay. A finished import goes on again;
   - puzzles added as "owned" → `as_new_import`: those rows can not say more (what they made is what Undo takes back),
     so the stored rows are read as a new import (the file is not needed), and "never twice" adds only the missing results;
-  - otherwise `nothing_better` (also when the cells were wiped), `no_free_place`, `can_not_go_on`.
+  - then, when the player said yes to the whole of it: `myspeedpuzzling:add-import-rows <importId>` - "Add" as they
+    would tap it (what needs an answer waits); `--undated=collection_only` (or a year) answers "Solved, but when?" first;
+  - otherwise `nothing_better` (also when the cells were wiped, or when the same file is read well by now), `no_free_place`, `can_not_go_on`.
 
 It only adds: a wish that went into the collection stays there until the player moves it. A result the old reading made
-as solo and the new one reads as a pair's has another key; a result another import made of the same day and time is
-asked about (`ImportNeverTwice::anotherImportHasIt()`, `similar_result_exists`), never added beside it.
+as solo and the new one reads as a pair's has another key; a result another row made of the same day and time is
+asked about (`ImportNeverTwice::anotherRowHasIt()`, `similar_result_exists`), never added beside it.
 
 ## Answers
 

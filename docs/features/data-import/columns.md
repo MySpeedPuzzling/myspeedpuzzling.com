@@ -353,7 +353,7 @@ Per row, for one `mapping_version` of its sheet: `kind` (`result`, `owned`, `bot
            "puzzleId": "<uuid, our export>", "pictureUrl": "https://…",
            "date": "2026-01-10 | 2021-09 | 2021", "datePrecision": "day | month | year", "seconds": 2893,
            "type": "solo | duo | team", "people": ["Ana"], "firstTry": true, "attempt": 1, "withoutBox": false,
-           "alreadyOnMsp": true, "comment": "public", "collection": "…", "copies": 2, "notes": ["what stood beside a time"],
+           "alreadyOnMsp": true, "undated": true, "comment": "public", "collection": "…", "copies": 2, "notes": ["what stood beside a time"],
            "custom": {"<ready-made field's key>": "…"}, "from": {"brand": "lookup", "seconds": "text"},
            "content": "<sha256 of all of the above>", "occurrence": 2,
            "keys": {"puzzle": "1:…", "result": "1:…", "owned": "1:…", "wishList": "1:…"}}

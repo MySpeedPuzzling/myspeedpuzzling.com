@@ -288,6 +288,8 @@ final readonly class ImportRowParser
             'attempt' => $isResult ? $row->attempt : null,
             'withoutBox' => $isResult ? $row->withoutBox : null,
             'alreadyOnMsp' => $isResult ? $row->alreadyOnMsp : null,
+            // Its year is the player's one answer for every solve without a day, not the file's word
+            'undated' => $isResult && $row->undated ? true : null,
             'comment' => $row->comment,
             'collection' => $row->collection,
             'copies' => $row->copies,
@@ -328,6 +330,7 @@ final readonly class ImportRowParser
         if (is_int($options->undated)) {
             $row->date = new DateTimeImmutable(sprintf('%04d-01-01', $options->undated), new DateTimeZone('UTC'));
             $row->precision = DatePrecision::Year;
+            $row->undated = true;
 
             return $kind;
         }

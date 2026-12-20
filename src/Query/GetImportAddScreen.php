@@ -1248,7 +1248,7 @@ DATE_TRUNC(CASE {$coarser} WHEN 2 THEN 'year' WHEN 1 THEN 'month' ELSE 'day' END
     = DATE_TRUNC(CASE {$coarser} WHEN 2 THEN 'year' WHEN 1 THEN 'month' ELSE 'day' END, CAST({$rowDay} AS TIMESTAMP))
 SQL;
 
-        // The rules are ImportNeverTwice::similar(), anotherImportHasIt() and somebodyElseHasIt(): two exact days as ever; where the row or
+        // The rules are ImportNeverTwice::similar(), anotherRowHasIt() and somebodyElseHasIt(): two exact days as ever; where the row or
         // the result knows only a month or a year, the same time (never the stored first day against a real day)
         /** @var list<array{row_id: string, seconds_to_solve: null|int, day: string, precision: null|string, puzzling_type: string}> $rows */
         $rows = $this->database->executeQuery(<<<SQL
@@ -1274,6 +1274,7 @@ CROSS JOIN LATERAL (
                         AND (result.seconds_to_solve = CAST(r.parsed ->> 'seconds' AS INTEGER) OR CAST(COALESCE(result.finished_at, result.tracked_at) AS DATE) = {$rowDay})
                     )
                     OR ({$coarser} > 0 AND result.seconds_to_solve = CAST(r.parsed ->> 'seconds' AS INTEGER))
+                    OR r.parsed ->> 'undated' = 'true'
                 )
             )
             OR (

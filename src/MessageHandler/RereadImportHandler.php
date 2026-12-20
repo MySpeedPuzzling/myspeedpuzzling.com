@@ -73,6 +73,16 @@ readonly final class RereadImportHandler
             return RereadImportOutcome::NothingBetter;
         }
 
+        // Read well already - asked for twice, or the player brought the file again themselves
+        $good = $import->fileSha256 === null ? null : array_find(
+            $this->imports->liveOfSameFile($import, $import->fileSha256),
+            fn (DataImport $other): bool => $this->betterNow->sheetsOf($other) === [],
+        );
+
+        if ($good !== null) {
+            return RereadImportOutcome::NothingBetter;
+        }
+
         $asNew = $this->rows->hasAddedOwnedOnly($import);
 
         if (($asNew || $import->isFinished()) && $this->slots->isFullFor($import->player->id->toString())) {

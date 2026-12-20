@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\CompetitionDetailUrl;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\GetReady\JudgesItem;
 use SpeedPuzzling\Web\Services\EventWizard\GetReady\RoundsAndPuzzlesItem;
+use SpeedPuzzling\Web\Services\EventWizard\GetReady\VenueAddressItem;
 use SpeedPuzzling\Web\Value\EventWizard\EventWizardStep;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -35,6 +36,7 @@ final class EventWizardDoneController extends AbstractController
         private readonly GetEventGetReadyFacts $getEventGetReadyFacts,
         private readonly RoundsAndPuzzlesItem $roundsAndPuzzlesItem,
         private readonly JudgesItem $judgesItem,
+        private readonly VenueAddressItem $venueAddressItem,
     ) {
     }
 
@@ -87,6 +89,7 @@ final class EventWizardDoneController extends AbstractController
                 default => 'drafts_core.flash.published_waiting',
             },
             'things' => WizardNextThing::two($missing, $last),
+            'venue' => $this->venueAddressItem->row($facts),
             'manage_url' => $this->generateUrl('manage_competition', ['competitionId' => $competitionId]),
             'manage_key' => 'event_wizard.done.manage_event',
             'page_url' => $eventUrl,

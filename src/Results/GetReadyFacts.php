@@ -45,6 +45,8 @@ readonly final class GetReadyFacts
         public null|string $onlineJoinToken = null,
         // People who came through it (CountOnlineJoiners' rule)
         public int $onlineJoiners = 0,
+        // The organisation's online venue (its own or the series' - docs/features/online-competitions/venue.md §3)
+        public null|GetReadyVenueFacts $venue = null,
     ) {
     }
 

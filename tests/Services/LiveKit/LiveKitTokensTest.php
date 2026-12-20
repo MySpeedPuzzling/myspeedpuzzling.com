@@ -13,8 +13,8 @@ use SpeedPuzzling\Web\Services\LiveKit\LiveKitTokens;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
-use SpeedPuzzling\Web\Value\LiveKitParticipantRole;
-use SpeedPuzzling\Web\Value\LiveKitRoomKind;
+use SpeedPuzzling\Web\Value\LiveVideoDeviceRole;
+use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\MockClock;
@@ -45,7 +45,7 @@ final class LiveKitTokensTest extends KernelTestCase
 
     public function testAParticipantsCameraPublishesItsCameraOnlyInTheHall(): void
     {
-        $token = $this->tokens->participant($this->olivia, 'phone-1', LiveKitRoomKind::Hall);
+        $token = $this->tokens->participant($this->olivia, 'phone-1', LiveVideoRoomKind::Hall);
 
         self::assertSame('wss://live.example.test', $token->url, 'the public URL, without its trailing slash');
         self::assertSame('p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED, $token->identity);
@@ -74,7 +74,7 @@ final class LiveKitTokensTest extends KernelTestCase
 
     public function testAParticipantInTheStudioPublishesCameraAndMicrophone(): void
     {
-        $claims = self::claims($this->tokens->participant($this->olivia, 'phone-1', LiveKitRoomKind::Studio)->token);
+        $claims = self::claims($this->tokens->participant($this->olivia, 'phone-1', LiveVideoRoomKind::Studio)->token);
 
         self::assertSame('studio-' . self::ROUND, self::video($claims)['room']);
         self::assertSame(['camera', 'microphone'], self::video($claims)['canPublishSources']);
@@ -88,8 +88,8 @@ final class LiveKitTokensTest extends KernelTestCase
      */
     public function testAParticipantsStudioTokenLivesTwoMinutes(): void
     {
-        foreach ([LiveKitParticipantRole::Camera, LiveKitParticipantRole::Screen] as $role) {
-            $token = $this->tokens->participant($this->olivia, 'phone-1', LiveKitRoomKind::Studio, $role);
+        foreach ([LiveVideoDeviceRole::Camera, LiveVideoDeviceRole::Screen] as $role) {
+            $token = $this->tokens->participant($this->olivia, 'phone-1', LiveVideoRoomKind::Studio, $role);
             $claims = self::claims($token->token);
 
             self::assertSame(new DateTimeImmutable(self::NOW)->getTimestamp(), $claims['nbf'], $role->value);
@@ -97,14 +97,14 @@ final class LiveKitTokensTest extends KernelTestCase
             self::assertSame((new DateTimeImmutable(self::NOW)->getTimestamp() + 120) * 1000, $token->expiresAtMs, $role->value);
         }
 
-        self::assertSame(new DateTimeImmutable(self::NOW)->getTimestamp() + 600, self::claims($this->tokens->participant($this->olivia, 'phone-1', LiveKitRoomKind::Hall, LiveKitParticipantRole::Screen)->token)['exp']);
-        self::assertSame(new DateTimeImmutable(self::NOW)->getTimestamp() + 6 * 3600, self::claims($this->tokens->moderator(PlayerFixture::PLAYER_ADMIN, self::ROUND, LiveKitRoomKind::Studio)->token)['exp']);
+        self::assertSame(new DateTimeImmutable(self::NOW)->getTimestamp() + 600, self::claims($this->tokens->participant($this->olivia, 'phone-1', LiveVideoRoomKind::Hall, LiveVideoDeviceRole::Screen)->token)['exp']);
+        self::assertSame(new DateTimeImmutable(self::NOW)->getTimestamp() + 6 * 3600, self::claims($this->tokens->moderator(PlayerFixture::PLAYER_ADMIN, self::ROUND, LiveVideoRoomKind::Studio)->token)['exp']);
     }
 
     public function testASecondScreenOnlyWatches(): void
     {
-        foreach ([LiveKitRoomKind::Hall, LiveKitRoomKind::Studio] as $room) {
-            $token = $this->tokens->participant($this->olivia, 'laptop-1', $room, LiveKitParticipantRole::Screen);
+        foreach ([LiveVideoRoomKind::Hall, LiveVideoRoomKind::Studio] as $room) {
+            $token = $this->tokens->participant($this->olivia, 'laptop-1', $room, LiveVideoDeviceRole::Screen);
             $claims = self::claims($token->token);
 
             self::assertSame('p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED . ':screen', $claims['sub']);
@@ -121,7 +121,7 @@ final class LiveKitTokensTest extends KernelTestCase
 
     public function testAModeratorPublishesEverythingAndRunsTheStudio(): void
     {
-        $hall = self::claims($this->tokens->moderator(PlayerFixture::PLAYER_ADMIN, strtoupper(self::ROUND), LiveKitRoomKind::Hall, 'Host')->token);
+        $hall = self::claims($this->tokens->moderator(PlayerFixture::PLAYER_ADMIN, strtoupper(self::ROUND), LiveVideoRoomKind::Hall, 'Host')->token);
 
         self::assertSame('m:' . PlayerFixture::PLAYER_ADMIN, $hall['sub']);
         self::assertSame('Host', $hall['name']);
@@ -135,7 +135,7 @@ final class LiveKitTokensTest extends KernelTestCase
         ], $hall['video']);
         self::assertArrayNotHasKey('attributes', $hall);
 
-        $studio = self::claims($this->tokens->moderator(PlayerFixture::PLAYER_ADMIN, self::ROUND, LiveKitRoomKind::Studio)->token);
+        $studio = self::claims($this->tokens->moderator(PlayerFixture::PLAYER_ADMIN, self::ROUND, LiveVideoRoomKind::Studio)->token);
         self::assertSame('studio-' . self::ROUND, self::video($studio)['room']);
         self::assertTrue(self::video($studio)['roomAdmin']);
         self::assertArrayNotHasKey('name', $studio, 'no name given');

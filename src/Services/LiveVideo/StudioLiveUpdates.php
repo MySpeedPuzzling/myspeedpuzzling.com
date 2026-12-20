@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace SpeedPuzzling\Web\Services\LiveKit;
+namespace SpeedPuzzling\Web\Services\LiveVideo;
 
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -17,7 +17,7 @@ use Symfony\Component\Mercure\Update;
 use Symfony\Component\Messenger\MessageBusInterface;
 use SpeedPuzzling\Web\Value\LiveKitIdentity;
 use SpeedPuzzling\Web\Value\LiveKitPermission;
-use SpeedPuzzling\Web\Value\LiveKitRoomKind;
+use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
 
 /**
  * What the studio's invitations tell the outside world once they are committed (contract phase-1b.md §4) - called by
@@ -79,7 +79,7 @@ final readonly class StudioLiveUpdates
 
         try {
             $this->liveKitApi->sendData(
-                LiveKitRoomKind::Hall->roomName($roundId),
+                LiveVideoRoomKind::Hall->roomName($roundId),
                 json_encode(['inviteId' => $inviteId], JSON_THROW_ON_ERROR),
                 [LiveKitIdentity::participant($participantId)],
                 self::DATA_TOPIC,
@@ -116,7 +116,7 @@ final readonly class StudioLiveUpdates
             return;
         }
 
-        $room = LiveKitRoomKind::Studio->roomName($roundId);
+        $room = LiveVideoRoomKind::Studio->roomName($roundId);
         $identity = LiveKitIdentity::participant($participantId);
         $context = [
             'round_id' => $roundId,
@@ -175,7 +175,7 @@ final readonly class StudioLiveUpdates
         ];
 
         try {
-            $this->liveKitApi->removeParticipant(LiveKitRoomKind::Studio->roomName($roundId), $identity);
+            $this->liveKitApi->removeParticipant(LiveVideoRoomKind::Studio->roomName($roundId), $identity);
         } catch (LiveKitRequestFailed $e) {
             if ($e->isNotFound()) {
                 $this->logger->info('A participant in the studio without a joined invitation left before being removed', [...$context, 'exception' => $e]);

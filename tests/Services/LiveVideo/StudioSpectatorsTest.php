@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace SpeedPuzzling\Web\Tests\Services\LiveKit;
+namespace SpeedPuzzling\Web\Tests\Services\LiveVideo;
 
 use Doctrine\ORM\EntityManagerInterface;
 use SpeedPuzzling\Web\Repository\LiveVideoRoomRepository;
@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitSettings;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitApi;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitSettings;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitTokens;
-use SpeedPuzzling\Web\Services\LiveKit\StudioSpectators;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioSpectators;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\TestDouble\FlakyLockStore;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;

@@ -22,7 +22,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
-use SpeedPuzzling\Web\Value\LiveKitRoomKind;
+use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
 use SpeedPuzzling\Web\Value\LiveVideoKey;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
@@ -497,7 +497,7 @@ final class RealtimeKitKeysTest extends WebTestCase
 
         return $container->get(RealtimeKitKeys::class)->participantKey(
             $round,
-            LiveVideoScope::of(LiveKitRoomKind::Hall, $round),
+            LiveVideoScope::of(LiveVideoRoomKind::Hall, $round),
             self::OLIVIA,
             ['h:*'],
         );

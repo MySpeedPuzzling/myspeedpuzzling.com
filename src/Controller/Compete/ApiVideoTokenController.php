@@ -17,8 +17,8 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
-use SpeedPuzzling\Web\Value\LiveKitParticipantRole;
-use SpeedPuzzling\Web\Value\LiveKitRoomKind;
+use SpeedPuzzling\Web\Value\LiveVideoDeviceRole;
+use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineHeartbeat;
 use SpeedPuzzling\Web\Value\StudioInviteStatus;
@@ -93,9 +93,9 @@ final class ApiVideoTokenController extends AbstractController
         }
 
         $deviceId = OnlineHeartbeat::deviceId($body['deviceId'] ?? null);
-        $room = is_string($body['room'] ?? null) ? LiveKitRoomKind::tryFrom($body['room']) : null;
-        $role = $body['role'] ?? LiveKitParticipantRole::Camera->value;
-        $role = is_string($role) ? LiveKitParticipantRole::tryFrom($role) : null;
+        $room = is_string($body['room'] ?? null) ? LiveVideoRoomKind::tryFrom($body['room']) : null;
+        $role = $body['role'] ?? LiveVideoDeviceRole::Camera->value;
+        $role = is_string($role) ? LiveVideoDeviceRole::tryFrom($role) : null;
 
         if ($deviceId === null || $room === null || $role === null) {
             return $this->api->error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
@@ -115,12 +115,12 @@ final class ApiVideoTokenController extends AbstractController
             return $this->api->error('not_entered', JsonResponse::HTTP_CONFLICT);
         }
 
-        if ($role === LiveKitParticipantRole::Camera && $this->onlineEntryRepository->ofEntry($access->entry->id->toString())?->activeDeviceId !== $deviceId) {
+        if ($role === LiveVideoDeviceRole::Camera && $this->onlineEntryRepository->ofEntry($access->entry->id->toString())?->activeDeviceId !== $deviceId) {
             return $this->api->error('not_active_device', JsonResponse::HTTP_CONFLICT);
         }
 
         // Here from now on, before its camera can be in the hall - not only from its first heartbeat (LoungeCameraDevices)
-        if ($role === LiveKitParticipantRole::Camera && $room === LiveKitRoomKind::Hall) {
+        if ($role === LiveVideoDeviceRole::Camera && $room === LiveVideoRoomKind::Hall) {
             try {
                 $this->onlinePresence->seen($access->competition->id->toString(), $access->participant->id->toString(), $deviceId, $this->api->nowMs());
             } catch (\Throwable $e) {
@@ -128,7 +128,7 @@ final class ApiVideoTokenController extends AbstractController
             }
         }
 
-        if ($room === LiveKitRoomKind::Studio) {
+        if ($room === LiveVideoRoomKind::Studio) {
             $invite = $this->studioInviteRepository->latestOf($round->id->toString(), $access->participant->id->toString());
 
             if ($invite?->statusAt($this->clock->now()) !== StudioInviteStatus::Joined) {
@@ -150,7 +150,7 @@ final class ApiVideoTokenController extends AbstractController
         }
 
         if (
-            $room === LiveKitRoomKind::Studio
+            $room === LiveVideoRoomKind::Studio
             && $this->liveVideoSettings->isRealtimeKit()
             && $this->isStillGuest($round->id->toString(), $access->participant->id->toString(), $role) === false
         ) {
@@ -169,9 +169,9 @@ final class ApiVideoTokenController extends AbstractController
     /**
      * The invitation still stands now that the key is made - the camera's key also puts the guest on air
      */
-    private function isStillGuest(string $roundId, string $participantId, LiveKitParticipantRole $role): bool
+    private function isStillGuest(string $roundId, string $participantId, LiveVideoDeviceRole $role): bool
     {
-        if ($role !== LiveKitParticipantRole::Camera) {
+        if ($role !== LiveVideoDeviceRole::Camera) {
             return $this->studioInviteRepository->isJoinedNow($roundId, $participantId);
         }
 

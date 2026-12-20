@@ -11,7 +11,7 @@ use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitApi;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Value\LiveKitIdentity;
-use SpeedPuzzling\Web\Value\LiveKitRoomKind;
+use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
 use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
@@ -59,7 +59,7 @@ final readonly class LoungeRemoval
                 foreach ($participantIds as $participantId) {
                     foreach ([LiveKitIdentity::participant($participantId), LiveKitIdentity::participantScreen($participantId)] as $identity) {
                         try {
-                            $this->liveKitApi->removeParticipant(LiveKitRoomKind::Hall->roomName($roundId), $identity);
+                            $this->liveKitApi->removeParticipant(LiveVideoRoomKind::Hall->roomName($roundId), $identity);
                         } catch (LiveKitRequestFailed) {
                             // Not in that room (or the server down) - nothing to take out
                         }

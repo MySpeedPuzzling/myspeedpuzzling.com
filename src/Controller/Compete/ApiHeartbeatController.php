@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
-use SpeedPuzzling\Web\Services\LiveKit\StudioInviteSignal;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioInviteSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;

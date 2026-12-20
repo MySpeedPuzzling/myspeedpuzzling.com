@@ -9,7 +9,7 @@ namespace SpeedPuzzling\Web\Value;
  * holding their entry publishes its puzzle camera (`p:{participantId}`), any other device of theirs - a laptop next to
  * the phone - only watches (`p:{participantId}:screen`).
  */
-enum LiveKitParticipantRole: string
+enum LiveVideoDeviceRole: string
 {
     case Camera = 'camera';
     case Screen = 'screen';

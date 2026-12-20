@@ -136,7 +136,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set('realtimekit.http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
         ->factory([\SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::class, 'client']);
     $services->set(\SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal::class);
-    $services->alias(\SpeedPuzzling\Web\Services\LiveKit\StudioInviteSignal::class, \SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal::class);
+    $services->alias(\SpeedPuzzling\Web\Services\LiveVideo\StudioInviteSignal::class, \SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal::class);
 
     // The completeness check's CV worker (Phase 3, tools/online-cv/) answers from a static MockHttpClient that records
     // every request - no test talks to a real worker (it survives the browser's kernel reboots, like LiveKit's)

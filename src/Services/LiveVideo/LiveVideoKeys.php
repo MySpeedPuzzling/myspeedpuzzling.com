@@ -15,8 +15,8 @@ use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
 use SpeedPuzzling\Web\Services\LiveKit\LiveKitTokens;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
-use SpeedPuzzling\Web\Value\LiveKitParticipantRole;
-use SpeedPuzzling\Web\Value\LiveKitRoomKind;
+use SpeedPuzzling\Web\Value\LiveVideoDeviceRole;
+use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
 use SpeedPuzzling\Web\Value\LiveKitIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoKey;
 use SpeedPuzzling\Web\Value\LiveVideoRole;
@@ -57,8 +57,8 @@ final readonly class LiveVideoKeys
     public function participant(
         OnlineAccessContext $context,
         string $deviceId,
-        LiveKitRoomKind $room,
-        LiveKitParticipantRole $role,
+        LiveVideoRoomKind $room,
+        LiveVideoDeviceRole $role,
     ): LiveVideoKey {
         $round = $context->round ?? throw new LogicException('A video key needs the round the personal link is about');
         $participant = $context->participant;
@@ -147,7 +147,7 @@ final readonly class LiveVideoKeys
     /**
      * @throws RealtimeKitRequestFailed
      */
-    public function moderator(string $playerId, CompetitionRound $round, LiveKitRoomKind $room, null|string $name): LiveVideoKey
+    public function moderator(string $playerId, CompetitionRound $round, LiveVideoRoomKind $room, null|string $name): LiveVideoKey
     {
         if ($this->settings->isRealtimeKit() === false) {
             return LiveVideoKey::fromLiveKit($this->liveKitTokens->moderator($playerId, $round->id->toString(), $room, $name), $this->liveVideoVoices->of(LiveVideoScope::of($room, $round)));

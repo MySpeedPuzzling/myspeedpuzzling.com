@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
-use SpeedPuzzling\Web\Services\LiveKit\ParticipantStudioState;
+use SpeedPuzzling\Web\Services\LiveVideo\ParticipantStudioState;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace SpeedPuzzling\Web\Services\LiveKit;
+namespace SpeedPuzzling\Web\Services\LiveVideo;
 
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -15,7 +15,7 @@ use SpeedPuzzling\Web\Services\LiveVideo\RealtimeKitApi;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Exceptions\LiveKitRequestFailed;
 use SpeedPuzzling\Web\Value\LiveKitIdentity;
-use SpeedPuzzling\Web\Value\LiveKitRoomKind;
+use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Lock\Exception\ExceptionInterface as LockException;
@@ -185,7 +185,7 @@ final readonly class StudioSpectators
         }
 
         try {
-            $participants = $this->liveKitApi->listParticipants(LiveKitRoomKind::Studio->roomName($roundId));
+            $participants = $this->liveKitApi->listParticipants(LiveVideoRoomKind::Studio->roomName($roundId));
         } catch (LiveKitRequestFailed $e) {
             if ($e->isNotFound() === false) {
                 $this->logger->warning('Could not list the spectators of a studio - letting them in', [

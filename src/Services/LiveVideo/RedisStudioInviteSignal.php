@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace SpeedPuzzling\Web\Services\LiveKit;
+namespace SpeedPuzzling\Web\Services\LiveVideo;
 
 use Psr\Log\LoggerInterface;
 use Redis;

@@ -8,8 +8,8 @@ use Firebase\JWT\JWT;
 use LogicException;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Value\LiveKitIdentity;
-use SpeedPuzzling\Web\Value\LiveKitParticipantRole;
-use SpeedPuzzling\Web\Value\LiveKitRoomKind;
+use SpeedPuzzling\Web\Value\LiveVideoDeviceRole;
+use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
 use SpeedPuzzling\Web\Value\LiveKitToken;
 use SpeedPuzzling\Web\Value\LiveKitTrackSource;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
@@ -69,12 +69,12 @@ final readonly class LiveKitTokens
     public function participant(
         OnlineAccessContext $context,
         string $deviceId,
-        LiveKitRoomKind $room,
-        LiveKitParticipantRole $role = LiveKitParticipantRole::Camera,
+        LiveVideoRoomKind $room,
+        LiveVideoDeviceRole $role = LiveVideoDeviceRole::Camera,
     ): LiveKitToken {
         $round = $context->round ?? throw new LogicException('A video token needs the round the personal link is about');
         $participantId = $context->participant->id->toString();
-        $camera = $role === LiveKitParticipantRole::Camera;
+        $camera = $role === LiveVideoDeviceRole::Camera;
 
         // The hall's microphone is the lounge's (venue-parts.md §4): published only while the server lists the person's
         // voice (LiveVideoVoices), and every page plays only the voices on that list - LiveKit itself cannot tell
@@ -90,14 +90,14 @@ final readonly class LiveKitTokens
                 'canPublishData' => false,
             ],
             attributes: ['role' => $role->value, 'deviceId' => $deviceId],
-            ttlSeconds: $room === LiveKitRoomKind::Studio ? self::STUDIO_PARTICIPANT_TTL_SECONDS : self::HALL_PARTICIPANT_TTL_SECONDS,
+            ttlSeconds: $room === LiveVideoRoomKind::Studio ? self::STUDIO_PARTICIPANT_TTL_SECONDS : self::HALL_PARTICIPANT_TTL_SECONDS,
         );
     }
 
     /**
      * A moderator or host of the round (ONLINE_ROUNDS_MANAGE): everything in the hall, and the studio's admin
      */
-    public function moderator(string $playerId, string $roundId, LiveKitRoomKind $room, null|string $name = null): LiveKitToken
+    public function moderator(string $playerId, string $roundId, LiveVideoRoomKind $room, null|string $name = null): LiveKitToken
     {
         $grant = [
             ...self::publishing([LiveKitTrackSource::Camera, LiveKitTrackSource::Microphone, LiveKitTrackSource::ScreenShare]),
@@ -105,7 +105,7 @@ final readonly class LiveKitTokens
             'canPublishData' => true,
         ];
 
-        if ($room === LiveKitRoomKind::Studio) {
+        if ($room === LiveVideoRoomKind::Studio) {
             $grant['roomAdmin'] = true;
         }
 
@@ -125,7 +125,7 @@ final readonly class LiveKitTokens
         return $this->mint(
             identity: LiveKitIdentity::spectator(bin2hex(random_bytes(8))),
             name: null,
-            room: LiveKitRoomKind::Studio->roomName($roundId),
+            room: LiveVideoRoomKind::Studio->roomName($roundId),
             grant: [
                 'canPublish' => false,
                 'canSubscribe' => true,

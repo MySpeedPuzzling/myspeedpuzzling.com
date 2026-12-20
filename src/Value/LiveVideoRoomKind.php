@@ -9,7 +9,7 @@ namespace SpeedPuzzling\Web\Value;
  * `round-{roundId}` - the participants' puzzle cameras, the moderators, the host's voice - and the studio
  * `studio-{roundId}` - the host and the finishers they bring on air, watched by spectators.
  */
-enum LiveKitRoomKind: string
+enum LiveVideoRoomKind: string
 {
     case Hall = 'hall';
     case Studio = 'studio';

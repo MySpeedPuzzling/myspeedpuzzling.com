@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace SpeedPuzzling\Web\Services\LiveKit;
+namespace SpeedPuzzling\Web\Services\LiveVideo;
 
 /**
  * The open invitation to the studio of a participant in a round, where their phone's heartbeat finds it without

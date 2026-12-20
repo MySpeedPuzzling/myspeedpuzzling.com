@@ -59,6 +59,7 @@ use SpeedPuzzling\Web\Repository\PuzzleSolvingTimeRepository;
 use SpeedPuzzling\Web\Repository\ResultMediaRepository;
 use SpeedPuzzling\Web\Repository\ResultPhotoRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineProfileFingerprint;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineProfileMembers;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultConfirmation;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultPhotos;
@@ -70,7 +71,6 @@ use SpeedPuzzling\Web\Value\OnlineEntryHolder;
 use SpeedPuzzling\Web\Value\OnlineProfileResultStatus;
 use SpeedPuzzling\Web\Value\OnlineResultPhotoChoice;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
-use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\SolvingTime;
@@ -170,6 +170,7 @@ readonly final class AddOnlineResultToProfileHandler
         private CompetitionRoundRepository $roundRepository,
         private OnlineRoundRepository $onlineRoundRepository,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
+        private OnlineProfileMembers $profileMembers,
         private CompetitionRoundPuzzleRepository $roundPuzzleRepository,
         private OnlineEntryRepository $onlineEntryRepository,
         private OnlineProfileResultRepository $profileResultRepository,
@@ -222,7 +223,7 @@ readonly final class AddOnlineResultToProfileHandler
         }
 
         $entryRef = $entry->entryRef()->toString();
-        $members = $this->membersOf($memberRound);
+        $members = $this->profileMembers->of($memberRound);
         $holder = OnlineEntryHolder::rowOf($memberRound);
         $onlineEntry = $holder !== null ? $this->onlineEntryRepository->ofEntry($holder->id->toString()) : null;
         $result = self::resultToAdd($entry);
@@ -239,7 +240,7 @@ readonly final class AddOnlineResultToProfileHandler
             return;
         }
 
-        $adder = self::adderOf($members);
+        $adder = OnlineProfileMembers::adderOf($members);
 
         if ($result === null || $adder === null) {
             return;
@@ -832,52 +833,6 @@ readonly final class AddOnlineResultToProfileHandler
             photoPath: null,
             revealsAt: null,
         ));
-    }
-
-    /**
-     * The members of the entry, the one holding the online entry first (a pair's/team's captain), then by their row
-     *
-     * @return list<CompetitionParticipantRound>
-     */
-    private function membersOf(CompetitionParticipantRound $memberRound): array
-    {
-        $team = OnlineEntryHolder::teamOf($memberRound);
-
-        if ($team === null) {
-            return $memberRound->round->category === RoundCategory::Solo && $memberRound->participant->isGoing() ? [$memberRound] : [];
-        }
-
-        $captainId = $team->onlineEntryRow()?->id->toString();
-        $members = array_values(array_filter(
-            $this->participantRoundRepository->findByTeam($team),
-            static fn (CompetitionParticipantRound $member): bool => $member->participant->isGoing(),
-        ));
-
-        usort($members, static function (CompetitionParticipantRound $a, CompetitionParticipantRound $b) use ($captainId): int {
-            $aFirst = $a->id->toString() === $captainId ? 0 : 1;
-            $bFirst = $b->id->toString() === $captainId ? 0 : 1;
-
-            return [$aFirst, $a->id->toString()] <=> [$bFirst, $b->id->toString()];
-        });
-
-        return $members;
-    }
-
-    /**
-     * @param list<CompetitionParticipantRound> $members
-     */
-    private static function adderOf(array $members): null|CompetitionParticipantRound
-    {
-        foreach ($members as $member) {
-            $participant = $member->participant;
-
-            // Never answered (null) = on (Jan, 2026-12-18)
-            if ($participant->onlineResultToProfile !== false && $participant->isProvenToBeThePlayers() && $participant->player?->userId !== null) {
-                return $member;
-            }
-        }
-
-        return null;
     }
 
     /**

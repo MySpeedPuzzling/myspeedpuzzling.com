@@ -300,6 +300,11 @@ Nothing here needs video. The switches are kept on the device and sent when it i
   result page stays - also through a correction (the replacement takes the replaced result's switch). Withdrawn media
   consent or Remove (`result_photo_choice = none`) = no photo; Remove after the add =
   `ArrangeResultPhotos([])` when the cover is still ours.
+- **On a teammate's profile** (2026-12-20): what became of a pair's or team's result is that player's own matter. The others get
+  `status: teammates` alone, the same for added, hidden, waiting and refused (no url, moment, reason, first try or photo), read
+  "went to a teammate's profile" and have nothing to answer; a late answer of theirs changes nothing
+  (`OnlineProfileResult::isTeammatesOf()`, also solving in advance). Until it is there the first try is the pair's, anybody's to
+  answer; the photo and "Show to others" are asked only of the one whose profile it goes to (`OnlineProfileMembers::goesTo()`).
 - Data: `competition_participant.online_result_to_profile`, `online_entry.result_photo_media_id` / `result_photo_choice` /
   `result_photo_public` / `result_first_try`, table `online_profile_result`. Messages `ChangeOnlineResultToProfile`,
   `AnswerOnlineResultWindow` (first try, keep photo, show to others - instead of `ChooseOnlineResultPhoto`),

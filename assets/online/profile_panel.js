@@ -10,7 +10,8 @@
  * - **After Done** (finished, time up, after - lent into the result window by result_panel.js): what became of the
  *   result (on the profile + its link / shown at the reveal / why not / on its way), the switch, "Was this your first
  *   try?" with Yes and No - **nothing preselected**, never assumed - and the finish photo that goes with it (the
- *   sharpest still after Done, chosen on the server) with "Remove" and "Show to others".
+ *   sharpest still after Done, chosen on the server) with "Remove" and "Show to others". A pair's or team's result on a
+ *   teammate's profile: one sentence, nothing to change.
  * - **What it reads**: `GET /api/compete/{token}/profile` (compete_api.js profile()) at mount and every POLL_MS while
  *   the result is on its way, for at most POLL_FOR_MS; answers = `POST` of the same URL, its answer drawn at once.
  * - A burst's frame is a slice of one object: fetched once and cut by offset/length (sliceUrl, injectable).
@@ -32,7 +33,7 @@ export function switchShowsOn(answer) {
 }
 
 /**
- * What the status line says: 'added' | 'hidden' | 'refused' | 'off' | 'on_its_way'
+ * What the status line says: 'added' | 'hidden' | 'refused' | 'teammates' | 'off' | 'on_its_way'
  */
 export function statusOf(answer) {
     if (answer?.on === false) {
@@ -41,7 +42,7 @@ export function statusOf(answer) {
 
     const status = answer?.result?.status ?? null;
 
-    if (status === 'added' || status === 'hidden' || status === 'refused') {
+    if (status === 'added' || status === 'hidden' || status === 'refused' || status === 'teammates') {
         return status;
     }
 
@@ -244,8 +245,8 @@ export function createProfilePanel({
 
             box.append(this.switchRow());
 
-            // No result: nothing to say of a first try or a photo of it
-            if (afterDone && this.answer.on !== false && !this.noResult) {
+            // No result: nothing to say of a first try or a photo of it; on a teammate's profile: theirs to say
+            if (afterDone && this.answer.on !== false && !this.noResult && statusOf(this.answer) !== 'teammates') {
                 box.append(this.firstTry());
                 const photo = this.photo();
 
@@ -270,6 +271,7 @@ export function createProfilePanel({
                 added: t('profile_status_added'),
                 hidden: t('profile_status_hidden'),
                 refused: t('profile_status_refused'),
+                teammates: t('profile_status_teammates'),
                 off: t('profile_status_off'),
                 on_its_way: t('profile_status_on_its_way'),
             };

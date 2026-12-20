@@ -25,15 +25,20 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  *   null only when not offered.
  * - `result`: what the profile has (OnlineProfileResult): `added` (+ its page), `hidden` (+ when it shows), `refused`
  *   (+ the reason), `waiting` (refused only for now - tried again at the reveal; the page says "on its way"), `removed`;
- *   null = nothing yet.
+ *   null = nothing yet. On the profile of another member of the pair/team: `teammates` and nothing else, whatever became of
+ *   it there (OnlineProfileResult::isTeammatesOf()) - no first try, no photo either: none of it is theirs to change.
  * - `photo`: the still that goes (or went) with the result, a 15-minute address of its object and the frame's bytes in
- *   it (a burst is one object) - only while the switch is on and the photo is not removed.
+ *   it (a burst is one object) - only while the switch is on and the photo is not removed, and only for the one whose
+ *   profile it goes to (OnlineProfileMembers::goesTo()).
  */
 readonly final class OnlineProfileWindow
 {
+    private const string TEAMMATES = 'teammates';
+
     public function __construct(
         private OnlineProfileResultRepository $profileResultRepository,
         private OnlineEntryRepository $onlineEntryRepository,
+        private OnlineProfileMembers $profileMembers,
         private OnlineResultPhotos $photos,
         private UrlGeneratorInterface $urlGenerator,
     ) {
@@ -61,14 +66,18 @@ readonly final class OnlineProfileWindow
         $link = $this->profileResultRepository->ofEntry($access->round->id->toString(), $entryRef);
         $player = $participant->player;
 
-        // A pair's/team's result added by another member is theirs: this person sees that it went, not its page
+        if ($link?->isTeammatesOf($player) === true) {
+            $answer['result'] = ['status' => self::TEAMMATES, 'url' => null, 'showsAtMs' => null, 'reason' => null];
+
+            return $answer;
+        }
+
         if ($link !== null) {
-            $own = $link->player->id->equals($player->id);
             // Refused only for now (the hidden save's limits): on its way - tried again at the reveal
             $waiting = $link->status === OnlineProfileResultStatus::Refused && in_array($link->reason, AddOnlineResultToProfileHandler::WAITING_REFUSALS, true);
             $answer['result'] = [
                 'status' => $waiting ? 'waiting' : $link->status->value,
-                'url' => $own && $link->status === OnlineProfileResultStatus::Added
+                'url' => $link->status === OnlineProfileResultStatus::Added
                     ? $this->urlGenerator->generate('puzzle_result_detail', ['timeId' => $link->timeId->toString()])
                     : null,
                 'showsAtMs' => $link->status === OnlineProfileResultStatus::Hidden && $link->revealsAt !== null ? $link->revealsAt->getTimestamp() * 1000 : null,
@@ -91,7 +100,8 @@ readonly final class OnlineProfileWindow
 
         // Removed = gone from the window too (bringing it back is not built - venue-parts.md §1 "As built: B")
         $kept = $onlineEntry->resultPhotoChoice !== OnlineResultPhotoChoice::None;
-        $still = $kept ? $this->photos->stillOf($onlineEntry, $holder->participant) : null;
+        $theirs = ($link !== null && $link->status !== OnlineProfileResultStatus::Removed) || $this->profileMembers->goesTo($participant, $access->entry);
+        $still = $kept && $theirs ? $this->photos->stillOf($onlineEntry, $holder->participant) : null;
 
         if ($still !== null) {
             $answer['photo'] = [

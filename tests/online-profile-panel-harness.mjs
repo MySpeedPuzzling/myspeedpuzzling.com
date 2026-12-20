@@ -290,6 +290,20 @@ const scenarios = {
         assert.equal(element.find((node) => node.tagName === 'img'), null, 'removed = gone');
     },
 
+    'on a teammate\'s profile: the sentence, no link, nothing to answer, not asked again': async () => {
+        const { panel, element, calls, timers } = setUp({ answers: [{ ...ON_ITS_WAY, result: { status: 'teammates', url: null, showsAtMs: null, reason: null } }] });
+        await flush();
+        panel.update({}, { screen: 'finished' });
+        await flush();
+        assert.equal(statusLine(element).textContent, 'profile_status_teammates');
+        assert.equal(element.find((node) => node.tagName === 'a'), null);
+        assert.deepEqual(buttons(element), []);
+        assert.equal(input(element, 'compete-profile-switch').checked, true, 'their own switch stays');
+        const reads = calls.length;
+        await timers.advance(POLL_MS * 2);
+        assert.equal(calls.length, reads);
+    },
+
     'an organiser\'s preview shows nothing': async () => {
         const { panel, element } = setUp({ preview: true, answers: [ADDED] });
         await flush();

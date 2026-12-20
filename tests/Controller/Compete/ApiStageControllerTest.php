@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\SetOnlineStage;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
 use SpeedPuzzling\Web\Services\Stage\StagePresence;
@@ -248,14 +249,20 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertSame([], $this->read()['wall'] ?? null);
 
         // What the wall costs: a warm read of Live against a warm read of Results. The board and the people are answers
-        // shared by the event's pages (measured 2026-12-21: 7 statements both). Their cache expires on the real clock
-        // (2-3 s), so a slow run may rebuild one of them inside the counted read - once for the whole event, never per person
+        // shared by the event's pages (measured 2026-12-21: 7 statements both, warm). Their cache expires on the real clock
+        // (2-3 s), so a slow run may rebuild them inside the counted read - once for the whole event, never per person
         $this->connection->executeStatement('UPDATE online_round SET participants_see_each_other = true WHERE round_id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->read();
         $this->startCountingQueries($this->browser);
         self::assertCount(1, $this->read()['wall'] ?? []);
         $live = $this->queryCount($this->browser);
+        // The request that rebuilds both shared answers (measured: 7 more), once per 2-3 s for the whole event
+        self::getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        $this->startCountingQueries($this->browser);
+        $this->read();
+        self::assertLessThanOrEqual($live + 7, $this->queryCount($this->browser), 'rebuilding the board and the people');
 
         // Another scene: no wall at all
         $this->act(StageAct::Scene, 3, StageScene::Results);
@@ -263,7 +270,7 @@ final class ApiStageControllerTest extends WebTestCase
         $this->startCountingQueries($this->browser);
         $this->read();
         $results = $this->queryCount($this->browser);
-        self::assertLessThanOrEqual($results + 4, $live, "Live {$live} statements, Results {$results}");
+        self::assertLessThanOrEqual($results + 7, $live, "Live {$live} statements, Results {$results}");
     }
 
     public function testEveryReadDecidesStillSolvingTakenOutAndTheDaysEndSeeNoStageAClosedLoungeDoes(): void

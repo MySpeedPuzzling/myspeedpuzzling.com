@@ -1009,13 +1009,15 @@ the live results.
 - **No new polling**: the stage panel reads the stage again on `online.board` (somebody finished = leaves the grid) and
   when the round's clock changes, through its paced reader; the board is read with it. Statements: a warm Live read
   costs what a Results read costs (7, measured in `ApiStageControllerTest`) - the board (Redis 2 s) and the people
-  directory (3 s) are shared answers; the hosts' state adds one row read (`online_round`) in Live only.
+  directory (3 s) are shared answers; the one request that rebuilds both costs 7 more, once per 2-3 s for the whole
+  event. The hosts' state adds one row read (`online_round`) in Live only.
 - **Results beside the grid** (computer) or under it (phone): `drawStageResults()` with `newest` - the row first seen on
   a later board is marked (`__result--newest`, `aria-current`), the Results scene draws exactly as before.
 - **Hosts**: a "Live" scene button and one suggestion button ("Show live" while a round runs, "Show the results" after
   one ended, "Show the host" before the start - `StageHostView::suggested()`), only while it differs from the scene.
   The preview shows the hosts, up to 9 puzzle cameras (`LoungeWall::forHosts()`: everybody in the round without a
-  standing finish, same gate, no viewer filters) and the results.
+  standing finish, same gate, no viewer filters - but nobody whose camera `AdvanceCamera` keeps off: the hosts' `people`
+  has every video id, and the stage shows to everybody) and the results.
 - **Platforms**: the compete page in the apps is the web page - one layout by width, no native part.
 - **Tests**: `online-stage-harness.mjs` (layout, panel, newest, look), `online-compete-video-harness.mjs` (the runtime:
   exactly the shown cameras, small layer, stagger, none without the stage box), `ApiStageControllerTest` (finisher /

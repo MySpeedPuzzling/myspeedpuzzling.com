@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Lounge;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
@@ -34,6 +35,7 @@ final readonly class LoungeWall
     public function __construct(
         private OnlineBoard $onlineBoard,
         private OnlinePeopleDirectory $onlinePeopleDirectory,
+        private AdvanceCamera $advanceCamera,
         private ClockInterface $clock,
     ) {
     }
@@ -86,7 +88,9 @@ final readonly class LoungeWall
     /**
      * The same wall in the hosts' preview of the stage's Live scene (StageHostView): the round's own rule - its clock runs,
      * live video and "Participants see each other" on, nobody with a standing finish - without a viewer's filter (a host
-     * sees every camera in the control room anyway), so the preview shows what a finisher's phone shows
+     * sees every camera in the control room anyway), so the preview shows what a finisher's phone shows. The hosts'
+     * `people` answer gives everybody's video id, so whose camera stays off for a round solved in advance (AdvanceCamera:
+     * "whoever looks") is left out here - the stage shows to everybody, and they are not solving it now
      *
      * @return list<array{kind: string, id: string}>
      */
@@ -102,7 +106,7 @@ final readonly class LoungeWall
         $wall = [];
 
         foreach ($this->onlinePeopleDirectory->of($round->competition->id->toString())['people'] as $row) {
-            if (in_array($roundId, $row['rounds'], true) && !isset($finished[$row['id']])) {
+            if (in_array($roundId, $row['rounds'], true) && !isset($finished[$row['id']]) && $this->advanceCamera->staysOffFor($row) === null) {
                 $wall[] = ['kind' => 'participant', 'id' => $row['id']];
             }
         }

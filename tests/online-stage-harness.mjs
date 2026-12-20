@@ -686,6 +686,13 @@ const scenarios = {
         panel.update({ round: { id: 'r1', stopwatchStatus: 'stopped', stoppedAtMs: 5 } });
         await timers.advance(MIN_BETWEEN_READS_MS + SPREAD_MS);
         assert.equal(log.reads.length, 3);
+
+        // No poll of its own: after the last read nothing reads until the stage's POLL_MS, as in every scene
+        const last = log.reads.at(-1);
+        await timers.advance(last + POLL_MS - 1 - timers.now());
+        assert.equal(log.reads.length, 3, 'nothing between the signals and the poll');
+        await timers.advance(POLL_MS);
+        assert.equal(log.reads.length, 4, 'one poll in the next POLL_MS, as ever');
         panel.unmount();
     },
 

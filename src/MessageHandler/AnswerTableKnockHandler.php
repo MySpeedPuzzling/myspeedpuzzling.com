@@ -63,7 +63,9 @@ readonly final class AnswerTableKnockHandler
             return false;
         }
 
-        if (count($open['seats']) >= LoungeTables::MAX_SEATS) {
+        // Full, or a block either way between the knocker and somebody sitting there, made since the knock (F3: the two
+        // never sit together) - the knock stays and runs out as any other
+        if (count($open['seats']) >= LoungeTables::MAX_SEATS || ($knock->participant !== null && $this->writes->closedByABlock($open['seats'], $knock->participant))) {
             throw new LoungeRefused('table_full');
         }
 

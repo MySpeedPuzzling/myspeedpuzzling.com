@@ -11490,7 +11490,7 @@ compete:
         table_video_down: "今はビデオがありません - テーブルはチャットになります。"
         table_all_taken: "%max%卓すべて使われています。"
         table_round_soon: "今は新しいテーブルを開けません - 次のラウンドがまもなく始まります。"
-        table_refused_full: "このテーブルは満席です。"
+        table_refused_full: "このテーブルは満席か、参加できません。"
         table_refused_gone: "このテーブルは閉じました。"
         table_refused_too_many: "%max%卓すべて使われています。"
         table_refused_round_soon: "次のラウンドがまもなく始まります - 今は新しいテーブルを開けません。"

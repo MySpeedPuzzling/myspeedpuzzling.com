@@ -122,9 +122,11 @@ final readonly class LoungeVenue
      *
      * @param list<string> $blocked player ids the viewer blocked
      * @param list<LoungeCameraRef> $hallCameras the hall's cameras as forViewer() gives them to this viewer
+     * @param list<string> $blockers player ids who blocked the viewer - at a table a block counts both ways: neither is
+     *                               listed, heard nor seen by the other
      * @return null|LoungeOwnTable
      */
-    public function tableOf(LoungeDay $day, string $viewerParticipantId, array $blocked, null|CompetitionRound $viewerRound, null|string $viewerPlayerId, array $hallCameras = []): null|array
+    public function tableOf(LoungeDay $day, string $viewerParticipantId, array $blocked, null|CompetitionRound $viewerRound, null|string $viewerPlayerId, array $hallCameras = [], array $blockers = []): null|array
     {
         $cached = $this->cached($day);
         $viewerParticipantId = strtolower($viewerParticipantId);
@@ -140,10 +142,10 @@ final readonly class LoungeVenue
                 continue;
             }
 
-            $blocked = array_map(strtolower(...), $blocked);
-            $hiddenByViewer = $blocked === []
+            $eitherWay = array_values(array_unique(array_map(strtolower(...), [...$blocked, ...$blockers])));
+            $hiddenByViewer = $eitherWay === []
                 ? []
-                : $this->hiddenAtTables($cached, $this->onlinePeopleDirectory->of($day->competitionId)['people'], $viewerRound, $viewerPlayerId === null ? null : strtolower($viewerPlayerId), $blocked);
+                : $this->hiddenAtTables($cached, $this->onlinePeopleDirectory->of($day->competitionId)['people'], $viewerRound, $viewerPlayerId === null ? null : strtolower($viewerPlayerId), $eitherWay);
             $others = array_values(array_filter($table['seats'], static fn (string $id): bool => $id !== $viewerParticipantId && !isset($hiddenByViewer[$id])));
             // A camera at the table is one the hall would show this viewer - the hall's own list for them (forViewer(): a
             // host's stop, the person's Off, the connection, blocks both ways, a puzzle still to solve, AdvanceCamera),
@@ -283,6 +285,9 @@ final readonly class LoungeVenue
      *
      * @param list<string> $blocked player ids the viewer blocked
      * @param null|string $viewerParticipantId the link's participant (null: only the blocks count)
+     * @param null|list<string> $blockers player ids who blocked the viewer (GetOnlinePeople::relationsOf() `blockers`;
+     *                                    null: read here) - their cameras are not shown, and at the tables a block counts
+     *                                    both ways
      * @return LoungeVenueAnswer
      */
     public function forViewer(
@@ -291,6 +296,7 @@ final readonly class LoungeVenue
         null|string $viewerParticipantId = null,
         null|CompetitionRound $viewerRound = null,
         null|string $viewerPlayerId = null,
+        null|array $blockers = null,
     ): array {
         $cached = $this->cached($day);
         $venue = $cached['venue'];
@@ -300,30 +306,56 @@ final readonly class LoungeVenue
             $venue = $this->withoutBlocked($day, $venue, $cached['identities'], $blocked, $viewerRound, $viewerPlayerId === null ? null : strtolower($viewerPlayerId));
         }
 
-        // Tables (F3): whom the viewer blocked is not listed at any table (the count is of whom they see)
-        if ($blocked !== [] && $venue['tables'] !== []) {
+        // Who blocked the viewer: handed in (read with the viewer's other relations, no statement more) or read here once
+        // when there is a camera or a table it could hide
+        if ($blockers === null) {
+            $blockers = $viewerPlayerId !== null && ($venue['cameras'] !== [] || $venue['tables'] !== [])
+                ? $this->getOnlinePeople->blockersOf(strtolower($viewerPlayerId))
+                : [];
+        }
+
+        $blockers = array_map(strtolower(...), $blockers);
+
+        // Tables (F3): a block counts both ways at a table - whom the viewer blocked and who blocked them is not listed at
+        // any table (the count is of whom they see); the two never sit together (JoinOnlineTableHandler)
+        $eitherWay = array_values(array_unique([...$blocked, ...$blockers]));
+
+        if ($eitherWay !== [] && $venue['tables'] !== []) {
             $hidden = $this->hiddenAtTables(
                 $cached,
                 $this->onlinePeopleDirectory->of($day->competitionId)['people'],
                 $viewerRound,
                 $viewerPlayerId === null ? null : strtolower($viewerPlayerId),
-                $blocked,
+                $eitherWay,
             );
 
-            foreach ($venue['tables'] as $index => $table) {
-                // A table opened by somebody they blocked: no name (the page says "Table 3"), as no line of theirs
-                if (isset($hidden['t:' . $table['id']])) {
-                    $venue['tables'][$index]['name'] = null;
+            $self = $viewerParticipantId === null ? null : strtolower($viewerParticipantId);
+            $kept = [];
+
+            foreach ($venue['tables'] as $table) {
+                $seats = array_values(array_filter($table['seats'], static fn (string $id): bool => !isset($hidden[$id])));
+                $knocks = array_values(array_filter($table['knocks'], static fn (string $id): bool => !isset($hidden[$id])));
+                $theirs = $self !== null && (in_array($self, $table['seats'], true) || in_array($self, $table['knocks'], true));
+
+                // A table where somebody blocked either way sits or knocks is not listed at all (a join there is refused
+                // as "full or closed to you" - a listed table of 2 that refuses would hint at a hidden third), unless the
+                // viewer is at it themselves (a block made while both sat there)
+                if (!$theirs && (count($seats) !== count($table['seats']) || count($knocks) !== count($table['knocks']))) {
+                    continue;
                 }
 
-                $venue['tables'][$index]['seats'] = array_values(array_filter($table['seats'], static fn (string $id): bool => !isset($hidden[$id])));
-                $venue['tables'][$index]['knocks'] = array_values(array_filter($table['knocks'], static fn (string $id): bool => !isset($hidden[$id])));
+                // A table opened by somebody blocked either way: no name (the page says "Table 3"), as no line of theirs
+                if (isset($hidden['t:' . $table['id']])) {
+                    $table['name'] = null;
+                }
+
+                $kept[] = [...$table, 'seats' => $seats, 'knocks' => $knocks];
             }
+
+            $venue['tables'] = $kept;
         }
 
         if ($viewerPlayerId !== null && $venue['cameras'] !== []) {
-            $blockers = $this->getOnlinePeople->blockersOf(strtolower($viewerPlayerId));
-
             if ($blockers !== []) {
                 $hidden = OnlinePeople::hiddenParticipants(
                     $this->onlinePeopleDirectory->of($day->firstRound()->competition->id->toString())['people'],

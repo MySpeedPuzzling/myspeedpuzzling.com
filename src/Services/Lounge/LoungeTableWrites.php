@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\OnlineTable;
 use SpeedPuzzling\Web\Entity\OnlineTableSeat;
 use SpeedPuzzling\Web\Exceptions\LoungeRefused;
+use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
@@ -30,6 +31,7 @@ final readonly class LoungeTableWrites
         private LoungeDays $loungeDays,
         private LoungeAccess $loungeAccess,
         private LoungeTables $loungeTables,
+        private GetUserBlocks $getUserBlocks,
     ) {
     }
 
@@ -106,6 +108,34 @@ final readonly class LoungeTableWrites
 
         // A table read closed meanwhile needs nothing more: it is due anyway
         return array_keys($left);
+    }
+
+    /**
+     * Does somebody sitting here block this person, or is blocked by them (F3: at a table a block counts both ways, so the
+     * two never sit together)? Refused as a full table (`table_full`, "This table is full or closed to you") - the two
+     * cases are never told apart, nor who it is
+     *
+     * @param list<OnlineTableSeat> $seats
+     */
+    public function closedByABlock(array $seats, CompetitionParticipant $participant): bool
+    {
+        $playerId = $participant->player?->id->toString();
+
+        if ($playerId === null) {
+            return false;
+        }
+
+        $others = [];
+
+        foreach ($seats as $seat) {
+            $other = $seat->participant?->player?->id->toString();
+
+            if ($other !== null && $other !== $playerId) {
+                $others[] = $other;
+            }
+        }
+
+        return $this->getUserBlocks->blockedEitherWay($playerId, array_values(array_unique($others))) !== [];
     }
 
     /**

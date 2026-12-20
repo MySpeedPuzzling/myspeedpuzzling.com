@@ -63,7 +63,8 @@ final class ApiLoungeController extends AbstractController
         }
 
         $player = $access->participant->player?->id->toString();
-        $blocked = $player === null ? [] : $this->getOnlinePeople->relationsOf($player)['blocked'];
+        $relations = $player === null ? null : $this->getOnlinePeople->relationsOf($player);
+        $blocked = $relations['blocked'] ?? [];
         $after = $request->query->getString('after');
         // A table's chat (F3): `?table=` of the table they sit at now - nothing for anybody else (a knock, a closed table)
         $tableId = strtolower($request->query->getString('table'));
@@ -75,6 +76,9 @@ final class ApiLoungeController extends AbstractController
             }
 
             $scope = LiveVideoScope::table($tableId)->value;
+            // At a table a block counts both ways (F3): no line of somebody who blocked them either - the two never sit
+            // together (JoinOnlineTableHandler); this holds when a block was made while both sat there
+            $blocked = array_values(array_unique([...$blocked, ...($relations['blockers'] ?? [])]));
         }
 
         return $this->api->json($this->getLoungeMessages->forViewer(

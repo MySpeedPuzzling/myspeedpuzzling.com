@@ -57,8 +57,9 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         [$one, $presenceOfOne, $cameraReadsOfOne] = $this->costOfAVenueRead();
         // Exactly: a statement more is a decision, not an accident
         // 18 since the tables (F3): one statement for the open tables of the day (none here - their seats are a second one
-        // only when a table is open)
-        self::assertSame(18, $one, 'a venue read that builds the shared answer');
+        // only when a table is open); 17 since who blocked the viewer comes with their other relations (one statement
+        // for blocks both ways - a block counts both ways at a table) instead of a read of its own for the cameras
+        self::assertSame(17, $one, 'a venue read that builds the shared answer');
         self::assertSame(1, $cameraReadsOfOne, 'the camera rows: one statement for the shared answer - stopped ids and video ids come with it');
         self::assertSame(2, $presenceOfOne, 'presence: are the cameras\' pages there (one round), and which connection each of them is');
 
@@ -98,7 +99,8 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $statements = $this->statementsOfReads();
 
-        self::assertSame(['venue' => 10, 'people' => 14], ['venue' => count($statements['venue warm']), 'people' => count($statements['people warm'])], (string) json_encode($statements, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+        // One less each since who blocked the viewer is read with their other relations (GetOnlinePeople::relationsOf())
+        self::assertSame(['venue' => 9, 'people' => 13], ['venue' => count($statements['venue warm']), 'people' => count($statements['people warm'])], (string) json_encode($statements, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
     }
 
     /**

@@ -367,22 +367,27 @@ final class LoungeTablesTest extends KernelTestCase
 
         $day = $this->day();
         $this->venueService()->forget($this->scope);
-        $venue = $this->venueService()->forViewer($day, [PlayerFixture::PLAYER_WITH_FAVORITES], null, null);
+        // Sitting there themselves (a block made while both sat): the table is theirs, the blocked one is left out
+        $venue = $this->venueService()->forViewer($day, [PlayerFixture::PLAYER_WITH_FAVORITES], self::OLIVIA, null);
         self::assertEqualsCanonicalizing([self::OLIVIA, self::ARTHUR], $venue['tables'][0]['seats']);
         $own = $this->venueService()->tableOf($day, self::OLIVIA, [PlayerFixture::PLAYER_WITH_FAVORITES], null, null);
         self::assertNotNull($own);
         self::assertArrayNotHasKey($blocked, $own['seats']);
         self::assertArrayHasKey(self::ARTHUR, $own['seats']);
+        // Not at it: a table where somebody blocked either way sits is not listed at all (a join is refused as full)
+        self::assertSame([], $this->venueService()->forViewer($day, [PlayerFixture::PLAYER_WITH_FAVORITES], self::NORA, null)['tables']);
 
-        // A table the blocked person opened: its name (their text) is not shown to the blocker - "Table 2" only
+        // A table the blocked person opened and left: its name (their text) is not shown to the blocker - "Table 2" only
         $theirs = $this->open($blocked, 'Their words');
-        $this->venueService()->forget($this->scope);
-        $venue = $this->venueService()->forViewer($day, [PlayerFixture::PLAYER_WITH_FAVORITES], null, null);
-        self::assertSame([$theirs, null, []], [$venue['tables'][1]['id'], $venue['tables'][1]['name'], $venue['tables'][1]['seats']]);
-        self::assertSame('Their words', $this->venueService()->forViewer($day, [], null, null)['tables'][1]['name'], 'anybody else reads it');
-
         // `people` can name whoever sits at a table, also somebody entered in none of the day's rounds
         self::assertContains($blocked, self::getContainer()->get(GetLoungeMessages::class)->writersOf($this->scope));
+        $this->join(self::NORA, $theirs);
+        $this->dispatch(new LeaveOnlineTable(self::COMPETITION, $this->scope, $blocked));
+        $this->venueService()->forget($this->scope);
+        $this->entityManager->clear();
+        $venue = $this->venueService()->forViewer($day, [PlayerFixture::PLAYER_WITH_FAVORITES], self::OLIVIA, null);
+        self::assertSame([$theirs, null, [self::NORA]], [$venue['tables'][1]['id'], $venue['tables'][1]['name'], $venue['tables'][1]['seats']]);
+        self::assertSame('Their words', $this->venueService()->forViewer($day, [], null, null)['tables'][1]['name'], 'anybody else reads it');
     }
 
     /**

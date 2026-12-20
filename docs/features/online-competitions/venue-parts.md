@@ -1630,12 +1630,23 @@ and their page beats (62 s) - a knock for 60 s. A table is open until the earlie
 became empty, 30 s after "Call tables back", 5 min before the next round of the event (a round overdue by 15 min no longer
 counts), the lounge's end; every close but the empty one shows a 30 s countdown first (`closesAtMs`, `countdownFromMs`).
 **No cron**: the venue answer carries a fingerprint of what is due, and whoever reads it first dispatches
-`TidyOnlineTables` (`LoungeTablesTidy`, remembered like the lapses, so 150 pages tidy once), takes whoever no longer counts
-out of the table's video room (`LoungeRemoval`) and signals the venue.
+`TidyOnlineTables` (`LoungeTablesTidy`, claimed like the lapses before the work, so 150 pages tidy once, and given back
+when the work fails, so the next read tries again), queues taking whoever no longer counts out of the table's video room
+(`LoungeRemoval::fromTables()` → `RemoveFromLoungeTables` on `async`: a RealtimeKit call per member never waits in a
+phone's read - until the worker ran, the read rule already left them out of every page's voices and of the key) and
+signals the venue. A live-video ban (`BanFromLiveVideo`) deletes the person's seats and knocks as a take-out does.
+
+**A block counts both ways at a table** (in the hall it is one way: the blocker never sees the blocked). Whom the viewer
+blocked and who blocked them (`GetOnlinePeople::relationsOf()` `blockers`, read in the same statement as the blocks) is
+left out of a table's seats, knocks, voices, cameras, the table mates `people` meets and the table's chat. The two never
+sit together: sitting down, knocking and being let in are refused while somebody at the table is blocked either way, as
+a full table (`table_full`, "This table is full or closed to you" - never which, never who). So the viewer does not see
+such a table listed at all - a listed table of two that refuses would hint at a hidden third - unless they sit or knock
+there themselves (a block made while both sat there: the table stays, the other is gone from it for them).
 
 **Answers.** `…/venue`: `lounge.tables` (refs `{id, number, name, knock, seats, knocks, hosts, closesAtMs, countdownFromMs}`
-- ids only, never a name; somebody the viewer blocked or who blocked them, `HiddenPlayers`, is left out of `seats` and
-`knocks` by seat player, `PrivateProfileAccess` masks by `people` as everywhere), `tablesOpenable`, `maxTables`,
+- ids only, never a name; a table with somebody the viewer blocked or who blocked them is not listed, at their own table
+that person is left out of `seats` and `knocks` by seat player, `PrivateProfileAccess` masks by `people` as everywhere), `tablesOpenable`, `maxTables`,
 `maxSeats`, and `me.table` = `{id, status, knocks, voices, cameras, seats, moderator}` (`LoungeVenue::tableOf()`).
 `POST /api/compete/{token}/lounge/table` (open / join / answer / leave; refusals 200 `{done: false, refused}`),
 `POST …/lounge/table/video-token` (`ApiTableVideoTokenController`: only for whom the read rule seats there, read fresh,

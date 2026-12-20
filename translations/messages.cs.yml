@@ -11498,7 +11498,7 @@ compete:
         table_video_down: "Video teď nejde - u stolu se píše."
         table_all_taken: "Všech %max% stolů je obsazených."
         table_round_soon: "Nové stoly teď nejdou - brzy začíná další kolo."
-        table_refused_full: "Tento stůl je plný."
+        table_refused_full: "Tento stůl je plný, nebo pro tebe není volný."
         table_refused_gone: "Tento stůl je zavřený."
         table_refused_too_many: "Všech %max% stolů je obsazených."
         table_refused_round_soon: "Brzy začíná další kolo - nové stoly teď nejdou."

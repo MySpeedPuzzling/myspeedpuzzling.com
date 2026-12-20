@@ -21,7 +21,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *
  * 1. Who gets in (LoungeTableWrites::admit()); the table open by the read rule (`table_gone`).
  * 2. Sitting there already (a seat that counts): stays. Knocking there: the knock stands as it is (no new 60 s).
- * 3. A full table (8 seats that count) is refused (`table_full`) - a knock too: nobody could let them in.
+ * 3. A full table (8 seats that count) is refused (`table_full`) - a knock too: nobody could let them in. So is a table
+ *    where somebody sits whom they blocked or who blocked them (F3: at a table a block counts both ways) - the same
+ *    `table_full`, "full or closed to you", never which.
  * 4. "Knock first": a knock (`knocking`), else a seat (`sitting`). Any other seat or knock of theirs in the lounge goes.
  */
 #[AsMessageHandler]
@@ -55,7 +57,8 @@ readonly final class JoinOnlineTableHandler
             }
         }
 
-        if (count($open['seats']) >= LoungeTables::MAX_SEATS) {
+        // Full, or somebody sitting there is blocked either way (a knock too) - one refusal for both, never told apart
+        if (count($open['seats']) >= LoungeTables::MAX_SEATS || $this->writes->closedByABlock($open['seats'], $participant)) {
             throw new LoungeRefused('table_full');
         }
 

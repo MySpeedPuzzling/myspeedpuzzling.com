@@ -68,9 +68,12 @@ final class ApiVenueController extends AbstractController
         // Whom the link's player blocked is neither listed, heard nor seen; no camera that might show a puzzle the
         // link's person still solves today (LoungeVenue::forViewer())
         $player = $access->participant->player?->id->toString();
-        $blocked = $player === null ? [] : $this->getOnlinePeople->relationsOf($player)['blocked'];
+        // ... and at a table (F3) a block counts both ways: who blocked them is not at any table they see either
+        $relations = $player === null ? null : $this->getOnlinePeople->relationsOf($player);
+        $blocked = $relations['blocked'] ?? [];
+        $blockers = $relations['blockers'] ?? [];
         $self = strtolower($access->participant->id->toString());
-        $lounge = $this->loungeVenue->forViewer($day, $blocked, $self, $access->round, $player);
+        $lounge = $this->loungeVenue->forViewer($day, $blocked, $self, $access->round, $player, $blockers);
         // A camera lapsed since (its device silent): whoever reads first has every page hear of it
         $this->loungeLapses->tell($day, $this->loungeVenue->lapsedOf($day));
         // A table due to close, a seat that no longer counts: whoever reads first tidies the rows (F3)
@@ -95,7 +98,7 @@ final class ApiVenueController extends AbstractController
             $lounge['tablesOpenable'] = false;
         }
 
-        $table = $refusal === null ? $this->loungeVenue->tableOf($day, $self, $blocked, $access->round, $player, $lounge['cameras']) : null;
+        $table = $refusal === null ? $this->loungeVenue->tableOf($day, $self, $blocked, $access->round, $player, $lounge['cameras'], $blockers) : null;
 
         // How long ago the shared answer was built: the page counts it as of then, not as of its read
         $ageMs = max(0, $this->api->nowMs() - $lounge['builtAtMs']);

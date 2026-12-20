@@ -11745,7 +11745,7 @@ compete:
         table_video_down: "No video now - the table is a chat."
         table_all_taken: "All %max% tables are taken."
         table_round_soon: "No new tables now - the next round starts soon."
-        table_refused_full: "This table is full."
+        table_refused_full: "This table is full or closed to you."
         table_refused_gone: "This table is closed."
         table_refused_too_many: "All %max% tables are taken."
         table_refused_round_soon: "The next round starts soon - no new tables now."

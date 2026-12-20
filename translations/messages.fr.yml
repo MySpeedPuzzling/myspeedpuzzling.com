@@ -11494,7 +11494,7 @@ compete:
         table_video_down: "Pas de vidéo pour l'instant - la table discute par écrit."
         table_all_taken: "Les %max% tables sont prises."
         table_round_soon: "Pas de nouvelle table pour l'instant - la prochaine manche commence bientôt."
-        table_refused_full: "Cette table est complète."
+        table_refused_full: "Cette table est complète ou ne vous est pas ouverte."
         table_refused_gone: "Cette table est fermée."
         table_refused_too_many: "Les %max% tables sont prises."
         table_refused_round_soon: "La prochaine manche commence bientôt - pas de nouvelle table pour l'instant."

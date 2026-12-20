@@ -75,6 +75,7 @@ use Symfony\Contracts\Service\ResetInterface;
 final class OnlinePeople implements ResetInterface
 {
     public const string AVATAR_PRESET = 'puzzle_small';
+    private const array NO_RELATIONS = ['blocked' => [], 'revealed' => [], 'following' => [], 'blockers' => []];
 
     /**
      * Whose lounge camera a viewer meets and who sits at their table, per lounge and viewer - for the rest of the request
@@ -203,8 +204,10 @@ final class OnlinePeople implements ResetInterface
         $directoryAsOfMs = $this->directory->builtAtMs($access->competition->id->toString());
         $viewer = $access->participant->player?->id->toString();
         $self = strtolower($access->participant->id->toString());
-        $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
-        ['met' => $met, 'loungeCameras' => $loungeCameras, 'heard' => $heard] = $this->metBy($self, $access);
+        // One statement for the viewer's blocks both ways, their allow lists and follows - read once for the whole answer
+        $relations = $viewer === null ? self::NO_RELATIONS : $this->getOnlinePeople->relationsOf(strtolower($viewer));
+        $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer), $relations);
+        ['met' => $met, 'loungeCameras' => $loungeCameras, 'heard' => $heard] = $this->metBy($self, $access, [...$relations['blocked'], ...$relations['blockers']]);
         $cameraOff = $this->cameraStaysOffAmong($access, $self);
         ['people' => $strip, 'changesAtMs' => $stripChangesAtMs, 'boardsAsOfMs' => $boardsAsOfMs] = $this->stripPeopleOf($self, $access);
         $onTheBoard = $this->onTheBoardOf($access);
@@ -313,8 +316,10 @@ final class OnlinePeople implements ResetInterface
      * @return array{met: array<string, true>, loungeCameras: array<string, null|string>, heard: array<string, true>} heard: who
      *                                                                                      has an open voice in the hall or
      *                                                                                      sits at the viewer's table (F3)
+     * @param list<string> $blockedEitherWay player ids the viewer blocked or who blocked them - nobody at the viewer's
+     *                                       table is met by it (a block counts both ways at a table)
      */
-    private function metBy(string $self, OnlineAccessContext $access): array
+    private function metBy(string $self, OnlineAccessContext $access, array $blockedEitherWay = []): array
     {
         $met = [$self => true];
         $round = $access->round;
@@ -365,7 +370,7 @@ final class OnlinePeople implements ResetInterface
         // show a puzzle they still solve today; their blocks are left out by forViewer() of this class): its picture needs
         // the video id - only for whom may be in the lounge now (somebody still solving meets nobody new by it: their
         // round's strip would show them)
-        ['cameras' => $loungeCameras, 'tableMates' => $tableMates] = $this->loungeMetBy($self, $access, $round);
+        ['cameras' => $loungeCameras, 'tableMates' => $tableMates] = $this->loungeMetBy($self, $access, $round, $blockedEitherWay);
 
         foreach (array_keys($loungeCameras) as $id) {
             $met[$id] = true;
@@ -474,11 +479,13 @@ final class OnlinePeople implements ResetInterface
      *
      * The others at the table the viewer sits at now (F3, `tableMates`: LoungeVenue::tableOf(), the one read rule - their
      * seats count, the viewer's too; nobody while they knock) - both only while the viewer may be in the lounge, the
-     * refusal asked once
+     * refusal asked once. Nobody blocked either way is a table mate (`$blockedEitherWay`: at a table a block counts both
+     * ways - their id would let the page play them)
      *
+     * @param list<string> $blockedEitherWay
      * @return array{cameras: array<string, null|string>, tableMates: list<string>}
      */
-    private function loungeMetBy(string $self, OnlineAccessContext $access, CompetitionRound $round): array
+    private function loungeMetBy(string $self, OnlineAccessContext $access, CompetitionRound $round, array $blockedEitherWay = []): array
     {
         $loungeDay = $this->loungeDays->ofRound($round);
 
@@ -496,11 +503,12 @@ final class OnlinePeople implements ResetInterface
                 $viewerPlayerId = $access->participant->player?->id->toString();
 
                 // Blocks of the viewer are left out by this class; a camera of somebody who blocked them by forViewer()
-                foreach ($this->loungeVenue->forViewer($loungeDay, [], $self, $round, $viewerPlayerId)['cameras'] as $camera) {
+                // (handed the blocks both ways, read with the viewer's relations - no statement more)
+                foreach ($this->loungeVenue->forViewer($loungeDay, [], $self, $round, $viewerPlayerId, $blockedEitherWay)['cameras'] as $camera) {
                     $cameras[$camera['id']] = $camera['connection'];
                 }
 
-                $table = $this->loungeVenue->tableOf($loungeDay, $self, [], $round, $viewerPlayerId);
+                $table = $this->loungeVenue->tableOf($loungeDay, $self, $blockedEitherWay, $round, $viewerPlayerId);
 
                 if ($table !== null && $table['status'] === 'sitting') {
                     $tableMates = array_map(strval(...), array_keys($table['seats']));
@@ -556,12 +564,14 @@ final class OnlinePeople implements ResetInterface
     }
 
     /**
+     * @param null|array{blocked: list<string>, revealed: list<string>, following: list<string>, blockers: list<string>} $relations
+     *        already read for this viewer (null: read here)
      * @return OnlinePeopleAnswer
      */
-    private function forViewer(string $competitionId, null|CompetitionRound $round, null|string $viewerPlayerId): array
+    private function forViewer(string $competitionId, null|CompetitionRound $round, null|string $viewerPlayerId, null|array $relations = null): array
     {
         $directory = $this->directory->of($competitionId);
-        $relations = $viewerPlayerId === null ? ['blocked' => [], 'revealed' => [], 'following' => []] : $this->getOnlinePeople->relationsOf($viewerPlayerId);
+        $relations ??= $viewerPlayerId === null ? self::NO_RELATIONS : $this->getOnlinePeople->relationsOf($viewerPlayerId);
         $names = $this->getPublicParticipantNames->ofEvent($competitionId);
         $hidden = self::hiddenParticipants($directory['people'], $round, $viewerPlayerId, $relations['blocked']);
         $people = [];

@@ -3412,7 +3412,8 @@ competition_referees:
             <tr><td>Vidéo en direct (caméra du puzzle, studio, salon)</td><td>Pas enregistrée</td></tr>
             <tr><td>Le numéro aléatoire qui vous représente dans la vidéo en direct, chez Cloudflare</td><td>À partir de 7 jours après la fin de l'événement, dès qu'il n'y a plus personne dans la salle vidéo ; nous ne pouvons pas supprimer les données que Cloudflare garde sur les appels passés avec ce numéro (il indique 6 mois pour les statistiques, aucune durée pour le reste)</td></tr>
             <tr><td>Données de la manche, résultats officiels</td><td>Conservés avec votre inscription à la compétition</td></tr>
-            <tr><td>Résultats non officiels et photos envoyées avec eux</td><td>90 jours après la fin de la période pendant laquelle on pouvait les envoyer</td></tr>
+            <tr><td>Résultats non officiels que les organisateurs n'ont pas acceptés, et photos envoyées avec eux</td><td>90 jours après la fin de la période pendant laquelle on pouvait les envoyer</td></tr>
+            <tr><td>Résultats non officiels que les organisateurs ont acceptés</td><td>Conservés avec l'événement, comme les résultats officiels. La photo et la note envoyées avec un résultat sont supprimées 90 jours après la fin de la période pendant laquelle on pouvait les envoyer</td></tr>
             <tr><td>Noms saisis à l'entrée, gagnants des tirages au sort</td><td>Conservés avec l'événement</td></tr>
         </tbody>
     </table>
@@ -11646,6 +11647,7 @@ compete:
         offline_banner: "Hors ligne – tout est conservé sur ce téléphone et sera envoyé dès le retour de la connexion."
     checklist:
         camera_seen: "Quand la vidéo en direct est activée, toute personne qui participe à l'événement ce jour-là peut voir la caméra filmant votre puzzle – notre page ne la montre aux autres que si l'organisateur l'autorise. Elle n'est pas enregistrée."
+        others_watch: "Les personnes qui ont terminé peuvent regarder votre caméra."
         title: "Préparez-vous"
         intro: "Placez votre téléphone sur un support, orienté vers votre espace de puzzle. Chaque ligne doit passer au vert."
         timer_intro: "Gardez votre téléphone à côté de votre puzzle, à portée du bouton « Terminé ». Chaque ligne doit passer au vert."
@@ -20448,7 +20450,7 @@ league_ranking:
         best_average: "Votre meilleur événement compte.|Le nombre du tableau est la moyenne de vos %count% meilleurs événements."
         needed: "Vous obtenez une place après %count% événement.|Vous obtenez une place après %count% événements."
         not_msp_rating: "C'est le classement propre à l'organisateur : il n'a aucun lien avec le MSP Rating."
-        event_once: "Si un événement a plusieurs manches individuelles, votre meilleure compte."
+        event_once: "Chaque manche individuelle avec son propre puzzle compte comme une compétition. Les manches d'un événement avec le même puzzle (une qualification et sa finale) comptent une fois : votre meilleure."
         event_every_round: "Chaque manche individuelle d'un événement compte séparément."
         given: "Les points des événements passés viennent de l'organisateur, comptés à sa façon."
         given_too: "Les points de certains événements passés viennent de l'organisateur, comptés à sa façon : la ligne le précise."
@@ -20498,7 +20500,7 @@ league_ranking:
         older_than_period: "Ne compte plus : c'est trop ancien."
         not_among_best: "Ne compte pas : un autre événement était meilleur.|Ne compte pas : il n'est pas parmi les %count% meilleurs."
         partly_counted: "%count% de ses %of% événements compte.|%count% de ses %of% événements comptent."
-        other_round: "Ne compte pas : seule votre meilleure manche de cet événement compte."
+        other_round: "Ne compte pas : avec ce puzzle, seule votre meilleure manche de cet événement compte."
         results_count: "Ne compte pas : les résultats publiés de cet événement comptent."
         brought_counts: "Ne compte pas : les points de l'organisateur pour cet événement comptent."
         newer_list_counts: "Ne compte pas : une liste plus récente de l'organisateur contient aussi cet événement."
@@ -20767,10 +20769,10 @@ league_ranking:
         home_move_refused: "Le reste est enregistré ; le classement reste où il était : vous ne gérez plus cette série ou organisation."
         event_counts: "Ce qui compte comme un événement"
         event_counts_choice:
-            once: "Un événement compte une fois"
+            once: "Un puzzle d'un événement compte une fois"
             every_round: "Chaque manche compte"
         event_counts_help:
-            once: "Si un événement a plusieurs manches individuelles, chacun reçoit les points de sa meilleure."
+            once: "Chaque manche individuelle avec son propre puzzle donne des points. Les manches d'un événement avec le même puzzle, comme une qualification et sa finale, donnent à chacun les points de sa meilleure."
             every_round: "Chaque manche individuelle donne ses propres points, et les deux nombres ci-dessous comptent des manches."
     settings:
         basics: "Le classement"

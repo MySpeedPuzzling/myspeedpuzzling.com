@@ -18,7 +18,7 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
  */
 #[AsCommand(
     name: 'myspeedpuzzling:prune-unofficial-results',
-    description: 'Delete unofficial results and their photos 90 days after the round\'s window closed, and photo objects no row references',
+    description: 'Delete unofficial results never accepted 90 days after the round\'s window closed, keep the accepted ones without photo, note and browser key, and delete photo objects no row references',
 )]
 final class PruneUnofficialResultsCommand extends Command
 {
@@ -34,10 +34,10 @@ final class PruneUnofficialResultsCommand extends Command
 
         /** @var HandledStamp $handledStamp */
         $handledStamp = $envelope->last(HandledStamp::class);
-        /** @var array{rows: int, objects: int} $pruned */
+        /** @var array{rows: int, kept: int, objects: int} $pruned */
         $pruned = $handledStamp->getResult();
 
-        (new SymfonyStyle($input, $output))->success("Deleted {$pruned['rows']} unofficial results and {$pruned['objects']} photo objects nothing references.");
+        (new SymfonyStyle($input, $output))->success("Deleted {$pruned['rows']} unofficial results, kept {$pruned['kept']} accepted ones without photo and note, deleted {$pruned['objects']} photo objects nothing references.");
 
         return Command::SUCCESS;
     }

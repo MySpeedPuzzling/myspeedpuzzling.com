@@ -285,10 +285,10 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   pieces, optional photo `private/unofficial-results/…` (`isAcceptable()`: site types/size, ≤ 210 Mpx by header), note; one
   per person - equal name keys / same account / same browser key `msp_unofficial` (hash stored), refused rows hold none;
   nobody with a result or a Finished tap; changed until accepted),
-  `AddUnofficialResult` (host, accepted at once, typed names never link an account), `AnswerUnofficialResult` (Accept /
+  `AddUnofficialResult` (host, accepted at once, typed names link no account), `AnswerUnofficialResult` (Accept /
   Refuse / Correct, notifies a signed-in sender; Accept re-checks names + official results; Refuse drops the photo),
-  `RemoveUnofficialResult`. Daily `myspeedpuzzling:prune-unofficial-results`: 90 days after the window closed + photos no
-  row holds. Public: `round_results/_unofficial.html.twig`,
+  `RemoveUnofficialResult`. Daily `myspeedpuzzling:prune-unofficial-results`: unaccepted 90 d after the window (accepted:
+  photo+note), stray photos. Public: `round_results/_unofficial.html.twig`,
   accepted rows of a published round, no places, `HiddenPlayers` + `PrivateProfileAccess` (masked: a host's row keeps the
   organiser's name like official results, a sent row shows "Hidden Puzzler"), zero statements without any (`has_unofficial_results` on `GetEditionRounds`). Desk section + export
   (XLSX second sheet, CSV rows at the end + "Unofficial" column, only when there are some). Account deletion: sent rows

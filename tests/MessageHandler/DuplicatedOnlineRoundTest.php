@@ -10,6 +10,12 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Message\DuplicateCompetition;
+use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
+use SpeedPuzzling\Web\Value\OnlineDetectionMode;
+use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
+use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -117,6 +123,42 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
         self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM online_advance_permission p JOIN competition_round r ON r.id = p.round_id WHERE r.competition_id = :id', ['id' => $copyId]));
         // The first keeps everything
         self::assertSame($source, $this->onlineRounds(self::COMPETITION)[0]);
+    }
+
+    /**
+     * The rehearsal's case (before #1102 a copy had no online timing at all): a camera round with live video and automatic
+     * results, set the way its settings page sets it (UpdateOnlineRoundSettings), not by SQL - and duplicated
+     */
+    public function testACameraRoundWithLiveVideoAndAutomaticResultsSetOnItsPageComesAlong(): void
+    {
+        $this->messageBus->dispatch(new UpdateOnlineRoundSettings(
+            roundId: OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+            detectionMode: OnlineDetectionMode::Off,
+            videoEnabled: true,
+            participantsSeeEachOther: true,
+            studioEnabled: false,
+            recordingEnabled: false,
+            unfinishedMeasure: OnlineUnfinishedMeasure::PiecesLeft,
+            missingPieceRule: OnlineMissingPieceRule::CompleteRequired,
+            cameraMode: OnlineCameraMode::Required,
+            confirmation: OnlineConfirmation::Automatic,
+            publishesItself: true,
+            unofficialDays: 14,
+        ));
+        $source = $this->onlineRounds(self::COMPETITION)[0];
+        self::assertSame('required', $source['camera_mode']);
+        self::assertSame('automatic', $source['confirmation']);
+        self::assertTrue($source['video_enabled']);
+
+        $copies = $this->onlineRounds($this->duplicate(new DateTimeImmutable('2031-06-05')));
+
+        self::assertCount(1, $copies);
+        self::assertSame('required', $copies[0]['camera_mode']);
+        self::assertSame('automatic', $copies[0]['confirmation']);
+        self::assertTrue($copies[0]['video_enabled']);
+        self::assertTrue($copies[0]['participants_see_each_other']);
+        self::assertTrue($copies[0]['publishes_itself']);
+        self::assertSame(14, $copies[0]['unofficial_days']);
     }
 
     public function testASimpleTimerRoundStaysOneAndARoundWithoutOnlineTimingStaysWithout(): void

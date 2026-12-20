@@ -3420,7 +3420,8 @@ recap_progress:
             <tr><td>Živé video (kamera nad puzzle, studio, salonek)</td><td>Nenahrává se</td></tr>
             <tr><td>Náhodné číslo, které vás zastupuje v živém videu u Cloudflaru</td><td>Jakmile uplyne 7 dní od skončení akce a ve video místnosti už nikdo není; údaje, které si Cloudflare vede o proběhlých hovorech s tímto číslem, smazat nemůžeme (u statistik uvádí 6 měsíců, u ostatních žádnou dobu)</td></tr>
             <tr><td>Údaje o kole, oficiální výsledky</td><td>Uchováváme u vašeho záznamu v soutěži</td></tr>
-            <tr><td>Neoficiální výsledky a fotky poslané s nimi</td><td>90 dní po konci doby, ve které je šlo poslat</td></tr>
+            <tr><td>Neoficiální výsledky, které organizátoři nepřijali, a fotky poslané s nimi</td><td>90 dní po konci doby, ve které je šlo poslat</td></tr>
+            <tr><td>Neoficiální výsledky, které organizátoři přijali</td><td>Uchováváme u akce jako oficiální výsledky. Fotku a poznámku poslané s výsledkem smažeme 90 dní po konci doby, ve které je šlo poslat</td></tr>
             <tr><td>Jména zadaná při příchodu, výherci losování</td><td>Uchováváme u akce</td></tr>
         </tbody>
     </table>
@@ -11650,6 +11651,7 @@ compete:
         offline_banner: "Offline - vše zůstává v tomto telefonu a odešle se, až se obnoví připojení."
     checklist:
         camera_seen: "Když běží živé video, kameru nad vaším puzzle mohou vidět všichni, kdo se akce ten den účastní - naše stránka ji ostatním ukáže, jen pokud to organizátor povolí. Nenahrává se."
+        others_watch: "Kdo už má hotovo, může sledovat vaši kameru."
         title: "Připravte se"
         intro: "Postavte telefon do stojanu a namiřte ho na místo, kde skládáte. Všechny řádky by měly zezelenat."
         timer_intro: "Mějte telefon vedle puzzle, abyste dosáhli na tlačítko Hotovo. Všechny řádky by měly zezelenat."
@@ -20451,7 +20453,7 @@ league_ranking:
         best_average: "Počítá se tvoje nejlepší %count% akce.|Číslo v tabulce je průměr tvých nejlepších %count% akcí.|Číslo v tabulce je průměr tvých nejlepších %count% akcí."
         needed: "Místo v žebříčku dostaneš po %count% akci.|Místo v žebříčku dostaneš po %count% akcích.|Místo v žebříčku dostaneš po %count% akcích."
         not_msp_rating: "Tohle je vlastní žebříček pořadatele - s MSP Ratingem nijak nesouvisí."
-        event_once: "Když má akce víc kol jednotlivců, počítá se tvoje nejlepší."
+        event_once: "Každé kolo jednotlivců s vlastním puzzle se počítá jako jedna soutěž. Kola akce se stejným puzzle (kvalifikace a její finále) se počítají jednou - tvoje nejlepší."
         event_every_round: "Každé kolo jednotlivců se počítá zvlášť."
         given: "Body za dřívější akce dodal organizátor a spočítal je po svém."
         given_too: "Body za některé dřívější akce dodal organizátor a spočítal je po svém - je to u nich napsané."
@@ -20501,7 +20503,7 @@ league_ranking:
         older_than_period: "Už se nepočítá - je to moc dávno."
         not_among_best: "Nepočítá se - jiná akce dopadla líp.|Nepočítá se - není mezi nejlepšími %count%.|Nepočítá se - není mezi nejlepšími %count%."
         partly_counted: "Počítá se %count% z %of% akcí.|Počítají se %count% z %of% akcí.|Počítá se %count% z %of% akcí."
-        other_round: "Nepočítá se - z této akce platí jen tvoje nejlepší kolo."
+        other_round: "Nepočítá se - s tímto puzzle platí z této akce jen tvoje nejlepší kolo."
         results_count: "Nepočítá se - platí zveřejněné výsledky této akce."
         brought_counts: "Nepočítá se - platí body, které za tuto akci dodal organizátor."
         newer_list_counts: "Nepočítá se - tuto akci má i novější seznam organizátora."
@@ -20770,10 +20772,10 @@ league_ranking:
         home_move_refused: "Ostatní je uložené; žebříček zůstává, kde byl - tuto sérii nebo organizaci už nespravuješ."
         event_counts: "Co se počítá jako jedna akce"
         event_counts_choice:
-            once: "Akce se počítá jednou"
+            once: "Puzzle akce se počítá jednou"
             every_round: "Počítá se každé kolo"
         event_counts_help:
-            once: "Když má akce víc kol jednotlivců, každý dostane body za to svoje nejlepší."
+            once: "Body dává každé kolo jednotlivců s vlastním puzzle. Kola akce se stejným puzzle, třeba kvalifikace a její finále, dají každému body za to svoje nejlepší."
             every_round: "Každé kolo jednotlivců dává vlastní body a dvě čísla níž počítají kola."
     settings:
         basics: "Žebříček"

@@ -14,6 +14,7 @@ import {
     CAMERA_NONE,
     CAMERA_REQUIRED,
     cameraModeOf,
+    othersMayWatch,
     cameraWanted,
     CHECK_CODES,
     checklistRows,
@@ -1430,6 +1431,17 @@ Object.assign(scenarios, {
         assert.equal(cameraModeOf(state({ round: { settings: { camera: 'none' } } })), CAMERA_NONE);
         assert.equal(cameraModeOf(state({ round: { settings: { camera: 'something new' } } })), CAMERA_REQUIRED);
         assert.equal(cameraModeOf(null), CAMERA_REQUIRED);
+    },
+
+    async 'get ready: "people who have finished can watch your camera" only with live video, seeing each other and the camera'() {
+        const settings = (values) => state({ round: { settings: { video: true, seeEachOther: true, ...values } } });
+        assert.equal(othersMayWatch(settings({})), true, 'no camera key = a camera round');
+        assert.equal(othersMayWatch(settings({ camera: 'required', autoConfirm: true })), true);
+        assert.equal(othersMayWatch(settings({ seeEachOther: false })), false);
+        assert.equal(othersMayWatch(settings({ video: false })), false);
+        assert.equal(othersMayWatch(settings({ camera: 'none' })), false, 'the simple timer films nothing');
+        assert.equal(othersMayWatch({ round: null }), false);
+        assert.equal(othersMayWatch(null), false);
     },
 
     async 'the simple timer: ready needs the synced clock only, the camera round still needs both'() {

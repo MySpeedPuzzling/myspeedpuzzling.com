@@ -3356,7 +3356,8 @@ badges:
             <tr><td>Vídeo en directo (cámara del puzzle, estudio, sala común)</td><td>No se graba</td></tr>
             <tr><td>El número aleatorio que te representa en el vídeo en directo, en Cloudflare</td><td>A partir de 7 días después de que termine el evento, en cuanto ya no hay nadie en la sala de vídeo; los datos que Cloudflare guarda sobre llamadas pasadas con ese número no podemos borrarlos (para las estadísticas indica 6 meses; para el resto, ningún plazo)</td></tr>
             <tr><td>Datos de la ronda, resultados oficiales</td><td>Se conservan con tu entrada en la competición</td></tr>
-            <tr><td>Resultados no oficiales y las fotos enviadas con ellos</td><td>90 días después de que termine el plazo para enviarlos</td></tr>
+            <tr><td>Resultados no oficiales que los organizadores no aceptaron, y las fotos enviadas con ellos</td><td>90 días después de que termine el plazo para enviarlos</td></tr>
+            <tr><td>Resultados no oficiales que los organizadores aceptaron</td><td>Se conservan con el evento, como los resultados oficiales. La foto y la nota enviadas con uno se eliminan 90 días después de que termine el plazo para enviarlos</td></tr>
             <tr><td>Nombres escritos al entrar, ganadores de los sorteos</td><td>Se conservan con el evento</td></tr>
         </tbody>
     </table>
@@ -11651,6 +11652,7 @@ compete:
         offline_banner: "Sin conexión: todo se guarda en este móvil y se envía cuando vuelva la conexión."
     checklist:
         camera_seen: "Con el vídeo en directo activado, todos los que participan ese día en el evento pueden ver la cámara de tu puzzle: nuestra página solo se la muestra a otros si el organizador lo permite. No se graba."
+        others_watch: "Quienes ya han terminado pueden ver tu cámara."
         title: "Prepárate"
         intro: "Pon el móvil en un soporte, apuntando a tu zona de puzzle. Todas las filas deberían ponerse en verde."
         timer_intro: "Deja el móvil junto a tu puzzle, donde llegues al botón «Terminado». Todas las filas deberían ponerse en verde."
@@ -20455,7 +20457,7 @@ league_ranking:
         best_average: "Cuenta tu mejor evento.|El número de la tabla es la media de tus mejores %count% eventos."
         needed: "Consigues un puesto a partir de %count% evento.|Consigues un puesto a partir de %count% eventos."
         not_msp_rating: "Este es el ranking propio del organizador: no tiene nada que ver con el MSP Rating."
-        event_once: "Si un evento tiene varias rondas individuales, cuenta la mejor tuya."
+        event_once: "Cada ronda individual con un puzzle propio cuenta como una competición. Las rondas de un evento con el mismo puzzle (una clasificatoria y su final) cuentan una vez: la mejor tuya."
         event_every_round: "Cada ronda individual de un evento cuenta por separado."
         given: "Los puntos de eventos anteriores los trajo el organizador, contados a su manera."
         given_too: "Los puntos de algunos eventos anteriores los trajo el organizador, contados a su manera; la línea lo dice."
@@ -20505,7 +20507,7 @@ league_ranking:
         older_than_period: "Ya no cuenta: fue hace demasiado tiempo."
         not_among_best: "No cuenta: otro evento salió mejor.|No cuenta: no está entre los %count% mejores."
         partly_counted: "Cuenta %count% de sus %of% eventos.|Cuentan %count% de sus %of% eventos."
-        other_round: "No cuenta: de este evento solo cuenta tu mejor ronda."
+        other_round: "No cuenta: con este puzzle, de este evento solo cuenta tu mejor ronda."
         results_count: "No cuenta: valen los resultados publicados de este evento."
         brought_counts: "No cuenta: valen los puntos del organizador para este evento."
         newer_list_counts: "No cuenta: una lista más nueva del organizador también tiene este evento."
@@ -20774,10 +20776,10 @@ league_ranking:
         home_move_refused: "Lo demás está guardado; el ranking se queda donde estaba: ya no gestionas esa serie u organización."
         event_counts: "Qué cuenta como un evento"
         event_counts_choice:
-            once: "Un evento cuenta una vez"
+            once: "Un puzzle de un evento cuenta una vez"
             every_round: "Cuenta cada ronda"
         event_counts_help:
-            once: "Si un evento tiene varias rondas individuales, cada persona recibe los puntos de la mejor."
+            once: "Cada ronda individual con un puzzle propio da puntos. Las rondas de un evento con el mismo puzzle, como una clasificatoria y su final, dan a cada persona los puntos de la mejor."
             every_round: "Cada ronda individual da sus propios puntos, y los dos números de abajo cuentan rondas."
     settings:
         basics: "El ranking"

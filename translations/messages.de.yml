@@ -3346,7 +3346,8 @@ badges:
             <tr><td>Live-Video (Puzzle-Kamera, Studio, Lounge)</td><td>Wird nicht aufgezeichnet</td></tr>
             <tr><td>Die Zufallsnummer, die im Live-Video bei Cloudflare für Sie steht</td><td>Ab 7 Tagen nach dem Ende der Veranstaltung, sobald niemand mehr im Videoraum ist; die Daten, die Cloudflare zu früheren Anrufen mit dieser Nummer aufbewahrt, können wir nicht löschen (für Statistiken nennt es 6 Monate, für den Rest keinen Zeitraum)</td></tr>
             <tr><td>Daten zur Runde, offizielle Ergebnisse</td><td>Bei Ihrem Eintrag im Wettbewerb aufbewahrt</td></tr>
-            <tr><td>Inoffizielle Ergebnisse und die mitgeschickten Fotos</td><td>90 Tage nach dem Ende der Zeit, in der man sie schicken konnte</td></tr>
+            <tr><td>Inoffizielle Ergebnisse, die die Veranstalter nicht angenommen haben, und die mitgeschickten Fotos</td><td>90 Tage nach dem Ende der Zeit, in der man sie schicken konnte</td></tr>
+            <tr><td>Inoffizielle Ergebnisse, die die Veranstalter angenommen haben</td><td>Bei der Veranstaltung aufbewahrt, wie die offiziellen Ergebnisse. Das mitgeschickte Foto und die Notiz werden 90 Tage nach dem Ende der Zeit gelöscht, in der man sie schicken konnte</td></tr>
             <tr><td>Beim Einchecken eingegebene Namen, Gewinner von Verlosungen</td><td>Bei der Veranstaltung aufbewahrt</td></tr>
         </tbody>
     </table>
@@ -11651,6 +11652,7 @@ compete:
         offline_banner: "Offline – alles bleibt auf diesem Handy und wird gesendet, sobald die Verbindung wieder da ist."
     checklist:
         camera_seen: "Bei eingeschaltetem Live-Video können alle, die an diesem Tag an der Veranstaltung teilnehmen, Ihre Puzzle-Kamera sehen – unsere Seite zeigt sie anderen nur, wenn der Veranstalter es erlaubt. Sie wird nicht aufgezeichnet."
+        others_watch: "Wer schon fertig ist, kann Ihre Kamera sehen."
         title: "Vorbereitung"
         intro: "Stellen Sie Ihr Handy in eine Halterung und richten Sie es auf Ihre Puzzlefläche. Jede Zeile sollte grün werden."
         timer_intro: "Legen Sie Ihr Handy neben Ihr Puzzle, sodass Sie den „Fertig“-Button erreichen. Jede Zeile sollte grün werden."
@@ -20452,7 +20454,7 @@ league_ranking:
         best_average: "Dein bestes Event zählt.|Die Zahl in der Tabelle ist der Durchschnitt deiner besten %count% Events."
         needed: "Einen Platz bekommst du nach %count% Event.|Einen Platz bekommst du nach %count% Events."
         not_msp_rating: "Das ist die eigene Rangliste des Veranstalters - mit dem MSP Rating hat sie nichts zu tun."
-        event_once: "Hat ein Event mehrere Einzelrunden, zählt deine beste."
+        event_once: "Jede Einzelrunde mit einem eigenen Puzzle zählt als ein Wettbewerb. Runden eines Events mit demselben Puzzle (eine Qualifikation und ihr Finale) zählen einmal - deine beste."
         event_every_round: "Jede Einzelrunde eines Events zählt für sich."
         given: "Die Punkte früherer Events kommen vom Organisator, auf seine eigene Art gezählt."
         given_too: "Die Punkte einiger früherer Events kommen vom Organisator, auf seine eigene Art gezählt - es steht in der Zeile."
@@ -20502,7 +20504,7 @@ league_ranking:
         older_than_period: "Zählt nicht mehr - es ist zu lange her."
         not_among_best: "Zählt nicht - ein anderes Event lief besser.|Zählt nicht - es ist nicht unter den besten %count%."
         partly_counted: "%count% von %of% Events zählt.|%count% von %of% Events zählen."
-        other_round: "Zählt nicht - von diesem Event zählt nur deine beste Runde."
+        other_round: "Zählt nicht - mit diesem Puzzle zählt von diesem Event nur deine beste Runde."
         results_count: "Zählt nicht - es gelten die veröffentlichten Ergebnisse dieses Events."
         brought_counts: "Zählt nicht - es gelten die Punkte des Organisators für dieses Event."
         newer_list_counts: "Zählt nicht - eine neuere Liste des Organisators hat dieses Event auch."
@@ -20771,10 +20773,10 @@ league_ranking:
         home_move_refused: "Der Rest ist gespeichert; die Rangliste bleibt, wo sie war - du verwaltest diese Serie oder Organisation nicht mehr."
         event_counts: "Was als ein Event zählt"
         event_counts_choice:
-            once: "Ein Event zählt einmal"
+            once: "Ein Puzzle eines Events zählt einmal"
             every_round: "Jede Runde zählt"
         event_counts_help:
-            once: "Hat ein Event mehrere Einzelrunden, bekommen alle die Punkte ihrer besten."
+            once: "Jede Einzelrunde mit einem eigenen Puzzle gibt Punkte. Runden eines Events mit demselben Puzzle, etwa eine Qualifikation und ihr Finale, geben allen die Punkte ihrer besten."
             every_round: "Jede Einzelrunde gibt eigene Punkte, und die beiden Zahlen unten zählen Runden."
     settings:
         basics: "Die Rangliste"

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\Leagues\Ranking;
 
+use DateTimeImmutable;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\LeagueRankingPerson;
 use SpeedPuzzling\Web\Entity\LeagueRankingPoint;
@@ -18,8 +19,12 @@ use SpeedPuzzling\Web\Message\RecalculateRanking;
 use SpeedPuzzling\Web\Message\RecalculateRankingRound;
 use SpeedPuzzling\Web\Message\RemoveRankingImport;
 use SpeedPuzzling\Web\Message\SplitRankingPerson;
+use SpeedPuzzling\Web\Results\League\Ranking\RankingHead;
+use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingReader;
+use SpeedPuzzling\Web\Services\Leagues\Ranking\RankingSettingsPreviewer;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingMatch;
 use SpeedPuzzling\Web\Value\League\Ranking\RankingWait;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -309,6 +314,64 @@ final class RankingRoundsTest extends KernelTestCase
         self::assertSame(['2026-04-07 Kim Marsh -> P1: 1'], $this->data->lines($this->data->ranking(name: 'Lantern Ranking', organizationId: null, seriesId: OrganizationFixture::SERIES_LANTERN_NIGHTS)));
         // The organization's ranking takes the events of its series too
         self::assertSame(['2026-03-07 Robin Vale -> P1: 1', '2026-04-07 Kim Marsh -> P2: 1'], $this->data->lines($this->data->ranking()));
+    }
+
+    public function testEverySoloRoundWithAPuzzleOfItsOwnIsACompetitionTowardTheMinimum(): void
+    {
+        // Jan 2026-12-20: two solo rounds of one event with other puzzles are two competitions; a qualifier and its final
+        // with the same puzzle stay one, as does a round without a puzzle on record beside another of its event
+        $double = $this->data->event('Double day', '2026-03-07 10:00:00', ['Robin Vale' => 1800, 'Kim Marsh' => 1900]);
+        $this->puzzles($double['round'], PuzzleFixture::PUZZLE_500_01);
+        $second = $this->data->round($double['event'], 'Afternoon', '2026-03-07 14:00:00');
+        $this->puzzles($second, PuzzleFixture::PUZZLE_500_02);
+        $this->data->results($double['event'], $second, ['Robin Vale' => ['participant' => $double['participants']['Robin Vale'], 'seconds' => 1700]]);
+
+        $final = $this->data->event('Qualifier and final', '2026-04-07 10:00:00', ['Kim Marsh' => 1800, 'Zoe Field' => 1900]);
+        $this->puzzles($final['round'], PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_500_02);
+        $qualifier = $this->data->round($final['event'], 'Qualifier', '2026-04-07 08:00:00');
+        $this->puzzles($qualifier, PuzzleFixture::PUZZLE_500_02, PuzzleFixture::PUZZLE_500_01);
+        $this->data->results($final['event'], $qualifier, ['Zoe Field' => ['participant' => $final['participants']['Zoe Field'], 'seconds' => 1500]]);
+
+        $unknown = $this->data->event('Puzzle not on record', '2026-05-07 10:00:00', ['Dan Brook' => 1800]);
+        $this->data->results($unknown['event'], $this->data->round($unknown['event'], 'Second', '2026-05-07 14:00:00'), ['Dan Brook' => ['participant' => $unknown['participants']['Dan Brook'], 'seconds' => 1700]]);
+
+        $rules = RankingData::rules(needed: 2);
+        $ranking = $this->data->ranking($rules);
+        $expected = [
+            'Dan Brook' => [1, false],
+            'Kim Marsh' => [2, true],
+            'Robin Vale' => [2, true],
+            'Zoe Field' => [1, false],
+        ];
+
+        $head = new RankingHead($this->data->league($ranking)->rankingRules(), null, '', '', 'Europe/Prague');
+        $view = self::getContainer()->get(RankingReader::class)->view($ranking, $head, null, asOrganiser: true);
+        $played = [];
+
+        foreach ([...$view->ranked, ...$view->notRanked] as $person) {
+            $played[$person->name] = [$person->row->played, $person->row->place !== null];
+        }
+
+        ksort($played);
+        self::assertSame($expected, $played);
+
+        // "See the table with these rules" counts the same way
+        $preview = self::getContainer()->get(RankingSettingsPreviewer::class)->of($this->data->league($ranking), $rules, [], new DateTimeImmutable('2026-06-01'));
+        $previewed = [];
+
+        foreach ([...$preview->table->ranked, ...$preview->table->notRanked] as $row) {
+            $previewed[$preview->names[$row->personId]] = [$row->played, $row->place !== null];
+        }
+
+        ksort($previewed);
+        self::assertSame($expected, $previewed);
+    }
+
+    private function puzzles(string $roundId, string ...$puzzleIds): void
+    {
+        foreach ($puzzleIds as $puzzleId) {
+            $this->data->database->executeStatement('INSERT INTO competition_round_puzzle (id, round_id, puzzle_id) VALUES (:id, :round, :puzzle)', ['id' => Uuid::uuid7()->toString(), 'round' => $roundId, 'puzzle' => $puzzleId]);
+        }
     }
 
     /**

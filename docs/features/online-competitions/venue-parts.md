@@ -1723,6 +1723,15 @@ seen on the same page; a signed-in player also gets a notification.
   `private/unofficial-results/` older than 24 h that no row references (`GetStoredFileReferences` knows
   `round_unofficial_result.photo_path`): rows gone with their round or event by the database cascade, a send whose
   process died after the upload, a failed best-effort delete.
+  **Accepted rows are kept like official results** (Jan, 2026-12-20): `expiredIds()` takes only rows never accepted
+  (waiting or refused); an accepted row past the 90 days keeps what the public results show - names, time or pieces, the
+  round, the player link, who decided and "on the list" - and loses the photo (object deleted after the commit), the
+  note and the browser key (`keptToTrimIds()` → `KeepUnofficialResultsLikeOfficialOnes` →
+  `RoundUnofficialResult::keepOnlyWhatIsPublic()`; the prune's answer counts `kept`). The privacy table has two rows for
+  it in all 6 locales; account deletion still takes the rows a player sent.
+- **The deadline** on the send page is said in the round's zone, named (`zoned_datetime()`, `_send_time_until.html.twig`,
+  `UnofficialResultRound::$timezone` from `RoundTimezone`), with the visitor's own time beside it when it differs
+  (`event_local_time_controller.js` on the page root, as on the join link's "You're in") - never the server's Prague time.
 - Tests: `UnofficialResultsHandlersTest`, `UnofficialResultsPagesTest`, the Blocklist / PrivateProfile / Draft /
   HtmlEscaping canaries (`UnofficialResultsScene`).
 
@@ -2277,8 +2286,10 @@ line). Where it departs:
 
 - **What counts as one event** (Jan, 2026-12-17): a setting; preset = an event counts once, with the person's best result
   of it (most points by the ranking's scoring), the other choice = every round counts. The minimum, the best N and the
-  words follow it; the round that does not count stays in the person's lines with "only your best round of this event
-  counts".
+  words follow it; the round that does not count stays in the person's lines with "only your best round with this
+  puzzle at this event counts". **Since 2026-12-20 each solo round with a puzzle of its own counts** as one competition
+  toward the minimum; a qualifier and its final with the same puzzle still count once (ranking.md "What counts as one
+  event").
 - **After review (#1013):** the organiser's repairs hold over the same list again, a corrected one, a round taken back and
   the nightly check (lines compared, never deleted and rebuilt; people keep their ids); the account wins over an earlier
   answer and a conflict is a question; one event from two sources (a list and published results, or two lists, in either
@@ -2705,9 +2716,12 @@ online series. Reached from the series' ⋯ menu, its Dates page ("More"), the O
   in it with an entry, a team, an unofficial result of the round, or - a solo round - a check-in waiting for a host at the
   event (a request names the event only; a yes enters the person in its solo rounds).
 
-**What is proposed for an organisation with a venue**: camera + automatic results + live video (while the server has it;
-"Participants see each other" stands beside it, visible and off: the hosts' pages show the cameras, the participants'
-pages only once the organiser says so, §2.7 of venue.md), on this page
+**What is proposed for an organisation with a venue**: camera + automatic results + live video (while the server has it)
++ "Participants see each other" ticked - **on by default since Jan's decision of 2026-12-20** (the lounge's puzzle wall);
+the organiser can untick it, and existing rounds are not changed. Every puzzler of such a round reads on Get ready,
+above "I'm ready", "People who have finished can watch your camera." (`compete.checklist.others_watch`, shown by
+`compete_flow.js` `othersMayWatch()` from the state of the round shown: live video, see each other, camera round - never
+a new line during the round). On this page
 (`OnlineRoundSettingsFormData::proposed()`) and in the wizard's Extras, behind its switch (off as for everybody:
 creation-wizard.md "Extras"). "With a venue" = the organisation has one, open or
 not - the rule `EnableOnlineRound` already had: a venue is opened on the day, a season is set up weeks before. Only a

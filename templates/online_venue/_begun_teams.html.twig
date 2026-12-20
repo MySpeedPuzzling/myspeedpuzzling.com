@@ -1,0 +1,4 @@
+{# Partners named for a round that began before a host answered: nothing changes there any more (venue-parts.md §9). Variables: teams (list<VenueWaitingTeam>). #}
+{% for team in teams|filter(team => team.begun) %}
+    <p class="small mb-2" data-venue-begun="{{ team.roundId }}">{{ 'online_venue.attendance.teams.begun'|trans({'%round%': team.roundName, '%names%': team.names|join(', ')}) }}</p>
+{% endfor %}

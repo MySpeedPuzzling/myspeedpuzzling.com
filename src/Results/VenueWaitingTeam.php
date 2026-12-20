@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 /**
- * The partners a check-in waiting for a host names for one round (GetVenueAttendance, docs/features/online-competitions/
+ * The partners somebody typed for one round, waiting for a host's word (GetVenueAttendance, docs/features/online-competitions/
  * venue-parts.md §9)
  */
 readonly final class VenueWaitingTeam
@@ -18,6 +18,16 @@ readonly final class VenueWaitingTeam
         public string $roundName,
         public null|string $teamName,
         public array $partners,
+        // The round runs or is over: nothing changes there any more
+        public bool $begun = false,
     ) {
+    }
+
+    /**
+     * @return list<string> as they typed them
+     */
+    public function names(): array
+    {
+        return array_values(array_map(static fn (VenueNamedPartner $partner): string => $partner->name, $this->partners));
     }
 }

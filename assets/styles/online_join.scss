@@ -272,6 +272,10 @@
     min-height: 44px;
     margin-bottom: 0.25rem;
 
+    &[hidden] {
+        display: none;
+    }
+
     .form-check-input {
         flex-shrink: 0;
         margin-top: 0;
@@ -347,6 +351,79 @@
         .online-venue-new-name {
             display: block;
         }
+    }
+}
+
+// Clear already: one line with what happens, the choices behind "Change"
+.online-venue-decided {
+    margin-bottom: 0.25rem;
+
+    summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-height: 44px;
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    .online-venue-decided-what {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        line-height: 1.35;
+    }
+
+    .online-venue-decided-change {
+        flex-shrink: 0;
+        font-size: $font-size-sm;
+        text-decoration: underline;
+    }
+}
+
+// Every answer of a check-in in one row where there is room, one under the other on a phone
+.online-venue-buttons,
+.online-venue-choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+.online-venue-buttons {
+    padding-top: 0.5rem;
+}
+
+.online-venue-choices {
+    gap: 0.75rem;
+
+    > form {
+        max-width: 18rem;
+    }
+}
+
+// "Same partner as in Pairs A", under the question it fills
+.online-venue-same {
+    min-height: 44px;
+    margin: -0.5rem 0 1rem;
+    white-space: normal;
+
+    &[hidden] {
+        display: none;
     }
 }
 

@@ -9,7 +9,6 @@
     <p class="compete-clock-caption" id="compete-waiting-line" data-compete-field="waitingLine">{{ 'compete.screen.waiting'|trans }}</p>
     <p class="compete-limit" data-compete-show="round" data-compete-field="timeLimit"{% if round is null %} hidden{% endif %}>{{ round is not null ? 'compete.page.time_limit'|trans({'%count%': minutes_limit}) : '' }}</p>
     {{ include('compete/_your_round.html.twig') }}
-    {{ include('compete/_your_partners.html.twig') }}
     <p class="compete-keep-open small">{{ 'compete.screen.keep_open'|trans }}</p>
     {#- An organiser of the event (CompetePageController::organiserStopwatchUrl()): the round is started on its stopwatch page -#}
     {%~ if organiser_stopwatch_url is defined and organiser_stopwatch_url is not null %}

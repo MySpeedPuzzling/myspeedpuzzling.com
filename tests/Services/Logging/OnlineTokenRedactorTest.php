@@ -150,7 +150,7 @@ final class OnlineTokenRedactorTest extends TestCase
      */
     public function testTheVenuesCookieSecretsAreRedactedOnItsPages(): void
     {
-        $cookies = [OnlineVenueCookie::NAME => 'AnonymousTestCupToken2', OnlineVenueCookie::WAIT_NAME => self::TOKEN];
+        $cookies = [OnlineVenueCookie::NAME => 'AnonymousTestCupToken2', OnlineVenueCookie::WAIT_NAME => self::TOKEN, OnlineVenueCookie::DEVICE_NAME => self::TOKEN];
         $requestStack = new RequestStack();
         $request = Request::create('/en/play/riverbend', 'POST', cookies: $cookies);
         $request->attributes->set('_route', 'online_venue_page');

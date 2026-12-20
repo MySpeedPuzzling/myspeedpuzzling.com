@@ -71,6 +71,19 @@ return App::config([
                 'limit' => 1500,
                 'interval' => '10 minutes',
             ],
+            // Check-ins that name partners (venue-parts.md §9): each may put somebody of the list into a pair or add new people.
+            // Per device - its cookie, a player's account, without either the address - and per address: a hall behind one
+            // connection names its pairs within minutes
+            'online_venue_partners' => [
+                'policy' => 'sliding_window',
+                'limit' => 10,
+                'interval' => '10 minutes',
+            ],
+            'online_venue_partners_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 200,
+                'interval' => '10 minutes',
+            ],
             // Brute force on a single account (keyed email + client IP)
             'login_email_ip' => [
                 'policy' => 'sliding_window',

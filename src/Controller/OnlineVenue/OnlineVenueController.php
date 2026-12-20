@@ -78,7 +78,9 @@ use Symfony\Component\Routing\Attribute\Route;
  *    a second request of the same form (a double tap) gets the outcome of the first (VenueCheckInRepeat) - without a
  *    second robot check, Turnstile's token being single use, but never without the passcode.
  * The partners for the event's pair and team rounds are asked in the same form, a folded question for each round
- * (venue-parts.md §9); an event of pairs and teams only wants an answer to at least one.
+ * (venue-parts.md §9); an event of pairs and teams only wants an answer to at least one. An unclear partner never keeps the
+ * person out: their own page says the organiser will confirm. Such check-ins have limits of their own
+ * (OnlineVenueAttempts::namesPartners()), by a cookie only a form with such a question sets.
  * A guest never sees a name of the list. Before the passcode the page names the organisation only while it is public.
  * Never cached or indexed, no Referer leaves it; the route names start with `online_venue` - OnlineTokenRedactor keeps
  * the cookies' secrets out of the logs. Full page, plain form post (`data-turbo="false"`, Turnstile's token is single use).
@@ -274,6 +276,7 @@ final class OnlineVenueController extends AbstractController
         $errors = [];
         [$replacedAt, $replaced] = $profile !== null ? $this->replacedAt($events['open'], $profile) : [null, null];
         $formKey = self::formKeyOf($request);
+        $typedTeams = self::typedTeams($request);
 
         // 4. The form
         if ($request->isMethod('POST')) {
@@ -284,14 +287,14 @@ final class OnlineVenueController extends AbstractController
                 'instead_of' => $request->request->getString('instead_of'),
             ];
             $event = self::chosenEvent($events['open'], $values['event']);
-            $teams = $event !== null ? self::teamsOf($request, $event) : [];
+            $teams = $event !== null ? self::teamsOf($typedTeams, $event) : [];
             $outcome = null;
             // Nothing waits for a request another site sent
             $lock = $this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) ? $this->lockOfForm($profile, $formKey) : null;
 
             try {
                 $repeats = $event !== null && $this->repeatsACheckIn($formKey, $venue, $event, $profile, $values, $teams);
-                $errors = $this->checkRequest($request, $venue, $profile, $values, $repeats, self::firstUnanswered($request, $event, $teams));
+                $errors = $this->checkRequest($request, $venue, $profile, $values, $teams, $repeats, self::firstUnanswered($typedTeams, $event, $teams));
 
                 if ($errors === [] && $event === null) {
                     $errors = ['event' => 'online_venue.error.event'];
@@ -346,7 +349,7 @@ final class OnlineVenueController extends AbstractController
             'login_url' => $this->generateUrl('login', ['return' => $pageUrl]),
             'csrf_token_id' => self::CSRF_TOKEN_ID,
             'form_key' => $formKey,
-            'teams' => self::typedTeams($request),
+            'teams' => $typedTeams,
             // Only where there is somebody to pick for
             'co_puzzlers' => $profile !== null && array_any($events['open'], static fn (VenueEvent $event): bool => $event->teamRounds !== [])
                 ? $this->coPuzzlers->offeredTo($profile->playerId)
@@ -355,6 +358,10 @@ final class OnlineVenueController extends AbstractController
 
         if ($request->isMethod('POST')) {
             $response->setStatusCode(Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        if ($profile === null && OnlineVenueCookie::deviceKey($request) === null && array_any($events['open'], static fn (VenueEvent $event): bool => $event->teamRounds !== [])) {
+            $this->cookie->rememberDevice($response, $venue->slug);
         }
 
         return $this->withoutWait(self::private($response), $venue, $answered);
@@ -426,10 +433,11 @@ final class OnlineVenueController extends AbstractController
      * ($repeats) brings the robot check's used token again: the first one passed it, and all this one gets is that outcome.
      *
      * @param array{event: string, name: string, passcode: string, instead_of: string} $values
+     * @param list<VenueTeam> $teams
      * @param null|string $unanswered the round whose partner question needs an answer (firstUnanswered())
      * @return array<string, string> field => translation key
      */
-    private function checkRequest(Request $request, OnlineVenue $venue, null|PlayerProfile $profile, array $values, bool $repeats, null|string $unanswered): array
+    private function checkRequest(Request $request, OnlineVenue $venue, null|PlayerProfile $profile, array $values, array $teams, bool $repeats, null|string $unanswered): array
     {
         if ($this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) === false) {
             return ['form' => 'online_venue.error.expired'];
@@ -456,7 +464,14 @@ final class OnlineVenueController extends AbstractController
             }
         }
 
-        return match ($this->attempts->attempt($venue, $values['passcode'], $request->getClientIp())) {
+        $attempt = $this->attempts->attempt($venue, $values['passcode'], $request->getClientIp());
+
+        // A second request of one form does nothing new, and "I don't know yet" names nobody
+        if ($attempt === VenueAttempt::Passed && $repeats === false && self::nameSomebody($teams)) {
+            $attempt = $this->attempts->namesPartners($profile?->playerId, OnlineVenueCookie::deviceKey($request), $request->getClientIp()) ? VenueAttempt::Passed : VenueAttempt::TooMany;
+        }
+
+        return match ($attempt) {
             VenueAttempt::Passed => [],
             VenueAttempt::Door => ['passcode' => 'online_venue.error.door'],
             VenueAttempt::TooMany => ['form' => 'online_venue.error.too_many'],
@@ -775,18 +790,20 @@ final class OnlineVenueController extends AbstractController
     }
 
     /**
-     * The partners named for the chosen event's rounds - "I don't know yet" names nobody, whatever stands in the fields
+     * What they said about the chosen event's rounds
+     *
+     * @param array<string, array{members: list<array{name: string, pick: string}>, name: string, later: bool}> $typedTeams
      *
      * @return list<VenueTeam>
      */
-    private static function teamsOf(Request $request, VenueEvent $event): array
+    private static function teamsOf(array $typedTeams, VenueEvent $event): array
     {
         $teams = [];
 
-        foreach (self::typedTeams($request) as $roundId => $typed) {
+        foreach ($typedTeams as $roundId => $typed) {
             $round = $event->teamRound($roundId);
 
-            if ($round === null || $typed['later']) {
+            if ($round === null) {
                 continue;
             }
 
@@ -797,6 +814,8 @@ final class OnlineVenueController extends AbstractController
                     array_slice($typed['members'], 0, $round->slots()->count),
                 ),
                 $typed['name'],
+                // A name typed beside the tick is the answer (VenueTeamNames::checked())
+                later: $typed['later'],
             );
         }
 
@@ -807,21 +826,29 @@ final class OnlineVenueController extends AbstractController
      * An event of pairs and teams only wants one answer - a partner, or "I don't know yet". Asked of everybody, whoever is
      * on the list: the question says nothing about them
      *
+     * @param array<string, array{members: list<array{name: string, pick: string}>, name: string, later: bool}> $typedTeams
      * @param list<VenueTeam> $teams
      */
-    private static function firstUnanswered(Request $request, null|VenueEvent $event, array $teams): null|string
+    private static function firstUnanswered(array $typedTeams, null|VenueEvent $event, array $teams): null|string
     {
         if ($event === null || $event->teamsOnly === false || $event->teamRounds === []) {
             return null;
         }
 
-        $named = array_any($teams, static fn (VenueTeam $team): bool => array_any(
+        $later = array_any($event->teamRounds, static fn (VenueTeamRound $round): bool => $typedTeams[$round->id]['later'] ?? false);
+
+        return self::nameSomebody($teams) || $later ? null : $event->teamRounds[0]->id;
+    }
+
+    /**
+     * @param list<VenueTeam> $teams
+     */
+    private static function nameSomebody(array $teams): bool
+    {
+        return array_any($teams, static fn (VenueTeam $team): bool => array_any(
             $team->members,
             static fn (OnlineJoinMember $member): bool => $member->pickedPlayerId !== null || VenueCheckInRepeat::normalized($member->name) !== '',
         ));
-        $later = array_any($event->teamRounds, static fn (VenueTeamRound $round): bool => self::typedTeams($request)[$round->id]['later'] ?? false);
-
-        return $named || $later ? null : $event->teamRounds[0]->id;
     }
 
     /**
@@ -834,6 +861,11 @@ final class OnlineVenueController extends AbstractController
         $partners = [];
 
         foreach ($waiting->teams() as $team) {
+            // "I don't know yet" - nobody to say
+            if ($team->members === []) {
+                continue;
+            }
+
             try {
                 $round = $this->competitionRoundRepository->get($team->roundId);
             } catch (CompetitionRoundNotFound) {

@@ -138,6 +138,15 @@ await scenario('a swapped list keeps who the host said the partners are', async 
     return JSON.stringify(swapped.map((radio) => radio.checked)) === '[false,true]' ? null : JSON.stringify(swapped);
 });
 
+await scenario('a suggestion nobody touched goes with the list that made it', async () => {
+    const list = (radios) => ({ querySelectorAll: () => radios });
+    // Nora was the one clear answer; she has come since, and a host has to say it
+    const ticks = ticksOf(list([{ id: 'nora', checked: true, defaultChecked: true }, { id: 'new', checked: false, defaultChecked: false }]));
+    const swapped = [{ id: 'nora', checked: false }, { id: 'new', checked: false }];
+    restoreTicks(list(swapped), ticks);
+    return swapped.some((radio) => radio.checked) ? JSON.stringify(swapped) : null;
+});
+
 // The little of a page the swap needs: rows on the screen with a text field, an opened question and a button
 function page({ rowsAbove = 0, typed = 'Pat Twin', open = false, answered = false }) {
     const focused = [];

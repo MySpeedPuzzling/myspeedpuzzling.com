@@ -1,0 +1,7 @@
+{#- The partners' lines own texts (assets/online/partners_panel.js, venue-parts.md §9) - one JSON object of plain texts.
+    Checked by tests/CompeteTextsTest.php. -#}
+{{- {
+    partners_with: 'online_venue.in_with'|trans,
+    partners_to_confirm: 'online_venue.partners_to_confirm'|trans,
+    partners_nobody: 'online_venue.partners_nobody'|trans,
+}|json_encode|raw -}}

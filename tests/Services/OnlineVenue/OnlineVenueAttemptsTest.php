@@ -103,6 +103,29 @@ final class OnlineVenueAttemptsTest extends TestCase
         self::assertSame(VenueAttempt::Passed, $attempts->attempt($this->venue(), self::PASSCODE, '203.0.113.7'));
     }
 
+    public function testADeviceThatNamesPartnersAgainAndAgainStopsAloneAndAnAddressEndsSomewhere(): void
+    {
+        $attempts = $this->attempts(wrong: 100, all: 100, venue: 100, partners: 2, partnersOfAddress: 4);
+
+        self::assertTrue($attempts->namesPartners(null, 'phone-a', '203.0.113.7'));
+        self::assertTrue($attempts->namesPartners(null, 'phone-a', '203.0.113.7'));
+
+        for ($i = 0; $i < 5; $i++) {
+            self::assertFalse($attempts->namesPartners(null, 'phone-a', '203.0.113.7'));
+        }
+
+        // The hall around it goes on: the refused tries took nothing from the address
+        self::assertTrue($attempts->namesPartners(null, 'phone-b', '203.0.113.7'));
+        self::assertTrue($attempts->namesPartners('a-player', null, '203.0.113.7'));
+        self::assertFalse($attempts->namesPartners(null, 'phone-c', '203.0.113.7'), 'New devices of one address end as well');
+        self::assertTrue($attempts->namesPartners(null, 'phone-d', '203.0.113.8'));
+
+        // No cookie and no account: the address is the device
+        self::assertTrue($attempts->namesPartners(null, null, '203.0.113.9'));
+        self::assertTrue($attempts->namesPartners(null, null, '203.0.113.9'));
+        self::assertFalse($attempts->namesPartners(null, null, '203.0.113.9'));
+    }
+
     public function testAnAddressOfIpv6IsItsNetwork(): void
     {
         self::assertSame('203.0.113.7', OnlineVenueAttempts::addressOf('203.0.113.7'));
@@ -126,7 +149,7 @@ final class OnlineVenueAttemptsTest extends TestCase
         return $matches[1];
     }
 
-    private function attempts(int $wrong, int $all, int $venue, null|AbstractLogger $logger = null): OnlineVenueAttempts
+    private function attempts(int $wrong, int $all, int $venue, null|AbstractLogger $logger = null, int $partners = 10, int $partnersOfAddress = 200): OnlineVenueAttempts
     {
         $storage = new InMemoryStorage();
         $factory = static fn (string $id, int $limit, string $policy = 'sliding_window'): RateLimiterFactory => new RateLimiterFactory(
@@ -134,7 +157,7 @@ final class OnlineVenueAttemptsTest extends TestCase
             $storage,
         );
 
-        return new OnlineVenueAttempts($factory('wrong', $wrong), $factory('ip', $all), $factory('venue', $venue, $this->policyOf('online_venue_venue')), $logger ?? new NullLogger());
+        return new OnlineVenueAttempts($factory('wrong', $wrong), $factory('ip', $all), $factory('venue', $venue, $this->policyOf('online_venue_venue')), $factory('partners', $partners), $factory('partners_ip', $partnersOfAddress), $logger ?? new NullLogger());
     }
 
     private function venue(bool $open = true): OnlineVenue

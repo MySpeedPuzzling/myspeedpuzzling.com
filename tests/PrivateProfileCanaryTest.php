@@ -3801,26 +3801,33 @@ final class PrivateProfileCanaryTest extends WebTestCase
         ]);
         self::assertResponseStatusCodeSame(303);
         $browser->followRedirect();
-        $pages = ['waiting' => (string) $browser->getResponse()->getContent()];
-        self::assertStringNotContainsString('Ivy Brook', $pages['waiting'], 'The spelling of the list tells that she is on it');
+        $pages = ['compete, to confirm' => (string) $browser->getResponse()->getContent()];
+        $read = '/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/partners';
+        $pages['partners, to confirm'] = $this->get($browser, $read);
+
+        foreach ($pages as $page => $content) {
+            self::assertStringNotContainsString('Ivy Brook', html_entity_decode($content), $page . ': the spelling of the list tells that she is on it');
+        }
 
         $requestId = $database->fetchOne('SELECT id FROM online_check_in_request');
         self::assertIsString($requestId);
         TestingLogin::asPlayer($browser, self::FRIEND);
         $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
         $pages['attendance'] = $this->get($browser, $attendance);
-        $browser->request('POST', $attendance . '/' . $requestId, [
+        self::assertStringContainsString('data-venue-confirm-as="' . $participantId . '"', $pages['attendance'], 'The hosts are not asked about her - no canary.');
+        $browser->request('POST', $attendance . '/' . $requestId . '/partners', [
             '_token' => 'csrf-token',
             'decision' => 'yes',
-            'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,
             'partners' => [$pairs => [$participantId]],
-            'with' => 'all',
         ]);
         self::assertResponseStatusCodeSame(303);
         $browser->getCookieJar()->clear();
+        $pages['partners'] = $this->get($browser, $read);
         $pages['compete'] = $this->get($browser, '/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS);
 
         foreach ($pages as $page => $content) {
+            // The lines a panel draws travel in an attribute, every space written as an entity
+            $content = html_entity_decode($content);
             self::assertStringContainsStringIgnoringCase('Ivy Brook', $content, $page . ': no canary.');
             self::assertStringNotContainsString(self::OWNER_NAME, $content, $page);
             self::assertStringNotContainsStringIgnoringCase(self::OWNER, $content, $page);

@@ -32,7 +32,7 @@ trait AnswersTheHost
     }
 
     /**
-     * @param 'in'|'not_in'|'taken_back' $answer
+     * @param 'in'|'not_in'|'taken_back' $answer 'in' = a yes, with a tick - also to a pair (ConfirmVenuePartners)
      */
     private function answeredCard(string $answer, string $message, string $competitionId, null|string $undoParticipantId = null, null|string $name = null): string
     {
@@ -44,5 +44,25 @@ trait AnswersTheHost
             'name' => $name,
             'csrf_token_id' => OnlineVenueAnswerController::CSRF_TOKEN_ID,
         ]);
+    }
+
+    /**
+     * What the host says about each partner the check-in named: round id => place among the names => value
+     *
+     * @return array<string, array<int, string>>
+     */
+    private static function perPartner(Request $request, string $field): array
+    {
+        $rounds = [];
+
+        foreach ($request->request->all($field) as $roundId => $values) {
+            foreach (is_array($values) ? $values : [] as $index => $value) {
+                if (is_string($value)) {
+                    $rounds[strtolower((string) $roundId)][(int) $index] = $value;
+                }
+            }
+        }
+
+        return $rounds;
     }
 }

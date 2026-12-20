@@ -19,6 +19,9 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  * - **Wrong passcodes per venue** (`online_venue_venue`): never refuses anybody - guessing from many addresses must not
  *   lock a hall out - but it is worth a person's look, so running out is logged as a warning, once per
  *   window (a fixed one - see config/packages/rate_limiter.php).
+ * - **Check-ins that name partners** (`online_venue_partners` per device, `online_venue_partners_ip` per address): they put
+ *   somebody else into a pair, and the answer tells a partner who is clear from one a host has to confirm (venue-parts.md
+ *   §9). A device is its cookie or a player's account; one without cookies counts by its address.
  * An address is the client's IP; of IPv6 the /64 network, which one connection holds as a whole.
  *
  * A closed venue answers like a wrong passcode whatever was typed, and counts as an ordinary attempt: people who type the
@@ -30,6 +33,8 @@ readonly final class OnlineVenueAttempts
         private RateLimiterFactoryInterface $onlineVenueWrongLimiter,
         private RateLimiterFactoryInterface $onlineVenueIpLimiter,
         private RateLimiterFactoryInterface $onlineVenueVenueLimiter,
+        private RateLimiterFactoryInterface $onlineVenuePartnersLimiter,
+        private RateLimiterFactoryInterface $onlineVenuePartnersIpLimiter,
         private LoggerInterface $logger,
     ) {
     }
@@ -63,6 +68,19 @@ readonly final class OnlineVenueAttempts
         }
 
         return $venue->isOpen ? VenueAttempt::Passed : VenueAttempt::Door;
+    }
+
+    /**
+     * After attempt(): a check-in that names partners - false = too many of them
+     */
+    public function namesPartners(null|string $playerId, null|string $deviceKey, null|string $clientIp): bool
+    {
+        $address = self::addressOf($clientIp);
+        $device = $playerId ?? $deviceKey ?? $address;
+
+        // The device first: one that goes on and on never uses up the room of the hall around it
+        return $this->onlineVenuePartnersLimiter->create(hash('sha256', $device))->consume()->isAccepted()
+            && $this->onlineVenuePartnersIpLimiter->create($address)->consume()->isAccepted();
     }
 
     public static function addressOf(null|string $clientIp): string

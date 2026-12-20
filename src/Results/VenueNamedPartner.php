@@ -16,7 +16,8 @@ readonly final class VenueNamedPartner
     public function __construct(
         public string $name,
         public array $candidates,
-        // The one clear answer (a participant's id, VenueTeamPlanner::NEW_PERSON) - null: the host has to choose
+        // The one clear answer, taken without a word (VenueTeamPlanner::byHost()): somebody of the list without an account who
+        // has not come (their id), or VenueTeamPlanner::NEW_PERSON - null: the host has to choose
         public null|string $suggested,
         // Somebody at the event has the name: a new person needs something that tells them apart
         public bool $nameTaken,

@@ -129,7 +129,7 @@ final class CompetePageController extends AbstractController
                 $state['entry'] === null => 'not_entered',
                 default => 'welcome',
             },
-            'urls' => [...$this->apiUrls($token), 'loungeBlock' => $loungeBlock ? $this->pathOrNull('compete_lounge_block', ['token' => $token]) : null],
+            'urls' => [...$this->apiUrls($token), 'loungeBlock' => $loungeBlock ? $this->pathOrNull('compete_lounge_block', ['token' => $token]) : null, 'partners' => $context->hasTeamRounds ? $this->pathOrNull('compete_api_partners', ['token' => $token]) : null],
             'lounge_block' => $loungeBlock,
             // The template adds the CSRF token - for a signed-in visitor only: an anonymous view touches no token storage
             'connect' => [
@@ -148,8 +148,9 @@ final class CompetePageController extends AbstractController
             'organiser_stopwatch_url' => $this->organiserStopwatchUrl($context),
             // "Make my time-lapse" (venue.md §5): its panel and texts are on the page only while it is offered
             'timelapse_offered' => $this->onlineTimelapseSettings->isOn(),
-            // "You are in with Ben" for the event's later pair and team rounds (venue-parts.md §9)
-            'partners' => $context->hasTeamRounds ? $this->getPartnersAtEvent->ofParticipant($context->participant->id->toString(), $this->clock->now()) : [],
+            // "You are in with Ben" for the event's later pair and team rounds (venue-parts.md §9) - partners_panel.js draws
+            // them at once and keeps them up to date; null: no such round, no panel
+            'partners' => $context->hasTeamRounds ? $this->getPartnersAtEvent->ofParticipant($context->participant->id->toString(), $this->clock->now()) : null,
         ]));
     }
 

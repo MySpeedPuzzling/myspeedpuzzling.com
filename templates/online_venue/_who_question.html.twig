@@ -1,0 +1,57 @@
+{#
+    Who a typed name is, for a host (docs/features/online-competitions/venue-parts.md §9): the person at the door or a
+    partner they named. Where it is clear - one free person of that name, or nobody of it - one line says what happens, with
+    a small "Change"; only what needs the host is open. Variables: name (as typed), field (the radios' name), id (prefix),
+    candidates (list<VenueNameCandidate>), suggested (a participant's id, VenueTeamPlanner::NEW_PERSON or null), facts,
+    name_taken, name_field (the new person's name), leave_out (false for the person themselves), needs_account (an
+    account holder can not be chosen: they have to sign in), required.
+#}
+{% set new_person = constant('SpeedPuzzling\\Web\\Services\\OnlineVenue\\VenueTeamPlanner::NEW_PERSON') %}
+{% set nobody = constant('SpeedPuzzling\\Web\\Services\\OnlineVenue\\VenueTeamPlanner::NOBODY') %}
+{% set decided = candidates|find(candidate => candidate.participantId == suggested) %}
+{% set is_clear = suggested is not null and (decided is not null or suggested == new_person) %}
+{% set choices %}
+    {% for candidate in candidates %}
+        {% set refused = needs_account and candidate.linked %}
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="{{ field }}" value="{{ candidate.participantId }}" id="{{ id }}-{{ loop.index }}"{% if refused %} disabled{% elseif suggested == candidate.participantId %} checked{% endif %}{% if required and not is_clear %} required{% endif %}>
+            <label class="form-check-label" for="{{ id }}-{{ loop.index }}">{{ candidate.name }} <span class="small text-muted d-block">{{ include('online_venue/_candidate_facts.html.twig', {candidate: candidate, facts: facts[candidate.participantId] ?? null}, with_context: false) }}</span></label>
+        </div>
+    {% endfor %}
+    <div class="form-check">
+        <input class="form-check-input" type="radio" name="{{ field }}" value="{{ new_person }}" id="{{ id }}-new"{% if suggested == new_person %} checked{% endif %}{% if required and not is_clear %} required{% endif %}>
+        <label class="form-check-label" for="{{ id }}-new">{{ 'online_venue.attendance.teams.new_person'|trans }}</label>
+    </div>
+    {% if name_taken %}
+        <div class="online-venue-new-name">{{ include('online_venue/_new_person_name.html.twig', {name: name, field: name_field, field_id: id ~ '-name', required: false}, with_context: false) }}</div>
+    {% endif %}
+    {% if leave_out %}
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="{{ field }}" value="{{ nobody }}" id="{{ id }}-none">
+            <label class="form-check-label" for="{{ id }}-none">{{ 'online_venue.attendance.teams.leave_out'|trans }}</label>
+        </div>
+    {% endif %}
+{% endset %}
+{% if is_clear %}
+    <details class="online-venue-decided" id="{{ id }}" data-venue-decided="{{ suggested }}">
+        <summary>
+            <span class="online-venue-decided-what">
+                {% if decided is not null %}
+                    <strong>{{ decided.name }}</strong> <span class="small text-muted">{{ include('online_venue/_candidate_facts.html.twig', {candidate: decided, facts: facts[decided.participantId] ?? null}, with_context: false) }}</span>
+                {% else %}
+                    <strong>{{ name }}</strong> <span class="small text-muted">{{ 'online_venue.attendance.teams.new_person'|trans }}</span>
+                {% endif %}
+            </span>
+            <span class="online-venue-decided-change">{{ 'online_venue.attendance.teams.change'|trans }}<span class="visually-hidden">: {{ name }}</span></span>
+        </summary>
+        <fieldset class="online-venue-who">
+            <legend class="small mb-0">{{ 'online_venue.attendance.teams.who'|trans({'%name%': name}) }}</legend>
+            {{ choices }}
+        </fieldset>
+    </details>
+{% else %}
+    <fieldset class="online-venue-who" data-venue-undecided>
+        <legend class="small mb-0">{{ 'online_venue.attendance.teams.who'|trans({'%name%': name}) }}</legend>
+        {{ choices }}
+    </fieldset>
+{% endif %}

@@ -23,7 +23,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * The hosts' attendance view of an event at the online venue (docs/features/online-competitions/venue.md §3): waiting
  * for an answer (each check-in with "Let in as …", "Let in as a new person" or, for "I'm playing instead of …", the
- * person replaced - and "Don't let in"), arrived, not on the list, missing, replaced by a substitute - with "Take back" on every arrival. Hosts =
+ * person replaced - and "Don't let in"), then whose pair or team a host has to confirm while they are in already
+ * (venue-parts.md §9), arrived, not on the list, missing, replaced by a substitute - with "Take back" on every arrival. Hosts =
  * the event's organisers (ONLINE_ROUNDS_MANAGE, the organisation's team included). Live: the venue's data-free Mercure
  * signal of the event, polling behind it; `?part=list` answers the list part alone for that refetch. Never cached.
  */
@@ -75,6 +76,7 @@ final class OnlineVenueAttendanceController extends AbstractController
             'competition' => $competition,
             'venue' => $venue,
             'waiting' => $attendance['waiting'],
+            'to_confirm' => $attendance['toConfirm'],
             'round_choices' => $this->venueSubstitution->roundChoices($competition, $attendance['waiting'], $this->clock->now()),
             'arrived' => $arrived,
             'newcomers' => $newcomers,
@@ -94,7 +96,8 @@ final class OnlineVenueAttendanceController extends AbstractController
     }
 
     /**
-     * Who is here and has nobody to play with, per pair and team round that has not started (venue-parts.md §9)
+     * Who is here and has nobody to play with, per pair and team round that has not started: entered in it, or their own
+     * "I don't know yet" (venue-parts.md §9)
      *
      * @param array<VenueAttendanceRow> $people
      *

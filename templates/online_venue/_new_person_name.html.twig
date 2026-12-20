@@ -1,10 +1,11 @@
 {#
     Two people of one name at the event must stay apart (docs/features/online-competitions/venue-parts.md §8, §9): the
     name a new participant gets, with the typed one to add to. The server refuses a name somebody has already
-    (AnswerVenueCheckInRequestHandler). Variables: check_in (VenueWaitingCheckIn), field_id, required (true unless the field may be out of sight).
+    (AnswerVenueCheckInRequestHandler). Variables: name (as typed), field (the input's name), field_id, required (true
+    unless the field may be out of sight).
 #}
 <div class="mb-2" data-venue-shown-name>
     <label class="form-label small mb-1" for="{{ field_id }}">{{ 'online_venue.attendance.shown_name'|trans }}</label>
-    <input type="text" class="form-control form-control-sm" id="{{ field_id }}" name="shown_name" value="{{ check_in.typedName }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\OnlineCheckInRequest::NAME_MAX_LENGTH') }}" autocomplete="off"{% if required ?? true %} required{% endif %} aria-describedby="{{ field_id }}-help">
-    <p class="small text-muted mt-1 mb-0" id="{{ field_id }}-help">{{ 'online_venue.attendance.shown_name_help'|trans({'%name%': check_in.typedName}) }}</p>
+    <input type="text" class="form-control form-control-sm" id="{{ field_id }}" name="{{ field }}" value="{{ name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\OnlineCheckInRequest::NAME_MAX_LENGTH') }}" autocomplete="off"{% if required ?? true %} required{% endif %} aria-describedby="{{ field_id }}-help">
+    <p class="small text-muted mt-1 mb-0" id="{{ field_id }}-help">{{ 'online_venue.attendance.shown_name_help'|trans({'%name%': name}) }}</p>
 </div>

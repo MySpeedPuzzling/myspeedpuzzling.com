@@ -676,9 +676,26 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-venue-typed-partners]'), 'The waiting page does not say the partner - no canary');
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue waiting page');
 
+        // In at once, the partner waits for a host: what they typed stands on their competition page
+        $browser->getCookieJar()->clear();
+        OnlineVenueScene::addParticipant($connection, 'Solo Walker');
+        $browser->request('POST', '/en/play/' . OnlineVenueScene::SLUG, [
+            '_token' => 'csrf-token',
+            'act' => 'check_in',
+            'passcode' => OnlineVenueScene::PASSCODE,
+            'name' => 'Solo Walker',
+            'teams' => [$pairs => ['members' => [['name' => 'Twin ' . self::PAYLOAD]], 'name' => 'Team ' . self::PAYLOAD]],
+            'cf-turnstile-response' => TurnstileHttpMock::PASSING_VENUE_TOKEN,
+        ]);
+        self::assertResponseStatusCodeSame(303);
+        $lines = (string) $browser->followRedirect()->filter('[data-compete-panel="partners"]')->attr('data-compete-partners');
+        self::assertStringContainsString('to_confirm', $lines, 'The competition page does not say the partner - no canary');
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'compete page with a partner to confirm');
+
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $crawler = $browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance');
         self::assertCount(1, $crawler->filter('[data-venue-team-answer]'), 'The hosts are not asked about the partner - no canary');
+        self::assertCount(1, $crawler->filter('[data-venue-confirm]'), 'No pair to confirm - no canary');
         self::assertResponseIsSuccessful();
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue attendance');
     }

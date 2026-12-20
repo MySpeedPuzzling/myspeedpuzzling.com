@@ -217,23 +217,17 @@ class OnlineCheckInRequest
         $this->playsWithNobodyYet($withNobody, true);
 
         foreach ($cameWith as $made) {
-            $index = array_find_key($this->cameWith, static fn (array $one): bool => $one['team'] === $made['team']);
-
-            if ($index === null) {
+            if (array_any($this->cameWith, static fn (array $one): bool => $one['team'] === $made['team']) === false) {
                 $this->cameWith = [...$this->cameWith, $made];
 
                 continue;
             }
 
             // More people for the pair/team this check-in got into already: one entry, so a take-back undoes it once
-            $all = $this->cameWith;
-            $all[$index] = [
-                ...$made,
-                'made' => $all[$index]['made'],
-                'entered' => $all[$index]['entered'],
-                'participants' => [...$all[$index]['participants'], ...$made['participants']],
-            ];
-            $this->cameWith = array_values($all);
+            $this->cameWith = array_map(static fn (array $one): array => $one['team'] !== $made['team'] ? $one : [
+                ...$one,
+                'participants' => [...$one['participants'], ...$made['participants']],
+            ], $this->cameWith);
         }
     }
 

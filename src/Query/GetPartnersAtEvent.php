@@ -5,15 +5,23 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Query;
 
 use DateTimeImmutable;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Results\PartnersAtEvent;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenuePartnerQuestion;
+use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
+use SpeedPuzzling\Web\Value\VenueCheckInStatus;
+use SpeedPuzzling\Web\Value\VenueTeam;
 
 /**
- * Whom a participant plays with in the event's pair and team rounds that have not started - "You are in with Ben" on
- * their own competition page (docs/features/online-competitions/venue-parts.md §9). The organiser's names, as the page's
- * own team box shows them (GetOnlineTeamMembers); only for who holds the personal link.
+ * Whom a participant plays with in the event's pair and team rounds that have not started - "You are in with Ben", "with
+ * Ben - the organiser will confirm" or "no partner yet" on their own competition page (docs/features/online-competitions/
+ * venue-parts.md §9). The organiser's names only of those they do play with, as the page's own team box shows them
+ * (GetOnlineTeamMembers); before that exactly what they typed at check-in, and the same words whatever a host has to find
+ * out. Only for who holds the personal link. Two statements.
  */
 readonly final class GetPartnersAtEvent
 {
@@ -23,7 +31,7 @@ readonly final class GetPartnersAtEvent
     }
 
     /**
-     * @return array<string, array{round: string, names: string}> round id => its name and the others' names, by start
+     * @return list<PartnersAtEvent> by the rounds' start
      */
     public function ofParticipant(string $participantId, DateTimeImmutable $now): array
     {
@@ -31,34 +39,127 @@ readonly final class GetPartnersAtEvent
             return [];
         }
 
-        /** @var list<array{id: string, round: string, names: string}> $rows */
-        $rows = $this->database->fetchAllAssociative(
-            "SELECT round.id, round.name AS round, string_agg(person.name, ', ' ORDER BY person.name) AS names
-             FROM competition_participant_round own
-             INNER JOIN competition_round round ON round.id = own.round_id
+        $participantId = strtolower($participantId);
+        /** @var list<array{id: string, round: string, category: string, team_size: null|int, mates: null|string}> $rounds */
+        $rounds = $this->database->fetchAllAssociative(
+            "SELECT round.id, round.name AS round, round.category, round.team_size, json_agg(person.name ORDER BY person.name) FILTER (WHERE person.id IS NOT NULL) AS mates
+             FROM competition_participant participant
+             INNER JOIN competition_round round ON round.competition_id = participant.competition_id
              INNER JOIN online_round online ON online.round_id = round.id
-             INNER JOIN competition_participant_round mate ON mate.team_id = own.team_id AND mate.id <> own.id
-             INNER JOIN competition_participant person ON person.id = mate.participant_id AND person.deleted_at IS NULL
-             WHERE own.participant_id = :participantId
+             LEFT JOIN competition_participant_round own ON own.participant_id = participant.id AND own.round_id = round.id
+             LEFT JOIN competition_participant_round mate ON mate.team_id = own.team_id AND mate.id <> own.id
+             LEFT JOIN competition_participant person ON person.id = mate.participant_id AND person.deleted_at IS NULL
+             WHERE participant.id = :participantId
                 AND round.category <> :solo
                 AND (round.stopwatch_started_at IS NULL OR round.stopwatch_started_at > CAST(:now AS timestamp))
                 AND round.stopwatch_status IS DISTINCT FROM :stopped
              GROUP BY round.id
              ORDER BY round.starts_at, round.id",
             [
-                'participantId' => strtolower($participantId),
+                'participantId' => $participantId,
                 'solo' => RoundCategory::Solo->value,
                 'stopped' => RoundStopwatchStatus::STOPPED,
                 'now' => $now->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
             ],
         );
 
+        if ($rounds === []) {
+            return [];
+        }
+
+        $typed = $this->typedBy($participantId);
         $partners = [];
 
-        foreach ($rows as $row) {
-            $partners[strtolower($row['id'])] = ['round' => $row['round'], 'names' => $row['names']];
+        foreach ($rounds as $row) {
+            $roundId = strtolower($row['id']);
+            /** @var list<string> $mates */
+            $mates = $row['mates'] !== null ? json_decode($row['mates'], true, flags: JSON_THROW_ON_ERROR) : [];
+            $toConfirm = $typed['toConfirm'][$roundId] ?? null;
+
+            if ($mates !== []) {
+                $partners[] = new PartnersAtEvent($roundId, $row['round'], PartnersAtEvent::WITH, implode(', ', $mates));
+            }
+
+            if ($toConfirm !== null && VenuePartnerQuestion::isOpen($toConfirm, $mates, RoundCategory::from($row['category']), $row['team_size'])) {
+                $names = array_map(static fn (OnlineJoinMember $member): string => $member->name, $toConfirm->members);
+                $partners[] = new PartnersAtEvent($roundId, $row['round'], PartnersAtEvent::TO_CONFIRM, implode(', ', array_filter(
+                    $names,
+                    static fn (string $name): bool => $name !== '' && VenuePartnerQuestion::isAmong($name, $mates) === false,
+                )));
+            } elseif ($mates === [] && isset($typed['nobody'][$roundId])) {
+                $partners[] = new PartnersAtEvent($roundId, $row['round'], PartnersAtEvent::NOBODY, '');
+            }
         }
 
         return $partners;
+    }
+
+    /**
+     * Who plays with whom, for the attendance view
+     *
+     * @param list<string> $participantIds
+     *
+     * @return array<string, array<string, list<string>>> participant id => round id => the others' names
+     */
+    public function matesOf(array $participantIds): array
+    {
+        if ($participantIds === []) {
+            return [];
+        }
+
+        /** @var list<array{participant_id: string, round_id: string, name: string}> $rows */
+        $rows = $this->database->fetchAllAssociative(
+            'SELECT own.participant_id, own.round_id, person.name
+             FROM competition_participant_round own
+             INNER JOIN competition_participant_round mate ON mate.team_id = own.team_id AND mate.id <> own.id
+             INNER JOIN competition_participant person ON person.id = mate.participant_id AND person.deleted_at IS NULL
+             WHERE own.participant_id IN (:ids)
+             ORDER BY person.name, person.id',
+            ['ids' => $participantIds],
+            ['ids' => ArrayParameterType::STRING],
+        );
+        $mates = [];
+
+        foreach ($rows as $row) {
+            $mates[strtolower($row['participant_id'])][strtolower($row['round_id'])][] = $row['name'];
+        }
+
+        return $mates;
+    }
+
+    /**
+     * What they said about their partners at check-in, the last word about a round (OnlineCheckInRequest::answeredAgain()
+     * takes the earlier ones back)
+     *
+     * @return array{toConfirm: array<string, VenueTeam>, nobody: array<string, true>}
+     */
+    private function typedBy(string $participantId): array
+    {
+        /** @var list<array{teams: string, partners_to_confirm: string}> $records */
+        $records = $this->database->fetchAllAssociative(
+            "SELECT request.teams, request.partners_to_confirm
+             FROM online_check_in_request request
+             WHERE request.participant_id = :participantId AND request.status IN (:in) AND request.teams <> '[]'
+             ORDER BY request.created_at, request.id",
+            ['participantId' => $participantId, 'in' => [VenueCheckInStatus::Admitted->value, VenueCheckInStatus::Accepted->value]],
+            ['in' => ArrayParameterType::STRING],
+        );
+        $toConfirm = [];
+        $nobody = [];
+
+        foreach ($records as $record) {
+            /** @var list<string> $open */
+            $open = json_decode($record['partners_to_confirm'], true, flags: JSON_THROW_ON_ERROR);
+
+            foreach (VenueTeam::listFrom(json_decode($record['teams'], true, flags: JSON_THROW_ON_ERROR)) as $team) {
+                if (in_array($team->roundId, $open, true)) {
+                    $toConfirm[$team->roundId] = $team;
+                } elseif ($team->later) {
+                    $nobody[$team->roundId] = true;
+                }
+            }
+        }
+
+        return ['toConfirm' => $toConfirm, 'nobody' => $nobody];
     }
 }

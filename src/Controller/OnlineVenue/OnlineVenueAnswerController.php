@@ -127,24 +127,4 @@ final class OnlineVenueAnswerController extends AbstractController
             throw $failed;
         }
     }
-
-    /**
-     * What the host says about each partner the request named: round id => place among the names => value
-     *
-     * @return array<string, array<int, string>>
-     */
-    private static function perPartner(Request $request, string $field): array
-    {
-        $rounds = [];
-
-        foreach ($request->request->all($field) as $roundId => $values) {
-            foreach (is_array($values) ? $values : [] as $index => $value) {
-                if (is_string($value)) {
-                    $rounds[strtolower((string) $roundId)][(int) $index] = $value;
-                }
-            }
-        }
-
-        return $rounds;
-    }
 }

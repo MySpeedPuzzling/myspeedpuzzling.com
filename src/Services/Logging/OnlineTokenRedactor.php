@@ -239,7 +239,7 @@ final readonly class OnlineTokenRedactor
         }
 
         if (is_string($route) && str_starts_with($route, 'online_venue')) {
-            foreach ([OnlineVenueCookie::NAME, OnlineVenueCookie::WAIT_NAME, OnlineVenueCookie::SENDER_NAME] as $name) {
+            foreach ([OnlineVenueCookie::NAME, OnlineVenueCookie::WAIT_NAME, OnlineVenueCookie::DEVICE_NAME, OnlineVenueCookie::SENDER_NAME] as $name) {
                 $cookie = $request->cookies->get($name);
 
                 if (is_string($cookie) && OnlineToken::looksValid($cookie)) {

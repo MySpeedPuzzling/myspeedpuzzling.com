@@ -11,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * The online venue's two cookies (docs/features/online-competitions/venue.md §3), both HttpOnly, Secure, SameSite=Lax,
+ * The online venue's cookies (docs/features/online-competitions/venue.md §3), all HttpOnly, Secure, SameSite=Lax,
  * modelled on the join link's OnlineJoinCookie:
  * - `msp_venue` (NAME) - "coming back": a **guest's** personal-link token (one event), never one of a row linked to an
  *   account. The venue page greets the same browser with its link again - also after the round. Paths: the venue page in
@@ -19,13 +19,16 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  *   page gets it (the second device's pairing page reads no cookie, venue.md §4). About 60 days.
  * - `msp_venue_wait` (WAIT_NAME) - the waiting browser's secret of a check-in that needs a host (never in a URL: the
  *   host's yes turns it into the personal link). The venue paths only, 1 day.
- * Both values are secrets: OnlineTokenRedactor keeps them out of the logs and Sentry on every `online_venue*` route.
+ * - `msp_venue_device` (DEVICE_NAME) - a random number that counts this browser's check-ins naming partners
+ *   (OnlineVenueAttempts::namesPartners()), set by a form that asks for partners. The venue paths, 1 day.
+ * The values are secrets: OnlineTokenRedactor keeps them out of the logs and Sentry on every `online_venue*` route.
  * "Not you?" forgets them (forget() + forgetWait()).
  */
 readonly final class OnlineVenueCookie
 {
     public const string NAME = 'msp_venue';
     public const string WAIT_NAME = 'msp_venue_wait';
+    public const string DEVICE_NAME = 'msp_venue_device';
     // "Send your time" (venue-parts.md §5): the secret that finds this browser's unofficial results again - a guest's
     // only way to see the answer and to change one; the rows keep its hash only (UnofficialResultSenderKey)
     public const string SENDER_NAME = 'msp_unofficial';
@@ -72,6 +75,16 @@ readonly final class OnlineVenueCookie
     public function rememberWait(Response $response, string $slug, string $waitToken): void
     {
         $this->set($response, self::WAIT_NAME, $waitToken, $this->venuePaths($slug), self::WAIT_LIFETIME_SECONDS);
+    }
+
+    public static function deviceKey(Request $request): null|string
+    {
+        return self::token($request, self::DEVICE_NAME);
+    }
+
+    public function rememberDevice(Response $response, string $slug): void
+    {
+        $this->set($response, self::DEVICE_NAME, OnlineToken::generate(), $this->venuePaths($slug), self::WAIT_LIFETIME_SECONDS);
     }
 
     public function senderKey(Request $request): null|string

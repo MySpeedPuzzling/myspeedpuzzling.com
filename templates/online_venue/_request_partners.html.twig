@@ -1,45 +1,27 @@
 {#
-    The partners a waiting person named, inside a form that lets them in (docs/features/online-competitions/venue-parts.md
-    §9): for each one who it is - somebody of the list, a new person, or left out. The one clear answer is chosen already.
-    The two buttons: all of them, or the person alone. Variables: check_in (VenueWaitingCheckIn), facts, scope (makes the ids
-    of several forms of one row differ).
+    The partners somebody named, round by round, inside a form that lets them in or confirms them (docs/features/
+    online-competitions/venue-parts.md §9): each one a line or a question (_who_question). Variables: teams
+    (list<VenueWaitingTeam> still to come), facts, id (prefix: the check-in, and which of its forms).
 #}
-{% set new_person = constant('SpeedPuzzling\\Web\\Services\\OnlineVenue\\VenueTeamPlanner::NEW_PERSON') %}
-{% set nobody = constant('SpeedPuzzling\\Web\\Services\\OnlineVenue\\VenueTeamPlanner::NOBODY') %}
-{% for team in check_in.teams %}
+{% for team in teams %}
     <div class="online-venue-partners" data-venue-partners="{{ team.roundId }}">
         <p class="small fw-semibold mb-1">{{ team.roundName }}{% if team.teamName %} <span class="fw-normal text-muted">{{ team.teamName }}</span>{% endif %}</p>
         {% for index, partner in team.partners %}
-            {% set field = 'partners[' ~ team.roundId ~ '][' ~ index ~ ']' %}
-            {% set id = 'venue-partner-' ~ check_in.id ~ '-' ~ scope ~ '-' ~ team.roundId ~ '-' ~ index %}
-            <fieldset class="online-venue-who" data-venue-partner="{{ index }}">
-                <legend class="small mb-0">{{ 'online_venue.attendance.teams.who'|trans({'%name%': partner.name}) }}</legend>
-                {% for candidate in partner.candidates %}
-                    <div class="form-check">
-                        <input class="form-check-input" type="radio" name="{{ field }}" value="{{ candidate.participantId }}" id="{{ id }}-{{ loop.index }}"{% if partner.suggested == candidate.participantId %} checked{% endif %}>
-                        <label class="form-check-label" for="{{ id }}-{{ loop.index }}">{{ candidate.name }} <span class="small text-muted d-block">{{ include('online_venue/_candidate_facts.html.twig', {candidate: candidate, facts: facts[candidate.participantId] ?? null}, with_context: false) }}</span></label>
-                    </div>
-                {% endfor %}
-                <div class="form-check">
-                    <input class="form-check-input" type="radio" name="{{ field }}" value="{{ new_person }}" id="{{ id }}-new"{% if partner.suggested == new_person %} checked{% endif %}>
-                    <label class="form-check-label" for="{{ id }}-new">{{ 'online_venue.attendance.teams.new_person'|trans }}</label>
-                </div>
-                {% if partner.nameTaken %}
-                    <div class="online-venue-new-name">
-                        <label class="form-label small mb-1" for="{{ id }}-name">{{ 'online_venue.attendance.shown_name'|trans }}</label>
-                        <input type="text" class="form-control form-control-sm" id="{{ id }}-name" name="partner_names[{{ team.roundId }}][{{ index }}]" value="{{ partner.name }}" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\OnlineCheckInRequest::NAME_MAX_LENGTH') }}" autocomplete="off">
-                        <p class="small text-muted mt-1 mb-0">{{ 'online_venue.attendance.shown_name_help'|trans({'%name%': partner.name}) }}</p>
-                    </div>
-                {% endif %}
-                <div class="form-check">
-                    <input class="form-check-input" type="radio" name="{{ field }}" value="{{ nobody }}" id="{{ id }}-none">
-                    <label class="form-check-label" for="{{ id }}-none">{{ 'online_venue.attendance.teams.leave_out'|trans }}</label>
-                </div>
-            </fieldset>
+            <div data-venue-partner="{{ index }}">
+                {{ include('online_venue/_who_question.html.twig', {
+                    name: partner.name,
+                    field: 'partners[' ~ team.roundId ~ '][' ~ index ~ ']',
+                    id: 'venue-partner-' ~ id ~ '-' ~ team.roundId ~ '-' ~ index,
+                    candidates: partner.candidates,
+                    suggested: partner.suggested,
+                    facts: facts,
+                    name_taken: partner.nameTaken,
+                    name_field: 'partner_names[' ~ team.roundId ~ '][' ~ index ~ ']',
+                    leave_out: true,
+                    needs_account: false,
+                    required: false,
+                }, with_context: false) }}
+            </div>
         {% endfor %}
     </div>
 {% endfor %}
-<div class="d-flex flex-wrap gap-2 mb-2">
-    <button type="submit" name="with" value="all" class="btn btn-sm btn-primary" data-venue-let-in-all="{{ scope }}">{{ 'online_venue.attendance.teams.let_in_all'|trans }}</button>
-    <button type="submit" name="with" value="none" class="btn btn-sm btn-outline-primary" data-venue-let-in-alone="{{ scope }}">{{ 'online_venue.attendance.teams.let_in_alone'|trans({'%name%': check_in.typedName}) }}</button>
-</div>

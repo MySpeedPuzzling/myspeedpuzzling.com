@@ -210,7 +210,9 @@ readonly final class VenueTeamPlanner
             $ownRow = $takenOver[$roundId] ?? ($own === null ? null : $this->participantRoundRepository->findOfParticipantInRound($own->id->toString(), $roundId));
 
             $ownTeam = $ownRow?->team;
-            $inIt = $ownTeam === null ? [] : array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->id->toString(), $this->membersOf($ownTeam));
+            $mates = $ownTeam === null ? [] : $this->membersOf($ownTeam);
+            $inIt = array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->id->toString(), $mates);
+            $mateNames = array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->name, $mates);
 
             // In it already: only the free places are left to talk about
             if ($ownTeam !== null && (count($inIt) > OnlineJoinPartnerSlots::of($round)->count || self::mayChange($round, $now) === false)) {
@@ -228,6 +230,11 @@ readonly final class VenueTeamPlanner
             $members = [];
 
             foreach ($team->members as $index => $member) {
+                // Plays with them already: the host was not asked
+                if (($choices[$roundId][$index] ?? '') === '' && VenuePartnerQuestion::isAmong($member->name, $mateNames)) {
+                    continue;
+                }
+
                 $chosen = $this->chosen($competition, $round, $member, $choices[$roundId][$index] ?? '', $names[$roundId][$index] ?? '', $ownName, $people, $offered);
 
                 if ($chosen === null) {
@@ -339,11 +346,13 @@ readonly final class VenueTeamPlanner
             }
 
             foreach ($record->teamsToConfirm() as $team) {
-                if ($team->roundId === $round->id->toString() && array_any(
-                    $team->members,
-                    static fn (OnlineJoinMember $member): bool => ($player !== null && $member->pickedPlayerId === $player->id->toString())
+                if (
+                    $team->roundId === $round->id->toString() && array_any(
+                        $team->members,
+                        static fn (OnlineJoinMember $member): bool => ($player !== null && $member->pickedPlayerId === $player->id->toString())
                         || array_any($names, static fn (string $name): bool => VenueNameMatcher::areSame($member->name, $name)),
-                )) {
+                    )
+                ) {
                     return true;
                 }
             }

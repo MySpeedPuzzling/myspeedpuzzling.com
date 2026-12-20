@@ -1,0 +1,76 @@
+{#
+    Who is in already and whose pair or team waits for a host's word (docs/features/online-competitions/venue-parts.md §9),
+    below the people waiting at the door. One name in one round = a button for each person it may be, one tap; more than
+    that = the questions of _request_partners with "Confirm". "No partner for now" closes it: they then stand under
+    "Without a partner". A round that began says so. Variables: competition, to_confirm (list<VenuePartnersToConfirm>),
+    facts, csrf_token_id.
+#}
+<section class="mng-form-section" id="venue-partners" data-venue-to-confirm tabindex="-1">
+    {{ include('organizer/_section_head.html.twig', {title: 'online_venue.attendance.teams.to_confirm'|trans({'%count%': to_confirm|length}), help: 'online_venue.attendance.teams.to_confirm_help'|trans}, with_context: false) }}
+    <ul class="mng-list">
+        {% for check_in in to_confirm %}
+            {% set url = path('online_venue_partners', {competitionId: competition.id, requestId: check_in.requestId}) %}
+            {% set no_form = 'venue-no-partner-' ~ check_in.requestId %}
+            {% set single = check_in.singleQuestion %}
+            <li class="mng-card mb-2" data-venue-confirm="{{ check_in.requestId }}">
+                <p class="fw-semibold mb-1">{{ check_in.name }}</p>
+                {{ include('online_venue/_begun_teams.html.twig', {teams: check_in.teams}, with_context: false) }}
+                {% for name, count in check_in.alike(facts) %}
+                    <p class="small mb-2" data-venue-alike>{{ 'online_venue.attendance.alike'|trans({'%name%': name, '%count%': count}) }}</p>
+                {% endfor %}
+                {% if single is not null %}
+                    {% set index = single.partners|keys|first %}
+                    {% set partner = single.partners[index] %}
+                    {% set field = 'partners[' ~ single.roundId ~ '][' ~ index ~ ']' %}
+                    <p class="small mb-2">{{ 'online_venue.attendance.teams.who_in_round'|trans({'%round%': single.roundName, '%name%': partner.name}) }}</p>
+                    <div class="online-venue-choices">
+                        {% for candidate in partner.candidates %}
+                            <form method="post" action="{{ url }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                <input type="hidden" name="decision" value="yes">
+                                <button type="submit" class="btn btn-sm btn-outline-primary" name="{{ field }}" value="{{ candidate.participantId }}" aria-describedby="venue-pair-{{ check_in.requestId }}-{{ loop.index }}" data-venue-confirm-as="{{ candidate.participantId }}">{{ candidate.name }}</button>
+                                <p class="small text-muted mt-1 mb-0" id="venue-pair-{{ check_in.requestId }}-{{ loop.index }}">{{ include('online_venue/_candidate_facts.html.twig', {candidate: candidate, facts: facts[candidate.participantId] ?? null}, with_context: false) }}</p>
+                            </form>
+                        {% endfor %}
+                        {% if partner.nameTaken %}
+                            <details class="online-venue-new" id="venue-pair-new-{{ check_in.requestId }}">
+                                <summary class="btn btn-sm btn-outline-primary" data-venue-confirm-new-open>{{ 'online_venue.attendance.teams.new_person'|trans }}</summary>
+                                <form method="post" action="{{ url }}" class="mt-2">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                    <input type="hidden" name="decision" value="yes">
+                                    {{ include('online_venue/_new_person_name.html.twig', {name: partner.name, field: 'partner_names[' ~ single.roundId ~ '][' ~ index ~ ']', field_id: 'venue-pair-name-' ~ check_in.requestId}, with_context: false) }}
+                                    <button type="submit" class="btn btn-sm btn-primary" name="{{ field }}" value="new" data-venue-confirm-as="new">{{ 'online_venue.attendance.teams.confirm'|trans }}</button>
+                                </form>
+                            </details>
+                        {% else %}
+                            <form method="post" action="{{ url }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                <input type="hidden" name="decision" value="yes">
+                                <button type="submit" class="btn btn-sm btn-outline-primary" name="{{ field }}" value="new" data-venue-confirm-as="new">{{ 'online_venue.attendance.teams.new_person'|trans }}</button>
+                            </form>
+                        {% endif %}
+                        <button type="submit" form="{{ no_form }}" class="btn btn-sm btn-outline-secondary" data-venue-no-partner>{{ 'online_venue.attendance.teams.no_partner'|trans }}</button>
+                    </div>
+                {% elseif check_in.stillToCome is not empty %}
+                    <form method="post" action="{{ url }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                        <input type="hidden" name="decision" value="yes">
+                        {{ include('online_venue/_request_partners.html.twig', {teams: check_in.stillToCome, facts: facts, id: check_in.requestId}, with_context: false) }}
+                        <div class="online-venue-buttons">
+                            <button type="submit" class="btn btn-sm btn-primary" data-venue-confirm-all>{{ 'online_venue.attendance.teams.confirm'|trans }}</button>
+                            <button type="submit" form="{{ no_form }}" class="btn btn-sm btn-outline-secondary" data-venue-no-partner>{{ 'online_venue.attendance.teams.no_partner'|trans }}</button>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="online-venue-buttons">
+                        <button type="submit" form="{{ no_form }}" class="btn btn-sm btn-outline-secondary" data-venue-no-partner>{{ 'online_venue.attendance.teams.ok'|trans }}</button>
+                    </div>
+                {% endif %}
+                <form method="post" action="{{ url }}" id="{{ no_form }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                    <input type="hidden" name="decision" value="no">
+                </form>
+            </li>
+        {% endfor %}
+    </ul>
+</section>

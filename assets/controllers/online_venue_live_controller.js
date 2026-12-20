@@ -1,11 +1,10 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { FreshControls, HeldList, restoreState, stateOf, swallowFreshTap, VenueLive } from '../online_venue_live.js';
+import { FreshControls, HeldList, restoreState, ROW, stateOf, swallowFreshTap, VenueLive } from '../online_venue_live.js';
 
 const POLL_MS = 20000;
 const FETCH_TIMEOUT_MS = 10000;
 const ANSWER_TIMEOUT_MS = 20000;
-const ROW = '[data-venue-waiting], [data-venue-person]';
 // What a hand in the list does - the list then stands still for a moment (HeldList)
 const TOUCHES = ['pointerdown', 'keydown', 'input'];
 

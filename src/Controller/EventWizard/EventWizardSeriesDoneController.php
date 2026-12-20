@@ -70,6 +70,10 @@ final class EventWizardSeriesDoneController extends AbstractController
             'things' => WizardNextThing::two($missing, $last),
             'manage_url' => $this->generateUrl('manage_competition_series', ['seriesId' => $seriesId]),
             'manage_key' => 'event_wizard.done.manage_series',
+            // Its rounds exist now: a season's online timing is turned on in one go
+            'online_timing_url' => $series->isOnline && array_any($editions, static fn (EventWizardSeriesEdition $edition): bool => $edition->roundsCount > 0)
+                ? $this->generateUrl('series_online_timing', ['seriesId' => $seriesId])
+                : null,
             'page_url' => $page !== null ? $this->generateUrl('competition_series_detail', $page) : null,
         ]);
     }

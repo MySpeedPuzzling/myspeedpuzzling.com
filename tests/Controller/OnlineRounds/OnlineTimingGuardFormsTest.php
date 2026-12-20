@@ -25,7 +25,7 @@ final class OnlineTimingGuardFormsTest extends WebTestCase
         $crawler = $browser->submitForm('Save changes', ['competition_round_form[category]' => 'duo']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertStringContainsString('Online timing is on for Online Round - its people already have their links, so the round keeps its category', $crawler->filter('.invalid-feedback')->text());
+        self::assertStringContainsString('Online timing is on for Online Round, and somebody is already in it or waiting to be let in - so the round keeps its category', $crawler->filter('.invalid-feedback')->text());
         self::assertSame('solo', $this->connection($browser)->fetchOne(
             'SELECT category FROM competition_round WHERE id = :id',
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],

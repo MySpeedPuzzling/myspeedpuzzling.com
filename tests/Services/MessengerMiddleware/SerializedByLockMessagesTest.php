@@ -209,6 +209,8 @@ use SpeedPuzzling\Web\Message\SetLeagueWeeks;
 use SpeedPuzzling\Web\Message\SetRoundEntryDivisions;
 use SpeedPuzzling\Web\Message\SetRoundSpotlight;
 use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
+use SpeedPuzzling\Web\Message\SetUpOnlineTimingForRounds;
+use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
 use SpeedPuzzling\Web\Message\SetUpLeagueWizardPuzzles;
 use SpeedPuzzling\Web\Message\ShowRankingImportedNames;
 use SpeedPuzzling\Web\Message\SplitRankingPerson;
@@ -810,6 +812,8 @@ final class SerializedByLockMessagesTest extends TestCase
         PuzzleListedForSale::class => 'Home feed: reads a listing and writes one feed_event row - no event is touched',
         ImportLeagueRoster::class => 'a league roster writes several venue events at once: it takes every venue\'s CompetitionParticipantsLock in moreLockKeys() besides the league\'s key (testALeagueRosterAlsoLocksEveryVenue), the handler refuses a plan touching a venue it holds no lock of, and each venue is written by ApplyParticipantImport',
         AddCompetitionRound::class => 'creates an empty round - nobody is entered, nothing official exists yet',
+        SetUpOnlineTimingForRounds::class => 'online timing for the rounds of several dates of a series at once: gives personal links, so it takes every one of those events\' CompetitionParticipantsLock - the first in lockKey(), the rest in moreLockKeys(), in one order (SetUpOnlineTimingForRoundsHandlerTest)',
+        UpdateOnlineRoundSettings::class => 'the settings of a round\'s online timing - reads the round only for its clock, writes online_round only (OnlineRoundSetUp::changeSettings()) and queues the delayed messages of its end, which take the lock themselves - never a participant, entry, team or official result',
         SetUpLeagueWizardPuzzles::class => 'the league wizard sets the puzzles of a league\'s nights in several events at once: it takes every one of those events\' CompetitionParticipantsLock in moreLockKeys() besides the league\'s key, row-locks the rounds up front (SecretPuzzleHides) and changes each night only through SetCompetitionRoundPuzzles / EditCompetitionRound',
         ApplyEventResultsTab::class => 'an organizer\'s results sheet tab: creates the event and its round, keeps the round\'s limit and start as the sheet says, writes solving times - never a participant, entry or official result; serialized per tab (docs/features/event-results-import)',
         ClaimEventResultSlot::class => 'only reads the round of an imported event result (one spot per person per round) - never a participant, entry, team or official result; serialized per result with its release and removal (docs/features/event-results-import/README.md "Claiming a spot")',
@@ -828,7 +832,7 @@ final class SerializedByLockMessagesTest extends TestCase
         SetRoundSpotlight::class => 'the displays\' spotlight of a round (competition toolkit v2 L2) - reads the round and its entries to check the spotlit one is among them, writes only competition_round_spotlight under the event\'s displays lock; a judge\'s save must never wait for a stream operator',
         ChangeRoundTableNumbersUsage::class => 'a display switch of the round - the table numbers stay on the entries as they are',
         CreateOrganizationFromSeries::class => 'turns a series into an organization: writes the organization, follows and redirect rows for the old addresses of every edition and round (EventUrlRedirects reads their slugs) - several events in one message, and no spot, entry or result changes',
-        DuplicateCompetition::class => 'creates a new draft event with empty rounds - only reads the source\'s round settings, never its entries or results, and nobody can be entered in the copy before it exists',
+        DuplicateCompetition::class => 'creates a new draft event with empty rounds - only reads the source\'s round settings (online timing\'s too), never its entries or results, and nobody can be entered in the copy before it exists',
         DeleteCompetitionSeries::class => 'deletes whole editions with everything they hold - several events in one message (one lock key per message), and nothing of theirs is meant to stay',
         DeletePlayer::class => 'account deletion only clears the player link on the rows of every event the player was in - an unbounded set of events; no spot, entry or result changes',
         OfficialRoundResultsPublished::class => 'the notification after a publish - reads only; for an unboxed round the site-wide picture hide of its secret puzzles is re-synced (SecretPuzzleHides takes its own row locks) - entries and results are not touched',

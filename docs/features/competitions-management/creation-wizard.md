@@ -90,6 +90,7 @@ signed-in player's "Add event" - and since 2026-11-18 the only way to create an 
   Publish and Keep as draft alike: who sees it now in one sentence, then at most two things (`WizardNextThing`) - the
   puzzles, the judges, the dates or the teams that are missing, and sharing the public page or publishing the draft. All of
   it is read from the data, the address can be opened again. The edit page still opens its checklist once after Publish.
+  An online series with rounds has a button to "Online timing for all dates" beside "Manage" (venue-parts.md "As built: season").
 - "Finish later" is offered from the moment there is a draft (not on a new event's Basics), also on Extras.
 - A day in the past is said on Basics ("Did the event already happen?" with the link to that path) and can be saved. "Add
   the next dates" starts today at the earliest, and a list whose answers changed since offers "Update the list of dates"
@@ -142,7 +143,8 @@ date. Now:
   `GetEventWizardSeries::editions()`, which now carries each edition's rounds - `EventWizardSeriesRound`); Review lists
   every round of each date; "When it happens" uses the template's earliest start.
 - **Online timing is not switched on here** (as before): an online series' dates are online events (`AddEditions` copies
-  `isOnline`), their rounds get online timing on each date's Online timing page.
+  `isOnline`), their rounds get online timing on each date's Online timing page, or all at once on the
+  series' "Online timing for all dates" (venue-parts.md "As built: season").
 - **Series page** (`manage_competition_series`): each date shows **"Rounds & times"** - every round a whole-row link
   (time · name · Solo/Pairs/Teams · limit, pencil) to its edit form with `return` back to the series page, and "Add round"
   (the add form now honours `?return=` too). One tap from the series to change a time or solo → pairs.
@@ -250,7 +252,10 @@ or Camera on the puzzle (beta), "Anyone with the link can join" ticked - `Enable
 settings, `EnableOnlineJoin` in the same transaction; once a round uses it, "added - Manage" (join-link.md "As built:
 Stream W"). The two ways are radios written by hand (one label each, the Beta badge in it): Bootstrap 5's
 `form_widget()` of a radio prints its own label, so a widget + a hand-written label showed every way twice (fixed
-2026-12-12, `EventWizardOnlineTimingTest`).
+2026-12-12, `EventWizardOnlineTimingTest`). In an organisation with an online venue the switch is off as well,
+but behind it the camera and automatic results are proposed and the row also asks how results are confirmed. The switch
+does not start on: the wizard stores nothing about a visited step, so somebody who switched it off would get it back on
+the next visit (`EventWizardExtrasState::$hasVenue`; venue-parts.md "As built: season").
 
 **Review**: every value incl. the inferred ones, the approval note (`OrganizationApprovalPolicy`), Publish
 (`PublishCompetition`) or Keep as draft, both to "All set".

@@ -1,0 +1,41 @@
+{#
+    One coming date on "Online timing for all dates": its day and name, a tick for each round that can be set up, a line for
+    each one left alone with the reason. Variables: date (SeriesOnlineTimingDate), ticked (round ids), back ({return,
+    return_title}).
+#}
+{% macro words(round) %}
+    {%- set time = round.startTimeKnown ? round.startsAt|format_datetime(pattern: 'HH:mm', timezone: round.timezone) : null -%}
+    {{- [time, round.name]|filter(part => part is not null)|join(' ') -}}
+{% endmacro %}
+<li class="mng-row" data-season-date="{{ date.competitionId }}">
+    {% if date.day %}
+        {{ include('organizer/_day.html.twig', {day: date.day, week: not date.dayKnown, year: date.day|date('Y', false) != now()|date('Y')}, with_context: false) }}
+    {% else %}
+        <span class="mng-day mng-day--none" aria-hidden="true"><i class="bi bi-calendar-x"></i></span>
+    {% endif %}
+    <div class="mng-row-main">
+        <div class="mng-row-title">{{ date.name }}{% if date.isDraft %} <span class="mng-pill mng-pill--draft">{{ 'events_organizer.badge.draft'|trans }}</span>{% endif %}</div>
+        {% set free = date.rounds|filter(round => round.state.value == 'free') %}
+        {% set left_alone = date.rounds|filter(round => round.state.value != 'free') %}
+        {% if free is not empty %}
+            <div class="mng-ticks mt-2">
+                {% for round in free %}
+                    <label class="mng-tick"><input type="checkbox" class="form-check-input" name="rounds[]" value="{{ round.id }}"{{ round.id in ticked ? ' checked' }} aria-label="{{ date.name }}: {{ _self.words(round) }}"><span>{{ _self.words(round) }}</span></label>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% if left_alone is not empty or date.rounds is empty %}
+            <ul class="mng-facts mng-facts--small">
+                {% for round in left_alone %}
+                    <li class="mng-fact-line" data-season-left-alone="{{ round.state.value }}">
+                        {{- _self.words(round) }}: {{ ('online_rounds.season.state.' ~ round.state.value)|trans -}}
+                        {%- if round.state.value == 'in_use' %} <span aria-hidden="true">·</span> <a href="{{ path('online_round_settings', {roundId: round.id}|merge(back)) }}">{{ 'online_rounds.links.rounds.settings'|trans }}<span class="visually-hidden">: {{ date.name }}, {{ round.name }}</span></a>
+                        {%- elseif round.state.value in ['no_time_limit', 'pick_format'] %} <span aria-hidden="true">·</span> <a href="{{ path('edit_competition_round', {roundId: round.id}|merge(back)) }}">{{ 'online_rounds.season.edit_round'|trans }}<span class="visually-hidden">: {{ date.name }}, {{ round.name }}</span></a>{% endif -%}
+                    </li>
+                {% else %}
+                    <li>{{ 'event_manage.rounds.empty_title'|trans }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+</li>

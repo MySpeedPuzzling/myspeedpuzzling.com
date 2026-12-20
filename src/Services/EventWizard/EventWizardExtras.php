@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\CompetitionDisplayOverview;
 use SpeedPuzzling\Web\Results\EventWizardExtrasState;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSetUp;
 use SpeedPuzzling\Web\Value\DisplayKind;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
 use SpeedPuzzling\Web\Value\RoundTimezone;
@@ -31,6 +32,7 @@ readonly final class EventWizardExtras
         private GetCompetitionDisplays $getCompetitionDisplays,
         private GetCompetitionStandings $getCompetitionStandings,
         private OnlineRoundRepository $onlineRoundRepository,
+        private OnlineRoundSetUp $onlineRoundSetUp,
     ) {
     }
 
@@ -106,6 +108,7 @@ readonly final class EventWizardExtras
             firstOnlineRoundId: $firstOnlineRound?->round->id->toString(),
             onlineCameraMode: $firstOnlineRound?->cameraMode,
             onlineJoinLinkOn: $competition->onlineJoinToken !== null,
+            hasVenue: $isOnline && $this->onlineRoundSetUp->hasVenue($competition->organization ?? $competition->series?->organization),
         );
     }
 }

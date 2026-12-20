@@ -6,9 +6,11 @@ namespace SpeedPuzzling\Web\Services;
 
 use DateTimeImmutable;
 use DateTimeZone;
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
 use SpeedPuzzling\Web\Value\RoundsStayReason;
 
@@ -23,6 +25,8 @@ readonly final class EventDateShift
     public function __construct(
         private CompetitionRoundRepository $roundRepository,
         private OfficialResultsGuard $officialResultsGuard,
+        private OnlineRoundRepository $onlineRoundRepository,
+        private ClockInterface $clock,
     ) {
     }
 
@@ -89,7 +93,8 @@ readonly final class EventDateShift
     }
 
     /**
-     * Moves every round's start and the registration window by the shift (call it before the event's own fields change:
+     * Moves every round's start, its first day for solving in advance (OnlineRound::moveAdvanceFromBy()) and the
+     * registration window by the shift (call it before the event's own fields change:
      * a round without a saved zone is read in the zone of the event's country as it is now). Only when
      * roundsCanMove() said yes.
      *
@@ -106,6 +111,10 @@ readonly final class EventDateShift
         foreach ($this->roundRepository->ofCompetition($competition) as $round) {
             $round->moveStartBy($shift);
             $moved[] = $round->id->toString();
+        }
+
+        foreach ($this->onlineRoundRepository->ofRounds($moved) as $onlineRound) {
+            $onlineRound->moveAdvanceFromBy($shift, $this->clock->now());
         }
 
         $competition->moveRegistrationWindowBy($shift);

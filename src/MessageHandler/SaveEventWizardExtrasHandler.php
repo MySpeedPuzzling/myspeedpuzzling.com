@@ -123,7 +123,11 @@ readonly final class SaveEventWizardExtrasHandler
         foreach ($message->enableOnlineRounds as $enable) {
             $this->messageBus->dispatch($enable);
 
-            if ($message->onlineCameraMode !== OnlineCameraMode::Required) {
+            $cameraMode = $message->onlineCameraMode ?? OnlineCameraMode::None;
+            $confirmation = $message->onlineConfirmation ?? ($cameraMode === OnlineCameraMode::Required ? OnlineConfirmation::Review : OnlineConfirmation::Automatic);
+
+            // What EnableOnlineRound gives a new round
+            if ($cameraMode === OnlineCameraMode::None && $confirmation === OnlineConfirmation::Automatic) {
                 continue;
             }
 
@@ -137,8 +141,8 @@ readonly final class SaveEventWizardExtrasHandler
                 recordingEnabled: $onlineRound->recordingEnabled,
                 unfinishedMeasure: $onlineRound->unfinishedMeasure,
                 missingPieceRule: $onlineRound->missingPieceRule,
-                cameraMode: OnlineCameraMode::Required,
-                confirmation: OnlineConfirmation::Review,
+                cameraMode: $cameraMode,
+                confirmation: $confirmation,
             ));
         }
 

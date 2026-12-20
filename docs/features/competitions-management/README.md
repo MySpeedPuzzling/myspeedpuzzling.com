@@ -72,6 +72,9 @@ API has the same with optional overrides (`POST /internal-api/competitions/{id}/
   the managed-registration **settings** (on/off, capacity, window and its zone, entry fee text, payment instructions),
   the competitor-page settings (competition toolkit B1: competitor pages, live results before publishing, time
   proposals, QR tag mode - event settings like the registration ones);
+- every round's online timing **settings** (`OnlineRound::copyTo()`; every column decided in
+  [venue-parts.md](../online-competitions/venue-parts.md) "As built: season") - the duplicate page says so for an event
+  that uses online timing;
 - every round: name, start + zone, time limit, category, team size, reveal delay, badge colours, "no table numbers",
   slug (unique per competition, so the same one);
 - the event's own page content sections (public-page.md) with their order and visibility. Every section type is
@@ -91,7 +94,8 @@ API has the same with optional overrides (`POST /internal-api/competitions/{id}/
 
 **Not copied** - what people did or what belongs to that one occasion: participants, entries, teams, waitlist, payments,
 check-ins, results (and their published state), the results link (event and rounds), referees, round puzzles and the
-event's own puzzles (its tag), table layouts and seating, online timing (`online_round`), stopwatch state, followers.
+event's own puzzles (its tag), table layouts and seating, stopwatch state, followers, and of online timing the personal
+links, entries, pictures, the stage, chat, giveaways, the people chosen to solve in advance and the join link.
 
 **Always a draft with a fresh slug** (`CompetitionSlugGenerator::generateFree()` - the name's slug with a random suffix
 as long as it is taken, in the edition's series or among all events). The creator is the acting player; a one-time
@@ -119,7 +123,7 @@ nothing moves it automatically; they move that round on the Rounds page), no off
 round (a moved start moves its reveal, which only the round form confirms puzzle by puzzle, `SecretRevealPreview`). The
 field is absent otherwise. It is shown once the start date differs from the saved one (`date_move_rounds_controller.js`;
 without JavaScript simply visible). Ticked + a changed start date: `EditCompetition::$moveRoundsWithDate` moves every
-round's start and the registration window by the days the first day moved - the rule of a copy (`EventDateShift`, same
+round's start, its first day for solving in advance (online timing; one that has come stays) and the registration window by the days the first day moved - the rule of a copy (`EventDateShift`, same
 transaction, before the event's own fields change: a round without a saved zone is read in the zone of the country it
 had). `moveRoundsWithDate` defaults to false (internal API and every other caller unchanged). `EditCompetition` takes the
 event's `CompetitionParticipantsLock` (it checks official results). The event's displays are told after the commit

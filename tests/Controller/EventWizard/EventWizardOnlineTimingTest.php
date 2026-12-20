@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests\Controller\EventWizard;
 
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\SetUpOnlineVenue;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
 use SpeedPuzzling\Web\Tests\TestClock;
@@ -14,6 +16,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Stream W of the join link (docs/features/online-competitions/join-link.md §3.6, D2-D4): the Extras step's "Online
@@ -161,6 +164,46 @@ final class EventWizardOnlineTimingTest extends WebTestCase
             $pairs => ['camera_mode' => 'none', 'confirmation' => 'automatic', 'join_open' => true],
         ], $this->onlineRounds($competitionId));
         self::assertNotNull($this->joinToken($competitionId));
+    }
+
+    /**
+     * An organisation with an online venue is proposed the camera with automatic results (venue-parts.md "As built: season") -
+     * once the switch is on, and changeable like everything here
+     */
+    public function testAnOrganisationWithAVenueIsProposedTheCameraWithAutomaticResults(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $competitionId = $this->startDraft(online: true);
+        $round = $this->onlyRound($competitionId);
+        $this->database()->executeStatement('UPDATE competition SET organization_id = :organization WHERE id = :id', ['organization' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => $competitionId]);
+
+        // Without a venue nothing is different
+        $crawler = $this->browser->request('GET', $this->url($competitionId));
+        self::assertNull($crawler->filter('input[name="' . self::FORM . '[onlineTiming]"]')->attr('checked'));
+        self::assertSelectorNotExists('input[name="' . self::FORM . '[onlineConfirmation]"]');
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new SetUpOnlineVenue(Uuid::uuid7()->toString(), OrganizationFixture::ORGANIZATION_RIVERBEND));
+        $crawler = $this->browser->request('GET', $this->url($competitionId));
+        self::assertNull($crawler->filter('input[name="' . self::FORM . '[onlineTiming]"]')->attr('checked'));
+        self::assertSame('checked', $crawler->filter('input[name="' . self::FORM . '[onlineCameraMode]"][value="required"]')->attr('checked'));
+        self::assertNotNull($crawler->filter('input[name="' . self::FORM . '[onlineConfirmation]"][value="automatic"]')->attr('checked'));
+        // The sentence about the camera stands there with the camera only (organizer_form_controller.js)
+        $about = $crawler->filter('[data-event-wizard-online-results]');
+        self::assertSame([['part', 'onlineCameraMode', 'required']], $about->extract(['data-organizer-form-target', 'data-show-field', 'data-show-values']));
+        self::assertNull($about->attr('hidden'));
+
+        // Continue without touching it: nothing is turned on
+        $this->submit($competitionId, []);
+        self::assertSame([], $this->onlineRounds($competitionId));
+
+        // Changed: the simple timer, confirmed by the hosts - and then as it was proposed
+        $this->submit($competitionId, ['onlineTiming' => true, 'onlineCameraMode' => 'none', 'onlineConfirmation' => 'review']);
+        self::assertSame([$round => ['camera_mode' => 'none', 'confirmation' => 'review', 'join_open' => true]], $this->onlineRounds($competitionId));
+        $this->database()->executeStatement('DELETE FROM online_round WHERE round_id = :round', ['round' => $round]);
+
+        // (the event's join link is on since the first time, so it is not asked again)
+        $this->submit($competitionId, ['onlineTiming' => true]);
+        self::assertSame([$round => ['camera_mode' => 'required', 'confirmation' => 'automatic', 'join_open' => false]], $this->onlineRounds($competitionId));
     }
 
     /**

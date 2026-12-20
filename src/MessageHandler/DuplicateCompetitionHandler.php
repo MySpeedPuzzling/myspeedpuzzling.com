@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundDivisionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionStandingRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\DisplayImages;
@@ -53,6 +54,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * with their rounds remapped (copyStandings()), advancement steps too (copyAdvancementSteps()). Displays get new
  * links, their rounds remapped and their pictures copied to the copy's own prefix (copyDisplays()); the competitor-page
  * settings are event settings and copied as they are. Divisions are copied with each round's subset (copyDivisions()).
+ * A round using online timing is copied with its settings (OnlineRound::copyTo()) - never with a link, an entry or media.
  */
 #[AsMessageHandler]
 readonly final class DuplicateCompetitionHandler
@@ -74,6 +76,7 @@ readonly final class DuplicateCompetitionHandler
         private EventDateShift $eventDateShift,
         private CompetitionDivisionRepository $divisionRepository,
         private CompetitionRoundDivisionRepository $roundDivisionRepository,
+        private OnlineRoundRepository $onlineRoundRepository,
     ) {
     }
 
@@ -152,11 +155,22 @@ readonly final class DuplicateCompetitionHandler
 
         $this->competitionRepository->save($copy);
 
+        $onlineRounds = [];
+        foreach ($this->onlineRoundRepository->ofCompetition($source->id->toString()) as $onlineRound) {
+            $onlineRounds[$onlineRound->round->id->toString()] = $onlineRound;
+        }
+
         $roundIdMap = [];
         foreach ($this->roundRepository->ofCompetition($source) as $round) {
             $roundCopy = $this->copyRound($round, $copy, $shift);
             $roundIdMap[$round->id->toString()] = $roundCopy->id->toString();
             $this->roundRepository->save($roundCopy);
+
+            $onlineRound = $onlineRounds[$round->id->toString()] ?? null;
+
+            if ($onlineRound !== null) {
+                $this->onlineRoundRepository->save($onlineRound->copyTo(Uuid::uuid7(), $roundCopy, $now, $actor, $shift));
+            }
         }
 
         $this->copyPageSections($source, $copy, $now);
@@ -191,7 +205,7 @@ readonly final class DuplicateCompetitionHandler
     }
 
     /**
-     * The round's own settings - never its puzzles, tables, results, results link, stopwatch or online timing
+     * The round's own settings - never its puzzles, tables, results, results link or stopwatch
      */
     private function copyRound(CompetitionRound $round, Competition $copy, DuplicateDateShift $shift): CompetitionRound
     {

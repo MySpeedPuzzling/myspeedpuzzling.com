@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Entity;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
@@ -15,6 +16,7 @@ use Doctrine\ORM\Mapping\OneToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\DuplicateDateShift;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
@@ -30,6 +32,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * their phones through personal links, the round's stopwatch is the one clock (RoundClock). One row per such round, its
  * settings; a round without a row is untouched by everything online. Changed only through changeSettings(),
  * changeTimingMode(), changeJoining(), changePublishing(), changeUnofficialDays(), changeYoutubeUrl() and changeReferenceImage().
+ *
+ * A new column decides what a duplicated event does with it: copyTo() and the list in DuplicatedOnlineRoundTest.
  */
 #[Entity]
 class OnlineRound
@@ -168,6 +172,37 @@ class OnlineRound
     }
 
     /**
+     * The same settings for the round of a duplicated event (DuplicateCompetition; every column's decision:
+     * docs/features/online-competitions/venue-parts.md "As built: season"). Nothing that belongs to the one event comes
+     * along: the rounds offered by its join link, its private address (a new one is made), its YouTube stream, the picture
+     * of its puzzle's motif. The first day of solving in advance moves with the event.
+     */
+    public function copyTo(UuidInterface $id, CompetitionRound $round, DateTimeImmutable $now, null|Player $by, DuplicateDateShift $shift): self
+    {
+        $copy = new self(
+            id: $id,
+            round: $round,
+            enabledAt: $now,
+            enabledBy: $by,
+            detectionMode: $this->detectionMode,
+            videoEnabled: $this->videoEnabled,
+            participantsSeeEachOther: $this->participantsSeeEachOther,
+            studioEnabled: $this->studioEnabled,
+            recordingEnabled: $this->recordingEnabled,
+            unfinishedMeasure: $this->unfinishedMeasure,
+            missingPieceRule: $this->missingPieceRule,
+        );
+        $copy->changeTimingMode($this->cameraMode, $this->confirmation);
+        // Offered once the copy has a join link of its own (EnableOnlineJoin)
+        $copy->changeJoining(false, $this->joinCloses);
+        $copy->changePublishing($this->publishesItself);
+        $copy->changeUnofficialDays($this->unofficialDays);
+        $copy->changeAdvanceSolving($this->advanceAccess, $shift->apply($this->advanceFrom), $this->advanceLimit);
+
+        return $copy;
+    }
+
+    /**
      * Who may solve the round in advance (venue-parts.md §7) - a run that has started goes on whatever this becomes. The
      * private address is made the first time it is asked for, and stays while the choice moves there and back.
      */
@@ -180,6 +215,19 @@ class OnlineRound
 
         if ($access === OnlineAdvanceAccess::Link) {
             $this->advanceToken ??= OnlineToken::generate();
+        }
+    }
+
+    /**
+     * The event moved and its rounds with it (EventDateShift): the first day for solving in advance stays as many days
+     * before the round. A day that has come stays - people were told it is open.
+     */
+    public function moveAdvanceFromBy(DuplicateDateShift $shift, DateTimeImmutable $now): void
+    {
+        $today = $now->setTimezone(new DateTimeZone($this->round->displayTimezone()))->format('Y-m-d');
+
+        if ($this->advanceFrom !== null && $this->advanceFrom->format('Y-m-d') > $today) {
+            $this->advanceFrom = $shift->apply($this->advanceFrom);
         }
     }
 

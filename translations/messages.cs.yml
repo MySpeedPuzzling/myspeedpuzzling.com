@@ -11817,6 +11817,41 @@ online_rounds:
             no_time: "Tahle zpráva nemá čas k použití - otevřete raději Výsledkový pult."
             replied: "Posláno jen tomuto člověku."
     start_timer: "Spustit stopky"
+    # Online timing for all dates of a series (docs/features/online-competitions/venue-parts.md "As built: season")
+    season:
+        title: "Online časomíra pro všechny termíny"
+        row: "Stejné nastavení pro víc kol najednou"
+        intro: "Zvol nastavení jednou a zapni online časomíru společně pro kola nadcházejících termínů."
+        in_person: "Online časomíra je pro online události - termíny této série se konají na místě."
+        nothing_title: "Teď není co nastavit"
+        nothing: "Jakmile bude mít nadcházející termín kolo s časovým limitem a bez online časomíry, objeví se tady."
+        settings_title: "Nastavení těchto kol"
+        settings_help: "U každého kola ho můžeš později změnit."
+        same_as: "Stejné jako %round%, %date%"
+        needs_pictures: "S kamerou se výsledek zaznamená automaticky, jen když existuje snímek z doby kolem dokončení. Jinak rozhodneš při kontrole."
+        more: "Další nastavení"
+        dates_title: "Která kola"
+        dates_help: "Online časomíru dostanou jen zaškrtnutá kola. Každý, kdo už na termín jde, hned dostane osobní odkaz."
+        tick_all: "Zaškrtnout vše"
+        untick_all: "Zrušit výběr"
+        later: "{1}Až nastavíš tyto, objeví se tu ještě 1 termín.|[2,4]Až nastavíš tyto, objeví se tu ještě %count% termíny.|[0,Inf[Až nastavíš tyto, objeví se tu ještě %count% termínů."
+        submit: "{0}Nastavit kola|{1}Nastavit 1 kolo|[2,4]Nastavit %count% kola|[5,Inf[Nastavit %count% kol"
+        settled: "{1}1 termín, kde není co nastavit|[2,4]%count% termíny, kde není co nastavit|[0,Inf[%count% termínů, kde není co nastavit"
+        edit_round: "Upravit kolo"
+        state:
+            in_use: "online časomíru už má"
+            started: "už začalo"
+            in_person_event: "na místě"
+            pick_format: "lidé si vybírají z několika puzzlí - online časomíra potřebuje jeden výsledek za celé kolo"
+            no_time_limit: "bez časového limitu"
+        error:
+            none_ticked: "Zaškrtni aspoň jedno kolo."
+            changed: "Některá kola se mezitím změnila, proto se nic nenastavilo. Zkontroluj seznam a zkus to znovu."
+            too_many: "{1}Najednou nastav nejvýše 1 termín.|[2,4]Najednou nastav nejvýše %count% termíny.|[0,Inf[Najednou nastav nejvýše %count% termínů."
+        flash:
+            set_up: "{0}Nic se nezměnilo.|{1}Online časomíra je zapnutá pro 1 kolo.|[2,4]Online časomíra je zapnutá pro %count% kola.|[5,Inf[Online časomíra je zapnutá pro %count% kol."
+            left_alone: "{1}1 kolo zůstalo, jak bylo: %rounds%.|[2,4]%count% kola zůstala, jak byla: %rounds%.|[0,Inf[%count% kol zůstalo, jak bylo: %rounds%."
+            links: "{1}Vznikl 1 osobní odkaz.|[2,4]Vznikly %count% osobní odkazy.|[0,Inf[Vzniklo %count% osobních odkazů."
     join_link:
         title: "Odkaz pro přihlášení"
         intro: "Jeden odkaz pro celou akci: kdo ho má, přihlásí se sám do otevřeného kola a hned dostane svůj osobní odkaz. Sdílej ho ve své skupině, newsletteru nebo streamu."
@@ -11922,6 +11957,7 @@ online_rounds:
             is_on: "{0}Vypnuto|{1}1 den po kole|[2,4]%count% dny po kole|]4,Inf[%count% dní po kole"
             label: "Dny na poslání času po kole"
             help: "Kdo nemohl být u živého kola, pošle svůj čas na stránce vašeho místa s heslem. Přijímáš je ve správě výsledků; ukazují se odděleně od oficiálních výsledků, nikdy v pořadí. 0 = vypnuto."
+            help_no_venue: "Pro organizace s online místem: kdo nemohl být u živého kola, pošle svůj čas tam. 0 = vypnuto."
         live_note: "Otevřené telefony účastníků převezmou změnu během několika sekund."
         save: "Uložit nastavení"
         reference:
@@ -11954,7 +11990,7 @@ online_rounds:
             enter: "Zařadit je v tabulce účastníků"
             later_links: "Kdo se na událost později přihlásí sám, dostane svůj odkaz hned. Lidé, které přidáš, ho mají také - pošleš jim ho ty."
         in_use:
-            round_category: "Online časomíra je zapnutá (%rounds%) - funguje jen pro sólová kola, proto kolo zůstává sólové."
+            round_category: "Online časomíra je zapnutá (%rounds%) a někdo už v kole je nebo čeká na vpuštění - proto kolo zůstává ve své kategorii."
             event_in_person: "Online časomíra je zapnutá (%rounds%) - funguje jen na online události, proto událost zůstává online."
             series_in_person: "Termíny této série používají online časomíru (%rounds%) - funguje jen na online událostech, proto série zůstává online."
             round_move: "Online časomíra je zapnutá (%rounds%) - funguje jen na online události, proto lze kolo přesunout jen do online události."
@@ -11982,7 +12018,7 @@ online_rounds:
                 running: "Běží"
                 finished: "Skončilo"
             in_person_event: "Prezenčně"
-            pick_format: "Jen jeden výsledek za kolo"
+            pick_format: "Potřebuje jeden výsledek za celé kolo"
             set_up: "Nastavit"
             settings: "Nastavení"
             no_time_limit: "Bez časového limitu"
@@ -12692,6 +12728,9 @@ event_duplicate:
     add_again: "Přidáš znovu"
     again_people: "Lidi, puzzle a výsledky."
     again_rest: "Rozhodčí, fotky a odkaz na výsledky na jiném webu."
+    online:
+        comes: "Online časomíra, nastavená jako teď u každého kola."
+        again: "Z online časomíry: osobní odkazy, odkaz pro přihlášení, lidé, kteří smějí skládat předem, stream na YouTube, referenční obrázek, losování o ceny a zprávy."
     flash_formats: "Pak znovu zvol, jak se skládá."
     flash_marks: "Znovu nastav i popisky puzzle a puzzle bez krabice."
 puzzle_tags:

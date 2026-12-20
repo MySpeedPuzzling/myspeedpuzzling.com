@@ -11,7 +11,8 @@ use PHPUnit\Framework\TestCase;
  * recorded in advance (docs/features/online-competitions/venue-parts.md §7): its rows hang on the same `online_entry` as
  * the live round's, and nobody but the hosts' own page may learn of them before the round is over.
  *
- * Counted per method / constant, not per file: one filtered statement says nothing about its neighbour. Its events need no
+ * Whoever reads them is counted per method / constant: one filtered statement says nothing about its neighbour. Every other
+ * file that only names them is listed as a whole (testEveryFileThatNamesAnEntryIsListed). Its events need no
  * filter - they have a table of their own (`online_advance_event`), whose readers are pinned below, as are the readers of
  * the runs themselves.
  */
@@ -138,7 +139,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Services/OnlineRounds/OnlineRoundEndSafetyNet.php' => self::WRITE,
     ];
 
-    private const string NAMES_AN_ENTRY = '/\bonline_(?:entry(?:_media|_event|_device)?|timelapse_video|media_check|review_moment_verdict)\b|\bOnline(?:Entry(?:Media|Event|Device)?|TimelapseVideo|MediaCheck|ReviewMomentVerdict)(?:Repository)?\b/';
+    private const string NAMES_AN_ENTRY = '/\bonline_(?:entry(?:_media|_event|_device)?|timelapse_video|media_check|review_moment_verdict)\b|\bOnline(?:Entry(?:Media|Event|Device)?|TimelapseVideo|MediaCheck|ReviewMomentVerdict)(?:Repository)?\b|(?:->|\.)onlineEntry\b/';
 
     private const string LIVE_PICTURES = 'Its statements take pictures with `advance_run_id IS NULL` only.';
     private const string LIVE_EVENTS = 'Reads the events of the live round (online_entry_event) - an advance run has its own table.';
@@ -174,6 +175,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Repository/OnlineEntryEventRepository.php' => self::LIVE_EVENTS,
         'Repository/OnlineMediaCheckRepository.php' => 'The automatic checks of finish photos, made for live ones only.',
         'Repository/OnlineReviewMomentVerdictRepository.php' => 'The hosts\' marks on moments of the live round.',
+        'Services/OnlineAdvance/AdvanceRecordingNotifications.php' => 'Tells the event\'s organisers that a recording waits in a round - no name, and never the sender.',
         'Services/OnlineRounds/FakeOnlineMediaStorage.php' => self::ONE_PICTURE,
         'Services/OnlineRounds/OnlineCvInputs.php' => self::ONE_PICTURE . ' The empty mat beside it is a live one (latestVerified()).',
         'Services/OnlineRounds/OnlineFinishPictureArrived.php' => 'A picture of the live round that arrived late, looked for among live taps.',
@@ -221,7 +223,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
 
     /**
      * The whole of `src/`, whatever the directory: a file that names an entry, its pictures, events, devices, checks or videos -
-     * the table, the entity or the repository - is in one of the lists. So an export, the feed, a display, the lounge, API v1
+     * the table, the entity, the repository or a relation to it - is in one of the lists. So an export, the feed, a display, the lounge, API v1
      * or the internal API reads them through a class listed here or not at all, also through a query written somewhere else.
      */
     public function testEveryFileThatNamesAnEntryIsListed(): void

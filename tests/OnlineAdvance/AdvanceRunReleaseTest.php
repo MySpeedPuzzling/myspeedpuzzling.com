@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Event\PostLoadEventArgs;
+use Doctrine\ORM\Events;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
@@ -13,7 +15,6 @@ use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
 use SpeedPuzzling\Web\EventSubscriber\OnlineRoundPublishedLiveUpdates;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
-use SpeedPuzzling\Web\Message\DecideAdvanceRun;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\PublishRoundResults;
@@ -294,33 +295,64 @@ final class AdvanceRunReleaseTest extends KernelTestCase
     }
 
     /**
-     * A host's refusal and the planned release at the same moment: both hold the event's lock, so one is first - and the
-     * second, although it read the run before, sees what the first one wrote
+     * A host refuses while the release is reading the runs: it looks again at each one before it writes
      */
-    public function testADecisionAndAReleaseAtTheSameMoment(): void
+    public function testARefusalWhileTheReleaseReadsTheRunsIsNotReleased(): void
     {
-        $refused = $this->scene->accept($this->scene->sent());
+        $run = $this->scene->accept($this->scene->sent());
         $this->scene->roundRan(61);
-        self::assertTrue($this->fresh($refused)->isHeld());
-        $this->database->executeStatement("UPDATE online_advance_run SET status = 'refused' WHERE id = :run", ['run' => $refused->id->toString()]);
-        self::assertSame([], $this->released(), 'the refusal was first');
-        self::assertNull($this->officialSeconds(OnlineRoundsFixture::ENTRY_ANONYMOUS));
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
 
-        $this->database->executeStatement("UPDATE online_advance_run SET status = 'accepted' WHERE id = :run", ['run' => $refused->id->toString()]);
-        $held = $this->fresh($refused);
-        self::assertTrue($held->isHeld());
-        $this->database->executeStatement('UPDATE online_advance_run SET released_at = ' . TestClock::SQL_NOW . ' WHERE id = :run', ['run' => $refused->id->toString()]);
+        // Committed by the host's request right after the release read the run as accepted
+        $refusal = new class ($this->database, $run->id->toString()) {
+            public int $times = 0;
+
+            public function __construct(
+                private readonly Connection $database,
+                private readonly string $runId,
+            ) {
+            }
+
+            public function postLoad(PostLoadEventArgs $event): void
+            {
+                if ($event->getObject() instanceof OnlineAdvanceRun && $this->times++ === 0) {
+                    $this->database->executeStatement("UPDATE online_advance_run SET status = 'refused', accepted_seconds = NULL WHERE id = :run", ['run' => $this->runId]);
+                }
+            }
+        };
+        $entityManager->getEventManager()->addEventListener([Events::postLoad], $refusal);
 
         try {
-            $this->scene->refuse($held);
+            self::assertSame([], $this->released());
+        } finally {
+            $entityManager->getEventManager()->removeEventListener([Events::postLoad], $refusal);
+        }
+
+        self::assertGreaterThan(0, $refusal->times);
+        self::assertNull($this->officialSeconds(OnlineRoundsFixture::ENTRY_ANONYMOUS));
+        self::assertSame(['refused', null], $this->database->fetchNumeric('SELECT status, released_at FROM online_advance_run WHERE id = :run', ['run' => $run->id->toString()]));
+    }
+
+    /**
+     * The release commits while a host's decision has already read the run: the decision looks again and changes nothing
+     */
+    public function testADecisionMadeWhileTheReleaseCommitsChangesNothing(): void
+    {
+        $run = $this->fresh($this->scene->accept($this->scene->sent()));
+        $accepted = $run->acceptedSeconds;
+        self::assertNotNull($accepted);
+        $this->database->executeStatement('UPDATE online_advance_run SET released_at = ' . TestClock::SQL_NOW . ' WHERE id = :run', ['run' => $run->id->toString()]);
+        self::assertTrue($run->isHeld(), 'read before the release');
+
+        try {
+            $this->scene->refuse($run);
             self::fail('the release was first');
         } catch (OnlineAdvanceRefused $refusal) {
             self::assertSame(OnlineAdvanceRefused::NOT_DECIDABLE, $refusal->reason);
         }
 
-        $release = new ReleaseAdvanceRuns(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND);
-        $decide = new DecideAdvanceRun(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $held->id->toString(), AdvanceRunScene::HOST, true, $held->status);
-        self::assertSame($release->lockKey(), $decide->lockKey());
+        self::assertSame(['accepted', $accepted, true], $this->database->fetchNumeric('SELECT status, accepted_seconds, released_at IS NOT NULL FROM online_advance_run WHERE id = :run', ['run' => $run->id->toString()]));
     }
 
     /**

@@ -1619,7 +1619,7 @@ stands above only when it was made. A decision carries the status the host saw (
 router, so a new page is in by itself) as a host, a guest and another player, with the recording and once more without it at
 the same moment of the same clock: **the answers have to be equal**. `OnlineEntryMediaReadersTest` lists every class and statement
 that reads an entry's pictures, entries or runs with what it does about advance runs, every caller of `OnlineEntryRepository`,
-and every file of `src/` that names an entry's table, entity or repository; a new reader anywhere fails it. The canary walks with permissions and requests alone too, and compares the private address's answers
+and every file of `src/` that names an entry's table, entity, repository or a relation to it; a new reader anywhere fails it. The canary walks with permissions and requests alone too, and compares the private address's answers
 for a name of the event, one allowed already and one nobody has. The check-in (`GetVenueNameCandidates`) does not count a
 recording as "this name was used": asking a host for that name alone would tell. And the live
 write side refuses an entry that solved in advance (`OnlineEntryResolver`), so nothing of a live run can join it. `advance_run_id`

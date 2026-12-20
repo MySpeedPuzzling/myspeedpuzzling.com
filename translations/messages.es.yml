@@ -24469,6 +24469,7 @@ online_moderation:
         done: "Hecho."
         expired: "La página estuvo abierta demasiado tiempo. Inténtalo de nuevo."
         not_in_room: "Esta persona aún no está en el vídeo."
+        still_solving: "Esta persona sigue resolviendo. Dale la palabra cuando termine."
         refused: "No ha funcionado - quizá la sala está cerrada."
         empty: "Escribe primero un mensaje."
         too_long: "Un mensaje puede tener como máximo 500 caracteres."

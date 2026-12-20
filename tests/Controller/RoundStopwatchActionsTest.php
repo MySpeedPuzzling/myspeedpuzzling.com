@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\StartRoundStopwatch;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionRoundFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -15,6 +16,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
 use SpeedPuzzling\Web\Tests\OnlineVenue\OnlineVenueScene;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Mercure\Update;
@@ -209,8 +211,13 @@ final class RoundStopwatchActionsTest extends WebTestCase
         self::assertSame([], self::hub()->getPublishedUpdates());
         self::assertSame($before, $connection->fetchAssociative('SELECT stopwatch_status, stopwatch_started_at, stopwatch_stopped_at FROM competition_round WHERE id = :id', ['id' => $online]));
 
-        // A Reset runs it again
+        // A Reset runs it again - and takes the lounge microphone of before the start along: nothing would switch it off then
+        $connection->executeStatement(
+            "INSERT INTO live_video_voice (id, competition_id, scope, participant_id, custom_participant_id, allowed_at) SELECT gen_uuid_v7(), competition_id, :scope, :olivia, 'p:olivia', stopwatch_started_at - interval '1 minute' FROM competition_round WHERE id = :id",
+            ['scope' => LiveVideoScope::hall(self::getContainer()->get(CompetitionRoundRepository::class)->get($online))->value, 'olivia' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'id' => $online],
+        );
         $this->post('/en/reset-round-stopwatch/' . $online);
+        self::assertSame([], $connection->fetchFirstColumn('SELECT id FROM live_video_voice'));
         $this->post('/en/start-round-stopwatch/' . $online);
         self::assertResponseRedirects('/en/round-stopwatch/' . $online);
         self::assertSame('scheduled', $connection->fetchOne('SELECT stopwatch_status FROM competition_round WHERE id = :id', ['id' => $online]));

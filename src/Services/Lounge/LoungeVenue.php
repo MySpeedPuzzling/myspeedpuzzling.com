@@ -8,7 +8,6 @@ use SpeedPuzzling\Web\Value\LoungeDay;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
-use SpeedPuzzling\Web\Entity\LiveVideoVoice;
 use SpeedPuzzling\Web\Entity\OnlineLoungeCamera;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Repository\CompetitionRoundPuzzleRepository;
@@ -37,9 +36,9 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * - `voices`: the participant ids whose microphone is open, the first opened first; `hands`: those in line, the first
  *   raised first - **participant ids only, never a name** (names come from each viewer's `people`, which leaves out whom
  *   the viewer blocked);
- *   Nobody who solves now (LoungeAccess::stillSolvingAmong(): a minute before their round's start until their Done), in
- *   neither `voices` nor `heard`: a microphone opened while waiting for the round is silent when it starts, for the
- *   phones and the hosts alike;
+ *   Only microphones that count (LoungeAccess::countingAmong()), in `voices` (so in `me.voice` too) and `heard` alike: one
+ *   opened while waiting for a round is off from a minute before its start on, also after their Done - until they tap
+ *   again or a host lets them speak;
  * - `heard`: the hall's voices list for the video (LiveVideoVoices::listOf(): `h:*` and the numbers of the open voices) -
  *   the page hands it to its session's setVoices(), the server's decision of who may be heard;
  * - `cameras` (F2): whose camera the lounge may see, the first shown first - **typed source references**
@@ -547,12 +546,7 @@ final readonly class LoungeVenue
         sort($seen);
         $seen = array_values(array_unique($seen));
 
-        $openVoices = $this->liveVideoVoices->open($day->scope);
-        $solving = $this->loungeAccess->stillSolvingAmong($day, LoungeVoices::participantsOf($openVoices));
-        $openVoices = array_values(array_filter(
-            $openVoices,
-            static fn (LiveVideoVoice $voice): bool => $voice->participant === null || !isset($solving[strtolower($voice->participant->id->toString())]),
-        ));
+        $openVoices = $this->loungeAccess->countingAmong($day, $this->liveVideoVoices->open($day->scope));
 
         $venue = [
             'open' => $open,

@@ -37,6 +37,7 @@ readonly final class ApiRoundStopwatchActions
      */
     public function dispatch(StartRoundStopwatch|ScheduleRoundStart|CancelRoundStart|StopRoundStopwatch|ResetRoundStopwatch $message): void
     {
+        $this->liveUpdates->clockWillMove($message->roundId);
         $envelope = $this->messageBus->dispatch($message);
 
         // After the commit - a rolled back write never reaches a page

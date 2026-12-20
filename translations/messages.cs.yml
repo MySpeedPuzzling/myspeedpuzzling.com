@@ -24466,6 +24466,7 @@ online_moderation:
         done: "Hotovo."
         expired: "Stránka byla otevřená příliš dlouho. Zkus to znovu."
         not_in_room: "Tento člověk ještě není ve videu."
+        still_solving: "Tento člověk ještě skládá. Pusť ho ke slovu, až dokončí."
         refused: "To nevyšlo - salonek je možná zavřený."
         empty: "Nejdřív napiš zprávu."
         too_long: "Zpráva může mít nejvýš 500 znaků."

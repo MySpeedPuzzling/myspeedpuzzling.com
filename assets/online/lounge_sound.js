@@ -198,7 +198,8 @@ export class SoundTurn {
     }
 }
 
-const browserTimers = () => ({ now: () => Date.now(), set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) });
+// The age of the list is counted on a clock nobody sets (NTP, the user): one put back would keep a list for too long
+const browserTimers = () => ({ now: () => performance.now(), set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) });
 
 export class LoungeSound {
     /**

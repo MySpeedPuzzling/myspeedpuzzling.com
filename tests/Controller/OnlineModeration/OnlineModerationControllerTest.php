@@ -250,6 +250,10 @@ final class OnlineModerationControllerTest extends WebTestCase
         self::giveVideoNumber($database, self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO), OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:0a1b2c3d4e5f6a7b');
         self::assertSame([200, 'success'], array_slice($letSpeak(), 0, 2), 'the round films with video');
         self::assertCount(1, $database->fetchFirstColumn('SELECT id FROM live_video_voice'));
+
+        // Whoever still solves: the host hears why nothing happened (their microphone would open by itself at their Done)
+        $database->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::assertSame([422, 'warning', 'They are still solving. Let them speak after their Done.'], $letSpeak());
     }
 
     /**

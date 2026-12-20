@@ -24727,6 +24727,7 @@ online_moderation:
         done: "Done."
         expired: "The page was open too long. Try again."
         not_in_room: "This person is not in the video yet."
+        still_solving: "They are still solving. Let them speak after their Done."
         refused: "That did not work - the lounge may be closed."
         empty: "Write a message first."
         too_long: "A message can have at most 500 characters."

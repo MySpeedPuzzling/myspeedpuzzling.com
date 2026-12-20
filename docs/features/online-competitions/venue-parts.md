@@ -1551,13 +1551,26 @@ not hear the answer, and muted people they could not hear. `assets/online/lounge
   phones have for cameras). Older than that nobody is heard and the line says that our server does not answer - a mute
   that cannot reach the page must not leave the voice on. A new session, a connection that broke and switching off forget the
   list; a new one is asked for at once, and only an answer asked for after that counts (`reading()`). The other hosts do not
-  hang on it.
-- **Whoever solves is heard by nobody**, phone or host (`LoungeVenue::build()`, the cameras' read rule
-  `stillSolvingAmong()`): a microphone opened while waiting for a round leaves `voices` and `heard` a minute before the
-  start (the countdown, GO), `AskToSpeak` refuses in that minute too, and the next one who asks gets the place. Nobody's
-  write, so the rule stands where the list is read. Until 2026-12-20 the voice stayed on the list of phones and hosts; only a
-  Done that was undone took it off. The row stays, as a camera's: after their Done, or the end of the round, the
-  microphone is on again if nobody needed the place meanwhile - as it was before.
+  hang on it. Counted by `performance.now()`, a clock nobody sets. **The phones have the same** since: an answer too old for
+  its cameras (`camerasTrustedUntilMs()`: 8 s after a read was wanted and none came, 9 s without a live stream) lets nobody
+  but the hosts be heard either (`lounge_panel.js` `syncVideo()`), and the next one brings the voices back.
+- **Whoever solves is heard by nobody, and no microphone comes back by itself** - one rule where the list is read
+  (`LoungeAccess::countingAmong()`), for `voices`, `heard`, `me.voice`, the places, "Hands only" and the camera alike: not of
+  somebody solving (`stillSolvingAmong()`), and none opened before the start of a round its person is entered in, from a minute
+  before that start on and for good, whatever anybody else does. After the Done, or the end of the round, the lounge shows the
+  ordinary "Microphone", off; a tap opens it, and so does a host's "Let speak" or a raised hand the host accepts then.
+  Deleting the rows is only tidying - with one exception: **a start called off, moved or reset leaves no trace on the round**, so
+  the microphones it had switched off are deleted just before (`RoundStopwatchLiveUpdates::clockWillMove()` →
+  `DropVoicesOfBeforeTheRound`, without the lounge's lock, never failing the clock). Off they stay; a tap opens them again. Of a
+  pair or team everybody's is off, also when one of them takes the Done back (`LoungeSolvingAgain`). Rounds in parallel: the Done
+  of one is not the end of the other. **Kept**: who is not entered in the round, and who solved it in advance (also once
+  that result is official, `recordedRounds`) - there their own recording is the round (`filmedFromMs`). "Let speak" for somebody
+  who solves is refused and the host told (`flash.still_solving`), the hand stays up: let in then, the microphone would open by
+  itself at the Done. Known: somebody entered into a round that already runs, or taken out of it while solving, is not covered -
+  an open microphone of theirs counts again after their Done, or at once.
+- **The camera is the other way round, on purpose** (Part C: "camera as it was and microphone off"): turned on while
+  waiting, it leaves the lounge a minute before the start and is back after the Done (`LoungeVenue`, `me.cameraAsItWas`), the
+  notice says that it stays on. Not after a round solved in advance or an Off, a host's stop or another device: then only a tap.
 - **Decision: a host hears everybody in the lounge, also somebody they blocked as a player.** They moderate the event and
   are heard as its voice; whom they could not hear they could not mute. For the same reason the hosts' pages list and name
   everybody. The block goes on everywhere else.
@@ -1587,7 +1600,11 @@ not hear the answer, and muted people they could not hear. `assets/online/lounge
   microphone, then "Listen to the lounge" in the same browser** (and the moderation page loaded again): on two phones no
   gap in the host's picture over 77 ms and none in the sound, the same as without it; each voice in one window. The stage page
   loaded again ends its camera as always; the moderation page plays on, and the host is back 1.1 s after Start.
-- Tests: `LoungeHandlersTest` (a microphone still open when its round starts), `online-realtimekit-harness.mjs` (blocked,
+- **Measured again for the rule above** (2026-12-20, real RealtimeKit): microphone open while waiting (25 kbit/s at the host), "Start
+  in 10 s": silent within 0.9 s; solving 0; **45 s after the Done: 0 bytes sent, 0 received**, the button off; her tap: the
+  host hears her after 1.5 s. A countdown called off after 3.5 s: 0 kbit/s, off, her tap opens it (1.8 s).
+- Tests: `LoungeVoiceOfBeforeARoundTest` (the rule: whoever asks meanwhile, places, a pair, starts taken back, parallel rounds),
+  `AdvanceRunInLoungeTest`, `LoungeHandlersTest` (a microphone still open when its round starts), `online-realtimekit-harness.mjs` (blocked,
   then playing), `online-lounge-sound-harness.mjs` (who is heard, the list's age, one window, no hall, the switch, the tap), `online-stage-harness.mjs`,
   `OnlineStageEndpointsTest`, `OnlineModerationControllerTest`, `OnlineGiveawayPagesTest` (the link in More).
 

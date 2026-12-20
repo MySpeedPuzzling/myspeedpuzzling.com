@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Message\DropVoicesOfBeforeTheRound;
 use SpeedPuzzling\Web\Query\GetEventsOfAdvanceRun;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
@@ -19,6 +20,7 @@ use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Tells every open page of a round what its stopwatch does now - a public Mercure update on `/round-stopwatch/{roundId}`
@@ -49,12 +51,36 @@ final readonly class RoundStopwatchLiveUpdates
         private GetEventsOfAdvanceRun $getEventsOfAdvanceRun,
         private OnlinePeopleDirectory $onlinePeopleDirectory,
         private AdvanceCameraOff $advanceCameraOff,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
     public static function topic(string $roundId): string
     {
         return OfficialResultsSubscription::stopwatchTopic($roundId);
+    }
+
+    /**
+     * Just before a round's clock is dispatched to move: a start that is called off, moved or reset leaves no trace on the
+     * round, so the lounge microphones it had switched off go now (LoungeAccess::openedBeforeTheirRound()). Nothing for a
+     * clock without a start - a first countdown. Never fails the clock, never makes it wait for the lounge.
+     */
+    public function clockWillMove(string $roundId): void
+    {
+        try {
+            $round = $this->competitionRoundRepository->get($roundId);
+
+            if ($round->stopwatchStartedAt === null || $this->loungeDays->ofRound($round) === null) {
+                return;
+            }
+
+            $this->messageBus->dispatch(new DropVoicesOfBeforeTheRound($round->competition->id->toString()));
+        } catch (\Throwable $exception) {
+            $this->logger->warning('Could not delete the lounge voices of before a round', [
+                'round_id' => $roundId,
+                'exception' => $exception,
+            ]);
+        }
     }
 
     /**

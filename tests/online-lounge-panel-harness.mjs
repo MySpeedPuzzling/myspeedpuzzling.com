@@ -1022,6 +1022,24 @@ const scenarios = {
         assert.equal(setup.log.venue.length, reads + 1);
     },
 
+    'an answer too old lets nobody but the hosts be heard, the next one brings the voices back': async () => {
+        const talking = () => venue({ voices: [ID(1)], heard: ['h:*', `v-${ID(1)}`] });
+        const setup = await mounted({ venues: [talking(), 'offline', 'offline', 'offline', talking()] });
+        const heard = () => setup.video.lastPlan().voices;
+        await setup.timers.advance(60_000);
+        assert.deepEqual(heard(), ['h:*', `v-${ID(1)}`], 'no signal came: nothing to doubt');
+
+        // The round of somebody in the list starts, and the reads for it fail
+        setup.panel.received({ type: 'online.venue', roundId: 'r1', clock: true });
+        await setup.timers.advance(7_000);
+        assert.deepEqual(heard(), ['h:*', `v-${ID(1)}`]);
+        await setup.timers.advance(2_000);
+        assert.deepEqual(heard(), ['h:*']);
+        await setup.timers.advance(60_000);
+        assert.deepEqual(heard(), ['h:*', `v-${ID(1)}`]);
+        setup.panel.unmount();
+    },
+
     'the chat is a non-modal <dialog> (Android\'s Back closes it) and closing keeps the typed text': async () => {
         const { panel, element } = await mounted();
         const box = element.find((node) => node.tagName === 'dialog');

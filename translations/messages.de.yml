@@ -24466,6 +24466,7 @@ online_moderation:
         done: "Erledigt."
         expired: "Die Seite war zu lange offen. Versuchen Sie es erneut."
         not_in_room: "Diese Person ist noch nicht im Video."
+        still_solving: "Diese Person puzzelt noch. Lassen Sie sie sprechen, sobald sie fertig ist."
         refused: "Das hat nicht geklappt - die Lounge ist vielleicht geschlossen."
         empty: "Schreiben Sie zuerst eine Nachricht."
         too_long: "Eine Nachricht darf höchstens 500 Zeichen haben."

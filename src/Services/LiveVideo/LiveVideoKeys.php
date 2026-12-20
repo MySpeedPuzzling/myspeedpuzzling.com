@@ -57,6 +57,9 @@ final readonly class LiveVideoKeys
         }
 
         $scope = LiveVideoScope::of($room, $round);
+        // The voices of the room as they are stored - also of somebody who solves (LoungeAccess::countingAmong()). It decides
+        // nothing: a page plays participants' voices only by a list it was given since (compete_video_runtime.js waits for
+        // the `heard` of its first venue answer, the hosts' pages start with the hosts alone), and what nobody sends is not heard
         $key = $this->realtimeKitKeys->participantKey($round, $scope, $participant->id->toString(), $this->liveVideoVoices->of($scope));
 
         if ($this->isBanned($context)) {

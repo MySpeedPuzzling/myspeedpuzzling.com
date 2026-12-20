@@ -687,7 +687,8 @@ export function createLoungePanel({
         const showCamera = inside && ownCamera() === 'on';
         toldStale = inside && camerasAreStale();
         video.lounge({
-            voices: Array.isArray(lounge?.heard) ? lounge.heard : null,
+            // ... the hosts alone once the answer is too old: whoever it lists may be solving by now (as their cameras below)
+            voices: Array.isArray(lounge?.heard) ? (toldStale ? [EVERY_HOST] : lounge.heard) : null,
             hear: inside && hear,
             speak: inside && view.state === 'speaking',
             // A rejoined hall publishes nothing on an answer from before it (compete_video_runtime.js speaksNow())

@@ -108,6 +108,9 @@
             {%~ endif %}
         </div>
 
+        {%~ if video is not null %}
+        {{ include('compete/_video_studio_bar.html.twig') }}
+        {%~ endif %}
         {%~ if detection is not null %}
         <div class="compete-detection-flash" aria-hidden="true"></div>
         {%~ endif %}

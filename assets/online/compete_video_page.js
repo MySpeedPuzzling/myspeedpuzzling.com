@@ -34,14 +34,12 @@ import {
     voiceVolume,
 } from './compete_video.js';
 import { ParticipantVideo } from './compete_video_runtime.js';
+import { LeftStudios } from './studio_left.js';
 import { clockText, countdownText } from './compete_flow.js';
 import { PEOPLE_MESSAGE, PeopleDirectory } from './people.js';
 
 // Marks this chunk (the bundle check looks for it)
 export const VIDEO_CHUNK_NAME = 'msp-compete-video-runtime';
-
-// "Leave the studio" that did not reach the server is told again after so long, the last wait for good
-export const LEFT_RETRY_MS = [2000, 5000, 10000, 30000];
 
 export class CompeteVideoPage {
     /**
@@ -72,10 +70,9 @@ export class CompeteVideoPage {
         // The invitation to the studio and every one that came to an end here (never offered again)
         this.studio = null;
         this.handled = new Set();
-        this.timers = timers;
         this.closed = false;
-        // Invitations left here that the server has not heard of yet: id → {tries, timer, asking}
-        this.leftToTell = new Map();
+        // "Leave the studio" until the server has it (studio_left.js) - the controller hands over its own, of()
+        this.leftStudios = new LeftStudios({ api, timers });
         // What of the studio is on screen: 'on' (its controls), 'offer' (the invitation, "Go back") or null
         this.studioOnScreen = null;
         // The invitation the page has shown (its end is said only then - never in the middle of a solve)
@@ -271,34 +268,18 @@ export class CompeteVideoPage {
         }
 
         this.dispatch({ type: 'leave' });
-        this.leftToTell.set(studio.inviteId, { tries: 0, timer: null, asking: false });
-        this.tellLeft(studio.inviteId);
+        this.leftStudios.left(studio.inviteId);
     }
 
-    async tellLeft(inviteId) {
-        const left = this.leftToTell.get(inviteId);
-
-        if (left === undefined || left.asking || this.closed) {
-            return;
-        }
-
-        left.asking = true;
-        this.timers.clear(left.timer);
-        left.timer = null;
-        const reply = await this.api.studioAnswer({ inviteId, answer: 'leave' });
-        left.asking = false;
-
-        // Refused = over already
-        if (['ok', 'client', 'forbidden'].includes(reply?.kind)) {
-            this.leftToTell.delete(inviteId);
-
-            return;
-        }
-
-        if (!this.closed) {
-            left.timer = this.timers.set(() => this.tellLeft(inviteId), LEFT_RETRY_MS[Math.min(left.tries, LEFT_RETRY_MS.length - 1)]);
-            left.tries += 1;
-        }
+    /**
+     * What this link's person left, kept on the device: never offered as "Go back to the studio" - so called before any
+     * invitation is heard of
+     *
+     * @param {LeftStudios} leftStudios
+     */
+    of(leftStudios) {
+        this.leftStudios = leftStudios;
+        leftStudios.ids().forEach((inviteId) => this.handled.add(inviteId));
     }
 
     mute() {
@@ -328,7 +309,7 @@ export class CompeteVideoPage {
     /** `online`: back into the hall or the studio at once */
     networkIsBack() {
         this.video.networkIsBack?.();
-        [...this.leftToTell.keys()].forEach((inviteId) => this.tellLeft(inviteId));
+        this.leftStudios.networkIsBack();
     }
 
     toggleStrip() {
@@ -396,7 +377,7 @@ export class CompeteVideoPage {
 
     close() {
         this.closed = true;
-        this.leftToTell.forEach((left) => this.timers.clear(left.timer));
+        this.leftStudios.close();
 
         return this.video.close();
     }

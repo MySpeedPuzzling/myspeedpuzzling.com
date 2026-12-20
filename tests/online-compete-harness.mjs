@@ -728,6 +728,10 @@ const scenarios = {
         assert.equal(ask(solving, {}), null, 'solving: the board tells it');
         assert.equal(ask(solving, { decided: true }), DECISION_POLL_MS);
         assert.equal(ask(solving, { decided: true, boardRead: false }), DESK_POLL_MS, '"Live results" off: this is all there is');
+        assert.equal(ask(solving, { boardRead: false }), null);
+        const done = { report: { momentMs: START } };
+        assert.equal(ask(solving, { ...done, boardRead: false }), DESK_POLL_MS, 'a host may enter another result over their Done');
+        assert.equal(ask(solving, done), null);
         assert.equal(ask(ended, {}), DECISION_POLL_MS);
         assert.equal(ask(ended, { report: { momentMs: ended } }), null, 'their own: confirmationPollMs()');
         assert.equal(ask(ended, { decided: true, boardRead: false }), DECISION_POLL_MS);

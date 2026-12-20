@@ -185,7 +185,9 @@ tests and the characterisation tests stay as they were). The page treats a missi
 
 **Automatic confirmation.**
 - `RecordOnlineEntryEventsHandler` queues `AutoConfirmOnlineFinish` (async, `DelayStamp` 30 s, after the commit) for a
-  newly stored `finish.button` / `timeup.pieces`, at most once per round per batch.
+  newly stored `finish.button` / `timeup.pieces`, at most once per round per batch. `OnlineHostResultTakenBack` queues it
+  again when a host took back a result a person had entered (the one queued by the tap came while it stood) - never for
+  a recorded time they removed, nor on published results (venue.md §4).
 - Its handler and the round-end `AutoConfirmOnlineRound` run under `CompetitionParticipantsLock` and call
   `OnlineAutoConfirmation::confirmSettled()`. Every check is made again there:
   - the round is still automatic;

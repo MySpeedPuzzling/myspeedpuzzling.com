@@ -99,6 +99,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     settings: array{detection: string, video: bool, seeEachOther: bool, studio: bool, unfinishedMeasure: string, camera?: string, autoConfirm?: bool},
  *     settingsHash: string,
  *     heldForEnd?: true,
+ *     awaits?: 'to_confirm'|'nobody',
  * }
  * @phpstan-type OnlineStateEntry array{
  *     confirmedMomentMs: null|int,
@@ -224,6 +225,11 @@ readonly final class OnlineRoundState
         // Only on a page held on the round's open end - every other state keeps its keys
         if ($context->heldForEnd) {
             $data['heldForEnd'] = true;
+        }
+
+        // Only for somebody who checked in and is not in the round yet (OnlineAccessContext::$awaits)
+        if ($context->awaits !== null) {
+            $data['awaits'] = $context->awaits;
         }
 
         return $data;

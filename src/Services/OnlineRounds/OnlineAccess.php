@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
+use SpeedPuzzling\Web\Query\GetPartnersAtEvent;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
@@ -15,6 +16,7 @@ use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Results\OnlineRoundOfParticipant;
+use SpeedPuzzling\Web\Results\PartnersAtEvent;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
 use SpeedPuzzling\Web\Value\OnlineFinishRule;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -34,6 +36,9 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * 3. else their own most recent one - its end or result, also while a round of others is live or still to come (venue.md §3:
  *    who was only in the morning round reads about that one all day, never "not entered in this round");
  * 4. else - entered in none - the live round, the next one or the most recent one of the others.
+ * Between 2. and 3.: who checked in at the online venue and whose partners a host still has to confirm reads about that
+ * round already, with its time (`awaits`, venue-parts.md §9) - they will be in it, "not entered in this round" of another one
+ * looked like a failed check-in. Who has no partner yet for a round, and nothing else, reads about that one (after 3.).
  * One exception to 2. and 3. while no live round is theirs: a round that ended while this participant was still
  * puzzling holds their page until they answered its end (`heldForEnd`, roundWithOpenEnd()) - the time's up screen and the pieces question of THAT round, before the
  * page moves on to the next round (organiser guide feedback 2026-12-12: "End now" on round 1 sent a puzzler still solving
@@ -53,6 +58,7 @@ readonly final class OnlineAccess
         private OnlineRoundRepository $onlineRoundRepository,
         private OnlineEntryRepository $onlineEntryRepository,
         private OnlineEntryEventRepository $onlineEntryEventRepository,
+        private GetPartnersAtEvent $getPartnersAtEvent,
         private ClockInterface $clock,
     ) {
     }
@@ -83,9 +89,24 @@ readonly final class OnlineAccess
         $others = $live[0] ?? self::waitingOrMostRecent($onlineRounds, $now);
         // Held against the round the event is at: with no other round after it, the open end is the page anyway
         $held = $entered === null ? $this->roundWithOpenEnd($participantId, $onlineRounds, $next->onlineRound ?? $others, $now) : null;
-        $over = $entered === null && $next === null && $held === null ? $this->mostRecentOfTheirs($participantId, $onlineRounds, $now) : null;
+        $hasTeamRounds = array_any($onlineRounds, static fn (OnlineRound $onlineRound): bool => $onlineRound->round->category !== RoundCategory::Solo);
+        // A pair or team round to come they are in with nobody: what they said at check-in (two statements, only then)
+        $partners = $hasTeamRounds && $entered === null && $held === null && ($next === null || self::isInWithNobody($next))
+            ? $this->getPartnersAtEvent->ofParticipant($participantId, $now)
+            : [];
+        $awaited = $next === null ? self::firstOf($partners, PartnersAtEvent::TO_CONFIRM) : self::aboutRound($partners, $next->onlineRound);
+        $over = $entered === null && $next === null && $held === null && $awaited === null ? $this->mostRecentOfTheirs($participantId, $onlineRounds, $now) : null;
+
+        if ($next === null && $over === null) {
+            $awaited ??= self::firstOf($partners, PartnersAtEvent::NOBODY);
+        }
+
         $theirs = $entered ?? $held ?? $next ?? $over;
-        $onlineRound = $theirs !== null ? $theirs->onlineRound : $others;
+        $onlineRound = match (true) {
+            $theirs !== null => $theirs->onlineRound,
+            $awaited !== null => array_find($onlineRounds, static fn (OnlineRound $onlineRound): bool => $onlineRound->round->id->toString() === $awaited->roundId) ?? $others,
+            default => $others,
+        };
         $round = $onlineRound?->round;
         $memberRound = match (true) {
             $theirs !== null => $theirs->memberRound,
@@ -121,8 +142,31 @@ readonly final class OnlineAccess
             awaitsCaptain: $awaitsCaptain,
             heldForEnd: $held !== null,
             onlineRoundIds: array_map(static fn (OnlineRound $onlineRound): string => $onlineRound->round->id->toString(), $onlineRounds),
-            hasTeamRounds: array_any($onlineRounds, static fn (OnlineRound $onlineRound): bool => $onlineRound->round->category !== RoundCategory::Solo),
+            hasTeamRounds: $hasTeamRounds,
+            awaits: $entry === null && $awaited !== null && $awaited->roundId === $round?->id->toString() ? $awaited->state : null,
         );
+    }
+
+    private static function isInWithNobody(OnlineRoundOfParticipant $theirs): bool
+    {
+        return $theirs->memberRound->round->category !== RoundCategory::Solo && $theirs->memberRound->team === null;
+    }
+
+    /**
+     * @param list<PartnersAtEvent> $partners by the rounds' start
+     * @param PartnersAtEvent::TO_CONFIRM|PartnersAtEvent::NOBODY $state
+     */
+    private static function firstOf(array $partners, string $state): null|PartnersAtEvent
+    {
+        return array_find($partners, static fn (PartnersAtEvent $line): bool => $line->state === $state);
+    }
+
+    /**
+     * @param list<PartnersAtEvent> $partners
+     */
+    private static function aboutRound(array $partners, OnlineRound $onlineRound): null|PartnersAtEvent
+    {
+        return array_find($partners, static fn (PartnersAtEvent $line): bool => $line->roundId === $onlineRound->round->id->toString() && $line->state !== PartnersAtEvent::WITH);
     }
 
     /**

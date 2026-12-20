@@ -2982,6 +2982,12 @@ export default class extends Controller {
         this.setField('roundName', round);
         this.setShown('round', round !== '');
         this.setField('notEntered', this.t('not_entered', { name: person, round }));
+        // They checked in and are not in the round yet (OnlineAccess, venue-parts.md §9)
+        const awaits = this.state?.round?.awaits ?? null;
+        this.setShown('notEntered', awaits === null);
+        this.setShown('checkedIn', awaits !== null);
+        this.setShown('awaitsHost', awaits === 'to_confirm');
+        this.setShown('awaitsPartner', awaits === 'nobody');
         this.setShown('team', team !== null);
         this.setShown('alone', team === null);
         this.paintRoundLinks(this.state?.round?.id ?? null);

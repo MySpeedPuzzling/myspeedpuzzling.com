@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Results\PartnersAtEvent;
 
 /**
  * What a personal link opens (OnlineAccess::forToken()): the participant, their competition and the round their page is
@@ -43,6 +44,10 @@ final readonly class OnlineAccessContext
         public array $onlineRoundIds = [],
         // One of them is for pairs or teams: only then the page asks whom the participant plays with (GetPartnersAtEvent, partners_panel.js)
         public bool $hasTeamRounds = false,
+        // They checked in and are not in this round (`entry` null) yet: a host still confirms their partner, or they have
+        // nobody yet (venue-parts.md §9) - null for anybody else
+        /** @var null|PartnersAtEvent::TO_CONFIRM|PartnersAtEvent::NOBODY */
+        public null|string $awaits = null,
     ) {
     }
 }

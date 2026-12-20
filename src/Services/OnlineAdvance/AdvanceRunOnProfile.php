@@ -67,7 +67,7 @@ final readonly class AdvanceRunOnProfile
             return null;
         }
 
-        if ($participant->player === null || $link->player->id->equals($participant->player->id) === false) {
+        if ($link->isTeammatesOf($participant->player)) {
             return ['says' => self::TEAMMATES, 'url' => null];
         }
 

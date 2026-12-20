@@ -63,7 +63,9 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Before one of them is ever switched **off** again: its passage of the privacy policy must stay until its data is gone -
   `LegalTextTwigExtension` cannot do that yet (venue.md §7 "A part stays visible until its data is gone")
 - [x] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts (As built: E2, PR #1114 - not released before 24 Dec)
-- [ ] People on the stage: the guest's phone shows no countdown of the 2-minute invitation; a guest is heard on a phone only where the lounge's `voices` are read (lounge panel running) - As built: E2 "Known limits"
+- [ ] People on the stage: the guest's phone shows no countdown of the 2-minute invitation - As built: E2 "Known limits"
+- [ ] People on the stage in a simple-timer round: a guest is heard, not seen - the lounge's own camera publishes nothing on a page that films nothing (F2, `cameras[].connection` null); decide whether a simple-timer page may open a camera for the lounge/stage (walk of E2, 2026-12-20)
+- [ ] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - the E2 walk ran a simple-timer round
 - [ ] People on the stage: a held slide of day 1 waits for the last day's start (the deck is the event's) - ask Jan whether a slide tied to a day or round is wanted
 - [ ] The studio's own "Remove from video" and "Let speak" buttons (part of the brief of E2, not built)
 - [ ] A studio guest left alone when the host's page is gone: propose the smaller safe answer (not built in E2)

@@ -1021,7 +1021,8 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
 - **Hosts**: "Ask to the stage" in the moderation lists (raised hands, voices, people, only where `view.canListen`;
   own route `online_stage_guest_form`, so the moderation controller is untouched), the Stage tab's "People on the
   stage" (asked / on the stage, Withdraw / Thank you, `ask_guest` / `thank_guest` acts of `online_stage_act`). The
-  preview draws the guest tiles like a host's.
+  preview draws the guest tiles like a host's (a guest's picture exists only where their lounge camera publishes - see
+  the walk below).
 - **Statements**: a phone's `/stage` read is 7 statements, 8 while somebody stands on the stage (the viewer's blockers).
   The shared answer it reads (TTL 1 s, one build for those who ask at once - `SharedAnswers`) costs 10 to build, 15
   with a guest; it is built at most about once a second per day while phones read. Pinned by
@@ -1032,9 +1033,21 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   take out" lets them come back). Stage presence is one field per host **and page** (`{player}|{device}`, the page's
   id in `sessionStorage`), folded into one presence per host, so a host on two devices no longer flaps the speaker.
   Held slides wait for every online round of the event (above).
-- **Known limits**: guests are hidden while the lounge is closed (the read rule is the lounge's). A guest's voice is
-  heard on a phone only where the lounge's `voices` list is read (the lounge panel runs). The guest's countdown of the
-  invitation is not shown. The intro text names the 4.
+- **Known limits**: guests are hidden while the lounge is closed (the read rule is the lounge's). **In a simple-timer
+  round a guest is heard, not seen**: that page films nothing, and the lounge's own "Show my camera" publishes nothing
+  there either (`cameras[].connection` null, F2's rule "camera device only") - the stage inherits it. A guest's picture in
+  a camera round was not walked. The guest's countdown of the invitation is not shown. The intro text names the 4.
+- **Walk on RealtimeKit (2026-12-20)**: two hosts (a computer 1280 px with camera on air, a phone 390 px), two puzzlers
+  (phones), a simple-timer round, load average 9-14. Ask while solving: refused (`still_solving`). Finished → the Ask
+  went through 4.6 s later (inside the 10 s undo window - the lounge's rule counts a Done at once; an undo hides the
+  guest again by the read rule). Ask → prompt on the guest's phone: 1.0 s and 2.0 s. A puzzler still solving: no stage,
+  **no subscribe and 0 bytes** for the whole time the guest stood there; Finished → the stage 0.2 s, the host's
+  picture + both voices (host, guest) 0.6 s - a finished puzzler hears the guest without touching the lounge. Thank you
+  (guest's page closed) → gone: host's desktop 0.2 s, the other puzzler 0.2 s, the phone host 1.4 s; the lounge camera
+  the stage had turned on was hidden on the server and the reopened page said "Show my camera". Fixed after the walk:
+  the Join's camera went off in the same second (a read from before the Join), Leave turned off a camera that was on
+  before (`cameraWasOn` in the Join's answer), and the invitation came under the result's window after Done (now said
+  over it: `stage_invited_notice`).
 - **Not built** (docs/TODO.md): counts and the messages form on the Stage tab, the studio's own "Remove from video" /
   "Let speak", a guest alone in the studio when the host's page is gone, "Use only this device" ending the old
   device's studio key, "Duplicate" copying the slide deck and an end for slides of an event without rounds - and side

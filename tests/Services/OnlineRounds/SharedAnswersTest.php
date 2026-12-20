@@ -39,14 +39,14 @@ final class SharedAnswersTest extends TestCase
 
     public function testAnAnswerIsBuiltOnceUntilSomethingIsWritten(): void
     {
-        self::assertSame([0, 0], [$this->ask(), $this->ask()]);
+        self::assertSame('0 0', $this->ask() . ' ' . $this->ask());
         self::assertSame(1, $this->builds);
 
         $this->database = 1;
         self::assertSame(0, $this->ask(), 'nobody said so');
 
         $this->answers->changed(self::GENERATION);
-        self::assertSame([1, 1], [$this->ask(), $this->ask()]);
+        self::assertSame('1 1', $this->ask() . ' ' . $this->ask());
         self::assertSame(2, $this->builds);
     }
 
@@ -59,9 +59,9 @@ final class SharedAnswersTest extends TestCase
         $this->database = 1;
         $this->answers->changed(self::GENERATION);
         $this->builds = 0;
-        $this->cache->at = static fn (): mixed => Fiber::suspend();
+        $this->cache->at = self::letOthersIn();
 
-        self::assertSame([1], array_values(array_unique($this->together(array_fill(0, 150, $this->ask(...))))));
+        self::assertSame(array_fill(0, 150, 1), $this->together(array_fill(0, 150, fn (): int => $this->ask())));
         self::assertSame(1, $this->builds);
     }
 
@@ -70,7 +70,7 @@ final class SharedAnswersTest extends TestCase
      */
     public function testABurstOverASlowBuildBuildsTwiceAtMost(): void
     {
-        $this->cache->at = static fn (): mixed => Fiber::suspend();
+        $this->cache->at = self::letOthersIn();
         $slow = fn (): int => $this->answers->get('answer', self::SECONDS, [self::GENERATION], function (): int {
             $this->builds++;
             $value = $this->database;
@@ -107,7 +107,7 @@ final class SharedAnswersTest extends TestCase
                         $this->answers->changed(self::GENERATION);
                         $forgotten = max($forgotten, $written);
                     }
-                : function () use (&$forgotten, $seed): void {
+                    : function () use (&$forgotten, $seed): void {
                     $known = $forgotten;
                     self::assertGreaterThanOrEqual($known, $this->ask(Fiber::suspend(...)), 'order ' . $seed);
                 };
@@ -148,7 +148,7 @@ final class SharedAnswersTest extends TestCase
      */
     public function testTwoWritesAtTheSameMoment(): void
     {
-        $this->cache->at = static fn (): mixed => Fiber::suspend();
+        $this->cache->at = self::letOthersIn();
         $late = $this->begin(fn () => $this->ask());
 
         while (!$this->cache->isBuilding()) {
@@ -256,6 +256,18 @@ final class SharedAnswersTest extends TestCase
 
             return $value;
         });
+    }
+
+    /**
+     * At every step of a request the others go on
+     *
+     * @return Closure(string, string): void
+     */
+    private static function letOthersIn(): Closure
+    {
+        return static function (): void {
+            Fiber::suspend();
+        };
     }
 
     /**

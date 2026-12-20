@@ -644,6 +644,34 @@ const scenarios = {
         }
     },
 
+    // Before the next one: the line is said once per page, and this file is one page
+    async 'a camera whose producer comes a moment after its connection: nothing said of a missing id'() {
+        const said = [];
+        const warn = console.warn;
+        console.warn = (...line) => said.push(line.join(' '));
+
+        try {
+            for (const [lounge, inTheRoomMs] of [[true, 0], [false, 0], [false, 60_000]]) {
+                const setup = await world({ lounge });
+                // The page joins (its first read of the lounge still to come), or it is the camera that has just come
+                if (inTheRoomMs > 0) {
+                    await pass(inTheRoomMs);
+                }
+
+                setup.server.shown[EVE.video] = now;
+                const peer = setup.meeting.come('eve-1', EVE.video, { producer: null });
+                await pass(4000);
+                peer.producers[0].producerId = 'eve-1-camera';
+                await pass(20_000);
+                assert.equal(setup.receives(peer), true, `${lounge} ${inTheRoomMs}: shown once its id is there`);
+            }
+        } finally {
+            console.warn = warn;
+        }
+
+        assert.deepEqual(said, []);
+    },
+
     async 'a camera without a producer\'s id could change unseen: never shown by the lounge, and no reads for it'() {
         const said = [];
         const warn = console.warn;

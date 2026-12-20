@@ -191,6 +191,30 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
     }
 
     /**
+     * The stage: a slide held back until the start is nobody's again once the round was reset, whatever the answer from
+     * before the reset says (a clock is no write of the stage, nothing forgets it)
+     */
+    public function testASlideHeldBackUntilTheStartGoesWithTheClockItDependsOn(): void
+    {
+        $this->seed('stage');
+        $slide = '018d0050-0000-0000-0000-00000000f00d';
+        $this->connection->executeStatement(
+            "INSERT INTO online_slide (id, competition_id, position, not_before_start, path, bytes, width, height, added_at) VALUES (:id, :competition, 1, true, 'slides/a.jpg', 1, 1600, 900, '2026-10-14 11:00:00')",
+            ['id' => $slide, 'competition' => self::EVENT],
+        );
+        $this->connection->executeStatement("UPDATE online_stage SET scene = 'presentation', slide_id = :slide WHERE competition_id = :id", ['slide' => $slide, 'id' => self::EVENT]);
+        $this->write('board');
+        $stage = self::getContainer()->get(OnlineStageView::class);
+        self::assertNotNull($stage->of($this->day())['slide'] ?? null, 'the round runs - no test otherwise');
+
+        $this->connection->executeStatement('UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL WHERE id = :id', ['id' => self::ROUND]);
+        $answer = $stage->of($this->day());
+
+        self::assertNotNull($answer);
+        self::assertNull($answer['slide']);
+    }
+
+    /**
      * One request asks for the lounge several times (ApiVenueController). A camera turned off in between: the second time
      * the rows are read again, not taken from what the request holds already - its answer is everybody's
      */

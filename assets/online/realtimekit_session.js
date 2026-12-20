@@ -78,7 +78,10 @@ export const REJOIN_NEEDED = 'rejoin_needed';
 // Cameras met within this time of the page's own joining are new to the page, not back (confirming_reads.js `own`)
 export const OWN_RETURN_MS = 5000;
 
-// Said once per page: a camera nobody sees for a reason nobody sees (the SDK's source says it cannot happen)
+// Said once per page: a camera nobody sees for a reason nobody sees (the SDK's source says it cannot happen). Not of one met
+// a moment ago: somebody who just joined, or everybody while the page joins, is listed before their producers are
+// (measured: 0.2 s, the walk of #1053: at 48 page loads, every camera there seconds later)
+export const NO_PRODUCER_AFTER_MS = 5000;
 let toldOfNoProducer = false;
 const tellOfNoProducer = () => {
     if (!toldOfNoProducer) {
@@ -406,6 +409,7 @@ export async function joinRoom({
     // vouches for it
     const newCamera = (identity, producer) => ({
         sinceMs: producer === null ? Infinity : now(),
+        metAtMs: now(),
         returned: producer === null || hadCamera.has(identity),
         own: joinedAtMs === null || now() - joinedAtMs < OWN_RETURN_MS,
     });
@@ -456,7 +460,7 @@ export async function joinRoom({
         const named = namedOf(identity);
         const camera = named === undefined ? cameraSince.get(identity) : connectionSince.get(named);
 
-        if (camera?.sinceMs === Infinity) {
+        if (camera?.sinceMs === Infinity && now() - camera.metAtMs >= NO_PRODUCER_AFTER_MS) {
             tellOfNoProducer();
         }
 

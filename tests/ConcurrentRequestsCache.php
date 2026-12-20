@@ -41,6 +41,9 @@ final class ConcurrentRequestsCache implements AdapterInterface, CacheInterface,
         $this->pool = new ArrayAdapter();
     }
 
+    /**
+     * @param null|array<string, mixed> $metadata
+     */
     public function get(string $key, callable $callback, null|float $beta = null, null|array &$metadata = null): mixed
     {
         $item = $this->pool->getItem($key);
@@ -59,6 +62,7 @@ final class ConcurrentRequestsCache implements AdapterInterface, CacheInterface,
                 $this->building[$key] ??= $me;
 
                 try {
+                    /** @var bool $save the callback may say no */
                     $save = true;
                     $item = $this->pool->getItem($key);
                     $value = $callback($item, $save);

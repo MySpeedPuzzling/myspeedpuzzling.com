@@ -32,6 +32,7 @@ use SpeedPuzzling\Web\Entity\MonthRecapCard;
 use SpeedPuzzling\Web\Entity\FeatureRequest;
 use SpeedPuzzling\Web\Entity\FeatureRequestComment;
 use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
+use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Value\PuzzleQaKind;
 use SpeedPuzzling\Web\Entity\FeatureRequestCommentReport;
 use SpeedPuzzling\Web\Entity\FeatureRequestVote;
@@ -232,6 +233,7 @@ final class DeletePlayerHandler
 
         foreach ($this->onlineAdvanceRunRepository->ofParticipants($participantIds) as $advanceRun) {
             $advanceRun->forgetDeletedAccount($advanceRun->onlineEntry->entry->team === null, $this->clock->now());
+            $this->messageBus->dispatch(new SignalAdvanceRunMoved($advanceRun->id->toString()), [new DispatchAfterCurrentBusStamp()]);
         }
 
         // What they wrote to the hosts of an online round and in its lounge goes with them (venue-parts.md §2, §4) - the

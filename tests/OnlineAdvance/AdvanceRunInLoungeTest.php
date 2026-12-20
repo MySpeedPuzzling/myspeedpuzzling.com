@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\LoungeRefused;
 use SpeedPuzzling\Web\Message\AnswerAdvanceRequest;
 use SpeedPuzzling\Web\Message\AskToSolveInAdvance;
+use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DropAdvanceRun;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\ShowLoungeCamera;
@@ -163,10 +164,32 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
 
             return [$row['filmingUntilMs'], $row['advance']];
         };
+        $this->database->executeStatement("UPDATE competition_round SET starts_at = :now, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL, stopwatch_status = NULL WHERE id = :id", ['now' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'id' => $round['id']]);
+        $this->cameraOn($there, $other, $round['id']);
+        $inTheirLounge = function () use ($other, $there, $round): array {
+            self::getContainer()->get(OnlinePresence::class)->seen($other, $there, 'laptop-' . $there, $this->scene->nowMs());
+
+            return array_column(self::getContainer()->get(LoungeVenue::class)->of($this->day($round['id']))['cameras'], 'id');
+        };
         // The people are one shared answer: read a moment before the start, it is not served after it
         self::assertSame([null, []], $known());
+        self::assertSame([$there], $inTheirLounge());
         $run = $this->scene->start($this->scene->prepare(self::OLIVIA), self::OLIVIA);
         self::assertSame([$run->endsAtMs, []], $known());
+        self::assertSame([], $inTheirLounge());
+    }
+
+    /**
+     * The account is deleted while its run is on: the run counts for nothing, the live round is no longer solved
+     */
+    public function testADeletedAccountHasSolvedNothingAhead(): void
+    {
+        $this->scene->start($this->scene->prepare(self::OLIVIA), self::OLIVIA);
+        $advance = static fn (): array => array_column(self::getContainer()->get(OnlinePeopleDirectory::class)->of(self::EVENT)['people'], 'advance', 'id');
+        self::assertSame([self::LATER], $advance()[self::OLIVIA]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new DeletePlayer(PlayerFixture::PLAYER_REGULAR));
+        self::assertNotContains([self::LATER], $advance());
     }
 
     /**
@@ -242,12 +265,12 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         $this->database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (gen_uuid_v7(), :participant, :round)', ['participant' => $participantId, 'round' => $roundId]);
     }
 
-    private function cameraOn(string $participantId): void
+    private function cameraOn(string $participantId, string $event = self::EVENT, string $round = self::MORNING): void
     {
         $this->database->executeStatement(
             'INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at, presence_round_id, presence_key)
              VALUES (gen_uuid_v7(), :event, :scope, :participant, :video, :at, :round, :device)',
-            ['event' => self::EVENT, 'scope' => $this->day()->scope, 'participant' => $participantId, 'video' => 'p:' . $participantId, 'at' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'round' => self::MORNING, 'device' => 'laptop-' . $participantId],
+            ['event' => $event, 'scope' => $this->day($round)->scope, 'participant' => $participantId, 'video' => 'p:' . $participantId, 'at' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'round' => $round, 'device' => 'laptop-' . $participantId],
         );
     }
 
@@ -293,13 +316,13 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         return self::getContainer()->get(LoungeAccess::class);
     }
 
-    private function day(): LoungeDay
+    private function day(string $round = self::MORNING): LoungeDay
     {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $entityManager->clear();
-        $round = $entityManager->find(CompetitionRound::class, self::MORNING);
-        self::assertNotNull($round);
-        $day = self::getContainer()->get(LoungeDays::class)->ofRound($round);
+        $entity = $entityManager->find(CompetitionRound::class, $round);
+        self::assertNotNull($entity);
+        $day = self::getContainer()->get(LoungeDays::class)->ofRound($entity);
         self::assertNotNull($day);
 
         return $day;

@@ -856,7 +856,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
         $list = $this->browser->request('GET', self::ATTENDANCE . '?part=list');
         $card = $list->filter('[data-venue-confirm="' . $gus . '-' . $pairs . '"]');
-        self::assertSame('Hilda Brook named Gus Meadow. Gus Meadow wants to play with Jana Orchard. Say who that is, and Gus Meadow no longer plays with Hilda Brook.', trim($card->filter('[data-venue-together="form"]')->text()));
+        self::assertSame('Hilda Brook named Gus Meadow. Gus Meadow wants to play with Jana Orchard. With your yes, Gus Meadow no longer plays with Hilda Brook.', trim($card->filter('[data-venue-together="form"]')->text()));
         self::assertSame('Stays with Hilda Brook', trim($card->filter('[data-venue-no-partner]')->text()));
         // The one thing to do is not "Nobody is waiting", and it has one name on the page
         self::assertStringNotContainsString('Nobody is waiting', $list->text());

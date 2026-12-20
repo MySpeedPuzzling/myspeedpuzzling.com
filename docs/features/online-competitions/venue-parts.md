@@ -2328,7 +2328,7 @@ The writer reads the online entries once more and makes no team with two of them
   place who put it there (`by`: `form` or `host`; `VenueFormPlacements`, `GetVenueFormPlacements`). Somebody whom a form put into a
   pair and who names another partner, at the door or signed in, is a question to the host (`VenuePartnerQuestion::MOVE`): the pair
   stays meanwhile and their line says "with Jana - the organiser will confirm". The host reads both words: "Hilda named Gus. Gus
-  wants to play with Jana. Say who that is, and Gus no longer plays with Hilda". A yes takes them out (`VenueTeamPlan::$leaving`),
+  wants to play with Jana. With your yes, Gus no longer plays with Hilda". A yes takes them out (`VenueTeamPlan::$leaving`),
   and who stays there alone is told: on their page, under "Without a partner" and in the host's answer. Refused once the round has
   begun or anybody of the pair has recorded something or has a result (`OnlineEntryRepository::hasRecorded()`; a phone that only
   waits in the lobby is none). The question closes when the round begins. A no says "Gus stays with Hilda". An **organiser's**

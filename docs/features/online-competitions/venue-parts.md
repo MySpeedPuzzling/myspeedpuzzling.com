@@ -1943,8 +1943,22 @@ while the clock runs and after Send (the card says each, its link stays Czech), 
 (no asking while the clock ticks, one more per tap). Not walked: a real camera, iPhone, Android,
 a solve of an hour, the network lost at Done, the time-lapse video (no ffmpeg there).
 
-**Not shared caches**: everything of part J is read fresh. `AdvanceCards` (the card on the personal link) would be the place
-for the shared "never older than the last commit" helper of `venue-lounge-cameras` (`SharedAnswers`), if its reads ever show up.
+**The lounge** (§4). The event's people directory carries, on the server only, the rounds somebody solved in advance, until when
+they are filming and whether their lounge camera is on (`GetOnlinePeople::directory()`, `OnlineAdvanceSolvers`):
+- **Filming now = solving**: no camera, voice or message of theirs in any lounge, also not in another event's of the same
+  account, and the whole pair or team with them (`LoungeAccess::isFilmingInAdvance()`). A run left behind ends with its own clock.
+- **Who solved the round in advance is not solving it** on the day: the lounge is open to them while the others solve.
+- Their camera stays hidden from whoever still has that puzzle before them, as for a round of the day already shown
+  (`LoungeVenue::solvedAheadOf()`).
+- **Nobody is told why.** `SignalAdvanceRunMoved` (start, send, drop) has the directory of every event of theirs read again; the open pages hear of it only
+  when a lounge camera of theirs is on, because it goes or comes back before everybody's eyes anyway. What others are sent of
+  somebody without a camera is the same with and without a recording (the strip of the round, the wall). With one, a camera
+  during a round they are entered in shows that they are not solving it: their own choice on the day.
+- A yes that enters somebody into the round tells board, people and lounge (`SignalOnlineEventPeopleChanged`); a release reaches
+  the board through `OfficialResultsLiveUpdates`, as every other result.
+
+**Not shared caches**: everything of part J itself is read fresh. `AdvanceCards` (the card on the personal link) would be the
+place for `SharedAnswers`, if its reads ever show up.
 
 ## 8. Part K - an organisation's ranking
 

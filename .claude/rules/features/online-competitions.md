@@ -309,4 +309,5 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   page stays the same with and without one (`AdvanceRunSecrecyTest`). Official only through `AdvanceRunRelease`; retention counts
   from the round's end. What a host must look at is the server's list (`AdvanceRunEvidence`), never the phone's. Phone writes lock
   the run only, everything else the event first, then the run (`OnlineAdvanceRunLock`). A new live reader asks for runs only where
-  `advanceEverAllowed`.
+  `advanceEverAllowed`. Lounge: filming one = solving, in every event; solved = not solving (`LoungeAccess`); pages are told only
+  when a lounge camera of theirs is on (`SignalAdvanceRunMoved`).

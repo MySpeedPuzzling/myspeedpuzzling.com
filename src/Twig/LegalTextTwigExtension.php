@@ -36,7 +36,7 @@ final class LegalTextTwigExtension extends AbstractExtension
     {
         return LegalTextParts::keep($text, [
             ...($this->onlineTimelapseSettings->isOn() ? [LegalTextParts::TIMELAPSE] : []),
-            ...($this->onlineMediaStores->hasDedicated() ? [LegalTextParts::CLOUDFLARE_STORAGE] : []),
+            ...($this->onlineMediaStores->isDedicatedInCloudflareEu() ? [LegalTextParts::CLOUDFLARE_STORAGE] : []),
         ]);
     }
 }

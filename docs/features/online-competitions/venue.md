@@ -1249,12 +1249,33 @@ them:
 | Marker | Shown when | Says |
 |---|---|---|
 | `[[timelapse]]…[[/timelapse]]` | `OnlineTimelapseSettings::isOn()` (`ONLINE_TIMELAPSE` and the own bucket) | time-lapses, solving in advance (`AdvanceSolving::isRecordingPossible()`), their periods and consent |
-| `[[cloudflare_storage]]…[[/cloudflare_storage]]` | `OnlineMediaStores::hasDedicated()` (`ONLINE_MEDIA_PRIMARY_*`) | photos of online rounds are stored at Cloudflare (R2), in the EU |
+| `[[cloudflare_storage]]…[[/cloudflare_storage]]` | `OnlineMediaStores::isDedicatedInCloudflareEu()` (`ONLINE_MEDIA_PRIMARY_*`, the endpoint's host ends in `.eu.r2.cloudflarestorage.com`) | photos of online rounds are stored at Cloudflare (R2), in the EU |
 
 **Switching one of them on changes the policy**: move `PrivacyPolicyController::UPDATED_ON` (the only place of the "Last
 updated" day) in the same change. `LegalTextPartsTest` compares the markers of every language with English and checks that
 nothing of it is said while it is off. The own bucket must have the `eu` jurisdiction (§6), the text promises it. Slides are
 in the site's own bucket, not at Cloudflare.
+
+**A part stays visible until its data is gone.** The switches say what may be collected from now on; the marked passages also
+promise what happens to what was collected. Turning one off therefore must not take its passage away while anything of it is
+left: time-lapse pictures and videos (up to 30 days after the round), pictures of a solve in advance (12 months after the
+round), names typed at the private address and notes (12 months; until the account is deleted), photos in the Cloudflare
+bucket (12 months). So before anybody turns `ONLINE_TIMELAPSE` off or empties `ONLINE_MEDIA_PRIMARY_*` on a server that has
+used it:
+
+1. count what is left: `online_entry_media` of the kinds `timelapse_chunk` / `timelapse_video`, with an `advance_run_id`, or
+   with `store = 'dedicated'`; `online_timelapse_video`; `online_advance_request`; `online_advance_run`;
+2. anything left = the passage stays: first make `LegalTextTwigExtension` count the part as on although the switch is off
+   (nothing does that today), release it, then turn the switch off. The bucket's variables stay set until it is empty anyway
+   (the prunes need them);
+3. nothing left = turn it off, and move `UPDATED_ON`.
+
+While nothing can be recorded, nothing new of it is collected: the private address for solving in advance answers 404, no host
+is shown it, and `AskToSolveInAdvanceHandler` refuses (`AdvanceSolving::isRecordingPossible()`, `addressTokenOf()`).
+
+**What the texts say about people taken out of an event:** a `LiveVideoBan` "for the rest of the event" has no end (`until`
+null) and **no cron deletes it**. It goes with the event, with the account of the person (foreign key), or with their row in
+the event; a guest's stays as long as the event.
 
 ### Go-live list of the texts
 
@@ -1265,18 +1286,19 @@ State of 2026-12-20, the day the texts go live; the server's part is the orchest
 - [x] No name and no personal link goes to Cloudflare: the numbers (#1014), a real call's requests, headers and WebSocket
       records read in the walk of #1099. Names of devices: `OnlineRealtimeKitSdkScriptTest` (code, no walk looked for them).
 - [x] Nothing records in the code: `record_on_start: false` (`RealtimeKitApi::createMeeting()`), no recording right in
-      `LiveVideoRoles`.
-- [x] Deleting an account deletes the player's messages (`DeletePlayerHandler`).
+      `LiveVideoRoles`. Production's RealtimeKit app exists: no recordings, no webhooks.
+- [x] Deleting an account deletes the player's messages, the photos of entries they added themselves without official
+      results, and everything of a solve in advance but an official result (`DeletePlayerHandler`).
 - [x] Live and in the texts: check-in page (#1002), result and photo on the profile, messages, microphone test, live
       results, lounge (#1053), studio and slides (#1069), giveaways and unofficial results, no Google Analytics on private
       addresses (#1098).
 - [x] Not built, not in the texts: tables in the lounge, "Ask to the stage".
+- [x] Cloudflare's data processing agreement: part of its Self-Serve Subscription Agreement (section 6.1, "incorporated by
+      reference").
+- [x] Crons run daily on production and the sandbox: `prune-live-video-people`, `prune-online-messages`,
+      `prune-unofficial-results`, `prune-online-media` and, since 2026-12-20, `prune-online-slides`.
 - [ ] Production: `REALTIMEKIT_*` for the web, the cron and the messenger containers, `myspeedpuzzling:live-video:roles` run once
-      ([live-video-operations.md](live-video-operations.md)) - until then the site has no live video and the text describes it early.
-- [ ] Dashboard of the RealtimeKit app: recording, transcripts and stored chat are off.
-- [ ] Cloudflare's data processing agreement is in place for the account - Jan.
-- [ ] Cron `prune-online-slides` daily on both servers (the policy promises 30 days; `prune-live-video-people`,
-      `prune-online-messages`, `prune-unofficial-results` and `prune-online-media` run).
+      ([live-video-operations.md](live-video-operations.md)), right after the merge.
 - [ ] Later, with the time-lapse on production: the own bucket with the `eu` jurisdiction, then `ONLINE_TIMELAPSE=1`, and
       `UPDATED_ON` moved.
 

@@ -16,7 +16,6 @@ use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHosts;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunRelease;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
-use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -62,6 +61,8 @@ final class AdvanceRunsController extends AbstractController
         $now = $this->clock->now();
         $clock = RoundClock::fromRound($round, $now);
 
+        $addressToken = $this->advanceSolving->addressTokenOf($onlineRound);
+
         $response = $this->render('online_advance/runs.html.twig', [
             'competition' => $round->competition,
             'round' => $round,
@@ -73,8 +74,8 @@ final class AdvanceRunsController extends AbstractController
             'may_release_by_hand' => AdvanceRunRelease::mayReleaseByHand($round, $now),
             // Put off without a new date: the pictures go, counted from the planned end
             'deleted_from' => AdvanceRunRelease::plannedEnd($round)->modify(sprintf('+%d days', GetAdvanceMediaPastRetention::NEVER_RAN_DAYS)),
-            'address' => $onlineRound->advanceAccess === OnlineAdvanceAccess::Link && $onlineRound->advanceToken !== null
-                ? $this->generateUrl('online_advance_ask', ['token' => $onlineRound->advanceToken], UrlGeneratorInterface::ABSOLUTE_URL)
+            'address' => $addressToken !== null
+                ? $this->generateUrl('online_advance_ask', ['token' => $addressToken], UrlGeneratorInterface::ABSOLUTE_URL)
                 : null,
             'csrf_token_id' => AdvanceHostActions::CSRF_TOKEN_ID,
         ]);

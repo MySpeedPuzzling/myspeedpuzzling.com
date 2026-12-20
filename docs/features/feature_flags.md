@@ -691,6 +691,7 @@ cases in `PuzzledEntryPointsTest`. A box `.env` that still sets the flag is harm
   `timelapse_offered`.
 - **The privacy policy follows it:** with the switch (or with the own bucket, `ONLINE_MEDIA_PRIMARY_*`) the policy and the
   data deletion page say more (`legal_text_parts`, venue.md §7) - move `PrivacyPolicyController::UPDATED_ON` when you flip it.
+  Turning it off must not hide the promises about data that still exists: read venue.md §7 first.
 - **Default:** **OFF** (`.env`, dev, tests, production). The person's own consent stays off by default when it is on.
 - **Off means:**
   - the state's `participant.timelapseOffered` and `participant.timelapse` are false - the phone takes no pictures,

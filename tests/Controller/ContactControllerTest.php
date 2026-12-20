@@ -287,7 +287,10 @@ final class ContactControllerTest extends WebTestCase
         foreach (
             [
             'the storage of the photos and time-lapses of online rounds (Cloudflare R2, in the EU), see sections 15 and 22',
-            'stores and processes the photos and time-lapses of online rounds within the EU',
+            'It keeps the photos and time-lapses of online rounds in a storage restricted to the EU.',
+            'sending a time afterwards, asking to solve in advance), comes from a person',
+            'uploaded straight to our storage at Cloudflare; we make the video from them',
+            'The same goes for a solve in advance: its pictures, its video, your note and the name you asked with; only an official result stays.',
             'They are uploaded straight to our storage at Cloudflare (section 13)',
             'the switch “Make my time-lapse” on the competition page is off until you turn it on',
             'The only exception is a solve in advance',
@@ -346,7 +349,7 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('the video service cannot technically stop a participant from receiving it', $text);
         // The numbers go a week after the event (myspeedpuzzling:prune-live-video-people), and nothing is promised
         // about what only Cloudflare can delete
-        self::assertStringContainsString('Seven days after the end of the event we delete the record of your number at Cloudflare', $text);
+        self::assertStringContainsString('We delete the record of your number at Cloudflare from seven days after the end of the event on, as soon as nobody is in the video room any more.', $text);
         self::assertStringContainsString('we cannot delete that data, and Cloudflare does not say how long it keeps it', $text);
         // Without the time-lapse switch and the own bucket nothing is said of them (LegalTextPartsTest: every language)
         self::assertStringNotContainsString('time-lapse', $text);
@@ -358,11 +361,15 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('a time you sent yourself is shown there as “Hidden Puzzler”', $text);
         self::assertStringContainsString('If you take part as a guest, nothing is added to a profile', $text);
         self::assertStringContainsString('While the organiser still keeps the puzzle secret, the result waits on your profile hidden', $text);
-        self::assertSame(['msp_venue', 'msp_venue_wait', 'msp_unofficial', '_ga', '_ga_*'], $crawler->filter('.terms-of-service code')->each(static fn (Crawler $code): string => $code->text()));
+        self::assertSame(['msp_venue', 'msp_venue_wait', 'msp_unofficial', 'msp_live_player', '_ga', '_ga_*'], $crawler->filter('.terms-of-service code')->each(static fn (Crawler $code): string => $code->text()));
         // Jan, 2026-12-17: the finish photo follows the player's "Show to others"
         self::assertStringContainsString('if “Show to others” is already on for your new photos, everyone who can see the result sees the photo; if not, only you and the others in the result see it there', $text);
         self::assertStringContainsString('The photo an online competition adds to your result follows the same rule (section 22)', $text);
         self::assertStringContainsString('If you delete your account, we delete the messages you wrote at once', $text);
+        self::assertStringContainsString('The photos of an entry you added yourself without official results are deleted with your account at once', $text);
+        self::assertStringContainsString('joining, check-in, sending a time afterwards), comes from a person', $text);
+        self::assertStringContainsString("If you watch the studio on the event's watch page, your browser connects to Cloudflare too", $text);
+        self::assertStringContainsString('If an organiser takes somebody out for the rest of the event, we keep with the event who it was', $text);
         self::assertStringNotContainsString('stay on our own servers', $text);
         // Jan's F7 (2026-12-03): the online photos rest on legitimate interest with the right to object; photos taken
         // before the change keep their consent, which can be withdrawn. Sections 21 and 22 are linked by id

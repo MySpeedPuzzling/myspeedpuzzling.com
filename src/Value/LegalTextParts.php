@@ -13,7 +13,7 @@ final readonly class LegalTextParts
 {
     /** Time-lapses and solving in advance, which needs them (OnlineTimelapseSettings) */
     public const string TIMELAPSE = 'timelapse';
-    /** The photos of online rounds go to the online media's own bucket (OnlineMediaStores::hasDedicated()) */
+    /** The photos of online rounds go to the online media's own bucket in the EU (OnlineMediaStores::isDedicatedInCloudflareEu()) */
     public const string CLOUDFLARE_STORAGE = 'cloudflare_storage';
 
     /** @var list<string> */

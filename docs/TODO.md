@@ -32,9 +32,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] `AdvanceCards` reads fresh with every state of a personal link: the shared-cache helper of #1053 belongs there if it ever shows up in the traces
 
 ## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)
-- [ ] lily cron: `myspeedpuzzling:prune-online-slides` daily, production and sandbox
+- [ ] Slides of an event without rounds and dates are never deleted: `GetExpiredOnlineSlides` finds no end for it, the privacy policy says 30 days after the event
 - [ ] When `ONLINE_TIMELAPSE` or the own bucket (`ONLINE_MEDIA_PRIMARY_*`) is switched on at production: move
   `PrivacyPolicyController::UPDATED_ON` in the same change, the privacy policy says more from then on (venue.md §7)
+- [ ] Before one of them is ever switched **off** again: its passage of the privacy policy must stay until its data is gone -
+  `LegalTextTwigExtension` cannot do that yet (venue.md §7 "A part stays visible until its data is gone")
 - [ ] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts
 - [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall, PDF → pictures (pdf.js)
 - [ ] Counts (ready, solving, finished) and the hosts' message form on the Stage tab

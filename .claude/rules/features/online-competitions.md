@@ -82,15 +82,15 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   still exactly what the automatic confirmation wrote and nobody touched it. Its other half, `decidedByPerson()` (confirmed, typed, qualified, published), also feeds the state's `entry.decidedByPerson`: the page shows that result as final, no "Keep puzzling" (`personDecision()`) - never a JS copy of the rule; no push carries it, the page asks every 60 s for 2 h after a finish (`DECISION_POLL_MS`). A typed same value over an automatic result is sent and becomes the organiser's - desk and participants sheet (`PendingChanges.set(…, adopt)`, `enteredAutomatically` in both states). Publishing takes the participants lock (venue.md §4). Never add "confirmed, but…"
   conditions to single pages. The puzzler's page says "recorded" only once the state does (`finishCaption()`), never by time.
 - **A round's open end holds the page** (`OnlineAccess::roundWithOpenEnd()`). A participant still solving when a round
-  ends (End now or the time limit) keeps that round on their page while another round is next, until they answer the
-  pieces question, get a result, a Reset happens, 15 min pass, or a round they are entered in goes live.
-  - Two rounds live at once: the one the person is entered in wins, then their own next / last round, then the earlier start (`OnlineAccess::firstEntered()`).
-  - State: `round.heldForEnd: true`, only then.
-  - Polling: the page polls the state every 5 s; the heartbeat's light cache for a held link lives 5 s.
-  - Without this, round 2 (waiting) swallowed round 1's end ("You are not entered in this round").
-- Simple-timer rounds (`camera_mode` none): the control room and the review get `camera=false` and show no camera
-  chips, photo boxes or frame panes; the control room's and the personal links' intros say nothing of a camera
-  (`*.intro_simple`; the links page while no round of the event films).
+  ends keeps that round until they answer the pieces, get a result, a Reset
+  happens, 15 min pass, or a round of theirs goes live (always wins, `firstEntered()`). State `round.heldForEnd`,
+  only then: polled every 5 s, light cache 5 s.
+- **After a round the page stays with it** (README §5.4 "After a round", `OnlineAccess::roundToStayOn()`) until the person
+  taps "Get ready for …" or a host "Bring everyone to this round" (`NextRoundTaps`, redis-state), 20 min before their next
+  start, 6 h, or its countdown (writes the host's moment too). State `nextRound` / `earlierRounds`, only then; panels
+  `next_round`, `earlier_rounds` (the link's own entries only); messages of both rounds; hosts see `staying`.
+- Simple-timer rounds (`camera_mode` none): control room and review get `camera=false` and show nothing of a camera; nor
+  do the intros (`*.intro_simple`; the links page while no round of the event films).
 - **A phone follows the stopwatch of every online round of its event** (`forOnlineParticipantOfEvent()`, one stream, the
   shown round's topic first): another round's clock push makes it fetch its state (`round_state.js` `pushAction()`,
   `state_catch_up.js`), another round's settings/puzzle push nothing - join-link.md "As built: every round of the event…".
@@ -128,8 +128,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   paired devices are one unit for `takeover`, a paired device's hidden/offline is left out while another paired one films,
   `several_taps` counts finishes, new `earlier_tap_elsewhere` + `no_camera` (holds the automatic result; a Done button
   cannot be ready before another device films - `cameraMissing()`). The camera moving between paired devices = a calm
-  note (`OnlineReviewNote`), never a flag. Private signal topic `/online-entry/{entryId}` only while paired (the
-  characterisation test pins one device's topics) + a 15 s poll. A paired camera device keeps 60 s of frames (16 MB cap)
+  note (`OnlineReviewNote`), never a flag. Private signal topic `/online-entry/{key}` while paired or in a team (key
+  = team id; a partner's phone follows: `followsTeam()`) + a 15 s poll. A paired camera device keeps 60 s of frames (16 MB cap)
   and takes the other device's Done photo/burst from them; button/burst of a Done accepted 10 min after confirmation.
   Pairing code (`online_pairing_code`, hash only, 6 chars, 10 min, once, locked row, `/pair`, limits `online_pair_ip`
   20/10 min + `online_pair_site`, failed codes only, redacted by `OnlineTokenRedactor`). Controls device asks video as `screen`

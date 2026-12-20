@@ -22,6 +22,7 @@ const BEFORE_START = ['waiting', 'scheduled', 'countdown'];
  *   pictures (a problem), else confirmed /
  *   finished (done);
  * - reported their pieces when time was up (done);
+ * - their open page still stays with the result of an earlier round (README §5.4 "After a round"): fine, it comes in time;
  * - their page never opened, offline, not ready before the start ("not started - time runs" once it runs: their time
  *   counts from the official start), camera off in a camera round, the page hidden, a second device not paired with a
  *   code (a problem);
@@ -110,6 +111,10 @@ function stateOf(view, participant, { screen, camera }) {
 
     if (screen === 'ended') {
         return { word: 'no_finish', kind: 'muted', group: GROUP_FINE };
+    }
+
+    if (view.readiness === 'staying') {
+        return { word: 'staying', kind: 'info', group: GROUP_FINE };
     }
 
     if (view.readiness === 'not_seen') {

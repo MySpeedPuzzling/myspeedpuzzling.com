@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Services\NameTagQrCode;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCards;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineDetectorAssets;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundResultsLink;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
@@ -82,6 +83,7 @@ final class CompetePageController extends AbstractController
         private readonly GetCompetitionParticipants $getCompetitionParticipants,
         private readonly NameTagQrCode $qrCode,
         private readonly LiveVideoSettings $liveVideoSettings,
+        private readonly OnlineRoundResultsLink $onlineRoundResultsLink,
         private readonly OnlineDetectorAssets $onlineDetectorAssets,
         private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
         private readonly PartnersOfEvent $partnersOfEvent,
@@ -141,7 +143,7 @@ final class CompetePageController extends AbstractController
             'page_url' => $pageUrl,
             'qr_svg' => $this->qrCode->svg($pageUrl),
             'in_app' => InAppBrowser::fromUserAgent($request->headers->get('User-Agent')),
-            'results_url' => $this->resultsUrl($context),
+            'results_url' => $context->round === null ? null : $this->onlineRoundResultsLink->of($context->round),
             'language_urls' => $this->languageUrls($token),
             'video' => $this->videoConfig($token, $context),
             'detection' => $this->detectionConfig($context),
@@ -257,7 +259,7 @@ final class CompetePageController extends AbstractController
     }
 
     /**
-     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, timelapseVideo: null|string, board: null|string, people: null|string, messages: null|string, venue: null|string, lounge: null|string, profile: null|string, personCard: null|string, giveaways: null|string, studioAnswer: null|string}
+     * @return array{time: string, state: string, heartbeat: string, events: string, media: string, pairingCode: string, pairPage: string, timelapse: string, timelapseVideo: null|string, nextRound: null|string, earlierRounds: null|string, board: null|string, people: null|string, messages: null|string, venue: null|string, lounge: null|string, profile: null|string, personCard: null|string, giveaways: null|string, studioAnswer: null|string}
      */
     private function apiUrls(string $token): array
     {
@@ -275,6 +277,9 @@ final class CompetePageController extends AbstractController
             'timelapse' => $this->pathOrNull('compete_api_timelapse', ['token' => $token]) ?? '/api/compete/' . $token . '/timelapse',
             // "Your time-lapse is ready" (venue.md §5) - only while the time-lapse is offered
             'timelapseVideo' => $this->onlineTimelapseSettings->isOn() ? $this->pathOrNull('compete_api_timelapse_video', ['token' => $token]) : null,
+            // After a round (README §5.4): on to the next one, and what the page still has of the ones before
+            'nextRound' => $this->pathOrNull('compete_api_next_round', ['token' => $token]),
+            'earlierRounds' => $this->pathOrNull('compete_api_earlier_rounds', ['token' => $token]),
             // The live board (venue-parts.md §2) and the names it needs - with or without live video (people.js)
             'board' => $this->pathOrNull('compete_api_board', ['token' => $token]),
             'people' => $this->pathOrNull('compete_api_people', ['token' => $token]),
@@ -304,32 +309,6 @@ final class CompetePageController extends AbstractController
         } catch (RouteNotFoundException) {
             return null;
         }
-    }
-
-    /**
-     * The round's public results page - none for a draft or a competition not public yet (it would be a 404).
-     */
-    private function resultsUrl(OnlineAccessContext $context): null|string
-    {
-        $competition = $context->competition;
-        $round = $context->round;
-
-        if ($round === null || $round->slug === null || $competition->slug === null || $competition->isPubliclyVisible() === false) {
-            return null;
-        }
-
-        if ($competition->series !== null && $competition->series->slug !== null) {
-            return $this->generateUrl('edition_round_results', [
-                'seriesSlug' => $competition->series->slug,
-                'editionSlug' => $competition->slug,
-                'roundSlug' => $round->slug,
-            ]);
-        }
-
-        return $this->generateUrl('event_round_results', [
-            'slug' => $competition->slug,
-            'roundSlug' => $round->slug,
-        ]);
     }
 
     /**

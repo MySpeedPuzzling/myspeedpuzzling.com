@@ -35,7 +35,17 @@ final class OnlineReadyScriptTest extends TestCase
             'started' => ['text' => '0 of 2 ready', 'missing' => true, 'asked' => 7],
             // The pairs to confirm: an answer without the number (a solo round) and no answer change nothing
             'pairs' => ['three' => '3 pairs to confirm', 'offline' => '3 pairs to confirm', 'one' => '1 pair to confirm', 'none' => null, 'soloRound' => null],
-            'refused' => ['text' => 'Can\'t see', 'missing' => false, 'asked' => 13],
+            // Who still looks at an earlier result is not missing; the button asks once and says what came of it
+            'staying' => [
+                'two' => ['text' => '2 people at Solo', 'button' => true, 'missing' => false],
+                'one of two' => ['text' => '1 person at Solo', 'button' => true, 'missing' => true],
+                'failed' => ['text' => 'Try again', 'button' => true, 'missing' => true],
+                'called' => ['text' => 'On their way', 'button' => false, 'missing' => true],
+                'said until it was read' => ['text' => 'On their way', 'button' => false, 'missing' => true],
+                'nobody' => ['text' => null, 'button' => true, 'missing' => true],
+                'brought' => [['POST', '_token=csrf-token'], ['POST', '_token=csrf-token']],
+            ],
+            'refused' => ['text' => 'Can\'t see', 'missing' => false, 'asked' => 17],
             'stillAsking' => false,
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }

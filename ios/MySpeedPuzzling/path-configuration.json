@@ -912,6 +912,7 @@
                 "^/api/compete/[^/?]+/advance-cards/(?:en|cs|es|ja|fr|de)(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/advance/[^/?]+(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/board(?:\\?.*)?$",
+                "^/api/compete/[^/?]+/earlier-rounds/(?:en|cs|es|ja|fr|de)(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/giveaways(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/lounge(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/messages(?:\\?.*)?$",

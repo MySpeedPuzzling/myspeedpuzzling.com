@@ -18,6 +18,8 @@
  *
  * A panel: `{name, screens, mount(element, context), update(state, {screen}), unmount()}`, optionally `received(data)`:
  * - `screens` = the compete page's screens it may show on (SCREENS: compete_flow.js screenFor() + `practice`);
+ * - applies(screen, state), when the panel has it: on one of its screens, whether this state has it at all (the lounge
+ *   beside "Get ready" only between two rounds) - false = as on a screen it does not allow;
  * - mount() when the shown screen allows it, then update() at once with the current state; update() on every state
  *   change and screen change while it is mounted (allowed → allowed is no new mount); unmount() when the screen no
  *   longer allows it and when the page goes. unmount() leaves its element as mount() found it;
@@ -112,7 +114,7 @@ export function createRegistry() {
                 }
             }
 
-            for (const method of ['received', 'resumed', 'saved']) {
+            for (const method of ['received', 'resumed', 'saved', 'applies']) {
                 if (panel[method] !== undefined && typeof panel[method] !== 'function') {
                     throw new TypeError(`The panel "${name}" has a ${method} that is not a function`);
                 }
@@ -237,6 +239,25 @@ export function createPanelHost({ registry = pageRegistry, element, context, rep
         }
     };
 
+    // A question that breaks is a no - told once, the page asks on every frame
+    const brokenQuestions = new Set();
+    const applies = (panel, screen, state) => {
+        if (typeof panel.applies !== 'function') {
+            return true;
+        }
+
+        try {
+            return panel.applies(screen, state) === true;
+        } catch (error) {
+            if (!brokenQuestions.has(panel.name)) {
+                brokenQuestions.add(panel.name);
+                tell(panel.name, 'applies', error);
+            }
+
+            return false;
+        }
+    };
+
     const slotOf = (panel) => {
         let slot = slots.get(panel.name);
 
@@ -355,7 +376,7 @@ export function createPanelHost({ registry = pageRegistry, element, context, rep
                     continue;
                 }
 
-                if (panel.screens.includes(screen)) {
+                if (panel.screens.includes(screen) && applies(panel, screen, state)) {
                     allowed.push(slot);
                 } else {
                     slot.failed = false;

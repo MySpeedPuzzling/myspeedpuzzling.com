@@ -70,6 +70,13 @@ final class CompetePageControllerTest extends WebTestCase
         self::assertStringContainsString('Arthur Anonymous', $crawler->filter('.compete-bar')->text());
         self::assertStringContainsString('Online Test Cup', $crawler->filter('.compete-bar')->text());
 
+        // Who is not ready yet reads that the round starts or runs - on both screens before "I'm ready"
+        foreach (['welcome', 'checklist'] as $screen) {
+            self::assertCount(1, $crawler->filter("[data-compete-screen=\"{$screen}\"] [data-compete-show=\"countdownBanner\"] [role=\"timer\"][data-compete-field=\"startsIn\"]"), $screen);
+            self::assertCount(0, $crawler->filter("[data-compete-screen=\"{$screen}\"] [data-compete-show=\"countdownBanner\"][role=\"status\"], [data-compete-screen=\"{$screen}\"] [role=\"status\"] [data-compete-field=\"startsIn\"]"), 'the seconds are never read out one by one');
+            self::assertCount(1, $crawler->filter("[data-compete-screen=\"{$screen}\"] [data-compete-show=\"liveBanner\"] [data-compete-field=\"elapsed\"]"), $screen);
+        }
+
         // The first state is the participant state of the API (implementation-plan.md §3.1)
         $state = self::initialState($crawler);
         self::assertSame(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, self::at($state, 'participant', 'id'));
@@ -121,7 +128,7 @@ final class CompetePageControllerTest extends WebTestCase
         // The panel seam (venue-parts.md §0, assets/online/panels.js): one mount element per panel, empty and hidden
         // until a registered panel mounts there - without a panel the page shows nothing new
         $panels = $root->filter('[data-compete-panel]');
-        self::assertSame(['stage', 'practice', 'lobby', 'board', 'result', 'lounge_talk', 'lounge', 'messages', 'winner', 'advance', 'player_card', 'profile', 'settings'], $panels->each(static fn (Crawler $panel): string => (string) $panel->attr('data-compete-panel')));
+        self::assertSame(['next_round', 'stage', 'practice', 'lobby', 'board', 'result', 'lounge_talk', 'lounge', 'messages', 'winner', 'advance', 'player_card', 'profile', 'settings', 'earlier_rounds'], $panels->each(static fn (Crawler $panel): string => (string) $panel->attr('data-compete-panel')));
 
         foreach ($panels as $panel) {
             self::assertInstanceOf(\DOMElement::class, $panel);

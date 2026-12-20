@@ -47,6 +47,7 @@ import { register } from './panels.js';
 import { ConfirmingReads } from './confirming_reads.js';
 import { awayGap, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, PacedReader, readDelayFor, STALE_ANSWER_MS, trustedUntilMs } from './paced_reader.js';
 import { uuidv7 } from '../uuid_v7.js';
+import { readClock } from './round_state.js';
 import { hearTheTalk, saveSetting } from './round_settings.js';
 import { puzzleCard } from './round_puzzle.js';
 
@@ -54,12 +55,14 @@ export const VENUE_SIGNAL = 'online.venue';
 export const CHAT_SIGNAL = 'online.lounge';
 export const HIDDEN_KEY = 'msp:compete:lounge-hidden';
 export const MAX_TEXT = 500;
+// Between two rounds (loungeApplies()): their device is not set up for the next one yet, so it is in no video - the chat
+export const SETTING_UP = Object.freeze(['welcome', 'checklist']);
 // Every host, in a list of whose camera may be seen (realtimekit_session.js EVERY_HOST - not imported, that is a chunk)
 const EVERY_HOST = 'h:*';
 // Who may be heard is trusted this much longer than whose camera may be seen: 15 s from its read without a stream, as on the
 // hosts' pages (lounge_sound.js LIST_COUNTS_FOR_MS) - one slow read is no gap in the talk
 const VOICES_TRUSTED_LONGER_MS = 6000;
-export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered']);
+export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered', ...SETTING_UP]);
 // F2: the views of the cameras, the tiles of one page, how often the cameras of the room are looked at again
 export const TABS = Object.freeze(['speaker', 'everyone', 'wall']);
 export const PAGE_TILES_WIDE = 16;
@@ -79,6 +82,15 @@ export const ANSWER_AGE_MAX_MS = 1000;
 export const CONFIRM_AFTER_MS = ANSWER_AGE_MAX_MS + 500;
 // The page said what the camera shows (once per device)
 export const CAMERA_TOLD_KEY = 'msp:compete:lounge-camera-told';
+
+/**
+ * Beside "Get ready" the lounge stands only between two rounds: somebody at the photo consent or the checks of their next
+ * one is as free to sit in it as who still reads their result (LoungeAccess lets both in). Before the first round it is
+ * not open, and in a round that counts down or runs nobody is sent there.
+ */
+export function loungeApplies(screen, state) {
+    return !SETTING_UP.includes(screen) || (state?.earlierRounds === true && (readClock(state)?.startedAtMs ?? null) === null);
+}
 
 function loadHidden(storage) {
     try {
@@ -394,6 +406,7 @@ export function createLoungePanel({
     let shownTiles = [];
     let tilesOrder = '';
     let autoCameraAsked = false;
+    let settingUp = false;
     // The automatic "on" was refused (or not answered): it may be asked again once the server says it may anew
     let autoCameraRefused = false;
     let cameraLine = '';
@@ -446,6 +459,10 @@ export function createLoungePanel({
         }
     };
     const videoText = (state) => {
+        if (settingUp && (state === 'away' || state === 'none') && answer?.me?.video === true) {
+            return context.t('lounge_video_setting_up');
+        }
+
         switch (state) {
             case 'down': return context.t('lounge_video_down');
             case 'mic_refused': return context.t('lounge_video_mic_refused');
@@ -1397,6 +1414,7 @@ export function createLoungePanel({
     return {
         name: 'lounge',
         screens: [...SCREENS],
+        applies: loungeApplies,
 
         mount(mountElement, panelContext) {
             element = mountElement;
@@ -1419,6 +1437,7 @@ export function createLoungePanel({
 
             lastAccessKey = key;
             lastState = state ?? null;
+            settingUp = SETTING_UP.includes(view?.screen);
             draw();
         },
 

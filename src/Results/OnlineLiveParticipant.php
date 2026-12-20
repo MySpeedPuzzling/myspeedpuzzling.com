@@ -61,6 +61,8 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
         public bool $waitsAfterRemoval = false,
         // The round solved in advance (venue-parts.md §7): `solving` as long as that clock runs, else `solved`
         public null|string $ahead = null,
+        // The name of the earlier round their open page still stays with (README §5.4 "After a round")
+        public null|string $staysOn = null,
     ) {
     }
 
@@ -108,6 +110,7 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
             ...($this->resultRemoved ? ['resultRemoved' => true] : []),
             ...($this->waitsAfterRemoval ? ['waitsAfterRemoval' => true] : []),
             ...($this->ahead === null ? [] : ['ahead' => $this->ahead]),
+            ...($this->staysOn === null ? [] : ['staysOn' => $this->staysOn]),
         ];
     }
 }

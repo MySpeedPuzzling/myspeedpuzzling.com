@@ -131,7 +131,9 @@ function setUp({ answers = [ON_ITS_WAY], preview = false, ready = null, timers =
         },
     });
     const api = {
-        profile: async (body = null) => {
+        named: [],
+        profile: async (body = null, round = undefined) => {
+            api.named.push(round);
             calls.push(body);
             const next = queue.length > 1 ? queue.shift() : queue[0];
 
@@ -140,7 +142,7 @@ function setUp({ answers = [ON_ITS_WAY], preview = false, ready = null, timers =
     };
     panel.mount(element, { api, preview, t, notify: () => {}, readyTappedAt: () => readyAt });
 
-    return { panel, element, calls, slices, timers, tapReady: () => { readyAt = 123; } };
+    return { panel, element, api, calls, slices, timers, tapReady: () => { readyAt = 123; } };
 }
 
 const input = (element, id) => element.find((node) => node.tagName === 'input' && node.id === id);
@@ -349,6 +351,21 @@ const scenarios = {
         slow.panel.update({ round: { id: 'two' } }, { screen: 'finished' });
         assert.equal(statusLine(slow.element).dataset.status, 'off', 'the second round\'s answer stays');
         slow.panel.unmount();
+    },
+
+    'between two rounds: every read and answer names the round on the page': async () => {
+        const { panel, element, api } = setUp({ answers: [ADDED] });
+        panel.update({ round: { id: 'one' }, nextRound: { id: 'two' } }, { screen: 'after' });
+        await flush();
+        api.named.length = 0;
+        input(element, 'compete-profile-switch').checked = false;
+        input(element, 'compete-profile-switch').fire('change');
+        await flush();
+        assert.deepEqual(api.named, [{ roundId: 'one' }]);
+        panel.update({ round: { id: 'two' } }, { screen: 'welcome' });
+        await flush();
+        assert.deepEqual(api.named, [{ roundId: 'one' }, undefined]);
+        panel.unmount();
     },
 
     'an organiser\'s preview shows nothing': async () => {

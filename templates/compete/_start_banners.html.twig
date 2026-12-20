@@ -1,0 +1,9 @@
+{# "The round starts in a moment" / "The round has started" for who is not ready yet - on the checklist and on the welcome
+   screen, where a start finds somebody whose page stayed with the round before (compete_flow.js startBanner()) #}
+<p class="compete-alert compete-alert--live" data-compete-show="liveBanner" role="status" hidden>
+    {{ 'compete.checklist.live_banner'|trans }} <strong class="compete-mono" data-compete-field="elapsed">00:00:00</strong>
+</p>
+{# Said once by a screen reader: the sentence is the status, the seconds beside it only count #}
+<p class="compete-alert compete-alert--live" data-compete-show="countdownBanner" hidden>
+    <span role="status">{{ 'compete.checklist.countdown_banner'|trans }}</span> <strong class="compete-mono text-nowrap" role="timer" aria-live="off" data-compete-field="startsIn"></strong>
+</p>

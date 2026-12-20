@@ -8,6 +8,8 @@
  *    page's own word (context.result(): compete_controller.js paintFinish() - finishCaption(), waitsForHost(),
  *    personDecision(), the finish of whichever device incl. one made offline), never a rule of its own. The undo is the
  *    page's (context.undo() - undoFinish(), with its guard against the Finished tap's own click);
+ *    After the round, under the result and where it goes (the `profile` panel): "Next: Pairs" with its button - the `next_round` panel's own element, lent as the
+ *    others (next_round_panel.js): the window may stand open over the page when the round ends;
  * 2. the photo row - part B, not built;
  * 3. the time-lapse: the `timelapse_video` panel's own element ("Being made" → the video), lent to the window while it is
  *    open;
@@ -37,7 +39,7 @@ import { clockText, UNDO_GUARD_MS } from './compete_flow.js';
 
 export const SCREENS = Object.freeze(['finished', 'after']);
 // The mount elements the window holds while it is open, in its order (templates/compete/_panels.html.twig)
-export const LENT = Object.freeze(['profile', 'timelapse_video', 'board']);
+export const LENT = Object.freeze(['profile', 'next_round', 'timelapse_video', 'board']);
 // The page's line that must be read now, the window's first while it is open - under it nobody would see it
 // (templates/compete/_video_banners.html.twig "Your connection to the studio was lost")
 export const TOP_LINE = 'data-compete-top-line';

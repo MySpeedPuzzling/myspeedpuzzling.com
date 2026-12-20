@@ -30,6 +30,7 @@ use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryLiveSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
@@ -69,8 +70,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  *   after the commit, delayed past the tap's undo window (OnlineAutoConfirmTiming::DELAY_MS) - once per entry and batch;
  *   its handler decides everything again under the participants lock.
  *
- * - every device of a pairing is marked seen with its batch; an entry with such devices whose finish or roles changed
- *   is named in the answer (`signalEntries`) - the controller tells its other devices after the commit; a round whose live
+ * - every device of a pairing is marked seen with its batch; an entry with such devices, or of a pair/team, whose finish,
+ *   pieces at time-up or roles changed is named in the answer (`signalEntries`) - the controller tells its other devices after the commit; a round whose live
  *   board a stored finish event moved is named too (`boardRounds`, OnlineBoardSignal)
  *   (OnlineEntryLiveSignal).
  *
@@ -260,6 +261,11 @@ readonly final class RecordOnlineEntryEventsHandler
             // The live board moves (venue-parts.md §2): a Done, its undo, "Keep puzzling", the pieces at time-up
             if (in_array($input->type, [OnlineEventType::FinishButton, OnlineEventType::FinishButtonUndone, OnlineEventType::FinishButtonContinued, OnlineEventType::TimeUpPieces], true)) {
                 $boardRounds[$input->roundId] = true;
+
+                // ... and the partners' phones of a pair/team say what their one phone recorded
+                if ($onlineEntry->entry->team !== null) {
+                    $signalled[$entryId] = $onlineEntry;
+                }
             }
 
             // The finish of an automatic result was taken back - the result goes too (OnlineAutoConfirmation), at once
@@ -331,9 +337,9 @@ readonly final class RecordOnlineEntryEventsHandler
         $signalEntries = [];
 
         foreach ($signalled as $entryId => $onlineEntry) {
-            // A device alone hears of its own taps - only an entry with devices in a pairing is told
-            if (($devices[$entryId] ?? []) !== [] || isset($unpaired[$entryId])) {
-                $signalEntries[] = $onlineEntry->entry->id->toString();
+            // One person's device alone hears of its own taps - only an entry with devices in a pairing or of a team is told
+            if ($onlineEntry->entry->team !== null || ($devices[$entryId] ?? []) !== [] || isset($unpaired[$entryId])) {
+                $signalEntries[] = OnlineEntryLiveSignal::keyOf($onlineEntry->entry);
             }
         }
 

@@ -6,11 +6,14 @@ namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
+use SpeedPuzzling\Web\Exceptions\LoungeRefused;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
@@ -18,6 +21,7 @@ use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -25,8 +29,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * A host lets a participant be heard in the hall of the round's event day, or stops it (docs/features/
  * online-competitions/venue.md §2.2 "Who may be heard"): `{participantId, allowed: bool}` → `{voices: [...]}` - the
  * hall's list as it is now (LiveVideoVoices; hosts are always on it as `h:*`). JSON on the rules of the round's control
- * room (OnlineOrganiserApi); `participant_not_found` 404 for somebody of another event. The pages read the list with their key (`voices`) - pushing a change to pages that are
- * connected comes with the lounge (venue-lounge).
+ * room (OnlineOrganiserApi); `participant_not_found` 404 for somebody of another event, `participant_not_in_room` and
+ * `still_solving` 409 (LoungeRefused). The pages hear of it at once (LoungeSignal) and read the list.
  */
 final class OnlineLiveVideoVoiceController extends AbstractController
 {
@@ -36,6 +40,8 @@ final class OnlineLiveVideoVoiceController extends AbstractController
         private readonly LiveVideoKeys $liveVideoKeys,
         private readonly MessageBusInterface $messageBus,
         private readonly CompetitionParticipantRepository $competitionParticipantRepository,
+        private readonly LoungeDays $loungeDays,
+        private readonly LoungeSignal $loungeSignal,
     ) {
     }
 
@@ -93,9 +99,38 @@ final class OnlineLiveVideoVoiceController extends AbstractController
             return OfficialResultsApi::error('participant_not_in_room', JsonResponse::HTTP_CONFLICT);
         }
 
-        $this->messageBus->dispatch($allowed
-            ? new AllowLiveVideoVoice($round->competition->id->toString(), $scope->value, $identity, $access['playerId'])
-            : new StopLiveVideoVoice($scope->value, $identity));
+        $competitionId = $round->competition->id->toString();
+        $participantId = $participant->id->toString();
+
+        // Whose voice it is goes along, as from the lounge's moderation page: nobody who solves is let in, the voice goes with
+        // their page, and the action is logged with their name
+        try {
+            $this->messageBus->dispatch($allowed
+                ? new AllowLiveVideoVoice(
+                    competitionId: $competitionId,
+                    scope: $scope->value,
+                    customParticipantId: $identity,
+                    allowedByPlayerId: $access['playerId'],
+                    participantId: $participantId,
+                    presenceRoundId: $round->id->toString(),
+                    presenceKey: $participantId,
+                )
+                : new StopLiveVideoVoice($scope->value, $identity, $competitionId, $access['playerId'], $participantId));
+        } catch (HandlerFailedException $failed) {
+            $refused = $failed->getPrevious();
+
+            if (!$refused instanceof LoungeRefused) {
+                throw $failed;
+            }
+
+            return OfficialResultsApi::error($refused->reason, JsonResponse::HTTP_CONFLICT);
+        }
+
+        $day = $this->loungeDays->ofScope($competitionId, $scope->value);
+
+        if ($day !== null) {
+            $this->loungeSignal->venueChanged($day);
+        }
 
         return OfficialResultsApi::json(['voices' => $this->liveVideoVoices->of($scope)]);
     }

@@ -31,6 +31,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Keep every puzzle secret" of a round with online timing: propose "When I start the round's stopwatch" instead of 10 minutes after the planned start. It reveals only with the tick "Reveal the puzzles" at the start, which is unticked on every load on purpose (a test run must reveal nothing - toolkit/A-round-formats.md §4.3), so a forgotten tick would leave the puzzle hidden. Jan decides whether the tick may be preset for online rounds first
 - [ ] Puzzle search understands a brand and a piece count ("ravensburger 500" finds nothing): one place, `PuzzleSearchQuery` / `SearchPuzzle`, for every picker - with ranking and performance tests
 - [ ] A guest's "taken out for the rest of the event" record (`LiveVideoBan`) stays as long as the event: delete it some time after the event's end, then shorten the sentence in the privacy policy
+- [ ] A round added by hand to an event of an organisation with a venue starts as "Simple timer", without camera and live video - the wizard's rounds get the venue's settings (`OnlineRoundSettingsFormData::proposed()`)
 
 ## Online venue - a whole season (`docs/features/online-competitions/venue-parts.md` §10 "As built: season", 2026-12-20)
 
@@ -119,6 +120,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] F2 left: the tile's time, "Paused" while iOS holds the camera in the background, the stage tile once Part E exists
 - [ ] F2: in §2.5 watch that 16 small tiles stay on the small layer (measured with 5: venue.md §2.1 "Layers") and the burst of a page turn (4 new per 400 ms)
 - [ ] The first joins of a new event get a burst of 503s from `video-token` while the room is made: create the room ahead of time (with the 300-connection test, §2.5)
+- [ ] "Reopen the lounge" before the day's first round answers "Done.", but the lounge stays closed until that round starts: say so, or open it
+- [ ] `video-token` answers 503 while a host page is open before the first round of the day
 - [ ] `/join?round=` for somebody already in the event shows their old round instead of offering the new one
 - [ ] F2: on iOS Safari and the iOS / Android shells, check that `limitCamera()` (640 × 360 on the clone) leaves the page's own track at its size (`getSettings()`, the evidence's frames)
 - [ ] F2: walk it on two phones + a computer: Camera on/off, host Stop/Allow, block, a later round's secret

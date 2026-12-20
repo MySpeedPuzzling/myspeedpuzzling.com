@@ -245,6 +245,15 @@ class CompetitionRound implements EntityWithEvents
     }
 
     /**
+     * Both its day and its time are set - else $startsAt holds a place in the calendar (noon, the first day of the week), not
+     * a start anybody may be told
+     */
+    public function isStartKnown(): bool
+    {
+        return $this->startTimeKnown && $this->dayKnown;
+    }
+
+    /**
      * The automatic reveal of the round's secret puzzles moves with it. Only EditCompetitionRoundHandler calls it (after
      * its confirmation check and its pins of reveals that already happened) - re-sync the puzzles afterwards
      * (SecretPuzzleHides).

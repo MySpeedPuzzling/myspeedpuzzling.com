@@ -13,7 +13,7 @@
  * Pinned by tests/online-compete-harness.mjs.
  */
 
-import { formatClock, readClock, resultSeconds } from './round_state.js';
+import { formatClock, needsStateFetch, readClock, resultSeconds } from './round_state.js';
 
 export const SCREENS = [
     'welcome', 'checklist', 'waiting', 'countdown', 'running', 'finished', 'timeup', 'after',
@@ -72,6 +72,8 @@ export const DEVICE_KEY = 'msp-online-device';
  * @property {string|boolean} teamConsent   the pair/team (its id) the photos were agreed to for, false for none, true for
  *                                    a device that was ready before the mark existed
  * @property {boolean} ready          "I'm ready" was tapped (device.ready)
+ * @property {boolean} takenOver      another device held the link when this page was last told - a page loaded again in a
+ *                                    pair/team starts from it
  * @property {Finish[]} finishes      this run's Finished taps
  * @property {{eventId: string, momentMs: number}[]} detections   this run's finish candidates recorded on this device
  *                                    (Phase 2: raised hands - compete_detection_page.js; shown in `on` mode)
@@ -85,7 +87,7 @@ export const DEVICE_KEY = 'msp-online-device';
  */
 
 export function emptyProgress() {
-    return { consentSent: false, teamConsent: false, ready: false, finishes: [], detections: [], pieces: null, emptyMat: false, seen: {}, takenBack: {}, evidence: [] };
+    return { consentSent: false, teamConsent: false, ready: false, takenOver: false, finishes: [], detections: [], pieces: null, emptyMat: false, seen: {}, takenBack: {}, evidence: [] };
 }
 
 /**
@@ -457,11 +459,6 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
         return 'not_entered';
     }
 
-    // Watching next to the camera phone - the round's clock to its end, never Finished
-    if (secondScreen) {
-        return 'second_screen';
-    }
-
     const ready = progress?.ready === true;
     const finish = currentFinish(progress);
     // This device's own taps decide (an undo or "keep puzzling" may not have reached the state held yet); the server's
@@ -471,6 +468,17 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
     const finished = shownFinish !== undefined
         ? shownFinish !== null
         : finish !== null || (!tappedHere && Number(state.entry.taps ?? 0) > 0);
+
+    // Watching next to the camera phone - the round's clock to its end, never Finished. In a pair/team also what the team's
+    // phone recorded, and how the round ended: the pieces question is that phone's
+    if (secondScreen) {
+        if (!isTeamRound(state)) {
+            return 'second_screen';
+        }
+
+        return view?.screen === 'ended' ? 'after' : (finished ? 'finished' : 'second_screen');
+    }
+
     const reported = (progress?.pieces !== null && progress?.pieces !== undefined)
         || (state.entry.reportedPieces !== null && state.entry.reportedPieces !== undefined);
 
@@ -482,13 +490,14 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
         return ready && consent && !finished && !reported && !decided ? 'timeup' : 'after';
     }
 
-    // Said before the photos are asked for: a Done button that another device let go never agreed to them (venue.md §4)
+    // Said before the photos are asked for: a Done button that another device let go never agreed to them (venue.md §4).
+    // In a pair/team the phone that took the place is a partner's: its result is this page's too
     if (ready && takenOver) {
-        return 'taken_over';
+        return finished && isTeamRound(state) ? 'finished' : 'taken_over';
     }
 
     // Another phone of the pair/team finished it (whoever joined them may open the page later): the result, not how it works
-    if (!ready && finished && !tappedHere && (state.team ?? null) !== null) {
+    if (!ready && finished && !tappedHere && isTeamRound(state)) {
         return 'finished';
     }
 
@@ -512,6 +521,27 @@ export function screenFor({ state, view, consent, progress, takenOver = false, l
         default:
             return 'waiting';
     }
+}
+
+/**
+ * A phone of a pair/team that only follows the one that competes for it: never ready, replaced by that one, or a second
+ * screen. It reads the team's result and takes part in nothing: no camera, no undo, no "Keep puzzling" - until its person
+ * taps "I'm ready" or "Use this device instead". Never one person's own devices.
+ */
+export function followsTeam({ state, ready, takenOver = false, secondScreen = false }) {
+    return isTeamRound(state) && (ready !== true || takenOver || secondScreen);
+}
+
+/**
+ * What a page that is not ready yet says of the start: 'countdown' / 'live', null = nothing. On the welcome screen too -
+ * a start ahead of its time finds people there whose page stayed with the round before (README §5.4 "After a round")
+ */
+export function startBanner(screen, view) {
+    if (!['welcome', 'checklist'].includes(screen)) {
+        return null;
+    }
+
+    return { countdown: 'countdown', running: 'live' }[view?.screen] ?? null;
 }
 
 /**
@@ -1833,6 +1863,14 @@ export function countdownText(ms) {
 }
 
 /**
+ * The time left in the banner "The round is about to start." (the last COUNTDOWN_MS) - `seconds` is the text with
+ * %seconds%; '' without a start
+ */
+export function startsInText(ms, seconds) {
+    return Number.isFinite(ms) && ms > 0 ? fill(seconds, { seconds: Math.ceil(ms / 1000) }) : '';
+}
+
+/**
  * A text with its %placeholders% filled.
  */
 export function fill(text, params = {}) {
@@ -1999,6 +2037,7 @@ export function loadProgress(storage, participantId, roundId, runKey = null) {
             ? stored.consentSent === true && stored.ready === true
             : (typeof stored.teamConsent === 'string' || stored.teamConsent === true) && stored.teamConsent;
         progress.ready = stored.ready === true;
+        progress.takenOver = stored.takenOver === true;
         progress.emptyMat = stored.emptyMat === true;
         progress.seen = stored.seen && typeof stored.seen === 'object' ? { ...stored.seen } : {};
     }
@@ -2132,4 +2171,56 @@ export function pageNames(state) {
             ...(team.severalLinks === true ? { severalLinks: true } : {}),
         },
     };
+}
+
+// ---- going on to the next round by itself (README §5.4 "After a round")
+
+// How long the page waits at most while its window is open or somebody types
+export const GO_ON_WAITS_AT_MOST_MS = 5 * 60_000;
+// The server's moment and this clock are not the same to the millisecond
+const GO_ON_TOLERANCE_MS = 2000;
+
+/**
+ * Whether the step from a page that stays with a round that is over to the next one (`incoming`, a newer state) may wait a
+ * little: only when it was simply time to get ready (`nextRound.staysUntilMs`). A countdown, a round that runs, the host's
+ * button (`incoming.calledAtMs` after the end of the round the page stays with, or the push of it) and the person's own tap
+ * (`called`) never wait.
+ */
+export function goesOnByItself(state, incoming, { serverNowMs, called = false } = {}) {
+    const next = state?.nextRound ?? null;
+    const endedAtMs = state?.round?.stoppedAtMs ?? state?.round?.endsAtMs ?? null;
+
+    return next !== null
+        && incoming?.round?.id === next.id
+        && incoming.round.status === 'waiting'
+        && called !== true
+        && !(Number.isFinite(incoming.calledAtMs) && Number.isFinite(endedAtMs) && incoming.calledAtMs > endedAtMs)
+        && Number.isFinite(next.staysUntilMs)
+        && serverNowMs >= next.staysUntilMs - GO_ON_TOLERANCE_MS;
+}
+
+/**
+ * Whether a heartbeat's answer says the same as the state the page holds back meanwhile (`waiting`, goesOnByItself()): the
+ * same round, the same clock, nobody called since - nothing to read again at once.
+ */
+export function saysTheSame(waiting, hint) {
+    return waiting !== null
+        && !needsStateFetch(waiting, hint)
+        && (hint?.calledAtMs ?? null) === (waiting.calledAtMs ?? null);
+}
+
+/**
+ * Somebody is in the middle of something on the page: a window is open on it, or a field they write in holds words
+ */
+export function isInTheMiddle(root) {
+    if (root.querySelector('dialog[open], .modal.show') !== null) {
+        return true;
+    }
+
+    const field = root.ownerDocument.activeElement;
+
+    return field !== null
+        && root.contains(field)
+        && field.matches('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="button"])')
+        && field.value.trim() !== '';
 }

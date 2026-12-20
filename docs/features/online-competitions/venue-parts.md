@@ -572,7 +572,7 @@ message to the hosts.
   the newest own message (sent / seen / dealt with).
 - **Host → everybody**: the control room's box (`templates/online_rounds/_messages.html.twig`, a partial Moderation can
   include) - presets + 300 characters → `SendOnlineHostMessage` → `online.message` on the stopwatch topic (data-free)
-  + the hosts' list. Phones read `GET /api/compete/{token}/messages?after=<id>` (`GetOnlineMessages::forParticipant()`:
+  + the hosts' list. Phones read `GET /api/compete/{token}/messages?after=<id>` (between two rounds also the next one's, `&nextAfter=`: README §5.4 "After a round") (`GetOnlineMessages::forParticipant()`:
   the round's `to_all` messages after the id **in `seq` order** - the next number is taken under the round's lock, so a
   later number is never committed before an earlier one; never the arrival (to the second, taken before the commit) or
   the id - never a name - and the link's own `to_hosts` ones, nobody else's) with the
@@ -1139,7 +1139,9 @@ out.
 - **The page** (`compete_video_runtime.js` `lounge({voices, hear, speak})`, `loungeStatus()`): publishes the microphone
   only while `speak` (the server lists the voice), subscribes and plays only `voices` while "Hear the talk" is on,
   closes both on `letGo` / unmount.
-- **The panel** `assets/online/lounge_panel.js` (screens waiting, finished, timeup, after, not_entered; texts
+- **The panel** `assets/online/lounge_panel.js` (screens waiting, finished, timeup, after, not_entered - and between two
+  rounds also welcome and checklist, `loungeApplies()`: who went on to their next round is as free to be in it, with the
+  chat only until that device is set up, so no camera or voice of theirs by itself; before 2026-12-20 it was gone there; texts
   `compete/panels/_lounge_texts.html.twig`): two `PacedReader`s - the venue on `online.venue`, the chat on
   `online.lounge` (data-free, the first round's stopwatch topic, `LoungeSignal`); Microphone / Raise hand / Lower hand
   and the place in line; "Hear the talk" (the device's one `hearTalk` key, below); video down (`video_reach.js`

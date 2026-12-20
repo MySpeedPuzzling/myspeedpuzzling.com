@@ -9,14 +9,17 @@ use SpeedPuzzling\Web\Message\DropVoicesOfBeforeTheRound;
 use SpeedPuzzling\Web\Query\GetEventsOfAdvanceRun;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Query\GetRoundStopwatchState;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\RoundStopwatchState;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCameraOff;
+use SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
@@ -51,6 +54,8 @@ final readonly class RoundStopwatchLiveUpdates
         private GetEventsOfAdvanceRun $getEventsOfAdvanceRun,
         private OnlinePeopleDirectory $onlinePeopleDirectory,
         private AdvanceCameraOff $advanceCameraOff,
+        private NextRoundTaps $nextRoundTaps,
+        private ClockInterface $clock,
         private MessageBusInterface $messageBus,
     ) {
     }
@@ -122,10 +127,36 @@ final readonly class RoundStopwatchLiveUpdates
         }
     }
 
+    /**
+     * A countdown takes every page of the round along, also from the result of an earlier one (README §5.4 "After a round") -
+     * called off or reset it must not send them back there. A clock that waits only renews what a start wrote: a Cancel or a
+     * Reset that changed nothing brings nobody here.
+     */
+    private function everybodyIsHere(CompetitionRound $round): void
+    {
+        $now = $this->clock->now();
+        $clock = RoundClock::fromRound($round, $now);
+
+        if ($clock->hasEnded()) {
+            return;
+        }
+
+        try {
+            $this->nextRoundTaps->recordForEverybody($round->id->toString(), RoundClock::milliseconds($now) + NextRoundTaps::END_ROUNDED_UP_MS, onlyIfKnown: $clock->isWaiting());
+        } catch (\Throwable $exception) {
+            $this->logger->warning('That everybody is at a round now was not stored - a start called off may show some the round before again', [
+                'round_id' => $round->id->toString(),
+                'exception' => $exception,
+            ]);
+        }
+    }
+
     private function tellHeartbeats(string $roundId): void
     {
         try {
             $round = $this->competitionRoundRepository->get($roundId);
+            // Before any page is told: its next read knows that everybody is at this round now
+            $this->everybodyIsHere($round);
             $this->onlineAccessLight->roundClockChanged($round->id->toString(), $round->competition->id->toString());
             // Whose camera stays off until this round has ended (AdvanceCamera), also in other events of theirs - before anybody
             // is told

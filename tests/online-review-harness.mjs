@@ -478,7 +478,7 @@ const scenarios = {
             participant({ reported: { measure: 'left', pieces: 12 }, presence: { ...participant().presence, lastSeenMs: now - 120_000 } }),
         ].map((item) => participantView(item, { serverNowMs: now, startedAtMs: START - 3_600_000 }));
 
-        assert.deepEqual(countsOf(views), { entered: 5, seen: 4, ready: 3, online: 3, cameraOff: 0, finished: 1, reported: 1, ahead: 0 });
+        assert.deepEqual(countsOf(views), { entered: 5, seen: 4, ready: 3, online: 3, cameraOff: 0, finished: 1, reported: 1, ahead: 0, staying: 0 });
         assert.deepEqual(views.map((view) => matchesFilter(view, 'not_ready')), [false, true, true, false, false]);
         assert.deepEqual(views.map((view) => matchesFilter(view, 'offline')), [false, false, true, false, true]);
         assert.deepEqual(views.map((view) => matchesFilter(view, 'finished')), [false, false, false, true, false]);
@@ -815,11 +815,33 @@ scenarios['control room: whoever solved the round in advance is nobody to wait f
     }
 
     assert.equal(rowState(views[3], people[3], { screen: 'running' }).word, 'not_opened', 'anybody else still alarms');
-    assert.deepEqual(counts, { entered: 4, seen: 0, ready: 0, online: 0, cameraOff: 0, finished: 0, reported: 0, ahead: 3 });
+    assert.deepEqual(counts, { entered: 4, seen: 0, ready: 0, online: 0, cameraOff: 0, finished: 0, reported: 0, ahead: 3, staying: 0 });
     assert.deepEqual(views.map((view) => matchesFilter(view, 'offline')), [false, false, false, true]);
     assert.deepEqual(views.map((view) => matchesFilter(view, 'not_ready')), [false, false, false, true]);
     assert.deepEqual(views.map((view) => offlineToCome(view, 'running')), [false, false, false, false]);
     assert.deepEqual(startReach(views.map((view, index) => ({ name: String(index), view }))).missing, []);
+};
+
+// Between two rounds (README §5.4 "After a round"): an open page that stays with the result of the round before is not missing
+scenarios['control room: whoever still looks at the result of the round before is not missing'] = () => {
+    const at = { serverNowMs: START, startedAtMs: null };
+    const people = [
+        participant({ readyAtMs: null, seen: false, presence: null, staysOn: 'Solo' }),
+        // Their page came here since, or another phone of the pair is here: what it says counts
+        participant({ readyAtMs: null, staysOn: 'Solo' }),
+        participant({ staysOn: 'Solo', presence: null }),
+        participant({ readyAtMs: null, seen: false, presence: null, staysOn: null }),
+    ];
+    const views = people.map((item) => participantView(item, at));
+    const states = views.map((view, index) => rowState(view, people[index], { screen: 'waiting' }));
+    assert.equal(states[0].word, 'staying');
+    assert.equal(states[0].kind, 'info');
+    assert.notEqual(states[0].group, GROUP_PROBLEM);
+    assert.ok(states.slice(1).every((state) => state.word !== 'staying'));
+    assert.equal(states[3].word, 'not_opened');
+    assert.equal(countsOf(views).staying, 1);
+    assert.deepEqual(views.map((view) => matchesFilter(view, 'offline')), [false, false, true, true]);
+    assert.deepEqual([views[0].online, views[0].readiness], [null, 'staying']);
 };
 
 scenarios['review: something to check first, then the rest as they were; which confirmation is the main one'] = () => {

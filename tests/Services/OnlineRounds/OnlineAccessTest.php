@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
+use SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -343,6 +344,7 @@ final class OnlineAccessTest extends KernelTestCase
             $container->get(PartnersOfEvent::class),
             new MockClock($now ?? TestClock::now()),
             $container->get(AdvanceSolving::class),
+            $container->get(NextRoundTaps::class),
         );
     }
 

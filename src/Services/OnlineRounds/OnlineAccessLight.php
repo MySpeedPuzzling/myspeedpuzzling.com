@@ -426,6 +426,11 @@ final readonly class OnlineAccessLight
             $item?->expiresAfter(self::HELD_FOR_END_TTL_SECONDS);
         }
 
+        // ... and one that stays with the round that ended goes on at its moment (OnlineAccess::roundToStayOn())
+        if ($access->staysUntilMs !== null) {
+            $item?->expiresAfter(max(1, min(self::TTL_SECONDS, intdiv($access->staysUntilMs - $access->asOfMs + 999, 1000))));
+        }
+
         $onlineEntry = $access->entry === null ? null : $this->onlineEntryRepository->ofEntry($access->entry->id->toString());
 
         // The round's hashes from the rows just read - the heartbeat asking for them next costs no statement
@@ -447,6 +452,7 @@ final readonly class OnlineAccessLight
             activeDeviceId: $onlineEntry?->activeDeviceId,
             // One control-room row per pair/team (join-link.md §3.3) - whichever member's phone beats
             presenceKey: $access->team?->id->toString(),
+            nextRoundId: $access->nextRound?->id->toString(),
         ))->toArray();
     }
 }

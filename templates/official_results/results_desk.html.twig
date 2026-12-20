@@ -27,6 +27,10 @@
     {% set advances = feeders is not empty %}
     {% set online_tools = competition.isOnline ? online_round_tools(round.id) : null %}
     {% set enter = online_tools ? path('online_control_room', {roundId: round.id}|merge(back)) : path('live_results', {roundId: round.id}|merge(back)) %}
+    {# Online, the clock is over: nobody enters the missing ones in the control room any more - Publish is the one thing to
+       do (results_desk_controller.js nobodyEntersTheRest(), the same rule) #}
+    {% set online_over = online_tools and (overview.stopwatchStatus == 'stopped' or (overview.stopwatchStartedAt is not null and overview.minutesLimit is not null and overview.stopwatchStartedAt|date_modify('+' ~ overview.minutesLimit ~ ' minutes') <= now())) %}
+    {% set publish_first = all_in or (online_over and not is_published) %}
     {% set enter_label = (online_tools ? 'online_rounds.control.title' : 'league_manage.enter_times')|trans %}
 
     <div class="results-desk"
@@ -44,6 +48,7 @@
          }|merge(round.usesStopwatchReveal ? {
              missedReveal: path('official_results_missed_reveal', {roundId: round.id}),
          } : {})|json_encode|e('html_attr') }}"
+         data-results-desk-online-timing-value="{{ online_tools ? 'true' : 'false' }}"
          data-results-desk-replace-texts-value="{{ include('official_results/_replace_texts.html.twig')|e('html_attr') }}"
          data-results-desk-texts-value="{{ {
              add_result: 'results_desk.table.add_result'|trans,
@@ -289,8 +294,8 @@
             </div>
             <div class="results-desk-state-actions">
                     {% if advances %}<button type="button" class="btn btn-primary" data-action="results-desk#openAdvance" data-results-desk-step-param="{{ {sourceRoundIds: feeders|map(other => other.id)|reduce((list, id) => list|merge([id]), []), targetRoundIds: [round.id]}|json_encode|e('html_attr') }}" data-results-desk-target="advanceButton">{{ 'results_desk.advance.button'|trans }}</button>{% endif %}
-                    <button type="button" class="btn {{ all_in ? 'btn-primary' : 'btn-outline-primary' }}" data-publish-action="publish" data-published="false" data-action="results-desk#openPublish" data-results-desk-target="publishButton" {{ is_published or advances ? 'hidden' }}>{{ 'results_desk.publish.button'|trans }}</button>
-                    <a href="{{ enter }}" class="btn {{ all_in ? 'btn-outline-secondary' : 'btn-primary' }}" data-turbo="false" data-results-desk-target="enterLink"{{ advances or (is_published and all_in) ? ' hidden' }}>{{ enter_label }}</a>
+                    <button type="button" class="btn {{ publish_first ? 'btn-primary' : 'btn-outline-primary' }}" data-publish-action="publish" data-published="false" data-action="results-desk#openPublish" data-results-desk-target="publishButton" {{ is_published or advances ? 'hidden' }}>{{ 'results_desk.publish.button'|trans }}</button>
+                    <a href="{{ enter }}" class="btn {{ publish_first ? 'btn-outline-secondary' : 'btn-primary' }}" data-turbo="false" data-results-desk-target="enterLink"{{ advances or (is_published and all_in) ? ' hidden' }}>{{ enter_label }}</a>
                     <button type="button" class="mng-quiet mng-quiet--danger" data-publish-action="unpublish" data-published="true" data-action="results-desk#openPublish" {{ is_published ? '' : 'hidden' }}>{{ 'results_desk.unpublish.button'|trans }}</button>
                     {% if round.publicUrl is not null %}<a href="{{ round.publicUrl }}" class="btn btn-outline-secondary" target="_blank" rel="noopener" data-public-link data-published="true" {{ is_published ? '' : 'hidden' }}>{{ 'results_desk.publication.public_page'|trans }}<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i></a>{% endif %}
             </div>

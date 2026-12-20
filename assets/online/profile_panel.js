@@ -112,6 +112,8 @@ export function createProfilePanel({
                 return;
             }
 
+            // A page that stays with a round that is over names it: the link may be at the next already
+            this.named = state?.nextRound ? { roundId: state.round?.id ?? null } : undefined;
             const changed = screen !== this.screen;
             this.screen = screen ?? this.screen;
             const isAnotherRound = this.changeRound(state?.round?.id ?? null);
@@ -160,6 +162,7 @@ export function createProfilePanel({
             this.screen = null;
             this.noResult = false;
             this.roundId = undefined;
+            this.named = undefined;
             this.rounds += 1;
             this.photoKey = null;
             this.photoSrc = null;
@@ -193,7 +196,7 @@ export function createProfilePanel({
             let answer = null;
 
             try {
-                answer = await this.context.api.profile();
+                answer = await this.context.api.profile(null, this.named);
             } catch (e) {
                 answer = null;
             }
@@ -244,7 +247,7 @@ export function createProfilePanel({
             let answer = null;
 
             try {
-                answer = await this.context.api.profile(body);
+                answer = await this.context.api.profile(body, this.named);
             } catch (e) {
                 answer = null;
             }

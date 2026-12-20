@@ -1033,10 +1033,11 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   take out" lets them come back). Stage presence is one field per host **and page** (`{player}|{device}`, the page's
   id in `sessionStorage`), folded into one presence per host, so a host on two devices no longer flaps the speaker.
   Held slides wait for every online round of the event (above).
-- **Known limits**: guests are hidden while the lounge is closed (the read rule is the lounge's). **In a simple-timer
-  round a guest is heard, not seen**: that page films nothing, and the lounge's own "Show my camera" publishes nothing
-  there either (`cameras[].connection` null, F2's rule "camera device only") - the stage inherits it. A guest's picture in
-  a camera round was not walked. The guest's countdown of the invitation is not shown. The intro text names the 4.
+- **Known limits**: guests are hidden while the lounge is closed (the read rule is the lounge's). **Seen in the walk, in a
+  simple-timer round: a guest is heard, not seen** - that page published no video, and the lounge's own "Show my camera"
+  published none either (`cameras[].connection` stayed null). Not traced to its rule yet (F2's area). A guest's picture
+  was not walked at all: the "nothing reaches a solver" half for pictures rests on the harness
+  (`online-compete-video-harness.mjs`). The guest's countdown of the invitation is not shown. The intro text names the 4.
 - **Walk on RealtimeKit (2026-12-20)**: two hosts (a computer 1280 px with camera on air, a phone 390 px), two puzzlers
   (phones), a simple-timer round, load average 9-14. Ask while solving: refused (`still_solving`). Finished → the Ask
   went through 4.6 s later (inside the 10 s undo window - the lounge's rule counts a Done at once; an undo hides the

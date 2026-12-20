@@ -147,11 +147,7 @@ final class CompetePageController extends AbstractController
             // "Make my time-lapse" (venue.md §5): its panel and texts are on the page only while it is offered
             'timelapse_offered' => $this->onlineTimelapseSettings->isOn(),
             // Solving in advance (venue-parts.md §7): nothing for whoever may not
-            'advance_cards' => array_map(fn (array $card): array => [
-                'name' => $card['name'],
-                'status' => $card['status'],
-                'url' => $this->generateUrl('compete_advance', ['token' => $token, 'roundId' => $card['roundId']]),
-            ], $this->advanceCards->of($context->participant)),
+            'advance_cards' => $this->advanceCards->of($context->participant, $token),
         ]));
     }
 

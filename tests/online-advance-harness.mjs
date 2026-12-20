@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { codeRanOut, emptyProgress, filmsHere, finishOf, mayPrepare, picturesLeft, readProgress, secondsOf, stepOf, STEPS, writeProgress } from '../assets/online/advance_flow.js';
 import { frameAt, framesOf } from '../assets/online/advance_frames.js';
 import { cardsOf, createAdvancePanel } from '../assets/online/advance_panel.js';
+import { ScreenWakeLock } from '../assets/online/wake_lock.js';
 
 const T0 = 1_000_000;
 const LIMIT = 3_600_000;
@@ -37,7 +38,7 @@ function node(tag) {
     };
 }
 
-function panelOn(cards) {
+function panelOn(cards, options = {}) {
     const page = node('div');
     const mount = node('div');
     mount.ownerDocument = { createElement: node };
@@ -45,15 +46,131 @@ function panelOn(cards) {
 
     if (cards !== null) {
         mount.setAttribute('data-compete-advance-cards', JSON.stringify(cards));
+        mount.setAttribute('data-compete-advance-cards-url', '/api/compete/x/advance');
     }
 
-    const panel = createAdvancePanel();
+    const panel = createAdvancePanel({ fetch: async () => ({ ok: false, status: 500 }), page: null, ...options });
     panel.mount(mount, { t: (key, params = {}) => `${key}${params.round ? `:${params.round}` : ''}` });
 
     return { panel, mount, page };
 }
 
+const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+
+// navigator.wakeLock as a browser in power saving (denies) or not: every ask counted
+function lockOn({ deny }) {
+    const asked = { count: 0, sentinel: null, deny };
+    const visibility = { state: 'visible', listener: null };
+    const lock = new ScreenWakeLock({
+        wakeLock: {
+            request() {
+                asked.count += 1;
+
+                if (asked.deny) {
+                    return Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' }));
+                }
+
+                asked.sentinel = { released: false, listeners: [], addEventListener(type, listener) { this.listeners.push(listener); }, release: async () => {} };
+
+                return Promise.resolve(asked.sentinel);
+            },
+        },
+        document: { get visibilityState() { return visibility.state; }, addEventListener(type, listener) { visibility.listener = listener; }, removeEventListener() {} },
+    }).attach();
+
+    return { lock, asked, visibility };
+}
+
+async function ticks(lock, count = 50) {
+    for (let i = 0; i < count; i += 1) {
+        lock.keep();
+
+        if (i % 10 === 0) {
+            await settled();
+        }
+    }
+
+    await settled();
+}
+
 const scenarios = {
+    async 'a wake lock the browser denies is asked for once, not with every tick of the clock - then by a tap or on the way back'() {
+        const { lock, asked, visibility } = lockOn({ deny: true });
+        await ticks(lock);
+        assert.equal(asked.count, 1);
+        assert.equal(lock.state, 'denied');
+        await lock.request();
+        assert.equal(asked.count, 2, 'a tap may ask again');
+        await ticks(lock);
+        assert.equal(asked.count, 2);
+        visibility.listener();
+        await ticks(lock);
+        assert.equal(asked.count, 3, 'the page is back');
+    },
+
+    async 'a wake lock the browser let go is asked for once more'() {
+        const { lock, asked } = lockOn({ deny: false });
+        await ticks(lock);
+        assert.equal(asked.count, 1);
+        assert.equal(lock.state, 'active');
+        const letGo = () => { asked.sentinel.released = true; asked.sentinel.listeners.forEach((listener) => listener()); };
+        letGo();
+        asked.deny = true;
+        await ticks(lock);
+        assert.equal(asked.count, 2);
+        asked.deny = false;
+        await lock.request();
+        letGo();
+        await ticks(lock);
+        assert.equal(asked.count, 4, 'granted again and let go again');
+        assert.equal(lock.state, 'active');
+    },
+
+    async 'the cards are read again: on opening, after Back, and gone when the permission is'() {
+        const card = { name: 'Round 1', url: '/compete/x/advance/1', status: 'open' };
+        const answers = [
+            { ok: true, status: 200, json: async () => ({ cards: [{ ...card, status: 'going' }] }) },
+            { ok: false, status: 503 },
+            { ok: true, status: 200, json: async () => ({ cards: [{ ...card, status: 'sent' }] }) },
+            { ok: false, status: 404 },
+        ];
+        const asked = [];
+        const back = [];
+        const { panel, mount } = panelOn([card], {
+            fetch: async (url) => { asked.push(url); return answers.shift(); },
+            page: { addEventListener: (type, listener) => back.push([type, listener]), removeEventListener: (type, listener) => back.splice(back.findIndex((one) => one[1] === listener), 1) },
+        });
+        panel.update({});
+        const shown = () => mount.children.map((box) => box.children[1].textContent);
+        assert.deepEqual(shown(), ['advance_open']);
+        await settled();
+        assert.deepEqual(shown(), ['advance_going'], 'a page kept from before the start (Back)');
+        panel.resumed();
+        await settled();
+        assert.deepEqual(shown(), ['advance_going'], 'no answer: what is known stays');
+        assert.equal(back[0][0], 'pageshow');
+        back[0][1]({ persisted: false });
+        assert.equal(asked.length, 2, 'an ordinary load has just read them');
+        back[0][1]({ persisted: true });
+        await settled();
+        assert.deepEqual(shown(), ['advance_sent']);
+        panel.resumed();
+        await settled();
+        assert.deepEqual(shown(), []);
+        panel.unmount();
+        assert.equal(back.length, 0);
+        assert.deepEqual([...new Set(asked)], ['/api/compete/x/advance']);
+    },
+
+    async 'without cards the panel asks nothing'() {
+        const asked = [];
+        const { panel } = panelOn(null, { fetch: async (url) => { asked.push(url); } });
+        panel.update({});
+        panel.resumed();
+        await settled();
+        assert.equal(asked.length, 0);
+    },
+
     async 'prepare: nothing yet, or another try given by a host - never by itself'() {
         assert.equal(step(null, T0), 'prepare');
         assert.equal(step(null, T0, emptyProgress(), 'not_yet'), 'blocked');

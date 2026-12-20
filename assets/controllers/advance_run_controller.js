@@ -491,7 +491,7 @@ export default class extends Controller {
         }
 
         if (['countdown', 'running'].includes(this.step)) {
-            this.wakeLock.request();
+            this.wakeLock.keep();
         }
     }
 
@@ -555,13 +555,21 @@ export default class extends Controller {
         };
         this.onBeforeUnload = createBeforeUnloadHandler(() => ['countdown', 'running', 'undo', 'pieces', 'check'].includes(this.step)
             || picturesLeft({ media: this.media, events: this.events }).waiting > 0);
+        // After a reload nobody has tapped yet, and a browser that denied the lock may grant it to a tap
+        this.onTap = () => {
+            if (['countdown', 'running'].includes(this.step) && this.wakeLock.state !== 'active') {
+                this.awake();
+            }
+        };
         document.addEventListener('visibilitychange', this.onVisibility);
+        this.element.addEventListener('pointerup', this.onTap);
         window.addEventListener('online', this.onOnline);
         window.addEventListener('offline', this.onOffline);
         window.addEventListener('beforeunload', this.onBeforeUnload);
     }
 
     unlisten() {
+        this.element.removeEventListener('pointerup', this.onTap);
         document.removeEventListener('visibilitychange', this.onVisibility);
         window.removeEventListener('online', this.onOnline);
         window.removeEventListener('offline', this.onOffline);

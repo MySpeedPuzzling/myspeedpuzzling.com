@@ -27,11 +27,23 @@ final class OnlineAdvanceScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertGreaterThanOrEqual(13, count($results));
+        self::assertGreaterThanOrEqual(17, count($results));
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);
         }
+    }
+
+    /**
+     * The clock ticks ten times a second: what it does with the wake lock must be keep(), which asks once - request() is for
+     * a tap (harness: "a wake lock the browser denies …")
+     */
+    public function testTheClocksTickNeverRequestsTheWakeLock(): void
+    {
+        $source = (string) file_get_contents(__DIR__ . '/../assets/controllers/advance_run_controller.js');
+        self::assertSame(1, preg_match('/\n    cameraFollows\(\) \{.*?\n    \}/s', $source, $cameraFollows));
+        self::assertStringContainsString('this.wakeLock.keep()', $cameraFollows[0]);
+        self::assertSame(1, substr_count($source, 'this.wakeLock.request('), 'in awake(), called by taps only');
     }
 
     /**

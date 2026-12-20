@@ -4,7 +4,8 @@
  * already" in the place of "You are not entered" (the state's `solvedInAdvance`: no entry of the live round).
  *
  * The cards come with the page (`data-compete-advance-cards`), for whoever may only: without them this panel draws
- * nothing and the page has no word of it. Never on the screens of the round itself. Typed text (round names) only as
+ * nothing, asks nothing and the page has no word of it. With them they are read again when the page opens and when it comes
+ * back (Back from the recording - also a page the browser or the app kept as it was): what was open is sent meanwhile. Never on the screens of the round itself. Typed text (round names) only as
  * textContent. No DOM at import (tests/online-advance-harness.mjs).
  */
 
@@ -12,6 +13,7 @@ import { register } from './panels.js';
 
 export const SCREENS = Object.freeze(['welcome', 'checklist', 'waiting', 'after', 'no_round', 'not_entered']);
 export const CARDS_ATTRIBUTE = 'data-compete-advance-cards';
+export const CARDS_URL_ATTRIBUTE = 'data-compete-advance-cards-url';
 const STATUSES = ['open', 'going', 'sent', 'accepted', 'official', 'refused', 'dropped'];
 
 /**
@@ -27,11 +29,30 @@ export function cardsOf(json) {
     }
 }
 
-export function createAdvancePanel() {
+/**
+ * The cards as the server has them now - null when it did not say (what the page knows stays)
+ */
+export async function readCards(url, request) {
+    try {
+        const response = await request(url, { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' });
+
+        if (response.status === 404) {
+            return [];
+        }
+
+        return response.ok ? cardsOf(JSON.stringify((await response.json())?.cards)) : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+export function createAdvancePanel({ fetch: request = (...args) => globalThis.fetch(...args), page = globalThis.window ?? null } = {}) {
     let element = null;
     let context = null;
     let cards = [];
     let drawn = null;
+    let url = null;
+    let reading = 0;
 
     const root = () => element?.closest?.('.compete') ?? null;
 
@@ -79,6 +100,33 @@ export function createAdvancePanel() {
         element.replaceChildren(...nodes);
     }
 
+    async function read() {
+        if (url === null) {
+            return;
+        }
+
+        reading += 1;
+        const mine = reading;
+        const answer = await readCards(url, request);
+
+        if (answer === null || mine !== reading || element === null) {
+            return;
+        }
+
+        cards = answer;
+
+        if (drawn !== null) {
+            draw(drawn);
+        }
+    }
+
+    // The browser gave the page back as it was (its back/forward cache): an ordinary load has just read them
+    const onPageShow = (event) => {
+        if (event.persisted) {
+            read();
+        }
+    };
+
     return {
         name: 'advance',
         screens: [...SCREENS],
@@ -88,6 +136,14 @@ export function createAdvancePanel() {
             context = panelContext;
             cards = cardsOf(element.getAttribute(CARDS_ATTRIBUTE));
             drawn = null;
+            url = cards.length > 0 ? element.getAttribute(CARDS_URL_ATTRIBUTE) : null;
+            page?.addEventListener('pageshow', onPageShow);
+            read();
+        },
+
+        // Shown again, online again, the stream open again (panels.js)
+        resumed() {
+            read();
         },
 
         update(state) {
@@ -109,10 +165,12 @@ export function createAdvancePanel() {
         },
 
         unmount() {
+            page?.removeEventListener('pageshow', onPageShow);
             root()?.removeAttribute('data-solved-in-advance');
             element?.replaceChildren();
             element = null;
             context = null;
+            url = null;
             cards = [];
             drawn = null;
         },

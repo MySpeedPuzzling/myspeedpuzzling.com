@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The cards "Solve in advance, until the round starts" of a personal link (docs/features/online-competitions/venue-parts.md
@@ -19,13 +20,14 @@ final readonly class AdvanceCards
         private GetOnlineAdvanceRounds $getOnlineAdvanceRounds,
         private OnlineRoundRepository $onlineRoundRepository,
         private AdvanceSolving $advanceSolving,
+        private UrlGeneratorInterface $urlGenerator,
     ) {
     }
 
     /**
-     * @return list<array{roundId: string, name: string, status: string}> status: open / going / sent / accepted / official / refused / dropped
+     * @return list<array{name: string, status: string, url: string}> status: open / going / sent / accepted / official / refused / dropped
      */
-    public function of(CompetitionParticipant $participant): array
+    public function of(CompetitionParticipant $participant, string $token): array
     {
         $cards = [];
 
@@ -38,7 +40,6 @@ final readonly class AdvanceCards
 
             $run = $this->advanceSolving->runOf($roundId, $participant);
             $cards[] = [
-                'roundId' => $roundId,
                 'name' => $onlineRound->round->name,
                 'status' => match (true) {
                     $run === null, $run->anotherTryAt !== null, $run->status === OnlineAdvanceRunStatus::Prepared => 'open',
@@ -46,6 +47,7 @@ final readonly class AdvanceCards
                     $run->releasedAt !== null => 'official',
                     default => $run->status->value,
                 },
+                'url' => $this->urlGenerator->generate('compete_advance', ['token' => $token, 'roundId' => $roundId]),
             ];
         }
 

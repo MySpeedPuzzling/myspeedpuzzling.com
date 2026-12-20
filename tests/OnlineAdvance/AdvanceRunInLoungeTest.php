@@ -44,6 +44,8 @@ use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Services\Stage\StageGuestActs;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Services\RoundResultChangesParser;
 use SpeedPuzzling\Web\Services\RoundStopwatchLiveUpdates;
@@ -565,6 +567,32 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     }
 
     /**
+     * On the stage when they ask for their code (venue-parts.md §3 "As built: E2"): they leave it as by a host's "Thank you" -
+     * the invitation ends, off the spotlight - and the studio is left alone (a stage invitation is no studio invitation, so
+     * ending it as one was refused and tried again for ever)
+     */
+    public function testAGuestOnTheStageLeavesIt(): void
+    {
+        $this->database->executeStatement('UPDATE online_round SET video_enabled = true, studio_enabled = true WHERE round_id = :round', ['round' => self::MORNING]);
+        $invite = Uuid::uuid7()->toString();
+        $this->database->insert('studio_invite', [
+            'id' => $invite,
+            'round_id' => self::MORNING,
+            'participant_id' => self::ARTHUR,
+            'invited_by_id' => AdvanceRunScene::HOST,
+            'invited_at' => self::getContainer()->get(ClockInterface::class)->now()->modify('-1 minute')->format('Y-m-d H:i:s'),
+            'answered_at' => self::getContainer()->get(ClockInterface::class)->now()->modify('-30 seconds')->format('Y-m-d H:i:s'),
+            'status' => 'joined',
+            'place' => 'stage',
+        ]);
+
+        $this->scene->prepare();
+
+        self::assertSame('ended', $this->database->fetchOne('SELECT status FROM studio_invite WHERE id = :id', ['id' => $invite]));
+        self::assertSame([], $this->deletedAtRealtimeKit(), 'nobody of the studio is touched');
+    }
+
+    /**
      * The round has ended, their camera is on again by their own tap, they are on air - and a host starts the round anew: the
      * camera is switched off for good, not only hidden until the next end
      */
@@ -857,6 +885,8 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
             $container->get(AdvanceCamera::class),
             $container->get(LoungeDays::class),
             $container->get(StudioLiveUpdates::class),
+            $container->get(CompetitionRoundRepository::class),
+            $container->get(StageGuestActs::class),
             $bus,
             $container->get(ClockInterface::class),
             new NullLogger(),

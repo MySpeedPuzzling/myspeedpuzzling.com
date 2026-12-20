@@ -80,7 +80,7 @@ final readonly class StageGuestActs
         return null;
     }
 
-    public function thank(LoungeDay $day, string $inviteId, string $hostPlayerId): null|string
+    public function thank(LoungeDay $day, string $inviteId, null|string $hostPlayerId): null|string
     {
         if (Uuid::isValid($inviteId) === false) {
             return 'not_found';

@@ -93,7 +93,7 @@ SQL,
 
         /** @var array<string, string> $invites */
         $invites = $this->database->fetchAllKeyValue(
-            "SELECT invite.id, person.id AS participant_id FROM ({$people}) person INNER JOIN studio_invite invite ON invite.participant_id = person.id WHERE invite.status IN ('invited', 'joined') ORDER BY invite.id",
+            "SELECT invite.id, person.id AS participant_id FROM ({$people}) person INNER JOIN studio_invite invite ON invite.participant_id = person.id WHERE invite.place = 'studio' AND invite.status IN ('invited', 'joined') ORDER BY invite.id",
             ['run' => $runId],
         );
 
@@ -101,7 +101,25 @@ SQL,
     }
 
     /**
-     * Who has a camera on in a lounge, or an open invitation to a studio, and solves with a run that may keep their camera off
+     * Their invitations to a stage that wait for an answer or stand there (venue-parts.md §3 "As built: E2")
+     *
+     * @return list<array{id: string, participant_id: string, competition_id: string, round_id: string}>
+     */
+    public function stageInvitesOpen(string $runId): array
+    {
+        $people = self::peopleSql('run.id = :run');
+
+        /** @var list<array{id: string, participant_id: string, competition_id: string, round_id: string}> $invites */
+        $invites = $this->database->fetchAllAssociative(
+            "SELECT invite.id, person.id AS participant_id, person.competition_id, invite.round_id FROM ({$people}) person INNER JOIN studio_invite invite ON invite.participant_id = person.id WHERE invite.place = 'stage' AND invite.status IN ('invited', 'joined') ORDER BY invite.id",
+            ['run' => $runId],
+        );
+
+        return $invites;
+    }
+
+    /**
+     * Who has a camera on in a lounge, or an open invitation to a studio or a stage, and solves with a run that may keep their camera off
      * (AdvanceCamera decides) - a run of the event, or one in another event of somebody who is in this one
      *
      * @return list<array{run_id: string, participant_id: string}>

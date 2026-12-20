@@ -38,7 +38,7 @@ readonly final class EndStageGuestHandler
         $day = $this->stageGuestRules->dayOf($message->competitionId, $message->scope, $invite->round)
             ?? throw new StudioInviteNotFound();
 
-        $this->stageGuestLeaves->leave($day, $invite, $this->playerRepository->get($message->hostPlayerId));
+        $this->stageGuestLeaves->leave($day, $invite, $message->hostPlayerId === null ? null : $this->playerRepository->get($message->hostPlayerId));
 
         return $invite;
     }

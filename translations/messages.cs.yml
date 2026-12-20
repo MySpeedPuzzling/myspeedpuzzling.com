@@ -24413,6 +24413,7 @@ online_moderation:
     unknown: "Někdo"
     from_host: "Pořadatel"
     a_host: "Pořadatel"
+    listen: "Poslouchat salonek"
     hands:
         title: "Zvednuté ruce"
         empty: "Nikdo nezvedá ruku."
@@ -24422,6 +24423,7 @@ online_moderation:
         title: "Zapnuté mikrofony (%count% z %max%)"
         empty: "Žádný mikrofon není zapnutý."
         mute: "Ztlumit"
+        speaking: "Mluví"
     cameras:
         title: "Kamery (%count%)"
         empty: "Žádná kamera se neukazuje."
@@ -24495,6 +24497,7 @@ online_moderation:
         done: "Hotovo."
         expired: "Stránka byla otevřená příliš dlouho. Zkus to znovu."
         not_in_room: "Tento člověk ještě není ve videu."
+        still_solving: "Tento člověk ještě skládá. Pusť ho ke slovu, až dokončí."
         refused: "To nevyšlo - salonek je možná zavřený."
         empty: "Nejdřív napiš zprávu."
         too_long: "Zpráva může mít nejvýš 500 znaků."
@@ -25018,6 +25021,7 @@ online_giveaways:
             winner: "Výherce"
             host: "Pořadatel"
 online_stage:
+    what: "Co ukazuje stránka všech soutěžících: ty, snímky, výsledky, přestávka"
     title: "Scéna"
     intro: "Co tu nastavíš, uvidí všichni soutěžící toho dne na své stránce - před startem, po Hotovo a po kole, nikdy během skládání."
     no_rounds: "Tahle akce zatím nemá žádné kolo s online měřením, takže nemá ani scénu."
@@ -25025,6 +25029,7 @@ online_stage:
     preview: "Co vidí všichni"
     preview_empty: "Na scéně teď nic není - stránky scénu neukazují."
     preview_off_air: "Mimo vysílání - pořadatele nikdo neslyší. Snímky, výsledky a přestávky se ukazují dál."
+    results_own_round: "Každý telefon ukazuje výsledky svého kola."
     fallback: "Kamera mluvčího zmizela - ukazuje se kamera jiného pořadatele."
     held: "Schované, dokud nezačnou všechna kola dne."
     on_air_badge: "Vysíláme"
@@ -25060,6 +25065,18 @@ online_stage:
         share_needs_computer: "Sdílení obrazovky potřebuje počítač. Použij snímky, nebo požádej jiného pořadatele."
         screen_taken: "Obrazovku už sdílí jiný pořadatel."
         share_instead: "Sdílet místo toho moji"
+    lounge:
+        title: "Zvuk salonku"
+        tap: "Klepni a uslyšíš"
+        off: "Vypnuto - salonek neslyšíš."
+        blocked: "Zapnuto - prohlížeč zvuk pustí, až klepneš."
+        hosts_blocked: "Prohlížeč ostatní pořadatele pustí, až klepneš."
+        elsewhere: "Salonek hraje v jiném tvém okně."
+        closed: "Salonek je teď zavřený."
+        quiet: "Zapnuto - nikdo teď nemá zapnutý mikrofon."
+        stale: "Zapnuto - teď je ticho: náš server neodpovídá. Zkouší se to znovu…"
+        hearing: "Zapnuto - slyšíš všechny, kdo mají zapnutý mikrofon."
+        speaking: "Mluví:"
     slides:
         title: "Snímky"
         help: "Obrázky do 10 MB, ukazují se v tomhle pořadí. Snímky se smažou 30 dní po akci."
@@ -25078,6 +25095,9 @@ online_stage:
         connected: "Video je připojené"
         reconnecting: "Znovu se připojuji…"
         unreachable: "Video server není dostupný"
+        unavailable: "Živé video je teď vypnuté"
+        sign_in: "Odhlásilo tě to - přihlas se znovu a načti stránku"
+        forbidden: "Tuhle akci už nespravuješ"
         duplicate: "Video je otevřené v jiné záložce"
         failed: "Video se nepodařilo připojit"
     errors:

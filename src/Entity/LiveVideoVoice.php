@@ -46,23 +46,35 @@ class LiveVideoVoice
         #[Immutable]
         #[Column(length: 80)]
         public string $customParticipantId,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
         public null|Player $allowedBy,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $allowedAt,
         #[Immutable]
         #[ManyToOne]
         #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
         public null|CompetitionParticipant $participant = null,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 36, nullable: true)]
         public null|string $presenceRoundId = null,
-        #[Immutable]
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(length: 80, nullable: true)]
         public null|string $presenceKey = null,
     ) {
+    }
+
+    /**
+     * Opened anew - by its person's tap or a host's "Let speak" - after it counted no longer: opened before a round of theirs
+     * (LoungeAccess::countingAmong()), or its page was gone. The same row, one per person and room
+     */
+    public function openedAgain(null|Player $allowedBy, DateTimeImmutable $at, null|string $presenceRoundId, null|string $presenceKey): void
+    {
+        $this->allowedBy = $allowedBy;
+        $this->allowedAt = $at;
+        $this->presenceRoundId = $presenceRoundId;
+        $this->presenceKey = $presenceKey;
     }
 }

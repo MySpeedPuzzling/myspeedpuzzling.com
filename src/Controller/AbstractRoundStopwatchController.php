@@ -87,6 +87,7 @@ abstract class AbstractRoundStopwatchController extends AbstractController
 
         try {
             $dispatched = $message($round);
+            $this->liveUpdates->clockWillMove($roundId);
             $envelope = $this->messageBus->dispatch($dispatched);
         } catch (RoundStopwatchRefused $refused) {
             if ($wantsJson) {

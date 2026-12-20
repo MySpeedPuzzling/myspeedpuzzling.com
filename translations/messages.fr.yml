@@ -24409,6 +24409,7 @@ online_moderation:
     unknown: "Quelqu'un"
     from_host: "Organisation"
     a_host: "Un organisateur"
+    listen: "Écouter le salon"
     hands:
         title: "Mains levées"
         empty: "Aucune main levée."
@@ -24418,6 +24419,7 @@ online_moderation:
         title: "Micros ouverts (%count% sur %max%)"
         empty: "Aucun micro ouvert."
         mute: "Couper"
+        speaking: "Parle"
     cameras:
         title: "Caméras (%count%)"
         empty: "Aucune caméra montrée."
@@ -24491,6 +24493,7 @@ online_moderation:
         done: "C'est fait."
         expired: "La page est restée ouverte trop longtemps. Réessayez."
         not_in_room: "Cette personne n'est pas encore dans la vidéo."
+        still_solving: "Cette personne puzzle encore. Donnez-lui la parole quand elle aura terminé."
         refused: "Cela n'a pas marché - le salon est peut-être fermé."
         empty: "Écrivez d'abord un message."
         too_long: "Un message peut avoir au plus 500 caractères."
@@ -25014,6 +25017,7 @@ online_giveaways:
             winner: "Par le gagnant"
             host: "Par un organisateur"
 online_stage:
+    what: "Ce que montre la page de tous les puzzleurs : vous, des diapositives, les résultats, une pause"
     title: "Scène"
     intro: "Ce que vous réglez ici s'affiche sur la page de chaque puzzleur du jour : avant le départ, après Terminé et après la manche, jamais pendant qu'ils assemblent."
     no_rounds: "Cet événement n'a pas encore de manche avec chronométrage en ligne, donc pas de scène."
@@ -25021,6 +25025,7 @@ online_stage:
     preview: "Ce que tout le monde voit"
     preview_empty: "Rien sur la scène pour l'instant : les pages ne montrent pas de scène."
     preview_off_air: "Hors antenne : personne n'entend les animateurs. Diapositives, résultats et pauses restent affichés."
+    results_own_round: "Chaque téléphone affiche les résultats de sa propre manche."
     fallback: "La caméra de l'intervenant a disparu : la caméra d'un autre animateur s'affiche."
     held: "Retenue jusqu'à ce que toutes les manches du jour aient commencé."
     on_air_badge: "À l'antenne"
@@ -25056,6 +25061,18 @@ online_stage:
         share_needs_computer: "Partager un écran demande un ordinateur. Utilisez des diapositives ou demandez à un autre animateur."
         screen_taken: "Un autre animateur partage déjà un écran."
         share_instead: "Partager le mien à la place"
+    lounge:
+        title: "Son du salon"
+        tap: "Touchez pour entendre"
+        off: "Désactivé : vous n'entendez pas le salon."
+        blocked: "Activé : votre navigateur ne lance le son qu'après un appui."
+        hosts_blocked: "Votre navigateur ne lance la voix des autres animateurs qu'après un appui."
+        elsewhere: "Le salon s'entend dans une autre de vos fenêtres."
+        closed: "Le salon est fermé pour l'instant."
+        quiet: "Activé : personne n'a son micro ouvert pour l'instant."
+        stale: "Activé, mais silencieux : notre serveur ne répond pas. Nouvel essai en cours…"
+        hearing: "Activé : vous entendez toutes les personnes dont le micro est ouvert."
+        speaking: "Parle :"
     slides:
         title: "Diapositives"
         help: "Images jusqu'à 10 Mo, montrées dans cet ordre. Les diapositives sont supprimées 30 jours après l'événement."
@@ -25074,6 +25091,9 @@ online_stage:
         connected: "Vidéo connectée"
         reconnecting: "Reconnexion…"
         unreachable: "Le serveur vidéo est injoignable"
+        unavailable: "La vidéo en direct est désactivée pour l'instant"
+        sign_in: "Vous avez été déconnecté(e) - reconnectez-vous et rechargez la page"
+        forbidden: "Vous ne gérez plus cet événement"
         duplicate: "La vidéo est ouverte dans un autre onglet"
         failed: "La vidéo n'a pas pu se connecter"
     errors:

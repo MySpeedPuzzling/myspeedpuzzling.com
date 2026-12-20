@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\Lounge;
 
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Message\HideLoungeCamera;
 use SpeedPuzzling\Web\Message\StopSpeaking;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -21,6 +23,7 @@ final readonly class LoungeSolvingAgain
     public function __construct(
         private LoungeAccess $loungeAccess,
         private LoungeSignal $loungeSignal,
+        private CompetitionParticipantRoundRepository $participantRoundRepository,
         private MessageBusInterface $messageBus,
         private LoggerInterface $logger,
     ) {
@@ -36,11 +39,11 @@ final readonly class LoungeSolvingAgain
             }
 
             if ($this->loungeAccess->isStillSolving($access->participant, $access->round, $access->entry !== null, fresh: true)) {
-                $this->messageBus->dispatch(new StopSpeaking(
-                    $access->competition->id->toString(),
-                    $day->scope,
-                    $access->participant->id->toString(),
-                ));
+                // Of a pair or team every member is: one took the Done back for all
+                foreach ($this->solversOf($access) as $participantId) {
+                    $this->messageBus->dispatch(new StopSpeaking($access->competition->id->toString(), $day->scope, $participantId));
+                }
+
                 // Their lounge camera too (F2): solving again, the round's own camera goes on by the round's rules
                 $this->messageBus->dispatch(new HideLoungeCamera(
                     $access->competition->id->toString(),
@@ -54,5 +57,20 @@ final readonly class LoungeSolvingAgain
         } catch (\Throwable $exception) {
             $this->logger->warning('Could not close the lounge voice of somebody solving again', ['exception' => $exception]);
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function solversOf(OnlineAccessContext $access): array
+    {
+        if ($access->team === null) {
+            return [$access->participant->id->toString()];
+        }
+
+        return array_map(
+            static fn (CompetitionParticipantRound $entry): string => $entry->participant->id->toString(),
+            $this->participantRoundRepository->findByTeam($access->team),
+        );
     }
 }

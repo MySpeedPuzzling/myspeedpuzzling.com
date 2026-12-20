@@ -24674,6 +24674,7 @@ online_moderation:
     unknown: "Somebody"
     from_host: "Host"
     a_host: "A host"
+    listen: "Listen to the lounge"
     hands:
         title: "Raised hands"
         empty: "No hands raised."
@@ -24683,6 +24684,7 @@ online_moderation:
         title: "Open microphones (%count% of %max%)"
         empty: "No microphone open."
         mute: "Mute"
+        speaking: "Speaking"
     cameras:
         title: "Cameras (%count%)"
         empty: "No camera shown."
@@ -24756,6 +24758,7 @@ online_moderation:
         done: "Done."
         expired: "The page was open too long. Try again."
         not_in_room: "This person is not in the video yet."
+        still_solving: "They are still solving. Let them speak after their Done."
         refused: "That did not work - the lounge may be closed."
         empty: "Write a message first."
         too_long: "A message can have at most 500 characters."
@@ -25279,6 +25282,7 @@ online_giveaways:
             winner: "By the winner"
             host: "By a host"
 online_stage:
+    what: "What every puzzler's page shows: you, slides, results, a break"
     title: "Stage"
     intro: "What you set here shows on every puzzler's page of the day - before the start, after Done and after the round, never while they solve."
     no_rounds: "This event has no round with online timing yet, so there is no stage."
@@ -25286,6 +25290,7 @@ online_stage:
     preview: "What everybody sees"
     preview_empty: "Nothing on the stage right now - the pages show no stage."
     preview_off_air: "Off air - nobody hears the hosts. Slides, results and breaks still show."
+    results_own_round: "Each phone shows the results of its own round."
     fallback: "The speaker's camera is gone - another host's camera shows."
     held: "Held back until every round of the day has started."
     on_air_badge: "On air"
@@ -25321,6 +25326,18 @@ online_stage:
         share_needs_computer: "Sharing a screen needs a computer. Use slides, or ask another host to share."
         screen_taken: "Another host is sharing a screen."
         share_instead: "Share mine instead"
+    lounge:
+        title: "Lounge sound"
+        tap: "Tap to hear"
+        off: "Off - you don't hear the lounge."
+        blocked: "On - your browser keeps it silent until you tap."
+        hosts_blocked: "Your browser keeps the other hosts silent until you tap."
+        elsewhere: "The lounge plays in another window of yours."
+        closed: "The lounge is closed now."
+        quiet: "On - nobody has a microphone on now."
+        stale: "On - silent for now: no answer from our server. Trying again…"
+        hearing: "On - you hear everybody whose microphone is on."
+        speaking: "Speaking:"
     slides:
         title: "Slides"
         help: "Pictures up to 10 MB, shown in this order. Slides are deleted 30 days after the event."
@@ -25339,6 +25356,9 @@ online_stage:
         connected: "Video connected"
         reconnecting: "Reconnecting…"
         unreachable: "Can't reach the video server"
+        unavailable: "Live video is switched off now"
+        sign_in: "You were signed out - sign in again and reload the page"
+        forbidden: "You no longer manage this event"
         duplicate: "The video is open in another tab"
         failed: "The video could not connect"
     errors:

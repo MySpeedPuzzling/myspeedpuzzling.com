@@ -1704,6 +1704,48 @@ const scenarios = {
         assert.equal(element.plays, 2);
     },
 
+    async 'sound that really plays ends "blocked", and what was refused before plays too - a silent element proves nothing'() {
+        const { meeting, session } = await joined({ voices: ['*'] });
+        let list = [];
+        session.onParticipants((entries) => {
+            list = entries;
+        });
+        meeting.add(new FakePeer('host-1', HOST).produce('audio'));
+        await settle();
+        const changes = [];
+        session.room.on('audioPlaybackChanged', (value) => changes.push(value));
+        const refused = new FakeElement('audio');
+        refused.failPlay = true;
+        session.attach(list[0].microphone, refused);
+        await settle();
+        assert.equal(session.room.canPlaybackAudio, false);
+
+        // At volume 0 the element is muted: a browser always lets it play
+        list[0].microphone.track.setVolume(0);
+        session.attach(list[0].microphone, new FakeElement('audio'));
+        await settle();
+        assert.equal(session.room.canPlaybackAudio, false);
+        list[0].microphone.track.setVolume(1);
+
+        // The host spoke, shared, tapped something else: the next voice plays
+        refused.failPlay = false;
+        session.attach(list[0].microphone, new FakeElement('audio'));
+        await settle();
+        assert.equal(session.room.canPlaybackAudio, true);
+        assert.equal(refused.plays, 2, 'played again, not left silent without a button');
+        assert.deepEqual(changes, [false, true]);
+
+        // Still refused elsewhere: blocked again, and no endless turns
+        const stubborn = new FakeElement('audio');
+        stubborn.failPlay = true;
+        session.attach(list[0].microphone, stubborn);
+        await settle();
+        session.attach(list[0].microphone, new FakeElement('audio'));
+        await settle();
+        assert.equal(session.room.canPlaybackAudio, false);
+        assert.equal(stubborn.plays, 2);
+    },
+
     async 'pagehide leaves'() {
         const win = fakeWindow();
         const { meeting, session } = await joined({ window: win });

@@ -25,7 +25,7 @@
  */
 
 import { joinRoom, keyOptions, SOURCE_CAMERA, SOURCE_MICROPHONE } from './live_session.js';
-import { hostVoices, speakingHosts } from './host_voices.js';
+import { hostVoices, mayBeHeardIn, speakingHosts } from './host_voices.js';
 import { isUnreachable } from './video_reach.js';
 import {
     CLIENT_INITIATED,
@@ -2008,13 +2008,6 @@ function sameStage(a, b) {
     }
 
     return sameList(a.cameras, b.cameras) && a.screen === b.screen && a.live === b.live;
-}
-
-/**
- * Whether the server's voices list a participant's identity (`*` or the identity itself) - hosts are played anyway
- */
-function mayBeHeardIn(identity, voices) {
-    return typeof identity === 'string' && (voices.includes('*') || voices.includes(identity));
 }
 
 function subscribe(publication) {

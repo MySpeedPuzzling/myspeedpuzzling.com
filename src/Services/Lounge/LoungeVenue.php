@@ -19,7 +19,6 @@ use SpeedPuzzling\Web\Entity\OnlineRaisedHand;
 use SpeedPuzzling\Web\Repository\OnlineRaisedHandRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
-use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\RoundClock;
 
 /**
@@ -37,7 +36,10 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * - `voices`: the participant ids whose microphone is open, the first opened first; `hands`: those in line, the first
  *   raised first - **participant ids only, never a name** (names come from each viewer's `people`, which leaves out whom
  *   the viewer blocked);
- * - `heard`: the hall's voices list for the video (LiveVideoVoices::of(): `h:*` and the numbers of the open voices) -
+ *   Only microphones that count (LoungeAccess::countingAmong()), in `voices` (so in `me.voice` too) and `heard` alike: one
+ *   opened while waiting for a round is off from a minute before its start on, also after their Done - until they tap
+ *   again or a host lets them speak;
+ * - `heard`: the hall's voices list for the video (LiveVideoVoices::listOf(): `h:*` and the numbers of the open voices) -
  *   the page hands it to its session's setVoices(), the server's decision of who may be heard;
  * - `cameras` (F2): whose camera the lounge may see, the first shown first - **typed source references**
  *   `{kind: "participant", id, round, video, connection}` (venue-parts.md §3 "Keep the door open": never bare ids in a "who is shown"
@@ -489,7 +491,6 @@ final readonly class LoungeVenue
     {
         // Before anything is read: the answer is never newer than it says
         $builtAtMs = RoundClock::milliseconds($this->clock->now());
-        $voices = [];
         $cameras = [];
         $seen = [];
         $rows = $this->onlineLoungeCameraRepository->allOf($day->scope);
@@ -545,11 +546,7 @@ final readonly class LoungeVenue
         sort($seen);
         $seen = array_values(array_unique($seen));
 
-        foreach ($this->liveVideoVoices->open($day->scope) as $voice) {
-            if ($voice->participant !== null) {
-                $voices[] = strtolower($voice->participant->id->toString());
-            }
-        }
+        $openVoices = $this->loungeAccess->countingAmong($day, $this->liveVideoVoices->open($day->scope));
 
         $venue = [
             'open' => $open,
@@ -559,12 +556,12 @@ final readonly class LoungeVenue
             'chat' => $day->chat()->value,
             'handsForced' => $day->handsForced(),
             'maxVoices' => LoungeVoices::MAX_OPEN,
-            'voices' => array_values(array_unique($voices)),
+            'voices' => array_values(array_unique(LoungeVoices::participantsOf($openVoices))),
             'hands' => array_map(
                 static fn (OnlineRaisedHand $hand): string => strtolower($hand->participant->id->toString()),
                 $this->onlineRaisedHandRepository->inLine($day->scope),
             ),
-            'heard' => $this->liveVideoVoices->of(LiveVideoScope::fromValue($day->scope)),
+            'heard' => LiveVideoVoices::listOf($openVoices),
             'cameras' => $cameras,
             'seen' => [LiveVideoVoices::EVERY_HOST, ...$seen],
             'builtAtMs' => $builtAtMs,

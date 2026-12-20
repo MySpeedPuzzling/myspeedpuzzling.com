@@ -33,6 +33,7 @@ export class VenueLive {
      * @param {object} options
      * @param {string} options.hubUrl                    '' = no stream, polling only
      * @param {string} options.topic
+     * @param {string[]} [options.moreTopics]            other data-free topics that mean "ask again" too
      * @param {number|null} options.pollMs               null = the stream alone, with one ask once it is open
      * @param {function(): Promise<boolean>} options.ask  asks once; true = the page moved on (stop)
      * @param {function(): boolean} [options.isVisible]
@@ -44,6 +45,7 @@ export class VenueLive {
     constructor({
         hubUrl = '',
         topic = '',
+        moreTopics = [],
         pollMs,
         ask,
         isVisible = () => true,
@@ -54,6 +56,7 @@ export class VenueLive {
     }) {
         this.hubUrl = typeof hubUrl === 'string' ? hubUrl : '';
         this.topic = typeof topic === 'string' ? topic : '';
+        this.moreTopics = moreTopics;
         this.pollMs = pollMs;
         this.askFn = ask;
         this.isVisible = isVisible;
@@ -74,7 +77,7 @@ export class VenueLive {
     start() {
         if (this.hubUrl !== '' && this.topic !== '') {
             this.events = this.createEvents({
-                subscription: { url: this.hubUrl, topics: [this.topic], public: true },
+                subscription: { url: this.hubUrl, topics: [this.topic, ...this.moreTopics], public: true },
                 refresh: () => {
                     this.request(SIGNAL_JITTER_MS);
 

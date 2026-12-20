@@ -49,6 +49,9 @@ final class OnlineGiveawayPagesTest extends WebTestCase
         self::assertSelectorExists('a[data-online-giveaways-moderation-link][href="' . OnlineGiveawaysScene::HOSTS_PAGE . '"]');
         $browser->request('GET', '/en/manage-event/' . OnlineGiveawaysScene::COMPETITION . '/more');
         self::assertSelectorExists('a[data-online-giveaways-link][href="' . OnlineGiveawaysScene::HOSTS_PAGE . '"]');
+        // The stage stands beside the lounge's moderation there, under the same conditions
+        self::assertSelectorExists('a[data-online-moderation-link]');
+        self::assertSelectorExists('a[data-online-stage-link][href="/en/online-competitions/' . OnlineGiveawaysScene::COMPETITION . '/stage"]');
         $browser->request('GET', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/control');
         self::assertSelectorExists('a[data-online-tool="giveaways"][href="' . OnlineGiveawaysScene::HOSTS_PAGE . '"]');
 

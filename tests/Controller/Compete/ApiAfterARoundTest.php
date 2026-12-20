@@ -12,15 +12,19 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Message\ScheduleRoundStart;
 use SpeedPuzzling\Web\Message\SendOnlineHostMessage;
+use SpeedPuzzling\Web\Services\Api\ApiRoundStopwatchActions;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryNextRoundTaps;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\ScheduledStartKind;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -33,6 +37,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 final class ApiAfterARoundTest extends WebTestCase
 {
     use CompeteApiRequests;
+    use LiveVideoTesting;
     use OverridesFeatureFlagEnv;
 
     private const string OLIVIA = OnlineRoundsFixture::TOKEN_CONNECTED;
@@ -122,6 +127,47 @@ final class ApiAfterARoundTest extends WebTestCase
 
         InMemoryNextRoundTaps::$broken = false;
         $this->goOn(self::OLIVIA);
+    }
+
+    /**
+     * Somebody who talks in the lounge beside their result: the next round's countdown switches their microphone off, their page
+     * still at the result or not - no list has them, and a tap opens nothing
+     */
+    public function testTheNextRoundsStartSwitchesTheMicrophoneOffOfWhoStayed(): void
+    {
+        $container = $this->browser->getContainer();
+        // Both on one day: one lounge
+        foreach ([self::SOLO => TestClock::now()->modify('-2 hours'), $this->pairs => TestClock::now()->modify('+2 hours')] as $roundId => $startsAt) {
+            $this->database()->executeStatement('UPDATE competition_round SET starts_at = :at WHERE id = :id', ['at' => $startsAt->format('Y-m-d H:i:s'), 'id' => $roundId]);
+        }
+
+        $container->get(EntityManagerInterface::class)->clear();
+        $solo = $container->get(EntityManagerInterface::class)->find(CompetitionRound::class, self::SOLO);
+        self::assertNotNull($solo);
+        self::giveVideoNumber($this->database(), $solo, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:0a1b2c3d4e5f6a7b');
+        $this->database()->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id IN (:solo, :pairs)", ['solo' => self::SOLO, 'pairs' => $this->pairs]);
+        $container->get(EntityManagerInterface::class)->clear();
+        self::forgetCachedAccess($this->browser);
+        $speak = function (): array {
+            self::postJson($this->browser, self::api(self::OLIVIA, 'lounge/voice'), ['action' => 'open']);
+            self::assertResponseIsSuccessful();
+
+            return self::json($this->browser);
+        };
+
+        self::assertTrue($speak()['done'] ?? null);
+        $venue = $this->get(self::OLIVIA, 'venue');
+        self::assertTrue(self::at($venue, 'me', 'voice'));
+        self::assertSame(['h:*', 'p:0a1b2c3d4e5f6a7b'], self::at($venue, 'lounge', 'heard'));
+        self::assertSame(self::SOLO, self::at($this->get(self::OLIVIA, 'state'), 'round', 'id'), 'she stays at her result');
+
+        $container->get(ApiRoundStopwatchActions::class)->dispatch(new ScheduleRoundStart($this->pairs, TestClock::now()->modify('+50 seconds'), PlayerFixture::PLAYER_ADMIN, kind: ScheduledStartKind::Countdown));
+
+        $venue = $this->get(self::OLIVIA, 'venue');
+        self::assertFalse(self::at($venue, 'me', 'voice'));
+        self::assertSame([], self::at($venue, 'lounge', 'voices'));
+        self::assertSame(['h:*'], self::at($venue, 'lounge', 'heard'));
+        self::assertSame('still_solving', $speak()['refused'] ?? null);
     }
 
     /**

@@ -59,6 +59,9 @@ export const MAX_TEXT = 500;
 export const SETTING_UP = Object.freeze(['welcome', 'checklist']);
 // Every host, in a list of whose camera may be seen (realtimekit_session.js EVERY_HOST - not imported, that is a chunk)
 const EVERY_HOST = 'h:*';
+// Who may be heard is trusted this much longer than whose camera may be seen: 15 s from its read without a stream, as on the
+// hosts' pages (lounge_sound.js LIST_COUNTS_FOR_MS) - one slow read is no gap in the talk
+const VOICES_TRUSTED_LONGER_MS = 6000;
 export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered', ...SETTING_UP]);
 // F2: the views of the cameras, the tiles of one page, how often the cameras of the room are looked at again
 export const TABS = Object.freeze(['speaker', 'everyone', 'wall']);
@@ -385,6 +388,7 @@ export function createLoungePanel({
     // How old the answer may grow before it is read again (checkAnswer()), drawn for each
     let checkAfterMs = CHECK_MS;
     let toldStale = false;
+    let toldSilent = false;
     // The page was away and has no answer from after it (paced_reader.js awayGap())
     let awayFor = null;
     let messages = new Map();
@@ -677,6 +681,7 @@ export function createLoungePanel({
         away: awayFor,
     });
     const camerasAreStale = () => now() >= camerasTrustedUntilMs();
+    const voicesAreStale = () => now() >= camerasTrustedUntilMs() + VOICES_TRUSTED_LONGER_MS;
 
     // Cameras that came since their answer are read for, not without end for one that keeps going and coming
     const confirming = new ConfirmingReads({ now, answerAgeMs: CONFIRM_AFTER_MS });
@@ -703,8 +708,10 @@ export function createLoungePanel({
         const inside = !leaving && lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only';
         const showCamera = inside && ownCamera() === 'on';
         toldStale = inside && camerasAreStale();
+        toldSilent = inside && voicesAreStale();
         video.lounge({
-            voices: Array.isArray(lounge?.heard) ? lounge.heard : null,
+            // ... the hosts alone once the answer is too old: whoever it lists may be solving by now (as their cameras below)
+            voices: Array.isArray(lounge?.heard) ? (toldSilent ? [EVERY_HOST] : lounge.heard) : null,
             hear: inside && hear,
             speak: inside && view.state === 'speaking',
             // A rejoined hall publishes nothing on an answer from before it (compete_video_runtime.js speaksNow())
@@ -1240,7 +1247,7 @@ export function createLoungePanel({
         drawTiles(lounge !== null && lounge.open === true && view.state !== 'off' && view.state !== 'chat_only' && videoState() === 'ok');
 
         // The video hears of it only when the tiles changed, or the answer became too old to trust
-        if (shownTiles !== before || (camerasAreStale() && !toldStale)) {
+        if (shownTiles !== before || (camerasAreStale() && !toldStale) || (voicesAreStale() && !toldSilent)) {
             syncVideo();
         }
     };
@@ -1478,6 +1485,7 @@ export function createLoungePanel({
             lastWantedAtMs = null;
             readStartedAtMs = null;
             toldStale = false;
+            toldSilent = false;
             awayFor = null;
             messages = new Map();
             last = null;

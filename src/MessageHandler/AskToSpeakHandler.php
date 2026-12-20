@@ -29,7 +29,9 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *
  * 1. Who gets in (LoungeAccess, the board read fresh): `closed`, `taken_out`, `still_solving` are refused (LoungeRefused).
  * 2. Without a number in the day's rooms (no video key yet) nobody could hear them: `not_in_room`.
- * 3. Open already = open. Voices whose page is gone (LiveVideoVoices::isGone()) are deleted - their places are free.
+ * 3. Open already = open. Voices whose page is gone (LiveVideoVoices::isGone()) or that count no longer (opened before a
+ *    round of theirs, LoungeAccess::countingAmong()) are deleted - their places are free. Their own such voice is none: it
+ *    opens by this tap, under the same rules as a new one.
  * 4. Fewer than LoungeVoices::MAX_OPEN open, hands not forced and not `handOnly`: the voice opens (a raised hand of
  *    theirs is lowered). Otherwise their hand is raised (or stays where it is in line) - the answer says their place.
  * Hosts are never counted (`h:*`, no rows).
@@ -62,6 +64,14 @@ readonly final class AskToSpeakHandler
         $entered = $this->participantRoundRepository->findOfParticipantInRound($participantId, $round->id->toString()) !== null;
         $refusal = $this->loungeAccess->refusalOf($day, $participant, $round, $entered, fresh: true);
 
+        $voices = $this->liveVideoVoiceRepository->allOf($day->scope);
+
+        // The read rule's window too (as ShowLoungeCameraHandler) - else "Microphone" a moment before the start would answer
+        // open while nobody hears them
+        if ($refusal === null && $this->loungeAccess->stillSolvingAmong($day, [$participantId]) !== []) {
+            $refusal = 'still_solving';
+        }
+
         if ($refusal !== null) {
             throw new LoungeRefused($refusal);
         }
@@ -75,25 +85,23 @@ readonly final class AskToSpeakHandler
         $nowMs = RoundClock::milliseconds($now);
         $own = null;
         $open = 0;
+        $counting = $this->loungeAccess->countingAmong($day, $voices);
 
-        foreach ($this->liveVideoVoiceRepository->allOf($scope) as $voice) {
-            if ($voice->participant !== null && $voice->participant->id->equals($participant->id)) {
+        foreach ($voices as $voice) {
+            $isOwn = $voice->participant !== null && $voice->participant->id->equals($participant->id);
+            $counts = in_array($voice, $counting, true) && $this->liveVideoVoices->isGone($voice, $nowMs) === false;
+
+            if ($isOwn && $counts) {
+                return new LoungeVoiceAnswer(LoungeVoiceAnswer::OPEN);
+            }
+
+            if ($isOwn) {
                 $own = $voice;
-
-                continue;
-            }
-
-            if ($this->liveVideoVoices->isGone($voice, $nowMs)) {
+            } elseif ($counts) {
+                $open++;
+            } else {
                 $this->liveVideoVoiceRepository->delete($voice);
-
-                continue;
             }
-
-            $open++;
-        }
-
-        if ($own !== null) {
-            return new LoungeVoiceAnswer(LoungeVoiceAnswer::OPEN);
         }
 
         $hand = $this->onlineRaisedHandRepository->of($scope, $participantId);
@@ -101,6 +109,13 @@ readonly final class AskToSpeakHandler
         if ($message->handOnly === false && $day->handsForced() === false && $open < LoungeVoices::MAX_OPEN) {
             if ($hand !== null) {
                 $this->onlineRaisedHandRepository->delete($hand);
+            }
+
+            // One of before their round, or of a page that was gone: this tap opens it
+            if ($own !== null) {
+                $own->openedAgain(null, $now, strtolower($round->id->toString()), strtolower($message->presenceKey));
+
+                return new LoungeVoiceAnswer(LoungeVoiceAnswer::OPEN);
             }
 
             $this->liveVideoVoiceRepository->save(new LiveVideoVoice(
@@ -116,6 +131,10 @@ readonly final class AskToSpeakHandler
             ));
 
             return new LoungeVoiceAnswer(LoungeVoiceAnswer::OPEN);
+        }
+
+        if ($own !== null) {
+            $this->liveVideoVoiceRepository->delete($own);
         }
 
         $line = $this->onlineRaisedHandRepository->inLine($scope);

@@ -23,12 +23,12 @@
 import { register } from './panels.js';
 import { PacedReader } from './paced_reader.js';
 import { stageLayout } from './stage_layout.js';
+import { drawStageResults, stageResults } from './stage_results.js';
 
 export const SCREENS = Object.freeze(['waiting', 'finished', 'timeup', 'after', 'not_entered']);
 export const STAGE_MESSAGE = 'online.stage';
 export const URL_ATTRIBUTE = 'data-compete-stage-url';
 export const POLL_MS = 30_000;
-export const RESULTS_ROWS = 10;
 // Read this long after `changesAtMs`: the server's answer is kept 1 s
 export const CHANGE_READ_AFTER_MS = 1200;
 
@@ -148,41 +148,6 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
         return people?.host?.(ref.video)?.name ?? '';
     };
 
-    const results = () => {
-        const list = make('ol', 'compete-live-stage__results');
-        const rows = Array.isArray(board?.rows) ? board.rows : [];
-
-        for (const row of rows) {
-            if (list.children.length >= RESULTS_ROWS || !Array.isArray(row?.ids) || row.state !== 'official' && row.state !== 'just_now') {
-                continue;
-            }
-
-            const names = row.ids.map((id) => people?.personById?.(id)?.name ?? null);
-
-            // Somebody the viewer blocked (or not known yet) - the row is not drawn, the places keep their numbers
-            if (names.some((name) => typeof name !== 'string' || name === '')) {
-                continue;
-            }
-
-            const item = make('li', 'compete-live-stage__result');
-            const place = make('span', 'compete-live-stage__place');
-            place.textContent = Number.isFinite(row.place) ? String(row.place) : '';
-            const who = make('span', 'compete-live-stage__who');
-            who.textContent = names.join(' + ');
-            item.append(place, who);
-            list.append(item);
-        }
-
-        if (list.children.length === 0) {
-            const empty = make('p', 'compete-live-stage__empty');
-            empty.textContent = t('stage_no_results');
-
-            return empty;
-        }
-
-        return list;
-    };
-
     const draw = () => {
         if (element === null || parts === null) {
             return;
@@ -208,7 +173,9 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             return;
         }
 
-        const mainKey = JSON.stringify([layout.main?.kind, layout.main?.video ?? layout.main?.slide?.id ?? null, layout.scene, board?.rows?.length ?? 0]);
+        // By what the rows say: a name that arrives after the board, a corrected time
+        const results = layout.main?.kind === 'results' ? stageResults(board, (id) => people?.personById?.(id) ?? null) : null;
+        const mainKey = JSON.stringify([layout.main?.kind, layout.main?.video ?? layout.main?.slide?.id ?? null, layout.scene, results]);
 
         if (mainKey !== parts.mainKey) {
             parts.mainKey = mainKey;
@@ -231,7 +198,7 @@ export function createStagePanel({ fetch: request, readerOptions = {}, timers = 
             } else if (kind === 'results') {
                 const title = make('h2', 'compete-live-stage__title');
                 title.textContent = t('stage_results');
-                parts.main.replaceChildren(title, results());
+                parts.main.replaceChildren(title, drawStageResults(element.ownerDocument, results, { block: 'compete-live-stage', empty: t('stage_no_results') }));
             } else {
                 const box = make('div', 'compete-live-stage__card');
 

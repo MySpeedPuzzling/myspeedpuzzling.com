@@ -407,6 +407,54 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         self::assertTrue($run->isHeld());
     }
 
+    /**
+     * Their own recording is the round that switches a microphone off; the live one, which they never solve, does not - also
+     * once their result is official
+     */
+    public function testAMicrophoneOpenedAfterTheirRecordingStaysOnThroughTheLiveRound(): void
+    {
+        $this->enter(self::NORA, self::LATER);
+        $this->microphoneOn(self::ARTHUR);
+        $this->scene->pass(5);
+        $run = $this->scene->accept($this->scene->sent());
+        self::assertSame([], $this->microphones(), 'opened before they recorded');
+
+        $this->database->executeStatement('DELETE FROM live_video_voice');
+        $this->microphoneOn(self::ARTHUR);
+        $this->microphoneOn(self::NORA);
+        self::assertSame([self::ARTHUR, self::NORA], $this->microphones());
+        $this->scene->pass(400);
+        $this->scene->roundRan(5);
+        self::assertSame([self::ARTHUR], $this->microphones(), 'the live round');
+
+        $this->scene->pass(3600);
+        $this->database->executeStatement('UPDATE online_advance_run SET released_at = :now WHERE id = :id', ['now' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'id' => $run->id->toString()]);
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(self::EVENT);
+        self::assertSame([self::ARTHUR], $this->microphones(), 'official');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function microphones(): array
+    {
+        foreach ([self::ARTHUR, self::NORA] as $participantId) {
+            self::getContainer()->get(OnlinePresence::class)->seen(self::EVENT, $participantId, 'laptop-' . $participantId, $this->scene->nowMs());
+        }
+
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        return self::getContainer()->get(LoungeVenue::class)->compute($this->day())['voices'];
+    }
+
+    private function microphoneOn(string $participantId): void
+    {
+        $this->database->executeStatement(
+            'INSERT INTO live_video_voice (id, competition_id, scope, participant_id, custom_participant_id, allowed_at, presence_round_id, presence_key) VALUES (gen_uuid_v7(), :event, :scope, :participant, :identity, :at, :round, :participant)',
+            ['event' => self::EVENT, 'scope' => $this->day()->scope, 'participant' => $participantId, 'identity' => 'p:' . $participantId, 'at' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'round' => self::MORNING],
+        );
+    }
+
     public function testWhoSolvedInAdvanceIsNotSolvingWhileTheRoundRuns(): void
     {
         $this->scene->accept($this->scene->sent());

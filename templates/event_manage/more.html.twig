@@ -32,6 +32,8 @@
     {% if head.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-gift', label: 'online_giveaways.title', value: 'online_giveaways.more'|trans, url: path('online_giveaways', id), attr: 'data-online-giveaways-link'}]) %}{% endif %}
     {# The lounge's moderation: voices, chat, reports (docs/features/online-competitions/venue-parts.md §4) #}
     {% if head.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-chat-square-text', label: 'online_moderation.title', value: 'online_moderation.what'|trans, url: path('online_moderation', id), attr: 'data-online-moderation-link'}]) %}{% endif %}
+    {# The stage: what every puzzler's page of the day shows (docs/features/online-competitions/venue-parts.md §3) #}
+    {% if head.isOnline and is_granted('ONLINE_ROUNDS_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-easel', label: 'online_stage.title', value: 'online_stage.what'|trans, url: path('online_stage', id), attr: 'data-online-stage-link'}]) %}{% endif %}
     {# Displays, stream overlays, standings, name tags… - for whom it is on (docs/features/feature_flags.md) #}
     {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}{% set tools = tools|merge([{icon: 'bi-tools', label: 'competition_toolkit.button', unset: setup.displays == 0, value: setup.displays > 0 ? 'event_manage.more.displays'|trans({'%count%': setup.displays}) : 'event_manage.more.toolkit'|trans, url: path('competition_toolkit', back), attr: 'data-competition-toolkit-link'}]) %}{% endif %}
     {# Printed for the tables and the hands - an online event has neither #}

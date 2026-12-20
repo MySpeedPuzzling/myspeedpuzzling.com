@@ -116,7 +116,11 @@ readonly final class ShowLoungeCameraHandler
         if ($day->handsForced()) {
             $voice = $this->liveVideoVoiceRepository->ofParticipant($day->scope, $participantId);
 
-            if ($voice === null || $this->liveVideoVoices->isGone($voice, RoundClock::milliseconds($now))) {
+            if (
+                $voice === null
+                || $this->liveVideoVoices->isGone($voice, RoundClock::milliseconds($now))
+                || $this->loungeAccess->countingAmong($day, [$voice]) === []
+            ) {
                 throw new LoungeRefused('hands_only');
             }
         }

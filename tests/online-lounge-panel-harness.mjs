@@ -480,6 +480,25 @@ const scenarios = {
         panel.unmount();
     },
 
+    'who stays at their result while the next round is about to start: the microphone closes, the button is off and nothing says "you can speak"': async () => {
+        const talking = () => venue({ voice: true, voices: [ME], heard: ['h:*', 'p:' + ME] });
+        const { panel, element, video, timers } = await mounted({ venues: [talking(), venue({ heard: ['h:*'] })] });
+        panel.update({ round: { id: 'r1' } }, { screen: 'finished' });
+        const line = () => element.find(byClass('compete-lounge__line')).textContent;
+        const mic = element.find(byClass('compete-lounge__mic'));
+        assert.equal(line(), 'lounge_speaking');
+        assert.equal(mic.textContent, 'lounge_mic_stop');
+
+        // The clock of another round of theirs, "Start in 10 s" - the page itself stays where it is
+        panel.received({ type: 'online.venue', roundId: 'r2', clock: true });
+        await timers.advance(MIN_BETWEEN_READS_MS);
+        assert.equal(video.last().speak, false);
+        assert.notEqual(line(), 'lounge_speaking');
+        assert.equal(mic.textContent, 'lounge_mic');
+        assert.equal(mic.getAttribute('aria-pressed'), 'false');
+        panel.unmount();
+    },
+
     'a person refused (still solving) hears nothing, speaks never and gets no chat button': async () => {
         const { panel, element, video } = await mounted({ venues: [venue({ refused: 'still_solving', voice: true })] });
         assert.deepEqual(video.last(), { voices: ['h:*'], hear: false, speak: false });
@@ -1042,6 +1061,34 @@ const scenarios = {
         await setup.timers.advance(1000);
         assert.equal(setup.video.lastPlan().tiles.length, 0);
         assert.equal(setup.log.venue.length, reads + 1);
+    },
+
+    'an answer too old lets nobody but the hosts be heard, the next one brings the voices back': async () => {
+        const talking = () => venue({ voices: [ID(1)], heard: ['h:*', `v-${ID(1)}`] });
+        const setup = await mounted({ venues: [talking(), 'offline', 'offline', 'offline', 'offline', talking()] });
+        const heard = () => setup.video.lastPlan().voices;
+        await setup.timers.advance(60_000);
+        assert.deepEqual(heard(), ['h:*', `v-${ID(1)}`], 'no signal came: nothing to doubt');
+
+        // The round of somebody in the list starts, and the reads for it fail
+        setup.panel.received({ type: 'online.venue', roundId: 'r1', clock: true });
+        await setup.timers.advance(13_000);
+        assert.deepEqual(heard(), ['h:*', `v-${ID(1)}`]);
+        await setup.timers.advance(2_000);
+        assert.deepEqual(heard(), ['h:*']);
+        await setup.timers.advance(60_000);
+        assert.deepEqual(heard(), ['h:*', `v-${ID(1)}`]);
+        setup.panel.unmount();
+    },
+
+    'without a live stream the talk has no gaps: nothing but a voice on the list, each fifth read fails': async () => {
+        const talking = venue({ voices: [ID(1)], heard: ['h:*', `v-${ID(1)}`] });
+        const setup = await mounted({ streamLive: false, venues: Array.from({ length: 40 }, (_, read) => (read % 5 === 4 ? 'offline' : talking)) });
+        Object.assign(setup.stream, { heardUntilMs: setup.timers.now() - 60_000 });
+        await setup.timers.advance(120_000);
+        assert.ok(setup.log.venue.length > 14, 'it reads by itself');
+        assert.deepEqual(setup.video.calls.filter(({ voices }) => voices !== null && voices.length === 1), [], 'never the hosts alone');
+        setup.panel.unmount();
     },
 
     'the chat is a non-modal <dialog> (Android\'s Back closes it) and closing keeps the typed text': async () => {

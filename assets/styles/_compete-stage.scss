@@ -161,7 +161,13 @@
 }
 
 .compete-live-stage__who {
+    flex: 1 1 auto;
     min-width: 0;
+}
+
+.compete-live-stage__time {
+    flex: none;
+    font-variant-numeric: tabular-nums;
 }
 
 .compete-live-stage__caption {

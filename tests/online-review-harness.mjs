@@ -17,6 +17,7 @@ import {
     photosAround,
     piecesPlaced,
     reloadedLine,
+    officialLine,
     resultRemoved,
     resultSeconds,
     reviewKey,
@@ -24,9 +25,11 @@ import {
     stepIndex,
     summarize,
     checkFirst,
+    confirmedCount,
     initialFilter,
     hasSomethingToCheck,
     lookAtCounts,
+    lookLine,
     mainConfirmation,
 } from '../assets/online/review_logic.js';
 import { GROUP_DONE, GROUP_FINE, GROUP_PROBLEM, freshness, offlineToCome, rowOrder, rowState, summaryOf, urgencyOf, waitingForReview } from '../assets/online/control_rows.js';
@@ -669,6 +672,22 @@ scenarios['a confirmed finish whose official result a host removed says so, neve
     assert.equal(resultRemoved({ status: 'confirmed', official: { seconds: 113 } }), false);
     assert.equal(resultRemoved({ status: 'confirmed', official: { didNotStart: true } }), false);
     assert.equal(resultRemoved({ status: 'needs_look', official: null }), false, 'nobody decided yet');
+
+    // The line under the name: not "No official result yet", not "Confirmed from the Finished tap"
+    const confirmed = { status: 'confirmed', confirmed: { source: 'button' }, official: { seconds: 113 } };
+    assert.deepEqual(officialLine({ ...confirmed, official: null }), { key: 'result_removed', source: null });
+    assert.deepEqual(officialLine(confirmed), { key: 'official_now', source: 'button' });
+    assert.deepEqual(officialLine({ status: 'needs_look', official: null }), { key: 'no_result', source: null });
+
+    // ...and "Everything is confirmed" only while every result is
+    const removed = { ...confirmed, official: null };
+    assert.deepEqual(lookLine([confirmed, { status: 'no_finish', official: null }]), { key: 'look_done', parameters: {}, removed: 0 });
+    assert.deepEqual(lookLine([confirmed, removed]), { key: 'look_done_removed', parameters: { count: 1 }, removed: 1 });
+    assert.deepEqual(lookLine([removed, { status: 'needs_look' }]), { key: 'look_confirm', parameters: { confirm: 1 }, removed: 1 }, 'first what is left');
+    assert.deepEqual(lookLine([{ status: 'needs_look', flags: [{ code: 'offline' }] }]), { key: 'look_examine_confirm', parameters: { check: 1, confirm: 0 }, removed: 0 });
+    assert.equal(lookLine([]), null);
+    assert.equal(confirmedCount([confirmed, removed, { status: 'needs_look' }]), 1, 'a removed result is not confirmed');
+    assert.equal(confirmedCount(undefined), 0);
 };
 
 scenarios['control room rows: one word of state, problems first, the finished folded at the end'] = () => {

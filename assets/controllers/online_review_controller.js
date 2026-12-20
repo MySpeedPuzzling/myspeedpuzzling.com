@@ -15,6 +15,7 @@ import {
     piecesConfirmation,
     piecesPlaced,
     reloadedLine,
+    officialLine,
     resultRemoved,
     splitByRun,
     resultSeconds,
@@ -22,8 +23,10 @@ import {
     stepIndex,
     photosAround,
     checkFirst,
+    confirmedCount,
     initialFilter,
     lookAtCounts,
+    lookLine,
     mainConfirmation,
 } from '../online/review_logic.js';
 import { checkBadge, gapBoxes, reviewOrder } from '../online/review_check.js';
@@ -84,7 +87,7 @@ export default class extends Controller {
         'tapPhotoCheckLine', 'tapPhotoCheck', 'tapPhotoBoxes', 'showGaps', 'showGapsSwitch', 'endPhotoCheck', 'endPhotoBoxes',
         // Drawing only (organizer-pages.md "The online pages"): the line of what is left, the list over the page on a
         // phone, "3 of 12" with Previous / Next, the Results desk once nothing is left
-        'lookLine', 'listToggle', 'listToggleLabel', 'position', 'doneBox', 'burstFigure',
+        'lookLine', 'listToggle', 'listToggleLabel', 'position', 'doneBox', 'doneText', 'burstFigure',
     ];
 
     static values = {
@@ -313,7 +316,7 @@ export default class extends Controller {
         const focused = document.activeElement?.closest?.('[data-participant-id]')?.dataset.participantId ?? null;
 
         this.progressTarget.textContent = this.t('progress', {
-            confirmed: entries.filter((entry) => entry.status === 'confirmed').length,
+            confirmed: confirmedCount(entries),
             total: entries.length,
         });
 
@@ -413,15 +416,8 @@ export default class extends Controller {
      */
     renderLook(entries) {
         const counts = lookAtCounts(entries);
-        let line = '';
-
-        if (counts.open > 0) {
-            line = counts.check > 0
-                ? this.t('look_examine_confirm', { check: counts.check, confirm: counts.confirm })
-                : this.t('look_confirm', { confirm: counts.confirm });
-        } else if (entries.length > 0) {
-            line = this.t('look_done');
-        }
+        const look = lookLine(entries);
+        const line = look === null ? '' : this.t(look.key, look.parameters);
 
         if (this.hasLookLineTarget && this.lookLineTarget.textContent !== line) {
             this.lookLineTarget.textContent = line;
@@ -434,6 +430,11 @@ export default class extends Controller {
         if (this.hasDoneBoxTarget) {
             this.doneBoxTarget.hidden = counts.open > 0 || entries.length === 0;
         }
+
+        // "Every result is confirmed" only while it is so: a host may have removed one at the desk since
+        this.doneTextTargets.forEach((text) => {
+            text.hidden = (text.dataset.done === 'removed') !== (look !== null && look.removed > 0);
+        });
     }
 
     /**
@@ -706,11 +707,11 @@ export default class extends Controller {
         this.detailStatusTarget.className = `badge ${this.statusBadge(entry)}`;
         this.detailStatusTarget.textContent = this.statusText(entry);
 
-        const official = this.resultText(entry.official);
-        let line = official === null ? this.t('no_result') : this.t('official_now', { result: official });
+        const official = officialLine(entry);
+        let line = this.t(official.key, { result: this.resultText(entry.official) ?? '' });
 
-        if (entry.confirmed?.source) {
-            line += ` · ${this.t('confirmed_by', { source: this.t(`source_${entry.confirmed.source}`) })}`;
+        if (official.source !== null) {
+            line += ` · ${this.t('confirmed_by', { source: this.t(`source_${official.source}`) })}`;
         }
 
         // How far the detected moment was from the confirmed one (Phase 2 - the accuracy report's number)

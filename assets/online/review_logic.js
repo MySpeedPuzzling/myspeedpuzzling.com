@@ -436,6 +436,20 @@ export function resultRemoved(entry) {
 }
 
 /**
+ * The line under the name: the official result now - or that there is none any more, without how it was confirmed
+ *
+ * @param {{status: string, official?: object|null, confirmed?: {source?: string}|null}} entry
+ * @returns {{key: 'result_removed'|'no_result'|'official_now', source: string|null}}
+ */
+export function officialLine(entry) {
+    if (resultRemoved(entry)) {
+        return { key: 'result_removed', source: null };
+    }
+
+    return { key: (entry.official ?? null) === null ? 'no_result' : 'official_now', source: entry.confirmed?.source ?? null };
+}
+
+/**
  * Still to look at: a row nobody confirmed that has something to confirm (what nextToReview() stops at)
  *
  * @param {{status: string}} row
@@ -500,6 +514,38 @@ export function lookAtCounts(rows) {
     const check = open.filter((row) => hasSomethingToCheck(row)).length;
 
     return { check, confirm: open.length - check, open: open.length };
+}
+
+/**
+ * "1 of 2 confirmed": without a result a host removed since
+ */
+export function confirmedCount(rows) {
+    return (Array.isArray(rows) ? rows : []).filter((row) => row.status === 'confirmed' && !resultRemoved(row)).length;
+}
+
+/**
+ * The line over the list: what is left to look at - or that nothing is, and how many of the confirmed results a host
+ * removed since ("Everything is confirmed" would not be true of those)
+ *
+ * @param {Array<{status: string, official?: object|null}>} rows
+ * @returns {null|{key: string, parameters: object, removed: number}} null for an empty list
+ */
+export function lookLine(rows) {
+    const list = Array.isArray(rows) ? rows : [];
+    const counts = lookAtCounts(list);
+    const removed = list.filter((row) => resultRemoved(row)).length;
+
+    if (counts.open > 0) {
+        return counts.check > 0
+            ? { key: 'look_examine_confirm', parameters: { check: counts.check, confirm: counts.confirm }, removed }
+            : { key: 'look_confirm', parameters: { confirm: counts.confirm }, removed };
+    }
+
+    if (list.length === 0) {
+        return null;
+    }
+
+    return removed > 0 ? { key: 'look_done_removed', parameters: { count: removed }, removed } : { key: 'look_done', parameters: {}, removed };
 }
 
 /**

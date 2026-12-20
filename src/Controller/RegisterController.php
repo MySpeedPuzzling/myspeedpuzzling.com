@@ -69,7 +69,7 @@ final class RegisterController extends AbstractController
             if ($rateLimit->isAccepted() === false) {
                 $this->addFlash('warning', $this->translator->trans('auth.register.too_many_attempts'));
 
-                return $this->redirectToRoute('register', ['method' => 'email']);
+                return $this->redirectToRoute('register', ['method' => 'email', ...$this->whereTo($request)]);
             }
 
             try {
@@ -115,7 +115,7 @@ final class RegisterController extends AbstractController
 
                 $this->addFlash('danger', $this->translator->trans('auth.register.failed'));
 
-                return $this->redirectToRoute('register', ['method' => 'email']);
+                return $this->redirectToRoute('register', ['method' => 'email', ...$this->whereTo($request)]);
             }
 
             /** @var HandledStamp $handledStamp */
@@ -147,16 +147,26 @@ final class RegisterController extends AbstractController
                 ),
             );
 
-            // Where the visitor was heading when they signed up (docs/features/return-url.md): carried to the welcome
-            // screen, which offers it as a button - the welcome screen stays the landing. Checked here and again there.
-            $return = ReturnUrl::tryFrom($request->request->getString('return'));
-
-            return $this->redirectToRoute('registration_welcome', $return !== null ? ['return' => $return->path] : []);
+            // The welcome screen offers it as a button and stays the landing
+            return $this->redirectToRoute('registration_welcome', $this->whereTo($request));
         }
 
         return $this->render('register.html.twig', [
             'form' => $form,
             'email_taken' => false,
         ]);
+    }
+
+    /**
+     * Where the visitor was heading when they signed up (docs/features/return-url.md): carried on whatever comes next -
+     * the welcome screen, or this form again. Checked here and again there.
+     *
+     * @return array{return?: string}
+     */
+    private function whereTo(Request $request): array
+    {
+        $return = ReturnUrl::tryFrom($request->request->getString('return'));
+
+        return $return !== null ? ['return' => $return->path] : [];
     }
 }

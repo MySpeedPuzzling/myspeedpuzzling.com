@@ -133,6 +133,11 @@ final class OnlineRoundsTextsTest extends KernelTestCase
             $used[] = $key;
         }
 
+        // The line over the list and the one under the name (assets/online/review_logic.js lookLine(), officialLine())
+        foreach (['look_examine_confirm', 'look_confirm', 'look_done', 'look_done_removed', 'no_result', 'official_now', 'result_removed'] as $key) {
+            $used[] = $key;
+        }
+
         // A moment's gap mark (stream RG, assets/online/review_gaps.js gapMark()): its text and its title
         foreach (['gap_mark', 'gap_mark_title', 'gap_mark_unsaved'] as $key) {
             $used[] = $key;

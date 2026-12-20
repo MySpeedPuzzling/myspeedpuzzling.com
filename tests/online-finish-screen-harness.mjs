@@ -33,7 +33,7 @@ const twig = readFileSync(new URL('../templates/compete/_screens_round.html.twig
 /**
  * The page as paintFinish() leaves it: what is seen on the screen, and what the window after Done gets
  */
-function page({ entry, screen = 'finished', afterMs = 60_000, autoConfirm = true, ended = false }) {
+function page({ entry, screen = 'finished', afterMs = 60_000, autoConfirm = true, ended = false, deviceId = 'd1' }) {
     const document = new JSDOM(`<!DOCTYPE html><body>${twig.replace(/\{#[\s\S]*?#\}/g, '')}</body>`).window.document;
     const named = (attribute) => {
         const found = new Map();
@@ -55,7 +55,7 @@ function page({ entry, screen = 'finished', afterMs = 60_000, autoConfirm = true
     const controller = Object.assign(Object.create(CompeteController.prototype), {
         state,
         progress: emptyProgress(),
-        deviceId: 'd1',
+        deviceId,
         painted: new Map(),
         shows: named('data-compete-show'),
         fields: named('data-compete-field'),
@@ -114,6 +114,20 @@ const scenarios = {
                 assert.equal(after.result, null);
             }
         }
+    },
+
+    'the other device of a pairing: whose tap it was, only while there is a result'() {
+        const other = (more) => page({ deviceId: 'd2', ...more });
+        assert.ok(says(other({ entry: CONFIRMED }), 'online_devices.finish.elsewhere'));
+        assert.ok(!says(page({ entry: CONFIRMED }), 'online_devices.finish.elsewhere'), 'their own tap');
+
+        for (const entry of [{ ...CONFIRMED, noResult: true }, { noResult: true }]) {
+            const removed = other({ entry, afterMs: 600_000 });
+            assert.ok(says(removed, 'online_devices.no_result.title'));
+            assert.ok(!says(removed, 'online_devices.finish.elsewhere'), 'no result: nothing is recorded anywhere');
+        }
+
+        assert.ok(says(other({ entry: { noResult: true }, afterMs: 5_000 }), 'online_devices.finish.elsewhere'), 'the time still shown with its undo');
     },
 
     'the undo first; a person\'s result over it is final'() {

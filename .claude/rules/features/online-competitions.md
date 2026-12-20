@@ -186,7 +186,7 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   (`live_video_member`), keys always
   expire, who may be heard = `voices` (`LiveVideoVoices`), nobody queues behind a slow API (`LiveVideoLocks`, `RealtimeKitPause` → 503, pages
   retry), our own camera reaches an SDK as a clone only and its copies go before the lens does (`track_copies.js`), roles from `LiveVideoRoles` by
-  `myspeedpuzzling:live-video:roles`, no webhooks (studio key = on air, "Thank you" deletes the participant; a guest with no page for 62 s is ended by whoever
+  `myspeedpuzzling:live-video:roles`, no webhooks (studio key = on air, "Thank you" deletes the participant; a guest with no page for 62 s - never by our own silence, `OnlineEventSigns`: judge any silence by it - is ended by whoever
   looks next - `LostStudioGuests`, venue.md §2.6). **RealtimeKit never
   gets a name, code, e-mail or id of ours** - everybody is `Guest` with a random number
   (`RealtimeKitRequestsCarryNothingOfOursTest`); who is who, for every page, is `OnlinePeople`

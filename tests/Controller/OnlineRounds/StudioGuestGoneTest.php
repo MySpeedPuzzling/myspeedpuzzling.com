@@ -5,9 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
+use SpeedPuzzling\Web\Message\BanFromLiveVideo;
 use SpeedPuzzling\Web\Message\EndLostStudioGuests;
-use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
+use SpeedPuzzling\Web\Message\RetryLiveVideoRemoval;
+use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -19,13 +25,18 @@ use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 
 /**
  * A studio guest who closed the page, lost the network or whose phone died (venue.md §2.6 "A guest who is gone"): off air
  * by themselves once no device of their link beat for OnlinePresence::GONE_AFTER_MS - whoever looks next ends it (the
  * hosts' read, the next invitation, the guest's own key) -, and back only with a new invitation. A short drop changes
- * nothing. Moments are seconds after the guest joined.
+ * nothing, and a silence of everybody is ours: it ends nobody (OnlineEventSigns). Where Olivia's page is the only one, the
+ * hosts' console reads say that we work. Moments are seconds after the guest joined.
  */
 final class StudioGuestGoneTest extends WebTestCase
 {
@@ -35,8 +46,17 @@ final class StudioGuestGoneTest extends WebTestCase
     private const string EVENT = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
     private const string OLIVIA = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
+    private const string ARTHUR = OnlineRoundsFixture::PARTICIPANT_ANONYMOUS;
     private const string PHONE = OnlineRoundsFixture::DEVICE_CONNECTED;
     private const string STUDIO = '/en/online-rounds/' . self::ROUND . '/studio';
+
+    private const array JSON_REQUEST = [
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_ACCEPT' => 'application/json',
+        'HTTP_ORIGIN' => 'http://localhost',
+        'HTTP_REFERER' => 'http://localhost/',
+        'HTTP_X_CSRF_TOKEN' => 'csrf-token',
+    ];
 
     private KernelBrowser $browser;
 
@@ -54,7 +74,7 @@ final class StudioGuestGoneTest extends WebTestCase
         $inviteId = $this->onAir();
 
         $this->beatsUntil(30);
-        $this->passTo(90);
+        $this->hostsWatchUntil(90);
         self::assertSame(['joined', null], $this->hostsSee($inviteId), 'a tunnel, a reload, a phone locked for a moment');
         self::assertSame(['inviteId' => $inviteId, 'status' => 'joined'], $this->guestSees());
 
@@ -69,11 +89,13 @@ final class StudioGuestGoneTest extends WebTestCase
         self::assertSame(409, $this->invite(), 'still on air');
     }
 
-    public function testAGuestWhoIsGoneEndsOnceAHostLooks(): void
+    public function testTheOnlyGuestOfAnEventIsGone(): void
     {
         $inviteId = $this->onAir();
         $this->beatsUntil(30);
 
+        $this->hostsWatchUntil(92);
+        self::assertSame(['joined', null], $this->hostsSee($inviteId));
         $this->passTo(93);
         self::assertSame(['ended', $this->msAt(30)], $this->hostsSee($inviteId));
         self::assertCount(1, $this->takenOut(), 'their old key opens the studio no more');
@@ -88,7 +110,7 @@ final class StudioGuestGoneTest extends WebTestCase
         $inviteId = $this->onAir();
 
         // No host looked meanwhile
-        $this->passTo(300);
+        $this->somebodyElseUntil(300);
         self::assertSame(['inviteId' => $inviteId, 'status' => 'ended', 'connectionLostAtMs' => $this->msAt(0)], $this->guestSees());
         self::assertSame('joined', $this->row($inviteId)['status'], 'reading the state writes nothing');
 
@@ -108,7 +130,7 @@ final class StudioGuestGoneTest extends WebTestCase
     {
         $inviteId = $this->onAir();
         $this->beatsUntil(30);
-        $this->passTo(120);
+        $this->somebodyElseUntil(120);
         $this->beatsUntil(150);
 
         self::assertSame(['ended', $this->msAt(30)], $this->hostsSee($inviteId));
@@ -118,13 +140,52 @@ final class StudioGuestGoneTest extends WebTestCase
     public function testTheHostInvitesAgainAtOnce(): void
     {
         $gone = $this->onAir();
-        $this->passTo(63);
+        $this->somebodyElseUntil(63);
 
         self::assertSame(200, $this->invite());
 
         self::assertSame(['ended', 'invited'], $this->statuses());
         self::assertSame('ended', $this->row($gone)['status']);
         self::assertCount(1, $this->takenOut(), 'before the new invitation is out');
+    }
+
+    public function testAGuestRealtimeKitCouldNotTakeOutIsTriedAgain(): void
+    {
+        $inviteId = $this->onAir();
+        $retry = $this->endedWhileRealtimeKitIsDown($inviteId);
+        self::assertCount(1, $this->takenOut(), 'refused');
+
+        // Still down: the queue's retries go on
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer([], 500));
+
+        try {
+            $this->handle($retry);
+            self::fail('The queue must hear of the failure.');
+        } catch (HandlerFailedException $failed) {
+            self::assertInstanceOf(RealtimeKitRequestFailed::class, $failed->getPrevious());
+        }
+
+        $this->handle($retry);
+        self::assertCount(3, $this->takenOut());
+        self::assertSame(0, $this->browser->getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM live_video_member'));
+
+        $this->handle($retry);
+        self::assertCount(3, $this->takenOut(), 'done');
+    }
+
+    public function testAGuestInvitedAgainMeanwhileIsNotTakenOut(): void
+    {
+        $retry = $this->endedWhileRealtimeKitIsDown($this->onAir());
+        $inviteId = $this->onAir();
+
+        $this->handle($retry);
+        self::assertSame([], $this->takenOut());
+        self::assertSame('joined', $this->row($inviteId)['status']);
+
+        // ... unless they are banned now
+        $this->browser->getContainer()->get(MessageBusInterface::class)->dispatch(new BanFromLiveVideo(Uuid::uuid7()->toString(), self::EVENT, self::OLIVIA, PlayerFixture::PLAYER_ADMIN, null));
+        $this->handle($retry);
+        self::assertCount(1, $this->takenOut());
     }
 
     public function testOneOfTwoDevicesIsEnough(): void
@@ -138,7 +199,7 @@ final class StudioGuestGoneTest extends WebTestCase
         $this->beatsUntil(435, self::PHONE);
         self::assertSame(['joined', null], $this->hostsSee($inviteId));
 
-        $this->passTo(498);
+        $this->hostsWatchUntil(498);
         self::assertSame(['ended', $this->msAt(435)], $this->hostsSee($inviteId), 'neither of them');
     }
 
@@ -170,47 +231,162 @@ final class StudioGuestGoneTest extends WebTestCase
 
         // A beat is kept for six hours
         $this->passTo(6 * 3600 + 1);
+        self::assertSame('ended', $this->guestSees()['status'] ?? null);
+        self::assertSame(['joined', null], $this->hostsSee($inviteId), 'the first look: they have their seconds to come back');
+        $this->hostsWatchUntil(6 * 3600 + 64);
         self::assertSame(['ended', $this->msAt(0)], $this->hostsSee($inviteId));
     }
 
-    /**
-     * Olivia is invited, joins and gets her key - second 0
-     */
-    private function onAir(bool $beats = true): string
+    #[DataProvider('provideOurSilences')]
+    public function testASilenceOfOursEndsNobody(bool $hostsAreAnswered, bool $emptied): void
     {
-        if ($beats) {
-            $this->beat();
+        $olivia = $this->onAir();
+        $arthur = $this->onAir(participant: self::ARTHUR);
+        $this->bothBeatUntil(30);
+
+        // 90 s without a heartbeat of anybody, their video goes on
+        if ($hostsAreAnswered) {
+            $this->hostsWatchUntil(120);
+        } else {
+            $this->passTo(120);
         }
 
-        self::assertSame(200, $this->invite());
+        if ($emptied) {
+            $this->presence()->forgetEverything();
+        }
+
+        self::assertSame(['joined', null], $this->hostsSee($olivia));
+        $this->beat();
+        self::assertSame(['joined', null], $this->hostsSee($olivia));
+        self::assertSame(['joined', null], $this->hostsSee($arthur), 'their page did not beat again yet');
+
+        // ... Arthur's comes back half a minute later
+        $this->beatsUntil(150);
+        $this->beat(participant: self::ARTHUR);
+
+        for ($second = 165; $second <= 255; $second += 15) {
+            $this->bothBeatUntil($second);
+            self::assertSame(['joined', null], $this->hostsSee($olivia));
+            self::assertSame(['joined', null], $this->hostsSee($arthur));
+        }
+
+        self::assertSame([], $this->takenOut());
+    }
+
+    /**
+     * @return iterable<string, array{bool, bool}>
+     */
+    public static function provideOurSilences(): iterable
+    {
+        yield 'the whole site is stuck' => [false, false];
+        yield 'only the heartbeats are' => [true, false];
+        yield 'redis-state was restarted' => [false, true];
+    }
+
+    #[TestWith([false])]
+    #[TestWith([true])]
+    public function testWhoDoesNotComeBackAfterASilenceOfOursIsGone(bool $emptied): void
+    {
+        $olivia = $this->onAir();
+        $arthur = $this->onAir(participant: self::ARTHUR);
+        $this->bothBeatUntil(30);
+        $this->passTo(120);
+
+        if ($emptied) {
+            $this->presence()->forgetEverything();
+        }
+
+        $this->beatsUntil(180);
+        self::assertSame(['joined', null], $this->hostsSee($arthur));
+
+        $this->beatsUntil(195);
+        self::assertSame(['ended', $emptied ? $this->msAt(0) : $this->msAt(30)], $this->hostsSee($arthur));
+        self::assertSame(['joined', null], $this->hostsSee($olivia));
+        self::assertCount(1, $this->takenOut());
+    }
+
+    public function testTwoSilencesOfOursInOneRound(): void
+    {
+        $olivia = $this->onAir();
+        $this->bothBeatUntil(30);
+
+        // Olivia's page missed the moment between them
+        $this->passTo(80);
+        $this->beat(participant: self::ARTHUR);
+        $this->passTo(130);
+        $this->beat(participant: self::ARTHUR);
+        self::assertSame(['joined', null], $this->hostsSee($olivia));
+        $this->passTo(150);
+        $this->bothBeatUntil(300);
+
+        self::assertSame(['joined', null], $this->hostsSee($olivia));
+        $this->askForTheStudio();
+        self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * The guest is invited, joins and gets their key - second 0
+     */
+    private function onAir(bool $beats = true, string $participant = self::OLIVIA): string
+    {
+        if ($beats) {
+            $this->beat(participant: $participant);
+        }
+
+        self::assertSame(200, $this->invite($participant));
         $invite = self::json($this->browser)['invite'] ?? null;
         self::assertIsArray($invite);
         self::assertIsString($invite['id']);
-        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'studio-invites/' . $invite['id']), ['answer' => 'join']);
+        self::postJson($this->browser, self::api(self::tokenOf($participant), 'studio-invites/' . $invite['id']), ['answer' => 'join']);
         self::assertResponseIsSuccessful();
-        $this->askForTheStudio();
+        $this->askForTheStudio($participant);
         self::assertResponseIsSuccessful();
         RealtimeKitHttpMock::reset();
 
         return $invite['id'];
     }
 
-    private function invite(): int
+    /**
+     * "Thank you" while RealtimeKit answers 500
+     */
+    private function endedWhileRealtimeKitIsDown(string $inviteId): RetryLiveVideoRemoval
     {
-        $this->browser->request('POST', '/en/online-rounds/' . self::ROUND . '/studio-invites', server: [
-            'CONTENT_TYPE' => 'application/json',
-            'HTTP_ACCEPT' => 'application/json',
-            'HTTP_ORIGIN' => 'http://localhost',
-            'HTTP_REFERER' => 'http://localhost/',
-            'HTTP_X_CSRF_TOKEN' => 'csrf-token',
-        ], content: json_encode(['participantId' => self::OLIVIA], JSON_THROW_ON_ERROR));
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer([], 500));
+        $this->browser->request('POST', '/en/online-rounds/' . self::ROUND . '/studio-invites/' . $inviteId . '/end', server: self::JSON_REQUEST, content: '{}');
+        self::assertResponseIsSuccessful();
+        self::assertSame('ended', $this->row($inviteId)['status']);
+
+        $queue = $this->browser->getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $queue);
+        $retries = array_values(array_filter(array_map(static fn (Envelope $envelope): object => $envelope->getMessage(), $queue->getSent()), static fn (object $message): bool => $message instanceof RetryLiveVideoRemoval));
+        self::assertCount(1, $retries);
+
+        return $retries[0];
+    }
+
+    /**
+     * As the worker does
+     */
+    private function handle(RetryLiveVideoRemoval $retry): void
+    {
+        $this->browser->getContainer()->get(MessageBusInterface::class)->dispatch(new Envelope($retry, [new ReceivedStamp('async')]));
+    }
+
+    private function invite(string $participant = self::OLIVIA): int
+    {
+        $this->browser->request('POST', '/en/online-rounds/' . self::ROUND . '/studio-invites', server: self::JSON_REQUEST, content: json_encode(['participantId' => $participant], JSON_THROW_ON_ERROR));
 
         return $this->browser->getResponse()->getStatusCode();
     }
 
-    private function askForTheStudio(): void
+    private function askForTheStudio(string $participant = self::OLIVIA): void
     {
-        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'video-token'), ['deviceId' => self::PHONE, 'room' => 'studio']);
+        self::postJson($this->browser, self::api(self::tokenOf($participant), 'video-token'), [
+            'deviceId' => self::PHONE,
+            'room' => 'studio',
+            // Arthur set no camera device up
+            'role' => $participant === self::ARTHUR ? 'screen' : 'camera',
+        ]);
     }
 
     /**
@@ -222,12 +398,11 @@ final class StudioGuestGoneTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $invites = self::json($this->browser)['invites'] ?? null;
         self::assertIsArray($invites);
-        self::assertCount(1, $invites);
-        self::assertIsArray($invites[0]);
-        self::assertSame($inviteId, $invites[0]['id']);
-        self::assertArrayHasKey('connectionLostAtMs', $invites[0], 'always said: the page keeps what it knew otherwise');
+        $invite = array_column($invites, null, 'id')[$inviteId] ?? null;
+        self::assertIsArray($invite);
+        self::assertArrayHasKey('connectionLostAtMs', $invite, 'always said: the page keeps what it knew otherwise');
 
-        return [$invites[0]['status'], $invites[0]['connectionLostAtMs']];
+        return [$invite['status'], $invite['connectionLostAtMs']];
     }
 
     /**
@@ -243,9 +418,9 @@ final class StudioGuestGoneTest extends WebTestCase
         return $studio;
     }
 
-    private function beat(string $deviceId = self::PHONE): void
+    private function beat(string $deviceId = self::PHONE, string $participant = self::OLIVIA): void
     {
-        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'heartbeat'), ['deviceId' => $deviceId]);
+        self::postJson($this->browser, self::api(self::tokenOf($participant), 'heartbeat'), ['deviceId' => $deviceId]);
         self::assertResponseIsSuccessful();
     }
 
@@ -260,6 +435,48 @@ final class StudioGuestGoneTest extends WebTestCase
             $this->passTo($next);
             $this->beat($deviceId);
         }
+    }
+
+    private function bothBeatUntil(int $second): void
+    {
+        $this->beat();
+        $this->beat(participant: self::ARTHUR);
+
+        for ($next = $this->second() + 15; $next <= $second; $next += 15) {
+            $this->passTo($next);
+            $this->beat();
+            $this->beat(participant: self::ARTHUR);
+        }
+    }
+
+    /**
+     * Arthur's page is open all the time: whose silence it is, is certain
+     */
+    private function somebodyElseUntil(int $second): void
+    {
+        do {
+            $this->beat(participant: self::ARTHUR);
+            $this->passTo(min($second, $this->second() + 15));
+        } while ($this->second() < $second);
+
+        $this->beat(participant: self::ARTHUR);
+    }
+
+    /**
+     * The hosts' console reads the invitations - at its slowest, every 20 s (console_invites.js IDLE_POLL_MS)
+     */
+    private function hostsWatchUntil(int $second): void
+    {
+        while ($this->second() < $second) {
+            $this->passTo(min($second, $this->second() + 20));
+            $this->browser->request('GET', self::STUDIO, server: ['HTTP_ACCEPT' => 'application/json']);
+            self::assertResponseIsSuccessful();
+        }
+    }
+
+    private static function tokenOf(string $participant): string
+    {
+        return $participant === self::ARTHUR ? OnlineRoundsFixture::TOKEN_ANONYMOUS : OnlineRoundsFixture::TOKEN_CONNECTED;
     }
 
     private function passTo(int $second): void
@@ -289,9 +506,9 @@ final class StudioGuestGoneTest extends WebTestCase
         return TestClock::now()->modify('+' . $second . ' seconds')->format('Y-m-d H:i:s');
     }
 
-    private function presence(): OnlinePresence
+    private function presence(): InMemoryOnlinePresence
     {
-        return $this->browser->getContainer()->get(OnlinePresence::class);
+        return $this->browser->getContainer()->get(InMemoryOnlinePresence::class);
     }
 
     /**

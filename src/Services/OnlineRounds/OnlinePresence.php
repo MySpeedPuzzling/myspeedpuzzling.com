@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
+use SpeedPuzzling\Web\Value\OnlinePeopleSeen;
 use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 
 /**
@@ -60,8 +61,8 @@ interface OnlinePresence
 
     /**
      * The devices each of these people was seen() on (one round trip) - nobody without one. `sinceMs`: since when that
-     * device beats without a gap of more than GONE_AFTER_MS, so a device that was gone and came back is told from one that
-     * stayed. `connection`: the id its last connection to the video hall has there - null when it reported none.
+     * device beats without being gone (OnlineEventSigns::isGone() - a silence of ours is none of its), so a device that was
+     * gone and came back is told from one that stayed. `connection`: the id its last connection to the video hall has there - null when it reported none.
      *
      * @param list<string> $participantIds
      * @return array<string, array<string, array{sinceMs: int, lastMs: int, connection: null|string}>> lower-case participant id => by device id
@@ -69,13 +70,18 @@ interface OnlinePresence
     public function devicesOfPeople(string $competitionId, array $participantIds): array;
 
     /**
-     * When each of these people was seen() last, on whichever device (one round trip) - nobody without a beat. `gap`: the
-     * last time none of their devices beat for longer than GONE_AFTER_MS and then one came back - [the last beat before it,
-     * the first after it], null when that never happened since they are known: devicesOfPeople() can not tell it, a device
-     * that came back forgets what it did before.
+     * When each of these people was seen() last, on whichever device, and the event's signs of life (one round trip). `gap`:
+     * the last time they were gone (OnlineEventSigns::isGone() - never a silence of ours) and then one of their devices came
+     * back - [the last beat before it, the first after it], null when that never happened since they are known:
+     * devicesOfPeople() can not tell it, a device that came back forgets what it did before.
      *
      * @param list<string> $participantIds
-     * @return array<string, array{lastMs: int, gap: null|array{int, int}}> by lower-case participant id
      */
-    public function lastSeenOfPeople(string $competitionId, array $participantIds): array;
+    public function lastSeenOfPeople(string $competitionId, array $participantIds): OnlinePeopleSeen;
+
+    /**
+     * A host's console read the guests of the event's studio - a sign that we work, for an event with one person's
+     * heartbeats only (OnlineEventSigns::hostsLooked())
+     */
+    public function hostsLooked(string $competitionId, int $nowMs): void;
 }

@@ -21,8 +21,10 @@ use SpeedPuzzling\Web\Value\StudioInviteStatus;
  *   shorter (a reload, a tunnel, a phone locked for a moment) changes nothing.
  * - The person, never one device or one round: a second device is enough, and a page that moved on to the next round is
  *   still a page.
- * - What presence does not know is no reason to end anybody: redis-state down, or restarted (a joined guest without any
- *   beat) - until a beat of theirs would be forgotten anyway.
+ * - **Our own silence counts for nobody** (OnlineEventSigns): while nothing is stored from anybody, and until a person had
+ *   GONE_AFTER_MS to come back after it, nobody is gone - redis-state emptied likewise.
+ * - What presence does not know is no reason to end anybody: redis-state down, or nothing heard of the event at all - until a
+ *   beat of theirs would be forgotten anyway.
  */
 final readonly class StudioGuestPresence
 {
@@ -33,6 +35,19 @@ final readonly class StudioGuestPresence
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
+    }
+
+    /**
+     * A host's console read the event's guests: a sign that we work, for an event with one person's heartbeats only -
+     * without it that person's own silence would look like ours and they would never end
+     */
+    public function hostsLooked(string $competitionId): void
+    {
+        try {
+            $this->onlinePresence->hostsLooked($competitionId, RoundClock::milliseconds($this->clock->now()));
+        } catch (\Throwable $e) {
+            $this->logger->info('That a host looked at the studio\'s guests could not be noted', ['exception' => $e]);
+        }
     }
 
     /**
@@ -77,9 +92,7 @@ final readonly class StudioGuestPresence
         $lost = [];
 
         foreach ($joinedAtMs as $participantId => $joinedMs) {
-            $person = $seen[$participantId] ?? null;
-
-            if ($person === null) {
+            if ($seen->signs->aliveMs === null) {
                 if ($nowMs - $joinedMs > self::FORGOTTEN_AFTER_MS) {
                     $lost[$participantId] = $joinedMs;
                 }
@@ -87,8 +100,11 @@ final readonly class StudioGuestPresence
                 continue;
             }
 
-            foreach ([$person['gap'], [$person['lastMs'], $nowMs]] as $silence) {
-                if ($silence !== null && $silence[1] - max($silence[0], $joinedMs) > OnlinePresence::GONE_AFTER_MS) {
+            $person = $seen->people[$participantId] ?? null;
+
+            // Until the event's last sign of life, not until now: nobody is measured by a silence that may be ours
+            foreach ([$person['gap'] ?? null, [$person['lastMs'] ?? $joinedMs, $seen->signs->aliveMs]] as $silence) {
+                if ($silence !== null && $seen->signs->isGone(max($silence[0], $joinedMs), $silence[1])) {
                     $lost[$participantId] = max($silence[0], $joinedMs);
 
                     break;

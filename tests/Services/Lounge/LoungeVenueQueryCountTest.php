@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\OnlinePeopleSeen;
 use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -180,9 +181,13 @@ final class LoungeVenueQueryCountTest extends WebTestCase
             {
             }
 
-            public function lastSeenOfPeople(string $competitionId, array $participantIds): array
+            public function lastSeenOfPeople(string $competitionId, array $participantIds): OnlinePeopleSeen
             {
-                return [];
+                return new OnlinePeopleSeen();
+            }
+
+            public function hostsLooked(string $competitionId, int $nowMs): void
+            {
             }
 
             public function devicesOfPeople(string $competitionId, array $participantIds): array

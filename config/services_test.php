@@ -162,7 +162,7 @@ return static function (ContainerConfigurator $configurator): void {
 
     // The participant API's rate limits without Redis: the framework limiters of config/packages/test/rate_limiter.php
     // (RedisSlidingWindowLimiterTest covers the production limiter against a real Redis)
-    foreach (['online_participant_ip', 'online_participant', 'online_participant_events', 'online_participant_media', 'online_people_ip', 'online_people'] as $name) {
+    foreach (['online_participant_ip', 'online_participant', 'online_heartbeat', 'online_participant_events', 'online_participant_media', 'online_people_ip', 'online_people'] as $name) {
         $services->alias('online_rate_limiter.' . $name, 'limiter.' . $name);
     }
 

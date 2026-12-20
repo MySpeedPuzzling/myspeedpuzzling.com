@@ -25,11 +25,18 @@ final readonly class LostStudioGuests
     }
 
     /**
+     * The hosts' console reads the round's guests - every read while somebody is on air is noted (OnlineEventSigns)
+     *
      * @param array<string, int> $joinedAtMs lower-case participant id => when they joined the round's studio
      * @return bool somebody was gone - what was read before is old
      */
     public function endOf(string $competitionId, string $roundId, array $joinedAtMs): bool
     {
+        if ($joinedAtMs === []) {
+            return false;
+        }
+
+        $this->studioGuestPresence->hostsLooked($competitionId);
         $lost = array_keys($this->studioGuestPresence->lostOf($competitionId, $joinedAtMs));
 
         if ($lost === []) {

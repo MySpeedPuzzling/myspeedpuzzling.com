@@ -69,6 +69,9 @@ final readonly class OnlineAccessLight
     // A token a lookup found nothing for: answered without the database for a few seconds (every endpoint)
     public const string UNKNOWN_KEY_PREFIX = 'online_access_unknown.';
     public const int UNKNOWN_TTL_SECONDS = 10;
+    // A link a lookup found (isKnown()) - longer than a beat is remembered, so a page that is open never counts as a guess
+    public const string KNOWN_KEY_PREFIX = 'online_access_known.';
+    public const int KNOWN_TTL_SECONDS = 6 * 3600;
     // The link's generation, after a forget() (SharedAnswers)
     public const string GENERATION_KEY_PREFIX = 'online_access_light_generation.';
 
@@ -134,6 +137,31 @@ final readonly class OnlineAccessLight
         return $this->sharedAnswers->generation($eventKey) === null
             ? $context
             : OnlineAccessLightContext::fromArray($ask([self::generationKey($token), $eventKey]));
+    }
+
+    /**
+     * A lookup found this link within KNOWN_TTL_SECONDS: whoever sends it guesses nothing (OnlineParticipantApi::admitHeartbeat())
+     */
+    public function isKnown(string $token): bool
+    {
+        // A peek: nothing is stored on a miss
+        return $this->cache->get(self::KNOWN_KEY_PREFIX . self::hashOf($token), static function (ItemInterface $item, bool &$save): bool {
+            $save = false;
+
+            return false;
+        }) === true;
+    }
+
+    private function rememberKnown(string $token): void
+    {
+        $key = self::KNOWN_KEY_PREFIX . self::hashOf($token);
+
+        $this->cache->delete($key);
+        $this->cache->get($key, static function (ItemInterface $item): bool {
+            $item->expiresAfter(self::KNOWN_TTL_SECONDS);
+
+            return true;
+        });
     }
 
     /**
@@ -379,6 +407,7 @@ final readonly class OnlineAccessLight
         // Before the round is read (computeHashes())
         $asOf = $this->clock->now();
         $access = $this->onlineAccess->forToken($token);
+        $this->rememberKnown($token);
 
         // A page held on a round's open end (OnlineAccess::roundWithOpenEnd()) moves on as soon as the end is answered
         // or the countdown of their next round begins - its heartbeat must not wait TTL_SECONDS to name the next round

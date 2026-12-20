@@ -6,7 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 /**
  * What RemoveFromLiveVideo did: how many participants were deleted at RealtimeKit, and how many could not be - those
- * people may still be connected, asking again tries them again
+ * people may still be connected; they are tried again from the queue (RetryLiveVideoRemoval), or at once by asking again
  */
 readonly final class LiveVideoRemoval
 {

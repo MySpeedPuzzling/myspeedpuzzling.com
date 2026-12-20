@@ -1340,7 +1340,8 @@ row).
     page, 7.5 reads/s at 150 pages. A page that shows only the strip (solving, waiting) has no such net:
     whoever is on it is of the viewer's own round and does not lapse.
   - A page whose connection to RealtimeKit stays up while its heartbeats fail for a minute lapses too: its camera goes with
-    the signal above, and when it beats again nothing of it comes back. This one is bounded by the reads, not by the rule above.
+    the signal above, and when it beats again nothing of it comes back (heartbeats
+    that failed for everybody are no such minute: venue.md §2.6, `OnlineEventSigns`). This one is bounded by the reads, not by the rule above.
   - Pinned by `tests/online-lounge-cameras-harness.mjs`: panel, runtime, `people.js` and adapter together, the viewer's own
     camera off and on, the old connection still listed or gone, spotlight, wall, strip.
 - **A row follows the device that asks** (`OnlineLoungeCamera::shownAgainFrom()`): turned on from a later round's link,

@@ -261,14 +261,28 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   `StudioGuestPresence`, by the heartbeats of their link: no device of the person beat for `OnlinePresence::GONE_AFTER_MS`
   (62 s) - now, or at any time since they joined (`lastSeenOfPeople()` keeps the last such gap, so "gone and back before
   anybody looked" counts too). Anything shorter changes nothing; a second device is enough; another round's page counts;
-  pagehide alone says nothing (a reload looks the same). Presence that can not be read, or was restarted, ends nobody (a guest
-  really gone then stays until "Thank you", at most 6 h); **our own silence counts as theirs** - heartbeats we could not
-  receive or store for more than 62 s end the guests on air, as they end the lounge's cameras. No cron and
-  nothing in the heartbeat: whoever comes across them ends them (`LostStudioGuests` → `EndLostStudioGuests`, looked at again
+  pagehide alone says nothing (a reload looks the same). Presence that can not be read ends nobody.
+  **Our own silence counts for nobody** (`OnlineEventSigns`, kept beside the event's people in redis-state): a silence is a
+  person's only while we heard others. More than 32 s (two missed rounds of heartbeats) without a sign from anybody = an
+  outage (redis-state or the server stuck, a deploy gone wrong); each one is kept, and who was silent in it has the full
+  62 s from its end to come back - so nobody is ended while the event is silent, nor in the first 62 s after, and several
+  outages all count. A record that was emptied begins like the end of an outage. A lounge camera's device "stays there"
+  through an outage by the same rule; while it lasts the camera is not shown.
+  **The sign that we work, where only one person is beating** (their own silence looks like an outage): the hosts' console
+  reading the studio's invitations (`LostStudioGuests::endOf()` → `hostsLooked()`, every 3 s while a guest is
+  on air). So the only guest of an event ends 62 s after their last beat while a console is open; a console opened later, or
+  one in a background tab that reads only once a minute, takes 62 s from when it reads regularly. **With two or more people
+  beating the console does not count**: it may be answered while heartbeats are not. Price: when everybody who was beating
+  disappears within the same 62 s, their guests stay until somebody beats again or a host presses "Thank you".
+  **A heartbeat is never refused because of others**: it counts by its link alone (300 a minute, a limit of its own - a
+  device sends at most 20), the address only for a link nobody looked up in the last 6 h (README §6).
+  No cron and nothing for this in Postgres per heartbeat: whoever comes across them ends them (`LostStudioGuests` → `EndLostStudioGuests`, looked at again
   under the row lock) - the hosts' read of the invitations (every 3 s while a guest is on air), the next invitation (so a
   host invites again at once), the guest's own key to the studio (409 `studio_connection_lost`: nobody is put on air again
   without a new invitation). The invitation is `ended` with `connection_lost_at` = when they were there last, their
-  participant at RealtimeKit is deleted like after a "Thank you". Hosts read "Connection lost" and "Invite again"; the
+  participant at RealtimeKit is deleted like after a "Thank you". A deletion RealtimeKit did not do - here, after a "Thank
+  you", a ban, a lounge's "Ban" - is tried again from the queue (`RetryLiveVideoRemoval`, then 30 s, 2, 8, 30 min) unless
+  the person was let in again meanwhile. Hosts read "Connection lost" and "Invite again"; the
   guest's page says it too, once, also when it was opened again (state `studio.connectionLostAtMs`, 30 min).
   **A host who is gone** leaves nothing behind: the stage works out who is there at every read (`StagePresence`, 30 s), a
   studio stores no host. Their guest reads "Waiting for the host…" and can leave; nobody ends a guest who stays (TODO).
@@ -284,7 +298,7 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
 - **Decided again when the key is made:** a ban or a "Thank you" of the same moment could not delete a participant that
   was still being made - the ban and the invitation are looked at once more, the participant deleted, the key never
   handed out (`video_banned`, `studio_not_joined`). The ban answers `{banned, removed, failed}`: `failed` > 0 = that many
-  participants may still be in a room, the same request tries again.
+  participants may still be in a room: the queue tries again, the same request does at once.
 - **Names and blocked people:** decided by our own answer, never by the key (§2.7).
 - Our account and app ids are in every URL: `realtimekit.http_client` has no Sentry span and no request log, and a
   failure's message is cleaned of them and never chains the HTTP client's exception.

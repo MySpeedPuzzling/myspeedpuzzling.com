@@ -58,6 +58,14 @@ final readonly class LiveVideoScope
         return new self($value, str_starts_with($value, self::STUDIO . ':') ? self::STUDIO : self::HALL);
     }
 
+    /**
+     * The round a studio is of - null for a hall
+     */
+    public function studioRoundId(): null|string
+    {
+        return $this->kind === self::STUDIO ? substr($this->value, strlen(self::STUDIO) + 1) : null;
+    }
+
     public static function studio(string $roundId): self
     {
         return new self(self::STUDIO . ':' . strtolower($roundId), self::STUDIO);

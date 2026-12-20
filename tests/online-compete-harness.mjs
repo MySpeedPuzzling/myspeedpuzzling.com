@@ -82,6 +82,7 @@ import {
     WAKE_TAP_HOLD_MS,
     wakeTapNeeded,
     wakeTapText,
+    waitsFor,
 } from '../assets/online/compete_flow.js';
 import { countsForConnection, createCompeteApi, isDeadLink, readCompeteAnswer } from '../assets/online/compete_api.js';
 import { adoptRoundClock, CHECK_AFTER_MS, deriveView, needsStateFetch, nextStateCheckAt, PUZZLE_MESSAGE, SETTINGS_MESSAGE } from '../assets/online/round_state.js';
@@ -268,6 +269,25 @@ const scenarios = {
         assert.equal(screenAt(state({ entry: null }), START, { consent: true, ready: true }), 'not_entered');
         assert.equal(screenAt(state(), START, { linkDead: true }), 'dead_link');
         assert.equal(screenAt({ ...state(), round: null }, START, { linkDead: true }), 'dead_link');
+    },
+
+    async 'not in the round: what somebody who checked in with a partner waits for, and how it ended'() {
+        const at = (awaits, nowMs, extra = {}) => {
+            const own = state({ entry: null, startedAtMs: START, minutesLimit: 30, ...extra });
+            own.round = { ...own.round, ...awaits };
+
+            return waitsFor(own, deriveView(own, nowMs));
+        };
+
+        assert.equal(at({}, START + MINUTE), 'not_entered');
+        assert.equal(at({ awaits: 'nobody' }, START - MINUTE), 'nobody');
+        assert.equal(at({ awaits: 'to_confirm' }, START - MINUTE), 'host');
+        assert.equal(at({ awaits: 'to_confirm' }, START + MINUTE), 'host_late');
+        // The time limit passes before the page has read again: never "nothing to do, this page changes by itself"
+        assert.equal(at({ awaits: 'to_confirm' }, START + 31 * MINUTE), 'not_confirmed');
+        assert.equal(at({ notConfirmed: true }, START + 31 * MINUTE), 'not_confirmed');
+        // After a Reset the question is open again
+        assert.equal(at({ awaits: 'to_confirm' }, START, { startedAtMs: null }), 'host');
     },
 
     async 'time\'s up: the pieces question only for a page that took part and neither finished nor reported'() {

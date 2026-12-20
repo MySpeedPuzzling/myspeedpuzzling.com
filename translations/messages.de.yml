@@ -11540,6 +11540,8 @@ compete:
         awaits_host: "Der Veranstalter bestätigt noch, mit wem Sie spielen. Sie müssen nichts tun - diese Seite ändert sich von selbst."
         awaits_host_started: "Die Runde hat begonnen. Der Veranstalter hat noch nicht bestätigt, mit wem Sie spielen. Sobald das geschehen ist, ändert sich diese Seite von selbst und Sie können anfangen. Ihre Zeit zählt ab dem Start der Runde."
         awaits_partner: "Für diese Runde haben Sie noch niemanden, mit dem Sie spielen. Sagen Sie dem Veranstalter Bescheid, wenn Sie jemanden finden - oder er bringt Sie mit jemandem zusammen. Diese Seite ändert sich von selbst."
+        not_confirmed_title: "Ihr Paar oder Team wurde nicht bestätigt"
+        not_confirmed_text: "%round% ist vorbei, und der Veranstalter hat nicht bestätigt, mit wem Sie spielen. Falls Sie gespielt haben, schreiben Sie bitte dem Veranstalter."
         taken_over_title: "Auf einem anderen Gerät geöffnet"
         taken_over_text: "Ihr Link wird jetzt auf einem anderen Handy oder Computer verwendet – dort werden die Fotos gemacht."
         taken_over_button: "Stattdessen dieses Gerät verwenden"
@@ -22461,6 +22463,9 @@ online_join:
         somebody_came:
             title: "Unter diesem Namen ist schon jemand da"
             line: "Der Veranstalter klärt das und weiß, dass Sie zugesagt haben. Sagen Sie ihm bitte Bescheid, wenn nicht Sie dort sind. Bis dahin wird nichts mit Ihrem Profil verknüpft."
+        not_confirmed:
+            title: "Der Veranstalter hat es nicht bestätigt"
+            line: "Laut Veranstalter ist dieser Platz nicht Ihrer. Mit Ihrem Profil wurde nichts verknüpft. Falls das ein Irrtum ist, schreiben Sie ihm bitte."
         already_in:
             title: "Sie sind bereits in dieser Runde"
             line: "Ihr Platz bleibt, wie er ist, daher kann diese Anfrage nicht angenommen werden."
@@ -24073,8 +24078,15 @@ online_venue:
             came_with: "Mitgebracht von %name%"
             account_asks: "%name%: Das Konto, für das dieser Platz gedacht ist, hat zugesagt. Unter diesem Namen ist aber schon jemand anderes da."
             account_asks_decide: "In der Teilnehmertabelle entscheiden"
+            solved_ahead: "%name% hat diese Runde schon im Voraus gepuzzelt. Für alle, die dazukommen, zählt sie ebenfalls als gepuzzelt."
+            solved_ahead_alone: "%name% hat diese Runde schon im Voraus allein gepuzzelt. Zusammen mit %with% zählt das nicht."
             without_partner: "Noch allein"
             without_partner_help: "Sie sind da, für diese Runden eingetragen oder noch auf der Suche, und spielen noch mit niemandem. Paare und Teams stellen Sie in der Teilnehmertabelle zusammen."
+        together:
+            title: "Puzzeln sie zusammen?"
+            finished: "%round%, %who%: schon fertig, in %time%. %names% nur hinzufügen, wenn sie zusammen gepuzzelt haben."
+            playing: "%round%, %who%: spielt seit %time%. %names% nur hinzufügen, wenn sie zusammen puzzeln."
+            yes: "Ja, zusammen"
         flash:
             let_in: "%name% ist drin. Die Seite öffnet sich von selbst."
             let_in_with: "%name% ist drin, zusammen mit %partners%. Die Seite öffnet sich von selbst."

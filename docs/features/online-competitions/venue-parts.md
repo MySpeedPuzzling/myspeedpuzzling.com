@@ -1822,7 +1822,9 @@ over.
   the round. A host may drop the recording and let them solve live only if the run has no Done.
 - Not finished at the limit: pieces left, as in a round.
 - Two devices: as in part C. No camera = no recording, no simple timer variant.
-- Pairs and teams: one run per entry, all members are told it counts for the team.
+- Pairs and teams: one run per entry, all members are told it counts for the team. So nobody gets into such a pair or team by
+  names typed at the venue's check-in: a host says yes, having read that whoever joins counts as having solved it, and only then
+  does the new member learn of it (§9 "A solve recorded in advance").
 - Guests: the same; the personal link is their key. The consent is the event's (camera, time-lapse); with the
   time-lapse switched off it cannot be used, because it **is** the evidence. The page says so before the start.
 - Retention: the general 7 days for pictures would delete the evidence before the event. For these runs the days count
@@ -2283,7 +2285,10 @@ The writer reads the online entries once more and makes no team with two of them
 | who joins a team is not its captain | `testWhoJoinsATeamIsNotItsCaptainAndTheTeamStillGetsOne` |
 | the round began and nobody confirmed the pair | `testAHostConfirmsAPairOfARunningRoundAndTheLaterOneWaitsOn`, `testARunningRoundTakesThoseTheHostLetsInAndOneThatIsOverDoesNot` |
 | the account says yes after somebody else came under that place | `testAnAccountsYesDoesNotLinkAPlaceSomebodyElseCameTo`, `testAnAccountsYesLinksAPlaceNobodyIsIn` |
-| a solve recorded in advance | `testASolveRecordedInAdvanceChangesNoAnswer`, `testATakeBackKeepsASolveRecordedInAdvance`, `AdvanceRunInLoungeTest::testWhoComesIntoALineUpWithARecordingIsSwitchedOff` (camera) |
+| a solve recorded in advance | `testAPairWithASolveInAdvanceTakesANewMemberOnlyByAHost`, `testNamingEachOtherDoesNotShareASolveInAdvanceEither`, `testADroppedSolveInAdvanceAsksNobody`, `testASolveRecordedInAdvanceChangesNothingElse`, `OnlineVenueTeamsPagesTest::testTheHostReadsWhyAPairWithASolveInAdvanceWaits`, `testATakeBackKeepsASolveRecordedInAdvance`, `AdvanceRunInLoungeTest::testWhoComesIntoALineUpWithARecordingIsSwitchedOff` (camera) |
+| a host adds somebody to a pair that plays or has finished | `testAPairThatPlaysOrHasFinishedGetsAMemberOnlyByAHostWhoReadIt`, `testAHostIsNotAskedTwiceWhereNobodyPlays`, `OnlineVenueTeamsPagesTest::testAHostReadsWhatItMeansBeforeSomebodyJoinsAPairThatHasFinished` |
+| the account says no after its yes | `testAnAccountsNoAfterItsYesTakesTheClaimBack` |
+| the round is over and nobody confirmed the pair | `OnlineVenueTeamsPagesTest::testARoundThatEndedWithoutAnAnswerSaysSo` |
 | no room for new people left | `OnlineVenueTeamsPagesTest::testPeopleAFormMakesAreCountedForTheAddress`, `testTheLastRoomOfAnAddressIsUsed` |
 
 - **Never by a name alone.** Somebody who came is in a pair only by their own word, by a host's or by their own invitation.
@@ -2297,7 +2302,8 @@ The writer reads the online entries once more and makes no team with two of them
   has the same redirect, the same cookies and the same words, which repeat only what was typed
   (`OnlineVenueTeamsPagesTest::testEveryReasonToConfirmLooksTheSame`). What stands against trying names: the passcode, the
   robot check, a host who sees every check-in, and the limits below. Errors are about the typed text alone. A pick that is no
-  longer offered (a block) is treated as a typed name, not as an error. A solve recorded in advance is never looked at.
+  longer offered (a block) is treated as a typed name, not as an error. A solve recorded in advance is one reason more for
+  "the organiser will confirm", and looks like all the others.
 - **Limits** for check-ins that name partners, all per 10 minutes (`OnlineVenueAttempts::namesPartners()`, `partnersCame()`):
 
   | who | how many | limiter |
@@ -2335,13 +2341,30 @@ The writer reads the online entries once more and makes no team with two of them
   hosts" (messages_panel.js; without "I'm done", there is no entry yet). After the yes it turns into the round by itself and
   they start at once; their time counts from the round's start, like everybody's who comes late
   (`testThePageOpensAtTheRoundThatWaitsForAHostAndMovesOnByItself`, `testAPairConfirmedWhileItsRoundRunsPlaysAtOnce`).
-- **A solve recorded in advance (§7)** changes no answer here: an entry that exists only for a recording is none (`HasOnlineEntry`, with
-  `LiveOnlineEntry`), so its person is clear, in, joined and confirmed exactly as without it (`testASolveRecordedInAdvanceChangesNoAnswer`).
-  **Open:** somebody who names a person sitting alone in a pair with a recording joins it at once, without a host, and then reads on
-  their own page that the round is solved - so they learn of the recording (docs/TODO.md).
+- **A solve recorded in advance (§7) is shared only by a host's word** (decided 2026-12-20). A pair or team with a recording that
+  was not dropped takes no new member by a name typed at the door, and somebody with a recording gets into no pair without it: the
+  round goes to the host, also when both named each other (`VenueTeamRecordings`, asked by `VenueTeamPlanner::forGuest()` and once
+  more by `VenueTeamWriter`, because a phone may record in between). Whoever typed the name reads "the organiser will confirm" and
+  nothing else. The host reads the reason on its own line: "Nora solved this round in advance. Whoever joins counts as having solved
+  it too", or "… alone. Together with Gus, that solve does not count" (`GetVenueSolvedAhead`, hosts with ONLINE_ROUNDS_MANAGE only).
+  In everything else it changes nothing: an entry that exists only for a recording does not make its person "used" (`HasOnlineEntry`).
+  Not covered, because there is no new member or a host decides anyway: the join link (always makes a new pair), an account put into the place it was
+  invited to or claims (the team stays the same people), somebody who is in the pair already, and the sheet, the import and the advance
+  pages. Somebody with a recording of their own who makes a **new** pair brings it along (docs/TODO.md).
   A recording hangs on the pair's one row, so whoever joins such a pair has the round behind them too: their page says "You have solved this
   round already", their camera goes off (`SignalOnlineEventPeopleChanged`, sent by the check-in, the confirmation - also the late one - and
   the take-back). A take-back never deletes a round entry with a recording, and such an entry is not handed to a substitute.
+- **A host's yes into a pair that plays or has finished** is allowed - the fourth of a team may have solved with them from the
+  start - but never by one tap nobody read. While the round runs `VenueTeamsInPlay` looks at the entry the new member would share
+  (the team's, or the own one of somebody who plays alone and whose entry becomes the pair's): nothing is written, and the host reads
+  "Round 2, Nora: finished already, in 48:12. Add Sam only if they solved it together" or "… playing since 14:02 …"
+  (`VenueTogetherNotConfirmed`). "Yes, together" sends the same answer again with `together[]` = what was read (the entry and whether it
+  had finished), so a pair that finishes meanwhile is asked about anew. In the page's dialog; without JavaScript on a page of its own.
+  An official result, or a joiner whose own phone plays, is refused as before.
+- **The round is over and no host answered.** The page says "Your pair or team was not confirmed" and to write to the organiser (state
+  `round.notConfirmed`, a field of its own: a page opened before the deploy reads what it read then; worked out when asked, so a Reset brings the question
+  back). Another round of theirs to come, or one of theirs that ended later, goes first. At the time limit the page knows it by the clock
+  (`waitsFor()` in compete_flow.js).
 - **One read for a hall.** Every check-in tells every page of the event (`online.people`); each reads its lines at most every
   3 s, spread over 2 s (`paced_reader.js`). `PartnersOfEvent` works the answer out once for the event (`SharedAnswers`, 3 s, anew
   after every change of its people and every check-in that said something about partners). 150 check-ins in 15 minutes = 10 a

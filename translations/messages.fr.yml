@@ -11535,6 +11535,8 @@ compete:
         awaits_host: "L'organisateur va confirmer avec qui vous jouez. Vous n'avez rien à faire : cette page change toute seule."
         awaits_host_started: "La manche a commencé. L'organisateur n'a pas encore confirmé avec qui vous jouez. Dès que ce sera fait, cette page changera toute seule et vous pourrez commencer. Votre temps compte depuis le départ de la manche."
         awaits_partner: "Vous n'avez encore personne avec qui jouer dans cette manche. Prévenez l'organisateur si vous trouvez quelqu'un, ou il peut vous mettre avec une autre personne. Cette page change toute seule."
+        not_confirmed_title: "Votre duo ou équipe n'a pas été confirmé"
+        not_confirmed_text: "%round% est terminé, et l'organisateur n'a pas confirmé avec qui vous jouez. Si vous avez joué, écrivez à l'organisateur."
         taken_over_title: "Ouvert sur un autre appareil"
         taken_over_text: "Votre lien est maintenant utilisé sur un autre téléphone ou ordinateur, et c'est lui qui prend les photos."
         taken_over_button: "Utiliser plutôt cet appareil"
@@ -22457,6 +22459,9 @@ online_join:
         somebody_came:
             title: "Quelqu'un est déjà entré sous ce nom"
             line: "L'organisateur va régler cela : il sait que vous avez dit oui. Prévenez-le si ce n'est pas vous qui êtes là. D'ici là, rien n'est relié à votre profil."
+        not_confirmed:
+            title: "L'organisateur ne l'a pas confirmé"
+            line: "Selon l'organisateur, cette place n'est pas la vôtre. Rien n'a été relié à votre profil. Si c'est une erreur, écrivez-lui."
         already_in:
             title: "Vous êtes déjà dans cette manche"
             line: "Votre place reste telle quelle, cette demande ne peut donc pas être acceptée."
@@ -24069,8 +24074,15 @@ online_venue:
             came_with: "Avec %name%"
             account_asks: "%name% : le compte à qui cette place est destinée a dit oui, mais quelqu'un d'autre est entré sous ce nom."
             account_asks_decide: "Décider dans la feuille des participants"
+            solved_ahead: "%name% a déjà fait cette manche à l'avance. Elle comptera aussi comme faite pour toute personne qui s'ajoute."
+            solved_ahead_alone: "%name% a déjà fait cette manche à l'avance, sans partenaire. Avec %with%, cela ne compte pas."
             without_partner: "Sans partenaire"
             without_partner_help: "Ces personnes sont là, inscrites dans ces manches ou encore en recherche, et ne jouent encore avec personne. Formez les duos et les équipes dans le tableau des participants."
+        together:
+            title: "Font-ils le puzzle ensemble ?"
+            finished: "%round%, %who% : déjà terminé, en %time%. Ajoutez %names% seulement si le puzzle a été fait ensemble."
+            playing: "%round%, %who% : en jeu depuis %time%. Ajoutez %names% seulement si le puzzle est fait ensemble."
+            yes: "Oui, ensemble"
         flash:
             let_in: "%name% a pu entrer. Sa page s'ouvre toute seule."
             let_in_with: "%name% a pu entrer, avec %partners%. Sa page s'ouvre toute seule."

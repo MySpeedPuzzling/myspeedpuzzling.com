@@ -55,6 +55,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Repository/OnlineAdvanceRunRepository.php::ofParticipants' => self::ADVANCE,
         'Repository/OnlineAdvanceRunRepository.php::ofRound' => self::ADVANCE,
         'Query/OnlineAdvanceSolvers.php::sql' => self::ADVANCE,
+        'Query/GetVenueSolvedAhead.php::ofRounds' => self::ADVANCE,
         'Query/GetOnlineCameraDevices.php::ofPeople' => 'Which device of theirs holds the live round\'s camera - a lounge camera of another one is hidden for it, nothing is told.',
         'Query/GetOnlineBoardRows.php::entries' => self::LIVE_FACTS,
         'Query/GetOnlineHostMessages.php::toHosts' => self::LIVE_FACTS,
@@ -97,6 +98,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Services/OnlineRounds/OnlineProfileWindow.php::of' => 'The person\'s own window, shown with an official result only.',
         'Services/OnlineRounds/OnlineRoundState.php::entry' => self::THE_LIVE_ENTRY,
         'Services/OnlineVenue/VenueTeamWriter.php::takeBack' => 'A check-in taken back leaves the round entry that holds a recording, only without its pair. On the hosts\' sheet only.',
+        'Services/OnlineVenue/VenueTeamsInPlay.php::questionOf' => 'After hasOnlineEntry() (LiveOnlineEntry), for a host who puts somebody into a pair that plays already.',
         'Services/OnlineVenue/VenueSubstitution.php::remainingEntries' => 'Which rounds a host may hand to a substitute: one with a recording may not go, its result would be lost. On the hosts\' page only; whoever asks at the check-in waits for a host in either case.',
     ];
 
@@ -131,6 +133,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Query/OnlineAdvanceSolvers.php' => 'The SQL of the two above.',
         'Query/GetOnlineLiveParticipants.php' => 'The hosts\' control room says "Solved in advance" instead of "Offline" (`ahead`, behind ONLINE_ROUNDS_MANAGE); its pictures and results leave the run out (AdvanceRunSecrecyTest: the only difference there).',
         'Query/GetOnlineTimelapseVideos.php' => self::OFFICIAL,
+        'Query/GetVenueSolvedAhead.php' => self::HOSTS . ' Why a pair waits for their word at the check-in; whoever typed the names reads nothing of it (OnlineVenueTeamsPagesTest).',
         'Query/GetParticipantOnlineMedia.php' => self::OFFICIAL,
         'Query/LiveOnlineEntry.php' => self::OFFICIAL,
         'Repository/OnlineAdvanceEventRepository.php' => self::OWN,
@@ -180,7 +183,8 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Query/GetOnlineGiveawayPool.php' => 'Who was there, by LiveOnlineEntry::condition().',
         'Query/HasOnlineEntry.php' => 'Who plays at the venue already, by LiveOnlineEntry::condition(): the one rule of its check-in (GetVenueNameCandidates, OnlineEntryRepository::hasOnlineEntry()).',
         'Query/OnlineFinishPictureFacts.php' => self::LIVE_PICTURES,
-        'Services/OnlineVenue/VenueTeamPlanner.php' => 'Who may be paired at the check-in, by OnlineEntryRepository::hasOnlineEntry() (LiveOnlineEntry): the same with a recording and without one (OnlineVenueTeamsCheckInTest).',
+        'Services/OnlineVenue/VenueTeamPlanner.php' => 'Who may be paired at the check-in, by OnlineEntryRepository::hasOnlineEntry() (LiveOnlineEntry). A recording sends the pair to a host (VenueTeamRecordings); whoever typed the names reads what everybody reads who waits for one (OnlineVenueTeamsCheckInTest).',
+        'Services/OnlineVenue/VenueTeamsInPlay.php' => 'Who plays in a pair a host adds somebody to: the live round only.',
         'Repository/OnlineEntryDeviceRepository.php' => 'The phones of the live round - a run keeps its own device.',
         'Repository/OnlineEntryEventRepository.php' => self::LIVE_EVENTS,
         'Repository/OnlineMediaCheckRepository.php' => 'The automatic checks of finish photos, made for live ones only.',

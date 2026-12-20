@@ -11540,6 +11540,8 @@ compete:
         awaits_host: "El organizador confirmará con quién juegas. No tienes que hacer nada: esta página cambia sola."
         awaits_host_started: "La ronda ha empezado. El organizador aún no ha confirmado con quién juegas. En cuanto lo haga, esta página cambiará sola y podrás empezar. Tu tiempo cuenta desde el inicio de la ronda."
         awaits_partner: "Aún no tienes con quién jugar en esta ronda. Díselo al organizador si encuentras a alguien, o él puede juntarte con otra persona. Esta página cambia sola."
+        not_confirmed_title: "Tu pareja o equipo no se confirmó"
+        not_confirmed_text: "%round% ha terminado y el organizador no confirmó con quién juegas. Si jugaste, escribe al organizador."
         taken_over_title: "Abierto en otro dispositivo"
         taken_over_text: "Tu enlace se está usando ahora en otro móvil u ordenador, y es ese el que hace las fotos."
         taken_over_button: "Usar este dispositivo"
@@ -22464,6 +22466,9 @@ online_join:
         somebody_came:
             title: "Alguien ya ha entrado con este nombre"
             line: "El organizador lo resolverá: sabe que has dicho que sí. Avísale si no eres tú quien está allí. Hasta entonces no se vincula nada a tu perfil."
+        not_confirmed:
+            title: "El organizador no lo ha confirmado"
+            line: "Según el organizador, esta plaza no es tuya. No se ha vinculado nada a tu perfil. Si es un error, escríbele."
         already_in:
             title: "Ya estás en esta ronda"
             line: "Tu plaza se queda como está, así que no se puede aceptar esta solicitud."
@@ -24076,8 +24081,15 @@ online_venue:
             came_with: "Viene con %name%"
             account_asks: "%name%: la cuenta para la que es esta plaza ha dicho que sí, pero otra persona ha entrado con este nombre."
             account_asks_decide: "Decidir en la hoja de participantes"
+            solved_ahead: "%name% ya hizo esta ronda por adelantado. A quien se una también le contará como hecha."
+            solved_ahead_alone: "%name% ya hizo esta ronda por adelantado, sin compañía. Junto con %with%, eso no cuenta."
             without_partner: "Sin pareja ni equipo"
             without_partner_help: "Están aquí, inscritas en estas rondas o aún buscando a alguien, y todavía no juegan con nadie. Forma las parejas y los equipos en la hoja de participantes."
+        together:
+            title: "¿Hacen el puzzle juntos?"
+            finished: "%round%, %who%: ya ha terminado, en %time%. Añade a %names% solo si hicieron el puzzle juntos."
+            playing: "%round%, %who%: en juego desde las %time%. Añade a %names% solo si están haciendo el puzzle juntos."
+            yes: "Sí, juntos"
         flash:
             let_in: "%name% ya está dentro. Su página se abre sola."
             let_in_with: "%name% ya está dentro, junto con %partners%. Su página se abre sola."

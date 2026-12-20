@@ -26,7 +26,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  */
 final readonly class PartnersOfEvent
 {
-    public const string KEY_PREFIX = 'online_partners.v2.';
+    public const string KEY_PREFIX = 'online_partners.v3.';
     public const string GENERATION_KEY_PREFIX = 'online_partners_generation.';
     public const int TTL_SECONDS = 3;
 
@@ -48,6 +48,21 @@ final readonly class PartnersOfEvent
             array_map(self::line(...), $this->everybody($competitionId)[strtolower($participantId)] ?? []),
             static fn (PartnersAtEvent $line): bool => $line->stands($nowMs),
         ));
+    }
+
+    /**
+     * The round that ended last of those where no host said who they play with (venue-parts.md §9) - null: none
+     */
+    public function neverConfirmed(string $competitionId, string $participantId, DateTimeImmutable $now): null|PartnersAtEvent
+    {
+        $nowMs = RoundClock::milliseconds($now);
+        $lines = array_filter(
+            array_map(self::line(...), $this->everybody($competitionId)[strtolower($participantId)] ?? []),
+            static fn (PartnersAtEvent $line): bool => $line->wasNeverConfirmed($nowMs),
+        );
+        usort($lines, static fn (PartnersAtEvent $a, PartnersAtEvent $b): int => $b->endsAtMs <=> $a->endsAtMs);
+
+        return $lines[0] ?? null;
     }
 
     /**

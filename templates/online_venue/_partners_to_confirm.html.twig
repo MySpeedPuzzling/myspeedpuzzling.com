@@ -30,6 +30,7 @@
                     {% set partner = single.partners[index] %}
                     {% set field = 'partners[' ~ single.roundId ~ '][' ~ index ~ ']' %}
                     <p class="small mb-2">{{ 'online_venue.attendance.teams.who_in_round'|trans({'%round%': single.roundName, '%name%': partner.name}) }}</p>
+                    {{ include('online_venue/_solved_ahead.html.twig', {reasons: single.solvedAhead}, with_context: false) }}
                     <div class="online-venue-choices">
                         {% for candidate in partner.candidates %}
                             <form method="post" action="{{ url }}">

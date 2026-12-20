@@ -967,7 +967,7 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         self::assertSame([$before, [$pairs]], [$this->snapshot(), $this->toConfirm($arthur)]);
 
         // ... while they read it she finishes: that is another question
-        $this->finished(self::NORA, $pairs, 1102);
+        OnlineVenueScene::finished($this->database, self::NORA, $pairs, 1102);
         $finished = $this->together($arthur, [$pairs => [self::NORA]], [$playing[0]->key]);
         self::assertSame([1102], array_column($finished, 'seconds'));
         self::assertSame($before, $this->snapshot());
@@ -978,7 +978,7 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         // Rosa plays alone: what she has done would be the pair's
         OnlineVenueScene::enter($this->database, $pairs, [$rosa]);
         $this->onlineEntry($rosa, $pairs);
-        $this->finished($rosa, $pairs, 900);
+        OnlineVenueScene::finished($this->database, $rosa, $pairs, 900);
         $hers = $this->together($rosas, [$pairs => [$free]]);
         self::assertSame([[900, ['Rosa Third'], ['Gus Harbour']]], array_map(static fn (VenueTogetherQuestion $one): array => [$one->seconds, $one->playing, $one->joining], $hers));
         $this->confirm($rosas, [$pairs => [$free]], together: [$hers[0]->key]);
@@ -1298,10 +1298,7 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
      */
     private function onlineEntry(string $participantId, string $roundId): void
     {
-        $this->database->executeStatement(
-            'INSERT INTO online_entry (id, entry_id, first_seen_at, review_status) SELECT :id, id, ' . TestClock::SQL_NOW . ", 'pending' FROM competition_participant_round WHERE participant_id = :participant AND round_id = :round",
-            ['id' => Uuid::uuid7()->toString(), 'participant' => $participantId, 'round' => $roundId],
-        );
+        OnlineVenueScene::plays($this->database, $participantId, $roundId);
     }
 
     private function makeCaptain(string $participantId, string $teamId): void
@@ -1311,37 +1308,13 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
     }
 
     /**
-     * Their Finished tap, so many seconds after the round's start
-     */
-    private function finished(string $participantId, string $roundId, int $seconds): void
-    {
-        $this->database->executeStatement(
-            "INSERT INTO online_entry_event (id, online_entry_id, type, device_id, client_ms, received_at_ms, payload)
-             SELECT :event, entry.id, 'finish.button', 'a-phone', moment.ms, moment.ms, '{}'
-             FROM online_entry entry
-             INNER JOIN competition_participant_round place ON place.id = entry.entry_id
-             INNER JOIN competition_round round ON round.id = place.round_id
-             CROSS JOIN LATERAL (SELECT (EXTRACT(EPOCH FROM round.stopwatch_started_at) + CAST(:seconds AS integer))::bigint * 1000 AS ms) moment
-             WHERE place.participant_id = :participant AND place.round_id = :round",
-            ['event' => Uuid::uuid7()->toString(), 'seconds' => $seconds, 'participant' => $participantId, 'round' => $roundId],
-        );
-    }
-
-    /**
      * The host accepted what their phone recorded before the event; the pair plays on their row
      */
     private function solvedInAdvance(string $participantId, string $teamId): void
     {
         $roundId = $this->database->fetchOne('SELECT round_id FROM competition_team WHERE id = :id', ['id' => $teamId]);
         self::assertIsString($roundId);
-        $this->onlineEntry($participantId, $roundId);
-        $this->makeCaptain($participantId, $teamId);
-        $this->database->executeStatement('UPDATE online_round SET advance_ever_allowed = true WHERE round_id = (SELECT round_id FROM competition_team WHERE id = :id)', ['id' => $teamId]);
-        $this->database->executeStatement(
-            "INSERT INTO online_advance_run (id, online_entry_id, status, code, code_made_at, created_at, started_at_ms)
-             SELECT gen_uuid_v7(), entry.id, 'accepted', 'AB12', " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ', 1000 FROM online_entry entry INNER JOIN competition_participant_round place ON place.id = entry.entry_id WHERE place.team_id = :id AND place.participant_id = :participant',
-            ['id' => $teamId, 'participant' => $participantId],
-        );
+        OnlineVenueScene::solvedInAdvance($this->database, $participantId, $roundId, $teamId);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
     }
 

@@ -11,7 +11,9 @@ use SpeedPuzzling\Web\Exceptions\CompetitionJoinInviteNotAvailable;
 use SpeedPuzzling\Web\Exceptions\CompetitionJoinInviteNotFound;
 use SpeedPuzzling\Web\Message\AnswerCompetitionJoinInvite;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
+use SpeedPuzzling\Web\Query\GetRefusedParticipantLinks;
 use SpeedPuzzling\Web\Repository\CompetitionJoinInviteRepository;
+use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\ParticipantLinkRequestRepository;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -35,7 +37,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * anybody else gets the neutral "not available" page, as does an answered invite, a removed member or a block either
  * way between the two (never says "block"). The asker is named even when private (sending was their consent, like the
  * partner finder's request), never shown by their picture. A yes after somebody else was let in under the name links
- * nobody: the page says the organiser sorts it out (`somebody_came`). Private, never cached or indexed.
+ * nobody: the page says the organiser sorts it out (`somebody_came`), and afterwards that they did not
+ * confirm it (`not_confirmed`). Private, never cached or indexed.
  */
 #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]
 final class CompetitionJoinInviteController extends AbstractController
@@ -48,6 +51,8 @@ final class CompetitionJoinInviteController extends AbstractController
         private readonly GetUserBlocks $getUserBlocks,
         private readonly MessageBusInterface $messageBus,
         private readonly ParticipantLinkRequestRepository $linkRequestRepository,
+        private readonly OnlineCheckInRequestRepository $checkInRequestRepository,
+        private readonly GetRefusedParticipantLinks $getRefusedParticipantLinks,
         private readonly OnlineVenueLiveUpdates $venueLiveUpdates,
     ) {
     }
@@ -95,6 +100,7 @@ final class CompetitionJoinInviteController extends AbstractController
             $accept = $request->request->getString('answer') === 'accept';
 
             $competitionId = $invite->participantRound->round->competition->id->toString();
+            $waited = $this->waitsForOrganiser($invite->participantRound->participant, $profile->playerId);
 
             try {
                 $linked = $this->messageBus->dispatch(new AnswerCompetitionJoinInvite(
@@ -116,8 +122,8 @@ final class CompetitionJoinInviteController extends AbstractController
                 throw $failed;
             }
 
-            // Somebody else came to the place: the hosts see it at the name
-            if ($linked === false) {
+            // Somebody else came to the place: the hosts see it at the name - and no more once a no took such a yes back
+            if ($linked === false || ($accept === false && $waited)) {
                 $this->venueLiveUpdates->attendanceChanged($competitionId);
             }
 
@@ -129,6 +135,7 @@ final class CompetitionJoinInviteController extends AbstractController
         $state = match (true) {
             $invite->isAnswered() === false && $linkedByOrganiser => 'accepted',
             $invite->isAnswered() === false && $this->waitsForOrganiser($member, $profile->playerId) => 'somebody_came',
+            $invite->isAnswered() === false && $this->isNotConfirmed($member, $profile->playerId) => 'not_confirmed',
             $invite->isAnswered() === false => 'open',
             $invite->answer === JoinInviteAnswer::Accepted => 'accepted',
             default => 'declined',
@@ -154,6 +161,16 @@ final class CompetitionJoinInviteController extends AbstractController
             $this->linkRequestRepository->pendingOfParticipant($member),
             static fn (ParticipantLinkRequest $request): bool => $request->player->id->toString() === $playerId,
         );
+    }
+
+    /**
+     * ... and the organiser said no to it: another yes is refused for as long as the other person is in
+     */
+    private function isNotConfirmed(CompetitionParticipant $member, string $playerId): bool
+    {
+        return $member->player === null
+            && $this->checkInRequestRepository->hasSomebodyElseIn($member->id->toString(), $playerId)
+            && $this->getRefusedParticipantLinks->forClaim($member->competition->id->toString(), $member->id->toString(), $playerId)['refusedPair'];
     }
 
     /**

@@ -482,6 +482,24 @@
     border-top: 1px solid var(--#{$prefix}border-color);
 }
 
+// A solve recorded in advance, which a pair or team would share: read before the answer
+.online-venue-ahead {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0.25rem 0 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-left: 4px solid $warning;
+    border-radius: 0.25rem;
+    background: tint-color($warning, 88%);
+    color: $gray-900;
+    font-size: $font-size-sm;
+    overflow-wrap: anywhere;
+
+    > span {
+        min-width: 0;
+    }
+}
+
 // Why an answer did nothing, under the row's buttons
 .online-venue-refused {
     flex-basis: 100%;

@@ -13,7 +13,6 @@ use SpeedPuzzling\Web\Services\OnlineVenue\VenuePartnerQuestion;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
-use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use SpeedPuzzling\Web\Value\VenueCheckInStatus;
 use SpeedPuzzling\Web\Value\VenueTeam;
 
@@ -34,7 +33,8 @@ readonly final class GetPartnersAtEvent
 
     /**
      * Everything there is to say about the rounds that are not over - also what a start ends (PartnersAtEvent::stands()), so an
-     * answer kept for a moment is right on both sides of it
+     * answer kept for a moment is right on both sides of it - and who still waited for a host when one was over
+     * (PartnersAtEvent::wasNeverConfirmed())
      *
      * @return array<string, list<PartnersAtEvent>> participant id => by the rounds' start - who has nothing to read is missing
      */
@@ -59,10 +59,9 @@ readonly final class GetPartnersAtEvent
              WHERE participant.competition_id = :id
                 AND participant.deleted_at IS NULL
                 AND round.category <> :solo
-                AND round.stopwatch_status IS DISTINCT FROM :stopped
              GROUP BY participant.id, round.id
              ORDER BY round.starts_at, round.id",
-            ['id' => $competitionId, 'solo' => RoundCategory::Solo->value, 'stopped' => RoundStopwatchStatus::STOPPED],
+            ['id' => $competitionId, 'solo' => RoundCategory::Solo->value],
         );
 
         if ($rounds === []) {
@@ -73,7 +72,7 @@ readonly final class GetPartnersAtEvent
         $partners = [];
         $nowMs = RoundClock::milliseconds($now);
         $add = static function (string $participantId, PartnersAtEvent $line) use (&$partners, $nowMs): void {
-            if ($line->stands($nowMs)) {
+            if ($line->stands($nowMs) || $line->wasNeverConfirmed($nowMs)) {
                 $partners[$participantId][] = $line;
             }
         };

@@ -53,6 +53,8 @@ final readonly class OnlineAccessContext
         public null|string $awaits = null,
         // They solved the round in advance (venue-parts.md §7): no entry of the live round, the page says why
         public bool $solvedInAdvance = false,
+        // The round ended before any host said who they play with (venue-parts.md §9): the page says that, not "not entered"
+        public bool $notConfirmed = false,
     ) {
     }
 }

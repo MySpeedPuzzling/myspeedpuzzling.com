@@ -15,7 +15,7 @@
     (data-compete-result-guard).
 #}
 {# "Pairs: with Sam - the organiser will confirm" (venue-parts.md §9): only for an event with pair or team rounds #}
-{% if partners|default(null) is not null %}
+{% if partners is defined and partners is not null %}
 <div class="compete-panel" data-compete-panel="partners" data-compete-panel-texts="{{ include('compete/panels/_partners_texts.html.twig')|e('html_attr') }}" data-compete-partners="{{ partners|json_encode|e('html_attr') }}" hidden></div>
 {% endif %}
 {# The stage (part E, venue-parts.md §3): its own read, the link's day - stage_panel.js #}

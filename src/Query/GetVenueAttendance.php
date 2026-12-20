@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Results\VenueCandidateFacts;
 use SpeedPuzzling\Web\Results\VenueNameCandidate;
 use SpeedPuzzling\Web\Results\VenueNamedPartner;
 use SpeedPuzzling\Web\Results\VenuePartnersToConfirm;
+use SpeedPuzzling\Web\Results\VenueSolvedAhead;
 use SpeedPuzzling\Web\Results\VenueWaitingCheckIn;
 use SpeedPuzzling\Web\Results\VenueWaitingTeam;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueNameMatcher;
@@ -46,6 +47,7 @@ readonly final class GetVenueAttendance
         private Connection $database,
         private GetVenueNameCandidates $getVenueNameCandidates,
         private GetPartnersAtEvent $getPartnersAtEvent,
+        private GetVenueSolvedAhead $getVenueSolvedAhead,
         private ClockInterface $clock,
     ) {
     }
@@ -206,6 +208,8 @@ SQL,
 
         $pending = array_filter($checkIns, static fn (array $row): bool => $row['status'] === VenueCheckInStatus::Pending->value);
         $waiting = [];
+        // Only where there is something to answer: who solved one of those rounds in advance
+        $solvedAhead = $this->getVenueSolvedAhead->ofRounds($pending === [] && $questions === [] ? [] : array_keys($rounds));
         $candidates = $pending === [] && $questions === [] ? [] : $this->getVenueNameCandidates->ofCompetition($competitionId);
 
         foreach ($pending as $row) {
@@ -225,6 +229,12 @@ SQL,
                 VenueNameMatcher::matchAmong($candidates, $row['typed_name'])->exact,
                 static fn (VenueNameCandidate $candidate): bool => in_array($candidate->participantId, $ownIds, true) === false,
             );
+            $suggested = match (true) {
+                $mayBe === [] => VenueTeamPlanner::NEW_PERSON,
+                // A place kept for an invited account is taken only by a host's own choice
+                $single !== null && $single->invited === false && ($single->linked === false || $row['signed_in']) => $single->participantId,
+                default => null,
+            };
             $waiting[] = new VenueWaitingCheckIn(
                 id: strtolower($row['id']),
                 typedName: $row['typed_name'],
@@ -233,13 +243,8 @@ SQL,
                 candidates: $mayBe,
                 createdAt: new DateTimeImmutable($row['created_at']),
                 nameTaken: $sameName !== [],
-                teams: self::teamsOf($rounds === [] ? [] : VenueTeam::listFrom(json_decode($row['teams'], true, flags: JSON_THROW_ON_ERROR)), $rounds, $candidates),
-                suggested: match (true) {
-                    $mayBe === [] => VenueTeamPlanner::NEW_PERSON,
-                    // A place kept for an invited account is taken only by a host's own choice
-                    $single !== null && $single->invited === false && ($single->linked === false || $row['signed_in']) => $single->participantId,
-                    default => null,
-                },
+                teams: self::teamsOf($rounds === [] ? [] : VenueTeam::listFrom(json_decode($row['teams'], true, flags: JSON_THROW_ON_ERROR)), $rounds, $candidates, $solvedAhead, self::whoMayAsk($mayBe, $suggested, $row['instead_of_name'] !== null)),
+                suggested: $suggested,
             );
         }
 
@@ -250,7 +255,7 @@ SQL,
         foreach ($asking as $row) {
             if (isset($questions[$row['id']])) {
                 $participantId = (string) $row['participant_id'];
-                $teams = self::teamsOf($questions[$row['id']], $rounds, $candidates, $participantId, $mates[$participantId] ?? []);
+                $teams = self::teamsOf($questions[$row['id']], $rounds, $candidates, $solvedAhead, [$participantId => $names[$participantId]], $participantId, $mates[$participantId] ?? []);
 
                 // The round that runs is a question of its own: one tap, whatever else they named partners for
                 $running = array_filter($teams, static fn (VenueWaitingTeam $team): bool => $team->running);
@@ -391,12 +396,13 @@ SQL,
      * @param list<VenueTeam> $typed
      * @param array<string, array{name: string, category: RoundCategory, teamSize: null|int, running: bool, ended: bool, changesAtMs: null|int}> $rounds
      * @param list<VenuePerson> $candidates
+     * @param array<array-key, string> $askers who typed them: participant id => name - several while a host has not said
      * @param null|string $own who typed them, where that is known: never their own partner
      * @param array<string, list<string>> $mates round id => whom they play with already - nothing to ask about those
      *
      * @return list<VenueWaitingTeam>
      */
-    private static function teamsOf(array $typed, array $rounds, array $candidates, null|string $own = null, array $mates = []): array
+    private static function teamsOf(array $typed, array $rounds, array $candidates, VenueSolvedAhead $solvedAhead, array $askers, null|string $own = null, array $mates = []): array
     {
         $teams = [];
         $candidates = $own === null ? $candidates : array_values(array_filter($candidates, static fn (array $person): bool => $person['id'] !== $own));
@@ -424,11 +430,31 @@ SQL,
             }
 
             if ($partners !== []) {
-                $teams[] = new VenueWaitingTeam($team->roundId, $rounds[$team->roundId]['name'], $team->teamName, $partners, $rounds[$team->roundId]['running'], $rounds[$team->roundId]['ended']);
+                $teams[] = new VenueWaitingTeam($team->roundId, $rounds[$team->roundId]['name'], $team->teamName, $partners, $rounds[$team->roundId]['running'], $rounds[$team->roundId]['ended'], $solvedAhead->reasons($team->roundId, $askers, $partners));
             }
         }
 
         return $teams;
+    }
+
+    /**
+     * Who somebody at the door may be, as far as their partners are concerned - a substitute brings no solve of their own
+     *
+     * @param list<VenueNameCandidate> $mayBe
+     *
+     * @return array<string, string> participant id => name
+     */
+    private static function whoMayAsk(array $mayBe, null|string $suggested, bool $isSubstitute): array
+    {
+        $who = [];
+
+        foreach ($isSubstitute || $suggested === VenueTeamPlanner::NEW_PERSON ? [] : $mayBe as $candidate) {
+            if ($suggested === null || $candidate->participantId === $suggested) {
+                $who[$candidate->participantId] = $candidate->name;
+            }
+        }
+
+        return $who;
     }
 
     /**

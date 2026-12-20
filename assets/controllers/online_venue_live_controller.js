@@ -1,6 +1,6 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
-import { FreshControls, HeldList, restoreState, ROW, stateOf, swallowFreshTap, VenueLive } from '../online_venue_live.js';
+import { FRESH_MS, FreshControls, HeldList, restoreState, ROW, stateOf, swallowFreshTap, VenueLive } from '../online_venue_live.js';
 
 const POLL_MS = 20000;
 const FETCH_TIMEOUT_MS = 10000;
@@ -18,7 +18,7 @@ const TOUCHES = ['pointerdown', 'keydown', 'input'];
  * answered row says in its own place what was done ("Sophia Thomas is in", with Undo) at the height it had. Nothing moves under a
  * finger: the list is swapped once the host left it alone for 3 s (HeldList), and a tap on a button that appeared or moved
  * less than 700 ms ago does nothing (FreshControls) - it was the second half of a double tap. Answers to different people
- * never wait for each other. Without this script the forms are plain ones.
+ * never wait for each other. An answer that adds somebody to a pair that plays already is asked once more (askFirst()). Without this script the forms are plain ones.
  */
 export default class extends Controller {
     static targets = ['list', 'said'];
@@ -174,7 +174,8 @@ export default class extends Controller {
         }
 
         this.sending.add(row);
-        const body = new FormData(form, event.submitter ?? undefined);
+        const submitter = event.submitter;
+        const body = new FormData(form, submitter ?? undefined);
         const buttons = [...row.querySelectorAll('button')].filter((button) => !button.disabled);
         // Not `disabled`: that would take the focus from the button pressed, and the keyboard would lose its place
         buttons.forEach((button) => {
@@ -206,6 +207,10 @@ export default class extends Controller {
             button.classList.remove('disabled');
         });
 
+        if (said?.level === 'question' && this.askFirst(form, submitter, said)) {
+            return;
+        }
+
         this.answers += 1;
         this.held.drop();
         this.held.touch();
@@ -213,6 +218,47 @@ export default class extends Controller {
 
         // What the answer changed - also after a failure: it may have arrived
         await this.live?.ask();
+    }
+
+    /**
+     * Somebody would join a pair that plays or has finished already: nothing changed yet. The page's question dialog
+     * (organizer_confirm_controller.js) says what it means, and its yes sends the same answer again with what was read
+     */
+    askFirst(form, submitter, said) {
+        const dialog = document.querySelector('dialog[data-organizer-confirm-target="dialog"]');
+
+        if (typeof dialog?.showModal !== 'function' || !form.isConnected) {
+            return false;
+        }
+
+        const source = submitter ?? form;
+        const read = (said.together ?? []).map((key) => {
+            const input = document.createElement('input');
+            Object.assign(input, { type: 'hidden', name: 'together[]', value: key });
+
+            return input;
+        });
+        form.append(...read);
+        Object.assign(source.dataset, { mngConfirm: said.title, mngConfirmText: said.message, mngConfirmYes: said.yes });
+        form.requestSubmit(submitter ?? undefined);
+
+        // The second half of a double tap reads nothing
+        const openedAt = performance.now();
+        const ignoreFresh = (event) => {
+            if (performance.now() - openedAt < FRESH_MS) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        };
+        dialog.addEventListener('click', ignoreFresh, true);
+        // Yes has sent it by now; after a no the next tap asks the server again
+        dialog.addEventListener('close', () => {
+            dialog.removeEventListener('click', ignoreFresh, true);
+            read.forEach((input) => input.remove());
+            ['mngConfirm', 'mngConfirmText', 'mngConfirmYes'].forEach((key) => delete source.dataset[key]);
+        }, { once: true });
+
+        return true;
     }
 
     /** What the answer did, in the row's own place: the row as it is now, or why nothing happened under its buttons */

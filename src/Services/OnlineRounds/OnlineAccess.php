@@ -113,17 +113,28 @@ readonly final class OnlineAccess
             $awaited ??= self::firstOf($partners, PartnersAtEvent::NOBODY);
         }
 
+        // Nothing of theirs to come, and the last thing was a round over before any host said who they play with
+        $neverConfirmed = $hasTeamRounds && $entered === null && $held === null && $next === null && $awaited === null
+            ? $this->partnersOfEvent->neverConfirmed($competition->id->toString(), $participantId, $now)
+            : null;
+
+        if ($neverConfirmed !== null && $over !== null) {
+            $overClock = RoundClock::fromRound($over->onlineRound->round, $now);
+            $over = $neverConfirmed->endsAtMs > self::endMs($overClock) ? null : $over;
+        }
+
         $theirs = $entered ?? $held ?? $next ?? $over;
+        $about = $awaited ?? ($theirs === null ? $neverConfirmed : null);
         $onlineRound = match (true) {
             $theirs !== null => $theirs->onlineRound,
-            $awaited !== null => array_find($onlineRounds, static fn (OnlineRound $onlineRound): bool => $onlineRound->round->id->toString() === $awaited->roundId) ?? $others,
+            $about !== null => array_find($onlineRounds, static fn (OnlineRound $onlineRound): bool => $onlineRound->round->id->toString() === $about->roundId) ?? $others,
             default => $others,
         };
         $round = $onlineRound?->round;
         $memberRound = match (true) {
             $theirs !== null => $theirs->memberRound,
             // Live or not run yet, and they are entered in none of those (firstEntered(), nextOfTheirs() looked)
-            $round === null || $live !== [] || RoundClock::fromRound($round, $now)->isWaiting() => null,
+            $round === null || $live !== [] || $neverConfirmed !== null || RoundClock::fromRound($round, $now)->isWaiting() => null,
             default => $this->competitionParticipantRoundRepository->findOfParticipantInRound($participantId, $round->id->toString()),
         };
         $team = $memberRound === null ? null : OnlineEntryHolder::teamOf($memberRound);
@@ -177,6 +188,7 @@ readonly final class OnlineAccess
                 default => PartnersAtEvent::NOBODY,
             },
             solvedInAdvance: $solvedInAdvance,
+            notConfirmed: $theirs === null && $neverConfirmed !== null && $neverConfirmed->roundId === $round?->id->toString(),
         );
     }
 

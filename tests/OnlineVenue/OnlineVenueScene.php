@@ -183,4 +183,52 @@ final class OnlineVenueScene
             ['id' => $roundId],
         );
     }
+
+    /**
+     * Their phone takes part in the round - the pair's/team's entry hangs on them
+     */
+    public static function plays(Connection $database, string $participantId, string $roundId, null|string $teamId = null): string
+    {
+        $entry = Uuid::uuid7()->toString();
+        $database->executeStatement(
+            'INSERT INTO online_entry (id, entry_id, first_seen_at, review_status) SELECT :id, id, ' . TestClock::SQL_NOW . ", 'pending' FROM competition_participant_round WHERE participant_id = :participant AND round_id = :round",
+            ['id' => $entry, 'participant' => $participantId, 'round' => $roundId],
+        );
+
+        if ($teamId !== null) {
+            $database->executeStatement('UPDATE competition_team SET online_captain_round_id = (SELECT id FROM competition_participant_round WHERE team_id = :id AND participant_id = :participant) WHERE id = :id', ['id' => $teamId, 'participant' => $participantId]);
+        }
+
+        return $entry;
+    }
+
+    /**
+     * Their Finished tap, so many seconds after the round's start
+     */
+    public static function finished(Connection $database, string $participantId, string $roundId, int $seconds): void
+    {
+        $database->executeStatement(
+            "INSERT INTO online_entry_event (id, online_entry_id, type, device_id, client_ms, received_at_ms, payload)
+             SELECT :event, entry.id, 'finish.button', 'a-phone', moment.ms, moment.ms, '{}'
+             FROM online_entry entry
+             INNER JOIN competition_participant_round place ON place.id = entry.entry_id
+             INNER JOIN competition_round round ON round.id = place.round_id
+             CROSS JOIN LATERAL (SELECT (EXTRACT(EPOCH FROM round.stopwatch_started_at) + CAST(:seconds AS integer))::bigint * 1000 AS ms) moment
+             WHERE place.participant_id = :participant AND place.round_id = :round",
+            ['event' => Uuid::uuid7()->toString(), 'seconds' => $seconds, 'participant' => $participantId, 'round' => $roundId],
+        );
+    }
+
+    /**
+     * The host accepted what they recorded before the event - with a team: the pair's/team's, on their row
+     */
+    public static function solvedInAdvance(Connection $database, string $participantId, string $roundId, null|string $teamId = null): void
+    {
+        $entry = self::plays($database, $participantId, $roundId, $teamId);
+        $database->executeStatement('UPDATE online_round SET advance_ever_allowed = true WHERE round_id = :id', ['id' => $roundId]);
+        $database->executeStatement(
+            "INSERT INTO online_advance_run (id, online_entry_id, status, code, code_made_at, created_at, started_at_ms) VALUES (:id, :entry, 'accepted', 'AB12', " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ', 1000)',
+            ['id' => Uuid::uuid7()->toString(), 'entry' => $entry],
+        );
+    }
 }

@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\OnlineVenue;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\ConfirmVenuePartners;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\ParticipantLinkRequestRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
+use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -281,6 +285,137 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
     }
 
     /**
+     * The round is over and no host said a word: not "You are not entered in this round", but what happened - however it ended,
+     * and only for whom a question was still open
+     */
+    public function testARoundThatEndedWithoutAnAnswerSaysSo(): void
+    {
+        $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+
+        foreach (['Gus Harbour', 'Jana Orchard', 'Hilda Meadow'] as $name) {
+            $id = OnlineVenueScene::addParticipant($this->database, $name);
+            $this->database->executeStatement('DELETE FROM competition_participant_round WHERE participant_id = :id', ['id' => $id]);
+            $this->checkIn($name, $name === 'Hilda Meadow' ? [] : [$pairs => ['members' => [['name' => 'Olivia Online']], 'name' => '']]);
+        }
+
+        $jana = $this->database->fetchOne("SELECT id FROM online_check_in_request WHERE typed_name = 'Jana Orchard'");
+        self::assertIsString($jana);
+        $this->messageBus->dispatch(new ConfirmVenuePartners(OnlineVenueScene::COMPETITION, $jana, false));
+        $stateOf = function (string $name): array {
+            $this->browser->request('GET', '/api/compete/' . $this->tokenOf($name) . '/state');
+            /** @var array{round: array<string, mixed>, entry: mixed} $state */
+            $state = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+
+            return [$state['round']['id'], $state['round']['awaits'] ?? null, $state['round']['notConfirmed'] ?? null, $state['entry']];
+        };
+
+        // The time limit; a Reset brings the question back; the organiser's End now
+        OnlineVenueScene::start($this->database, $pairs, '61 minutes');
+        $this->clockChanged($pairs);
+        self::assertSame([$pairs, null, true, null], $stateOf('Gus Harbour'));
+        $this->database->executeStatement('UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL WHERE id = :id', ['id' => $pairs]);
+        $this->clockChanged($pairs);
+        self::assertSame([$pairs, 'to_confirm', null, null], $stateOf('Gus Harbour'));
+        self::assertSame(['to_confirm'], array_column($this->partnersOn($this->browser->request('GET', '/en/compete/' . $this->tokenOf('Gus Harbour'))), 'state'));
+        OnlineVenueScene::start($this->database, $pairs, '20 minutes');
+        $this->database->executeStatement("UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_stopped_at = " . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => $pairs]);
+        $this->clockChanged($pairs);
+        self::assertSame([$pairs, null, true, null], $stateOf('Gus Harbour'));
+
+        $page = $this->browser->request('GET', '/en/compete/' . $this->tokenOf('Gus Harbour'));
+        $screen = $page->filter('[data-compete-screen="not_entered"]:not([hidden])');
+        self::assertSame('Your pair or team was not confirmed', trim($screen->filter('h1 > :not([hidden])')->text()));
+        self::assertSame(['Pairs is over, and the organiser did not confirm who you play with. If you played, please write to the organiser.'], $screen->filter('p[data-compete-show]:not([hidden])')->each(static fn (Crawler $line): string => trim($line->text())));
+        self::assertCount(0, $screen->filter('[role="timer"]:not([hidden])'));
+        self::assertSame([], $this->partnersOn($page), 'No line about a partner any more');
+
+        // A host said there is no partner, or nobody was named: as ever
+        foreach (['Jana Orchard', 'Hilda Meadow'] as $name) {
+            self::assertNotContains(true, $stateOf($name), $name);
+        }
+    }
+
+    /**
+     * Why a clear name waits for the host: a solve recorded in advance is the whole pair's. Only the host reads it
+     */
+    public function testTheHostReadsWhyAPairWithASolveInAdvanceWaits(): void
+    {
+        $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+        $nora = OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN;
+        $ivo = OnlineVenueScene::addParticipant($this->database, 'Ivo Quarry');
+        $gus = OnlineVenueScene::addParticipant($this->database, 'Gus Harbour');
+        OnlineVenueScene::addParticipant($this->database, 'Hilda Meadow');
+        $noras = (string) OnlineVenueScene::enter($this->database, $pairs, [$nora], together: true);
+        OnlineVenueScene::enter($this->database, $pairs, [$ivo, $gus]);
+        OnlineVenueScene::solvedInAdvance($this->database, $nora, $pairs, $noras);
+        OnlineVenueScene::solvedInAdvance($this->database, $ivo, $pairs);
+
+        // Into a pair with a recording; with somebody who solved it alone; at the door with one only similar
+        $this->checkIn('Arthur Anonymous', [$pairs => ['members' => [['name' => 'Nora Notoken']], 'name' => '']]);
+        $page = $this->browser->followRedirect();
+        self::assertStringNotContainsString('advance', strtolower($page->filter('[data-compete-screen="not_entered"]')->text() . json_encode($this->partnersOn($page))));
+        $this->checkIn('Gus Harbour', [$pairs => ['members' => [['name' => 'Ivo Quarry']], 'name' => '']]);
+        $this->checkIn('Hilda', [$pairs => ['members' => [['name' => 'Nora Notoken']], 'name' => '']]);
+
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $list = $this->browser->request('GET', self::ATTENDANCE . '?part=list');
+        $why = static fn (Crawler $row): array => $row->filter('[data-venue-solved-ahead]')->each(static fn (Crawler $line): string => trim($line->text()));
+        self::assertSame([
+            'Arthur Anonymous' => ['Nora Notoken solved this round in advance. Whoever joins counts as having solved it too.'],
+            'Gus Harbour' => ['Ivo Quarry solved this round in advance alone. Together with Gus Harbour, that solve does not count.'],
+        ], array_combine(
+            $list->filter('[data-venue-confirm] > p:first-child')->each(static fn (Crawler $name): string => trim($name->text())),
+            $list->filter('[data-venue-confirm]')->each($why),
+        ));
+        self::assertSame(['Nora Notoken solved this round in advance. Whoever joins counts as having solved it too.'], $why($list->filter('[data-venue-waiting]')));
+
+        // Given up by the hosts: nothing to read
+        $this->database->executeStatement("UPDATE online_advance_run SET status = 'dropped'");
+        self::assertCount(0, $this->browser->request('GET', self::ATTENDANCE . '?part=list')->filter('[data-venue-solved-ahead]'));
+    }
+
+    /**
+     * Into a pair that has finished: the first tap changes nothing and says what it means - in the page's dialog, or without
+     * JavaScript on a page of its own whose button sends the same answer again
+     */
+    public function testAHostReadsWhatItMeansBeforeSomebodyJoinsAPairThatHasFinished(): void
+    {
+        $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+        $nora = OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN;
+        $noras = (string) OnlineVenueScene::enter($this->database, $pairs, [$nora], together: true);
+        $this->checkIn('Arthur Anonymous', [$pairs => ['members' => [['name' => 'Nora']], 'name' => '']]);
+        $request = $this->database->fetchOne('SELECT id FROM online_check_in_request');
+        self::assertIsString($request);
+        OnlineVenueScene::start($this->database, $pairs, '50 minutes');
+        OnlineVenueScene::plays($this->database, $nora, $pairs, $noras);
+        $this->clockChanged($pairs);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $url = self::ATTENDANCE . '/' . $request . '/partners';
+        $form = ['_token' => 'csrf-token', 'decision' => 'yes', 'rounds' => [$pairs], 'partners' => [$pairs => [$nora]]];
+
+        // She plays
+        $this->browser->request('POST', $url, $form, server: ['HTTP_ACCEPT' => 'application/json']);
+        $question = self::json($this->browser);
+        self::assertSame(['question', 'Did they solve it together?', 'Yes, together', null], [$question['level'], $question['title'], $question['yes'], $question['card']]);
+        self::assertIsString($question['message']);
+        self::assertMatchesRegularExpression('/^Pairs, Nora Notoken: playing since \d\d:\d\d \(.+\)\. Add Arthur Anonymous only if they are solving it together\.$/', $question['message']);
+        self::assertSame(1, $this->toConfirmIn($pairs));
+
+        // ... and has finished when the host says yes to that: another question, here without JavaScript
+        OnlineVenueScene::finished($this->database, $nora, $pairs, 48 * 60 + 12);
+        $page = $this->browser->request('POST', $url, $form + ['together' => $question['together']]);
+        self::assertResponseStatusCodeSame(422);
+        $card = $page->filter('[data-venue-together]');
+        self::assertStringContainsString('Pairs, Nora Notoken: finished already, in 48:12. Add Arthur Anonymous only if they solved it together.', $card->text());
+        self::assertStringEndsWith(self::ATTENDANCE . '#venue-partners', (string) $card->filter('a')->attr('href'));
+        self::assertSame(1, $this->toConfirmIn($pairs));
+        $this->browser->submit($page->filter('[data-venue-together] form')->form());
+        self::assertResponseRedirects(self::ATTENDANCE . '#venue-partners', 303);
+        self::assertSame(0, $this->toConfirmIn($pairs));
+        self::assertSame(2, $this->database->fetchOne('SELECT COUNT(*) FROM competition_participant_round WHERE team_id = :id', ['id' => $noras]));
+    }
+
+    /**
      * 150 people, a busy host, GO: the question comes to the top, one tap makes the pair and they play at once - on the
      * round's clock, as everybody who comes late
      */
@@ -478,6 +613,17 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $asks = $this->browser->request('GET', self::ATTENDANCE)->filter('[data-venue-person="' . $michael . '"] [data-venue-account-asks]');
         self::assertStringContainsString('somebody else came under this name', $asks->text());
         self::assertSame('/en/participants-sheet/' . OnlineVenueScene::COMPETITION, $asks->filter('a')->attr('href'));
+
+        // The organiser did not confirm it: the page says so, nothing is left to answer
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+        $claims = self::getContainer()->get(ParticipantLinkRequestRepository::class)->pendingOfParticipant(self::getContainer()->get(CompetitionParticipantRepository::class)->get($michael));
+        self::assertCount(1, $claims);
+        self::getContainer()->get(ParticipantLinks::class)->decline($claims[0], null, TestClock::now());
+        $entityManager->flush();
+        $page = $this->browser->request('GET', $url)->filter('[data-join-invite="not_confirmed"]');
+        self::assertStringContainsString('The organiser did not confirm it', $page->text());
+        self::assertCount(0, $page->filter('form'));
 
         // The organiser linked the account after all
         OnlineVenueScene::link($this->database, $michael, PlayerFixture::PLAYER_WITH_FAVORITES, ParticipantLinkMethod::ClaimApproved);

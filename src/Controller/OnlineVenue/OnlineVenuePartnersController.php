@@ -8,9 +8,11 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineCheckInRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
+use SpeedPuzzling\Web\Exceptions\VenueTogetherNotConfirmed;
 use SpeedPuzzling\Web\Message\ConfirmVenuePartners;
 use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueTogetherWords;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
 use SpeedPuzzling\Web\Value\VenueAnswerRefusal;
@@ -40,6 +42,7 @@ final class OnlineVenuePartnersController extends AbstractController
         private readonly OnlineAccessLight $onlineAccessLight,
         private readonly OnlineVenueLiveUpdates $liveUpdates,
         private readonly TranslatorInterface $translator,
+        private readonly VenueTogetherWords $togetherWords,
     ) {
     }
 
@@ -80,6 +83,7 @@ final class OnlineVenuePartnersController extends AbstractController
                 partnerNames: $accept ? self::perPartner($request, 'partner_names') : [],
                 // None named: a page from before it said which - all that waits
                 roundIds: $roundIds === [] ? null : $roundIds,
+                together: self::togetherConfirmed($request),
             ))->last(HandledStamp::class)?->getResult();
             assert($answer instanceof VenueCheckInAnswer);
         } catch (CompetitionParticipantNotFound) {
@@ -90,6 +94,10 @@ final class OnlineVenuePartnersController extends AbstractController
 
             if ($previous instanceof VenueAnswerRefused) {
                 return $this->answerTheHost($request, $back, 'warning', $this->translator->trans('online_venue.attendance.refusal.' . $previous->refusal->value));
+            }
+
+            if ($previous instanceof VenueTogetherNotConfirmed) {
+                return $this->askTheHost($request, $back, $previous, $this->togetherWords);
             }
 
             if ($previous instanceof OnlineCheckInRequestNotFound) {

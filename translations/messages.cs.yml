@@ -11539,6 +11539,8 @@ compete:
         awaits_host: "Pořadatel ještě potvrdí, s kým hrajete. Nemusíte nic dělat, stránka se změní sama."
         awaits_host_started: "Kolo už začalo. Pořadatel zatím nepotvrdil, s kým hrajete. Jakmile to udělá, stránka se sama změní a můžete začít. Čas se počítá od startu kola."
         awaits_partner: "Na toto kolo zatím nemáte s kým hrát. Až někoho najdete, řekněte to pořadateli - nebo vás s někým spojí on. Stránka se změní sama."
+        not_confirmed_title: "Vaše dvojice nebo tým nebyly potvrzeny"
+        not_confirmed_text: "%round% už skončilo a pořadatel nepotvrdil, s kým hrajete. Pokud jste hráli, napište pořadateli."
         taken_over_title: "Otevřeno na jiném zařízení"
         taken_over_text: "Váš odkaz se teď používá na jiném telefonu nebo počítači a fotky pořizuje to zařízení."
         taken_over_button: "Použít toto zařízení"
@@ -22461,6 +22463,9 @@ online_join:
         somebody_came:
             title: "Pod tímto jménem už někdo přišel"
             line: "Pořadatel to vyřeší - ví, že jste řekli ano. Dejte mu prosím vědět, pokud tam nejste vy. Do té doby se s vaším profilem nic nepropojí."
+        not_confirmed:
+            title: "Pořadatel to nepotvrdil"
+            line: "Podle pořadatele toto místo není vaše. K vašemu profilu se nic nepřipojilo. Pokud je to omyl, napište mu."
         already_in:
             title: "V tomto kole už jste"
             line: "Vaše místo zůstává, jak je, proto tuto žádost nelze přijmout."
@@ -24073,8 +24078,15 @@ online_venue:
             came_with: "Spolu s: %name%"
             account_asks: "%name%: ozval se účet, pro který je tohle místo. Pod tímto jménem ale přišel někdo jiný."
             account_asks_decide: "Rozhodnout v tabulce účastníků"
+            solved_ahead: "%name%: toto kolo už má složené předem. Kdo se přidá, tomu se počítá také jako složené."
+            solved_ahead_alone: "%name%: toto kolo už má složené předem, samostatně. Ve společné hře s: %with% se to nepočítá."
             without_partner: "Bez spoluhráče"
             without_partner_help: "Už jsou tu, jsou v těchto kolech zapsaní nebo ještě někoho hledají, a zatím s nikým nehrají. Dvojice a týmy sestavíte v tabulce účastníků."
+        together:
+            title: "Skládají to spolu?"
+            finished: "%round%, %who%: už hotovo, za %time%. Přidat: %names%? Jen pokud to skládali spolu."
+            playing: "%round%, %who%: hrají od %time%. Přidat: %names%? Jen pokud to skládají spolu."
+            yes: "Ano, spolu"
         flash:
             let_in: "%name% je uvnitř. Stránka se otevře sama."
             let_in_with: "%name% je uvnitř, spolu s: %partners%. Stránka se otevře sama."

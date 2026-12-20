@@ -8,7 +8,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Walk it on two phones and in both apps: a pair by names, the partner later on their own phone, a host's answer, take back
 - [ ] A pair confirmed with one tap has no Undo (the answer at the door has one): two buttons can both say "Sam Double". Today: Take back or the participants sheet
 - [ ] A POST to `/play/{slug}` from a second tab while the first one waits is answered 200 with the waiting page (part A) - Turbo drops it; make it a redirect
-- [ ] **Decide:** naming at the check-in somebody who is alone in a pair with a recording joins that pair at once; the newcomer then reads "You have solved this round already" and so learns of it (venue-parts.md §7: all members are told; §9: the door tells nobody). Either keep it, or let a pair with a recording take a new member only by a host's word - which then differs from a pair without one ("will confirm" instead of "in with")
+- [ ] A claim link (`/claim/…`) can also meet somebody who came under that name at the venue: it links at once, while an invited account then waits for the organiser. Left as built
 - [ ] A solve in advance and a new pair: somebody who solved ahead in a pair they were taken out of since, and is paired again, plays the round live in the new pair; their recording then cannot become official and the hosts read why (`AdvanceRunRelease`). §7 says nothing about it - decide whether the host should be asked first
 - [ ] 200 forms with a partner's name from one address in 10 minutes still end the naming there (`online_venue_partners_ip`) - people get in alone
 - [ ] "Without a partner" names people only; pairing two of them is done on the participants sheet - a button here if hosts ask

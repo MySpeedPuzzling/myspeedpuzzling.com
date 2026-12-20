@@ -100,6 +100,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     settingsHash: string,
  *     heldForEnd?: true,
  *     awaits?: 'to_confirm'|'nobody',
+ *     notConfirmed?: true,
  * }
  * @phpstan-type OnlineStateEntry array{
  *     confirmedMomentMs: null|int,
@@ -233,6 +234,11 @@ readonly final class OnlineRoundState
         // Only for somebody who checked in and is not in the round yet (OnlineAccessContext::$awaits)
         if ($context->awaits !== null) {
             $data['awaits'] = $context->awaits;
+        }
+
+        // A field of its own: a page from before it says what it said then
+        if ($context->notConfirmed) {
+            $data['notConfirmed'] = true;
         }
 
         return $data;

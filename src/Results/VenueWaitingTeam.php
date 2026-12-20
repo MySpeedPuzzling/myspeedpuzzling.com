@@ -12,6 +12,7 @@ readonly final class VenueWaitingTeam
 {
     /**
      * @param array<int, VenueNamedPartner> $partners by their place among the request's names
+     * @param list<array{counts: bool, name: string, with: string}> $solvedAhead why the host has to say it (VenueSolvedAhead)
      */
     public function __construct(
         public string $roundId,
@@ -22,6 +23,7 @@ readonly final class VenueWaitingTeam
         public bool $running = false,
         // It is over: nothing changes there any more
         public bool $ended = false,
+        public array $solvedAhead = [],
     ) {
     }
 

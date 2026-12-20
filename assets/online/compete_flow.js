@@ -401,6 +401,30 @@ function hasRound(state) {
 }
 
 /**
+ * What somebody reads who is not in the round (docs/features/online-competitions/venue-parts.md §9, the server's words:
+ * templates/compete/_screens_other.html.twig): nothing of a pair or team ('not_entered'), nobody to play with yet ('nobody'),
+ * a host still confirms whom they play with ('host'), the round runs already without that word ('host_late'), or it ended
+ * before it ('not_confirmed' - by the time limit at once, the state says so a moment later).
+ *
+ * @param {object|null} state
+ * @param {object} view   deriveView(state, serverNow)
+ * @returns {'not_entered'|'nobody'|'host'|'host_late'|'not_confirmed'}
+ */
+export function waitsFor(state, view) {
+    const round = state?.round ?? null;
+
+    if (round?.notConfirmed === true || (round?.awaits === 'to_confirm' && view?.screen === 'ended')) {
+        return 'not_confirmed';
+    }
+
+    if (round?.awaits === 'to_confirm') {
+        return view?.screen === 'running' ? 'host_late' : 'host';
+    }
+
+    return round?.awaits === 'nobody' ? 'nobody' : 'not_entered';
+}
+
+/**
  * The screen.
  *
  * @param {object} input

@@ -86,6 +86,7 @@ import {
     undoGuardLeftMs,
     undoLeftMs,
     wakeTapNeeded,
+    waitsFor,
     waitsForHost,
     wakeTapText,
     pageNames,
@@ -2983,16 +2984,17 @@ export default class extends Controller {
         this.setShown('round', round !== '');
         this.setField('notEntered', this.t('not_entered', { name: person, round }));
         // They checked in and are not in the round yet (OnlineAccess, venue-parts.md §9)
-        const awaits = this.state?.round?.awaits ?? null;
-        this.setShown('notEntered', awaits === null);
-        this.setShown('notEnteredClock', awaits === null && round !== '');
-        this.setShown('checkedIn', awaits !== null);
+        this.setField('notConfirmed', this.t('not_confirmed', { round }));
+        const waits = waitsFor(this.state, view);
+        this.setShown('notEntered', waits === 'not_entered');
+        this.setShown('notEnteredClock', waits === 'not_entered' && round !== '');
+        this.setShown('notConfirmed', waits === 'not_confirmed');
+        this.setShown('checkedIn', ['nobody', 'host', 'host_late'].includes(waits));
+        this.setShown('roundTimes', ['nobody', 'host'].includes(waits));
+        this.setShown('awaitsHost', waits === 'host');
         // Their round runs without them until a host says who they play with: what is going on, and the round's clock
-        const late = awaits === 'to_confirm' && view.screen === 'running';
-        this.setShown('roundTimes', awaits !== null && !late);
-        this.setShown('awaitsHost', awaits === 'to_confirm' && !late);
-        this.setShown('awaitsHostLate', late);
-        this.setShown('awaitsPartner', awaits === 'nobody');
+        this.setShown('awaitsHostLate', waits === 'host_late');
+        this.setShown('awaitsPartner', waits === 'nobody');
         this.setShown('team', team !== null);
         this.setShown('alone', team === null);
         this.paintRoundLinks(this.state?.round?.id ?? null);

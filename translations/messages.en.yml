@@ -11786,6 +11786,8 @@ compete:
         awaits_host: "The organiser will confirm who you play with. There is nothing you have to do - this page changes by itself."
         awaits_host_started: "The round has started. The organiser has not confirmed who you play with yet. As soon as they do, this page changes by itself and you can start. Your time counts from the round's start."
         awaits_partner: "You have no partner for this round yet. Tell the organiser if you find one, or they can put you together with somebody - this page changes by itself."
+        not_confirmed_title: "Your pair or team was not confirmed"
+        not_confirmed_text: "%round% is over, and the organiser did not confirm who you play with. If you played, please write to the organiser."
         taken_over_title: "Opened on another device"
         taken_over_text: "Your link is now in use on another phone or computer, and that one takes the photos."
         taken_over_button: "Use this device instead"
@@ -22719,6 +22721,9 @@ online_join:
         somebody_came:
             title: "Somebody has come under this name"
             line: "The organiser will sort it out - they know you said yes. Please tell them if it isn't you who is there. Nothing is linked to your profile until then."
+        not_confirmed:
+            title: "The organiser did not confirm it"
+            line: "They said this place is not yours. Nothing is linked to your profile. If that is a mistake, please write to them."
         already_in:
             title: "You are already in this round"
             line: "Your place stays as it is, so this request can't be accepted."
@@ -24334,8 +24339,15 @@ online_venue:
             came_with: "Came with %name%"
             account_asks: "%name%'s account says this place is theirs, but somebody else came under this name."
             account_asks_decide: "Decide in the participants sheet"
+            solved_ahead: "%name% solved this round in advance. Whoever joins counts as having solved it too."
+            solved_ahead_alone: "%name% solved this round in advance alone. Together with %with%, that solve does not count."
             without_partner: "Without a partner"
             without_partner_help: "They are here, entered in these rounds or still looking for somebody, and play with nobody yet. Put pairs and teams together on the participants sheet."
+        together:
+            title: "Did they solve it together?"
+            finished: "%round%, %who%: finished already, in %time%. Add %names% only if they solved it together."
+            playing: "%round%, %who%: playing since %time%. Add %names% only if they are solving it together."
+            yes: "Yes, together"
         flash:
             let_in: "%name% is in. Their page opens by itself."
             let_in_with: "%name% is in, together with %partners%. Their page opens by itself."

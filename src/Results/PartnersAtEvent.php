@@ -41,6 +41,14 @@ readonly final class PartnersAtEvent
         return $until === null || $nowMs < $until;
     }
 
+    /**
+     * The round is over and no host said who they play with: no line any more - their page says what happened (OnlineAccess)
+     */
+    public function wasNeverConfirmed(int $nowMs): bool
+    {
+        return $this->state === self::TO_CONFIRM && $this->stands($nowMs) === false;
+    }
+
     public function hasBegun(int $nowMs): bool
     {
         return $this->startsAtMs !== null && $nowMs >= $this->startsAtMs;

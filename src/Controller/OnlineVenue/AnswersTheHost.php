@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineVenue;
 
+use SpeedPuzzling\Web\Exceptions\VenueTogetherNotConfirmed;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueTogetherWords;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,6 +31,46 @@ trait AnswersTheHost
         $this->addFlash($level, $message);
 
         return $this->redirect($back, Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Somebody would join a pair/team that plays or has finished already (venue-parts.md §9): nothing changed, the host reads
+     * what it means and sends the same answer again with `together[]`. To the script `{"level": "question", "title", "message",
+     * "yes", "together"}`, to a plain form a page with the question
+     */
+    private function askTheHost(Request $request, string $back, VenueTogetherNotConfirmed $question, VenueTogetherWords $together): Response
+    {
+        $words = $together->of($question->questions);
+
+        if (in_array('application/json', $request->getAcceptableContentTypes(), true)) {
+            $response = new JsonResponse(['level' => 'question', 'title' => $words['title'], 'message' => implode("\n\n", $words['lines']), 'yes' => $words['yes'], 'together' => $words['keys'], 'card' => null]);
+            $response->headers->set('Cache-Control', 'no-store, private');
+
+            return $response;
+        }
+
+        $sent = $request->request->all();
+        unset($sent['together']);
+        $fields = [];
+
+        // Back as a form sends them: name=value, decoded
+        foreach (array_filter(explode('&', http_build_query($sent))) as $pair) {
+            [$name, $value] = array_map(urldecode(...), explode('=', $pair, 2) + [1 => '']);
+            $fields[] = ['name' => $name, 'value' => $value];
+        }
+
+        $response = $this->render('online_venue/together.html.twig', ['words' => $words, 'fields' => $fields, 'back' => $back], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
+    }
+
+    /**
+     * @return list<string> what the host read and confirmed (VenueTogetherQuestion::$key)
+     */
+    private static function togetherConfirmed(Request $request): array
+    {
+        return array_values(array_filter($request->request->all('together'), is_string(...)));
     }
 
     /**

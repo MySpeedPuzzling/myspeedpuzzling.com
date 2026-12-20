@@ -769,6 +769,8 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
         $row = $this->review();
         self::assertSame(OnlineReviewAssessment::STATUS_NEEDS_LOOK, $row->status);
         self::assertTrue($row->waitsForHost);
+        // The pieces after "Keep puzzling": the review suggests the tap before them, as in every round - the pieces beside it
+        self::assertSame($this->startMs + ['offline' => 45_000, 'pieces' => 20_000, 'done' => 80_000][$what], $row->suggestion->momentMs);
         self::assertSame([null, null, null], [$row->confirmedMomentMs, $row->autoConfirmedAtMs, $row->reviewedAtMs], 'nothing is decided about this one');
         self::assertSame(1, $this->toConfirm());
 
@@ -796,6 +798,60 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
         yield 'another Done' => ['done'];
         yield 'another Done, tapped offline before the removal' => ['offline'];
         yield 'the pieces when time was up' => ['pieces'];
+    }
+
+    /**
+     * A round its organiser reviews: the page says "being verified" again - and nobody's word about a result is left on it
+     */
+    public function testAnotherFinishInARoundTheOrganiserReviewsIsBeingVerified(): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Review);
+        $tap = $this->tap(self::PHONE, $this->startMs + 20_000);
+        $this->confirmAsAHost($this->startMs + 20_000);
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::none());
+        $this->removedAfterSeconds(50);
+        self::assertTrue($this->state()['noResult'] ?? null);
+
+        $this->keepPuzzling(self::PHONE, $tap);
+        $this->tap(self::PHONE, $this->startMs + 80_000);
+        $state = $this->state();
+        self::assertSame(['pending', null], [$state['review'], $state['confirmedMomentMs']]);
+        self::assertSame([], array_intersect_key($state, ['noResult' => true, 'waitsForHost' => true, 'waitsAfterRemoval' => true]));
+        self::assertSame(['waiting', 80, null], $this->onTheBoard());
+        self::assertSame(OnlineReviewAssessment::STATUS_NEEDS_LOOK, $this->review()->status);
+        self::assertSame(1, $this->toConfirm());
+    }
+
+    /**
+     * Published without it: final for a finish made before the removal, however late it comes - one made after it waits
+     */
+    #[DataProvider('providePublishedFinishes')]
+    public function testAnotherFinishAfterPublishedResults(int $afterMs, int $lateMs, bool $waits): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $tap = $this->recordedByItself();
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::none());
+        $this->removedAfterSeconds(50);
+        $this->publish();
+        $this->keepPuzzling(self::PHONE, $tap);
+        $this->tap(self::PHONE, $this->startMs + $afterMs, $lateMs);
+        $this->confirm();
+
+        self::assertNull($this->officialSeconds());
+        self::assertSame($waits ? null : true, $this->state()['noResult'] ?? null);
+        self::assertSame($waits ? ['waiting', 80, null] : ['no_result', null, null], $this->onTheBoard());
+        self::assertSame($waits ? null : true, $this->tile()['resultRemoved'] ?? null);
+        self::assertSame($waits, $this->review()->waitsForHost);
+        self::assertSame($waits ? 1 : 0, $this->toConfirm());
+    }
+
+    /**
+     * @return iterable<string, array{int, int, bool}>
+     */
+    public static function providePublishedFinishes(): iterable
+    {
+        yield 'made after the removal' => [80_000, 300, true];
+        yield 'made offline before the removal' => [45_000, 10_000, false];
     }
 
     /**

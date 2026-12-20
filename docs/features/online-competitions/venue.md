@@ -818,7 +818,8 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
     shows it as still to decide, the control room says "Finished again", and the page says that the organiser looks at it
     (`entry.waitsAfterRemoval`). Confirming it, or typing and removing a result again, decides it. Nothing is stored: the
     finish's arrival is compared with the removal's time. Once the results are published, a finish made before the removal
-    changes nothing.
+    changes nothing. While they go on after a removal their pictures are taken again (also when a host had confirmed the
+    removed result), and a page held on the end of the round still asks for the pieces.
   - Queued at once with the event (no 30 s), again by the round's end. Also when the round was switched to the review.
   - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), pieces missing / solved
     puzzles added, marked qualified, or the round's results published (a "Keep puzzling" from a phone offline till then)

@@ -195,7 +195,7 @@ SQL;
             'result_pieces_placed' => self::integer($row['result_pieces_placed']),
             'result_did_not_start' => $row['result_did_not_start'] === true,
             'result_entered_by_person' => $row['result_entered_by_id'] !== null,
-            'result_entered_at' => is_string($row['result_entered_at']) ? new \DateTimeImmutable($row['result_entered_at'], new \DateTimeZone('UTC')) : null,
+            'result_entered_at' => GetOnlineLiveParticipants::moment($row['result_entered_at']),
             'online_entry_id' => self::string($row['online_entry_id']),
             'ready_at_ms' => self::integer($row['ready_at_ms']),
             'active_device_id' => self::string($row['active_device_id']),

@@ -251,7 +251,7 @@ SQL,
             'flags' => self::flags($row['flags']),
             'has_result' => $row['has_result'] === true,
             'result_entered_by_person' => $row['result_entered_by_id'] !== null,
-            'result_entered_at' => is_string($row['result_entered_at']) ? new \DateTimeImmutable($row['result_entered_at'], new \DateTimeZone('UTC')) : null,
+            'result_entered_at' => self::moment($row['result_entered_at']),
             'pieces_ms' => self::integer($row['pieces_ms']),
             'pieces_received_ms' => self::integer($row['pieces_received_ms']),
             'tap_id' => self::string($row['tap_id']),
@@ -293,6 +293,14 @@ SQL,
     private static function integer(mixed $value): null|int
     {
         return is_numeric($value) ? (int) $value : null;
+    }
+
+    /**
+     * A timestamp column - stored in UTC
+     */
+    public static function moment(mixed $value): null|\DateTimeImmutable
+    {
+        return is_string($value) ? new \DateTimeImmutable($value, new \DateTimeZone('UTC')) : null;
     }
 
     /**

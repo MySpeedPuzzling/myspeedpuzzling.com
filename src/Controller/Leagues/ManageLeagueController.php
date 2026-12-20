@@ -15,8 +15,10 @@ use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\Leagues\LeagueCandidateRounds;
 use SpeedPuzzling\Web\Services\Leagues\LeagueNights;
+use SpeedPuzzling\Web\Services\Leagues\LeaguePublicTablesBuilder;
 use SpeedPuzzling\Web\Services\Leagues\LeagueReader;
 use SpeedPuzzling\Web\Services\Leagues\LeagueTeamsOverview;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeagueWarningKind;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -40,6 +42,8 @@ final class ManageLeagueController extends AbstractController
         private readonly LeagueCandidateRounds $leagueCandidateRounds,
         private readonly LeagueRepository $leagueRepository,
         private readonly TranslatorInterface $translator,
+        private readonly LeagueWords $leagueWords,
+        private readonly LeaguePublicTablesBuilder $leaguePublicTablesBuilder,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
     ) {
     }
@@ -81,6 +85,8 @@ final class ManageLeagueController extends AbstractController
 
         $response = $this->render('league_manage/manage.html.twig', [
             'league' => $view,
+            // What each table says beyond its numbers (why somebody has no place) - computed from the view, nothing read
+            'tables' => $this->leaguePublicTablesBuilder->build($view),
             'nights' => $nights,
             'now' => LeagueNightsNow::of($nights),
             'partners_to_link' => count($partners),
@@ -114,7 +120,7 @@ final class ManageLeagueController extends AbstractController
                 $shown[$round->roundId] = [
                     ...$shown[$round->roundId] ?? $names,
                     $week->label ?? '',
-                    $this->translator->trans('league_manage.week_label', ['%n%' => $week->position]),
+                    $this->leagueWords->trans('league_manage.week_label', $view->rules->seasonWord, ['%n%' => $week->position]),
                     // Named after another of the league's places: the night has moved, its name has not
                     ...($round->place ?? '') !== '' ? $places : [],
                     ...$round->makeUp ? ['make-up', $this->translator->trans('league_manage.weeks.make_up')] : [],

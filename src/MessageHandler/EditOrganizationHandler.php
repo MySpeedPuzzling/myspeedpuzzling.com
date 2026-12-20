@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSlugGenerator;
 use SpeedPuzzling\Web\Services\ImageOptimizer;
 use SpeedPuzzling\Web\Value\SocialLinks;
+use SpeedPuzzling\Web\Services\OrganizationCollections\OrganizationCollectionHolders;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -28,6 +29,7 @@ readonly final class EditOrganizationHandler
         private ClockInterface $clock,
         private ImageOptimizer $imageOptimizer,
         private CompetitionSlugGenerator $slugGenerator,
+        private OrganizationCollectionHolders $organizationCollectionHolders,
     ) {
     }
 
@@ -98,5 +100,8 @@ readonly final class EditOrganizationHandler
         foreach ($maintainerIds as $maintainerId) {
             $organization->maintainers->add($this->playerRepository->get($maintainerId));
         }
+
+        // A holder who left the team hands the organization's collections on (organization-collections.md O15)
+        $this->organizationCollectionHolders->afterTeamChange($organization);
     }
 }

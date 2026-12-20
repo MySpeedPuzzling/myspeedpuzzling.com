@@ -10,7 +10,10 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
  * Which live video room something is about (docs/features/online-competitions/venue.md §2.2, LiveVideoRoom::$scope):
  * - `hall:{competitionId}:{Y-m-d}` - one per event day: everybody of the rounds starting that day (in the round's zone);
  * - `studio:{roundId}` - the round's studio, where the public watch page looks.
- * A token's `room: "hall" | "studio"` (LiveKitRoomKind) picks one for the round it is asked for.
+ * A token's `room: "hall" | "studio"` (LiveVideoRoomKind) picks one for the round it is asked for.
+ *
+ * The hall of a day is also its lounge (docs/features/online-competitions/venue-parts.md §4): the lounge's voices, hands,
+ * chat and switches are keyed by the hall's value. Tables (F3) add `table:{id}`.
  */
 final readonly class LiveVideoScope
 {
@@ -23,11 +26,11 @@ final readonly class LiveVideoScope
     ) {
     }
 
-    public static function of(LiveKitRoomKind $room, CompetitionRound $round): self
+    public static function of(LiveVideoRoomKind $room, CompetitionRound $round): self
     {
         return match ($room) {
-            LiveKitRoomKind::Hall => self::hall($round),
-            LiveKitRoomKind::Studio => self::studio($round->id->toString()),
+            LiveVideoRoomKind::Hall => self::hall($round),
+            LiveVideoRoomKind::Studio => self::studio($round->id->toString()),
         };
     }
 
@@ -43,6 +46,24 @@ final readonly class LiveVideoScope
     public static function day(CompetitionRound $round): string
     {
         return $round->startsAt->setTimezone(new \DateTimeZone($round->displayTimezone()))->format('Y-m-d');
+    }
+
+    /**
+     * A stored value (LiveVideoVoice::$scope, OnlineLounge::$scope) - its kind is its prefix
+     */
+    public static function fromValue(string $value): self
+    {
+        $value = strtolower($value);
+
+        return new self($value, str_starts_with($value, self::STUDIO . ':') ? self::STUDIO : self::HALL);
+    }
+
+    /**
+     * The round a studio is of - null for a hall
+     */
+    public function studioRoundId(): null|string
+    {
+        return $this->kind === self::STUDIO ? substr($this->value, strlen(self::STUDIO) + 1) : null;
     }
 
     public static function studio(string $roundId): self

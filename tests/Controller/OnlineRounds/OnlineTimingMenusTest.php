@@ -73,7 +73,7 @@ final class OnlineTimingMenusTest extends WebTestCase
     }
 
     /**
-     * "You organize" lists every item's actions inline - the entry rides on the permissions every item asks anyway: the
+     * "Manage events" lists every item's actions inline - the entry rides on the permissions every item asks anyway: the
      * page runs the same statements whether the event is online (the entry offered) or not
      */
     public function testYouOrganizeOffersItWithoutAStatementPerItem(): void
@@ -150,8 +150,13 @@ final class OnlineTimingMenusTest extends WebTestCase
         $crawler = $browser->request('GET', '/en/online-rounds/' . self::ROUND . '/control');
         self::assertResponseIsSuccessful();
         self::assertSame('Online timing settings', $this->labelOf($crawler, $settings, '[data-online-tool="settings"]'));
-        self::assertSame('Online timing', $this->labelOf($crawler, $links, '[data-online-tool="links"]'));
+        // The way to somebody's lost link is named like the section it opens; the page itself stays "Online timing"
+        self::assertSame('Personal links', $this->labelOf($crawler, $links, '[data-online-tool="links"]'));
+        self::assertSame('online-links-title', parse_url((string) $crawler->filter('[data-online-tool="links"]')->attr('href'), PHP_URL_FRAGMENT));
+        self::assertSame('Online timing', $this->labelOf($crawler, $links, '.breadcrumb a'));
         self::assertSame('Stopwatch screen', $this->labelOf($crawler, $screen, '[data-online-tool="projector"]'));
+        // Reset lives on the Round Stopwatch - in the ⋯ menu
+        self::assertSame('Round stopwatch', $this->labelOf($crawler, $stopwatch, '[data-online-tool="stopwatch"]'));
 
         $crawler = $browser->request('GET', $screen);
         self::assertResponseIsSuccessful();
@@ -160,28 +165,32 @@ final class OnlineTimingMenusTest extends WebTestCase
     }
 
     /**
-     * "Back to …" on the control room and the review goes where the breadcrumb's parent goes, by the same name
+     * The control room and the review stand in the event's frame: the event is the headline, the crumbs lead up to the
+     * event's Online timing, and "Back to …" shows only for a page opened from somewhere else (`?return`)
      */
-    public function testBackGoesToTheBreadcrumbsParent(): void
+    public function testBackShowsOnlyWithAWayBack(): void
     {
         $browser = self::createClient();
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
         $pages = [
-            '/en/online-rounds/' . self::ROUND . '/control',
-            '/en/online-rounds/' . self::ROUND . '/review',
+            '/en/online-rounds/' . self::ROUND . '/control' => 'Control room',
+            '/en/online-rounds/' . self::ROUND . '/review' => 'Review',
         ];
+        // The shared "Back to …" button (_return_back_button.html.twig) - the one starting with its arrow
+        $backOf = static fn (Crawler $crawler): Crawler => $crawler->filter('a.btn-outline-secondary')->reduce(static fn (Crawler $link): bool => $link->filter('i.ci-arrow-left')->count() === 1);
 
-        foreach ($pages as $page) {
+        foreach ($pages as $page => $name) {
             $crawler = $browser->request('GET', $page);
             self::assertResponseIsSuccessful($page);
-            $parent = $crawler->filter('.breadcrumb a')->last();
-            // The shared "Back to …" button (_return_back_button.html.twig) - the one starting with its arrow
-            $back = $crawler->filter('a.btn-outline-secondary')->reduce(static fn (Crawler $link): bool => $link->filter('i.ci-arrow-left')->count() === 1);
+            self::assertStringStartsWith('Online Test Cup', trim($crawler->filter('h1')->text()), $page);
+            self::assertSame($name, trim($crawler->filter('.breadcrumb li')->last()->text()), $page);
+            self::assertSame('/en/online-competitions/' . self::COMPETITION . '/links', $crawler->filter('.breadcrumb a')->last()->attr('href'), $page);
+            self::assertCount(0, $backOf($crawler), $page);
 
+            $crawler = $browser->request('GET', $page . '?return=' . rawurlencode('/en/events') . '&return_title=Events');
+            $back = $backOf($crawler);
             self::assertCount(1, $back, $page);
-            self::assertSame($parent->attr('href'), $back->attr('href'), $page);
-            $backText = trim((string) preg_replace('/\s+/', ' ', $back->text()));
-            self::assertTrue(str_ends_with($backText, ' ' . trim($parent->text())), $page . ': ' . $backText);
+            self::assertSame('/en/events', $back->attr('href'), $page);
         }
     }
 
@@ -197,7 +206,7 @@ final class OnlineTimingMenusTest extends WebTestCase
         $stopwatch = $browser->request('GET', '/en/manage-round-stopwatch/' . self::ROUND)->filter('form input[name="countdown"][value="10"]')->closest('form')?->filter('button[type="submit"]');
 
         self::assertNotNull($stopwatch);
-        self::assertSame('btn btn-success', $control->attr('class'));
+        self::assertSame('btn btn-primary', $control->attr('class'));
         self::assertSame('btn btn-primary', $stopwatch->attr('class'));
         self::assertSame(trim($control->text()), trim($stopwatch->text()));
     }

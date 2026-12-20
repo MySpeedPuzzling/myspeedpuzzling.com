@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\MessengerMiddleware;
 
 use Doctrine\DBAL\Exception\ConnectionLost;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Lock\Exception\LockAcquiringException;
 use Symfony\Component\Lock\Exception\LockReleasingException;
 use Symfony\Component\Lock\LockFactory;
@@ -13,6 +14,9 @@ use Symfony\Component\Lock\LockInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Middleware\MiddlewareInterface;
 use Symfony\Component\Messenger\Middleware\StackInterface;
+use Symfony\Component\Messenger\Stamp\ReceivedStamp;
+use Symfony\Component\Messenger\Transport\Sender\SendersLocatorInterface;
+use Symfony\Component\Messenger\Transport\Sync\SyncTransport;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
@@ -28,6 +32,10 @@ use Symfony\Contracts\Service\ResetInterface;
  * a key this process holds already passes through - the outer message keeps it until
  * its own commit, and acquiring it a second time would wait for itself. A composite whose
  * nested messages use several keys holds them all (SerializedByLocks).
+ *
+ * Only handling takes the lock, queueing does not: a message routed to a queue passes
+ * through at its dispatch and is locked in the worker. Otherwise the request that queues it
+ * waits for the worker handling an earlier one (2026-12-19: Stripe's webhooks, 20 minutes).
  */
 final class LockUntilCommittedMiddleware implements MiddlewareInterface, ResetInterface
 {
@@ -41,6 +49,8 @@ final class LockUntilCommittedMiddleware implements MiddlewareInterface, ResetIn
     public function __construct(
         readonly private LockFactory $lockFactory,
         readonly private LoggerInterface $logger,
+        #[Autowire(service: 'messenger.senders_locator')]
+        readonly private SendersLocatorInterface $sendersLocator,
     ) {
     }
 
@@ -53,7 +63,7 @@ final class LockUntilCommittedMiddleware implements MiddlewareInterface, ResetIn
     {
         $message = $envelope->getMessage();
 
-        if (!$message instanceof SerializedByLock) {
+        if (!$message instanceof SerializedByLock || $this->isOnlyQueued($envelope)) {
             return $stack->next()->handle($envelope, $stack);
         }
 
@@ -104,6 +114,29 @@ final class LockUntilCommittedMiddleware implements MiddlewareInterface, ResetIn
                 }
             }
         }
+    }
+
+    /**
+     * This dispatch only puts the message on a queue. `sync` does not count: it handles the message at once, inside
+     * this dispatch's transaction, so the lock must be held from here until that commit.
+     */
+    private function isOnlyQueued(Envelope $envelope): bool
+    {
+        if ($envelope->last(ReceivedStamp::class) !== null) {
+            return false;
+        }
+
+        $queued = false;
+
+        foreach ($this->sendersLocator->getSenders($envelope) as $sender) {
+            if ($sender instanceof SyncTransport) {
+                return false;
+            }
+
+            $queued = true;
+        }
+
+        return $queued;
     }
 
     /**

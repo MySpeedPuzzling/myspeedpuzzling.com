@@ -1,0 +1,38 @@
+---
+paths:
+  - "src/**/*Stopwatch*"
+  - "src/Controller/Stopwatch/**"
+  - "templates/stopwatch.html.twig"
+  - "assets/controllers/stopwatch_controller.js"
+  - "assets/controllers/stopwatch_puzzle_search_controller.js"
+  - "assets/stopwatch_sync.js"
+  - "tests/stopwatch-sync-harness.mjs"
+  - "assets/styles/components/_stopwatch.scss"
+  - "docs/features/stopwatch.md"
+---
+
+# Player's stopwatch
+
+As built (2026-12-18, `docs/features/stopwatch.md`); round stopwatches (`*RoundStopwatch*`) are the competition toolkit's.
+
+- **Title** = own name ?? puzzle's name ?? "Stopwatch · <day it started>" (`stopwatch.untitled`); a tap renames.
+- **Puzzle any time before Finish**, running or stopped: `Stopwatch::assignPuzzle()` (refuses finished),
+  `AssignStopwatchPuzzle` (owner only - somebody else's = `StopwatchNotFound`; secret puzzle = `assertPuzzleUsableBy`
+  like Start), `POST /api/stopwatch/{id}/puzzle`. A puzzle not in the database is made only at Finish.
+- **Running screen stays compact** (Jan): time, members' rank/milestones, one small "Which puzzle?" link. After Stop a
+  quiet accent line, never a pop-up. **The block above the clock is always there and always 4rem** - never show, hide
+  or resize anything above the clock or its button on a tap (the button must not move under the thumb).
+- **Shelf**: other unsaved stopwatches with picture, title, time, last activity, round Continue / Stop (a running row
+  stops at the tap, `_pauseRowAt()`), grey Delete; buttons named after their stopwatch; running first; >30 days
+  under "Older". `?new=1` = a fresh stopwatch while another runs; `/puzzle-stopwatch/{id}` redirects only to a stopwatch
+  running for that puzzle.
+- **Start / Continue while another runs asks** (stop it / keep both / cancel, naming what goes on) - only then (`_decide()`).
+- **Picker per platform**: sheet on a phone's web, the iOS app's own bottom sheet (no class of ours), full-screen
+  Material dialog in the Android app (`is_android()`). Under its search "Not in the database yet? Name the stopwatch"
+  closes it and opens the name field in the same tap (`nameInstead()`) - no puzzle, the save form adds one.
+- The list names/pictures a stopwatch's puzzle only when `SecretPuzzleAccess` lets the viewer see it.
+- **Precision is the first rule** (Jan): every tap reads `Date.now()` as its first statement and changes the screen
+  at once; never `await` anything between a tap and the clock. All taps go through the outbox
+  (`stopwatch_sync.js`: stored first, sent in order, `lap` + page-made start id make repeats no-ops, `shownTotalMs` /
+  `tappedMsAgo` carry the tap's moment). Anchors keep reloads exact (and win for 30 s over a page rendered one tap behind). Asked "X is still running", the answer's tap is the
+  moment for both. Pinned by `StopwatchSyncScriptTest` - extend the harness for any change to timing or sending.

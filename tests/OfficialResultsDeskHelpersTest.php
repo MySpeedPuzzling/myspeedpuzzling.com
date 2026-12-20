@@ -216,6 +216,43 @@ final class OfficialResultsDeskHelpersTest extends TestCase
         self::assertSame([], self::path($backToBase, 0, 'cells'));
     }
 
+    /**
+     * A result online timing recorded by itself (venue.md §4): the organiser who types the very same value sends it - the
+     * server makes it theirs, so "Keep puzzling" never takes it back. A result a person entered stays a no-op.
+     */
+    public function testTheSameValueTypedOverAnAutomaticResultIsSent(): void
+    {
+        $seven = ['seconds' => 7];
+        [$adopted, $person, $typedBack, $editor] = $this->runInNode([
+            ['fn' => 'pending', 'steps' => [
+                ['op' => 'set', 'ref' => 'r1', 'field' => 'result', 'to' => $seven, 'server' => $seven, 'adopt' => true],
+                ['op' => 'take'],
+                ['op' => 'settle', 'index' => 0, 'status' => 'applied'],
+                ['op' => 'snapshot'],
+            ]],
+            ['fn' => 'pending', 'steps' => [
+                ['op' => 'set', 'ref' => 'r1', 'field' => 'result', 'to' => $seven, 'server' => $seven],
+                ['op' => 'take'],
+            ]],
+            ['fn' => 'pending', 'steps' => [
+                ['op' => 'set', 'ref' => 'r1', 'field' => 'result', 'to' => ['seconds' => 8], 'server' => $seven, 'adopt' => true],
+                ['op' => 'set', 'ref' => 'r1', 'field' => 'result', 'to' => $seven, 'server' => $seven, 'adopt' => true],
+                ['op' => 'take'],
+            ]],
+            ['fn' => 'pending', 'steps' => [
+                ['op' => 'openEditor', 'ref' => 'r1', 'field' => 'result', 'server' => $seven],
+                ['op' => 'saveEditor', 'to' => $seven, 'adopt' => true],
+                ['op' => 'take'],
+            ]],
+        ]);
+
+        self::assertSame([['clientChangeId' => 'c1', 'entry' => 'r1', 'field' => 'result', 'from' => $seven, 'to' => $seven]], self::path($adopted, 0, 'taken'));
+        self::assertSame([], self::path($adopted, 1, 'cells'), 'saved once the server said so');
+        self::assertSame([], self::path($person, 0, 'taken'), 'a result a person entered: nothing to send');
+        self::assertSame([['clientChangeId' => 'c1', 'entry' => 'r1', 'field' => 'result', 'from' => $seven, 'to' => $seven]], self::path($typedBack, 0, 'taken'), 'typed back before it was sent');
+        self::assertSame([['clientChangeId' => 'c1', 'entry' => 'r1', 'field' => 'result', 'from' => $seven, 'to' => $seven]], self::path($editor, 1, 'taken'), 'the inline editor');
+    }
+
     public function testNothingIsSavedWhenTheRequestFailsAndAReplayKeepsItsChangeId(): void
     {
         [$offline, $refused, $wholeRequestRefused] = $this->runInNode([
@@ -451,6 +488,45 @@ final class OfficialResultsDeskHelpersTest extends TestCase
         self::assertIsArray($result);
         self::assertSame([], $result['failures'] ?? null, (string) json_encode($result['failures'] ?? null, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
         self::assertGreaterThan(8, $result['passed'] ?? 0);
+    }
+
+    /**
+     * Solved in advance and accepted: the result comes in by itself after the round, so nobody is asked for a time
+     */
+    public function testWhoeversResultComesInAfterTheRoundIsNotMissingWhenPublishing(): void
+    {
+        $entry = static fn (string $id, null|int $seconds): array => ['ref' => 'participant_round:' . $id, 'result' => $seconds === null ? null : ['seconds' => $seconds]];
+        $entries = [$entry('a', 600), $entry('b', null), $entry('c', null), $entry('d', 700)];
+
+        // `d` was typed in by a host meanwhile: there, not awaited
+        self::assertSame(
+            [
+                ['missing' => ['participant_round:c'], 'held' => 1, 'unchecked' => []],
+                ['missing' => ['participant_round:b', 'participant_round:c'], 'held' => 0, 'unchecked' => []],
+                ['missing' => ['participant_round:b', 'participant_round:c'], 'held' => 0, 'unchecked' => []],
+                // Sent, and nobody looked at it yet: not missing a time
+                ['missing' => [], 'held' => 1, 'unchecked' => ['participant_round:c']],
+            ],
+            $this->runInNode([
+                ['fn' => 'missingAtPublish', 'entries' => $entries, 'held' => '["participant_round:B","participant_round:d"]'],
+                ['fn' => 'missingAtPublish', 'entries' => $entries, 'held' => null],
+                ['fn' => 'missingAtPublish', 'entries' => $entries, 'held' => '{'],
+                ['fn' => 'missingAtPublish', 'entries' => $entries, 'held' => '["participant_round:b"]', 'unchecked' => '["participant_round:C","participant_round:a"]'],
+            ]),
+        );
+    }
+
+    /**
+     * The controller itself runs in no test: the line once stood in another method, where `held` does not exist, and the desk
+     * never started
+     */
+    public function testTheQuestionBeforePublishingSaysHowManyComeInLater(): void
+    {
+        $controller = (string) file_get_contents(__DIR__ . '/../assets/controllers/results_desk_controller.js');
+        self::assertSame(1, preg_match('/\n    openPublish\(event\) \{\n(.*?)\n    \}\n/s', $controller, $method));
+        self::assertStringContainsString('const { missing, held, unchecked } = missingAtPublish(', $method[1]);
+        self::assertStringContainsString('data-publish-held', $method[1]);
+        self::assertSame(1, substr_count($controller, 'data-publish-held'));
     }
 
     public function testDeskMomentsCarryTheDateUnlessOnTheRoundsDayToday(): void

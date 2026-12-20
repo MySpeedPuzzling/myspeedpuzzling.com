@@ -36,6 +36,9 @@ use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
  *
  * `puzzleFormat` / `puzzlesToSolve` set the round's format (spws-wizard.md package D) through the same message and checks
  * as the round form - `RoundPuzzleFormatRefused` is a 409.
+ *
+ * `dayKnown` (with `startsAt` only): false = the round is played on one of the 7 days from `startsAt`, which one is not
+ * known yet (a league night of a place whose day changes - RoundDay); true = `startsAt` is its day. Left out = kept.
  */
 final class UpdateCompetitionRoundController extends AbstractController
 {
@@ -57,12 +60,18 @@ final class UpdateCompetitionRoundController extends AbstractController
     public function __invoke(string $roundId, Request $request): JsonResponse
     {
         $round = $this->competitionRoundRepository->get($roundId);
-        $input = InternalApiInput::fromRequest($request, [...RoundInput::FIELDS, 'confirmReveal', 'puzzleFormat', 'puzzlesToSolve']);
+        $input = InternalApiInput::fromRequest($request, [...RoundInput::FIELDS, 'confirmReveal', 'puzzleFormat', 'puzzlesToSolve', 'dayKnown']);
 
         // The round as stored - in its own zone; a field left out keeps its value (its start too, to the second)
         $data = CompetitionRoundFormData::fromCompetitionRound($round);
         $startsAt = RoundInput::applyTo($input, $data) ?? $round->startsAt;
         $confirmReveal = $input->bool('confirmReveal') ?? false;
+        // Null = kept (RoundDay) - it says what `startsAt` is, so it is sent with it
+        $dayKnown = $input->bool('dayKnown');
+
+        if ($input->has('dayKnown') && $input->has('startsAt') === false) {
+            $input->addError('dayKnown', 'is changed together with "startsAt" only - send both.');
+        }
         [$puzzleFormat, $puzzlesToSolve] = self::puzzleFormat($input, $round);
 
         $input->addViolations($this->validator->validate($data));
@@ -99,6 +108,7 @@ final class UpdateCompetitionRoundController extends AbstractController
             // Left out = null = the round's stopwatch reveal delay as it is under the handler's lock. Read by the next
             // stopwatch start only, so no confirmReveal: a reveal moment already written never moves
             stopwatchRevealDelayMinutes: $input->has('stopwatchRevealDelayMinutes') ? $data->stopwatchRevealDelayMinutes : null,
+            dayKnown: $dayKnown,
         ));
 
         // After the commit (competition toolkit D5)

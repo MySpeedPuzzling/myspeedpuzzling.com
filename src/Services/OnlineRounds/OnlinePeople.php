@@ -5,17 +5,26 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
+use SpeedPuzzling\Web\Query\GetPlayerRatingRanking;
+use SpeedPuzzling\Web\Query\GetXpProfile;
 use SpeedPuzzling\Web\Query\GetPublicParticipantNames;
 use SpeedPuzzling\Web\Query\OfficialEntrantsView;
+use SpeedPuzzling\Web\Query\GetLoungeMessages;
 use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
+use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
-use SpeedPuzzling\Web\Value\LiveKitIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Who is who in an online event - the one place that decides what a viewer may know of the people in it
@@ -24,68 +33,283 @@ use SpeedPuzzling\Web\Value\PlayerDisplayName;
  *
  * - forParticipant(): the holder of a personal link. The viewer is the player linked to the LINK's participant, never the
  *   session's; a guest sees what a signed-out visitor sees. Only whom the page may meet (venue.md §2.7): themselves, their
- *   own pair or team, the guests on air in the round's studio, whoever a host let speak in the hall, and - when the round's "Participants see each other" is on
+ *   own pair or team, the guests on air in the round's studio, whoever a host let speak in the hall, whose camera the
+ *   lounge of the day shows to this viewer while they may be in it (LoungeVenue::forViewer() `cameras`, F2), and - when the round's "Participants see each other" is on
  *   - the participants of the rounds the link's participant is entered in. `self` names the link's participant, so a
- *   second screen does not count its own camera among the others.
+ *   second screen does not count its own camera among the others. `strip: true` marks whom the compete page's strip of
+ *   "other participants" may show (stripPeopleOf()): their own pair or team, and - "Participants see each other" - the
+ *   others entered in the link's round; nobody met only by a voice or a lounge camera (their camera may show another
+ *   round's puzzle - the lounge's own answer decides those, read by read). Besides them, with `video` null, everybody entered in
+ *   the link's round, marked `boardOnly`: the live board names them (venue-parts.md §2) - a page shows or plays nobody by that.
+ *   And, marked `loungeOnly` with `video` null, the people of the lounge of the link's day (venue-parts.md §4): everybody
+ *   entered in one of the day's online rounds and whoever wrote in its chat - the chat, the hands and the voices carry ids
+ *   only. Blocked missing, private masked, as everywhere here.
  * - forOrganiser(): everybody, by the organiser's names - as in the control room.
  * - forPublic(): the public watch page, what a signed-out visitor may see - only the guests of this round's studio.
  *
- * A person is `{id, name, country, avatar, video}`: `id` the participant, `video` the id they carry in the live video
- * rooms of the round's day (null before their first key) - a page knows a camera or a voice by it. Three cases:
- * - shown: name, flag, avatar;
+ * A person is `{id, name, country, avatar, video, following, card}`: `id` the participant, `video` the id they carry in
+ * the live video rooms of the round's day (null before their first key) - a page knows a camera or a voice by it,
+ * `following` the viewer follows them (a heart, first in lists), `card` a tap opens their card (cardFor(), part B).
+ * Three cases:
+ * - shown: name, flag, avatar, a card when they take part with an account;
  * - a private player the viewer may not see: the name the official results show (OfficialEntrantsView::entrant()) and the
- *   organiser's flag, nothing of the profile - no player id, no code, no avatar address;
+ *   organiser's flag, nothing of the profile - no player id, no code, no avatar address, no card, never `following`;
  * - blocked by the viewer, with the rest of their pair or team in the round (one camera shows both), never the viewer's
  *   own line-up: missing. **A page draws nobody who is missing here.**
  *
- * `hosts` are the moderators by their video id (RealtimeKit only: LiveKit, our own server, carries a host's name
- * itself): `{video, name}`, the name null for a private one, a blocked one missing - the page keeps a missing host's
- * voice (the instructions of the round) without a name or a camera.
+ * `hosts` are the moderators by their video id (none without live video): `{video, name}`, the name null for a
+ * private one, a blocked one missing - the page keeps a missing host's voice (the instructions of the round) without a
+ * name or a camera.
  *
  * A player's own switches count at the next read: no cache holds a decision (OnlinePeopleDirectory keeps the raw rows
  * for 3 s and forgets them when a change is signalled).
  *
  * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
  * @phpstan-import-type OnlineDirectory from GetOnlinePeople
- * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string}
+ * @phpstan-type OnlinePerson array{id: string, name: string, country: null|string, avatar: null|string, video: null|string, following: bool, card: bool, boardOnly?: true, loungeOnly?: true, strip?: true, stripStays?: true, cameraConnection?: null|string}
+ * @phpstan-type OnlineCard array{id: string, name: string, country: null|string, avatar: null|string, profileUrl: string, level: null|int, rating: null|array{pieces: int, rating: int, rank: int, total: int}}
  * @phpstan-type OnlineHost array{video: string, name: null|string}
  * @phpstan-type OnlinePeopleAnswer array{people: list<OnlinePerson>, hosts: list<OnlineHost>}
  */
-final readonly class OnlinePeople
+final class OnlinePeople implements ResetInterface
 {
     public const string AVATAR_PRESET = 'puzzle_small';
 
+    /**
+     * Whose lounge camera a viewer meets, per lounge and viewer - for the rest of the request only (reset() between
+     * requests in worker mode): the venue filter and the refusal are asked once however often the request builds `people`
+     *
+     * @var array<string, array<string, null|string>> "lounge|viewer" => participant id => the camera's connection
+     */
+    private array $loungeCamerasMet = [];
+
     public function __construct(
-        private OnlinePeopleDirectory $directory,
-        private GetOnlinePeople $getOnlinePeople,
-        private GetPublicParticipantNames $getPublicParticipantNames,
-        private LiveVideoSettings $liveVideoSettings,
-        private ImageThumbnailTwigExtension $imageThumbnail,
-        private LiveVideoVoiceRepository $liveVideoVoiceRepository,
+        private readonly OnlinePeopleDirectory $directory,
+        private readonly GetOnlinePeople $getOnlinePeople,
+        private readonly GetPublicParticipantNames $getPublicParticipantNames,
+        private readonly LiveVideoSettings $liveVideoSettings,
+        private readonly ImageThumbnailTwigExtension $imageThumbnail,
+        private readonly LiveVideoVoiceRepository $liveVideoVoiceRepository,
+        private readonly LoungeDays $loungeDays,
+        private readonly GetLoungeMessages $getLoungeMessages,
+        private readonly LoungeVenue $loungeVenue,
+        private readonly LoungeAccess $loungeAccess,
+        private readonly AdvanceCamera $advanceCamera,
+        private readonly GetPlayerRatingRanking $getPlayerRatingRanking,
+        private readonly GetXpProfile $getXpProfile,
+        private readonly UrlGeneratorInterface $urlGenerator,
     ) {
     }
 
     /**
-     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string}
+     * The card a tap opens on the compete page (`GET /api/compete/{token}/people/{participantId}/card`, venue-parts.md §1
+     * "The card's data"): only of a person this viewer's `people` answer gives `card: true` - anybody else (masked,
+     * blocked, a guest, not met, unknown) is null = 404, the same answer for each
+     *
+     * @return null|OnlineCard
      */
-    public function forParticipant(OnlineAccessContext $access): array
+    public function cardFor(OnlineAccessContext $access, string $participantId): null|array
     {
-        $viewer = $access->participant->player?->id->toString();
-        $self = strtolower($access->participant->id->toString());
-        $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
-        $met = $this->metBy($self, $access);
+        foreach ($this->forParticipant($access)['people'] as $person) {
+            if ($person['id'] === strtolower($participantId) && $person['card']) {
+                return $this->card($access->competition->id->toString(), $person);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The card for the hosts (`online_live_card`): everybody with an account whose profile everybody may see - a private
+     * player's profile stays theirs, the organiser's name is all the hosts have of them
+     *
+     * @return null|OnlineCard
+     */
+    public function cardForOrganiser(CompetitionRound $round, string $participantId): null|array
+    {
+        foreach ($this->forOrganiser($round)['people'] as $person) {
+            if ($person['id'] === strtolower($participantId) && $person['card']) {
+                return $this->card($round->competition->id->toString(), $person);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param OnlinePerson $person
+     * @return null|OnlineCard
+     */
+    private function card(string $competitionId, array $person): null|array
+    {
+        $playerId = null;
+
+        foreach ($this->directory->of($competitionId)['people'] as $row) {
+            if ($row['id'] === $person['id']) {
+                $playerId = $row['playerId'];
+            }
+        }
+
+        if ($playerId === null) {
+            return null;
+        }
+
+        // Rating: the 500-piece ladder when they are on it, else their first one - the place among the rated players
+        $ratings = $this->getPlayerRatingRanking->allForPlayer($playerId);
+        $pieces = isset($ratings[500]) ? 500 : array_key_first($ratings);
+        $rating = $pieces === null ? null : [
+            'pieces' => $pieces,
+            'rating' => (int) round($ratings[$pieces]['elo_rating']),
+            'rank' => $ratings[$pieces]['rank'],
+            'total' => $ratings[$pieces]['total'],
+        ];
+
+        try {
+            // Who may see this card was decided above, for the link's viewer - not the session's
+            $xp = $this->getXpProfile->byPlayerId($playerId);
+            $level = $xp->optedOut ? null : $xp->level;
+        } catch (PlayerNotFound) {
+            return null;
+        }
 
         return [
-            'people' => array_values(array_filter($answer['people'], static fn (array $person): bool => isset($met[$person['id']]))),
-            'hosts' => $answer['hosts'],
-            'self' => $self,
+            'id' => $person['id'],
+            'name' => $person['name'],
+            'country' => $person['country'],
+            'avatar' => $person['avatar'],
+            'profileUrl' => $this->urlGenerator->generate('player_profile', ['playerId' => $playerId]),
+            'level' => $level,
+            'rating' => $rating,
         ];
     }
 
     /**
-     * Whom the link's participant may meet in the video of the round: by participant id
+     * `stripChangesAtMs`: the next moment the strip's people may change by the clock alone (another round's start comes near) -
+     * the page reads again then (people.js); null while nobody but the own team may be on it
      *
-     * @return array<string, true>
+     * `cameraHostsOnly`: the round until whose end nobody but the hosts sees this person's own camera (AdvanceCamera) -
+     * told to them alone, null for everybody else
+     *
+     * `asOfMs`: as of when the strip's people are true - the oldest of what they are worked out from, the cached directory
+     * and the boards that say who is done (ApiPeopleController sends it as the answer's age)
+     *
+     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string, cameraHostsOnly: null|string, stripChangesAtMs: null|int, asOfMs: int}
+     */
+    public function forParticipant(OnlineAccessContext $access): array
+    {
+        // First: what is read below is as new or newer
+        $directoryAsOfMs = $this->directory->builtAtMs($access->competition->id->toString());
+        $viewer = $access->participant->player?->id->toString();
+        $self = strtolower($access->participant->id->toString());
+        $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
+        ['met' => $met, 'loungeCameras' => $loungeCameras, 'heard' => $heard] = $this->metBy($self, $access);
+        $cameraOff = $this->cameraStaysOffAmong($access, $self);
+        ['people' => $strip, 'changesAtMs' => $stripChangesAtMs, 'boardsAsOfMs' => $boardsAsOfMs] = $this->stripPeopleOf($self, $access);
+        $onTheBoard = $this->onTheBoardOf($access);
+        $inTheLounge = $this->inTheLoungeOf($access);
+        $people = [];
+
+        foreach ($answer['people'] as $person) {
+            if (isset($met[$person['id']])) {
+                $person = match ($strip[$person['id']] ?? null) {
+                    null => $person,
+                    false => [...$person, 'strip' => true],
+                    true => [...$person, 'strip' => true, 'stripStays' => true],
+                };
+
+                if (isset($cameraOff[$person['id']])) {
+                    // Drawn as anybody whose camera is off. While they talk the page needs their id to play them - then no
+                    // connection of theirs is their camera, so it shows none (realtimekit_session.js `connectionOf`)
+                    $people[] = isset($heard[$person['id']]) ? [...$person, 'cameraConnection' => null] : [...$person, 'video' => null];
+
+                    continue;
+                }
+
+                // Only for whom the lounge shows this viewer: every other camera has no connection to go by
+                $people[] = array_key_exists($person['id'], $loungeCameras) ? [...$person, 'cameraConnection' => $loungeCameras[$person['id']]] : $person;
+            } elseif (isset($onTheBoard[$person['id']])) {
+                // Named on the live board only - no video id: the page neither shows nor plays them (live_session.js)
+                $people[] = [...$person, 'video' => null, 'boardOnly' => true];
+            } elseif (isset($inTheLounge[$person['id']])) {
+                // Named in the lounge's chat and lists only - no video id either
+                $people[] = [...$person, 'video' => null, 'loungeOnly' => true];
+            }
+        }
+
+        return [
+            'people' => $people,
+            'hosts' => $answer['hosts'],
+            'self' => $self,
+            'cameraHostsOnly' => $this->loungeAccess->cameraStaysOffFor($access->participant),
+            'stripChangesAtMs' => $stripChangesAtMs,
+            'asOfMs' => min($directoryAsOfMs, $boardsAsOfMs ?? $directoryAsOfMs),
+        ];
+    }
+
+    /**
+     * Whom the live board of the link's round names (venue-parts.md §2, OnlineBoard): everybody entered in that round -
+     * the board is the same answer for everybody in it and carries ids only, the names come from here, decided for this
+     * viewer like every other (blocked missing, private masked). Not whom the page may meet: their `video` is null.
+     *
+     * @return array<string, true> by participant id
+     */
+    private function onTheBoardOf(OnlineAccessContext $access): array
+    {
+        if ($access->round === null) {
+            return [];
+        }
+
+        $roundId = strtolower($access->round->id->toString());
+        $named = [];
+
+        foreach ($this->directory->of($access->competition->id->toString())['people'] as $row) {
+            if (in_array($roundId, $row['rounds'], true)) {
+                $named[$row['id']] = true;
+            }
+        }
+
+        return $named;
+    }
+
+    /**
+     * The people of the lounge of the link's day: entered in one of the day's online rounds, or a writer in its chat
+     *
+     * @return array<string, true> by participant id
+     */
+    private function inTheLoungeOf(OnlineAccessContext $access): array
+    {
+        if ($access->round === null) {
+            return [];
+        }
+
+        $day = $this->loungeDays->ofRound($access->round);
+
+        if ($day === null) {
+            return [];
+        }
+
+        $roundIds = $day->roundIds();
+        $named = [];
+
+        foreach ($this->directory->of($access->competition->id->toString())['people'] as $row) {
+            if (array_intersect($roundIds, $row['rounds']) !== []) {
+                $named[$row['id']] = true;
+            }
+        }
+
+        foreach ($this->getLoungeMessages->writersOf($day->scope) as $writer) {
+            $named[$writer] = true;
+        }
+
+        return $named;
+    }
+
+    /**
+     * Whom the link's participant may meet in the video of the round: by participant id - and whose
+     * lounge camera is among them, as which connection (loungeCamerasMetBy())
+     *
+     * @return array{met: array<string, true>, loungeCameras: array<string, null|string>, heard: array<string, true>} heard: who
+     *                                                                                      has an open voice in the hall
      */
     private function metBy(string $self, OnlineAccessContext $access): array
     {
@@ -93,7 +317,7 @@ final readonly class OnlinePeople
         $round = $access->round;
 
         if ($round === null) {
-            return $met;
+            return ['met' => $met, 'loungeCameras' => [], 'heard' => []];
         }
 
         $roundId = strtolower($round->id->toString());
@@ -114,51 +338,157 @@ final readonly class OnlinePeople
             $met[$guest] = true;
         }
 
-        // Heard by everybody in the hall (LiveVideoVoices) - by their number of the day (RealtimeKit) or `p:{participant}`
-        // (LiveKit, LiveVideoKeys::identityOf())
+        // Heard by everybody in the hall (LiveVideoVoices) - by their number of the day (LiveVideoKeys::identityOf())
         $voices = $this->liveVideoVoiceRepository->voicesOf(LiveVideoScope::hall($round)->value);
         $day = LiveVideoScope::day($round);
 
+        $heard = [];
+
         foreach ($people as $row) {
+            if (isset($row['numbers'][$day]) && in_array($row['numbers'][$day], $voices, true)) {
+                $heard[$row['id']] = true;
+            }
+
             if (
                 ($ownTeam !== null && ($row['teams'][$roundId] ?? null) === $ownTeam)
-                || in_array('p:' . $row['id'], $voices, true)
-                || (isset($row['numbers'][$day]) && in_array($row['numbers'][$day], $voices, true))
+                || isset($heard[$row['id']])
                 || ($seeEachOther && array_intersect($row['rounds'], $ownRounds) !== [])
             ) {
                 $met[$row['id']] = true;
             }
         }
 
-        return $met;
+        // A camera the lounge of the link's day shows (F2, LoungeVenue - the cameras this viewer may see: nothing that might
+        // show a puzzle they still solve today; their blocks are left out by forViewer() of this class): its picture needs
+        // the video id - only for whom may be in the lounge now (somebody still solving meets nobody new by it: their
+        // round's strip would show them)
+        $loungeCameras = $this->loungeCamerasMetBy($self, $access, $round);
+
+        foreach (array_keys($loungeCameras) as $id) {
+            $met[$id] = true;
+        }
+
+        return ['met' => $met, 'loungeCameras' => $loungeCameras, 'heard' => $heard];
     }
 
     /**
-     * Whom the holder of the link does not see, by the ids of LiveKit's rooms - only for pages opened before this answer
-     * existed (LiveVideoKey::$hidden, docs/TODO.md: goes with it)
+     * The others of the event whose camera stays off because of a round solved in advance (AdvanceCamera) - the same for
+     * every viewer
      *
-     * @return list<string>
+     * @return array<string, true> by participant id
      */
-    public function blockedIdentitiesOf(OnlineAccessContext $access): array
+    private function cameraStaysOffAmong(OnlineAccessContext $access, string $self): array
     {
-        $viewer = $access->participant->player?->id->toString();
+        $off = [];
 
-        if ($viewer === null) {
-            return [];
+        foreach ($this->directory->of($access->competition->id->toString())['people'] as $row) {
+            if ($row['id'] !== $self && $this->advanceCamera->staysOffFor($row) !== null) {
+                $off[$row['id']] = true;
+            }
         }
 
-        $blocked = $this->getOnlinePeople->relationsOf(strtolower($viewer))['blocked'];
+        return $off;
+    }
 
-        if ($blocked === []) {
-            return [];
+    /**
+     * Whom the strip of "other participants" on the link's page may show (compete_video.js hallPeople()): the rest of
+     * their pair or team in the link's round and - only while its "Participants see each other" is on - whoever is entered
+     * in the link's round. Never by a voice or a lounge camera: the strip shows a camera without asking the lounge, so a
+     * solver of another round met in the lounge must not be on it (venue-parts.md §4 "As built: F2"). For the same reason
+     * somebody of the link's round who is solving ANOTHER round of the day now (LoungeAccess::solvingRoundsAmong(): its
+     * clock runs or starts within a minute) is left out until they are done there - never the own pair or team. Whose
+     * camera stays off for a round solved in advance is marked like everybody else - one missing would say why
+     * (cameraStaysOffAmong(): no video id, so there is nothing to show).
+     *
+     * The strip fails closed on the page (people.js onStrip()): when no newer answer comes, only whoever is marked true here
+     * stays - the own pair or team and whoever solves the link's own round now; anybody else may have started another round.
+     *
+     * @return array{people: array<string, bool>, changesAtMs: null|int, boardsAsOfMs: null|int} participant id => stays on an old answer
+     */
+    private function stripPeopleOf(string $self, OnlineAccessContext $access): array
+    {
+        $round = $access->round;
+
+        if ($round === null) {
+            return ['people' => [], 'changesAtMs' => null, 'boardsAsOfMs' => null];
         }
 
+        $roundId = strtolower($round->id->toString());
         $people = $this->directory->of($access->competition->id->toString())['people'];
+        $ownTeam = null;
 
-        return array_map(
-            static fn (string $participantId): string => LiveKitIdentity::participant($participantId),
-            array_keys(self::hiddenParticipants($people, $access->round, strtolower($viewer), $blocked)),
-        );
+        foreach ($people as $row) {
+            if ($row['id'] === $self) {
+                $ownTeam = $row['teams'][$roundId] ?? null;
+            }
+        }
+
+        $seeEachOther = $access->onlineRound?->participantsSeeEachOther === true;
+        $strip = [];
+        $others = [];
+
+        foreach ($people as $row) {
+            if ($row['id'] === $self) {
+                continue;
+            }
+
+            if ($ownTeam !== null && ($row['teams'][$roundId] ?? null) === $ownTeam) {
+                $strip[$row['id']] = true;
+            } elseif ($seeEachOther && in_array($roundId, $row['rounds'], true)) {
+                $others[] = $row['id'];
+            }
+        }
+
+        $day = $others === [] ? null : $this->loungeDays->ofRound($round);
+        $boardsAsOfMs = $day === null ? null : $this->loungeAccess->boardsAsOfMs($day);
+        $solving = $day === null ? [] : $this->loungeAccess->solvingRoundsAmong($day, $others);
+
+        foreach ($others as $id) {
+            $solvesThisRound = in_array($roundId, $solving[$id] ?? [], true);
+
+            if ($solvesThisRound || !isset($solving[$id])) {
+                $strip[$id] = $solvesThisRound;
+            }
+        }
+
+        return ['people' => $strip, 'changesAtMs' => $day === null ? null : $this->loungeAccess->nextChangeAt($day), 'boardsAsOfMs' => $boardsAsOfMs];
+    }
+
+    /**
+     * Whose lounge camera the viewer may see, and as which connection (LoungeVenue) - on the strip too: it shows a person's
+     * lounge camera from the device the lounge means, nobody else's
+     *
+     * @return array<string, null|string>
+     */
+    private function loungeCamerasMetBy(string $self, OnlineAccessContext $access, CompetitionRound $round): array
+    {
+        $loungeDay = $this->loungeDays->ofRound($round);
+
+        if ($loungeDay === null) {
+            return [];
+        }
+
+        $key = $loungeDay->scope . '|' . $self;
+
+        if (!isset($this->loungeCamerasMet[$key])) {
+            $met = [];
+
+            if ($this->loungeAccess->refusal($access, $loungeDay) === null) {
+                // Blocks of the viewer are left out by this class; a camera of somebody who blocked them by forViewer()
+                foreach ($this->loungeVenue->forViewer($loungeDay, [], $self, $round, $access->participant->player?->id->toString())['cameras'] as $camera) {
+                    $met[$camera['id']] = $camera['connection'];
+                }
+            }
+
+            $this->loungeCamerasMet[$key] = $met;
+        }
+
+        return $this->loungeCamerasMet[$key];
+    }
+
+    public function reset(): void
+    {
+        $this->loungeCamerasMet = [];
     }
 
     /**
@@ -191,6 +521,8 @@ final readonly class OnlinePeople
                 'country' => $row['country'] ?? ($row['isPrivate'] ? null : $row['playerCountry']),
                 'avatar' => $this->avatar($row['isPrivate'] ? null : $row['playerAvatar']),
                 'video' => $this->videoIdOf($row, $round),
+                'following' => false,
+                'card' => $row['playerId'] !== null && $row['isPrivate'] === false,
             ], $directory['people']),
             'hosts' => $this->hosts($directory, static fn (): bool => true, []),
         ];
@@ -202,7 +534,7 @@ final readonly class OnlinePeople
     private function forViewer(string $competitionId, null|CompetitionRound $round, null|string $viewerPlayerId): array
     {
         $directory = $this->directory->of($competitionId);
-        $relations = $viewerPlayerId === null ? ['blocked' => [], 'revealed' => []] : $this->getOnlinePeople->relationsOf($viewerPlayerId);
+        $relations = $viewerPlayerId === null ? ['blocked' => [], 'revealed' => [], 'following' => []] : $this->getOnlinePeople->relationsOf($viewerPlayerId);
         $names = $this->getPublicParticipantNames->ofEvent($competitionId);
         $hidden = self::hiddenParticipants($directory['people'], $round, $viewerPlayerId, $relations['blocked']);
         $people = [];
@@ -212,6 +544,8 @@ final readonly class OnlinePeople
                 continue;
             }
 
+            $shown = $row['playerId'] !== null
+                && ($row['isPrivate'] === false || $row['playerId'] === $viewerPlayerId || in_array($row['playerId'], $relations['revealed'], true));
             $entrant = OfficialEntrantsView::entrant(
                 $row['name'],
                 $row['country'],
@@ -231,6 +565,8 @@ final readonly class OnlinePeople
                 'country' => $entrant->playerCountry?->name,
                 'avatar' => $this->avatar($entrant->playerAvatar),
                 'video' => $this->videoIdOf($row, $round),
+                'following' => $shown && in_array($row['playerId'], $relations['following'], true),
+                'card' => $shown,
             ];
         }
 
@@ -252,7 +588,7 @@ final readonly class OnlinePeople
      * @param list<string> $blocked player ids
      * @return array<string, true> by participant id
      */
-    private static function hiddenParticipants(array $people, null|CompetitionRound $round, null|string $viewerPlayerId, array $blocked): array
+    public static function hiddenParticipants(array $people, null|CompetitionRound $round, null|string $viewerPlayerId, array $blocked): array
     {
         if ($blocked === []) {
             return [];
@@ -299,7 +635,7 @@ final readonly class OnlinePeople
      */
     private function hosts(array $directory, callable $isRevealed, array $blocked): array
     {
-        if ($this->liveVideoSettings->isRealtimeKit() === false) {
+        if ($this->liveVideoSettings->isAvailable() === false) {
             return [];
         }
 
@@ -326,10 +662,6 @@ final readonly class OnlinePeople
      */
     private function videoIdOf(array $row, null|CompetitionRound $round): null|string
     {
-        if ($this->liveVideoSettings->isRealtimeKit() === false) {
-            return LiveKitIdentity::participant($row['id']);
-        }
-
         return $round === null ? null : ($row['numbers'][LiveVideoScope::day($round)] ?? null);
     }
 

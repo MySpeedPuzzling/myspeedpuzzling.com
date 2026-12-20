@@ -437,9 +437,13 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         $outcome = $this->checkIn(name: 'Sam Stand-in', insteadOf: 'Olivia Online');
         self::assertSame(VenueAnswerRefusal::NothingToHandOver, $this->answerRefusal($outcome->checkInId, true, null));
 
+        $this->resetHub();
         $answer = $this->answer($outcome->checkInId, true, null, asNewPerson: true);
         $row = $this->participant((string) $answer->participantId);
         self::assertSame('Sam Stand-in', $row['name']);
+        // Somebody new in the round: its live board is told after the commit (venue-parts.md §2)
+        self::assertContains(['type' => 'online.board', 'roundId' => OnlineVenueScene::SOLO], $this->liveSignals('online.board'));
+        self::assertSame([['type' => 'online.venue', 'roundId' => OnlineVenueScene::SOLO]], $this->liveSignals('online.venue'));
         self::assertSame('manual', $row['source']);
         self::assertSame([], $answer->replacedTokens);
         self::assertNull($this->database->fetchOne('SELECT replaces_id FROM online_check_in_request WHERE id = :id', ['id' => $outcome->checkInId]));
@@ -777,5 +781,35 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertIsArray($row);
 
         return $row;
+    }
+
+    /**
+     * The data of the `online.board` / `online.people` signals published since the hub's last reset
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function liveSignals(string $type): array
+    {
+        $hub = self::getContainer()->get(\SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        self::assertInstanceOf(\SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub::class, $hub);
+        $signals = [];
+
+        foreach ($hub->getPublishedUpdates() as $update) {
+            $data = json_decode($update->getData(), true);
+
+            if (is_array($data) && ($data['type'] ?? null) === $type) {
+                /** @var array<string, mixed> $data */
+                $signals[] = $data;
+            }
+        }
+
+        return $signals;
+    }
+
+    private function resetHub(): void
+    {
+        $hub = self::getContainer()->get(\SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        self::assertInstanceOf(\SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub::class, $hub);
+        $hub->reset();
     }
 }

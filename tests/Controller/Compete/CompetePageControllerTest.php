@@ -94,6 +94,9 @@ final class CompetePageControllerTest extends WebTestCase
         self::assertSame('/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/events', $urls['events'] ?? null);
         self::assertSame('/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/media', $urls['media'] ?? null);
         self::assertSame('/-/time', $urls['time'] ?? null);
+        // Messages between the puzzler and the hosts (venue-parts.md §2): one address, GET reads, POST sends
+        self::assertSame('/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/messages', $urls['messages'] ?? null);
+        self::assertStringContainsString('Message the hosts', (string) $crawler->filter('[data-compete-panel="messages"]')->attr('data-compete-panel-texts'));
 
         // An information screen since Jan's F7 (legitimate interest): the right to object, "I understand", and the privacy
         // policy's online competitions section; the participant still confirms it before taking part
@@ -111,6 +114,21 @@ final class CompetePageControllerTest extends WebTestCase
 
         // The JS texts are one JSON object (tests/CompeteTextsTest.php checks every key)
         self::assertSame('Waiting for the organiser', self::jsonValue($root, 'data-compete-texts-value')['waiting'] ?? null);
+
+        // The practice's yellow bar says it once - "Practice only - …", never "Practice · Practice only - …"
+        self::assertSame('Practice only - nothing is sent or saved.', trim($root->filter('.compete-practice-bar__text')->text()));
+
+        // The panel seam (venue-parts.md §0, assets/online/panels.js): one mount element per panel, empty and hidden
+        // until a registered panel mounts there - without a panel the page shows nothing new
+        $panels = $root->filter('[data-compete-panel]');
+        self::assertSame(['stage', 'practice', 'lobby', 'board', 'result', 'lounge_talk', 'lounge', 'messages', 'winner', 'advance', 'player_card', 'profile', 'settings'], $panels->each(static fn (Crawler $panel): string => (string) $panel->attr('data-compete-panel')));
+
+        foreach ($panels as $panel) {
+            self::assertInstanceOf(\DOMElement::class, $panel);
+            self::assertTrue($panel->hasAttribute('hidden'), 'a mount element is hidden until its panel mounts');
+            self::assertSame(0, $panel->childNodes->length, 'a mount element is empty');
+            self::assertDoesNotMatchRegularExpression('/(?:^|\s)d-/', $panel->getAttribute('class'), 'no display utility beside `hidden`');
+        }
     }
 
     /**

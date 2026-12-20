@@ -9,6 +9,9 @@ use SpeedPuzzling\Web\Results\League\LeagueAwardEntry;
 use SpeedPuzzling\Web\Results\League\LeagueAwardLine;
 use SpeedPuzzling\Web\Results\League\LeagueGroupRow;
 use SpeedPuzzling\Web\Results\League\LeagueResult;
+use SpeedPuzzling\Web\Results\League\LeagueRow;
+use SpeedPuzzling\Web\Results\League\LeagueTieBreakContext;
+use SpeedPuzzling\Web\Results\League\LeagueWeekCell;
 use SpeedPuzzling\Web\Results\League\LeagueWarning;
 use SpeedPuzzling\Web\Results\League\LeagueWeekLimit;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Award\BestSingleWeekAward;
@@ -26,7 +29,9 @@ use SpeedPuzzling\Web\Services\Leagues\Rules\Scoring\PointsTableScoring;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Sides\AvgTopKSides;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Sides\PointsSumSides;
 use SpeedPuzzling\Web\Services\Leagues\Rules\Sides\WeeksWonSides;
+use SpeedPuzzling\Web\Services\Leagues\Rules\TieBreak\CountbackTieBreak;
 use SpeedPuzzling\Web\Services\Leagues\Rules\TieBreak\LatestWeekTieBreak;
+use SpeedPuzzling\Web\Services\Leagues\Rules\TieBreak\MedianTimeTieBreak;
 use SpeedPuzzling\Web\Services\Leagues\Rules\TieBreak\MostWeekWinsTieBreak;
 use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
 use SpeedPuzzling\Web\Value\League\LeagueValueFormat;
@@ -98,6 +103,32 @@ final class LeagueStrategiesTest extends TestCase
         self::assertSame(['aster' => [1, 4], 'birch' => [2, 3], 'cedar' => [2, 3]], self::ranks(self::table($custom)));
     }
 
+    public function testPointsTablePlacesAfterTheTableGetTheLastNumberAgain(): void
+    {
+        $input = self::input(self::weeks(1), [self::team('aster'), self::team('birch'), self::team('cedar'), self::team('dahlia')], [
+            self::done('w1', 'aster', 3000), self::done('w1', 'birch', 3100), self::done('w1', 'cedar', 3200), self::done('w1', 'dahlia', 3300),
+        ]);
+        $mode = new PointsTableScoring();
+        $last = $mode->validate(['table' => [5, 3], 'afterTable' => PointsTableScoring::AFTER_TABLE_LAST]);
+        $result = self::compute(self::rules(scoring: $mode, scoringParams: $last), $input);
+
+        // 5, 3, then every later place 3 again
+        self::assertSame(['aster' => [1, 5], 'birch' => [2, 3], 'cedar' => [2, 3], 'dahlia' => [2, 3]], self::ranks(self::table($result)));
+        self::assertSame(['points' => [5, 3], 'later' => 3], $mode->pointsByPlace($last));
+        self::assertSame('league.rules.scoring.points_table.explain_last', $mode->explain($last)->getMessage());
+        self::assertSame(['%table%' => '5, 3', '%last%' => 3], $mode->explain($last)->getParameters());
+
+        // The default stays as it always was: 0 past the table, and the sentence without "every later place"
+        $zero = $mode->validate(['table' => [5, 3]]);
+        // Stored only when `last`: absent = 0, so a league that never chose keeps its stored params (and API answers)
+        self::assertSame(['table' => [5, 3], 'participationPoints' => 0], $zero);
+        self::assertSame($zero, $mode->validate(['table' => [5, 3], 'afterTable' => PointsTableScoring::AFTER_TABLE_ZERO]));
+        self::assertSame(0, self::row(self::table(self::compute(self::rules(scoring: $mode, scoringParams: $zero), $input)), 'dahlia')->cells['w1']->value);
+        self::assertSame(['points' => [5, 3], 'later' => 0], $mode->pointsByPlace($zero));
+        self::assertSame('league.rules.scoring.points_table.explain', $mode->explain($zero)->getMessage());
+        self::assertSame('league.rules.scoring.points_table.explain_participation_last', $mode->explain(['participationPoints' => 2] + $last)->getMessage());
+    }
+
     public function testPercentOfTheBestAndOfTheMedian(): void
     {
         $input = self::input(self::weeks(2), [self::team('aster'), self::team('birch'), self::team('cedar')], [
@@ -149,6 +180,92 @@ final class LeagueStrategiesTest extends TestCase
         self::assertSame(['birch' => [1, 9000], 'aster' => [2, 9000], 'cedar' => [3, 9600]], self::ranks(self::table(self::compute(self::rules(tieBreaks: [[new MostWeekWinsTieBreak(), []]]), $input))));
         // The latest week: birch's 2900 beats aster's 3050
         self::assertSame(['birch' => [1, 9000], 'aster' => [2, 9000], 'cedar' => [3, 9600]], self::ranks(self::table(self::compute(self::rules(tieBreaks: [[new LatestWeekTieBreak(), []]]), $input))));
+    }
+
+    public function testCountbackComparesTheWeeksOneByOneFromTheBest(): void
+    {
+        $countback = new CountbackTieBreak();
+        $points = new LeagueTieBreakContext(weekIds: [], rows: [], lowerIsBetter: false);
+        $times = new LeagueTieBreakContext(weekIds: [], rows: [], lowerIsBetter: true);
+
+        // The club's example (both 272 in their championship): two weeks of 39 beat one - the second place decides
+        $two39s = self::valuesRow('aster', [25, 39, 37, 29, 39, 35, 31, 37]);
+        $one39 = self::valuesRow('birch', [39, 37, 37, 35, 35, 29, 27, 25, 19, 13, 13]);
+        self::assertLessThan(0, $countback->compare($two39s, $one39, $points, []));
+        self::assertGreaterThan(0, $countback->compare($one39, $two39s, $points, []));
+
+        // Everything equal while both have weeks: more valued weeks goes first; the very same list = no decision
+        self::assertGreaterThan(0, $countback->compare(self::valuesRow('aster', [39, 37]), self::valuesRow('birch', [37, 39, 0]), $points, []));
+        self::assertSame(0, $countback->compare(self::valuesRow('aster', [39, 37]), self::valuesRow('birch', [37, 39]), $points, []));
+        // A week without a value is not one of them
+        self::assertSame(0, $countback->compare(self::valuesRow('aster', [39, null]), self::valuesRow('birch', [39]), $points, []));
+        // A missed week's value is no placement: 3, 3 + a missed 0 against 3, 3, 0 played - the played 0 is the longer list
+        self::assertGreaterThan(0, $countback->compare(self::valuesRow('aster', [3, 3], missed: [0]), self::valuesRow('birch', [3, 3, 0]), $points, []));
+        // ... and a missed 0 never beats a team with fewer played weeks: 3 + a missed 0 against 3 = no decision
+        self::assertSame(0, $countback->compare(self::valuesRow('aster', [3], missed: [0]), self::valuesRow('birch', [3]), $points, []));
+        // A missed penalty time in a time mode is not in the list either
+        self::assertGreaterThan(0, $countback->compare(self::valuesRow('aster', [3000], missed: [3600]), self::valuesRow('birch', [3000, 3600]), $times, []));
+
+        // Time modes: lower is better
+        self::assertLessThan(0, $countback->compare(self::valuesRow('aster', [3100, 3000]), self::valuesRow('birch', [3000, 3150]), $times, []));
+    }
+
+    public function testCountbackSplitsEqualPointsByTheMostBestPlaces(): void
+    {
+        $input = self::input(self::weeks(3), [self::team('aster'), self::team('birch'), self::team('cedar')], [
+            self::done('w1', 'aster', 3000), self::done('w1', 'birch', 3100), self::done('w1', 'cedar', 3200),
+            self::done('w2', 'aster', 3000), self::done('w2', 'birch', 3100), self::done('w2', 'cedar', 3200),
+            self::done('w3', 'birch', 3000), self::done('w3', 'cedar', 3100), self::done('w3', 'aster', 3200),
+        ]);
+        $rules = static fn (array $tieBreaks): array => self::ranks(self::table(self::compute(self::rules(scoring: new PointsTableScoring(), scoringParams: ['table' => [3, 2, 1]], tieBreaks: $tieBreaks), $input)));
+
+        // aster 3 + 3 + 1 = 7, birch 2 + 2 + 3 = 7: shared without a tie-break
+        self::assertSame(['aster' => [1, 7], 'birch' => [1, 7], 'cedar' => [3, 4]], $rules([]));
+        // Countback: 3, 3, 1 beats 3, 2, 2
+        self::assertSame(['aster' => [1, 7], 'birch' => [2, 7], 'cedar' => [3, 4]], $rules([[new CountbackTieBreak(), []]]));
+        // The latest week alone says the other way round - the list's order decides which one is asked first
+        self::assertSame(['birch' => [1, 7], 'aster' => [2, 7], 'cedar' => [3, 4]], $rules([[new LatestWeekTieBreak(), []], [new CountbackTieBreak(), []]]));
+    }
+
+    public function testMedianTimeOfTheFinishedResults(): void
+    {
+        $median = new MedianTimeTieBreak();
+        $context = new LeagueTieBreakContext(weekIds: [], rows: [], lowerIsBetter: false, finishedTimes: [
+            'aster' => [3000, 2000, 4000],
+            'birch' => [2900, 3200, 3100, 2800],
+            'cedar' => [],
+        ]);
+
+        // Twice the median: odd count = the middle one, even = the two middle ones added up
+        self::assertSame(6000, MedianTimeTieBreak::doubleMedian([3000, 2000, 4000]));
+        self::assertSame(6000, MedianTimeTieBreak::doubleMedian([2900, 3200, 3100, 2800]));
+        self::assertSame(6001, MedianTimeTieBreak::doubleMedian([3001, 3000]));
+        self::assertNull(MedianTimeTieBreak::doubleMedian([]));
+
+        $row = static fn (string $id): LeagueRow => self::valuesRow($id, []);
+        // 3000 against (2900 + 3100) / 2 = 3000: no decision; a team without any time goes after (also one not listed)
+        self::assertSame(0, $median->compare($row('aster'), $row('birch'), $context, []));
+        self::assertLessThan(0, $median->compare($row('aster'), $row('cedar'), $context, []));
+        self::assertGreaterThan(0, $median->compare($row('dune'), $row('birch'), $context, []));
+        self::assertSame(0, $median->compare($row('cedar'), $row('dune'), $context, []));
+    }
+
+    public function testMedianTimeSplitsEqualPointsAndLeavesUnfinishedAndMissedWeeksOut(): void
+    {
+        $teams = [self::team('aster'), self::team('birch'), self::team('cedar'), self::team('dune')];
+        $input = self::input(self::weeks(3), $teams, [
+            self::done('w1', 'aster', 3000), self::done('w1', 'birch', 3100), self::done('w1', 'cedar', 3200), self::done('w1', 'dune', 3300),
+            self::done('w2', 'birch', 2000), self::done('w2', 'aster', 2200), self::done('w2', 'cedar', 3200), self::done('w2', 'dune', 3300),
+            // aster misses week 3, birch does not finish it
+            self::done('w3', 'dune', 3000), self::done('w3', 'cedar', 3100), self::unfinished('w3', 'birch', 400),
+        ]);
+        $rules = static fn (array $tieBreaks): array => self::ranks(self::table(self::compute(self::rules(scoring: new PointsTableScoring(), scoringParams: ['table' => [3, 2]], tieBreaks: $tieBreaks), $input)));
+
+        // Points 3, 2, later 0: aster 3 + 2 + 0 (missed), birch 2 + 3 + 0 (3rd) = 5 each
+        self::assertSame(['aster' => [1, 5], 'birch' => [1, 5], 'dune' => [3, 3], 'cedar' => [4, 2]], $rules([]));
+        // Medians: aster (3000 + 2200) / 2 = 2600, birch (3100 + 2000) / 2 = 2550 - the unfinished week left out (its
+        // 90-minute limit would have made birch's 3100)
+        self::assertSame(['birch' => [1, 5], 'aster' => [2, 5], 'dune' => [3, 3], 'cedar' => [4, 2]], $rules([[new MedianTimeTieBreak(), []]]));
     }
 
     public function testSideRules(): void
@@ -223,5 +340,26 @@ final class LeagueStrategiesTest extends TestCase
             [LeagueValueFormat::BasisPoints, LeagueValueFormat::Hundredths, LeagueValueFormat::Seconds, LeagueValueFormat::Count],
             array_map(static fn (LeagueAwardLine $line): LeagueValueFormat => $line->format, $result->awards),
         );
+    }
+
+    /**
+     * A row whose played weeks hold these values (null = a week without one), then missed weeks valued by the rule.
+     *
+     * @param list<null|int> $values
+     * @param list<int> $missed
+     */
+    private static function valuesRow(string $team, array $values, array $missed = []): LeagueRow
+    {
+        $cells = [];
+
+        foreach ($values as $index => $value) {
+            $cells['w' . ($index + 1)] = new LeagueWeekCell($value === null ? LeagueCellStatus::Missed : LeagueCellStatus::Scored, $value, roundId: $value === null ? null : 'r' . $index);
+        }
+
+        foreach ($missed as $index => $value) {
+            $cells['w' . (count($values) + $index + 1)] = new LeagueWeekCell(LeagueCellStatus::MissedScored, $value);
+        }
+
+        return new LeagueRow($team, null, true, null, count($values), count($values), $cells);
     }
 }

@@ -30,6 +30,8 @@ readonly final class EditCompetitionSeries
         public null|EventTypes $eventTypes,
         // An explicitly chosen slug (validated unique among series) - null keeps the slug, also on a rename
         public null|string $slug = null,
+        // Drop its own logo - it then shows its organization's (EventLogo); a new logo in the same message wins
+        public bool $removeLogo = false,
     ) {
     }
 }

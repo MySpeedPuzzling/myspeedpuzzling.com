@@ -50,6 +50,7 @@ SELECT
     CASE WHEN {$isPrivate} THEN NULL ELSE viewer.country END AS player_country,
     CASE WHEN {$isPrivate} THEN NULL ELSE viewer.avatar END AS player_avatar,
     {$isPrivate} AS is_private,
+    collection_viewer.level,
     (
         owner.is_private = false
         OR EXISTS (
@@ -82,6 +83,7 @@ SQL;
              *     player_country: null|string,
              *     player_avatar: null|string,
              *     is_private: bool,
+             *     level: string,
              *     sees_profile: bool,
              * } $row
              */

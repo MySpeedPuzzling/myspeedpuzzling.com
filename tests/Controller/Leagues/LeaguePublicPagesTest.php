@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Services\Leagues\LeagueSnapshots;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\League\LeagueCellStatus;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use SpeedPuzzling\Web\Value\League\LeagueValueFormat;
 use Twig\Environment;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
@@ -21,6 +22,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -47,7 +49,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         // The organiser's division names alone do not say what they are: "Division: …" on each table, "Divisions" before the tabs
         self::assertSame(['Division: ' . LeagueFixture::DIVISION_COMPETITIVE_NAME, 'Division: ' . LeagueFixture::DIVISION_RELAXED_NAME], $crawler->filter('[data-league-division]')->each(static fn (Crawler $node): string => $node->text()));
         self::assertSame('Divisions', $crawler->filter('[data-league-divisions-label]')->text());
-        self::assertSame('Division: ' . LeagueFixture::DIVISION_RELAXED_NAME, $crawler->filter('[data-league-tab-input]')->last()->attr('aria-label'));
+        self::assertSame('Division: ' . LeagueFixture::DIVISION_RELAXED_NAME . ', 3 pairs', $crawler->filter('[data-league-tab-input]')->last()->attr('aria-label'));
         self::assertSame('Division: ' . LeagueFixture::DIVISION_COMPETITIVE_NAME, $crawler->filter('[data-league-grid]')->first()->attr('aria-label'));
         self::assertSame('5 pairs', $crawler->filter('[data-league-tab-count]')->first()->attr('title'));
         // Weeks 1-4 are published, week 5 recorded only: 4 of 5 weeks counted, a notice for week 5 - nothing provisional
@@ -58,12 +60,12 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertStringContainsString('once the results of the night are published', $crawler->filter('[data-league-pending]')->first()->text());
         self::assertCount(0, $crawler->filter('[data-league-next-night]'), 'every night is over');
         // The chips: each strategy's own words for this division's season, never a key
-        self::assertSame(['Lowest total time wins', 'Best 4 of 5 weeks', 'A missed week is the first one set aside'], $crawler->filter('[data-league-rules]')->first()->filter('li')->each(static fn (Crawler $chip): string => $chip->text()));
+        self::assertSame(['Lowest total time wins', 'Best 4 of 5 weeks', 'Missed weeks are dropped before played ones'], $crawler->filter('[data-league-rules]')->first()->filter('li')->each(static fn (Crawler $chip): string => $chip->text()));
         self::assertStringNotContainsString('total_time', $crawler->filter('[data-league-rules]')->text());
         // How scoring works: best N of M once, in plain words
         self::assertStringContainsString('Of the 5 weeks of the season, the best 4 count.', $crawler->filter('[data-league-how-count]')->first()->text());
-        self::assertStringNotContainsString('Best 4 weeks count', $crawler->filter('[data-league-how]')->first()->text(), 'best N of M is explained once');
-        self::assertStringContainsString('During the season, whoever missed a week has no place yet; at the end, 4 weeks played are enough', $crawler->filter('[data-league-how]')->first()->text());
+        self::assertStringNotContainsString('best 4 weeks count', $crawler->filter('[data-league-how]')->first()->text(), 'best N of M is explained once');
+        self::assertStringContainsString('During the season, a pair that missed a week is not ranked yet. At the end, 4 weeks played are enough to be ranked', $crawler->filter('[data-league-how]')->first()->text());
         // Division tabs without JavaScript: a radio each, the first checked, the count of its rows
         self::assertCount(2, $crawler->filter('[data-league-tab-input]'));
         self::assertNotNull($crawler->filter('[data-league-tab-input]')->first()->attr('checked'));
@@ -126,7 +128,7 @@ final class LeaguePublicPagesTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-public-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-public-test')));
 
         $browser->request('GET', self::JSON);
         $etag = (string) $browser->getResponse()->headers->get('ETag');
@@ -286,12 +288,12 @@ final class LeaguePublicPagesTest extends WebTestCase
     {
         $browser = self::createClient();
         $crawler = $browser->request('GET', self::PAGE);
-        $topics = explode(' ', (string) $crawler->filter('[data-controller="standing-live"]')->attr('data-standing-live-topic-value'));
+        $topics = explode(' ', (string) $crawler->filter('[data-controller~="standing-live"]')->attr('data-standing-live-topic-value'));
 
         self::assertContains('/leagues/' . LeagueFixture::LEAGUE_PAIRS, $topics);
         self::assertContains('/competition-standings/' . LeagueFixture::VENUE_A, $topics);
         self::assertContains('/competition-standings/' . LeagueFixture::VENUE_B, $topics);
-        self::assertSame('/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, $crawler->filter('[data-controller="standing-live"]')->attr('data-standing-live-url-value'));
+        self::assertSame('/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, $crawler->filter('[data-controller~="standing-live"]')->attr('data-standing-live-url-value'));
     }
 
     /**
@@ -303,7 +305,7 @@ final class LeaguePublicPagesTest extends WebTestCase
     {
         self::bootKernel();
         $container = self::getContainer();
-        $container->set('competition_standings_cache', new FilesystemAdapter('lgl_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-live-test'));
+        $container->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lgl_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-live-test')));
         $database = $container->get(Connection::class);
         /** @var string $roundId */
         $roundId = $database->fetchOne('SELECT lwr.round_id FROM league_week_round lwr INNER JOIN league_week w ON w.id = lwr.week_id INNER JOIN competition_round r ON r.id = lwr.round_id WHERE w.league_id = :league AND r.results_published_at IS NOT NULL LIMIT 1', ['league' => LeagueFixture::LEAGUE_PAIRS]);
@@ -339,7 +341,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertCount(2, $crawler->filter('[data-league-final]'));
         $dropped = $crawler->filter('[data-league-cell] [data-league-dropped]');
         self::assertGreaterThan(0, $dropped->count());
-        self::assertStringContainsString('text-decoration-line-through', (string) $dropped->first()->attr('class'));
+        self::assertStringContainsString('lg-struck', (string) $dropped->first()->attr('class'));
     }
 
     /**
@@ -350,7 +352,7 @@ final class LeaguePublicPagesTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-public-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lg_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-public-test')));
         self::getContainer()->get(Connection::class)->executeStatement(
             "INSERT INTO league_entrant (id, name, source, created_at, league_id, division_id) VALUES ('018d0060-0000-0000-0000-000000009901', 'Fresh Starters', 'manual', " . TestClock::SQL_NOW . ', :league, :division)',
             ['league' => LeagueFixture::LEAGUE_PAIRS, 'division' => LeagueFixture::LEAGUE_DIVISION_RELAXED],
@@ -366,7 +368,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertSame('', (string) $last->attr('data-league-rank'));
         self::assertSame('–', trim($last->filter('[data-league-total]')->text()));
         // The key says why, from the rules (best 4 at the end: every week counted so far - 4 of them)
-        self::assertStringContainsString('Without a place: fewer than 4 weeks played so far', $relaxed->filter('[data-league-legend-line="no_place"]')->text());
+        self::assertStringContainsString('Not ranked yet: fewer than 4 weeks played so far', $relaxed->filter('[data-league-legend-line="no_place"]')->text());
 
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
         $crawler = $browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS);
@@ -454,9 +456,9 @@ final class LeaguePublicPagesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $dropped = $crawler->filter('[data-league-grid] [data-league-cell] [data-league-dropped]');
         self::assertGreaterThan(0, $dropped->count());
-        self::assertStringContainsString('text-decoration-line-through', (string) $dropped->first()->attr('class'));
+        self::assertStringContainsString('lg-struck', (string) $dropped->first()->attr('class'));
         self::assertContains('dropped', $crawler->filter('[data-league-legend-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-league-legend-line')));
-        self::assertStringContainsString('set aside as the season goes on, not only at the end', $crawler->filter('[data-league-how-count]')->first()->text());
+        self::assertStringContainsString('dropped as the season goes on, not only at the end', $crawler->filter('[data-league-how-count]')->first()->text());
     }
 
     /**
@@ -475,6 +477,48 @@ final class LeaguePublicPagesTest extends WebTestCase
     }
 
     /**
+     * Who played (README "Who played"): the event side's mark reaches the table - a night with a substitute the league
+     * does not count is a missed week marked so, one of the pair missing counts with its own mark; the key and "How
+     * scoring works" say both.
+     */
+    public function testWhoPlayedMarksReachTheTableAndItsKey(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $teams = $database->fetchFirstColumn('SELECT id FROM competition_team WHERE round_id = :round AND result_seconds IS NOT NULL ORDER BY id LIMIT 2', ['round' => LeagueFixture::round('b', 'competitive', 1)]);
+        self::assertCount(2, $teams);
+        // While the league counts a substitute night like any other, no chip says anything about it
+        self::assertStringNotContainsString("Substitute nights don't count", $browser->request('GET', self::PAGE)->filter('[data-league-rules]')->first()->text());
+        $database->executeStatement("UPDATE competition_team SET result_line_up = 'substitute' WHERE id = :id", ['id' => $teams[0]]);
+        $database->executeStatement("UPDATE competition_team SET result_line_up = 'one_missing' WHERE id = :id", ['id' => $teams[1]]);
+        self::setCountParams(['n' => 4, 'substituteNights' => 'not_counted']);
+
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        $grid = $crawler->filter('[data-league-table]')->first();
+        self::assertGreaterThan(0, $grid->filter('[data-league-cell] [data-league-substitute-missed]')->count());
+        // A person with a minus, never a character that reads as part of the time (½) or as something else (†)
+        self::assertCount(1, $grid->filter('[data-league-cell] [data-league-one-missing]')->first()->filter('i.bi-person-dash[aria-hidden="true"]'));
+        self::assertSame('One of the pair was missing - the result counts', $grid->filter('[data-league-cell] [data-league-one-missing] .visually-hidden')->first()->text());
+        self::assertCount(1, $grid->filter('[data-league-legend-line="one_missing"] i.bi-person-dash'));
+        $lines = $grid->filter('[data-league-legend-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-league-legend-line'));
+        self::assertContains('substitute_not_counted', $lines);
+        self::assertContains('one_missing', $lines);
+        self::assertStringContainsString('one of the pair was missing', $grid->filter('[data-league-legend-line="one_missing"]')->text());
+        self::assertStringContainsString('A night played with a substitute does not count', $grid->filter('[data-league-how]')->text());
+        // The "–*" cells come from a rule the chips above the table name (UX review of #1027)
+        self::assertStringContainsString("Substitute nights don't count", $crawler->filter('[data-league-rules]')->first()->text());
+
+        // Where the organiser and the judges mark it (desk, judge card): the round's state names the league
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', self::getContainer()->get('router')->generate('official_results_round_state', ['roundId' => LeagueFixture::round('b', 'competitive', 1)]));
+        self::assertResponseIsSuccessful();
+        $state = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($state);
+        self::assertSame([LeagueFixture::LEAGUE_PAIRS_NAME], $state['substituteNotCountedIn'] ?? null);
+    }
+
+    /**
      * Every LeagueCellStatus renders something of its own - a new case must not fall through to a bare value.
      */
     public function testEveryCellStatusRenders(): void
@@ -485,6 +529,7 @@ final class LeaguePublicPagesTest extends WebTestCase
 
         foreach (LeagueCellStatus::cases() as $status) {
             $html = trim($twig->render('league/_cell.html.twig', [
+                'season_word' => LeagueSeasonWord::Week,
                 'cell' => new LeagueWeekCell($status, $status === LeagueCellStatus::Missed || $status === LeagueCellStatus::Waiting || $status === LeagueCellStatus::UnfinishedWithoutLimit ? null : 3600),
                 'format' => LeagueValueFormat::Seconds,
             ]));
@@ -492,7 +537,7 @@ final class LeaguePublicPagesTest extends WebTestCase
         }
 
         self::assertStringContainsString('1:00:00', $rendered['scored']);
-        self::assertStringContainsString('text-decoration-line-through', $rendered['dropped']);
+        self::assertStringContainsString('lg-struck', $rendered['dropped']);
         self::assertStringContainsString('data-league-missed', $rendered['missed']);
         self::assertStringContainsString('fst-italic', $rendered['missed_scored']);
         self::assertStringContainsString('…', $rendered['waiting']);
@@ -527,7 +572,7 @@ final class LeaguePublicPagesTest extends WebTestCase
     {
         self::bootKernel();
         $container = self::getContainer();
-        $container->set('competition_standings_cache', new FilesystemAdapter('lgp_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-live-test'));
+        $container->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lgp_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-live-test')));
         $database = $container->get(Connection::class);
         /** @var string $roundId */
         $roundId = $database->fetchOne('SELECT lwr.round_id FROM league_week_round lwr INNER JOIN league_week w ON w.id = lwr.week_id INNER JOIN competition_round r ON r.id = lwr.round_id WHERE w.league_id = :league AND r.results_published_at IS NULL LIMIT 1', ['league' => LeagueFixture::LEAGUE_PAIRS]);
@@ -628,10 +673,10 @@ final class LeaguePublicPagesTest extends WebTestCase
     }
 
     /**
-     * A season of more than 8 weeks: no phone rows - the grid shows on phones too (pinned place, team and total, the
-     * weeks scroll) with the swipe hint.
+     * A season of more than 8 weeks: phones get one line per team with the latest counted week, every week on a tap
+     * (LeagueTablePartTest holds what a line says) - the wide grid is never squeezed into a phone.
      */
-    public function testALongSeasonKeepsTheGridOnPhones(): void
+    public function testALongSeasonUnfoldsItsWeeksOnPhones(): void
     {
         $browser = self::createClient();
         $database = self::getContainer()->get(Connection::class);
@@ -647,10 +692,34 @@ final class LeaguePublicPagesTest extends WebTestCase
         $crawler = $browser->request('GET', self::PAGE);
         self::assertResponseIsSuccessful();
         self::assertCount(9, $crawler->filter('[data-league-table]')->first()->filter('[data-league-week-head]'));
-        self::assertCount(0, $crawler->filter('[data-league-phone-rows]'));
-        self::assertStringNotContainsString('d-none', (string) $crawler->filter('[data-league-grid]')->first()->attr('class'));
-        self::assertStringContainsString('Swipe the table to see every week.', (string) $browser->getResponse()->getContent());
+        $row = $crawler->filter('[data-league-table]')->first()->filter('[data-league-phone-row] details[data-league-row-fold]')->first();
+        self::assertStringStartsWith('Week 4:', $row->filter('summary [data-league-row-latest]')->text());
+        self::assertGreaterThan(1, $row->filter('[data-league-row-list] > li')->count());
+        self::assertStringContainsString('d-none d-sm-block', (string) $crawler->filter('[data-league-grid]')->first()->attr('class'));
         self::assertStringContainsString('4 of 9 weeks counted', $crawler->filter('[data-league-progress]')->first()->text());
+    }
+
+    /**
+     * "Find my row": the page marks the signed-in player's row by a style of its own, outside the table part - a guest's
+     * page has none, and the fragment (shared by the live swaps) never says whose row it is.
+     */
+    public function testTheViewersRowIsMarkedByThePageNotByTheTablePart(): void
+    {
+        $browser = self::createClient();
+        $guest = $browser->request('GET', self::PAGE);
+        self::assertCount(0, $guest->filter('[data-league-mine]'));
+
+        $linked = $guest->filter('[data-league-row][data-league-players]')->first()->attr('data-league-players');
+        self::assertIsString($linked);
+        $playerId = explode(' ', $linked)[0];
+
+        TestingLogin::asPlayer($browser, $playerId);
+        $page = $browser->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('[data-league-players~="' . $playerId . '"]', $page->filter('style[data-league-mine]')->text());
+        self::assertSame($playerId, $page->filter('[data-controller~="league-table"]')->attr('data-league-table-player-value'));
+        self::assertCount(0, $page->filter('turbo-frame#standing-table style'));
+        self::assertGreaterThan(0, $page->filter(sprintf('[data-league-row][data-league-players~="%s"]', $playerId))->count());
     }
 
     /**

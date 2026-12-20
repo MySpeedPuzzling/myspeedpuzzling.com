@@ -106,6 +106,7 @@ readonly final class PlayerNotification
         // puzzles it holds and how many the owner said yes to
         public null|string $borrowRequestId = null,
         public int $borrowItemsTotal = 0,
+        public null|string $borrowOrganizationName = null,
         public int $borrowItemsYes = 0,
         // ListingRequested / ListingRequestAnswered / ListingRequestExpired / ListingRequestUnavailable: the request (who =
         // targetPlayer*), how many listings it holds and how many the seller agreed to (for Unavailable: how many went)
@@ -305,6 +306,7 @@ readonly final class PlayerNotification
             partnerReaderListed: ($row['partner_reader_listed'] ?? false) === true,
             borrowRequestId: is_string($row['borrow_request_id'] ?? null) ? $row['borrow_request_id'] : null,
             borrowItemsTotal: is_int($row['borrow_items_total'] ?? null) ? $row['borrow_items_total'] : 0,
+            borrowOrganizationName: is_string($row['borrow_organization_name'] ?? null) ? $row['borrow_organization_name'] : null,
             borrowItemsYes: is_int($row['borrow_items_yes'] ?? null) ? $row['borrow_items_yes'] : 0,
             listingRequestId: is_string($row['listing_request_id'] ?? null) ? $row['listing_request_id'] : null,
             listingItemsTotal: is_int($row['listing_items_total'] ?? null) ? $row['listing_items_total'] : 0,
@@ -477,6 +479,41 @@ readonly final class PlayerNotification
     public function isOfficialResultNotification(): bool
     {
         return $this->notificationType === NotificationType::OfficialResultPublished && $this->roundId !== null;
+    }
+
+    /**
+     * A host accepted or refused the unofficial result the player sent (venue-parts.md §5)
+     */
+    public function isUnofficialResultAnsweredNotification(): bool
+    {
+        return ($this->notificationType === NotificationType::UnofficialResultAccepted || $this->notificationType === NotificationType::UnofficialResultRefused)
+            && $this->roundId !== null;
+    }
+
+    public function isUnofficialResultAccepted(): bool
+    {
+        return $this->notificationType === NotificationType::UnofficialResultAccepted;
+    }
+
+    /**
+     * A solve recorded in advance waits for a host's check (venue-parts.md §7) - told to the event's organisers only
+     */
+    public function isAdvanceRecordingSentNotification(): bool
+    {
+        return $this->notificationType === NotificationType::AdvanceRecordingSent && $this->roundId !== null;
+    }
+
+    /**
+     * Somebody asked at the private address to solve a round in advance (venue-parts.md §7) - organisers only
+     */
+    public function isAdvanceSolveAskedNotification(): bool
+    {
+        return $this->notificationType === NotificationType::AdvanceSolveAsked && $this->roundId !== null;
+    }
+
+    public function isOnlineTimelapseReadyNotification(): bool
+    {
+        return $this->notificationType === NotificationType::OnlineTimelapseReady && $this->roundId !== null;
     }
 
     public function isPartnerRequestNotification(): bool

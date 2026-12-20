@@ -1,0 +1,113 @@
+{% extends 'league_ranking/_layout.html.twig' %}
+
+{#
+    "Who is who?" (RankingWhoController): every line that waits with the people it may be - by their place, points and events,
+    the most likely one first and said so with the reason, nothing chosen beforehand - several answers saved at once; then two
+    people who may be one, and people put together by a name that is shared.
+    Variables: questions (list<RankingQuestion>), pairs (list<array{RankingCandidate, RankingCandidate}>), to_review
+    (list<RankingReview>), view (RankingView), people (id => LeagueRankingPerson), somebody_else (the value of that answer).
+#}
+
+{% set page_title = 'league_ranking.tabs.who'|trans %}
+{% set active = 'who' %}
+
+{% macro facts(candidate, view) %}
+    {% set row = view.find(candidate.personId).row ?? null %}
+    <span class="rk-sub d-block">
+        {%- if row and row.place is not null %}{{ 'league_ranking.line.place'|trans({'%place%': row.place}) }} · {% endif -%}
+        {%- if row %}{{ include('league/ranking/_points.html.twig', {points: row.total}, with_context: false) }} {{ 'league_ranking.row.points'|trans({'%count%': (row.total / 100)|round}) }} · {% endif -%}
+        {{ 'league_ranking.who.events'|trans({'%count%': candidate.events|length}) }}</span>
+    <span class="rk-sub d-block">{% for event in candidate.events|slice(0, 4) %}{{ event.name }}, {{ event.day|format_date('medium', timezone: 'UTC') }}{{ loop.last ? '' : ' · ' }}{% endfor %}{% if candidate.events|length > 4 %} · +{{ candidate.events|length - 4 }}{% endif %}</span>
+{% endmacro %}
+{% macro flag(country) %}{% if country %} <span class="fi fi-{{ country }}" role="img" aria-label="{{ country|upper|country_name }}"></span>{% endif %}{% endmacro %}
+
+{% block ranking_content %}
+    {% import _self as parts %}
+    {% if questions is empty and to_review is empty and pairs is empty %}
+        {{ include('organizer/_empty.html.twig', {icon: 'bi-person-check', title: 'league_ranking.who.done_title'|trans, text: 'league_ranking.who.done_text'|trans, attr: 'data-ranking-who-done'}) }}
+    {% endif %}
+
+    {% if questions is not empty %}
+        <section class="mng-section">
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.who.title'|trans({'%count%': questions|length}), help: 'league_ranking.who.help'|trans}, with_context: false) }}
+            <form method="post" action="{{ path('ranking_who', {leagueId: league_id}) }}" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-ranking-questions>
+                <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                {% for question in questions %}
+                    <fieldset class="mng-card rk-question" data-ranking-question="{{ question.lineId }}">
+                        <legend class="rk-question-name">{{ question.name }}{% if question.country %} <span class="fi fi-{{ question.country }}" role="img" aria-label="{{ question.country|upper|country_name }}"></span>{% endif %}</legend>
+                        <p class="rk-sub mb-1">{{ question.eventName }} · {{ question.day|format_date('medium', timezone: 'UTC') }}{% if question.place and question.fieldSize %} · {{ 'league_ranking.line.place_of'|trans({'%place%': question.place, '%field%': question.fieldSize}) }}{% endif %}</p>
+                        <p class="rk-why mb-2">{{ ('league_ranking.who.wait.' ~ question.wait.value)|trans({'%name%': question.name}) }}</p>
+                        {% for candidate in question.candidates %}
+                            {% set candidate_name = view.find(candidate.personId).name ?? people[candidate.personId].shownName ?? people[candidate.personId].name %}
+                            <label class="rk-answer" data-ranking-candidate="{{ candidate.personId }}">
+                                <input type="radio" class="form-check-input" name="who[{{ question.lineId }}]" value="{{ candidate.personId }}">
+                                <span><strong>{{ 'league_ranking.who.same'|trans({'%name%': candidate_name}) }}</strong>{{ parts.flag(candidate.country) }}{% if question.mostLikely == candidate.personId %} <span class="mng-pill mng-pill--info" data-ranking-likely>{{ 'league_ranking.who.likely_country'|trans }}</span>{% endif %}
+                                    {{ parts.facts(candidate, view) }}</span>
+                            </label>
+                        {% endfor %}
+                        <label class="rk-answer">
+                            <input type="radio" class="form-check-input" name="who[{{ question.lineId }}]" value="{{ somebody_else }}">
+                            <span><strong>{{ (question.candidates is empty ? 'league_ranking.who.new' : 'league_ranking.who.somebody_else')|trans }}</strong><span class="rk-sub d-block">{{ 'league_ranking.who.somebody_else_help'|trans }}</span></span>
+                        </label>
+                    </fieldset>
+                {% endfor %}
+                {{ include('organizer/_save_bar.html.twig', {label: 'league_ranking.who.save'|trans}, with_context: false) }}
+            </form>
+        </section>
+    {% endif %}
+
+    {% if pairs is not empty %}
+        <section class="mng-section" data-ranking-maybe-one>
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.who.pairs_title'|trans({'%count%': pairs|length}), help: 'league_ranking.who.pairs_help'|trans}, with_context: false) }}
+            {% for pair in pairs %}
+                <div class="mng-card rk-question" data-ranking-maybe="{{ pair[0].personId }}">
+                    <ul class="rk-pair">
+                        {% for candidate in pair %}
+                            <li><strong><a href="{{ path('ranking_person', {leagueId: league_id, personId: candidate.personId}) }}">{{ view.find(candidate.personId).name ?? people[candidate.personId].shownName ?? people[candidate.personId].name }}</a></strong>{{ parts.flag(candidate.country) }}
+                                {{ parts.facts(candidate, view) }}</li>
+                        {% endfor %}
+                    </ul>
+                    <div class="rk-pair-answers">
+                        <form method="post" action="{{ path('ranking_person_merge', {leagueId: league_id, personId: pair[0].personId}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                            <input type="hidden" name="other" value="{{ pair[1].personId }}">
+                            <input type="hidden" name="to_who" value="1">
+                            <button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.who.one_person'|trans }}</button>
+                        </form>
+                        <form method="post" action="{{ path('ranking_people_apart', {leagueId: league_id, personId: pair[0].personId}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                            <input type="hidden" name="other" value="{{ pair[1].personId }}">
+                            <button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.who.two_people'|trans }}</button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+
+    {% if to_review is not empty %}
+        <section class="mng-section" data-ranking-review>
+            {{ include('organizer/_section_head.html.twig', {title: 'league_ranking.who.review_title'|trans, help: 'league_ranking.who.review_help'|trans}, with_context: false) }}
+            <div class="mng-card mng-card--list">
+                <ul class="mng-list">
+                    {% for person in to_review %}
+                        <li class="mng-row">
+                            <div class="mng-row-main">
+                                <div class="mng-row-title">{{ person.name }}</div>
+                                <span class="mng-row-sub">{% for event in person.events|slice(0, 6) %}{{ event.name }}, {{ event.day|format_date('medium', timezone: 'UTC') }}{{ loop.last ? '' : ' · ' }}{% endfor %}{% if person.events|length > 6 %} · +{{ person.events|length - 6 }}{% endif %}</span>
+                            </div>
+                            <div class="mng-row-aside">
+                                <form method="post" action="{{ path('ranking_person_confirm', {leagueId: league_id, personId: person.personId}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+                                    <input type="hidden" name="to_who" value="1">
+                                    <button type="submit" class="btn btn-outline-secondary">{{ 'league_ranking.person.all_one'|trans }}</button>
+                                </form>
+                                <a href="{{ path('ranking_person', {leagueId: league_id, personId: person.personId}) }}" class="mng-quiet">{{ 'league_ranking.who.take_apart'|trans }}</a>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

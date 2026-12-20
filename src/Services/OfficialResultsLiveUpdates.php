@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Query\GetTimeProposals;
 use SpeedPuzzling\Web\Results\RoundResultEntry;
 use SpeedPuzzling\Web\Services\AnalyticsStudio\AnalyticsStudioSignals;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitionDisplayLiveUpdates;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoardSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzleLiveUpdates;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
@@ -45,6 +46,9 @@ use Symfony\Component\Mercure\Update;
  * statement for a round nobody watches there): the public data-free `/analytics-studio-signal/{roundId}` for entries and
  * refreshes (only while the round's results are public), round updates and the reveal push. Proposals are not studio data.
  *
+ * Every change of entries and of the round (publishing too) also moves the live board of an online round's participants
+ * (OnlineBoardSignal - one statement, nothing for a round without online timing).
+ *
  * The reveal push also reaches the participants' pages of an online round (OnlineRoundPuzzleLiveUpdates - nothing for
  * a round without online timing): they follow the public stopwatch topic only and fetch their state, the puzzle at GO.
  */
@@ -62,6 +66,7 @@ final readonly class OfficialResultsLiveUpdates
         private CompetitionDisplayLiveUpdates $displayLiveUpdates,
         private AnalyticsStudioSignals $studioSignals,
         private OnlineRoundPuzzleLiveUpdates $onlinePuzzleLiveUpdates,
+        private OnlineBoardSignal $onlineBoardSignal,
     ) {
     }
 
@@ -99,6 +104,7 @@ final readonly class OfficialResultsLiveUpdates
 
         $this->displayLiveUpdates->resultsChanged($roundId);
         $this->studioSignals->resultsChanged($roundId);
+        $this->onlineBoardSignal->changedIfOnline($roundId);
     }
 
     /**
@@ -109,6 +115,7 @@ final readonly class OfficialResultsLiveUpdates
         $this->publishRefresh($roundId);
         $this->displayLiveUpdates->resultsChanged($roundId);
         $this->studioSignals->resultsChanged($roundId);
+        $this->onlineBoardSignal->changedIfOnline($roundId);
     }
 
     /**
@@ -160,6 +167,8 @@ final readonly class OfficialResultsLiveUpdates
 
         $this->displayLiveUpdates->roundChanged($roundId);
         $this->studioSignals->roundChanged($roundId);
+        // Publishing and unpublishing among them - the participants' live boards read again (online rounds only)
+        $this->onlineBoardSignal->changedIfOnline($roundId);
     }
 
     private function publishRefresh(string $roundId): void

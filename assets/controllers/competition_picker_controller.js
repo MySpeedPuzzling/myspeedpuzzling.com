@@ -229,7 +229,8 @@ export default class extends Controller {
             + (data.logo
                 ? '<img alt="" class="rounded-1 me-2 competition-optgroup-logo" src="' + escape(data.logo) + '" loading="lazy" width="24" height="24">'
                 : '')
-            + escape(data.label)
+            // One span: in the flex header a search highlight would split the name and swallow its spaces
+            + '<span>' + escape(data.label) + '</span>'
             + '</div>';
 
         // Blur on select so the dropdown closes and the keyboard goes away on mobile

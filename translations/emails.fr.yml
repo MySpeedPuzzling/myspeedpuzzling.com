@@ -426,7 +426,7 @@ organization_rejected:
         <p>Malheureusement, votre organisation <strong>%organizationName%</strong> n'a pas été approuvée.</p>
         <p><strong>Raison :</strong> %reason%</p>
         <p>Si vous avez des questions ou souhaitez en discuter, contactez-nous à <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    button: "Ouvrir « Vous organisez »"
+    button: "Ouvrir « Gérer les événements »"
 
 activity_digest:
     puzzler: "puzzleur"
@@ -556,6 +556,10 @@ partner_teamed_up:
     not_right: "Ce n’est pas le cas ? Laissez votre annonce telle quelle - rien ne change tant que vous ne la modifiez pas."
 
 borrow_request:
+    club_subject: "{1}%asker% aimerait emprunter un puzzle à %organization%|[0,Inf[%asker% aimerait emprunter %count% puzzles à %organization%"
+    club_title: "{1}%asker% aimerait emprunter un puzzle à %organization%|[0,Inf[%asker% aimerait emprunter %count% puzzles à %organization%"
+    club_intro: "{1}%asker% l'a vu dans la collection de %organization% et demande s'il pourrait l'emprunter :|[0,Inf[%asker% les a vus dans la collection de %organization% et demande s'il pourrait les emprunter :"
+    club_how_to_answer: "Vous recevez cet e-mail parce que vous êtes dans l'équipe. Répondez pour chaque puzzle – la première personne de l'équipe qui répond le fait pour tous. Un oui ouvre une discussion pour convenir de la remise."
     subject: "{1}%asker% aimerait vous emprunter un puzzle|[0,Inf[%asker% aimerait vous emprunter %count% puzzles"
     preheader: "Répondez d'un geste par puzzle sur MySpeedPuzzling."
     title: "{1}%asker% aimerait vous emprunter un puzzle|[0,Inf[%asker% aimerait vous emprunter %count% puzzles"

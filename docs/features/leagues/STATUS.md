@@ -66,7 +66,9 @@ when it lands.
 - Strategies (one class + `league.rules.<family>.<key>.*` in 6 locales + a worked example in `LeagueStrategiesTest`):
   scoring `average_time`, `points_field_size`, `points_table` (both with `participationPoints`), `percent_of_best`,
   `percent_of_median`; missed week `worst_of_week` (+ `extraSeconds`), `time_limit`, `fixed_penalty`; tie-breaks
-  `best_week`, `most_week_wins`, `latest_week`; sides `avg_top_k`, `weeks_won`, `points_sum`; awards `vs_expected`
+  `best_week`, `most_week_wins`, `latest_week`, `countback` (played weeks' values, dropped too, compared one by one from the best,
+  more played weeks first when one list runs out; a missed week's value never in it; 2026-12-19), `median_time` (lower median of the finished solving times; 2026-12-19),
+  `fewest_weeks` (fewer weeks played first; 2026-12-19); sides `avg_top_k`, `weeks_won`, `points_sum`; awards `vs_expected`
   (marker `LeagueAwardNeedsExpectations` - the reader loads usual times only then), `most_improved`,
   `best_single_week`, `perfect_attendance`. Minimum weeks stays `best_n`'s `minWeeks` (no own class).
 - `LeagueReader` (signatures kept): `GetLeagueStructure` (1 statement) + `GetLeagueParticipantEntrants` (1 statement:
@@ -315,6 +317,6 @@ when it lands.
   start times as typed, the answered country on the events - creation-wizard.md "Season, sides and start times".
 - `LeagueReader` leaves out a week that neither counts nor has a night, so the awards night adds no empty column to the
   tables, JSON, embed or API v1 (`LeagueAwardsNightTest`).
-- Ways back to a league (Manage on the public page, "Your leagues", "You organize", "Enter times" returning) - README
+- Ways back to a league (Manage on the public page, "Your leagues", "Manage events", "Enter times" returning) - README
   "The way to your leagues".
 - Left: the public page does not show the awards night's date (docs/TODO.md).

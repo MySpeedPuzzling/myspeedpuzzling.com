@@ -119,7 +119,7 @@ final class CompetitionParticipantGoingTest extends KernelTestCase
         self::assertSame($going, $attendance->isGoing);
 
         $listed = array_map(
-            static fn (ConnectedCompetitionParticipant $participant): string => $participant->playerId,
+            static fn (ConnectedCompetitionParticipant $participant): null|string => $participant->playerId,
             self::getContainer()->get(GetCompetitionParticipants::class)->getConnectedParticipants($competitionId),
         );
         self::assertSame($going, in_array($playerId, $listed, true));

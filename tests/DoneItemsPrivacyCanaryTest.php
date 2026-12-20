@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleSolvingTimeFixture;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use SpeedPuzzling\Web\Tests\SharedCollection\SharedCollectionSetup;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -82,6 +83,29 @@ final class DoneItemsPrivacyCanaryTest extends WebTestCase
         self::assertStringContainsString('No puzzles', $page);
         self::assertStringNotContainsString('collection-all-done', $page);
         self::assertStringNotContainsString('collection-done', $page);
+    }
+
+    /**
+     * "Adding together": at the highest level the finished puzzle is still not there - it is offered to add like any other
+     */
+    #[DataProvider('typesWithDone')]
+    public function testAPersonWhoManagesTheListDoesNotSeeWhatIsFinished(string $type): void
+    {
+        $browser = self::createClient();
+        $this->becomes($type, 'shared');
+
+        $pages = SharedCollectionSetup::whatAManagerGets($browser, self::CHOSEN, self::LIST, self::FINISHED, PuzzleFixture::PUZZLE_500_04);
+        foreach ($pages as $where => $content) {
+            self::assertStringNotContainsString('collection-done', $content, $where);
+            self::assertStringNotContainsString('On the list', $content, $where);
+        }
+
+        self::assertStringNotContainsString(self::FINISHED, $pages['/en/collection/' . self::LIST], 'the page');
+        // Found by the search and in its own window, it can be added like a new one
+        $search = (string) array_first(array_filter($pages, static fn (string $where): bool => str_contains($where, 'add-puzzles'), ARRAY_FILTER_USE_KEY));
+        self::assertMatchesRegularExpression('~id="shared-puzzle-' . self::LIST . '-' . self::FINISHED . '">\s*<form~', $search);
+        self::assertMatchesRegularExpression('~id="shared-puzzle-' . self::LIST . '-' . self::FINISHED . '">\s*<form~', $pages['/en/collections/' . self::FINISHED . '/add']);
+        self::assertStringNotContainsString(self::FINISHED, $pages['/api/v1/players/' . self::OWNER . '/collections/' . self::LIST . '/items'], 'the API');
     }
 
     #[DataProvider('typesWithDone')]

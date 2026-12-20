@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{#
+    "Belongs to an organization" for the holder of a collection that belongs to nobody yet
+    (OrganizationCollectionController, docs/features/collections/organization-collections.md decision 6, O1, O8, O9).
+    Variables: collection (Collection), choices (list<OrganizationChoice>), counts_as_mine, loans_moving (organization id =>
+    count), listings (int)
+#}
+
+{% set list_url = path('collection_detail', {collectionId: collection.id}) %}
+
+{% block title %}{{ 'organization_collection.attach.title'|trans }} - {{ collection.name }}{% endblock %}
+{% block native_title %}{{ 'organization_collection.attach.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    <div class="container-narrow" style="max-width: 640px;">
+        {{ include('_return_back_button.html.twig', {fallbackUrl: list_url, fallbackTitle: collection.name}) }}
+        <h1 class="h3 mb-2">{{ 'organization_collection.attach.title'|trans }}</h1>
+        <p class="text-muted mb-4">{{ 'organization_collection.attach.lead'|trans({'%collection%': collection.name}) }}</p>
+
+        {% if not counts_as_mine %}
+            <div class="alert alert-info" data-testid="organization-collection-not-owned">{{ 'organization_collection.refused.not_my_puzzles'|trans }}</div>
+        {% elseif choices is empty %}
+            <div class="alert alert-info" data-testid="organization-collection-no-team">{{ 'organization_collection.attach.no_organization'|trans }}</div>
+        {% else %}
+            <form method="post" action="{{ path('organization_collection', {collectionId: collection.id}) }}" class="card shadow-sm card-body">
+                <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
+                <input type="hidden" name="action" value="attach">
+
+                <fieldset class="mb-3">
+                    <legend class="form-label fw-semibold fs-base">{{ 'organization_collection.attach.which'|trans }}</legend>
+                    {% for choice in choices %}
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="radio" name="organizationId" value="{{ choice.id }}" id="org-{{ choice.id }}" required {{ loop.first ? 'checked' }}>
+                            <label class="form-check-label" for="org-{{ choice.id }}">
+                                {{ choice.name }}
+                                {% if (loans_moving[choice.id] ?? 0) > 0 %}
+                                    <small class="d-block text-muted">{{ 'organization_collection.attach.loans_moving'|trans({'%count%': loans_moving[choice.id]}) }}</small>
+                                {% endif %}
+                            </label>
+                        </div>
+                    {% endfor %}
+                </fieldset>
+
+                <ul class="small text-muted mb-3 ps-3">
+                    <li>{{ 'organization_collection.attach.effect.team'|trans }}</li>
+                    <li>{{ 'organization_collection.attach.effect.not_yours'|trans }}</li>
+                    <li>{{ 'organization_collection.attach.effect.private'|trans }}</li>
+                    <li>{{ 'organization_collection.attach.effect.hidden_holder'|trans }}</li>
+                    {% if listings > 0 %}
+                        <li>{{ 'organization_collection.attach.effect.listings'|trans({'%count%': listings}) }}</li>
+                    {% endif %}
+                </ul>
+
+                <button type="submit" class="btn btn-primary" data-testid="organization-collection-attach">{{ 'organization_collection.attach.button'|trans }}</button>
+            </form>
+        {% endif %}
+    </div>
+{% endblock %}

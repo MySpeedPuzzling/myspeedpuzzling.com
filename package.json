@@ -1,5 +1,7 @@
 {
     "devDependencies": {
+        "@babel/parser": "^7.24.5",
+        "@babel/traverse": "^7.24.5",
         "@symfony/ux-autocomplete": "file:vendor/symfony/ux-autocomplete/assets",
         "@symfony/ux-chartjs": "file:vendor/symfony/ux-chartjs/assets",
         "@symfony/ux-live-component": "file:vendor/symfony/ux-live-component/assets",
@@ -48,7 +50,6 @@
         "flatpickr": "^4.6.13",
         "imagesloaded": "^5.0.0",
         "lightgallery": "^2.7.0",
-        "livekit-client": "2.22.4",
         "nouislider": "^15.6.1",
         "prismjs": "^1.29.0",
         "quill": "^2.0.3",

@@ -157,7 +157,23 @@ final class GetPuzzleApprovalsTest extends KernelTestCase
         $candidates = $this->candidatesById($this->query->possibleDuplicates($newRecord->id->toString()));
 
         self::assertSame([PuzzleFixture::PUZZLE_2000], array_keys($candidates));
-        self::assertSame('likely', $candidates[PuzzleFixture::PUZZLE_2000]->likelihood());
+        // Brands reuse codes: another name under the same barcode is for the moderator to compare, not "the same puzzle"
+        self::assertTrue($candidates[PuzzleFixture::PUZZLE_2000]->sameEanOtherName());
+        self::assertSame('possible', $candidates[PuzzleFixture::PUZZLE_2000]->likelihood());
+
+        $sameName = new Puzzle(
+            id: Uuid::uuid7(),
+            piecesCount: 2000,
+            name: 'Puzzle 14',
+            approved: false,
+            eans: EanList::fromStored(PuzzleFixture::EAN_PUZZLE_2000),
+        );
+        $entityManager->persist($sameName);
+        $entityManager->flush();
+
+        $candidate = $this->candidatesById($this->query->possibleDuplicates($sameName->id->toString()))[PuzzleFixture::PUZZLE_2000];
+        self::assertFalse($candidate->sameEanOtherName(), sprintf('"%s" is %.2f similar', $candidate->puzzleName, $candidate->nameSimilarity));
+        self::assertSame('likely', $candidate->likelihood());
     }
 
     /**

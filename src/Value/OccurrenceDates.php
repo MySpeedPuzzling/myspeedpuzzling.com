@@ -9,7 +9,7 @@ use DateTimeZone;
 
 /**
  * The days an occurrence (a one-time event or an edition) takes place on (docs/features/events-page/README.md,
- * "Dates") - the one rule of the events page, its archive, the archive years in the sitemap and "You organize", the
+ * "Dates") - the one rule of the events page, its archive, the archive years in the sitemap and "Manage events", the
  * same for one-time events and editions. Days are date-only values at 00:00 UTC.
  *
  * Rounds are grouped into sessions by their start day in their own zone (an evening round in Toronto is that evening's
@@ -77,12 +77,12 @@ readonly final class OccurrenceDates
 
             foreach ($groups as $index => $group) {
                 $first = $group[0];
-                $last = $group[count($group) - 1];
+                $lastDay = self::groupEnd($group);
 
                 $sessions[] = new self(
                     $first['day'],
-                    $last['day'] > $first['day'] ? $last['day'] : null,
-                    $last['day'],
+                    $lastDay > $first['day'] ? $lastDay : null,
+                    $lastDay,
                     new OccurrenceSession(
                         index: $index,
                         count: count($groups),
@@ -105,7 +105,7 @@ readonly final class OccurrenceDates
             return [new self(null, null, zone: $zone)];
         }
 
-        $lastRoundDay = $group !== [] ? $group[count($group) - 1]['day'] : null;
+        $lastRoundDay = $group !== [] ? self::groupEnd($group) : null;
         $end = self::dayOf($dateTo);
 
         if ($lastRoundDay !== null && ($end === null || $lastRoundDay > $end)) {
@@ -123,7 +123,7 @@ readonly final class OccurrenceDates
     }
 
     /**
-     * The one of an occurrence's sessions that stands for it where it is listed once ("You organize"): the first that
+     * The one of an occurrence's sessions that stands for it where it is listed once ("Manage events"): the first that
      * is not over, else the last.
      *
      * @param non-empty-list<self> $sessions in date order
@@ -213,11 +213,12 @@ readonly final class OccurrenceDates
      *
      * @param list<OccurrenceRound> $rounds
      *
-     * @return list<non-empty-list<array{round: OccurrenceRound, day: DateTimeImmutable}>>
+     * @return list<non-empty-list<array{round: OccurrenceRound, day: DateTimeImmutable, end: DateTimeImmutable}>>
      */
     private static function roundGroups(array $rounds, null|DateTimeImmutable $declaredStart, null|DateTimeImmutable $declaredEnd): array
     {
-        $days = array_map(static fn (OccurrenceRound $round): array => ['round' => $round, 'day' => $round->localDay()], $rounds);
+        // A round whose day is not known yet covers its whole week (RoundDay): 'end' is its last possible day
+        $days = array_map(static fn (OccurrenceRound $round): array => ['round' => $round, 'day' => $round->localDay(), 'end' => $round->lastLocalDay()], $rounds);
 
         usort($days, static fn (array $a, array $b): int => $a['day'] <=> $b['day'] ?: $a['round']->startsAt <=> $b['round']->startsAt);
 
@@ -225,7 +226,7 @@ readonly final class OccurrenceDates
         $current = [];
 
         foreach ($days as $item) {
-            if ($current !== [] && (int) $current[count($current) - 1]['day']->diff($item['day'])->days > self::SESSION_GAP_DAYS) {
+            if ($current !== [] && $item['day'] > self::groupEnd($current) && (int) self::groupEnd($current)->diff($item['day'])->days > self::SESSION_GAP_DAYS) {
                 $groups[] = $current;
                 $current = [];
             }
@@ -245,7 +246,7 @@ readonly final class OccurrenceDates
         $previousInside = false;
 
         foreach ($groups as $group) {
-            $inside = $group[0]['day'] >= $declaredStart && $group[count($group) - 1]['day'] <= $declaredEnd;
+            $inside = $group[0]['day'] >= $declaredStart && self::groupEnd($group) <= $declaredEnd;
 
             if ($inside && $previousInside) {
                 $merged[count($merged) - 1] = [...$merged[count($merged) - 1], ...$group];
@@ -257,5 +258,15 @@ readonly final class OccurrenceDates
         }
 
         return $merged;
+    }
+
+    /**
+     * The last day a group of rounds may be on - a round whose day is not known yet reaches the end of its week
+     *
+     * @param non-empty-list<array{round: OccurrenceRound, day: DateTimeImmutable, end: DateTimeImmutable}> $group
+     */
+    private static function groupEnd(array $group): DateTimeImmutable
+    {
+        return max(array_column($group, 'end'));
     }
 }

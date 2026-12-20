@@ -36,10 +36,17 @@ final class EventPagesUiTest extends WebTestCase
         $crawler = $browser->request('GET', self::SEASON_ONE_URL);
 
         $this->assertResponseIsSuccessful();
+        // Rounds on separate dates: "Coming up" soonest first, then "Past" newest first with the folded ones after it
         self::assertSame(
-            [EventsPageFixture::ROUND_SPRINT_1, EventsPageFixture::ROUND_SPRINT_2, EventsPageFixture::ROUND_SPRINT_3, EventsPageFixture::ROUND_SPRINT_4],
+            [EventsPageFixture::ROUND_SPRINT_3, EventsPageFixture::ROUND_SPRINT_4, EventsPageFixture::ROUND_SPRINT_2, EventsPageFixture::ROUND_SPRINT_1],
             $crawler->filter('li.ev-round')->each(static fn (Crawler $round): string => substr((string) $round->attr('id'), strlen('round-'))),
         );
+        self::assertSame(
+            ['Coming up', 'Past'],
+            $crawler->filter('[data-event-rounds] h3.ev-rounds-group-title')->each(static fn (Crawler $title): string => trim($title->text())),
+        );
+        // The round names sit one level under the group headings
+        self::assertCount(4, $crawler->filter('h4.ev-round-title'));
 
         // Sprint 1 (past) behind "Show 1 earlier round"; Sprint 2, the latest past one, stays in sight
         $earlier = $crawler->filter('details.ev-rounds-earlier');
@@ -176,6 +183,13 @@ final class EventPagesUiTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $rounds = $crawler->filter('li.ev-round');
         self::assertCount(3, $rounds);
+        // Fri-Sun is one session: the weekend's own order, no "Coming up" / "Past" groups
+        self::assertSame(
+            [EventDetailFixture::ROUND_HILLTOP_FRI],
+            array_slice($rounds->each(static fn (Crawler $round): string => substr((string) $round->attr('id'), strlen('round-'))), 0, 1),
+        );
+        self::assertCount(0, $crawler->filter('.ev-rounds-group-title'));
+        self::assertCount(3, $crawler->filter('h3.ev-round-title'));
         self::assertCount(3, $rounds->filter('.ev-leaf'));
         self::assertCount(0, $crawler->filter('.ev-round-same-day'));
         self::assertCount(3, $rounds->filter('.ev-leaf-in_person'));

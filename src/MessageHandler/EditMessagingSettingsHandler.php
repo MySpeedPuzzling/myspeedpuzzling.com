@@ -81,7 +81,7 @@ readonly final class EditMessagingSettingsHandler
             $player->changeImportEmails($message->importEmails);
         }
 
-        if ($message->notifyReactions !== null || $message->notifyFaster !== null || $message->notifyComments !== null || $message->notifyCommentReplies !== null || $message->askMeQuestions !== null || $message->notifyQuestionAnswers !== null) {
+        if ($message->notifyReactions !== null || $message->notifyFaster !== null || $message->notifyComments !== null || $message->notifyCommentReplies !== null || $message->askMeQuestions !== null || $message->notifyQuestionAnswers !== null || $message->notifyFollowedTimes !== null) {
             $settings = $this->feedSettingsRepository->forPlayer($player);
             $now = $this->clock->now();
 
@@ -108,6 +108,10 @@ readonly final class EditMessagingSettingsHandler
 
             if ($message->notifyQuestionAnswers !== null && $settings->notifyQuestionAnswers !== $message->notifyQuestionAnswers) {
                 $settings->changeNotifyQuestionAnswers($message->notifyQuestionAnswers, $now);
+            }
+
+            if ($message->notifyFollowedTimes !== null && $settings->notifyFollowedTimes !== $message->notifyFollowedTimes) {
+                $settings->changeNotifyFollowedTimes($message->notifyFollowedTimes, $now);
             }
         }
 

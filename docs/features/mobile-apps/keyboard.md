@@ -237,11 +237,31 @@ each stream action's `render` (`turbo:before-stream-render`) and looks again onc
 no longer calls `scrollIntoView({block: 'nearest'})` in the iOS app (the layout viewport runs on under the keyboard,
 so it scrolled the composer down against the keep). Pinned by `NativeKeyboardKeepScriptTest::testACommentStreamedInAfterSubmitEndIsFollowedAndNothingFightsIt`.
 Android after Post: the composer sits right on the keyboard's edge (a few px of the field's border) - left as is.
-**Re-walk with that fix: still failed** (the composer 31-61 pt under the bar after Post, typing did not bring it up, cause
-not found on the device). So the **iOS app lets the keyboard close on Post** (the tap takes the focus as before #787 -
-`keepFieldFocus` is off in `keep` mode, `testTheIosAppLetsTheKeyboardCloseOnPost`); the web and Android keep the field
-focused. Keeping the keyboard up after Post on iOS stays in `docs/TODO.md` (needs a debugging session with Web Inspector
-on the simulator).
+**Re-walk with that fix: still failed** (the composer 31-61 pt under the bar after Post, typing did not bring it up), so
+from 2026-12-12 the iOS app let the keyboard close on Post.
+
+**Cause found and fixed 2026-12-19 (Web Inspector on the simulator, iOS 27.2):** once iOS has panned the page for the
+keyboard, WKWebView measures `getBoundingClientRect()` from the window's scroll, and the window's scroll already *is*
+the visual viewport's top (`scrollY === visualViewport.pageTop`) - while `visualViewport.offsetTop` still reports the pan
+(246 px). `keep()` added `offsetTop` on top, so it believed the visible part was client 246-608 when it was 0-362: after
+Post the composer sat at 388-433, 80 px under the bar, and `keep` saw "nothing to do". The visible top is now
+`visualViewport.pageTop - window.scrollY` (`visibleClientTop()` in `assets/native_keyboard_keep.js`; it falls back to
+`offsetTop`, and it *is* `offsetTop` where boxes are measured from the layout viewport). Pinned by
+`NativeKeyboardKeepScriptTest::testAPannedPageIsMeasuredFromWhatIsReallyVisible` (fails with the old math). With that,
+**the iOS app keeps the keyboard up on Post again** (`keepFieldFocus` no longer skips it,
+`testTheIosAppKeepsTheKeyboardUpOnPostToo`): after each Post `keep` scrolls ~79 px and the composer and its Post button
+sit right above the accessory bar. Walked with real key taps on iOS 27.2 (iPhone 17 Pro) and iOS 26.1 (iPhone 16 Pro):
+three comments in a row on a 20-comment thread, a reply (the composer back above the bar, "Replying to" gone). No iOS 18
+runtime on the walking Mac. Web only - every installed app version gets it with the deploy. The Q&A answer composer has
+no keep-focus on any platform (its keyboard closes on Post as before); only the visible-top math reaches it, which is the
+same as before until iOS has panned. `fit()` (the add form's pickers) still uses `offsetTop` - likely the same cause as
+the open TODO "the puzzle picker's list ends under the keyboard once iOS has panned"; not changed here.
+
+**The same composer in the web modal** (a result opened from a card; review of #1076): `keep()` leaves fields inside
+`.modal` alone, and the sheet's `reveal()` ran only on a keyboard change or a focus - with the field kept focused on Post
+nothing followed the new comment there. `afterPost()` (on `turbo:submit-end` and after each stream action's render) now
+schedules `reveal()` for a focused field in a sheet: the sheet scrolls, never the page behind it. Pinned by
+`testAPostedCommentInAWebModalIsFollowedInsideTheSheet`; walked on iOS 27.2 with real key taps, three posts in a row.
 
 ### Autofocus does not raise the keyboard (both apps) - a platform limit
 
@@ -264,8 +284,9 @@ the field has the focus (the click still posts), and the stream answer's morph k
 focused (`NativeKeyboardKeepScriptTest`, real Turbo 8). Web and apps alike. The new comment pushes the composer down:
 after a successful post with the field still focused the form is scrolled into view (`scrollIntoView({block:
 'nearest'})` 50 and 300 ms later - enough where the viewport shrinks with the keyboard, Android; the iOS app's keyboard
-controller looks again on `turbo:submit-end`). **Device re-check**: that both apps keep the keyboard up after Post with
-the composer visible (WebKit / Chromium honour a cancelled `mousedown` for the focus; if not, it stays as it was).
+controller looks again on `turbo:submit-end`). The iOS app skipped this from 2026-12-12 to 2026-12-19 (see "After Post" above:
+`keep()` measured the visible part wrong once iOS had panned); since the fix all three keep the keyboard up after Post
+with the composer visible.
 
 ### The web modal scrolled its ✕ away (iOS)
 
@@ -317,3 +338,28 @@ its list is measured too tall and ends under the keyboard (list 59-541, 345-362 
 `viewport.offsetTop` to client coordinates that already start at the visible part. And right after picking a brand, a tap
 on the puzzle field often brought no keyboard in the simulator (3 of 4 walks on main, 1 of 4 with this change) - not
 known whether a finger sees it too.
+
+## 2026-12-19: the multiscan tray's bar above the keyboard (iOS)
+
+Reported by a player with a screenshot (iPhone app, 2026-12-18): scanner → "Borrowed from…" → the "from" picker. The tray's
+action bar (`.multiscan-action-bar`) is `position: fixed; bottom: 0` on phones, and iOS keeps the layout viewport as
+high as without the keyboard. The field and its list stayed under the keyboard. `fit()` scrolls, and a fixed bar has
+nothing to scroll.
+
+**Fix** (website only, iOS app only, like the sheets above):
+
+| Where | What |
+|---|---|
+| `MultiscanTray.html.twig` | The bar carries `data-native-keyboard-dock`. |
+| `_native-app.scss` | With `native-keyboard-up`, a `[data-native-keyboard-dock]` with the focus inside sits on the keyboard: `top` = `--native-viewport-top` + `--native-viewport-height`, `translateY(-100%)`, no safe-area padding. A Tom Select list in it opens upwards. Phones only (below lg the bar is fixed, from lg sticky in the page). |
+| `fit()` | In a docked bar the list gets the room up to the top of what is left (measured from the bar's end, which sits on the keyboard), never scrolled. |
+
+The collection picker and the note of the same bar get it too. **Not walked on a simulator yet** (2026-12-19).
+
+**Swept the same day for other fixed bars with fields** (every `position: fixed/sticky` + `bottom` in `assets/styles`):
+only the two picture editors were affected - the result picture and the month recap (`.rpe`, fixed over the whole
+screen, the caption field in the bottom panel, no keyboard handling). With `native-keyboard-up` the editor now takes
+what is left above the keyboard and the picture gives up the height. The puzzle filters sheet has its own care
+(`fitAboveKeyboard()`), the chat follows the visual viewport, the composers are in the page's flow; the other bars hold
+buttons only. Organiser-only and unsure: the participants sheet's person editor on phones (a full-screen `<dialog>`,
+its note textarea). Not walked on a simulator.

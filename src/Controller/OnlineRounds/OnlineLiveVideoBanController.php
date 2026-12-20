@@ -12,8 +12,10 @@ use SpeedPuzzling\Web\Message\BanFromLiveVideo;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Results\LiveVideoRemoval;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
+use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -28,8 +30,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * round's control room (OnlineOrganiserApi: ONLINE_ROUNDS_MANAGE, the stateless CSRF header). The ban is stored first
  * (BanFromLiveVideo, every new key refused from then on - LiveVideoKeys), then the participant is taken out of every
  * room of the event at RealtimeKit (RemoveFromLiveVideo: `removed` participants deleted, `failed` = RealtimeKit did not
- * delete that many - they may still be in a room: the host is told, asking again tries them again). With LiveKit the ban only
- * refuses new keys. `participant_not_found` 404 for somebody of another event, `invalid_fields` 422.
+ * delete that many - they may still be in a room: the host is told, asking again tries them again).
+ * `participant_not_found` 404 for somebody of another event, `invalid_fields` 422.
  */
 final class OnlineLiveVideoBanController extends AbstractController
 {
@@ -40,6 +42,8 @@ final class OnlineLiveVideoBanController extends AbstractController
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly MessageBusInterface $messageBus,
         private readonly ClockInterface $clock,
+        private readonly LoungeDays $loungeDays,
+        private readonly StageSignal $stageSignal,
     ) {
     }
 
@@ -92,9 +96,16 @@ final class OnlineLiveVideoBanController extends AbstractController
             return OfficialResultsApi::error('participant_not_found', JsonResponse::HTTP_NOT_FOUND);
         }
 
+        // A ban takes the stage too (StageAccess `taken_out`): the pages read it again now, not at their next poll
+        $day = $this->loungeDays->ofRound($access['round']);
+
+        if ($day !== null) {
+            $this->stageSignal->changed($day);
+        }
+
         $removal = new LiveVideoRemoval();
 
-        if ($this->liveVideoSettings->isRealtimeKit()) {
+        if ($this->liveVideoSettings->isAvailable()) {
             /** @var LiveVideoRemoval $removal */
             $removal = $this->messageBus->dispatch(new RemoveFromLiveVideo(
                 competitionId: $competitionId,

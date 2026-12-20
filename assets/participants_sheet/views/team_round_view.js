@@ -111,7 +111,7 @@ import {
 export const NEW_ROW = '__new';
 // A paste touching more cells than this - or with anything to decide - is previewed first (§6)
 export const PREVIEW_ABOVE_CELLS = 10;
-const RESULT_COLUMNS = ['result', 'rank', 'qualified'];
+const RESULT_COLUMNS = ['result', 'line_up', 'rank', 'qualified'];
 
 export default function createTeamRoundView(context) {
     return new TeamRoundView(context);
@@ -538,6 +538,9 @@ export class TeamRoundView {
         if (this.showResults) {
             columns.push(
                 { key: 'result', label: this.t('col_result'), kind: 'list', width: 150, autoHighlight: false, className: 'sheet-col-result' },
+                // Who played (official-results.md "Who played"): Both played / One was missing / With a substitute
+                // wide enough for the longest choice of the round's words in this language ("Tout le monde a joué")
+                { key: 'line_up', label: this.t('col_line_up'), kind: 'list', width: this.results.lineUpWidth(), autoHighlight: false, className: 'sheet-col-line-up' },
                 // A `pick` round: the per-puzzle record by label, read-only (competition toolkit A4)
                 ...(roundPickFormat(this.model, this.roundId) !== null ? [{ key: 'puzzles', label: this.t('col_puzzles'), kind: 'readonly', width: 200, className: 'sheet-col-puzzles' }] : []),
                 { key: 'rank', label: this.t('col_rank'), kind: 'readonly', width: rankWidth(this.model, this.roundId, this.texts, 58), className: 'sheet-col-rank' },
@@ -752,6 +755,10 @@ export class TeamRoundView {
             return this.results.resultCell(ref, team.result, team.enteredBy, team.enteredAt, { missingPieces: team.missingPieces ?? null });
         }
 
+        if (col === 'line_up') {
+            return this.results.lineUpCell(ref, team.lineUp ?? null, team.result);
+        }
+
         if (col === 'puzzles') {
             return this.results.puzzlesCell(ref);
         }
@@ -872,13 +879,13 @@ export class TeamRoundView {
         this.sheetEditor = null;
         const team = row === NEW_ROW ? null : this.model.team(row);
 
-        if (col === 'table' || col === 'result') {
+        if (col === 'table' || col === 'result' || col === 'line_up') {
             if (team === null || (col === 'table' && !this.tablesUsed)) {
                 return null;
             }
 
-            const field = col === 'table' ? 'table_number' : 'result';
-            this.editor = { row, col, ...this.results.openEditor(`team:${row}`, field, field === 'result' ? team.result : team.table) };
+            const field = { table: 'table_number', result: 'result', line_up: 'line_up' }[col];
+            this.editor = { row, col, ...this.results.openEditor(`team:${row}`, field, { table_number: team.table, result: team.result, line_up: team.lineUp ?? null }[field]) };
 
             return this.editor.seen;
         }
@@ -901,7 +908,7 @@ export class TeamRoundView {
             return this.sheetEditor.seen;
         }
 
-        return col === 'table' || col === 'result' ? null : this.sheetValue(row, col);
+        return col === 'table' || col === 'result' || col === 'line_up' ? null : this.sheetValue(row, col);
     }
 
     /** A name / member cell's value as the model shows it: the team's name, the person id in the member column. */
@@ -1030,6 +1037,10 @@ export class TeamRoundView {
             return this.results.tableSuggest(this.editorFor(row, col), this.entryOf(row), query);
         }
 
+        if (col === 'line_up' && team !== null) {
+            return this.results.lineUpSuggest(query);
+        }
+
         return [];
     }
 
@@ -1130,6 +1141,10 @@ export class TeamRoundView {
 
         if (col === 'result' && row !== NEW_ROW) {
             return this.commitResult(row, input);
+        }
+
+        if (col === 'line_up' && row !== NEW_ROW) {
+            return this.afterOfficialCommit(row, this.results.lineUpCommit(this.editorFor(row, 'line_up'), this.model.team(row)?.result ?? null, input), 'line_up');
         }
 
         return undefined;
@@ -1349,7 +1364,7 @@ export class TeamRoundView {
 
     commitResult(row, input) {
         const team = this.model.team(row);
-        const answer = this.results.resultCommit(this.editorFor(row, 'result'), team?.result ?? null, team?.enteredBy ?? null, input);
+        const answer = this.results.resultCommit(this.editorFor(row, 'result'), team?.result ?? null, team?.enteredBy ?? null, input, team?.enteredAutomatically === true);
 
         return this.afterOfficialCommit(row, answer, 'result');
     }
@@ -1427,6 +1442,14 @@ export class TeamRoundView {
 
                 if (entry.result !== null) {
                     results.push({ roundId: this.roundId, ref: entry.ref, field: 'result', from: entry.result, to: null });
+                }
+            } else if (col === 'line_up') {
+                // Delete = back to everyone played
+                const team = this.model.team(row);
+                const shown = this.results.shown(`team:${row}`, 'line_up', team?.lineUp ?? null);
+
+                if (team !== null && shown !== null) {
+                    results.push({ roundId: this.roundId, ref: `team:${row}`, field: 'line_up', from: shown, to: null });
                 }
             } else if (col === 'qualified') {
                 const entry = this.entryOf(row);

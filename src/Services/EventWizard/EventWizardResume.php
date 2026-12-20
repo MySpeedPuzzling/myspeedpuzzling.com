@@ -29,7 +29,7 @@ readonly final class EventWizardResume
     }
 
     /**
-     * From what the caller already has ("You organize": OrganizedEvent) - no statement. The caller knows the viewer
+     * From what the caller already has ("Manage events": OrganizedEvent) - no statement. The caller knows the viewer
      * edits the event.
      */
     public function offered(bool $isDraft, bool $isEdition, int $roundsCount): bool
@@ -53,7 +53,7 @@ readonly final class EventWizardResume
     }
 
     /**
-     * A draft series from what the caller already has ("You organize": the item is the viewer's own draft) - no statement
+     * A draft series from what the caller already has ("Manage events": the item is the viewer's own draft) - no statement
      */
     public function seriesOffered(bool $isDraft): bool
     {

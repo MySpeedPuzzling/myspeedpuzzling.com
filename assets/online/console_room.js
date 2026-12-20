@@ -4,9 +4,8 @@
  *
  * - RoomLink: a moderator's connection to one room of the round - the key of `online_video_token`, live_session.js
  *   joinRoom(), tried again with a growing wait when it fails or drops - after UNREACHABLE_AFTER failures in a row it
- *   says `unreachable` (video_reach.js) and keeps trying; never again by itself when the same moderator's
- *   video opened in another tab took over (LiveKit's DUPLICATE_IDENTITY) or when the server says there is no video
- *   (`video_unavailable`), signed out, or forbidden.
+ *   says `unreachable` (video_reach.js) and keeps trying; never again by itself when the server
+ *   says there is no video (`video_unavailable`), signed out, or forbidden.
  * - StudioInvites: the round's invitations to the studio (console_invites.js), read from the studio's JSON
  *   (`online_studio` asked for JSON) - often while one is open, rarely otherwise, at once on a hint - and from the
  *   answers of `online_studio_invite` / `online_studio_end`.
@@ -18,9 +17,10 @@ import { officialResultsRequest } from '../official_results_api.js';
 import { mergeInvites, studioPollDelay } from './console_invites.js';
 import { isUnreachable } from './video_reach.js';
 
-// LiveKit's DisconnectReason values that change what happens next
+// Why a session ended - what changes what happens next (realtimekit_session.js)
 export const CLIENT_INITIATED = 1;
-export const DUPLICATE_IDENTITY = 2;
+// realtimekit_session.js: connected again, but nobody sees what this page publishes
+export const REJOIN_NEEDED = 'rejoin_needed';
 
 // A connection that failed is tried again after these (the last one repeats)
 export const RECONNECT_MS = [2000, 5000, 10000, 20000, 30000];
@@ -33,17 +33,19 @@ export class RoomLink {
      * @param {object} options
      * @param {string} options.tokenUrl          online_video_token
      * @param {'hall'|'studio'} options.room
+     * @param {boolean} [options.call]           the control room: this microphone is a call, always heard (host_voices.js)
      * @param {string} options.csrfToken         the stateless CSRF token of the organiser's JSON endpoints
-     * @param {object} [options.joinOptions]     more of joinRoom()'s options (allowSubscribers, connectOptions, …)
+     * @param {object} [options.joinOptions]     more of joinRoom()'s options (connectOptions, …)
      * @param {function(object): void} options.onSession   a session is there (joined)
      * @param {function(): void} options.onLost  the session is gone (before the next try)
      * @param {function(string): void} options.onStatus     connecting | connected | reconnecting | failed |
-     *        unreachable | duplicate | unavailable | sign_in | forbidden
+     *        unreachable | unavailable | sign_in | forbidden
      * @param {function(object): Promise<object>} [options.join]  joinRoom - replaced in tests
      */
-    constructor({ tokenUrl, room, csrfToken, joinOptions = {}, onSession, onLost, onStatus, join = joinRoom }) {
+    constructor({ tokenUrl, room, call = false, csrfToken, joinOptions = {}, onSession, onLost, onStatus, join = joinRoom }) {
         this.tokenUrl = tokenUrl;
         this.room = room;
+        this.call = call;
         this.csrfToken = csrfToken;
         this.joinOptions = joinOptions;
         this.onSession = onSession;
@@ -56,25 +58,19 @@ export class RoomLink {
         this.connecting = false;
         this.closed = false;
         this.failures = 0;
-        // Joins that failed since the last one that connected (LiveKit not reachable) - video_reach.js
+        // Joins that failed since the last one that connected (the video server not reachable) - video_reach.js
         this.joinFailures = 0;
         this.timer = null;
         this.offs = [];
         this.disconnecting = false;
         this.disconnectReason = null;
+        this.onOnline = () => this.networkIsBack();
+        globalThis.window?.addEventListener?.('online', this.onOnline);
     }
 
     setStatus(status) {
         this.status = status;
         this.onStatus?.(status);
-    }
-
-    /**
-     * Asked by the person (after a takeover by another tab, say): tried at once, from the first wait again
-     */
-    reconnectNow() {
-        this.failures = 0;
-        this.connect();
     }
 
     /**
@@ -85,6 +81,13 @@ export class RoomLink {
         this.connect();
     }
 
+    /** The browser says the network is back: a link waiting for its next try does not wait for it (up to 30 s) */
+    networkIsBack() {
+        if (this.timer !== null) {
+            this.connect();
+        }
+    }
+
     async connect() {
         if (this.closed || this.connecting || this.session !== null) {
             return;
@@ -92,9 +95,10 @@ export class RoomLink {
 
         this.connecting = true;
         window.clearTimeout(this.timer);
+        this.timer = null;
         this.setStatus(this.connectingStatus());
 
-        const answer = await officialResultsRequest(this.tokenUrl, { method: 'POST', body: { room: this.room }, csrfToken: this.csrfToken });
+        const answer = await officialResultsRequest(this.tokenUrl, { method: 'POST', body: { room: this.room, ...(this.call ? { call: true } : {}) }, csrfToken: this.csrfToken });
 
         if (this.closed) {
             this.connecting = false;
@@ -194,7 +198,7 @@ export class RoomLink {
             return;
         }
 
-        // LiveKit reports the state first and the reason right after it (both at once) - decided once both are in
+        // The state and the reason may come one right after the other - decided once both are in
         this.disconnecting = true;
         Promise.resolve().then(() => {
             const why = this.disconnectReason;
@@ -207,9 +211,10 @@ export class RoomLink {
 
             this.drop();
 
-            if (why === DUPLICATE_IDENTITY) {
-                // The same moderator's video opened in another tab or window took over - this one waits to be asked
-                this.setStatus('duplicate');
+            if (why === REJOIN_NEEDED) {
+                // The network is back: joined anew at once, the owner publishes again (onSession)
+                this.connect();
+                this.setStatus('reconnecting');
             } else if (why !== CLIENT_INITIATED) {
                 this.retry();
             }
@@ -217,7 +222,7 @@ export class RoomLink {
     }
 
     /**
-     * The session goes (LiveKit dropped it, or the page leaves): the owner lets go of what it holds first
+     * The session goes (dropped, or the page leaves): the owner lets go of what it holds first
      */
     drop() {
         const session = this.session;
@@ -235,6 +240,8 @@ export class RoomLink {
     close() {
         this.closed = true;
         window.clearTimeout(this.timer);
+        this.timer = null;
+        globalThis.window?.removeEventListener?.('online', this.onOnline);
         this.drop();
     }
 }
@@ -345,7 +352,7 @@ export function studioRefusal(answer) {
 
     const code = typeof answer?.data?.error === 'string' ? answer.data.error : '';
 
-    return ['already_invited', 'not_entered', 'participant_not_found', 'video_unavailable', 'invite_not_found', 'round_not_online'].includes(code)
+    return ['already_invited', 'not_entered', 'solved_ahead', 'participant_not_found', 'video_unavailable', 'invite_not_found', 'round_not_online'].includes(code)
         ? code
         : 'failed';
 }

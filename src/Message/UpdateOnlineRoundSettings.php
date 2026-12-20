@@ -12,7 +12,8 @@ use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 
 /**
  * The online timing settings of a round, all at once (OnlineRound::changeSettings()). The camera mode and the
- * confirmation (docs/features/online-competitions/join-link.md §3.1, §3.2) are optional - null keeps the round's.
+ * confirmation (docs/features/online-competitions/join-link.md §3.1, §3.2) and the publishing by itself (venue-parts.md §2)
+ * are optional - null keeps the round's.
  */
 readonly final class UpdateOnlineRoundSettings
 {
@@ -27,6 +28,10 @@ readonly final class UpdateOnlineRoundSettings
         public OnlineMissingPieceRule $missingPieceRule,
         public null|OnlineCameraMode $cameraMode = null,
         public null|OnlineConfirmation $confirmation = null,
+        // The round publishes its results by itself (venue-parts.md §2 "Publishing") - null keeps the round's
+        public null|bool $publishesItself = null,
+        // Days for sending in an unofficial result after the round (venue-parts.md §5) - null keeps the round's
+        public null|int $unofficialDays = null,
     ) {
     }
 }

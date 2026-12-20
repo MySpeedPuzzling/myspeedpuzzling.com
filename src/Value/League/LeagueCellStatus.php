@@ -23,4 +23,7 @@ enum LeagueCellStatus: string
     case Waiting = 'waiting';
     // The week does not count (not yet, or never)
     case NotCounted = 'not_counted';
+    // Divisions from the event (moving-divisions.md Part 1): the team played this week in another division - that
+    // division's mark, muted, no value of its own (a missed week without a score: 0 in points modes)
+    case PlayedElsewhere = 'played_elsewhere';
 }

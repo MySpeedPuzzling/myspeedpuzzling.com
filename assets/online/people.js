@@ -8,10 +8,11 @@
  * Read when somebody needs it (the first onChange()), then again
  * - when somebody appears whom it does not know (missed()): soon when this page would show or play them now, else within
  *   10-15 s, one read for everybody who came meanwhile - 150 people arriving must not make 150 pages read 150 times. Who it
- *   still does not know after UNKNOWN_TRIES reads is somebody the viewer blocked, or nobody of this event;
+ *   still does not know after UNKNOWN_TRIES reads is somebody the viewer blocked, or nobody of this event. A participant
+ *   known by id only - a row of the live board, who has no video (missedId()) - is asked for the same way, within 10-15 s;
  * - on the server's signal `{type: 'online.people', roundId}` (changed()): a name, a block, a private profile, a round's
  *   "Participants see each other" - whoever it gave up on is asked for again;
- * - every NET_MS, for a signal that got lost.
+ * - every NET_MS, for a signal that got lost (sooner without a live stream, below).
  * Never more often than once per MIN_BETWEEN_READS_MS, spread over SPREAD_MS so that a hall does not ask at one moment. A
  * read that fails (a struggling server, a 429, an expired login, no answer within REQUEST_TIMEOUT_MS here - 15 s through
  * compete_api.js on a participant's page) keeps the last
@@ -21,18 +22,40 @@
  * state(): `loading` (no answer yet), `failing` (the last read failed - the answer before is kept), `ready`; the listeners
  * hear a change of it too, so a page can say "Names are loading" instead of "0 other participants".
  *
+ * **The strip of "other participants" fails closed** (onStrip(), as the lounge does): when the answer must be read again -
+ * changed(): the signal, another round's clock, the page back; the moment the answer names (`stripChangesAtMs`: a start
+ * comes near); a read under way or failing - and no good one came for STALE_ANSWER_MS, only whom the answer marks
+ * `stripStays` (the own team, whoever solves the link's own round) stays on it: anybody else may be solving another round
+ * by now. The next good answer brings them back; a quiet page keeps its strip. Names and voices keep the last answer.
+ * **Without a live stream** (`stream`, a participant's page; silent for CAMERAS_SILENCE_MS is gone too) nothing tells of a start: while somebody who may leave it
+ * is on the strip, the answer is read again every CAMERAS_WITHOUT_STREAM_MS and trusted STALE_WITHOUT_STREAM_MS at most.
+ * **A camera that came back** (camerasBack(), compete_video_runtime.js vouches()): the same person's camera may show
+ * something else now - not on the strip until an answer read since then (vouchesForCamera()), except `stripStays`.
+ * **A page that was away** (away(): hidden, asleep, offline, its stream lost) for more than AWAY_MS does not trust what it
+ * holds at all: the strip is down to `stripStays` at once, until an answer read since then.
+ *
  * No DOM at import; the reading, the clock and the timers are injected - tests/online-people-harness.mjs.
  */
 
 import { retryAfterMs } from '../official_results_api.js';
+import { ConfirmingReads } from './confirming_reads.js';
+import { hostPerson } from './host_voices.js';
+import { awayGap, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, readDelayFor, trustedUntilMs } from './paced_reader.js';
 
 export const PEOPLE_MESSAGE = 'online.people';
+// The lounge's signal (LoungeSignal) - with `clock: true` after a round's clock moved: who is on the strip may have changed
+export const VENUE_MESSAGE = 'online.venue';
 
 export const MIN_BETWEEN_READS_MS = 3000;
 export const SPREAD_MS = 2000;
 export const UNKNOWN_SPREAD_MS = 700;
 export const NET_MS = 60_000;
 export const UNKNOWN_TRIES = 3;
+// A voice nobody is named for has to be closed this long before its next opening gets fresh tries: one that goes on and off
+// all the time must not keep the whole hall reading
+export const VOICE_CLOSED_MS = 15_000;
+// The same look at the room lists a person's other device without a voice: not a closed voice
+const SAME_LOOK_MS = 100;
 // Somebody the page would not show or play yet
 export const UNSEEN_DELAY_MS = 10_000;
 export const UNSEEN_SPREAD_MS = 5000;
@@ -44,6 +67,11 @@ const RETRY_AFTER_MAX_MS = 10 * 60_000;
 
 const REQUEST_TIMEOUT_MS = 10_000;
 
+// How old the rows behind an answer may be when it is read (OnlinePeopleDirectory::TTL_SECONDS) - an answer says it
+// (`ageMs`) - and how long after a camera came back the read that confirms it starts: the server's own work counts too
+export const PEOPLE_AGE_MAX_MS = 3000;
+export const CONFIRM_AFTER_MS = PEOPLE_AGE_MAX_MS + 500;
+
 /**
  * What a directory's load() answers instead of the people
  *
@@ -51,8 +79,8 @@ const REQUEST_TIMEOUT_MS = 10_000;
  */
 export const noAnswer = (retryAfterMs = null) => ({ retryAfterMs });
 
-// A participant's second LiveKit connection is the same person
-const withoutDevice = (identity) => String(identity).toLowerCase().replace(/:screen$/, '');
+// A participant's second screen (`…:screen`) is the same person, a host calling from the control room the same host
+const withoutDevice = (identity) => hostPerson(String(identity).toLowerCase().replace(/:screen$/, ''));
 
 /**
  * A host's or a spectator's page reads its address with this (a participant's page: compete_api.js people()). A redirect -
@@ -78,11 +106,18 @@ export class PeopleDirectory {
     constructor({
         load,
         now = () => Date.now(),
+        // The server's time (clock_sync.js), for `stripChangesAtMs`
+        serverNow = now,
+        // Whether the server's signals arrive (official_results_events.js facts()) - a page without a stream of its own says
+        // nothing (hosts, the watch page)
+        stream = () => ({ live: true }),
         random = Math.random,
         timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) },
     }) {
         this.load = load;
         this.now = now;
+        this.serverNow = serverNow;
+        this.stream = stream;
         this.random = random;
         this.timers = timers;
 
@@ -105,6 +140,189 @@ export class PeopleDirectory {
         this.wasFailing = false;
         // The participant the answer is for (a personal link's), null for a host or the watch page
         this.self = null;
+        // The round until whose end nobody but the hosts sees this person's own camera (solved in advance) - null: no such round
+        this.cameraHostsOnly = null;
+        // Since when a newer answer is wanted (null: the one held is current), when one was asked for during the read under
+        // way, the timer that tells the listeners that it is too old for the strip, and whether they were told
+        this.wantedSinceMs = null;
+        this.wantedAgainAtMs = null;
+        this.lastWantedAtMs = null;
+        // The cameras that came back and wait for an answer read since (camerasBack())
+        this.camerasWaiting = [];
+        this.confirming = new ConfirmingReads({ now, answerAgeMs: CONFIRM_AFTER_MS });
+        this.confirmTimer = null;
+        this.ageTimer = null;
+        this.toldOld = false;
+        // The read at the answer's `stripChangesAtMs`
+        this.changeTimer = null;
+        // When the answer held was read
+        this.currentAsOfMs = null;
+        // ... and as of when what it says is true: a camera that came back since is not the one it means
+        this.camerasAsOfMs = null;
+        // The page was away and has no answer from after it (paced_reader.js awayGap())
+        this.awayFor = null;
+        this.streamTimer = null;
+    }
+
+    /**
+     * May the strip of "other participants" show this person now (above)?
+     */
+    onStrip(person) {
+        return person.strip === true && (person.stripStays === true || !this.isOld());
+    }
+
+    isOld() {
+        return this.now() >= this.trustedUntil();
+    }
+
+    trustedUntil() {
+        return trustedUntilMs({ wantedSinceMs: this.wantedSinceMs, readAtMs: this.currentAsOfMs, stream: this.stream(), away: this.awayFor });
+    }
+
+    /**
+     * Does the answer speak for a camera that came back at `sinceMs`? Only for the strip - whoever is not on it, or stays on
+     * it anyway, is not asked about
+     */
+    vouchesForCamera(identity, sinceMs) {
+        const person = this.person(identity);
+
+        return person === null || person.strip !== true || person.stripStays === true
+            || (this.camerasAsOfMs !== null && this.camerasAsOfMs >= sinceMs);
+    }
+
+    /**
+     * Which connection is this person's camera, when it is their lounge camera and the viewer may see it (`cameraConnection`):
+     * null = the server does not know yet, undefined = no lounge camera - the latest of theirs to join
+     */
+    cameraConnectionOf(identity) {
+        return this.person(identity)?.cameraConnection;
+    }
+
+    /**
+     * The cameras that came back and wait (vouchesForCamera()), all of them every time: one read for them, spread - not
+     * without end for one that keeps going and coming (confirming_reads.js)
+     *
+     * @param {Array<{identity: string, sinceMs: number, own?: boolean, unnamed?: boolean}>} waiting
+     */
+    camerasBack(waiting) {
+        this.timers.clear(this.confirmTimer);
+        this.confirmTimer = null;
+        this.camerasWaiting = waiting.filter(({ sinceMs, unnamed }) => unnamed === true || this.camerasAsOfMs === null || this.camerasAsOfMs < sinceMs);
+        const { due, nextAtMs } = this.confirming.ask(this.camerasWaiting, Math.max(this.lastWantedAtMs ?? -Infinity, this.startedAt ?? -Infinity));
+
+        if (nextAtMs !== null) {
+            this.confirmTimer = this.timers.set(() => this.camerasBack(this.camerasWaiting), nextAtMs - this.now());
+        }
+
+        if (!due) {
+            return;
+        }
+
+        if (this.reading) {
+            this.askedWhileReading = true;
+        }
+
+        this.want();
+        this.ask(this.random() * SPREAD_MS);
+    }
+
+    someMayLeaveTheStrip() {
+        return [...this.byId.values()].some((person) => person.strip === true && person.stripStays !== true);
+    }
+
+    /**
+     * A look at the stream every CAMERAS_WITHOUT_STREAM_MS (+ a spread, from the start of the last read - `goneMs`): live =
+     * the answer is current, not live (silent for CAMERAS_SILENCE_MS too) = read again (the end of that read looks on)
+     */
+    watchStream(goneMs = 0) {
+        this.timers.clear(this.streamTimer);
+        this.streamTimer = null;
+
+        if (this.listeners.size === 0) {
+            return;
+        }
+
+        const every = CAMERAS_WITHOUT_STREAM_MS + this.random() * CAMERAS_WITHOUT_STREAM_SPREAD_MS;
+        this.streamTimer = this.timers.set(() => {
+            this.streamTimer = null;
+
+            if (!this.stream().live && this.someMayLeaveTheStrip()) {
+                this.watchAge();
+                this.ask(0);
+
+                return;
+            }
+
+            this.watchStream();
+        }, Math.max(0, every - goneMs));
+    }
+
+    want() {
+        const at = this.now();
+        this.wantedSinceMs ??= at;
+        this.lastWantedAtMs = at;
+
+        if (this.reading) {
+            this.wantedAgainAtMs = at;
+        }
+
+        this.watchAge();
+    }
+
+    watchAge() {
+        const until = this.trustedUntil();
+
+        if (this.listeners.size === 0 || until === Infinity || this.toldOld) {
+            return;
+        }
+
+        this.timers.clear(this.ageTimer);
+        this.ageTimer = this.timers.set(() => {
+            this.ageTimer = null;
+
+            if (!this.isOld()) {
+                this.watchAge();
+
+                return;
+            }
+
+            this.tellOld();
+
+            // The stream went silent just now: nothing else would ask before the next look at it
+            if (this.wantedSinceMs === null && this.someMayLeaveTheStrip()) {
+                this.ask(0);
+            }
+        }, Math.max(0, until - this.now()));
+    }
+
+    tellOld() {
+        this.toldOld = true;
+
+        if (this.someMayLeaveTheStrip()) {
+            [...this.listeners].forEach((listener) => listener());
+        }
+    }
+
+    forgetAge() {
+        this.timers.clear(this.ageTimer);
+        this.ageTimer = null;
+        this.toldOld = false;
+    }
+
+    /**
+     * Who may be on the strip changes by the clock alone then (OnlinePeople: a start comes near) - nothing signals it
+     */
+    armChangeRead(atMs) {
+        this.timers.clear(this.changeTimer);
+        this.changeTimer = null;
+        const delay = this.listeners.size === 0 ? null : readDelayFor(atMs, this.serverNow());
+
+        if (delay !== null) {
+            this.changeTimer = this.timers.set(() => {
+                this.changeTimer = null;
+                this.changed();
+            }, delay);
+        }
     }
 
     /**
@@ -144,8 +362,14 @@ export class PeopleDirectory {
     onChange(fn) {
         this.listeners.add(fn);
 
+        if (this.streamTimer === null) {
+            this.watchStream();
+        }
+
         // A second listener of a directory that already reads on its own asks nothing more
         if (this.answer === null || (this.timer === null && !this.reading)) {
+            // Nobody listened meanwhile: the answer held is from before
+            this.want();
             this.ask(0);
         }
 
@@ -156,6 +380,10 @@ export class PeopleDirectory {
                 this.timers.clear(this.timer);
                 this.timer = null;
                 this.dueAt = null;
+                this.forgetAge();
+                this.camerasBack([]);
+                this.armChangeRead(null);
+                this.watchStream();
             }
         };
     }
@@ -163,15 +391,47 @@ export class PeopleDirectory {
     /**
      * Somebody appeared whom the directory does not know
      *
-     * @param {{soon?: boolean}} [options]  soon: the page would show or play them now
+     * Somebody given up on who now matters more - a camera nobody showed that is shown, and above all a microphone: a
+     * voice opened in the lounge, whom the server names only from that moment - gets fresh tries, once per step up;
+     * otherwise their name and sound waited for the NET_MS read (venue-parts.md §4: a phone subscribed a minute late). A
+     * voice closed for VOICE_CLOSED_MS counts as a new one when it opens again
+     *
+     * @param {{soon?: boolean, voice?: boolean}} [options]  soon: the page would show or play them now; voice: their
+     *                                                        microphone is listed (the server's voices)
      */
-    missed(identity, { soon = true } = {}) {
+    missed(identity, { soon = true, voice = false } = {}) {
         const key = withoutDevice(identity);
-        const reads = this.unknown.get(key)?.reads ?? 0;
-        this.unknown.set(key, { reads, soon });
+        const known = this.unknown.get(key);
+        const level = voice ? 2 : (soon ? 1 : 0);
+        const now = this.now();
+        const steppedUp = known !== undefined && level > (known.level ?? 0);
+        const openedAgain = voice && (known?.voiceClosedAt ?? null) !== null && now - known.voiceClosedAt >= VOICE_CLOSED_MS;
+        const reads = steppedUp || openedAgain ? 0 : (known?.reads ?? 0);
+        const voiceAt = voice ? now : (known?.voiceAt ?? null);
+        const voiceClosedAt = voice ? null : (known?.voiceClosedAt ?? (voiceAt !== null && now - voiceAt >= SAME_LOOK_MS ? now : null));
+        this.unknown.set(key, { reads, soon, level: Math.max(level, known?.level ?? 0), voiceAt, voiceClosedAt });
 
         if (reads < UNKNOWN_TRIES) {
             this.askForUnknown(soon);
+        }
+    }
+
+    /**
+     * Somebody known by their participant id only (the live board's rows, board_panel.js) whom the directory does not know:
+     * asked for within UNSEEN_DELAY_MS + UNSEEN_SPREAD_MS, at most UNKNOWN_TRIES reads - a person the viewer blocked stops
+     * asking then (until changed())
+     */
+    missedId(id) {
+        if (typeof id !== 'string' || id === '' || this.personById(id) !== null) {
+            return;
+        }
+
+        const key = `id:${id.toLowerCase()}`;
+        const reads = this.unknown.get(key)?.reads ?? 0;
+        this.unknown.set(key, { reads, soon: false });
+
+        if (reads < UNKNOWN_TRIES) {
+            this.askForUnknown(false);
         }
     }
 
@@ -198,7 +458,31 @@ export class PeopleDirectory {
             this.askedWhileReading = true;
         }
 
+        this.want();
         this.ask(this.random() * SPREAD_MS);
+    }
+
+    /**
+     * The page is back, it may have heard nothing since `sinceMs` (null: unknown, only read again): what it holds is not
+     * trusted as before - after AWAY_MS not at all, the listeners hear it at once. `atOnce`: read without the spread (only
+     * this page is back)
+     */
+    away(sinceMs = null, { atOnce = false } = {}) {
+        if (sinceMs !== null) {
+            this.awayFor = awayGap(this.awayFor, sinceMs, this.now());
+        }
+
+        this.changed();
+
+        if (atOnce) {
+            this.ask(0);
+        }
+
+        if (this.listeners.size > 0 && this.answer !== null && !this.toldOld && this.isOld()) {
+            this.timers.clear(this.ageTimer);
+            this.ageTimer = null;
+            this.tellOld();
+        }
     }
 
     ask(delayMs) {
@@ -232,6 +516,10 @@ export class PeopleDirectory {
         this.reading = true;
         this.askedWhileReading = false;
         this.startedAt = this.now();
+        // A read that hangs counts like one that fails
+        this.wantedAgainAtMs = null;
+        this.wantedSinceMs ??= this.startedAt;
+        this.watchAge();
         let answer = null;
 
         try {
@@ -248,7 +536,23 @@ export class PeopleDirectory {
             this.failures = 0;
             this.notBefore = 0;
             this.failing = false;
-            this.take(answer);
+            // Asked for again after this read began: a newer one is still wanted
+            this.wantedSinceMs = this.wantedAgainAtMs;
+            this.currentAsOfMs = this.startedAt;
+            this.camerasAsOfMs = this.startedAt - (Number.isFinite(answer.ageMs) && answer.ageMs >= 0 ? answer.ageMs : PEOPLE_AGE_MAX_MS);
+
+            if (this.awayFor !== null && this.startedAt >= this.awayFor.atMs) {
+                this.awayFor = null;
+            }
+
+            // Said again although nothing else changed: the strip is whole again
+            const wasOld = this.toldOld || this.camerasWaiting.some(({ sinceMs }) => sinceMs <= this.camerasAsOfMs);
+            this.camerasWaiting = this.camerasWaiting.filter(({ sinceMs, unnamed }) => unnamed === true || sinceMs > this.camerasAsOfMs);
+
+            this.forgetAge();
+            this.take(answer, wasOld);
+            this.watchAge();
+            this.armChangeRead(answer.stripChangesAtMs);
         } else {
             this.failing = true;
             this.wasFailing = true;
@@ -258,6 +562,8 @@ export class PeopleDirectory {
                 [...this.listeners].forEach((listener) => listener());
             }
         }
+
+        this.watchStream(this.now() - this.startedAt);
 
         // Somebody asked for meanwhile may be in this answer - what is still open is asked for below
         this.timers.clear(this.timer);
@@ -281,13 +587,14 @@ export class PeopleDirectory {
         this.notBefore = this.now() + Math.max(wait, asked);
     }
 
-    take({ people, hosts, self = null }) {
-        const answer = JSON.stringify([people, hosts, self]);
-        // Back after failing reads: the page may say the names again
-        const changed = answer !== this.answer || this.wasFailing === true;
+    take({ people, hosts, self = null, cameraHostsOnly = null }, wasOld = false) {
+        const answer = JSON.stringify([people, hosts, self, cameraHostsOnly]);
+        // Back after failing reads: the page may say the names again, the strip is whole again
+        const changed = answer !== this.answer || this.wasFailing === true || wasOld;
         this.wasFailing = false;
         this.answer = answer;
         this.self = typeof self === 'string' ? self.toLowerCase() : null;
+        this.cameraHostsOnly = typeof cameraHostsOnly === 'string' && cameraHostsOnly !== '' ? cameraHostsOnly : null;
 
         if (changed) {
             const valid = people.filter((person) => typeof person?.id === 'string' && typeof person.name === 'string');
@@ -298,11 +605,11 @@ export class PeopleDirectory {
                 .map((host) => [host.video.toLowerCase(), host]));
         }
 
-        for (const [key, { reads, soon }] of this.unknown) {
-            if (this.people.has(key) || this.hosts.has(key)) {
+        for (const [key, entry] of this.unknown) {
+            if (this.people.has(key) || this.hosts.has(key) || (key.startsWith('id:') && this.byId.has(key.slice(3)))) {
                 this.unknown.delete(key);
             } else {
-                this.unknown.set(key, { reads: reads + 1, soon });
+                this.unknown.set(key, { ...entry, reads: entry.reads + 1 });
             }
         }
 

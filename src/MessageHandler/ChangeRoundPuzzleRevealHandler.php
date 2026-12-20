@@ -89,7 +89,7 @@ readonly final class ChangeRoundPuzzleRevealHandler
 
         // A reveal that is over already would reveal the puzzle the moment it is saved - that is "Reveal now". Manual
         // and stopwatch reveals have no moment yet.
-        $newRevealAt = $message->revealMode->revealAt($roundPuzzle->round->startsAt, $roundPuzzle->round->revealDelayMinutes, $message->scheduledAt);
+        $newRevealAt = $message->revealMode->revealAt($roundPuzzle->round->latestStartsAt(), $roundPuzzle->round->revealDelayMinutes, $message->scheduledAt);
         if (
             $message->revealMode !== RoundPuzzleReveal::Manual
             && $message->revealMode !== RoundPuzzleReveal::Stopwatch

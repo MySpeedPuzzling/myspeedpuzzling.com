@@ -181,10 +181,14 @@ final readonly class NativePathConfiguration
         'round_stopwatch',
         'manage_round_stopwatch',
         'compete_page',
+        // A solve recorded in advance: the same clock and camera (venue-parts.md §7)
+        'compete_advance',
         'competitor_page',
         'live_results',
         'live_results_shell',
         'online_studio',
+        // The Studio's Stage tab: on air, a camera and a slide deck (venue-parts.md §3)
+        'online_stage',
         'multiscan',
         'finish_stopwatch',
         // A chat and a draft message
@@ -212,11 +216,20 @@ final readonly class NativePathConfiguration
         'online_join_page',
         // The online venue's check-in form (docs/features/online-competitions/venue.md §3)
         'online_venue_page',
+        // "Send your time" on the venue (venue-parts.md §5)
+        'online_venue_send_time',
+        // A solve in advance (venue-parts.md §7): the typed name, the host's check with a reason
+        'online_advance_ask',
+        'online_advance_run',
         'request_api_access',
         'claim_voucher',
         // Library, lists and the marketplace
         // Puzzles people bring to an event: the search of the adding page, the organiser's settings
         'event_collection_add',
+        // Adding to a collection somebody shared
+        'shared_collection_add',
+        // An organization's collection: attach it, hand it over, detach it (organization-collections.md)
+        'organization_collection',
         'manage_event_collection',
         'manage_series_collection',
         'create_collection',
@@ -316,6 +329,13 @@ final readonly class NativePathConfiguration
     ];
 
     /**
+     * The tap on "Puzzlers I follow" (NativeWidgetOpenController, only with `show=following`): Home starts over on its
+     * Following chip. Pushed, it was a second Home over the tab's own, with a Back button. Both shells route it in the
+     * Home tab, so iOS's rule above (a `replace_root` elsewhere goes to Home) has nothing to move.
+     */
+    public const string FOLLOWING_WIDGET_TAP_PATTERN = '^/native/widget/open\\?show=following(?:&.*)?$';
+
+    /**
      * Pages with their own layout and no Turbo (venue screens, embeds, print sheets, the analytics studio, the asset
      * recovery page): a WebView visit would hang into the error screen, and a WebView cannot print - the shells open
      * them in the system browser (`open_externally`, docs/features/mobile-apps/native-chrome.md WP13).
@@ -364,6 +384,7 @@ final readonly class NativePathConfiguration
         'profile_qr_code_image',
         // A Puzzled 2026 share image (docs/features/puzzled-2026.md): the apps hand it to the `share` bridge, never visit it
         'puzzled_card',
+        'puzzled_community_card',
         // A result's story card (docs/features/home-feed/phase-3-reactions-share.md): handed to the `share` bridge or saved
         'result_social_story_card',
         // The picture editor's temporary address (docs/features/result-picture.md): the same, and the editor's own pictures
@@ -510,6 +531,7 @@ final readonly class NativePathConfiguration
                 // last page without a view, a blank Home until the next tab switch (QA 2026-12-04, native-chrome.md
                 // "Signing out from the menu sheet"). Android's shell has no such property
                 ['patterns' => $this->patternsFor(self::REPLACE_ROOT_ROUTES), 'properties' => $android ? ['presentation' => 'replace_root'] : ['presentation' => 'replace_root', 'animated' => false]],
+                ['patterns' => [self::FOLLOWING_WIDGET_TAP_PATTERN], 'properties' => $android ? ['presentation' => 'replace_root'] : ['presentation' => 'replace_root', 'animated' => false]],
                 ...($android ? [['patterns' => $this->exactPatternsFor(self::ANDROID_REPLACE_ROOT_ROUTES), 'properties' => ['presentation' => 'replace_root']]] : []),
                 ['patterns' => $this->exactPatternsFor(self::FORM_RESULT_ROUTES), 'properties' => ['form_result' => true]],
                 ['patterns' => $android ? $this->patternsFor(self::ADD_FORM_ROUTES) : $this->blankPatternsFor(self::ADD_FORM_ROUTES), 'properties' => ['add_form' => true]],

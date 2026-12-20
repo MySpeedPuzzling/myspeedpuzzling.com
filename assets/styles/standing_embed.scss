@@ -27,6 +27,7 @@
 @import 'flag-icons/sass/flag-icons';
 // The embeddable league's own parts (templates/league/_tables.html.twig) - the page's styles
 @import 'league';
+@import 'league-ranking';
 
 $embed-muted: #5b616d;
 $embed-dark-text: #e9ecf2;
@@ -69,13 +70,20 @@ html.standing-embed-root,
     border-radius: 6px;
     overflow: hidden;
 
+    // A league's grid scrolls sideways as on the page (_league.scss) - `hidden` above, later and as specific, cut a
+    // season wider than the frame (12 rounds: only Round 1 on a phone) with no way to reach the other dates
+    &.lg-grid-wrap {
+        overflow: auto;
+    }
+
     .table {
         margin-bottom: 0;
         border: 1px solid #ddd;
         background: #fff;
 
         thead th {
-            background: #fe696a;
+            // The site's #fe696a under white text is 2.9:1 - the league page's deeper coral
+            background: #c9393f;
             color: #fff !important;
             border-bottom: 0;
 
@@ -117,7 +125,7 @@ html.standing-embed-root,
 
 .standing-embed__brand {
     margin-left: auto;
-    color: #fe696a;
+    color: #c9393f;
     font-weight: 500;
     text-decoration: none;
 

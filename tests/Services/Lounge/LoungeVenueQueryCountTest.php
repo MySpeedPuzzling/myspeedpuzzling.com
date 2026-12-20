@@ -1,0 +1,318 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Services\Lounge;
+
+use Doctrine\DBAL\Connection;
+use Psr\Cache\CacheItemPoolInterface;
+use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
+use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
+use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\OnlinePeopleSeen;
+use SpeedPuzzling\Web\Value\OnlineVideoConnection;
+use SpeedPuzzling\Web\Value\RoundClock;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * A viewer's venue read costs the same whatever the number of lounge cameras (venue-parts.md §4 "As built: F2", 150
+ * people on one day): the shared answer reads the camera rows once and keeps what the viewers' filters need (stopped
+ * cameras, video ids), and the presence of the cameras' pages is asked once per round, never once per camera.
+ */
+final class LoungeVenueQueryCountTest extends WebTestCase
+{
+    private KernelBrowser $browser;
+    private Connection $connection;
+
+    protected function setUp(): void
+    {
+        $this->browser = self::createClient();
+        $this->connection = self::getContainer()->get(Connection::class);
+        // The round began half an hour ago (TestClock 12:00 UTC), its clock not running: the lounge is open
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+    }
+
+    public function testAVenueReadCostsTheSameWithOneCameraAndWithTwenty(): void
+    {
+        // Her own camera is on
+        $this->camera(OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        [$one, $presenceOfOne, $cameraReadsOfOne] = $this->costOfAVenueRead();
+        // Exactly: a statement more is a decision, not an accident
+        self::assertSame(18, $one, 'a venue read that builds the shared answer');
+        self::assertSame(1, $cameraReadsOfOne, 'the camera rows: one statement for the shared answer - stopped ids and video ids come with it');
+        self::assertSame(2, $presenceOfOne, 'presence: are the cameras\' pages there (one round), and which connection each of them is');
+
+        for ($index = 0; $index < 19; $index++) {
+            $id = sprintf('018d0050-0000-0000-0000-0000000a%04d', $index);
+            $this->connection->executeStatement(
+                "INSERT INTO competition_participant (id, name, country, competition_id, source) VALUES (:id, :name, 'cz', :competition, 'imported')",
+                ['id' => $id, 'name' => 'Guest ' . $index, 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP],
+            );
+            $this->connection->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id) VALUES (gen_uuid_v7(), :participant, :round)', ['participant' => $id, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+            $this->camera($id, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        }
+
+        $answer = null;
+        [$twenty, $presenceOfTwenty, $cameraReadsOfTwenty] = $this->costOfAVenueRead($answer);
+        self::assertIsArray($answer);
+        self::assertIsArray($answer['lounge'] ?? null);
+        self::assertIsArray($answer['lounge']['cameras'] ?? null);
+        self::assertCount(21, $answer['lounge']['cameras'], 'every camera is there - no test otherwise');
+        self::assertSame($one, $twenty, 'twenty cameras cost no statement more than one');
+        self::assertSame($presenceOfOne, $presenceOfTwenty, 'nor a presence read more - never one per camera');
+        self::assertSame(1, $cameraReadsOfTwenty);
+
+        // The next viewer of the day reads the shared answer: not one statement on the cameras (`me.camera`'s stopped ids,
+        // the viewer's filters all come from it)
+        [, , $cameraReadsWarm] = $this->costOfAVenueRead(cold: false);
+        self::assertSame(0, $cameraReadsWarm, 'a viewer of a warm day reads the camera rows again');
+    }
+
+    /**
+     * Without a live stream every page reads `venue` and `people` every 7-8 s (assets/online/paced_reader.js) - 150 phones
+     * in a Mercure outage are some 20 reads a second of each. The shared answers are warm then: what a read still costs the
+     * database is pinned here (statements, the link's own ones included)
+     */
+    public function testAWarmReadOfVenueAndPeopleCostsAFewStatements(): void
+    {
+        $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $statements = $this->statementsOfReads();
+
+        self::assertSame(['venue' => 10, 'people' => 14], ['venue' => count($statements['venue warm']), 'people' => count($statements['people warm'])], (string) json_encode($statements, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * ... and as many for an event of eight online rounds over three days, warm or cold: the lounge's days, their rounds'
+     * puzzles and settings are read at once, never round by round
+     */
+    public function testAnEventOfManyRoundsCostsNoMoreStatements(): void
+    {
+        $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $few = $this->statementsOfReads();
+        $entityManager = self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
+        $before = self::getContainer()->get(CompetitionRoundRepository::class)->withOnlineTimingOf(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+
+        for ($index = count($before); $index < 8; $index++) {
+            $first = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+            $round = new CompetitionRound(id: Uuid::uuid7(), competition: $first->competition, name: 'More ' . $index, minutesLimit: 60, startsAt: $first->startsAt->modify('+' . ($index * 8) . ' hours'));
+            $entityManager->persist($round);
+            $entityManager->persist(new OnlineRound(Uuid::uuid7(), $round, $first->startsAt->modify('-7 days'), null));
+        }
+
+        $entityManager->flush();
+        self::assertCount(8, self::getContainer()->get(CompetitionRoundRepository::class)->withOnlineTimingOf(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP));
+        $many = $this->statementsOfReads();
+
+        self::assertSame(array_map(count(...), $few), array_map(count(...), $many), (string) json_encode($many, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+    }
+
+    /**
+     * @return array<string, list<mixed>> "path cold|warm" => its statements
+     */
+    private function statementsOfReads(): array
+    {
+        $statements = [];
+
+        foreach (['venue', 'people'] as $path) {
+            self::getContainer()->get(CacheItemPoolInterface::class)->clear();
+
+            // Warm: the shortest of three - the shared answers live a second, a busy computer may take longer between two reads
+            for ($read = 0; $read < 4; $read++) {
+                self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+                self::getContainer()->get('doctrine.debug_data_holder')->reset();
+                $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $path);
+                self::assertResponseIsSuccessful();
+                $sql = array_column(self::getContainer()->get('doctrine.debug_data_holder')->getData()['default'] ?? [], 'sql');
+                $name = $path . ($read === 0 ? ' cold' : ' warm');
+
+                if (!isset($statements[$name]) || count($sql) < count($statements[$name])) {
+                    $statements[$name] = $sql;
+                }
+            }
+        }
+
+        return $statements;
+    }
+
+    /**
+     * The presence of the cameras' people: one read per event, whatever the number of cameras and of rounds
+     */
+    public function testThePagesOfManyCamerasAreAskedForOncePerEvent(): void
+    {
+        $presence = new class implements OnlinePresence {
+            public int $single = 0;
+            public int $many = 0;
+
+            public function beat(string $roundId, string $participantId, array $data, int $nowMs, bool $holdsEntry = true): void
+            {
+            }
+
+            public function forRound(string $roundId): array
+            {
+                return [];
+            }
+
+            public function lastSeenOfDevices(string $roundId, string $participantId): array
+            {
+                $this->single++;
+
+                return [];
+            }
+
+            public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null): void
+            {
+            }
+
+            public function lastSeenOfPeople(string $competitionId, array $participantIds): OnlinePeopleSeen
+            {
+                return new OnlinePeopleSeen();
+            }
+
+            public function hostsLooked(string $competitionId, int $nowMs): void
+            {
+            }
+
+            public function devicesOfPeople(string $competitionId, array $participantIds): array
+            {
+                $this->many++;
+
+                $now = RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 12:00:00'));
+
+                return ['alive' => ['phone' => ['sinceMs' => $now - 7_200_000, 'lastMs' => $now, 'connection' => null]]];
+            }
+        };
+        $clock = self::getContainer()->get(ClockInterface::class);
+        $voices = new LiveVideoVoices(self::getContainer()->get(LiveVideoVoiceRepository::class), $presence, $clock);
+        $long = new \DateTimeImmutable('2026-10-14 11:00:00');
+        $holders = [];
+
+        for ($index = 0; $index < 20; $index++) {
+            $holders[] = ['competition' => 'event', 'participant' => 'gone-' . $index, 'device' => null, 'since' => $long];
+        }
+
+        $holders[] = ['competition' => 'Event', 'participant' => 'Alive', 'device' => null, 'since' => $long];
+        $holders[] = ['competition' => 'event', 'participant' => null, 'device' => null, 'since' => $long];
+        $holders[] = ['competition' => 'event', 'participant' => 'alive', 'device' => 'phone', 'since' => $long];
+        $holders[] = ['competition' => 'event', 'participant' => 'alive', 'device' => 'laptop', 'since' => $long];
+        $gone = $voices->pagesAreGone($holders, RoundClock::milliseconds($clock->now()));
+
+        self::assertSame(1, $presence->many, 'one read per event');
+        self::assertSame(0, $presence->single);
+        self::assertSame(array_fill(0, 20, true), array_slice($gone, 0, 20));
+        self::assertFalse($gone[20], 'its page beats');
+        self::assertFalse($gone[21], 'nobody known: never gone');
+        self::assertFalse($gone[22], 'that device beats');
+        self::assertTrue($gone[23], 'another device of theirs does, this one never did');
+    }
+
+    private function camera(string $participantId, string $roundId): void
+    {
+        // Every one of them set up on that phone: whose device holds their camera is asked too, for all at once
+        $this->connection->executeStatement(
+            "INSERT INTO online_entry (id, entry_id, first_seen_at, active_device_id, review_status, flags)
+             SELECT gen_uuid_v7(), id, '2026-10-14 11:00:00', 'phone', 'pending', '[]' FROM competition_participant_round WHERE participant_id = :participant AND round_id = :round
+             ON CONFLICT (entry_id) DO UPDATE SET active_device_id = 'phone'",
+            ['participant' => $participantId, 'round' => $roundId],
+        );
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get($roundId);
+        // Shown two minutes ago: its page's presence is asked (LiveVideoVoices::GONE_AFTER_MS)
+        $this->connection->executeStatement(
+            "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at, presence_round_id, presence_key)
+             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, '2026-10-14 11:58:00', :round, 'phone')",
+            [
+                'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,
+                'scope' => LiveVideoScope::hall($round)->value,
+                'participant' => $participantId,
+                'identity' => 'p:' . $participantId,
+                'round' => $roundId,
+            ],
+        );
+        // Their devices beat since then
+        foreach (['11:58:00', '11:58:30', '11:59:00', '11:59:30', '12:00:00'] as $at) {
+            self::getContainer()->get(OnlinePresence::class)->seen(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $participantId, 'phone', RoundClock::milliseconds(new \DateTimeImmutable('2026-10-14 ' . $at)));
+        }
+    }
+
+    /**
+     * The statements, the presence reads and the statements on the camera rows of one venue read - with a cold shared
+     * answer, or a warm one (another viewer of the same day a moment later)
+     *
+     * @param-out mixed $answer
+     * @return array{int, int, int}
+     */
+    private function costOfAVenueRead(mixed &$answer = null, bool $cold = true): array
+    {
+        // Never the cheapest of several - that would hide a statement only some reads need. A cold read counts when it built
+        // the shared answer, once, from nothing cached; a warm one when it found it. The answer lives a second of real time:
+        // on a busy computer it may run out within one request (built twice) or before the next (built again) - asked anew
+        for ($try = 0; $try < 5; $try++) {
+            if (!$cold) {
+                $this->costOfOneVenueRead($answer, true);
+            }
+
+            $cost = $this->costOfOneVenueRead($answer, $cold);
+
+            if ($cost[2] === ($cold ? 1 : 0)) {
+                return $cost;
+            }
+        }
+
+        self::fail(sprintf('%s read of the venue asks for the camera rows %d times, five times in a row', $cold ? 'A cold' : 'A warm', $cost[2]));
+    }
+
+    /**
+     * @return array{int, int, int}
+     */
+    private function costOfOneVenueRead(mixed &$answer, bool $cold): array
+    {
+        if ($cold) {
+            // Nothing is cached, of the shared answer or of what it is worked out from
+            self::getContainer()->get(CacheItemPoolInterface::class)->clear();
+        }
+
+        // The light access is computed again either way - not the people: the shared answer is made of them, a change there
+        // builds it again (SharedAnswers)
+        self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        $holder = self::getContainer()->get('doctrine.debug_data_holder');
+        $holder->reset();
+        $presence = self::getContainer()->get(InMemoryOnlinePresence::class);
+        $presence->peopleReads = 0;
+
+        $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/venue');
+        self::assertResponseIsSuccessful();
+        $answer = json_decode((string) $this->browser->getResponse()->getContent(), true);
+        $holder = self::getContainer()->get('doctrine.debug_data_holder');
+        $queries = $holder->getData()['default'] ?? [];
+        $presence = self::getContainer()->get(InMemoryOnlinePresence::class);
+
+        $cameraReads = 0;
+
+        foreach ($queries as $query) {
+            // The camera rows themselves - the people's one statement asks only who has a camera on (GetOnlinePeople::directory())
+            if (is_string($query['sql'] ?? null) && str_contains($query['sql'], 'online_lounge_camera') && str_contains($query['sql'], 'AS lounge_camera') === false) {
+                $cameraReads++;
+            }
+        }
+
+        return [count($queries), $presence->peopleReads, $cameraReads];
+    }
+}

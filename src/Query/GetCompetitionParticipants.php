@@ -28,10 +28,15 @@ readonly final class GetCompetitionParticipants
     }
 
     /**
+     * Who's going, linked to a player - the event and edition pages' public list. A private player the viewer may not
+     * see (PrivateProfileAccess - unless it is the viewer, the rule of OfficialEntrantsView::entrant()) keeps the
+     * event's own name for them (shortened like every public name), nothing of the profile: no player id, profile name,
+     * code or profile country (participant-names-privacy.md "Who's going").
+     *
      * @return array<ConnectedCompetitionParticipant>
      * @param array<string> $roundsFilter
      */
-    public function getConnectedParticipants(string $competitionId, array $roundsFilter = [], bool $firstTryOnly = false): array
+    public function getConnectedParticipants(string $competitionId, array $roundsFilter = [], bool $firstTryOnly = false, null|string $viewerPlayerId = null): array
     {
         // The public list: people going - a waitlist is not listed (its size is on the registration card)
         $going = CompetitionParticipantGoing::sql('competition_participant');
@@ -40,6 +45,7 @@ readonly final class GetCompetitionParticipants
 SELECT DISTINCT
     competition_participant.id AS participant_id,
     competition_participant.name AS participant_name,
+    competition_participant.country AS participant_country,
     names_event.participant_names AS names_shown,
     player.id AS player_id,
     player.name AS player_name,
@@ -161,12 +167,15 @@ SQL;
         $namesShown = $participants[0]['names_shown'] ?? null;
         $names = $this->getPublicParticipantNames->forEvent($competitionId, $namesShown);
 
+        $viewerPlayerId = $viewerPlayerId !== null ? strtolower($viewerPlayerId) : null;
+
         /** @var array<ConnectedCompetitionParticipant> $results */
-        $results = array_map(static function (array $participant) use ($timesByPlayerId, $names): ConnectedCompetitionParticipant {
+        $results = array_map(static function (array $participant) use ($timesByPlayerId, $names, $viewerPlayerId): ConnectedCompetitionParticipant {
             /**
              * @var array{
              *     participant_id: string,
              *     participant_name: string,
+             *     participant_country: null|string,
              *     names_shown: null|string,
              *     player_id: string,
              *     player_name: null|string,
@@ -177,11 +186,20 @@ SQL;
              */
 
             $playerId = $participant['player_id'];
+            $isPrivate = (bool) $participant['is_private'];
+            // The profile only for a viewer who may see the player (OfficialEntrantsView::entrant()'s rule)
+            $visible = $isPrivate === false || strtolower($playerId) === $viewerPlayerId;
 
             /**
+             * A private player's numbers never leave here - not even as the row's place in the list (see the sort below)
+             *
              * @var array{average_time: null|int|float, fastest_time: null|int|float, solved_puzzle_count: int} $timeData
              */
-            $timeData = $timesByPlayerId[$playerId] ?? [
+            $timeData = $isPrivate ? [
+                'average_time' => null,
+                'fastest_time' => null,
+                'solved_puzzle_count' => 0,
+            ] : $timesByPlayerId[$playerId] ?? [
                 'average_time' => null,
                 'fastest_time' => null,
                 'solved_puzzle_count' => 0,
@@ -192,26 +210,27 @@ SQL;
             return new ConnectedCompetitionParticipant(
                 participantId: $participant['participant_id'],
                 participantName: $names->name($participant['participant_name']),
-                playerId: $playerId,
-                playerName: PlayerDisplayName::of($participant['player_name'], $participant['player_code']),
-                playerCountry: CountryCode::fromCode($participant['player_country']),
+                playerId: $visible ? $playerId : null,
+                playerName: $visible ? PlayerDisplayName::of($participant['player_name'], $participant['player_code']) : null,
+                playerCountry: CountryCode::fromCode($visible ? $participant['player_country'] : $participant['participant_country']),
                 fastestTime: is_numeric($timeData['fastest_time']) ? (int) $timeData['fastest_time'] : null,
                 averageTime: is_numeric($timeData['average_time']) ? (int) $timeData['average_time'] : null,
                 solvedPuzzleCount: $timeData['solved_puzzle_count'],
                 rounds: $rounds,
-                isPrivate: (bool) $participant['is_private'],
+                isPrivate: $isPrivate,
             );
         }, $participants);
 
-        usort($results, function (ConnectedCompetitionParticipant $a, ConnectedCompetitionParticipant $b): int {
-            if ($a->averageTime === null) {
-                return 1;
-            }
-            if ($b->averageTime === null) {
-                return -1;
+        // By the average first; everybody without one shown - no times, or a private player whose numbers are masked -
+        // after them by the name on the list, so a masked row's place says nothing about its times
+        usort($results, static function (ConnectedCompetitionParticipant $a, ConnectedCompetitionParticipant $b): int {
+            if (($a->averageTime === null) !== ($b->averageTime === null)) {
+                return $a->averageTime === null ? 1 : -1;
             }
 
-            return $a->averageTime <=> $b->averageTime;
+            return $a->averageTime <=> $b->averageTime
+                ?: strnatcasecmp($a->participantName, $b->participantName)
+                ?: strcmp($a->participantId, $b->participantId);
         });
 
         return $results;

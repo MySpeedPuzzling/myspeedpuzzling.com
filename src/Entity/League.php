@@ -16,8 +16,11 @@ use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Exceptions\LeagueHomeInvalid;
 use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
+use SpeedPuzzling\Web\Value\League\LeagueKind;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
@@ -59,6 +62,17 @@ class League
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(length: 16, enumType: LeaguePlanVisibility::class, options: ['default' => 'organisers'])]
     public LeaguePlanVisibility $planVisibility = LeaguePlanVisibility::Organisers;
+
+    // A season of weeks, or a ranking of people over time (docs/features/leagues/ranking.md) - chosen when the league is
+    // made (ranking()), never changed
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, enumType: LeagueKind::class, options: ['default' => 'season'])]
+    public LeagueKind $kind = LeagueKind::Season;
+
+    // A ranking only: when its lines of points last changed - the page says it, and it keys the guests' cache
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $rankingChangedAt = null;
 
     /**
      * @throws LeagueHomeInvalid
@@ -105,6 +119,29 @@ class League
     }
 
     /**
+     * A ranking of people over time instead of a season: solo, with rules of its own in the same column.
+     *
+     * @throws LeagueHomeInvalid
+     */
+    public static function ranking(
+        UuidInterface $id,
+        string $name,
+        string $slug,
+        null|CompetitionSeries $series,
+        null|Organization $organization,
+        RankingRules $rules,
+        DateTimeImmutable $createdAt,
+        null|Player $createdByPlayer = null,
+        null|string $description = null,
+    ): self {
+        $league = new self($id, $name, $slug, $series, $organization, RoundCategory::Solo, new LeagueRules(), $createdAt, $createdByPlayer, $description);
+        $league->kind = LeagueKind::Rolling;
+        $league->rules = $rules->toArray();
+
+        return $league;
+    }
+
+    /**
      * The organiser's name, trimmed, control characters as spaces.
      *
      * @throws LeagueInputRefused for an empty or too long one
@@ -147,12 +184,50 @@ class League
         return LeagueRules::fromArray($this->rules);
     }
 
+    /**
+     * Divisions from the event (moving-divisions.md Part 1) - read from the stored value alone, never a refusal.
+     */
+    public function divisionsFromEvent(): bool
+    {
+        return $this->isRanking() === false && ($this->rules[LeagueRules::DIVISIONS_FROM] ?? null) === LeagueDivisionsFrom::Event->value;
+    }
+
+    /**
+     * The league's rules with other plain settings of divisions (SetLeagueDivisionSettings).
+     */
+    public function changeRules(LeagueRules $rules): void
+    {
+        $this->rules = $rules->toArray();
+    }
+
     public function edit(string $name, null|string $description, RoundCategory $category, LeagueRules $rules): void
     {
         $this->name = $name;
         $this->description = $description;
         $this->category = $category;
         $this->rules = $rules->toArray();
+    }
+
+    public function isRanking(): bool
+    {
+        return $this->kind === LeagueKind::Rolling;
+    }
+
+    public function rankingRules(): RankingRules
+    {
+        return RankingRules::fromArray($this->rules);
+    }
+
+    public function editRanking(string $name, null|string $description, RankingRules $rules): void
+    {
+        $this->name = $name;
+        $this->description = $description;
+        $this->rules = $rules->toArray();
+    }
+
+    public function rankingChanged(DateTimeImmutable $now): void
+    {
+        $this->rankingChangedAt = $now;
     }
 
     /**

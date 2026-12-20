@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Services\Leagues\LeagueSnapshots;
+use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
@@ -39,9 +41,15 @@ use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
+use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
+use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
+use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
+use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
+use SpeedPuzzling\Web\Query\GetPublicOnlineGiveaways;
 
 /**
  * A draft appears on no public surface (docs/features/organizations/README.md "Drafts") - and the read side has no
@@ -64,6 +72,8 @@ use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
  */
 final class DraftCanaryTest extends WebTestCase
 {
+    use WithRankingData;
+
     use OverridesFeatureFlagEnv;
     use PopularPuzzlesSeeding;
 
@@ -186,6 +196,23 @@ final class DraftCanaryTest extends WebTestCase
             yield "partner finder gate ({$who}) - edition of a draft series" => [...$quietPines, self::PARTNER_FINDER_GATE, $viewer, OrganizationFixture::EDITION_QUIET_PINES_1_NAME, '#pfg-event'];
         }
 
+        // A logo is inherited (EventLogo: own, else the series', else the organization's - docs/features/organizations/
+        // README.md "Logos") only from an organization the viewer may see: a public series and a public one-time event under
+        // a draft organization never show its logo - not in the header, the JSON-LD or the add form's picker
+        // The needle is the file name: the picker's JSON writes a slash as \/
+        $harborLogo = 'harbor-canary-logo.png';
+        $harborWithLogo = ["UPDATE organization SET logo = 'organizations/{$harborLogo}' WHERE id = '" . OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT . "'"];
+        $openUnderHarbor = [...$harborWithLogo, "UPDATE competition SET organization_id = '" . OrganizationFixture::ORGANIZATION_HARBOR_CLUB_DRAFT . "' WHERE id = '" . OrganizationFixture::COMPETITION_RIVERBEND_OPEN . "'"];
+
+        foreach (['guest' => null, 'player' => PlayerFixture::PLAYER_REGULAR] as $who => $viewer) {
+            yield "series page ({$who}) - logo of a draft organization" => [...$harborClub, self::HARBOR_SERIES_PAGE, $viewer, $harborLogo, null, $harborWithLogo];
+            yield "edition page ({$who}) - logo of a draft organization" => [...$harborClub, self::HARBOR_SERIES_PAGE . '/harbor-club-meet-1', $viewer, $harborLogo, null, $harborWithLogo];
+            yield "event page ({$who}) - logo of a draft organization" => [...$harborClub, '/en/events/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN_SLUG, $viewer, $harborLogo, null, $openUnderHarbor];
+        }
+
+        yield 'add-time picker - logo of a draft organization on its public series' => [...$harborClub, self::ADD_TIME_PICKER_LIST, PlayerFixture::PLAYER_REGULAR, $harborLogo, null, $harborWithLogo];
+        yield 'add-time picker - logo of a draft organization on its public one-time event' => [...$harborClub, self::ADD_TIME_PICKER_LIST, PlayerFixture::PLAYER_REGULAR, $harborLogo, null, $openUnderHarbor];
+
         // The puzzle of the draft event's round: "used at" (GetPuzzleSummary) - in the guests' part of the page
         yield 'puzzle page (guest) - draft event using the puzzle' => [...$draftNight, self::PUZZLE_PAGE, null, OrganizationFixture::COMPETITION_DRAFT_NIGHT_NAME];
         // ... and its round line in a signed-in player's Details (docs/features/events-page/high-frequency-series.md P24)
@@ -203,6 +230,9 @@ final class DraftCanaryTest extends WebTestCase
             "INSERT INTO competition_participant (id, name, country, competition_id, source) VALUES ('018d0042-0000-0000-0000-0000000c1a1e', 'Nora Nightowl', 'cz', '" . OrganizationFixture::COMPETITION_DRAFT_NIGHT . "', 'imported')",
         ]];
 
+        // An organization's collection of a draft organization (organization-collections.md O12): its page answers like a
+        // missing collection (a redirect, no surface for this provider) - OrganizationCollectionCanaryTest covers it
+
         yield 'sitemap - draft one-time event' => [...$draftNight, self::SITEMAP, null, '/en/events/' . OrganizationFixture::COMPETITION_DRAFT_NIGHT_SLUG . '<'];
         yield 'sitemap - draft edition' => [...$lanternDraft, self::SITEMAP, null, '/' . OrganizationFixture::EDITION_LANTERN_DRAFT_SLUG . '<'];
         yield 'sitemap - draft series and its editions' => [...$quietPines, self::SITEMAP, null, OrganizationFixture::SERIES_QUIET_PINES_DRAFT_SLUG];
@@ -218,6 +248,11 @@ final class DraftCanaryTest extends WebTestCase
         yield 'league table fragment - draft member event' => [...$venueB, '/en/league-table/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'league JSON - draft member event' => [...$venueB, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
         yield 'league embed - draft member event' => [...$venueB, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh'];
+        // The overall table across the divisions (moving-divisions.md Part 3): a draft member event's weeks are in no
+        // division's table, so in no overall either
+        $overall = ["UPDATE league SET rules = jsonb_set(rules, '{overall}', '{\"key\": \"all_results\", \"params\": {}}') WHERE id = '" . LeagueFixture::LEAGUE_PAIRS . "'"];
+        yield 'league page, overall table - draft member event' => [...$venueB, $league, null, 'Finn Marsh', '[data-league-overall]', $overall];
+        yield 'league embed, overall table - draft member event' => [...$venueB, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS, null, 'Finn Marsh', '[data-league-overall]', $overall];
         // The page's season facts box: the place of a draft member event's nights is not named
         // "Your puzzle" of the plan (puzzle-plan.md "Who sees the plan"): nothing of a night of a draft member event, not even
         // to a player of the team
@@ -671,6 +706,92 @@ final class DraftCanaryTest extends WebTestCase
         $connection->executeStatement('UPDATE organization SET is_draft = true WHERE id = :id', ['id' => OnlineVenueScene::ORGANIZATION]);
         $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
         self::assertStringNotContainsString(OrganizationFixture::ORGANIZATION_RIVERBEND_NAME, (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * "Send your time" on the venue (venue-parts.md §5): a draft's ended round is not offered and not named - neither
+     * on the send page nor by the link on the venue's page
+     */
+    public function testSendingATimeAfterwardsNeverNamesADraft(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
+        $connection = self::getContainer()->get(Connection::class);
+        OnlineVenueScene::build($connection, self::getContainer()->get(MessageBusInterface::class));
+        UnofficialResultsScene::ended($connection);
+
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG . '/send-your-time');
+        self::assertStringContainsString('Online Round', (string) $browser->getResponse()->getContent(), 'The published event is not offered - no canary.');
+
+        $connection->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineVenueScene::COMPETITION]);
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG . '/send-your-time');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        self::assertStringNotContainsString('Online Test Cup', $content);
+        self::assertStringNotContainsString('Online Round', $content);
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG);
+        self::assertStringNotContainsString('data-unofficial-send-link', (string) $browser->getResponse()->getContent());
+    }
+
+    /**
+     * The live board of an online round (venue-parts.md §2, `/api/compete/{token}/board`): behind a personal link (the
+     * link is the right, as on the compete page - a draft's test run included), and its shared answer never names the
+     * event, its round or its puzzle - so a draft has nothing to leak there
+     */
+    public function testTheLiveBoardOfADraftNamesNothingOfIt(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        $database->executeStatement('UPDATE competition_participant_round SET result_seconds = 900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+
+        $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/board');
+        $content = (string) $browser->getResponse()->getContent();
+
+        if ($browser->getResponse()->isSuccessful()) {
+            self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $content, 'No row - no canary.');
+        }
+
+        foreach (['Online Test Cup', 'Online Round', OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'online-test-cup'] as $never) {
+            self::assertStringNotContainsStringIgnoringCase($never, $content);
+        }
+    }
+
+    /**
+     * The lounge of an online event day (venue-parts.md §4, `/api/compete/{token}/venue` and `/lounge`): behind a personal
+     * link like the board, and neither answer names the event, its round or carries the event's id (the lounge's key
+     * holds it - it stays on the server) - a draft's test run included
+     */
+    public function testTheLoungeOfADraftNamesNothingOfIt(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        // The lounge is open: the round began half an hour ago, its clock not running - nobody is still solving
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $database->executeStatement(
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at, seq, scope, scope_seq)
+             VALUES (gen_uuid_v7(), :competition, :round, 'lounge', 'text', :participant, NULL, 'Hello lounge', " . TestClock::SQL_NOW . ', NULL, :scope, 1)',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'scope' => $scope],
+        );
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+
+        foreach (['venue', 'lounge'] as $endpoint) {
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
+            self::assertResponseIsSuccessful($endpoint);
+            $content = (string) $browser->getResponse()->getContent();
+
+            if ($endpoint === 'lounge') {
+                self::assertStringContainsString('Hello lounge', $content, 'No line - no canary.');
+            }
+
+            foreach (['Online Test Cup', 'Online Round', OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'online-test-cup'] as $never) {
+                self::assertStringNotContainsStringIgnoringCase($never, $content, $endpoint);
+            }
+        }
     }
 
     /**
@@ -1596,6 +1717,29 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
+     * The round page of a league night links the league's table (round-results.md "Divisions") - a published league only
+     */
+    public function testTheRoundPageOfALeagueNightLinksOnlyAPublishedLeague(): void
+    {
+        $browser = self::createClient();
+        $browser->followRedirects();
+        $url = '/en/events/maplewood-taproom-league-nights/results/week-1-competitive';
+        $line = sprintf('[data-official-league="%s"]', LeagueFixture::LEAGUE_PAIRS_SLUG);
+
+        $page = $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertCount(1, $page->filter($line), 'No canary: the league night does not link its league.');
+        self::assertSame('This night counts in ' . LeagueFixture::LEAGUE_PAIRS_NAME . ' by the league\'s own rules. See the league table', $page->filter($line)->text());
+        self::assertStringEndsWith('/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, (string) $page->filter($line . ' a')->attr('href'));
+
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE league SET published_at = NULL WHERE id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
+        $page = $browser->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $page->filter('[data-official-league]'), 'The round page links an unpublished league.');
+        self::assertStringNotContainsString(LeagueFixture::LEAGUE_PAIRS_SLUG, (string) $browser->getResponse()->getContent());
+    }
+
+    /**
      * A league whose home is an organization (leagues H): public while the organization is, a 404 on every public surface
      * (API v1 too) once it is a draft or still waits for approval - and its page no longer lists it.
      */
@@ -1737,7 +1881,7 @@ final class DraftCanaryTest extends WebTestCase
     {
         $browser = self::createClient();
         $browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lgd_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-draft-canary'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lgd_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-draft-canary')));
 
         foreach (['/en/leagues/' . LeagueFixture::LEAGUE_PAIRS_SLUG, '/api/leagues/' . LeagueFixture::LEAGUE_PAIRS, '/embed/league/' . LeagueFixture::LEAGUE_PAIRS] as $url) {
             $this->setDraft(self::COMPETITION, LeagueFixture::VENUE_B, false);
@@ -1865,6 +2009,146 @@ final class DraftCanaryTest extends WebTestCase
                 self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, $url);
             }
             self::assertStringNotContainsString($name, $modal());
+        }
+    }
+
+    /**
+     * A ranking over time (leagues/ranking.md): an event that turns into a draft takes its points along - from the table, a
+     * person's opened lines, the JSON and the embed - before anything is counted again.
+     */
+    public function testADraftEventMakesNoPointsInARankingOverTime(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $data = $this->rankingData();
+        $data->event('Spring Open', '2026-03-07 10:00:00', ['Robin Vale' => 1800]);
+        $event = $data->event('Summer Secret', '2026-06-06 10:00:00', ['Robin Vale' => 1800, 'Dana Draft' => 1900])['event'];
+        $ranking = $data->ranking();
+        $page = $data->published($ranking);
+        $lines = (string) $browser->request('GET', $page)->filter('[data-ranking-rows] turbo-frame')->first()->attr('src');
+        $urls = [$page => 'Dana Draft', $lines => 'Summer Secret', '/api/leagues/' . $ranking => 'Dana Draft', '/embed/league/' . $ranking => 'Dana Draft'];
+
+        foreach ($urls as $url => $secret) {
+            $browser->request('GET', $url);
+            self::assertStringContainsString($secret, (string) $browser->getResponse()->getContent(), 'No canary: ' . $url);
+        }
+
+        $this->setDraft(self::COMPETITION, $event, true);
+        self::getContainer()->get(LeagueSnapshots::class)->changed($ranking);
+
+        foreach ([null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ($urls as $url => $secret) {
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                self::assertStringNotContainsString($secret, (string) $browser->getResponse()->getContent(), $url);
+            }
+        }
+
+        $data->database->executeStatement('UPDATE organization SET is_draft = true WHERE id = :id', ['id' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+
+        foreach (array_keys($urls) as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND, 'The ranking of a draft organization is shown: ' . $url);
+        }
+    }
+
+    /**
+     * A shared time-lapse video of a draft event (venue.md §5 "Watching"): published, a guest and a signed-in stranger
+     * watch it; as a draft nobody but its owner does
+     */
+    public function testATimelapseVideoOfADraftEventIsNotThere(): void
+    {
+        foreach (OnlineTimelapseScene::env() as $name => $value) {
+            $this->overrideFeatureFlagEnvValue($name, $value);
+        }
+
+        try {
+            $browser = self::createClient();
+            $published = OnlineTimelapseScene::seed(self::getContainer());
+            $browser->request('GET', OnlineTimelapseScene::watchPage($published));
+            self::assertResponseIsSuccessful('Published, a guest watches it - else the canary proves nothing');
+
+            $draft = OnlineTimelapseScene::seed(self::getContainer(), draft: true);
+
+            foreach ([null, PlayerFixture::PLAYER_ADMIN] as $viewer) {
+                $browser->getCookieJar()->clear();
+
+                if ($viewer !== null) {
+                    TestingLogin::asPlayer($browser, $viewer);
+                }
+
+                $browser->request('GET', OnlineTimelapseScene::watchPage($draft));
+                self::assertResponseStatusCodeSame(404);
+                $browser->request('GET', OnlineTimelapseScene::watchPage($published));
+                self::assertResponseStatusCodeSame(404, 'The other video of the same event is gone with it');
+            }
+
+            // Its owner still watches her own
+            TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+            $browser->request('GET', OnlineTimelapseScene::watchPage($draft));
+            self::assertResponseIsSuccessful();
+        } finally {
+            $this->restoreFeatureFlagEnv();
+        }
+    }
+
+    /**
+     * Giveaways of an online event (venue-parts.md §6): nothing of a draft's giveaways on its pages - they 404 for
+     * anybody outside its team - and nothing anywhere else
+     */
+    public function testTheGiveawaysOfADraftAreNotThere(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        OnlineGiveawaysScene::seed($database, title: 'Draft Spring Giveaway');
+
+        $browser->request('GET', OnlineGiveawaysScene::RESULTS_PAGE);
+        self::assertStringContainsString('Draft Spring Giveaway', (string) $browser->getResponse()->getContent(), 'Published, the giveaway shows - else no canary');
+
+        $database->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineGiveawaysScene::COMPETITION]);
+        $giveaways = self::getContainer()->get(GetPublicOnlineGiveaways::class);
+        self::assertSame([], $giveaways->ofCompetition(OnlineGiveawaysScene::COMPETITION), 'The read itself leaves a draft out');
+
+        foreach ([null, PlayerFixture::PLAYER_REGULAR] as $viewer) {
+            if ($viewer !== null) {
+                TestingLogin::asPlayer($browser, $viewer);
+            }
+
+            foreach ([OnlineGiveawaysScene::EVENT_PAGE, OnlineGiveawaysScene::RESULTS_PAGE] as $page) {
+                $browser->request('GET', $page);
+                // The draft's pages are its team's preview only (DraftNotVisible) - the 404 carries nothing of the event
+                self::assertResponseStatusCodeSame(404, $page);
+            }
+        }
+    }
+
+    /**
+     * The online venue's stage (venue-parts.md §3) of a draft event reaches no participant's page - only its hosts see
+     * it, on the Studio's Stage tab (OnlineStageEndpointsTest)
+     */
+    public function testADraftEventsStageReachesNoParticipant(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+
+        foreach ([OnlineStageScene::READ, OnlineStageScene::READ_GUEST] as $read) {
+            $browser->request('GET', $read);
+            self::assertStringContainsString('"scene":"host"', (string) $browser->getResponse()->getContent(), "{$read}: published, the stage shows - else no canary");
+        }
+
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineStageScene::COMPETITION]);
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        OnlineStageScene::forget(self::getContainer());
+
+        foreach ([OnlineStageScene::READ, OnlineStageScene::READ_GUEST] as $read) {
+            $browser->request('GET', $read);
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('"stage":null', (string) $browser->getResponse()->getContent(), $read);
         }
     }
 }

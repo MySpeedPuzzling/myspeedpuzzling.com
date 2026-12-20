@@ -66,6 +66,8 @@ final class ApiStateControllerTest extends WebTestCase
             'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED,
             'name' => 'Olivia Online',
             'connectedPlayer' => ['id' => PlayerFixture::PLAYER_REGULAR, 'name' => PlayerFixture::PLAYER_REGULAR_NAME, 'code' => 'player1'],
+            'timelapse' => false,
+            'timelapseOffered' => false,
         ], $state['participant']);
         self::assertSame(['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'name' => 'Online Test Cup'], $state['competition']);
 
@@ -78,7 +80,7 @@ final class ApiStateControllerTest extends WebTestCase
         self::assertNull($round['startedAtMs']);
         self::assertIsString($round['stateHash']);
 
-        self::assertSame(['confirmedMomentMs' => null, 'candidates' => 0, 'taps' => 0, 'reportedPieces' => null, 'review' => 'pending'], $state['entry']);
+        self::assertSame(['confirmedMomentMs' => null, 'candidates' => 0, 'taps' => 0, 'reportedPieces' => null, 'review' => 'pending', 'finish' => null, 'runTaps' => [], 'devices' => [], 'pairs' => []], $state['entry']);
 
         $mercure = $state['mercure'];
         self::assertIsArray($mercure);

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Results;
 
 use Closure;
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -74,6 +75,8 @@ readonly final class RoundResultEntry implements \JsonSerializable
         public null|RoundDivision $division = null,
         // The rank within its division (OfficialResultsRanking::rankWithin() - the overall rules inside the division)
         public null|int $divisionRank = null,
+        // Who played a pair's/team's result (official-results.md "Who played") - null = everyone
+        public null|RoundEntryLineUp $lineUp = null,
     ) {
     }
 
@@ -123,6 +126,7 @@ readonly final class RoundResultEntry implements \JsonSerializable
             divisionsUsed: $this->divisionsUsed,
             division: $this->division,
             divisionRank: $this->divisionRank,
+            lineUp: $this->lineUp,
         );
     }
 
@@ -184,6 +188,8 @@ readonly final class RoundResultEntry implements \JsonSerializable
             'result' => $this->result->toWire(),
             // Only when a finished puzzle missed pieces (T6) - every other entry keeps its shape
             ...($this->missingPieces !== null ? ['missingPieces' => $this->missingPieces] : []),
+            // Only when a pair/team played with somebody missing or with a substitute - every other entry keeps its shape
+            ...($this->lineUp !== null ? ['lineUp' => $this->lineUp->value] : []),
             // Only for an entry of a `pick` round - every other entry's JSON stays as it was (R-review-and-plan.md §1.8)
             ...($this->puzzlesUsed ? ['puzzles' => $this->puzzles?->toWire()] : []),
             'rank' => $this->rank,

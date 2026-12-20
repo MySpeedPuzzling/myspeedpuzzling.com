@@ -749,6 +749,35 @@ html.native-app.native-keyboard-up {
             content: "";
         }
     }
+
+    // The picture editors (result picture and month recap, _result-picture.scss): fixed over the whole screen, with the
+    // caption field in the panel at the bottom - under the keyboard. The editor takes what is left above it, and the
+    // picture (flex: 1) gives up the height, so the field and its row stay in sight while typing
+    .rpe {
+        top: var(--native-viewport-top, 0);
+        bottom: auto;
+        height: var(--native-viewport-height, 100%);
+        padding-bottom: 0;
+    }
+
+    // A bar fixed to the page's bottom with fields in it (the multiscan tray's "from" / collection pickers and its note):
+    // the keyboard covered the field and its list (a player, 2026-12-18). While one of its fields has the focus it sits
+    // on the keyboard, like a modal above; a picker in it opens its list upwards (native_keyboard_fields_controller.js
+    // sizes it). Tablets keep the docked bar in the page's flow (`sticky` from lg), so phones only
+    @media (max-width: 991.98px) {
+        [data-native-keyboard-dock]:focus-within {
+            top: calc(var(--native-viewport-top, 0px) + var(--native-viewport-height, 100%));
+            bottom: auto;
+            padding-bottom: 0;
+            transform: translateY(-100%);
+
+            .ts-dropdown {
+                top: auto;
+                bottom: 100%;
+                margin: 0 0 .25rem;
+            }
+        }
+    }
 }
 
 // Android (Jan's F14, 2026-12-05 - docs/features/mobile-apps/native-chrome.md "Glass top bar"): the shell's top bar

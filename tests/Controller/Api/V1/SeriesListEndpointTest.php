@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  * GET /api/v1/series (docs/features/events-page/high-frequency-series.md "API v1", P16): the publicly visible series a
  * client can link a solving time to with series_id - drafts, series waiting for approval and rejected ones never.
  *
- * @phpstan-type SeriesItem array{id: string, name: string, shortcut: null|string, slug: null|string, logo: null|string, is_online: bool, location: null|string, country_code: null|string, link: null|string, organization_name: null|string, editions_count: int, next_date: null|string, last_date: null|string}
+ * @phpstan-type SeriesItem array{id: string, name: string, shortcut: null|string, slug: null|string, logo: null|string, is_online: bool, location: null|string, country_code: null|string, link: null|string, organization_name: null|string, editions_count: int, next_date: null|string, last_date: null|string, effective_logo: null|string}
  */
 final class SeriesListEndpointTest extends WebTestCase
 {
@@ -97,6 +97,7 @@ final class SeriesListEndpointTest extends WebTestCase
             'editions_count' => 6,
             'next_date' => $today->modify('+5 days')->format('Y-m-d'),
             'last_date' => $today->modify('-12 days')->format('Y-m-d'),
+            'effective_logo' => null,
         ], $listed[$jam]);
 
         // An undated edition is dated by its first round; an in-person series carries its place
@@ -192,7 +193,7 @@ final class SeriesListEndpointTest extends WebTestCase
         $schemas = $components['schemas'];
         self::assertSame(['series', 'count'], array_keys($schemas['SeriesList']['properties']));
         self::assertSame(
-            ['id', 'name', 'shortcut', 'slug', 'logo', 'is_online', 'location', 'country_code', 'link', 'organization_name', 'editions_count', 'next_date', 'last_date'],
+            ['id', 'name', 'shortcut', 'slug', 'logo', 'is_online', 'location', 'country_code', 'link', 'organization_name', 'editions_count', 'next_date', 'last_date', 'effective_logo'],
             array_keys($schemas['SeriesListItemResponse']['properties']),
         );
     }

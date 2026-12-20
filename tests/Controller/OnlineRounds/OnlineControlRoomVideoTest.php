@@ -16,7 +16,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The control room with live video (docs/features/online-competitions/contracts/phase-1b.md stream VM): only with a
- * media server configured (LIVEKIT_*) and the round's video on does the page carry the console - the video value
+ * media server configured (REALTIMEKIT_*) and the round's video on does the page carry the console - the video value
  * (the hall's token, the studio's invite / end / JSON, the CSRF token), the studio's tool link, the push-to-talk panel
  * and the console's texts. Without it the page is the Phase 1 page: no trace of video, the same with the server off as
  * with the round's switch off, and the parts with video are its only differences. Video costs no statement.
@@ -76,14 +76,14 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         self::assertNotSame('', $video['csrfToken']);
         self::assertSame(25, $video['pageSize'] ?? null);
 
-        // The host's studio opens beside the control room
+        // The host's studio opens beside the control room - on its first tab, the day's Stage (venue-parts.md §3)
         $studio = $crawler->filter('[data-online-tool="studio"]');
         self::assertCount(1, $studio);
-        self::assertSame('/en/online-rounds/' . self::ROUND . '/studio', $studio->attr('href'));
+        self::assertSame('/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/stage?round=' . self::ROUND, $studio->attr('href'));
         self::assertSame('_blank', $studio->attr('target'));
 
         // Push-to-talk: the microphone off until asked for, the hold button and the latch hidden until then
-        foreach (['connection', 'reconnect', 'micEnable', 'hold', 'latch', 'onAir', 'onAirTime', 'talkError', 'othersTalking'] as $part) {
+        foreach (['connection', 'retry', 'micEnable', 'hold', 'latch', 'onAir', 'onAirTime', 'talkError', 'othersTalking'] as $part) {
             self::assertCount(1, $crawler->filter(sprintf('[data-online-console="%s"]', $part)), $part);
         }
 
@@ -109,8 +109,9 @@ final class OnlineControlRoomVideoTest extends WebTestCase
 
         $stripped = (string) preg_replace([
             '/ data-online-control-video-value="[^"]*"/',
-            '/<a href="[^"]*\/studio" class="btn btn-sm btn-outline-primary" data-online-tool="studio".*?<\/a>/s',
-            '/<section class="card shadow-sm mb-4 online-console".*?<\/section>/s',
+            // The Studio opens on its Stage tab (venue-parts.md §3)
+            '/<li><a href="[^"]*\/stage\?round=[^"]*" class="mng-menu-item" data-online-tool="studio".*?<\/a><\/li>/s',
+            '/<section class="mng-card online-console".*?<\/section>/s',
         ], '', $with);
 
         self::assertSame(self::normalised($without, collapse: true), self::normalised($stripped, collapse: true));

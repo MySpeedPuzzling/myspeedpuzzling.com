@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Repository\LentPuzzleRepository;
 use SpeedPuzzling\Web\Repository\LentPuzzleTransferRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Value\TransferType;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -27,6 +28,7 @@ readonly final class ReturnLentPuzzleHandler
         private LentPuzzleTransferRepository $lentPuzzleTransferRepository,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
+        private CollectionAccess $collectionAccess,
     ) {
     }
 
@@ -45,7 +47,11 @@ readonly final class ReturnLentPuzzleHandler
         $isOwner = $lentPuzzle->ownerPlayer !== null
             && $lentPuzzle->ownerPlayer->id->equals($actingPlayer->id);
 
-        if (!$isCurrentHolder && !$isOwner) {
+        // A club's loan: any member of the organization's team records the return (organization-collections.md O7)
+        $isTeam = $lentPuzzle->organization !== null
+            && $this->collectionAccess->isTeamNow($lentPuzzle->organization->id->toString(), $actingPlayer->id->toString());
+
+        if (!$isCurrentHolder && !$isOwner && !$isTeam) {
             throw new LentPuzzleNotFound();
         }
 
@@ -64,6 +70,7 @@ readonly final class ReturnLentPuzzleHandler
             $lentPuzzle->puzzle,
             $lentPuzzle->ownerPlayer,
             $lentPuzzle->ownerName,
+            $lentPuzzle->organization,
         );
 
         $this->lentPuzzleTransferRepository->save($transfer);
@@ -76,6 +83,7 @@ readonly final class ReturnLentPuzzleHandler
             $lentPuzzle->currentHolderPlayer?->id,
             $lentPuzzle->ownerPlayer?->id,
             $lentPuzzle->ownerPlayer?->id,
+            $lentPuzzle->organization?->id,
         ));
 
         // Delete the lent puzzle record (puzzle is returned to owner)

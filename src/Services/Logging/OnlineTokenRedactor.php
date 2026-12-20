@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Logging;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineJoinCookie;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueCheckInRepeat;
+use SpeedPuzzling\Web\Value\OnlinePairingCodeText;
 use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Component\HttpFoundation\RequestStack;
 
@@ -31,9 +32,11 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * - the current request's own token wherever it appears (route parameters, query parameters of a logged statement),
  *   when the request is one of the `compete_*`, `participant_claim*` or `online_join*` routes, a gallery link's route
  *   (`gallery_link`, `gallery`, `gallery_card`), or the account deletion / password reset page - and on the join page
- *   also the personal link the browser's join cookie holds (OnlineJoinCookie);
- * - on the online venue's routes (`online_venue*`, docs/features/online-competitions/venue.md §3) the secrets of its two
- *   cookies (OnlineVenueCookie): a guest's personal link and a waiting check-in's secret - the venue's URLs carry none -
+ *   also the personal link the browser's join cookie holds (OnlineJoinCookie); on the pairing page's POST the pairing
+ *   code typed there (venue.md §4 - in the body, which Sentry sends);
+ * - on the online venue's routes (`online_venue*`, docs/features/online-competitions/venue.md §3) the secrets of its three
+ *   cookies (OnlineVenueCookie): a guest's personal link, a waiting check-in's secret and "Send your time"'s sender key
+ *   (venue-parts.md §5) - the venue's URLs carry none -
  *   and the one its check-in form posts (the same kind of secret, before the check-in is made).
  * Used by RedactOnlineTokensProcessor (Monolog) and OnlineTokenSentryScrubber (Sentry). Stateless - the current token
  * is read from the request stack each time.
@@ -213,6 +216,27 @@ final readonly class OnlineTokenRedactor
 
         $tokens = [];
 
+        // The wait page of the private address for solving in advance (venue-parts.md §7)
+        $waitToken = $request->attributes->get('waitToken');
+
+        if (is_string($waitToken) && OnlineToken::looksValid($waitToken)) {
+            $tokens[] = $waitToken;
+        }
+
+        // A pairing code typed at /pair (docs/features/online-competitions/venue.md §4) - as typed and as compared
+        if ($route === 'online_pair_page' && $request->isMethod('POST')) {
+            $typed = $request->request->get('code');
+
+            if (is_string($typed) && strlen(trim($typed)) >= 4) {
+                $tokens[] = trim($typed);
+                $normalized = OnlinePairingCodeText::normalize($typed);
+
+                if ($normalized !== null && $normalized !== trim($typed)) {
+                    $tokens[] = $normalized;
+                }
+            }
+        }
+
         if (is_string($route) && str_starts_with($route, 'online_join')) {
             $cookie = $request->cookies->get(OnlineJoinCookie::NAME);
 
@@ -222,7 +246,7 @@ final readonly class OnlineTokenRedactor
         }
 
         if (is_string($route) && str_starts_with($route, 'online_venue')) {
-            foreach ([OnlineVenueCookie::NAME, OnlineVenueCookie::WAIT_NAME] as $name) {
+            foreach ([OnlineVenueCookie::NAME, OnlineVenueCookie::WAIT_NAME, OnlineVenueCookie::SENDER_NAME] as $name) {
                 $cookie = $request->cookies->get($name);
 
                 if (is_string($cookie) && OnlineToken::looksValid($cookie)) {
@@ -237,7 +261,7 @@ final readonly class OnlineTokenRedactor
             }
         }
 
-        if (!is_string($route) || !(str_starts_with($route, 'compete_') || str_starts_with($route, 'participant_claim') || str_starts_with($route, 'online_join') || self::isAGalleryRoute($route)) || !is_string($token) || OnlineToken::looksValid($token) === false) {
+        if (!is_string($route) || !(str_starts_with($route, 'compete_') || str_starts_with($route, 'participant_claim') || str_starts_with($route, 'online_join') || str_starts_with($route, 'online_advance') || self::isAGalleryRoute($route)) || !is_string($token) || OnlineToken::looksValid($token) === false) {
             return $tokens;
         }
 
@@ -267,6 +291,8 @@ final readonly class OnlineTokenRedactor
             || stripos($text, 'soutezit') !== false
             || stripos($text, 'claim') !== false
             || stripos($text, 'join') !== false
+            || stripos($text, 'solve-ahead') !== false
+            || stripos($text, 'resit-predem') !== false
             || stripos($text, 'pripojit') !== false;
     }
 
@@ -324,6 +350,6 @@ final readonly class OnlineTokenRedactor
         $character = self::TOKEN_CHARACTER;
         $locale = '(?:cs|de|en|es|fr|ja)';
 
-        return '~((?:(?:' . $slash . '(?:api|' . $locale . '))?' . $slash . 'compete|' . $slash . 'soutezit|' . $slash . 'pripojit|(?:' . $slash . $locale . ')?' . $slash . '(?:claim|join))' . $slash . ')(' . $character . '{' . OnlineToken::LENGTH . '})(?!' . $character . ')~i';
+        return '~((?:(?:' . $slash . '(?:api|' . $locale . '))?' . $slash . 'compete|' . $slash . 'soutezit|' . $slash . 'pripojit|' . $slash . 'resit-predem(?:' . $slash . 'cekani)?|(?:' . $slash . $locale . ')?' . $slash . '(?:claim|join|solve-ahead(?:' . $slash . 'wait)?))' . $slash . ')(' . $character . '{' . OnlineToken::LENGTH . '})(?!' . $character . ')~i';
     }
 }

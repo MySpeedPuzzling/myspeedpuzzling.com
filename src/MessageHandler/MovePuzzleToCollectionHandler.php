@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\CollectionItemRepository;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
+use SpeedPuzzling\Web\Services\Doctrine\IdLock;
 use SpeedPuzzling\Web\Services\CollectionItemRows;
 use SpeedPuzzling\Web\Services\SecretPuzzleAccess;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -30,6 +31,7 @@ readonly final class MovePuzzleToCollectionHandler
         private PuzzleRepository $puzzleRepository,
         private SecretPuzzleAccess $secretPuzzleAccess,
         private ClockInterface $clock,
+        private IdLock $idLock,
         private CollectionItemRows $collectionItemRows,
     ) {
     }
@@ -48,6 +50,11 @@ readonly final class MovePuzzleToCollectionHandler
         // Both collections must be the player's own - the form field is free text, so any id can arrive here
         $sourceCollection = $this->collectionRepository->getOwnedBy($message->sourceCollectionId, $player);
         $targetCollection = $this->collectionRepository->getOwnedBy($message->targetCollectionId, $player);
+
+        // Somebody it is shared with may be adding one of the puzzles right now (AddPuzzleToSharedCollectionHandler)
+        if ($targetCollection !== null) {
+            $this->idLock->lockUntilCommit($targetCollection->id);
+        }
 
         $sourceItem = $this->collectionItemRepository->findByCollectionPlayerAndPuzzle($sourceCollection, $player, $puzzle);
         $existingTargetItem = $this->collectionItemRepository->findByCollectionPlayerAndPuzzle($targetCollection, $player, $puzzle);

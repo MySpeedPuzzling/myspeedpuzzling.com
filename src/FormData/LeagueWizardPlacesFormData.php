@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\League;
 use SpeedPuzzling\Web\Entity\LeagueDivision;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardSeason;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardTimezones;
+use SpeedPuzzling\Web\Value\RoundDay;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -155,7 +156,51 @@ final class LeagueWizardPlacesFormData
     }
 
     /**
-     * The first and the last day anybody plays (the weeks' first days while no weekday is picked) - null without a season
+     * The days picked for a place whose day changes, by the first day of their week - only weeks that are played, only
+     * a day of that week (validate() says what else was typed); empty for a place with a weekday
+     *
+     * @return array<string, DateTimeImmutable> week's first day (Y-m-d) => the day
+     */
+    public function pickedDays(LeagueWizardPlaceFormData $place): array
+    {
+        if ($place->dayChanges() === false) {
+            return [];
+        }
+
+        $picked = [];
+
+        foreach ($this->calendar() as $calendarWeek) {
+            $weekStart = $calendarWeek->startsOn->format('Y-m-d');
+            $day = self::dayInWeek($calendarWeek->startsOn, $place->days[$weekStart] ?? null);
+
+            if ($calendarWeek->week !== null && $day !== null) {
+                $picked[$weekStart] = $day;
+            }
+        }
+
+        return $picked;
+    }
+
+    /**
+     * A typed day (Y-m-d) of the week starting on $weekStart - null when empty, unreadable or of another week
+     */
+    private static function dayInWeek(DateTimeImmutable $weekStart, null|string $typed): null|DateTimeImmutable
+    {
+        $typed = trim((string) $typed);
+        $day = $typed === '' ? false : DateTimeImmutable::createFromFormat('!Y-m-d', $typed, $weekStart->getTimezone());
+
+        if ($day === false || $day->format('Y-m-d') !== $typed) {
+            return null;
+        }
+
+        $offset = (int) $weekStart->setTime(0, 0)->diff($day)->format('%r%a');
+
+        return $offset >= 0 && $offset < RoundDay::DAYS_OF_WEEK ? $day : null;
+    }
+
+    /**
+     * The first and the last day anybody plays (the weeks' first days while no weekday is picked; a place whose day
+     * changes counts its weeks whole, whatever is picked) - null without a season
      *
      * @return null|array{first: DateTimeImmutable, last: DateTimeImmutable}
      */
@@ -170,11 +215,20 @@ final class LeagueWizardPlacesFormData
         // The calendar ends with a played week
         $first = $calendar[0]->startsOn;
         $last = $calendar[count($calendar) - 1]->startsOn;
-        $weekdays = array_values(array_filter(array_map(static fn (LeagueWizardPlaceFormData $place): null|int => $place->weekday, $this->filledPlaces()), static fn (null|int $weekday): bool => $weekday !== null && $weekday >= 1 && $weekday <= 7));
+        $weekdays = array_values(array_filter(array_map(static fn (LeagueWizardPlaceFormData $place): null|int => $place->fixedWeekday(), $this->filledPlaces()), static fn (null|int $weekday): bool => $weekday !== null));
+        $changing = array_filter($this->filledPlaces(), static fn (LeagueWizardPlaceFormData $place): bool => $place->dayChanges()) !== [];
+        $firstDays = array_map(static fn (int $weekday): DateTimeImmutable => LeagueWizardSeason::dayOf($first, $weekday), $weekdays);
+        $lastDays = array_map(static fn (int $weekday): DateTimeImmutable => LeagueWizardSeason::dayOf($last, $weekday), $weekdays);
+
+        // Its week whole: the first day of the first week, the last day of the last
+        if ($changing) {
+            $firstDays[] = $first;
+            $lastDays[] = $last->modify(sprintf('+%d days', RoundDay::DAYS_OF_WEEK - 1));
+        }
 
         return [
-            'first' => $weekdays === [] ? $first : min(array_map(static fn (int $weekday): DateTimeImmutable => LeagueWizardSeason::dayOf($first, $weekday), $weekdays)),
-            'last' => $weekdays === [] ? $last : max(array_map(static fn (int $weekday): DateTimeImmutable => LeagueWizardSeason::dayOf($last, $weekday), $weekdays)),
+            'first' => $firstDays === [] ? $first : min($firstDays),
+            'last' => $lastDays === [] ? $last : max($lastDays),
         ];
     }
 
@@ -257,6 +311,20 @@ final class LeagueWizardPlacesFormData
             }
 
             $names[$key] = true;
+
+            // A day picked for a week of a place whose day changes is a day of that week
+            if ($place->dayChanges()) {
+                foreach ($this->calendar() as $calendarWeek) {
+                    $typed = trim((string) ($place->days[$calendarWeek->startsOn->format('Y-m-d')] ?? ''));
+
+                    if ($calendarWeek->week !== null && $typed !== '' && self::dayInWeek($calendarWeek->startsOn, $typed) === null) {
+                        $context->buildViolation('league_wizard.places.day_outside_week')->setTranslationDomain('messages')
+                            ->setParameter('%week%', (string) $calendarWeek->week)
+                            ->atPath('places[' . $index . '].days')
+                            ->addViolation();
+                    }
+                }
+            }
 
             if ($this->sides && trim((string) $place->side) === '') {
                 $context->buildViolation('league_wizard.places.side_required')->setTranslationDomain('messages')->atPath('places[' . $index . '].side')->addViolation();

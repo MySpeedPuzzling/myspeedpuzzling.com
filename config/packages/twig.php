@@ -47,7 +47,7 @@ return App::config([
             'sandbox_url' => '%env(trim:string:SANDBOX_URL)%',
             // Whether the menu shows "Unlisted puzzles" - remembered in the session, never a statement per page
             'viewer_unlisted' => '@' . ViewerUnlistedPuzzles::class,
-            // What the signed-in player organizes ("You organize" in the menu, links on the own profile) - the same
+            // What the signed-in player organizes ("Manage events" in the menu, links on the own profile) - the same
             'viewer_organizing' => '@' . ViewerOrganizing::class,
         ],
         'paths' => [

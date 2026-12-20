@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Query;
 use DateTimeImmutable;
 
 /**
- * The events a player referees, for that player only ("You referee" in "You organize", live-results.md "Referees"): as soon
+ * The events a player referees, for that player only ("You referee" in "Manage events", live-results.md "Referees"): as soon
  * as the organiser has published them - a draft or a rejected event is the organisers' own business - and until the day after
  * their last one, so one evening of helping is not in the account menu for good.
  */

@@ -342,3 +342,11 @@ $footer-rule-color:    rgba($white, .12);
   text-decoration: underline;
   text-decoration-color: rgba($white, .3);
 }
+
+// The official store badges (`_store_badges.html.twig`), below the social icons
+.footer-store-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: .75rem;
+}

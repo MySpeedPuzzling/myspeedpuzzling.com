@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Message\SettleToDoList;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 use SpeedPuzzling\Web\Repository\CollectionRepository;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 #[AsMessageHandler]
@@ -18,6 +19,7 @@ readonly final class EditCollectionHandler
     public function __construct(
         private CollectionRepository $collectionRepository,
         private MessageBusInterface $messageBus,
+        private CollectionAccess $collectionAccess,
     ) {
     }
 
@@ -28,7 +30,8 @@ readonly final class EditCollectionHandler
     {
         $collection = $this->collectionRepository->get($message->collectionId);
 
-        if ($collection->player->id->toString() !== $message->playerId) {
+        // The holder - or of an organization's collection its team (organization-collections.md O5)
+        if ($this->collectionAccess->managesNow($collection, $message->playerId) === false) {
             throw new CollectionNotFound();
         }
 

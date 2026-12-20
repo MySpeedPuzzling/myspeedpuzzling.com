@@ -142,6 +142,25 @@ class CompetitionParticipant
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $onlineMediaConsentWithdrawnAt = null;
 
+    /**
+     * "Make my time-lapse" (docs/features/online-competitions/venue.md §5, venue-parts.md §2 "Get ready"): the person's
+     * own consent to the time-lapse pictures of camera rounds, apart from the evidence photos - when it was given; null =
+     * not given (the default) or switched off again, and RegisterOnlineMediaHandler takes no `timelapse_chunk`. A
+     * withdrawn media consent outranks it (hasWithdrawnOnlineMediaConsent()). Changed by ChangeOnlineTimelapseConsent.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $onlineTimelapseConsentAt = null;
+
+    /**
+     * "Add my result to my profile" (docs/features/online-competitions/venue-parts.md §1): the person's own switch, on
+     * the get-ready screen and in the window after Done. Null = never asked - then nothing goes to the profile by itself
+     * (also everybody of rounds before the switch existed); "I'm ready" writes the value the switch shows, so "on by
+     * default" is a decision the person saw. Read by AddOnlineResultToProfileHandler only for a linked, proven player.
+     */
+    #[Column(nullable: true)]
+    public null|bool $onlineResultToProfile = null;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -423,6 +442,27 @@ class CompetitionParticipant
     public function hasWithdrawnOnlineMediaConsent(): bool
     {
         return $this->onlineMediaConsentWithdrawnAt !== null;
+    }
+
+    /**
+     * The time-lapse switch on (the first moment stays while it stays on) or off (forgotten)
+     */
+    public function changeOnlineTimelapseConsent(bool $given, DateTimeImmutable $at): void
+    {
+        $this->onlineTimelapseConsentAt = $given ? ($this->onlineTimelapseConsentAt ?? $at) : null;
+    }
+
+    /**
+     * Time-lapse pictures of this entry may be taken: the switch is on and the media consent was not withdrawn
+     */
+    public function wantsOnlineTimelapse(): bool
+    {
+        return $this->onlineTimelapseConsentAt !== null && $this->hasWithdrawnOnlineMediaConsent() === false;
+    }
+
+    public function changeOnlineResultToProfile(bool $on): void
+    {
+        $this->onlineResultToProfile = $on;
     }
 
     /**

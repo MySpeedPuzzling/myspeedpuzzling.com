@@ -10,7 +10,7 @@ use SpeedPuzzling\Web\Exceptions\InvalidLeagueRules;
  * One typed param of a league rule strategy (LeagueRule::paramsSchema()): its name, type, default and bounds. The
  * settings form, the internal API and the wizard build their fields from it generically; validateAll() checks a params
  * object against a schema (writes - strict), readAll() reads stored params leniently. Translations (LeagueRule::
- * translationPrefix() = `league.rules.<family segment>.<key>`): the label `<prefix>.params.<name>`, a choice's label
+ * translationPrefix() = `league.rules.<family segment>.<key>`). Types: int, seconds, bool, int list, choice, text. The label `<prefix>.params.<name>`, a choice's label
  * `<prefix>.choices.<name>.<value>`.
  */
 final readonly class LeagueRuleParam
@@ -20,6 +20,7 @@ final readonly class LeagueRuleParam
     public const string BOOL = 'bool';
     public const string INT_LIST = 'int_list';
     public const string CHOICE = 'choice';
+    public const string TEXT = 'text';
 
     /**
      * @param null|int|bool|string|list<int> $default
@@ -35,12 +36,14 @@ final readonly class LeagueRuleParam
         public int $maxItems = 0,
         public bool $nonIncreasing = false,
         public array $choices = [],
+        // The settings show `<prefix>.params_help.<name>` under the field
+        public bool $withHelp = false,
     ) {
     }
 
-    public static function int(string $name, null|int $default, int $min, int $max, bool $nullable = false): self
+    public static function int(string $name, null|int $default, int $min, int $max, bool $nullable = false, bool $withHelp = false): self
     {
-        return new self($name, self::INT, $default, $nullable, $min, $max);
+        return new self($name, self::INT, $default, $nullable, $min, $max, withHelp: $withHelp);
     }
 
     public static function seconds(string $name, null|int $default, int $min, int $max, bool $nullable = false): self
@@ -67,6 +70,15 @@ final readonly class LeagueRuleParam
     public static function choice(string $name, string $default, array $choices): self
     {
         return new self($name, self::CHOICE, $default, choices: $choices);
+    }
+
+    /**
+     * A short text the organiser types (e.g. the overall table's name): trimmed, at most `$maxLength` characters, empty
+     * allowed (`''` = the strategy's own default words).
+     */
+    public static function text(string $name, string $default, int $maxLength): self
+    {
+        return new self($name, self::TEXT, $default, max: $maxLength, withHelp: true);
     }
 
     /**
@@ -151,6 +163,7 @@ final readonly class LeagueRuleParam
             self::INT, self::SECONDS => $this->checkInt($value, $name),
             self::BOOL => is_bool($value) ? $value : throw new InvalidLeagueRules($name, sprintf('%s is true or false.', $name)),
             self::CHOICE => is_string($value) && in_array($value, $this->choices, true) ? $value : throw new InvalidLeagueRules($name, sprintf('%s is one of %s.', $name, implode(', ', $this->choices))),
+            self::TEXT => $this->checkText($value, $name),
             default => $this->checkIntList($value, $name),
         };
     }
@@ -162,6 +175,24 @@ final readonly class LeagueRuleParam
     {
         if (!is_int($value) || $value < $this->min || $value > $this->max) {
             throw new InvalidLeagueRules($name, sprintf('%s is a whole number %d..%d.', $name, $this->min, $this->max));
+        }
+
+        return $value;
+    }
+
+    /**
+     * @throws InvalidLeagueRules
+     */
+    private function checkText(mixed $value, string $name): string
+    {
+        if (!is_string($value)) {
+            throw new InvalidLeagueRules($name, sprintf('%s is a text.', $name));
+        }
+
+        $value = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
+
+        if (mb_strlen($value) > $this->max) {
+            throw new InvalidLeagueRules($name, sprintf('%s is at most %d characters.', $name, $this->max));
         }
 
         return $value;

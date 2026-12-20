@@ -128,6 +128,37 @@ final class ApplyParticipantSheetChangesControllerTest extends WebTestCase
         self::assertSame('Ivan Last', $this->ivanName());
     }
 
+    /**
+     * A change of the sheet moves the live boards of the event's online rounds (venue-parts.md §2): `online.board` for
+     * each of them after the commit - nothing for a round without online timing, nothing when nothing changed
+     */
+    public function testAChangeOfTheSheetSignalsTheLiveBoardsOfTheEventsOnlineRounds(): void
+    {
+        $this->browser->getContainer()->get(Connection::class)->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+             VALUES (:id, :round, '2026-01-01 10:00:00', 'off', false, false, false, false, 'left', 'complete_required')",
+            ['id' => Uuid::uuid7()->toString(), 'round' => Cup::ROUND_FINAL],
+        );
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $boards = function (): array {
+            $hub = $this->browser->getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+            self::assertInstanceOf(NullMercureHub::class, $hub);
+
+            return array_values(array_filter(array_map(
+                static fn (\Symfony\Component\Mercure\Update $update): mixed => json_decode($update->getData(), true),
+                $hub->getPublishedUpdates(),
+            ), static fn (mixed $data): bool => is_array($data) && ($data['type'] ?? null) === 'online.board'));
+        };
+
+        $this->post(self::CHANGES, self::changeSet([self::rename('Ivan Last', 'Ivan Lastly')]));
+        self::assertResponseIsSuccessful();
+        self::assertSame([['type' => 'online.board', 'roundId' => Cup::ROUND_FINAL]], $boards());
+
+        // The same change again: nothing changed, nothing is told
+        $this->post(self::CHANGES, self::changeSet([self::rename('Ivan Last', 'Ivan Lastly')]));
+        self::assertSame([], $boards());
+    }
+
     public function testAChangeSetIsAnsweredPerGroupAndChangeWithTranslatedTexts(): void
     {
         TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);

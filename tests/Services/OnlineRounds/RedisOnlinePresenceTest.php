@@ -7,7 +7,9 @@ namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\Uuid;
 use Redis;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\RedisOnlinePresence;
+use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 use Symfony\Component\Cache\Adapter\RedisAdapter;
 
 /**
@@ -16,6 +18,8 @@ use Symfony\Component\Cache\Adapter\RedisAdapter;
  */
 final class RedisOnlinePresenceTest extends TestCase
 {
+    use PersonSilenceScenarios;
+
     private const string ROUND = '018D0050-0000-0000-0000-000000000101';
     private const string PARTICIPANT = '018D0050-0000-0000-0000-000000000201';
     private const string OTHER_PARTICIPANT = '018d0050-0000-0000-0000-000000000202';
@@ -35,6 +39,11 @@ final class RedisOnlinePresenceTest extends TestCase
         $this->redis = $redis;
         $this->prefix = 'test_online_presence:' . Uuid::uuid7()->toString() . ':';
         $this->presence = new RedisOnlinePresence($this->redis, $this->prefix);
+    }
+
+    private function presence(): OnlinePresence
+    {
+        return $this->presence;
     }
 
     protected function tearDown(): void
@@ -97,6 +106,31 @@ final class RedisOnlinePresenceTest extends TestCase
         self::assertSame(1, $this->redis->hExists($this->prefix . strtolower(self::ROUND), strtolower(self::PARTICIPANT) . RedisOnlinePresence::OTHER_DEVICE_SUFFIX) ? 1 : 0);
     }
 
+    /**
+     * Whichever device holds the entry: a paired page learns when its partner was heard last. Bounded - a link opened on
+     * ever more devices keeps the last few only.
+     */
+    public function testEveryDevicesLastBeatIsKnownAndTheRoundsPresenceDoesNotShowIt(): void
+    {
+        $this->presence->beat(self::ROUND, self::PARTICIPANT, ['deviceId' => 'phone'], 1_765_000_001_000);
+        $this->presence->beat(self::ROUND, self::PARTICIPANT, ['deviceId' => 'laptop'], 1_765_000_002_000, holdsEntry: false);
+        $this->presence->beat(self::ROUND, self::OTHER_PARTICIPANT, ['deviceId' => 'tablet'], 1_765_000_003_000);
+
+        $lastSeen = $this->presence->lastSeenOfDevices(self::ROUND, self::PARTICIPANT);
+        ksort($lastSeen);
+        self::assertSame(['laptop' => 1_765_000_002_000, 'phone' => 1_765_000_001_000], $lastSeen);
+        self::assertCount(2, $this->presence->forRound(self::ROUND));
+        self::assertSame([], $this->presence->lastSeenOfDevices(self::ROUND, '018d0050-0000-0000-0000-000000000999'));
+
+        foreach (range(1, 4) as $i) {
+            $this->presence->beat(self::ROUND, self::PARTICIPANT, ['deviceId' => "new-{$i}"], 1_765_000_010_000 + $i, holdsEntry: false);
+        }
+
+        $lastSeen = array_keys($this->presence->lastSeenOfDevices(self::ROUND, self::PARTICIPANT));
+        sort($lastSeen);
+        self::assertSame(['new-1', 'new-2', 'new-3', 'new-4'], $lastSeen);
+    }
+
     public function testARoundNobodyBeatInIsEmpty(): void
     {
         self::assertSame([], $this->presence->forRound(self::ROUND));
@@ -134,5 +168,96 @@ final class RedisOnlinePresenceTest extends TestCase
         $this->redis->hSet($this->prefix . strtolower(self::ROUND), self::OTHER_PARTICIPANT, 'not json');
 
         self::assertSame([strtolower(self::PARTICIPANT) => ['deviceId' => 'a', 'lastSeenMs' => 1_000]], $this->presence->forRound(self::ROUND));
+    }
+
+    public function testAPersonIsSeenInTheEventWhicheverRoundTheirPageShows(): void
+    {
+        $presence = $this->presence;
+        $from = 1_792_000_000_000;
+        $presence->seen('EVENT-1', 'PERSON-A', 'Phone', $from);
+        $presence->seen('event-1', 'person-a', 'Phone', $from + 45_000);
+        $presence->seen('event-1', 'person-a', 'laptop', $from + 46_000);
+        $presence->seen('event-1', 'person-b', '7', $from + 5_000);
+        $presence->seen('event-2', 'person-c', 'phone', $from + 7_000);
+
+        self::assertEquals([
+            'person-a' => [
+                'Phone' => ['sinceMs' => $from, 'lastMs' => $from + 45_000, 'connection' => null],
+                'laptop' => ['sinceMs' => $from + 46_000, 'lastMs' => $from + 46_000, 'connection' => null],
+            ],
+            'person-b' => ['7' => ['sinceMs' => $from + 5_000, 'lastMs' => $from + 5_000, 'connection' => null]],
+        ], $presence->devicesOfPeople('Event-1', ['Person-A', 'person-b', 'person-c']));
+        self::assertSame([], $presence->devicesOfPeople('event-1', []));
+        self::assertSame([], $presence->devicesOfPeople('event-3', ['person-a']));
+
+        // Gone for longer than a page may be silent while others were heard: back, but not there since
+        $back = $from + 45_000 + OnlinePresence::GONE_AFTER_MS + 1;
+        $presence->seen('event-1', 'person-b', '7', $from + 76_000);
+        $presence->seen('event-1', 'person-a', 'Phone', $back);
+        self::assertSame(
+            ['sinceMs' => $back, 'lastMs' => $back, 'connection' => null],
+            $presence->devicesOfPeople('event-1', ['person-a'])['person-a']['Phone'] ?? null,
+        );
+
+        // The last few devices only, whatever sends
+        foreach (['c', 'd', 'e', 'f'] as $index => $device) {
+            $presence->seen('event-1', 'person-a', $device, $from + 200_000 + $index);
+        }
+
+        self::assertEqualsCanonicalizing(['c', 'd', 'e', 'f'], array_keys($presence->devicesOfPeople('event-1', ['person-a'])['person-a'] ?? []));
+        self::assertSame([], $presence->forRound('event-1'), 'no beat of a round');
+        $ttl = $this->redis->ttl($this->prefix . 'people:event-1');
+        self::assertIsInt($ttl);
+        self::assertGreaterThan(0, $ttl, 'redis-state never evicts: nothing without an expiry');
+    }
+
+    /**
+     * Each device speaks for itself only, whenever its report comes; of one device the camera that went out last counts
+     */
+    public function testEachDeviceKeepsTheConnectionItReported(): void
+    {
+        $presence = $this->presence;
+        $at = 1_792_000_000_000;
+        $said = static function (string $id, int $sinceMs): OnlineVideoConnection {
+            $connection = OnlineVideoConnection::read(['id' => $id, 'sinceMs' => $sinceMs]);
+            self::assertNotNull($connection);
+
+            return $connection;
+        };
+
+        $presence->seen('event-1', 'person-a', 'phone', $at);
+        self::assertNull(self::connectionOf($presence, 'phone'), 'nothing reported');
+        $presence->seen('EVENT-1', 'PERSON-A', 'phone', $at + 1_000, $said('phone-1', 500));
+        $presence->seen('event-1', 'person-a', 'laptop', $at + 2_000, $said('laptop-1', 900));
+        self::assertSame(['phone-1', 'laptop-1'], [self::connectionOf($presence, 'phone'), self::connectionOf($presence, 'laptop')]);
+
+        // A beat without one (the hall is joined again, a key is fetched) forgets nothing
+        $presence->seen('event-1', 'person-a', 'phone', $at + 3_000);
+        self::assertSame('phone-1', self::connectionOf($presence, 'phone'));
+
+        // Reconnected; its report of the connection before comes late - and a second tab of it, on for longer, beats on
+        $presence->seen('event-1', 'person-a', 'phone', $at + 4_000, $said('phone-2', 3_500));
+        $presence->seen('event-1', 'person-a', 'phone', $at + 4_100, $said('phone-1', 500));
+        self::assertSame(['phone-2', 'laptop-1'], [self::connectionOf($presence, 'phone'), self::connectionOf($presence, 'laptop')]);
+
+        // The newer one is not reported any more: its tab is closed, the other one is what the device has
+        $gone = $at + 4_000 + OnlinePresence::GONE_AFTER_MS;
+        $presence->seen('event-1', 'person-a', 'phone', $gone, $said('phone-1', 500));
+        self::assertSame('phone-2', self::connectionOf($presence, 'phone'));
+        $presence->seen('event-1', 'person-a', 'phone', $gone + 1, $said('phone-1', 500));
+        self::assertSame('phone-1', self::connectionOf($presence, 'phone'));
+
+        // A page whose clock runs an hour ahead: the next connection of the device is not kept out by it
+        $presence->seen('event-1', 'person-a', 'phone', $gone + 2, $said('phone-3', $gone + 3_600_000));
+        $presence->seen('event-1', 'person-a', 'phone', $gone + 5_000, $said('phone-4', $gone + 4_000));
+        self::assertSame('phone-4', self::connectionOf($presence, 'phone'));
+    }
+
+    /**
+     * @phpstan-impure
+     */
+    private static function connectionOf(OnlinePresence $presence, string $device): null|string
+    {
+        return $presence->devicesOfPeople('event-1', ['person-a'])['person-a'][$device]['connection'] ?? null;
     }
 }

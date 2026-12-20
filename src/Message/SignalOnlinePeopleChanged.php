@@ -15,8 +15,13 @@ namespace SpeedPuzzling\Web\Message;
  */
 readonly final class SignalOnlinePeopleChanged
 {
+    /**
+     * @param bool $venueToo a block or an unblock: the lounge's answer changes too (LoungeVenue::forViewer() leaves out
+     *                       the cameras of whoever blocked the viewer) - its cache is forgotten and `online.venue` sent
+     */
     public function __construct(
         public string $playerId,
+        public bool $venueToo = false,
     ) {
     }
 }

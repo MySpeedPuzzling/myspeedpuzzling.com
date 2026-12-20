@@ -77,29 +77,31 @@ final class GetCompetitionParticipantsTest extends KernelTestCase
 
     public function testBlockedPlayerIsMissingFromConnectedParticipantsForTheBlockerOnly(): void
     {
-        // UserBlockFixture: PLAYER_REGULAR blocks PLAYER_PRIVATE
-        self::assertContains(PlayerFixture::PLAYER_PRIVATE, $this->connectedPlayerIds());
+        // UserBlockFixture: PLAYER_REGULAR blocks PLAYER_PRIVATE - by participant ids: a private player's row carries no
+        // player id for a viewer she does not show herself to
+        $private = CompetitionParticipantFixture::PARTICIPANT_PRIVATE;
+        self::assertContains($private, $this->connectedParticipantIds());
 
         TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_REGULAR);
-        self::assertNotContains(PlayerFixture::PLAYER_PRIVATE, $this->connectedPlayerIds());
-        self::assertContains(PlayerFixture::PLAYER_REGULAR, $this->connectedPlayerIds());
+        self::assertNotContains($private, $this->connectedParticipantIds());
+        self::assertContains(CompetitionParticipantFixture::PARTICIPANT_CONNECTED, $this->connectedParticipantIds());
         self::assertNotContains(
-            PlayerFixture::PLAYER_PRIVATE,
-            $this->connectedPlayerIds([CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, CompetitionRoundFixture::ROUND_WJPC_FINAL]),
+            $private,
+            $this->connectedParticipantIds([CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION, CompetitionRoundFixture::ROUND_WJPC_FINAL]),
         );
 
         TestingViewer::signIn(self::getContainer(), PlayerFixture::PLAYER_WITH_FAVORITES);
-        self::assertContains(PlayerFixture::PLAYER_PRIVATE, $this->connectedPlayerIds());
+        self::assertContains($private, $this->connectedParticipantIds());
     }
 
     /**
      * @param array<string> $roundsFilter
      * @return list<string>
      */
-    private function connectedPlayerIds(array $roundsFilter = []): array
+    private function connectedParticipantIds(array $roundsFilter = []): array
     {
         return array_values(array_map(
-            static fn (ConnectedCompetitionParticipant $participant): string => $participant->playerId,
+            static fn (ConnectedCompetitionParticipant $participant): string => $participant->participantId,
             $this->query->getConnectedParticipants(CompetitionFixture::COMPETITION_WJPC_2024, $roundsFilter),
         ));
     }

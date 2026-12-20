@@ -77,6 +77,9 @@ final class OnlineReviewController extends AbstractController
         $onlineRound = $this->onlineRoundRepository->ofRound($roundId) ?? throw new OnlineRoundNotFound();
         // A participant to open first (the entry address opened as a page) - one of the list, or none
         $selected = $request->query->getString('participant');
+        // "Use this time" on a puzzler's message to the hosts (venue-parts.md §2): the moment their tap claimed, put on the
+        // selected participant's tap - nothing is confirmed until the host does
+        $moment = $request->query->getString('moment');
 
         $response = $this->render('online_rounds/review.html.twig', [
             'competition' => $round->competition,
@@ -84,6 +87,7 @@ final class OnlineReviewController extends AbstractController
             'online_round' => $onlineRound,
             'state' => $this->onlineReview->list($round, $onlineRound),
             'selected' => Uuid::isValid($selected) ? strtolower($selected) : null,
+            'moment' => Uuid::isValid($selected) && preg_match('/^\d{13}$/', $moment) === 1 ? (int) $moment : null,
             // Placeholders of the entry addresses - the page puts the participant's id in their place
             'participant_placeholder' => Uuid::NIL,
         ]);

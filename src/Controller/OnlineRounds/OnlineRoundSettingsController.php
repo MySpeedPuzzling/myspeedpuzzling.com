@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineRounds;
 
-use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Controller\Leagues\ManageLeagueWeeksController;
+use SpeedPuzzling\Web\Entity\Competition;
+use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
 use SpeedPuzzling\Web\Exceptions\OnlineReferenceImageUnreadable;
@@ -24,28 +26,28 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
-use SpeedPuzzling\Web\Services\NameTagQrCode;
-use SpeedPuzzling\Web\Entity\Competition;
-use SpeedPuzzling\Web\Entity\OnlineRound;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\NameTagQrCode;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReferenceImages;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineJoinWindow;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
 use SpeedPuzzling\Web\Value\RoundClock;
-use Symfony\Component\Form\FormError;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -96,6 +98,7 @@ final class OnlineRoundSettingsController extends AbstractController
         private readonly OnlineEntryMediaRepository $onlineEntryMediaRepository,
         private readonly CountOnlineJoiners $countOnlineJoiners,
         private readonly NameTagQrCode $qrCode,
+        private readonly AdvanceSolving $advanceSolving,
     ) {
     }
 
@@ -193,6 +196,8 @@ final class OnlineRoundSettingsController extends AbstractController
                         // Locked like the detection: what the page sent goes on, so another mode is refused - never dropped
                         cameraMode: $detectionLocked ? $this->submittedCameraMode($request, $form->getName()) ?? $data->cameraMode : $data->cameraMode,
                         confirmation: $data->confirmation,
+                        publishesItself: $data->publishesItself,
+                        unofficialDays: $data->unofficialDays,
                     ));
 
                     // After the commit: the open participant pages fetch the settings (a Mercure failure is only logged)
@@ -271,6 +276,11 @@ final class OnlineRoundSettingsController extends AbstractController
             'reference_preview_url' => $referencePreviewUrl,
             'finish_photos' => $finishPhotos,
             'back' => $back,
+            // "Can be solved in advance" (venue-parts.md §7)
+            'advance_recording_possible' => $onlineRound !== null && $this->advanceSolving->isRecordingPossible($onlineRound),
+            'advance_address' => $onlineRound !== null && $onlineRound->advanceAccess === OnlineAdvanceAccess::Link && $onlineRound->advanceToken !== null
+                ? $this->generateUrl('online_advance_ask', ['token' => $onlineRound->advanceToken], UrlGeneratorInterface::ABSOLUTE_URL)
+                : null,
             'join_link' => $onlineRound !== null ? $this->joinLinkCard($competition, $onlineRound) : null,
         ]);
 
@@ -298,6 +308,8 @@ final class OnlineRoundSettingsController extends AbstractController
             $before->missingPieceRule !== $after->missingPieceRule => 'setting-missing-pieces',
             $before->videoEnabled !== $after->videoEnabled,
             $before->participantsSeeEachOther !== $after->participantsSeeEachOther => 'setting-video',
+            $before->publishesItself !== $after->publishesItself => 'setting-publishing',
+            $before->unofficialDays !== $after->unofficialDays => 'setting-unofficial-days',
             default => 'setting-camera-mode',
         };
     }

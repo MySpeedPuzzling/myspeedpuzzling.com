@@ -153,6 +153,10 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   and a round with online timing need it. Online timing cannot be turned on without it (`OnlineTimingAvailability::NoTimeLimit`).
 - **`organizer-menu`**: closes ⋯ menus and `mng-pop` (tap outside, Escape) and keeps them inside the window: on the side with more room,
   scrolling on their own where they are longer than that.
+- **A logo** (event, edition, series, organization - `_competition_logo_field.html.twig`) says under the field which files
+  work ("JPG, PNG, GIF or WebP, up to 5 MB.", in the drop area under "Drag and drop" - read before choosing; left out
+  while the field shows an error, which says the same) and refuses others in the same words; the rule, the help and the file
+  picker's `accept` are one class, `Value\LogoUpload` (texts `logo_upload.*` in messages and validators).
 - A form with removing submit buttons starts with a hidden plain submit - Enter in a field presses the first one.
 - All inputs of a form saved whole stay in the page, closed panels included. Never build them in JavaScript.
 
@@ -202,7 +206,7 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
   another, `mng-fields` = side by side); `mng-card--fold` = a card that is one line until opened; `mng-danger-card` = what
   deletes the thing, last, `mng-form-aside` keeps it under the cards.
 
-## A series, an organization, You organize
+## A series, an organization, Manage events
 
 - **A series** extends `series_manage/_layout.html.twig` (`series_id`, `active`: dates|page|details|null, `page_title`, the block
   `event_content`): head, Publish, ⋯ menu and the tabs **Dates · Page content · Details** (`series_head()`). One of its dates is an
@@ -211,7 +215,7 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 - **Dates** (`manage_competition_series`): what is coming first, "Add the next dates", past ones folded when there are more
   than five; a round in a row leads to its form and back.
 - **An organization** has one page, its form (`edit_organization`); deleting is offered only while it is empty.
-- **You organize** (`organized_events`): a card for each organization, then one for the rest. In a card: what is on now, what
+- **Manage events** (`organized_events`): a card for each organization, then one for the rest. In a card: what is on now, what
   was rejected, then by day (a draft says so with its pill), then what is over, folded. The ⋯ menu is the events page's
   (`events/_manage_items.html.twig`): same icons, words and questions as in the event's own head. What deleting takes with it
   is read for all rows in one statement (`GetEventDeletionFacts::ofEvents()`). An event that has begun says "Next: Tue, 22 Dec"
@@ -294,8 +298,10 @@ and `active` and fills the block `event_content`; the frame reads the rest itsel
 
 ## The online pages
 
-Online timing, Online timing settings and Timing accuracy (`templates/online_rounds/`, styles `online_rounds.scss`) stand in the
-event's frame with the tab More; the control room, the review and the studio keep their own head until they follow.
+Online timing, Online timing settings, the control room, the review and Timing accuracy (`templates/online_rounds/`, styles
+`online_rounds.scss`) stand in the event's frame with the tab More: the event is the h1, the page's name its second line, the
+crumbs lead up to the event's Online timing, "Back to …" shows only with `?return`. The studio keeps its own head (h1
+"Studio") - the venue design (`docs/features/online-competitions/venue.md`) will build that page again.
 
 - **Online timing** (`links.html.twig`): the rounds first (`_timing_round.html.twig`), each with the one thing to do now by
   its phase (`OnlineRoundPhase`): Set up, Start timer, Control room, Review, Results. `OnlineTimingRounds` gives the solid
@@ -318,6 +324,40 @@ event's frame with the tab More; the control room, the review and the studio kee
 - **Timing accuracy** (`accuracy.html.twig`): the typical correction and the spread in one sentence, how to read it folded,
   then everybody (`mng-table online-accuracy-table`: below 992 px a row per person, each value under its name, the
   official result first).
+- **Control room** (`control.html.twig`, short head on a phone): the round's head with ⋯ (Online timing settings, Round
+  Stopwatch - Reset lives there -, Displays, Analytics studio, Accuracy, the studio with video; `data-online-control-tools`
+  wraps it). The clock's bar - its state as a word, the time, "Ready: 22 of 24" before the start / "Finished: 9 of 24"
+  from it, "Offline: 2" (still to come and gone - not who finished or never opened the page, none once ended; the "Offline"
+  filter lists exactly these, `offlineToCome()`), "Updated … ago" - stays at the top while the list scrolls (sticky, thinner then; the same elements).
+  Under it the one thing to do now: before the start **Start in 10 s** (solid coral) and "Start at" (outline), counting down
+  **Cancel the start** (large, solid dark, no question) with "Starts at 12:11:44 (Central European Time)" in the head's
+  time format and zone name and "146 of 150 phones reporting back have the start" and who not yet, while it runs
+  "Review · 4" (outline; finished and not confirmed) and "End now" apart (red outline, asks in the page), once ended
+  **Review** (solid). "Reveal the puzzles" stays beside the start. Quiet ways under it: Stopwatch screen, Personal links
+  (the links section of Online timing), and "Message on the screens" (Live control, only with the toolkit) - where a
+  message form can go later. Without live video a row per person (`assets/online/control_rows.js`): name, one word of
+  state, a time; the chips on a tap; who needs help first and the most urgent first among them (offline, late, camera off
+  ... then "Not started - time runs", then never opened - `urgencyOf()`), the finished folded behind one line ("Finished or sent their
+  pieces: 9") in the whole list; nothing moves while a row is open or 3 s after a touch. With live video the console keeps
+  its cards and its own order. **The organiser's own lost connection** never turns everybody "Offline": while no answer
+  came for 10 s (`freshness()` in `control_rows.js`) the people are drawn as the last answer saw them (no row turns
+  Offline, nothing re-sorts), "Offline: ?" is grey, the clock greys and the line beside the state turns into an amber
+  warning "Not updated for 45 s - check your connection". "End now" has a line of its own on a phone. Drawing only: the
+  requests, polls and state are what they were.
+- **Review** (`review.html.twig`): the round's head with Control room (outline) and ⋯ (Results desk, Accuracy). A line of
+  what is left ("To check: 1 · to confirm: 8"); whoever has something to check (a flag, a late result) comes first, then
+  the others still to confirm ("Needs a look", "Unfinished"), then the rest - after `reviewOrder()` (`checkFirst()` in
+  `review_logic.js`). It opens on the "Needs a look" filter while there is any (`initialFilter()`; back to everybody once
+  none is left, unless the reviewer picked a filter). "3 of 12" with Previous / Next over the person. The solid confirm is
+  the one that fits the person (`mainConfirmation()`: pieces when time was up, else the finish), coral - the only coral
+  on the screen; the other a neutral outline (red is only for End now and Off air); the chosen tap a pressed choice in
+  dark.
+  Below 992 px one person per screen: the list lies over the page, opened from "To look at: 12", closed by a name; the
+  finish's Confirm is one whole bar fixed at the bottom (the chosen time and Confirm in one line; the page ends with room
+  for it). The filter rows scroll sideways in one line, never a lone chip below. Everything confirmed: **Results desk** is the one solid button. The keys are one quiet line at
+  992 px and up with a mouse, gone on touch (kept in the page). No frames: one line, not a black box.
+- **Studio** (`studio.html.twig`): only classes and places - **Go on air** solid coral, "Off air" red outline at the end of
+  the row.
 - **Round Stopwatch** of a round with online timing: "146 of 150 ready" and "Who is missing?" before the start, asked
   every 10 s while the page is shown. The line keeps its height and always says something (it is being checked, it cannot be
   seen right now - never an old number), so "Start in 10 s" below it never moves. Nobody in the round: said from the first
@@ -353,5 +393,5 @@ The event wizard and the league wizard are one wizard to the organiser: one fram
 
 ## Left for the next package
 
-- The control room, the review and the studio still have their own head, and write times with `format_datetime` /
-  `zoned_datetime`.
+- The studio still has its own head (h1 "Studio") until the venue design builds it again.
+- The control room's counts as filters with a search (P2) - the filter row is still the four buttons.

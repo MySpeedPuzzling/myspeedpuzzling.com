@@ -99,6 +99,7 @@ final class GetAppControllerTest extends WebTestCase
         $browser->request('GET', '/get-app?from=newsletter', server: ['HTTP_USER_AGENT' => self::ANDROID_PHONE]);
         self::assertStringEndsWith('/puzzle-tracker-app', self::location($browser));
         $browser->request('GET', '/get-app?from=newsletter&store=android', server: ['HTTP_USER_AGENT' => self::COMPUTER]);
+        // @phpstan-ignore staticMethod.alreadyNarrowedType (a new response: PHPStan keeps the previous request's narrowing)
         self::assertStringEndsWith('/puzzle-tracker-app', self::location($browser));
 
         $browser->request('GET', '/en/puzzle-tracker-app', server: ['HTTP_USER_AGENT' => self::ANDROID_PHONE]);
@@ -106,7 +107,10 @@ final class GetAppControllerTest extends WebTestCase
         self::assertSelectorCount(1, 'a[href="/get-app?from=footer"]');
         self::assertSelectorCount(1, 'a[href^="/get-app?from=app_page"]');
         self::assertSelectorExists('a[href="/get-app?from=app_page&store=ios"]');
-        self::assertStringContainsString('The Android app is coming soon', $browser->getCrawler()->filter('main')->text());
+        // The official badge of the public app only; the footer's links the store page itself, without a campaign
+        self::assertSelectorExists('main a[href="/get-app?from=app_page&store=ios"] img[src*="/img/store-badges/app-store-en"]');
+        self::assertSelectorNotExists('img[src*="/img/store-badges/google-play-"]');
+        self::assertSelectorExists('.footer-store-badges a[href="https://apps.apple.com/app/id6700000001"]');
     }
 
     public function testThePageShowsTheAppInItsOwnLanguage(): void

@@ -294,6 +294,32 @@ final class OnlineRoundSettingsControllerTest extends WebTestCase
     }
 
     /**
+     * Publishing by itself (venue-parts.md §2 "Publishing"): a switch of its own line, off for a round of an event that
+     * is not a venue's, saved and shown as the round holds it
+     */
+    public function testThePublishingSwitchIsSaved(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        $publishes = fn (): mixed => self::getContainer()->get(Connection::class)->fetchOne('SELECT publishes_itself FROM online_round WHERE round_id = :round', ['round' => self::ROUND]);
+
+        $crawler = $browser->request('GET', self::url(self::ROUND));
+        self::assertCount(1, $crawler->filter('#setting-publishing .form-switch input[name="online_round_settings_form[publishesItself]"]:not([checked])'));
+        self::assertStringContainsString('When you publish them', $crawler->filter('#setting-publishing')->text());
+        self::assertFalse($publishes());
+
+        $browser->submitForm('Save settings', ['online_round_settings_form[publishesItself]' => true]);
+        self::assertResponseRedirects(self::url(self::ROUND), 303);
+        self::assertTrue($publishes());
+
+        $crawler = $browser->followRedirect();
+        self::assertCount(1, $crawler->filter('input[name="online_round_settings_form[publishesItself]"][checked]'));
+        self::assertStringContainsString('By itself at the end', $crawler->filter('#setting-publishing')->text());
+
+        $browser->submitForm('Save settings', ['online_round_settings_form[publishesItself]' => false]);
+        self::assertFalse($publishes());
+    }
+
+    /**
      * Without a media server the switches are not shown - and saving the page keeps what they hold
      */
     public function testWithoutAMediaServerTheVideoSwitchesAreHiddenAndKept(): void

@@ -15,7 +15,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The participant page's live video parts (docs/features/online-competitions/contracts/phase-1b.md stream VP): only
- * with a media server configured (LIVEKIT_*) does the page carry them - the video value (the token and studio-answer
+ * with a media server configured (REALTIMEKIT_*) does the page carry them - the video value (the token and studio-answer
  * endpoints, the round's watch page), the quiet status line, the studio invitation, the host speaking, "tap to hear",
  * the second screen and its offer, the studio panel, the strip of the others and the texts. The round's own switch is
  * read live from the state (the parts are there whether it is on or off). Without a media server the page is the
@@ -81,7 +81,6 @@ final class CompetePageVideoTest extends WebTestCase
         self::assertSame([
             'token' => '/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/video-token',
             'people' => '/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/people',
-            'studioAnswer' => '/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/studio-invites/' . CompetePageController::STUDIO_INVITE_PLACEHOLDER,
             'watch' => '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/watch',
         ], $video['urls'] ?? null);
         self::assertSame(CompetePageController::STUDIO_INVITE_PLACEHOLDER, $video['placeholder'] ?? null);
@@ -92,8 +91,8 @@ final class CompetePageVideoTest extends WebTestCase
         }
 
         // Everything starts hidden - the page shows what the round's state and the room say. The host speaking: a pill on
-        // the camera preview, a line on the second screen
-        foreach (['videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 2, 'videoStudio' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
+        // the camera preview, a line on the second screen; the studio: its bar and its stage
+        foreach (['videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 2, 'videoStudio' => 2, 'videoStudioBack' => 1, 'videoStudioLost' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
             $elements = $crawler->filter(sprintf('[data-compete-show="%s"]', $part));
             self::assertCount($count, $elements, $part);
             $elements->each(static function (Crawler $element) use ($part): void {
@@ -102,6 +101,19 @@ final class CompetePageVideoTest extends WebTestCase
         }
 
         self::assertCount(1, $crawler->filter('.compete-camera [data-compete-show="videoSpeaking"]'), 'on the camera preview - nothing moves');
+
+        // "On air", Mute and Leave stand above the camera, the screens and every panel - on a phone nobody scrolls for them
+        self::assertCount(1, $crawler->filter('.compete-studio-bar [data-compete-field="videoStudioTitle"]'));
+        self::assertCount(1, $crawler->filter('.compete-studio-bar [data-action="compete#studioMute"]'));
+        self::assertCount(1, $crawler->filter('.compete-studio-bar [data-action="compete#studioLeave"]'));
+        // One row on a phone: the icon of the microphone's state and one word - the full names stay for a screen reader
+        self::assertCount(1, $crawler->filter('[data-action="compete#studioMute"] > .compete-studio-label[data-compete-field="videoStudioMic"]'));
+        self::assertCount(1, $crawler->filter('[data-action="compete#studioMute"] > .bi-mic[data-compete-show="videoStudioMicOn"]'));
+        self::assertCount(1, $crawler->filter('[data-action="compete#studioMute"] > .bi-mic-mute[data-compete-show="videoStudioMicOff"]'));
+        self::assertSame('Leave the studio', $crawler->filter('.compete-studio-bar [data-action="compete#studioLeave"] > .compete-studio-label')->text());
+        self::assertSame('true', $crawler->filter('.compete-studio-bar [data-action="compete#studioLeave"] > .compete-studio-short')->attr('aria-hidden'));
+        self::assertCount(1, $crawler->filter('.compete-studio > [data-compete-field="videoStudioMicError"]'), 'not in the sticky part - it would grow on a phone held sideways');
+        self::assertCount(1, $crawler->filter('.compete > .compete-studio-bar ~ .compete-stage .compete-studio'));
 
         // "Use as a second screen" on the checklist and after a takeover
         self::assertCount(2, $crawler->filter('[data-compete-show="videoSecondOffer"][hidden] [data-action="compete#useAsSecondScreen"]'));
@@ -139,6 +151,7 @@ final class CompetePageVideoTest extends WebTestCase
             '/<span class="compete-video-status"[^>]*><\/span>/',
             '/<button type="button" class="btn btn-sm btn-link compete-video-retry".*?<\/button>/s',
             '/<section class="compete-banner compete-banner--studio".*?<\/section>/s',
+            '/<div class="compete-banner compete-banner--studio-lost".*?<\/div>/s',
             '/<p class="compete-banner compete-banner--studio-elsewhere".*?<\/p>/s',
             '/<button type="button" class="compete-banner compete-banner--wake" data-compete-show="videoAudioTap".*?<\/button>/s',
             '/<p class="compete-voice[^"]*".*?<\/p>/s',
@@ -146,12 +159,18 @@ final class CompetePageVideoTest extends WebTestCase
             // Get ready: who can see the puzzle camera (venue.md §7)
             '/<p class="compete-camera-seen[^"]*".*?<\/p>/s',
             '/<section class="compete-screen compete-screen--second".*?<\/section>/s',
-            '/<section class="compete-studio".*?<\/section>/s',
+            '/<section class="compete-studio(-bar)?".*?<\/section>/s',
             '/<aside class="compete-strip".*?<\/aside>/s',
+            '/<p class="compete-strip-empty" data-compete-show="videoHostsOnly".*?<\/p>/s',
             '/<div class="compete-audio"[^>]*><\/div>/',
         ], '', $with);
 
         self::assertSame(self::normalised($without), self::normalised($stripped));
+
+        // A Leave an earlier page could not tell is told by this one all the same (studio_left.js)
+        $urls = json_decode((string) new Crawler($without)->filter('.compete')->attr('data-compete-urls-value'), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($urls);
+        self::assertSame('/api/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS . '/studio-invites/' . CompetePageController::STUDIO_INVITE_PLACEHOLDER, $urls['studioAnswer'] ?? null);
 
         // The texts: Phase 1's, then the video ones
         $textsWithout = self::texts($without);

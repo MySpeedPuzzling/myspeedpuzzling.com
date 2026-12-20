@@ -7,7 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
-use SpeedPuzzling\Web\Services\LiveKit\StudioInviteSignal;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioInviteSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
@@ -30,8 +30,8 @@ use Symfony\Component\Routing\Attribute\Route;
  *   from this answer, start-precision.md), and `takenOverBy` = the device holding the entry when it is another one (the last to send `device.ready`).
  *
  * While live video is available (LiveVideoSettings) the answer also carries `studioInviteId` - the participant's
- * invitation to the studio that waits for their answer, or null (contract phase-1b.md §4): a data message the phone
- * missed costs nothing. It comes from redis-state (StudioInviteSignal), never from Postgres; without a media server the
+ * invitation to the studio that waits for their answer, or null (contract phase-1b.md §4): the way the
+ * invitation reaches the phone. It comes from redis-state (StudioInviteSignal), never from Postgres; without a media server the
  * answer stays exactly as it was before live video.
  *
  * Postgres is not asked on the way: the link comes from OnlineAccessLight's cache (one lookup a minute per link) and
@@ -53,7 +53,7 @@ final class ApiHeartbeatController extends AbstractController
     #[Route(path: '/api/compete/{token}/heartbeat', name: 'compete_api_heartbeat', methods: ['POST'])]
     public function __invoke(Request $request, string $token): JsonResponse
     {
-        $refusal = $this->api->admit($request, $token);
+        $refusal = $this->api->admitHeartbeat($request, $token);
 
         if ($refusal !== null) {
             return $refusal;
@@ -87,6 +87,18 @@ final class ApiHeartbeatController extends AbstractController
                     'exception' => $e,
                 ]);
             }
+        }
+
+        // The person is here, whatever round their page is about now - also one they are not entered in: what the lounge holds
+        // for them stays (LiveVideoVoices::pagesAreGone()) - a camera only while the device that turned it on beats, and as
+        // the connection that device reports here (LoungeCameraDevices::connectionsOf())
+        try {
+            $this->onlinePresence->seen($access->competitionId, $access->participantId, $heartbeat->deviceId, $this->api->nowMs(), $heartbeat->connection);
+        } catch (\Throwable $e) {
+            $this->logger->warning('Recording that somebody\'s page is open failed', [
+                'competition_id' => $access->competitionId,
+                'exception' => $e,
+            ]);
         }
 
         $takenOverBy = $access->activeDeviceId !== null && $access->activeDeviceId !== $heartbeat->deviceId

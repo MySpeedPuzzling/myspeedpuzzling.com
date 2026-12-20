@@ -47,14 +47,14 @@ drafts.
 
 | Topic | Decision |
 |---|---|
-| Name | **Organization** (American spelling, like "You organize"); entity `Organization`. |
+| Name | **Organization** (American spelling, like the old page name "You organize"); entity `Organization`. |
 | Hierarchy | Organization → series → editions, and organization → one-time events. An **edition never has its own organization** - it belongs to its series' (a handler refuses one). One organization per item; co-hosts come later. Deleting an organization leaves its items without one (`ON DELETE SET NULL`). |
 | Fields | Name, short name, slug, logo, about, website, social links (icon from the host), country + region (free text), kind (association/federation, club, event organizer, shop or brand, venue, community, other), team (maintainers), creator, approval like series, created at, draft. |
 | Permissions | The organization's creator and team edit it, manage its team, create/edit/delete series and events under it and manage their editions, rounds and results, exactly like series maintainers do today. Admins can do everything. Implemented as more legs of the one statement in `GetCompetitionPermissions`. |
 | Approval | Any signed-in player can create an organization; it waits for an admin like a series. The internal API (and an admin on the web) creates approved ones. **A series or one-time event created under, or moved into, an approved organization by a member of its team (or an admin) needs no admin approval** - done explicitly in the handlers through one service, `OrganizationApprovalPolicy` (D2). |
 | Organization page | `organization_detail`, `/en/organizations/{slug}`, all 6 locales: header, About, "Coming up", "What we run", "Past". **No public team list** (private profiles and blocks would come into play; the team sees itself on the edit page). Indexable when approved and published, in the sitemap. Unknown slug → 404. |
 | Directory | `organizations`, `/en/organizations`: approved, published organizations with counts and the next date. Light. (`noindex` and out of the sitemap while it lists none.) |
-| Integration | "Organized by …" on series, edition and event pages; organization names in the events page search; the organization's name on series directory lines; "You organize" groups items under their organizations; the add/edit series and event forms get an "Organization" select. |
+| Integration | "Organized by …" on series, edition and event pages; organization names in the events page search; the organization's name on series directory lines; "Manage events" groups items under their organizations; the add/edit series and event forms get an "Organization" select. |
 | Follow | A third target: an organization. "Your events" adds, per followed organization, the next date of each of its series and its upcoming one-time events, marked Following and deduplicated against what is followed directly. Only publicly visible organizations can be followed. |
 | Drafts | A `draft` flag on one-time events, editions, series and organizations. "Save as draft" next to the normal submit of every add form. A draft is visible only to its creator, its team (including the series' and organization's teams above it) and admins - its page shows "Draft: only you and your team can see this page." with **Publish**; everyone else gets 404. Never indexed, never in any public list, picker, API, sitemap, follow, join or registration. |
 | Publishing | Publish = the flag goes off. An item that still needs approval then enters the approval queue (and the admin e-mail is sent then - on its first publish only). Drafts never appear in the approval queue or in any count. Back to draft ("Unpublish") only while nobody has joined and no result or solving time is linked; an organization can always go back. |
@@ -77,7 +77,7 @@ drafts.
 | P6 | The series page and the organization page show their drafts and pending items **to their team** as rows tagged Draft / Waiting for approval - never to anyone else. | Preview: the organiser sees the page as it will look. |
 | P7 | An edition of a draft series shows the banner "This series is a draft: only you and your team can see this page." with **Publish series**. | The edition itself may not be a draft. |
 | P8 | Publishing a series does not touch its editions' own draft flags; unpublishing a series checks every edition (participants, results, times). | A draft edition stays a draft until its own Publish. |
-| P9 | "You organize" lists organizations first, each with its series and events grouped under it; the header count is organizations + the items not under one of them. | The organization is the main thing (organiser answer 1). |
+| P9 | "Manage events" lists organizations first, each with its series and events grouped under it; the header count is organizations + the items not under one of them. | The organization is the main thing (organiser answer 1). |
 | P10 | Localised paths: cs `/organizace`, en `/en/organizations`, es `/es/organizaciones`, fr `/fr/organisations`, de `/de/organisationen`, ja `/ja/団体` (+ `/{slug}` for the page). Add/edit/manage pages follow the existing `add-event` / `edit-series` style. | As `events` / `event_detail`. |
 | P11 | Organization slugs: generated from the name once, unique among organizations, kept on rename; the edit form's "URL" field changes it (no redirect) - the series rules. | One slug rule for the whole family. |
 | P12 | An organization waiting for approval (or rejected) is reachable at its URL with `noindex, nofollow` and without the follow star - like a series today. Only a **draft** is 404. | Consistent with series; the contract asks 404 for drafts only. |
@@ -166,7 +166,7 @@ follow star need the organization to be publicly visible.
 | **Draft** | page 404 except for its team and admins; no directory entry, no "Organized by" link; its items unaffected | 404 except for its team; its editions hidden too | 404 except for its team (series team included); the rest of the series unaffected | 404 except for its team |
 | **Waiting for approval** (published) | page reachable, `noindex`, no star; in the approval queue | as today: reachable, `noindex`, in the queue | follows its series | as today: reachable, `noindex`, in the queue |
 | **Waiting for approval + draft** | 404 except for its team; **not** in the queue | same | - | same |
-| **Rejected** | reachable, `noindex`; its creator sees the reason under "You organize" | as today | as today | as today |
+| **Rejected** | reachable, `noindex`; its creator sees the reason under "Manage events" | as today | as today | as today |
 
 "Its team" = whoever `GetCompetitionPermissions` lets edit it: the creator and maintainers of the item, of its series
 and of its organization - and admins.
@@ -273,7 +273,7 @@ one, then nothing - each by name after that. A **filter box** above the list (`o
 hidden without JavaScript): every typed word in the item's `data-search` - name, short name, region, country in the
 page's language and in English, folded with `|search_fold`; "No organization matches." when none does. "+ Add
 organization" for signed-in players. Linked from the series directory head on the events page ("Organizations →"),
-the events page's "Organizers (N)" chip and "You organize". Indexable and in `sitemap-static.xml`
+the events page's "Organizers (N)" chip and "Manage events". Indexable and in `sitemap-static.xml`
 once it lists an organization - while it lists none it is `noindex` and left out of the sitemap. Two statements
 (organizations, their occurrences); signed in + 4.
 
@@ -285,6 +285,37 @@ while it is not, with one "Not public" tag) · "Who can enter: Residents of Rive
 series') · on the series page "When it happens: Second Thursday of the month, 7:30 pm". Crumbs follow P20 with the same rule as the
 byline (public, or the viewer is on the organization's team). No extra statement: the organization rides on the
 statement each page runs anyway; the voter is asked only for a non-public organization.
+
+### Logos (inherited, 2026-12-19)
+
+An event shows **its own logo, else its series' logo, else its organization's logo**. Nothing is copied: a new logo
+on the series or the organization changes every event that has none of its own. A series shows its own logo, else its
+organization's. One rule in one place, `Value\EventLogo` (PHP `of()` / `ofSeries()` / `ofCompetition()`, SQL
+`sql()` / `sqlSource()` / `sqlOfSeries()` + `sqlJoinOrganization()`, Twig `event_logo()`), with the source (own /
+series / organization).
+
+- **Visibility**: an organization's state never hides an event, so a public event can sit under a draft or pending
+  organization. Its logo is inherited only from a **publicly visible** organization (`IsOrganizationPubliclyVisible`)
+  on every list, cache, API answer, JSON-LD, display and timelapse; the series, edition and event pages follow the
+  byline's rule (its team also sees a non-public organization's logo). A public edition always has a public series, so
+  the series' logo needs no check. `DraftCanaryTest` "logo of a draft organization" pins the page headers and the add
+  form's picker.
+- **Where**: event, edition and series page headers + JSON-LD `image`, the events page (rows, "Your events", search),
+  the add-time picker (events, series cards, editions), the partner finder, hidden-until rounds, the puzzle page's
+  "Popular" strips, displays (the preset "Event logo" = `GetCompetitionDisplayState` `logoUrl`; the series' and the
+  organization's own logo URLs stay raw), the competitor tags page, online timelapses, API v1 (`logo` stays the item's
+  own, `effective_logo` added - api docs). The organization page's rows show an event's own or series' logo, never the
+  organization's again; the series page's rows show only an edition's own.
+- **Edit forms** (`_competition_logo_field.html.twig` + `EventLogoInheritance`): with no own logo the inherited one
+  shows with "Uses the logo of X." (X = the series' or the organization's name) and the upload stays ("Upload a
+  different logo"); with an own logo while the series or organization has one, "Use the logo of X instead"
+  (`removeLogo` on `EditCompetition` / `EditCompetitionSeries`) clears the column - never the file, whose path may be
+  shared (duplicates, an organization made from a series). Ticked, the own logo dims and "Leave empty to keep the
+  current logo." becomes "Saving removes this event's own logo. A new file you choose wins." (CSS `:has()`,
+  `.logo-field` in `app.scss`, no script): a new upload in the same save wins. The event, edition and
+  series edit forms have both; the wizard's Basics shows the inherited line for an existing draft or an organization
+  fixed by the address, without the switch.
+- **Leagues**: a league's logo is stored on its series (`ChangeSeriesLogo`) - leagues/README.md "Logo".
 
 ### Events page
 
@@ -299,7 +330,7 @@ statement each page runs anyway; the voter is asked only for a non-public organi
   and logo for the organizer cards) comes from a join in the occurrences and series statements, the follows from the
   viewer statement.
 
-### "You organize"
+### "Manage events"
 
 A card for each organization (name, Draft / Waiting for approval / Rejected pill, "3 series · 2 one-time events", its ⋯ menu)
 with its series and one-time events as rows, then one card "Without an organization" for everything else. An organization where
@@ -313,7 +344,7 @@ organization" and the directory ("All organizations") stand at the end. An item 
 
 | Item | Items it appears on | Route |
 |---|---|---|
-| Publish (first item) / Unpublish (before Delete), each asked first | everything the viewer can edit (in the ⋯ menu Unpublish only while allowed - otherwise "Can't go back to draft: …" with the reasons; on "You organize" a refusal comes back as a flash) | `publish_*` / `unpublish_*` |
+| Publish (first item) / Unpublish (before Delete), each asked first | everything the viewer can edit (in the ⋯ menu Unpublish only while allowed - otherwise "Can't go back to draft: …" with the reasons; on "Manage events" a refusal comes back as a flash) | `publish_*` / `unpublish_*` |
 | Publish series | an edition of a draft series, for the series' team | `publish_competition_series` |
 | Edit organization, Add event, Delete organization (creator, empty only), Approve / Reject… (admins, pending, never a draft) | organizations | `edit_organization`, `event_wizard?organization=` (was `add_competition?organization=` until 2026-11-18), `delete_organization`, `admin_approve_organization`, `admin_reject_organization` |
 | Add the next dates (was "Add edition" + "Add several dates" until 2026-11-18), Turn into an organization (no organization yet) | series | `event_wizard_series_next_dates`, `create_organization_from_series` |
@@ -382,6 +413,13 @@ other end without a 500.
 `/admin/competition-approvals` gains an "Organizations" section above series (name, kind, region, creator, created,
 website, Approve / Reject with reason). Drafts are not listed. The admin-menu badge counts pending organizations, series
 and one-time events that are not drafts.
+
+## Collections of an organization
+
+A club's puzzles: a team member's My puzzles collection attached to the organization, managed by the whole team, shown
+in "Our puzzles" on the organization page (never naming who keeps it), lent and asked for in the organization's name.
+An organization with collections or club loans is not empty (P4). Design and as built:
+`../collections/organization-collections.md`.
 
 ## Follow
 
@@ -523,7 +561,7 @@ working), keeping the query string. **What still 404s**: an explicit slug change
 removes the redirect of the old series path** "Turn into an organization" wrote; a path a live item has taken since
 (the live page wins - also a draft, P5); an old path whose target is now hidden as a draft (an edition moved into a
 draft series, a round of a draft event, a draft organization) - a redirect never tells a draft's address, not even to
-its team, who reach it from "You organize"; `#round-<id>` anchors of a moved round on its old event page (fragments
+its team, who reach it from "Manage events"; `#round-<id>` anchors of a moved round on its old event page (fragments
 never reach the server); and anything not moved by these tools.
 
 ## Internal API
@@ -613,7 +651,7 @@ organizations ship (`docs/TODO.md`).
 | Organizations directory | 2 | 6 | |
 | Events page | 3 (unchanged) | 8 / admin 9 (unchanged) | archive 1 (unchanged) |
 | Series / edition / event pages | unchanged | unchanged | `DetailPagesQueryBudgetTest` stays green as it is |
-| "You organize" | - | + 1 (organizations) | constant in items (`OrganizedEventsQueryBudgetTest`: site overhead 4 + viewer and permissions 2 + one statement per kind of item listed) |
+| "Manage events" | - | + 1 (organizations) | constant in items (`OrganizedEventsQueryBudgetTest`: site overhead 4 + viewer and permissions 2 + one statement per kind of item listed) |
 
 A draft adds no statement for guests (404 before anything else is read); for a signed-in viewer the draft check uses the
 permissions statement the page's ⋯ already runs. No page of this feature shows player identity: no public team list,
@@ -634,7 +672,7 @@ summary for a reviewer.
   approval (as approving does) - nothing for a draft, publishing tells them.
 - "Add several dates" slugs are unique through `CompetitionSlugGenerator::isTaken()` (the series' editions and the
   one-time events) and within the batch (`-2`, `-3`); a name that makes no slug falls back to `edition`.
-- "You organize": badge order Rejected, Draft, Waiting for approval; the header count leaves out only items under one
+- "Manage events": badge order Rejected, Draft, Waiting for approval; the header count leaves out only items under one
   of the viewer's **own** organizations.
 - `UnpublishCompetitionSeries` takes no event lock (a join racing it can leave a participant on a hidden edition - the
   organiser sees it and can publish again; accepted in the plan's risks).

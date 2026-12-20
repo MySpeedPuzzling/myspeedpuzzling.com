@@ -15,7 +15,7 @@ use Monolog\Processor\PsrLogMessageProcessor;
 use Sentry\Monolog\BreadcrumbHandler as SentryBreadcrumbHandler;
 use Sentry\Monolog\ExceptionToSentryIssueHandler;
 use Sentry\Monolog\LogToSentryIssueHandler;
-use Sentry\State\HubInterface;
+use Sentry\SentryBundle\Sentry;
 use SpeedPuzzling\Web\Doctrine\RegexSchemaAssetFilter;
 use SpeedPuzzling\Web\Services\Api\ApiDtoNormalizer;
 use SpeedPuzzling\Web\Services\ApiUsage\ApiUsageCounter;
@@ -518,7 +518,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->args([
             service('monolog.logger.object_storage'),
             null, // own transport - autowiring would hand it the framework http_client
-            service(HubInterface::class),
+            service(Sentry::class),
             service(ObjectStoragePatience::class),
         ]);
 
@@ -661,6 +661,9 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(UploadSpoolProcessor::class)
         ->arg('$s3Adapter', service('app.storage.s3_adapter'));
 
+    // The revenue ledger reads Stripe through this (docs/features/revenue.md) - tests swap in a fake
+    $services->alias(\SpeedPuzzling\Web\Services\Revenue\StripeRevenueReader::class, \SpeedPuzzling\Web\Services\Revenue\StripeApiRevenueReader::class);
+
     $services->set(StripeClient::class)
         ->args([
             param('stripeApiKey'),
@@ -753,7 +756,6 @@ return static function (ContainerConfigurator $configurator): void {
     // carrying an 'exception' in its context...
     $services->set(LogToSentryIssueHandler::class)
         ->args([
-            service(HubInterface::class),
             Level::Warning,
             true, // bubble
             true, // fillExtraContext
@@ -765,7 +767,6 @@ return static function (ContainerConfigurator $configurator): void {
     // was added.
     $services->set(ExceptionToSentryIssueHandler::class)
         ->args([
-            service(HubInterface::class),
             Level::Warning,
             true, // bubble
         ]);
@@ -773,7 +774,6 @@ return static function (ContainerConfigurator $configurator): void {
     // Sentry Breadcrumb Handler for capturing logs as breadcrumbs
     $services->set(SentryBreadcrumbHandler::class)
         ->args([
-            service(HubInterface::class),
             Level::Info,
         ]);
 
@@ -785,7 +785,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->factory([RedisAdapter::class, 'createConnection'])
         ->args([
             env('REDIS_STATE_DSN'),
-            ['lazy' => true, 'timeout' => 0.5, 'read_timeout' => 0.5],
+            ['class' => \SpeedPuzzling\Web\Services\RestingRedis::class, 'lazy' => true, 'timeout' => 0.5, 'read_timeout' => 0.5],
         ]);
 
     $services->set(RedisApiUsageCounter::class)
@@ -826,7 +826,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->factory([RedisAdapter::class, 'createConnection'])
         ->args([
             env('REDIS_CACHE_DSN'),
-            ['lazy' => true, 'timeout' => 0.5, 'read_timeout' => 0.5],
+            ['class' => \SpeedPuzzling\Web\Services\RestingRedis::class, 'lazy' => true, 'timeout' => 0.5, 'read_timeout' => 0.5],
         ]);
 
     $onlineRateLimits = [
@@ -837,6 +837,9 @@ return static function (ContainerConfigurator $configurator): void {
         // Per link: a phone sends a heartbeat every 3 s before the start, event batches, photo uploads every 10 s before the start and
         // the state fetches around it - a few dozen requests a minute even with two devices on one link
         'online_participant' => 300,
+        // Per link, heartbeats alone (OnlineParticipantApi::admitHeartbeat() - the address does not count): every 3 s before
+        // the start = 20 a minute per device, so four devices and a few reloads stay far below
+        'online_heartbeat' => 300,
         // Per link and endpoint: event batches (up to 50 events each) and presigned uploads - far above a phone
         // catching up after an outage, far below a flood of rows
         'online_participant_events' => 60,
@@ -861,6 +864,7 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(OnlineParticipantApi::class)
         ->arg('$onlineParticipantIpLimiter', service('online_rate_limiter.online_participant_ip'))
         ->arg('$onlineParticipantLimiter', service('online_rate_limiter.online_participant'))
+        ->arg('$onlineHeartbeatLimiter', service('online_rate_limiter.online_heartbeat'))
         ->arg('$onlineParticipantEventsLimiter', service('online_rate_limiter.online_participant_events'))
         ->arg('$onlineParticipantMediaLimiter', service('online_rate_limiter.online_participant_media'))
         ->arg('$onlinePeopleIpLimiter', service('online_rate_limiter.online_people_ip'))
@@ -871,8 +875,9 @@ return static function (ContainerConfigurator $configurator): void {
         ->arg('$redis', service('api_usage.redis'));
 
     // The primary store is the site's bucket: the server reaches it through the site's S3Client, a browser through
-    // ONLINE_MEDIA_PUBLIC_ENDPOINT (empty = S3_ENDPOINT, production's public Hetzner endpoint). The second store is
-    // optional (empty endpoint = none).
+    // ONLINE_MEDIA_PUBLIC_ENDPOINT (empty = S3_ENDPOINT, production's public Hetzner endpoint). The online media's own
+    // bucket (ONLINE_MEDIA_PRIMARY_*) takes new uploads while it is configured; the second store is optional (empty
+    // endpoint = none).
     $services->set(OnlineMediaStores::class)
         ->args([
             '$primaryClient' => service(S3Client::class),
@@ -891,8 +896,19 @@ return static function (ContainerConfigurator $configurator): void {
             '$logger' => service('monolog.logger.object_storage'),
             // The CV worker of the completeness check reads by URLs made for this one (OnlineCvInputs)
             '$primaryServerEndpoint' => env('S3_ENDPOINT'),
+            // The online media's own bucket (venue.md §6: Cloudflare R2, EU) - empty endpoint = new uploads stay in S3_BUCKET
+            '$dedicatedEndpoint' => env('ONLINE_MEDIA_PRIMARY_ENDPOINT'),
+            '$dedicatedRegion' => env('ONLINE_MEDIA_PRIMARY_REGION'),
+            '$dedicatedBucket' => env('ONLINE_MEDIA_PRIMARY_BUCKET'),
+            '$dedicatedAccessKey' => env('ONLINE_MEDIA_PRIMARY_ACCESS_KEY'),
+            '$dedicatedSecretKey' => env('ONLINE_MEDIA_PRIMARY_SECRET_KEY'),
+            '$dedicatedPathStyle' => env('ONLINE_MEDIA_PRIMARY_PATH_STYLE')->bool(),
+            // The own bucket set only in part is said here, once per worker process (Sentry)
+            '$configurationLogger' => service('logger'),
         ]);
     $services->alias(OnlineMediaStorage::class, S3OnlineMediaStorage::class);
+    // The time-lapse worker's ffmpeg (venue.md §5) - tests swap in FakeOnlineTimelapseFfmpeg (config/services_test.php)
+    $services->alias(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseFfmpeg::class, \SpeedPuzzling\Web\Services\OnlineRounds\ProcessOnlineTimelapseFfmpeg::class);
 
     // Sentry Traces Sampler with profiling trigger support
     $services->set(SentryTracesSampler::class)

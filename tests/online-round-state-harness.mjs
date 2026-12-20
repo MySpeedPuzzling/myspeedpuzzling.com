@@ -16,10 +16,13 @@ import {
     heartbeatEveryMs,
     isLiveClock,
     needsNewerState,
+    roundTopicCount,
+    waitsForStart,
     needsStateFetch,
     newer,
     nextStateCheckAt,
     pushAction,
+    STUDIO_MESSAGE,
     PUZZLE_MESSAGE,
     readClock,
     resultSeconds,
@@ -478,7 +481,11 @@ const scenarios = {
         // Another round's settings and puzzle: 95 phones do not ask for a state that can not have changed
         assert.equal(pushAction(held, { type: SETTINGS_MESSAGE, roundId: OTHER_ROUND, settingsHash: 's-2' }), 'ignore');
         assert.equal(pushAction(held, { type: PUZZLE_MESSAGE, roundId: OTHER_ROUND }), 'ignore');
+        assert.equal(pushAction(held, { type: STUDIO_MESSAGE, roundId: ROUND }), 'beat');
+        assert.equal(pushAction(held, { type: STUDIO_MESSAGE, roundId: OTHER_ROUND }), 'ignore');
         assert.equal(pushAction(held, { type: 'something.new', roundId: ROUND }), 'ignore');
+        // The live board's signal (venue-parts.md §2) is the board panel's: 150 phones never fetch their state for it
+        assert.equal(pushAction(held, { type: 'online.board', roundId: ROUND }), 'ignore');
         assert.equal(pushAction(held, null), 'ignore');
         assert.equal(pushAction(null, clock), 'ignore');
     },
@@ -505,6 +512,11 @@ const scenarios = {
         assert.equal(needsNewerState(held, reset, false), true);
         assert.equal(needsNewerState(held, { ...clock, stoppedAtMs: null }, true), false, 'a start shows by itself');
         assert.equal(needsNewerState({ ...held, mercure: { topics: [topics[0]] } }, reset, false), false, 'an event with one round: nothing changes');
+        // Two devices (venue.md §4): the entry's signal topic is no round
+        const paired = { ...held, mercure: { topics: [topics[0], '/online-entry/0198a000-0000-7000-8000-000000000001'] } };
+        assert.equal(roundTopicCount(paired), 1);
+        assert.equal(needsNewerState(paired, reset, false), false, 'an event with one round and two devices: nothing changes');
+        assert.equal(waitsForStart(paired, { screen: 'ended' }), false, 'its page beats slowly after the end');
         assert.equal(needsNewerState({ ...held, mercure: null }, reset, false), false);
         assert.equal(needsNewerState(held, { ...clock, roundId: OTHER_ROUND }, true), false, 'the other round has its own rule');
 

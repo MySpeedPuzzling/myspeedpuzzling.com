@@ -4295,6 +4295,60 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /internal-api/leagues/{leagueId}/event-divisions:
+    get:
+      summary: Which league division each event division is
+      operationId: getLeagueEventDivisions
+      description: 'Divisions from the event (moving-divisions.md Part 1): every division of the events holding a night of the league, mapped (`leagueDivisionId`) or not (null).'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      responses:
+        '200':
+          description: The list
+          content:
+            application/json:
+              schema:
+                type: object
+                description: '{leagueId, eventDivisions: [{competitionId, competitionName, eventDivisionId, name, shortName, leagueDivisionId}]}'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      summary: Set which league division event divisions are
+      operationId: putLeagueEventDivisions
+      description: 'The divisions page (`SetLeagueEventDivisions`): event division id => league division id, null = none; the ones not named keep their mapping. 422 `unknown`.'
+      parameters:
+      - $ref: '#/components/parameters/LeagueId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                divisions:
+                  type: object
+                  additionalProperties:
+                    type: string
+                    format: uuid
+                    nullable: true
+              required:
+              - divisions
+      responses:
+        '200':
+          description: The whole list as GET answers it
+          content:
+            application/json:
+              schema:
+                type: object
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: An event division of no event of the league's nights, or a division of another league
   /internal-api/leagues/{leagueId}/divisions:
     get:
       summary: A league's divisions
@@ -4341,6 +4395,11 @@ paths:
                       name:
                         type: string
                         maxLength: 80
+                      shortName:
+                        type: string
+                        nullable: true
+                        maxLength: 12
+                        description: The division's mark; left out = kept, null or empty = none
                     required:
                     - name
                 confirmClearing:

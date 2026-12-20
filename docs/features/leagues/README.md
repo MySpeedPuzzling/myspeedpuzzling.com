@@ -6,6 +6,9 @@ the events' participants, and computes a table per division - plus optional "sid
 South) and award lines. Delivered in lanes (Foundation, core, organiser pages, links, public page, API, roster import,
 wizard, hardening); [STATUS.md](STATUS.md) is the record of what has landed.
 
+This is the **season** kind of league (`league.kind = season`). The second kind, **a ranking over time** of people over
+a home's individual events for a rolling period, has its own record: [ranking.md](ranking.md).
+
 **This repository is public.** Every organiser, venue, team and person name in this document, the code, the fixtures
 and the tests is made up ("Brookfield Pub Puzzle Nights", "Corner Crew", "Riverbend Jigsaw Association"). A ticketing
 vendor is called "the ticketing export", never by name.
@@ -95,9 +98,9 @@ params as they are, and gives a missing family its default - a new setting needs
 | Family | Interface (`src/Services/Leagues/Rules/`) | Registry | Default | Built in |
 |---|---|---|---|---|
 | `scoring` | `LeagueScoringMode` | `LeagueScoringModes` | `total_time` | `total_time`, `average_time`, `points_field_size`, `points_table` (both with `participationPoints`), `percent_of_best`, `percent_of_median` |
-| `count` | `LeagueCountPolicy` | `LeagueCountPolicies` | `best_n` | `best_n` (params `n` 1..60/null = all, `dropTiming` at_end/every_week, `minWeeks` 0..60) |
+| `count` | `LeagueCountPolicy` | `LeagueCountPolicies` | `best_n` | `best_n` (params `n` 1..60/null = all, `dropTiming` at_end/every_week, `minWeeks` 0..60, `substituteNights` counts/not_counted - "Who played") |
 | `missedWeek` | `LeagueMissedWeekRule` | `LeagueMissedWeekRules` | `not_counted` | `not_counted`, `worst_of_week` (+ `extraSeconds`), `time_limit`, `fixed_penalty` (`seconds`) |
-| `tieBreaks` (ordered list, ≤ 5) | `LeagueTieBreak` | `LeagueTieBreaks` | none | `best_week`, `most_week_wins`, `latest_week` |
+| `tieBreaks` (ordered list, ≤ 5) | `LeagueTieBreak` | `LeagueTieBreaks` | none | `best_week`, `most_week_wins`, `latest_week`, `countback`, `median_time`, `fewest_weeks` (equal totals: fewer weeks played goes first) |
 | `sides` | `LeagueSideRule` | `LeagueSideRules` | `sum_top_equal` | `sum_top_equal` (param `k` 1..50/null = automatic), `avg_top_k`, `weeks_won`, `points_sum` |
 | `awards` (list, ≤ 10) | `LeagueAward` | `LeagueAwards` | none | `vs_expected`, `most_improved`, `best_single_week`, `perfect_attendance` |
 | (seam) | `LeagueResultSource` | - | official round results | interface only, not stored |
@@ -203,6 +206,18 @@ One read covers every participant of every event holding a league round. In this
   organiser-only "Not in the league yet" (+ "Add as a new team", `AddLeagueEntrantsFromEntries`).
 - **A partner without a link** counts with the pair through the linked one; linking them makes a night count for the team
   also when they come without the other. Offered on the teams page (`LinkLeaguePartners`), one line on the overview.
+- **Who played** (2026-12-18, official-results.md "Who played"): the result's own mark on the event side
+  (`competition_team.result_line_up`) - "With a substitute" means the same as the Teams page's override ("Played with
+  a substitute"): the reader ORs them into the cell's `withSubstitute`. "One was missing" is `oneMissing`: it always
+  counts, with a mark (a muted person with a minus, `bi-person-dash`, a thin space after the time and as big as the ↺ make-up mark, its words for screen readers - never a character: ½ read as part of the time, † as "died") on the public table and the organiser overview, where the marks hang right of the digits; the key lines under both tables; a league that does not count a substitute night says so in a rule chip above its public table ("Substitute nights don't count"). The desk asks with a three-part switch like the judge card's (the judge card in short words, `line_up.short.*`); the sheet column is as wide as its longest choice.
+  The league rule is a param of the count family, `best_n.substituteNights` (`LeagueCountPolicy::substituteNightCounts()`;
+  a param, not a family of its own - a new family touches every place that lists the families): `counts` (the default)
+  or `not_counted` - the calculator then takes the cell out before anything else, the week is a missed week for the
+  missed-week rule, and the week cell keeps `withSubstitute` so the page says why ("*" on a missed week, its own legend
+  line). Said as a sentence only when it does not count (`LeagueRulesInWords::substitute()` - settings page, "How
+  scoring works", the rules list of the public JSON); the settings form shows the choice from the param schema; the
+  wizard asks nothing (its steps are frozen). JSON: `oneMissing` next to `withSubstitute` (public JSON, internal API,
+  API v1 `LeagueCellResponse`).
 - **Names are suggestions only** (folded like `ParticipantNameKey`); the organiser confirms.
 - **Division**: an entry counts for its team's division only when its round is mapped to that division in that week;
   otherwise it is left out with a warning.
@@ -286,7 +301,9 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
   `played`, `counted`, `counting`, `required` - participation points need `played`),
   `missedWeekValue(null|StandingRoundScore $missed, array $field, array $params): null|int`;
   `LeagueTieBreak::compare(LeagueRow $a, LeagueRow $b, LeagueTieBreakContext $context, array $params): int`
-  (`weekIds`, every row of the table, `lowerIsBetter`, `divisionId` - e.g. head-to-head or best week need them);
+  (`weekIds`, every row of the table, `lowerIsBetter`, `divisionId` - e.g. head-to-head or best week need them -, and
+  `finishedTimes`: per team the solving seconds of every finished result its row shows, dropped weeks too, carried
+  beside the cells so no output changes - `median_time` reads it, in points modes and the overall too);
   `LeagueSideRule::valueFormat(modeFormat, params)`, `LeagueAward::valueFormat(params)`.
 - `LeagueReader::organiserView(string $leagueId, null|string $viewerPlayerId): LeagueView` and `publicView(string
   $leagueId, null|string $viewerPlayerId, bool $asGuest = false): LeagueView`. In the organiser view, rounds of events
@@ -305,7 +322,14 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
 
 - **Organiser** (`LeagueEditVoter`, noindex, `src/Controller/Leagues/ManageLeague*`, `LeagueTeams*`, `templates/league_manage/`):
   your leagues, new league, overview (preview of the organiser view + warnings + publish), settings (the generic rules
-  form), divisions and sides, weeks, add nights, teams (needs a look, not in the league yet, set by hand, linked
+  form), divisions and sides, weeks (a night's "Edit" also sets its date and start time - `LeagueNightStarts`, the
+  event's own `EditCompetitionRound` after the weeks are saved, every other field kept; checked first, a 422 on the night
+  for a date or time that cannot be, said at its field with what was typed kept - the browser keeps an unreadable time
+  too instead of emptying it, `keepUnreadableTime()`; the help says "18:00 or 6 pm" as the refusal does; a date outside
+  the week's 7 days or the event's days is said under the field before saving; another division's night at the same
+  place on the same day is offered "Also move …", ticked, and follows at its own time; the message names each night by
+  place + division; a new start that would show a secret puzzle earlier keeps the old one and a warning sends the
+  organiser to the night's own page, which asks; the night stays in its week whatever the date), add nights, teams (needs a look, not in the league yet, set by hand, linked
   automatically, removed teams), roster import ([roster-import.md](roster-import.md)). Entry points: the event /
   series / organization ⋯ menus, the series page, the toolkit hub's league card, and the event wizard's "A league" card.
 - **Public** (`templates/league/`): `/{_locale}/leagues/{slug}` (localized prefixes), the table fragment, the JSON
@@ -313,30 +337,96 @@ instead of the danger zone. The internal API `DELETE /internal-api/leagues/{id}`
   (`/leagues/{id}` + the member events' standings topics, `assets/standing_live.js`); links from event, series and
   organization pages; the sitemap lists a league once a week counts publicly. Each division shows "Puzzles this
   season" (above). The page (design "Scoreboard", 2026-12):
-  crumb, title + category, clamped description, season facts box (dates, weekday + time when shared, places, teams in
+  crumb, title + category, clamped description, season facts box (dates, "Every Saturday from 12:30" only for a season that really is weekly - `LeagueSeasonFacts::isWeekly()` -, places, teams in
   divisions, home - public nights only), CSS-only division tabs, progress line ("X of N weeks counted. Next night …"),
   rule chips, a notice for a week played but not published yet, the grid from day one (every team a row, set-aside
   weeks struck, gap to the leader, ties share a place, teams without a place last), a key of the marks shown and
-  "How scoring works" in plain words from the rules; phones: one line per team with a small week grid (≤ 8 weeks),
-  else the pinned grid. The table part is one partial for the page, the live fragment and the no-JS embed.
+  "How scoring works" in plain words from the rules; phones: one line per team, its season as a list on a tap. The table part is one partial for the page, the live fragment and the no-JS embed.
 - **API**: internal API `/internal-api/leagues/*` (create, edit, home, divisions, sides, weeks, rounds, teams, links,
   entry links, roster upload + confirm, standings, rules list - `docs/features/internal-api.md`) and public API v1
   `GET /api/v1/leagues` + `/api/v1/leagues/{id}` (the token's player is the viewer, like the rest of v1).
 - **Puzzle plan** (organiser tab, print, used where results are entered): [puzzle-plan.md](puzzle-plan.md).
 
+## Logo (2026-12-19)
+
+A league's logo is **its series' logo** (`CompetitionSeries::$logo`); every night's event without a logo of its own
+shows it, else the organization's (`Value\EventLogo`, organizations/README.md "Logos"). Nothing is copied to the
+nights.
+
+- **Wizard, Basics**: a "Logo (optional)" card with the shared upload (`_competition_logo_field.html.twig`, "JPG, PNG,
+  GIF or WebP, up to 5 MB."), shown for a new series or an existing series as the home (`organizer_form_controller.js`
+  parts); a new series is created with it (`AddCompetitionSeries`), an existing series' logo is replaced
+  (`ChangeSeriesLogo`). The card names the series it goes on: an existing series with a logo shows it ("This is the
+  logo of X - every event in it without its own logo shows it. A file you choose replaces it.", the logo from
+  `LeagueHomeChoice::$logo`), one without says "It becomes the logo of X …". Back on Basics with `?league=`, a league
+  with a series gets the same card with its current logo.
+- **Settings**: a "Logo" row (`setting-logo`) for a league with a series: the row says whose logo shows with a 32 px
+  thumbnail ("Logo of X" / "Uses the logo of Y." / "No logo", `_edit_row.html.twig` `value_logo`), the open panel
+  the logo and the upload without repeating that line (`inherited_line: false`), and "Use the logo of Y instead" when the series has its own
+  logo and its organization one (`ChangeSeriesLogo(remove: true)` clears the column only; ticked: "Saving removes the
+  logo of X. A new file you choose wins."). The ask for the rules in words leaves the file out
+  (`league_rules_controller.js`).
+- **A league in an organization without a series** has no logo of its own: its nights show the organization's logo,
+  unless a night's event has one of its own. The wizard's card for an organization home and the settings' locked row
+  show that logo (32 px) and name, with "Change it on the organization's page" linking to its edit page for its team
+  (`ORGANIZATION_EDIT`). Giving such a league its own logo would need a series (moving its home to one).
+- `FormPhotoStash` keeps a chosen file across a refused save on both pages (field `logo`).
+
 ## The way to your leagues
 An organiser gets to her league from where she already looks for her things (2026-12-16):
 - the **public page** of a published league shows "Manage this league" to people who may edit it (`LEAGUE_EDIT`), never
   in the guest copy of the page;
-- **"Your leagues"** stands in the events page header and on "You organize", for players who manage a league;
-- the **account menu** (web dropdown, the apps' "You" page) has one entry, "You organize", for players who manage a
-  league or an organization. `ViewerOrganizing` answers it from the session; opening the events page, "You organize" or
+- **"Your leagues"** stands in the events page header and on "Manage events", for players who manage a league;
+- the **account menu** (web dropdown, the apps' "You" page) has one entry, "Manage events", for players who manage a
+  league or an organization. `ViewerOrganizing` answers it from the session; opening the events page, "Manage events" or
   an organization asks the database again, so a player made a manager elsewhere sees it there first;
 - an **organization's page and the player's own profile** are one click apart: the organization in the own profile's
   header, "Your profile" on the organization's page (web only - in the apps the Me tab is one tap away);
 - **"Enter times"** opens the live entry with `?return=` back to the league page it came from; switching to another night
   there keeps the way back.
 Tests: `LeagueWayBackLinksTest`, `LiveEntryShellScriptsTest`.
+
+## A night whose day is not known yet (2026-12)
+Some places play one evening a week but not always on the same weekday. The wizard's weekday list has one more choice
+appended after Sunday, **"Varies"** (`LeagueWizardPlaceFormData::DAY_CHANGES` = 8, never read as a weekday; short so
+it fits the Day select at 375 px in every language - its meaning is the heading of the place's days below, "Lantern
+Loft: the day changes from week to week").
+- **Stored:** `competition_round.day_known` (default `true`). `false` = the night is played on one of the 7 days from
+  its start, which one is not known yet. Its start is the **week's first day at the place's time** - a real moment in its
+  week, never passed off as its day. `RoundDay` holds the one rule: the **latest start** = start + 144 hours (PHP
+  `latestStart()`, SQL `sqlLatestStart()`; across a clock change it is an hour off, on purpose: a safe upper bound).
+- **Clock-driven things read the latest start:** the automatic reveal of secret puzzles (`RoundPuzzleReveal`,
+  `CompetitionRound::automaticRevealAt()`, `SecretRevealPreview`), puzzles visible now, "has begun" / "missed" in the
+  puzzle plan and "Your puzzle", the public page's next night and "played but not published", the night's state on the
+  organiser pages, hidden results released with the round, the roster import's late sign-ups. **Sorting, edition days
+  and matching results to rounds keep the stored start** (the week's first day is the lower bound). Hidden-until round
+  pickers and the add form's "When was it?" event day never offer such a round.
+- **Shown:** everywhere the night's date appears it says "Week of 18 Jan" (`RoundWeekOf`, Twig `week_of()` /
+  `week_first_day()`, `OrganizerMoment` with `dayKnown`): the round page head, event and edition pages (timeline leaf =
+  the week's range), the series' dates list, organiser lists (the day box is the week as a range, "WED–TUE / 7–13 /
+  OCT" as the events page's leaf, dashed with the number muted - `organizer/_day.html.twig` `week`), the weeks page and
+  overview, the puzzle plan screen, print and cards ("Week of 19 Jan" beside "Tue, 19 Jan" - one style on a sheet),
+  "Your puzzle", the public league page, the competitor page, the wizard's preview (one line: "Nights in the weeks of
+  18 Jan – 8 Feb, at 19:00, Central Time (Chicago)"). The season facts box names no common weekday while one night's day is unknown.
+- **Set later:** the weeks page shows an empty date ("Not known yet", the calendar limited to that week) and a quiet
+  **"Set the day"** after the night's facts (also on the overview) that opens its Edit with the calendar open. Another
+  division's night at the same place in the same week whose day is not known either is offered "Same day for
+  Competitive too", ticked, and follows at its own time (`LeagueNightStarts::withPartners()`); the message names each
+  night by place + division. Left empty, only the time changes (the week's first
+  day at the new time); a date picked makes the day known. Moving such a night to another week moves its start to that
+  week's first day (`LeagueNightStarts::withWeekMoves()`). The round's own form asks "The day is not known yet" while it
+  is not (untick = the date given is the day) - only such a round asks; while ticked its start field is labelled "Week
+  starts on" and reads "Week of 7 Oct, 14:00" (`round_day_unknown_controller.js`). A day picked earlier than the latest start moves
+  a secret puzzle's automatic reveal earlier: the weeks page keeps the start and sends the organiser to the round form,
+  which asks first (as for any earlier start).
+- **APIs:** internal API round GET `dayKnown`, `PATCH /internal-api/rounds/{id}` `dayKnown` (with `startsAt` only;
+  left out = kept), the league organiser JSON and puzzle plan JSON `dayKnown`; API v1 competition rounds and managed
+  rounds `dayKnown`. The public league JSON, embed and API v1 leagues carry only week dates.
+- **Left out on purpose:** a night cannot be made "not known" again on the weeks page (only on its round form, or a new
+  league from the wizard); brackets and advancement steps (event stages, never league nights) show the stored date;
+  community times on the round page wait for the week's last day unless the day is set.
+- Tests: `LeagueNightDayNotKnownTest` (every surface + "Set the day"), `LeagueWizardCompetingPlacesTest` ("The day
+  changes"), `LeagueWizardSeasonTest`, `RoundDayTest`.
 
 ## Puzzles per division (2026-12)
 
@@ -370,6 +460,74 @@ night is shared by several divisions (a "pick 1 of 10" rotation), so the league 
   `LeagueView::$puzzles` (`LeagueSeasonPuzzles`). Surfaces: the public page + fragment (`league/_puzzles.html.twig`
   inside the live-swapped table part, `with_puzzles`), the organiser tab "Puzzles" (`league_puzzles`), internal API
   `GET|PUT …/leagues/{id}/puzzles`. Not in the embed, the JSON or API v1 yet (`docs/TODO.md`).
+
+## The table part, polished (2026-12-19)
+
+Two design reviews of a real 12-round club championship (75 players, 3 divisions they move between, points per division,
+best 10 of 12, an overall table). One template for every league: `templates/league/_tables.html.twig` + `_league.scss`.
+
+**Cells.** A missed week is a light "–", also when it is dropped (a struck dash, its title and screen-reader words say it
+does not count) - never a struck 0. A struck *number* is only a real result that does not count. A dropped cell came from a
+missed week when its `roundId` is null, so the cells, the JSON and the APIs stayed as they were. A week played in another
+division is a pill "in L2". The key shows each symbol itself, says by which count
+rule a struck number does not count, and names the tie rule only when it decided between two equal totals.
+
+**Grid** (sm up). Place and name pinned left, "Behind" and Total right; the total has a width of its own per value format
+(`--lg-total-width`) because "Behind" is pinned beside it. It opens at the latest counted week and shows a soft edge while
+weeks lie under a pinned column: a line right after each grid (`league/_grid_start.html.twig`) scrolls it while the page is
+still being read, as the site's script comes after the first paint; `assets/league_grid.js` does the same sum for a tab opened
+later and after a swap. The grid's box is `position: relative` - the cells' hidden texts are absolutely placed and otherwise make
+the page up to 1,760 px longer. More than 20 rows scroll in a box of their own, so the header row stays: as high as the screen
+with a mouse, 60 % of it for a finger (the page must stay within reach), no box on a phone held sideways; the embed keeps its
+natural height (its frame scrolls). Pairs and teams under 992 px: a narrower name column and "Behind" scrolls with the weeks.
+
+**Phone rows** (`league/_phone_row.html.twig`, since 2026-12-19 the same for every season length). Closed: place, flag + name,
+under it the division played in most (overall table), the side and "2 of 12 rounds played"; right the total. While the season
+runs the latest counted week joins that second line, named ("7. Iulie: 47"), only when the team played it; never in a final
+table. Opened (native `<details>`; the line has no link): the people of a pair or team, then a line per week with a result in
+the season's order - name + day as in the grid's header, the division's mark in its own column (overall table with marks:
+every line), the value; a result over the best N is struck and says "not counted"; waiting and "in L2" weeks keep their line.
+Missed weeks are one line ("Missed: 10 rounds"), with their values when the rules give some. Then the gap in words ("435
+points behind first place") and "View profile". The list is a CSS table, so marks and values stand in columns.
+
+**Who has no place.** While the season runs: rows with "–" and the key line "Not ranked yet: fewer than 6 weeks played so
+far". Once the table is final (`$allCounted`) they are folded away under it - "Not ranked: fewer than 6 rounds played (3
+players)", with weeks played and totals (`data-league-unplaced`; "Jump to my row" opens it, the live swap keeps it open) - and
+left out of the tab's count. Never when nobody is ranked: then they stay the table. The number said is the one the rows bear
+out (`LeaguePublicTablesBuilder::missedTheMinimum()`), else "not enough rounds played"; divisions from the event say "… played
+in this division". The organiser overview keeps the rows, with the same words under the table.
+
+**Overall.** A team's usual division (`LeagueOverall::usualDivisions()`: most values, a tie = its own division) is a pill after
+its name; only values earned elsewhere are marked,
+on a line of their own under the number (`.lg-cell-mark`, 0 wide for the column: marks neither move nor widen it). Its tab makes the label "Tables".
+
+**Never played here.** Divisions from the event: a row of a division table with nothing played there is folded away under
+it and left out of the tab's count, which says "N players played here". Only with `divisionTables` `played_here`: the two
+"now" choices list who is in the division now, everybody a row. Somebody whose only night had a substitute that does not count
+was there (`LeagueRow::neverPlayed()`) - a row with "–*".
+
+**First places.** On top of the table part, "First place after all 12 rounds": who is first in every table, once every table
+with nights has all weeks counted and no night is ahead (a make-up too) or waits for its results
+(`LeaguePublicTableState::$allCounted`, also the "All 12 rounds counted." line). Never "winner" or "final": nothing records how
+long a season is planned, a league may add its dates one by one. Else "Round 7 results are in" and the next night (a table
+repeats the next night only when its own is another one). No statement more.
+
+**Find my row.** A row carries `data-league-players` = the ids its profile links already show; a masked person has neither. The
+page (never the shared table part) has a `<style>` for the viewer's id: the tint and "Jump to my row". Plain CSS, so it is there
+with the first paint and the live swap does not see it; `league_table_controller.js` only scrolls - the box under the site's
+header, then the row inside the box, so the table's header is in view.
+
+**Live swap.** Whatever the browser writes into the table part must be copied in `carryChoices()`, or every signal looks like
+a change. An open `<details>` is found by its table, kind and team, a closed tab's grid gets its place back when the tab is
+opened. `LeaguePublicRenderer` drops the templates' indentation - half the weight of a big league.
+
+| Platform | What it shows |
+|---|---|
+| Web, 576 px up | the grid; tabs with "Jump to my row" beside them from 992 px, under them below |
+| Phones, web and both apps | the list; tabs and chips scroll sideways; no sheet, nothing native changes |
+| Embed | as the page, light and dark, no "my row"; header and link in the page's deeper coral (4.5:1) |
+
+Guards: `LeagueTablePartTest` (a league in memory, `MadeUpLeague`), `LeagueGridScriptTest`, the league canaries.
 
 ## Fixtures
 

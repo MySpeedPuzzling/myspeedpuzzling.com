@@ -13,11 +13,11 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
-use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Results\OnlineRoundOfParticipant;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
+use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
-use SpeedPuzzling\Web\Value\OnlineEventType;
-use SpeedPuzzling\Web\Value\OnlineReviewStatus;
+use SpeedPuzzling\Web\Value\OnlineFinishRule;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 
@@ -55,6 +55,7 @@ readonly final class OnlineAccess
         private OnlineEntryRepository $onlineEntryRepository,
         private OnlineEntryEventRepository $onlineEntryEventRepository,
         private ClockInterface $clock,
+        private AdvanceSolving $advanceSolving,
     ) {
     }
 
@@ -110,6 +111,17 @@ readonly final class OnlineAccess
             default => OnlineEntryHolder::rowOf($memberRound),
         };
 
+        // Solved in advance (venue-parts.md §7): no entry of the live round - the page says so instead, and everything that asks
+        // for the entry (the clock's buttons, the camera, the hall's "still solving") has its answer. Asked only in a round
+        // whose hosts allowed it once
+        $solvedInAdvance = $entry !== null && $onlineRound->advanceEverAllowed && $this->advanceSolving->keepsOutOfTheLiveRound($entry->id->toString());
+
+        if ($solvedInAdvance) {
+            $entry = null;
+            $team = null;
+            $awaitsCaptain = false;
+        }
+
         return new OnlineAccessContext(
             participant: $participant,
             competition: $competition,
@@ -122,6 +134,7 @@ readonly final class OnlineAccess
             awaitsCaptain: $awaitsCaptain,
             heldForEnd: $held !== null,
             onlineRoundIds: array_map(static fn (OnlineRound $onlineRound): string => $onlineRound->round->id->toString(), $onlineRounds),
+            solvedInAdvance: $solvedInAdvance,
         );
     }
 
@@ -132,8 +145,8 @@ readonly final class OnlineAccess
      * than it ended less than END_HOLD_SECONDS ago (the most recent end first; overlapping rounds, such as
      * divisions, are each checked). It holds the page while the participant's end there is open: they are entered (the team's online entry in a pair/team round), their phone was ready
      * (`readyAt`), the round ran (a start), no Finished tap of the run counts (a tap not taken back, not followed by
-     * "Keep puzzling" - `finish.button.continued`), no pieces were reported, nothing was confirmed and the entry holds no
-     * official result. Whatever closes it - the pieces answer, a result entered by the organiser, the countdown of
+     * "Keep puzzling" - `finish.button.continued`), no pieces were reported and the entry holds no
+     * official result (a confirmed one a host removed is none). Whatever closes it - the pieces answer, a result entered by the organiser, the countdown of
      * the next round they are entered in, a Reset, the END_HOLD_SECONDS passing - lets the page move on. Costs a statement only in that narrow
      * window (the entry, its events).
      *
@@ -191,21 +204,18 @@ readonly final class OnlineAccess
 
         $onlineEntry = $this->onlineEntryRepository->ofEntry($row->id->toString());
 
-        if (
-            $onlineEntry === null
-            || $onlineEntry->readyAt === null
-            || $onlineEntry->reportedPieces !== null
-            || $onlineEntry->reviewStatus !== OnlineReviewStatus::Pending
-        ) {
+        // Confirmed without an official result (asked above): a host removed it - whoever kept puzzling owes the end as well
+        if ($onlineEntry === null || $onlineEntry->readyAt === null || $onlineEntry->reportedPieces !== null) {
             return null;
         }
 
-        $counts = $this->onlineEntryEventRepository->typeCounts($onlineEntry->id->toString(), $clock->startedAtMs);
-        $finishes = ($counts[OnlineEventType::FinishButton->value] ?? 0)
-            - ($counts[OnlineEventType::FinishButtonUndone->value] ?? 0)
-            - ($counts[OnlineEventType::FinishButtonContinued->value] ?? 0);
+        // A finish that stands, of whichever device of the entry (OnlineFinishRule - venue.md §4: an undo or "Keep puzzling"
+        // on one device takes back the taps of the others within the undo window too)
+        $taps = OnlineFinishRule::tapsFromEvents($this->onlineEntryEventRepository->finishEventsOfRun($onlineEntry->id->toString(), $clock->startedAtMs));
+        // Every tap of the run, one after the end too (as before two devices: the page answered its end)
+        $finish = OnlineFinishRule::of($taps, keepPuzzlingTakesBack: true)->finish;
 
-        return $finishes > 0 ? null : new OnlineRoundOfParticipant($ended, $memberRound);
+        return $finish !== null ? null : new OnlineRoundOfParticipant($ended, $memberRound);
     }
 
     /**

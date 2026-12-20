@@ -86,6 +86,11 @@ class FeedSettings
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(options: ['default' => true])]
         public bool $notifyQuestionAnswers = true,
+        // "New times from puzzlers I follow" (docs/features/notifications.md "Settings"): the bell row and push of
+        // SubscribedPlayerAddedTime - Home's Following feed is not touched
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(options: ['default' => true])]
+        public bool $notifyFollowedTimes = true,
     ) {
     }
 
@@ -210,6 +215,12 @@ class FeedSettings
     public function changeNotifyQuestionAnswers(bool $on, DateTimeImmutable $now): void
     {
         $this->notifyQuestionAnswers = $on;
+        $this->updatedAt = $now;
+    }
+
+    public function changeNotifyFollowedTimes(bool $on, DateTimeImmutable $now): void
+    {
+        $this->notifyFollowedTimes = $on;
         $this->updatedAt = $now;
     }
 

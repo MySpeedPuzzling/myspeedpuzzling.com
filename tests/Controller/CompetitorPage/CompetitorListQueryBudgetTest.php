@@ -24,8 +24,8 @@ final class CompetitorListQueryBudgetTest extends WebTestCase
 
     private const string URL = '/en/competitor/' . F::COMPETITION_RESULTS_CUP;
     private const int GUEST = 2;
-    // + the Puzzled 2026 menu row's solve check (since 2026-12-11)
-    private const int SIGNED_IN = 7;
+    // (the Puzzled 2026 menu row's solve check, 2026-12-11, is gone since 2026-12-19: every player has a story)
+    private const int SIGNED_IN = 6;
 
     public function testAGuestPaysTwoStatements(): void
     {

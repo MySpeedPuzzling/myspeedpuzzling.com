@@ -26,6 +26,9 @@ readonly final class OnlineVenueCookie
 {
     public const string NAME = 'msp_venue';
     public const string WAIT_NAME = 'msp_venue_wait';
+    // "Send your time" (venue-parts.md §5): the secret that finds this browser's unofficial results again - a guest's
+    // only way to see the answer and to change one; the rows keep its hash only (UnofficialResultSenderKey)
+    public const string SENDER_NAME = 'msp_unofficial';
     public const int LIFETIME_SECONDS = 60 * 86400;
     public const int WAIT_LIFETIME_SECONDS = 86400;
 
@@ -69,6 +72,16 @@ readonly final class OnlineVenueCookie
     public function rememberWait(Response $response, string $slug, string $waitToken): void
     {
         $this->set($response, self::WAIT_NAME, $waitToken, $this->venuePaths($slug), self::WAIT_LIFETIME_SECONDS);
+    }
+
+    public function senderKey(Request $request): null|string
+    {
+        return self::token($request, self::SENDER_NAME);
+    }
+
+    public function rememberSender(Response $response, string $slug, string $senderKey): void
+    {
+        $this->set($response, self::SENDER_NAME, $senderKey, $this->venuePaths($slug), self::LIFETIME_SECONDS);
     }
 
     public function forget(Response $response, string $slug): void

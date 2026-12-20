@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Message\ClaimParticipantByToken;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
@@ -18,6 +19,8 @@ use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * A personal claim link opened signed in (docs/features/competitions-management/participant-linking.md §5.2): the
@@ -43,6 +46,7 @@ readonly final class ClaimParticipantByTokenHandler
         private CompetitionSelfJoin $competitionSelfJoin,
         private ParticipantLinks $participantLinks,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -97,6 +101,8 @@ readonly final class ClaimParticipantByTokenHandler
         $this->competitionSelfJoin->releaseOtherParticipants($competitionId, $player, keep: $participant);
         $this->participantLinks->link($participant, $player, ParticipantLinkMethod::ClaimLink, $player, $this->clock->now());
         $this->competitionSelfJoin->handOwnLink($participant);
+        // Their name may be another now, and their account one of a pair with a solve recorded in advance (AdvanceCameraOff)
+        $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competitionId), [new DispatchAfterCurrentBusStamp()]);
 
         return ClaimLinkOutcome::Linked;
     }

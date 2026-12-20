@@ -14,7 +14,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
- * "You organize" costs a fixed number of statements (docs/features/organizations/implementation-plan.md 4.5): what
+ * "Manage events" costs a fixed number of statements (docs/features/organizations/implementation-plan.md 4.5): what
  * every signed-in request loads (account, profile, unread conversations and notifications), the viewer statement, one
  * statement per kind of item it lists (organizations, events and editions, series) and the permissions statement the
  * voters of every item's actions share (GetCompetitionPermissions, memoised). Nothing per item: Unpublish is offered
@@ -24,8 +24,8 @@ final class OrganizedEventsQueryBudgetTest extends WebTestCase
 {
     use QueryCountAssertions;
 
-    // Account, profile, unread conversations, unread notifications, the Puzzled 2026 menu row's solve check (since 2026-12-11)
-    private const int SIGNED_IN_OVERHEAD = 5;
+    // Account, profile, unread conversations, unread notifications, (the Puzzled 2026 menu row's solve check: 2026-12-11 to 2026-12-19)
+    private const int SIGNED_IN_OVERHEAD = 4;
     // The viewer statement + the permissions statement
     private const int PAGE = 2;
     // What deleting each of the events would take with it - one statement for all of them

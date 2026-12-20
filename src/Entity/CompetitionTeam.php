@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Entity;
 
+use DateTimeImmutable;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
 use Doctrine\ORM\Mapping\Id;
@@ -13,7 +15,9 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionTeamNameTooLong;
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
+use SpeedPuzzling\Web\Value\RoundEntryResult;
 
 /**
  * A pair/team of one round - the round entry of a duo/team round, carrying its official result (HasOfficialResult).
@@ -21,7 +25,9 @@ use SpeedPuzzling\Web\Value\RoundEntryRef;
 #[Entity]
 class CompetitionTeam
 {
-    use HasOfficialResult;
+    use HasOfficialResult {
+        recordResult as private recordOfficialResult;
+    }
 
     public const int NAME_MAX_LENGTH = 255;
 
@@ -36,6 +42,13 @@ class CompetitionTeam
     #[ManyToOne]
     #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public null|CompetitionParticipantRound $onlineCaptainRound = null;
+
+    // Who played the result (official-results.md "Who played"): null = everyone of the pair/team, else somebody was
+    // missing or a substitute played. Only next to a result somebody played (finished or not) - recordResult() drops it
+    // with a cleared or did-not-start one
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::STRING, length: 20, nullable: true, enumType: RoundEntryLineUp::class)]
+    public null|RoundEntryLineUp $resultLineUp = null;
 
     /**
      * @throws CompetitionTeamNameTooLong
@@ -52,6 +65,31 @@ class CompetitionTeam
         public null|string $name = null,
     ) {
         $this->name = self::checkedName($name);
+    }
+
+    /**
+     * HasOfficialResult's, and who played goes with a result nobody played (cleared, did not start)
+     */
+    public function recordResult(RoundEntryResult $result, null|Player $enteredBy, DateTimeImmutable $enteredAt): void
+    {
+        $this->recordOfficialResult($result, $enteredBy, $enteredAt);
+        $this->resultLineUp = self::lineUpKept($result, $this->resultLineUp);
+    }
+
+    /**
+     * Checked by RecordRoundResultsHandler (a pair/team with a result somebody played) - never here.
+     */
+    public function recordLineUp(null|RoundEntryLineUp $lineUp): void
+    {
+        $this->resultLineUp = $lineUp;
+    }
+
+    /**
+     * Who played stays only next to a result somebody played - the one rule, also of RecordRoundResultsHandler's plan
+     */
+    public static function lineUpKept(RoundEntryResult $result, null|RoundEntryLineUp $lineUp): null|RoundEntryLineUp
+    {
+        return $result->isFinished() || $result->isUnfinished() ? $lineUp : null;
     }
 
     public function entryRef(): RoundEntryRef

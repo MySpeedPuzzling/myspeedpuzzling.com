@@ -186,7 +186,8 @@ export function withPickRecords(action, model, pendingOf) {
         const group = `puzzles:${change.ref}`;
         const puzzles = { roundId: change.roundId, ref: change.ref, field: 'puzzles', from: shown ?? null, to: next.record, group };
         results.push({ ...change, group }, puzzles);
-        inverse.push({ ...change, from: change.to, to: change.from, group }, { ...puzzles, from: next.record, to: shown ?? null });
+        const { adopt, ...undone } = change;
+        inverse.push({ ...undone, from: change.to, to: change.from, group }, { ...puzzles, from: next.record, to: shown ?? null });
 
         if (next.cleared) {
             cleared.push(change.ref);

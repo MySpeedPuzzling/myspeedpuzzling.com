@@ -426,7 +426,7 @@ organization_rejected:
         <p>残念ながら、団体 <strong>%organizationName%</strong> は承認されませんでした。</p>
         <p><strong>理由:</strong> %reason%</p>
         <p>ご質問がある場合やさらに話し合いたい場合は、<a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a> までご連絡ください。</p>
-    button: "「主催イベント」を開く"
+    button: "「イベント管理」を開く"
 
 activity_digest:
     puzzler: "パズラー"
@@ -556,6 +556,10 @@ partner_teamed_up:
     not_right: "違う場合は、募集をそのままにしておいてください。あなたが変更しない限り、何も変わりません。"
 
 borrow_request:
+    club_subject: "%asker% さんが %organization% からパズル %count% 個を借りたいそうです"
+    club_title: "%asker% さんが %organization% からパズル %count% 個を借りたいそうです"
+    club_intro: "%asker% さんが %organization% のコレクションで見つけ、借りられるか尋ねています："
+    club_how_to_answer: "チームのメンバーなのでこのメールが届いています。パズルごとに返事をしてください。チームで最初に返事をした人が全員の代わりに答えます。「はい」で受け渡しを相談するチャットが開きます。"
     subject: "%asker%さんがあなたのパズル%count%個を借りたいそうです"
     preheader: "MySpeedPuzzlingでパズルごとにワンタップで返事できます。"
     title: "%asker%さんがあなたのパズル%count%個を借りたいそうです"

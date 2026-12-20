@@ -32,6 +32,7 @@ use SpeedPuzzling\Web\Entity\MonthRecapCard;
 use SpeedPuzzling\Web\Entity\FeatureRequest;
 use SpeedPuzzling\Web\Entity\FeatureRequestComment;
 use SpeedPuzzling\Web\Entity\PuzzleQaEntry;
+use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Value\PuzzleQaKind;
 use SpeedPuzzling\Web\Entity\FeatureRequestCommentReport;
 use SpeedPuzzling\Web\Entity\FeatureRequestVote;
@@ -58,6 +59,11 @@ use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DeletePlayerStoredFiles;
 use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
 use SpeedPuzzling\Web\Repository\EventPhotoRepository;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceRequestRepository;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
+use SpeedPuzzling\Web\Repository\OnlineMessageRepository;
+use SpeedPuzzling\Web\Repository\OnlineMessageReportRepository;
+use SpeedPuzzling\Web\Repository\RoundUnofficialResultRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\NewsletterSubscriberRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -66,6 +72,7 @@ use SpeedPuzzling\Web\Repository\StoreSubscriptionRepository;
 use SpeedPuzzling\Web\Services\StoreBilling\Google\GooglePlayDeveloperApi;
 use SpeedPuzzling\Web\Exceptions\StoreApiUnavailable;
 use SpeedPuzzling\Web\Value\StoreKind;
+use SpeedPuzzling\Web\Value\UnofficialResultSource;
 use SpeedPuzzling\Web\Repository\UserAccountRepository;
 use SpeedPuzzling\Web\Repository\OauthIdentityRepository;
 use SpeedPuzzling\Web\Message\RevokeAppleSignInTokens;
@@ -86,6 +93,8 @@ use SpeedPuzzling\Web\Value\PuzzlersGroup;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
 use SpeedPuzzling\Web\Message\DeleteOnlineMediaOfParticipant;
+use SpeedPuzzling\Web\Query\GetParticipantOnlineMedia;
+use SpeedPuzzling\Web\Services\OrganizationCollections\OrganizationCollectionHolders;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
@@ -111,12 +120,19 @@ final class DeletePlayerHandler
         private readonly EventResultSlotRelease $eventResultSlotRelease,
         private readonly ResultClaimLogRepository $resultClaimLogRepository,
         private readonly ParticipantLinksOfDeletedAccount $participantLinksOfDeletedAccount,
+        private readonly GetParticipantOnlineMedia $getParticipantOnlineMedia,
         private readonly OnlineCheckInRequestRepository $onlineCheckInRequestRepository,
+        private readonly OnlineMessageRepository $onlineMessageRepository,
+        private readonly OnlineAdvanceRequestRepository $onlineAdvanceRequestRepository,
+        private readonly OnlineAdvanceRunRepository $onlineAdvanceRunRepository,
+        private readonly OnlineMessageReportRepository $onlineMessageReportRepository,
+        private readonly RoundUnofficialResultRepository $roundUnofficialResultRepository,
         private readonly StoreSubscriptionRepository $storeSubscriptionRepository,
         private readonly ClockInterface $clock,
         private readonly GooglePlayDeveloperApi $googlePlayDeveloperApi,
         private readonly OauthIdentityRepository $oauthIdentityRepository,
         private readonly EventPhotoRepository $eventPhotoRepository,
+        private readonly OrganizationCollectionHolders $organizationCollectionHolders,
     ) {
     }
 
@@ -176,6 +192,9 @@ final class DeletePlayerHandler
         // Same anonymisation for the pairs/teams the times belong to - the member row would block the delete otherwise
         $this->puzzlingTeamMemberConversion->playerToGuest($playerId, $playerName);
         $this->scrubFavoritePlayers($playerId);
+        // An organization's collection they hold stays the club's: another team member holds it from now on
+        // (docs/features/collections/organization-collections.md O15) - before their collections go below
+        $this->organizationCollectionHolders->beforeAccountDeleted($player);
         // Their collections go below in one statement - the managed player must not keep pointing at one
         $player->changeDefaultCollection(null);
         $this->deletePlayerOwnedRows($playerId);
@@ -200,6 +219,46 @@ final class DeletePlayerHandler
         // The online venue's check-ins keep no name of the account - while it is still known which ones are theirs
         foreach ($this->onlineCheckInRequestRepository->namingPlayer($playerId) as $checkIn) {
             $checkIn->eraseNamesOfDeletedAccount($player, $this->clock->now());
+        }
+
+        // Every entry of theirs - read while the rows still name the account: the time-lapse pictures of the entries that
+        // stay go too (venue.md §5, below)
+        $participantIds = $this->getParticipantOnlineMedia->participantIdsOfPlayer($playerId);
+
+        // Solving in advance (venue-parts.md §7): the names they asked with, their notes, and every run of their own that is
+        // not official yet - its pictures go with DeleteOnlineMediaOfParticipant below
+        foreach ($this->onlineAdvanceRequestRepository->ofPlayer($playerId) as $advanceRequest) {
+            $this->onlineAdvanceRequestRepository->delete($advanceRequest);
+        }
+
+        foreach ($this->onlineAdvanceRunRepository->ofParticipants($participantIds) as $advanceRun) {
+            $advanceRun->forgetDeletedAccount($advanceRun->onlineEntry->entry->team === null, $this->clock->now());
+            $this->messageBus->dispatch(new SignalAdvanceRunMoved($advanceRun->id->toString()), [new DispatchAfterCurrentBusStamp()]);
+        }
+
+        // What they wrote to the hosts of an online round and in its lounge goes with them (venue-parts.md §2, §4) - the
+        // rows whose entries stay would otherwise keep their words; a host's message keeps no author (SET NULL). Their
+        // reports of others' lounge messages go too (a report keeps a copy of the text, not of the reporter)
+        foreach ($this->onlineMessageReportRepository->ofReporters($participantIds) as $report) {
+            $this->onlineMessageReportRepository->delete($report);
+        }
+
+        foreach ($this->onlineMessageRepository->toHostsOfParticipants($participantIds) as $onlineMessage) {
+            $this->onlineMessageRepository->delete($onlineMessage);
+        }
+
+        // Unofficial results (venue-parts.md §5): what they sent themselves goes with them, its photo after the commit; a
+        // host's row about them stays with the names the host gave it, without the account
+        foreach ($this->roundUnofficialResultRepository->ofPlayer($playerId) as $unofficialResult) {
+            if ($unofficialResult->source === UnofficialResultSource::Sent) {
+                if ($unofficialResult->photoPath !== null) {
+                    $storedFiles[] = $unofficialResult->photoPath;
+                }
+
+                $this->roundUnofficialResultRepository->delete($unofficialResult);
+            } else {
+                $unofficialResult->forgetPlayer();
+            }
         }
 
         $erasedParticipantIds = $this->participantLinksOfDeletedAccount->release($playerId);
@@ -243,6 +302,16 @@ final class DeletePlayerHandler
         foreach ($erasedParticipantIds as $participantId) {
             $this->messageBus->dispatch(
                 new DeleteOnlineMediaOfParticipant($participantId),
+                [new DispatchAfterCurrentBusStamp()],
+            );
+        }
+
+        // The entries that stay (the organiser's, official results) keep their evidence until its retention, but not the
+        // person's time-lapse pictures (venue.md §5: their own consent, which goes with the account) - an entry without
+        // any asks no store
+        foreach (array_diff($participantIds, $erasedParticipantIds) as $participantId) {
+            $this->messageBus->dispatch(
+                new DeleteOnlineMediaOfParticipant($participantId, timelapseOnly: true, withAdvance: true),
                 [new DispatchAfterCurrentBusStamp()],
             );
         }
@@ -481,6 +550,8 @@ final class DeletePlayerHandler
         $em->createQuery('DELETE FROM ' . CopyPhoto::class . ' cp WHERE cp.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . PreviouslyOwnedPuzzle::class . ' po WHERE po.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . CollectionItem::class . ' ci WHERE ci.player = :p')->setParameter('p', $playerId)->execute();
+        // What they added to other people's collections stays there - CollectionItem::$addedBySomeoneElse still says it was not the owner
+        $em->createQuery('UPDATE ' . CollectionItem::class . ' ci SET ci.addedBy = NULL WHERE ci.addedBy = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . Collection::class . ' c WHERE c.player = :p')->setParameter('p', $playerId)->execute();
         $em->createQuery('DELETE FROM ' . Badge::class . ' b WHERE b.player = :p')->setParameter('p', $playerId)->execute();
         // xp_entry and xp_solve_tier reference players via a plain uuid column (no FK) — clean up explicitly.

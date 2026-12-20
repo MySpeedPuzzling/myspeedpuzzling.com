@@ -4,14 +4,15 @@
 // asserts every one is "ok".
 
 import assert from 'node:assert/strict';
-import { MIN_BETWEEN_READS_MS, NET_MS, noAnswer, PeopleDirectory, readPeople, SPREAD_MS, UNKNOWN_TRIES, UNSEEN_DELAY_MS, UNSEEN_SPREAD_MS } from '../assets/online/people.js';
+import { MIN_BETWEEN_READS_MS, NET_MS, noAnswer, PeopleDirectory, readPeople, SPREAD_MS, UNKNOWN_TRIES, UNSEEN_DELAY_MS, UNSEEN_SPREAD_MS, VOICE_CLOSED_MS } from '../assets/online/people.js';
+import { STALE_WITHOUT_STREAM_MS } from '../assets/online/paced_reader.js';
 
 const ANN = { id: 'AAAA-1', name: 'Ann', country: 'gb', avatar: null, video: 'p:aaaa' };
 const BOB = { id: 'bbbb-2', name: 'Bob', country: null, avatar: null, video: null };
 
 /** A directory on a clock the test turns */
-function directory({ answer = { people: [ANN, BOB], hosts: [] }, random = () => 0 } = {}) {
-    const world = { now: 1_000_000, answer, reads: [], tasks: new Map(), next: 1, changes: 0 };
+function directory({ answer = { people: [ANN, BOB], hosts: [] }, random = () => 0, live = true } = {}) {
+    const world = { live, now: 1_000_000, answer, reads: [], tasks: new Map(), next: 1, changes: 0 };
     world.people = new PeopleDirectory({
         load: async () => {
             world.reads.push(world.now);
@@ -28,6 +29,7 @@ function directory({ answer = { people: [ANN, BOB], hosts: [] }, random = () => 
         },
         now: () => world.now,
         random,
+        stream: () => ({ live: world.live, heardUntilMs: world.live ? world.now : world.heardUntilMs }),
         timers: {
             set: (task, ms) => {
                 world.tasks.set(world.next, { task, at: world.now + ms });
@@ -70,6 +72,31 @@ function directory({ answer = { people: [ANN, BOB], hosts: [] }, random = () => 
 }
 
 const scenarios = {
+    async 'the stream drops long after the last read: it would have told until then, so the strip stays - and is trusted on only by new reads'() {
+        const zoe = { ...ANN, strip: true };
+        const world = directory({ answer: { people: [zoe, BOB], hosts: [] } });
+        world.listen();
+        await world.pass(NET_MS - 5_000);
+        assert.equal(world.reads.length, 1);
+        world.heardUntilMs = world.now;
+        world.live = false;
+        assert.equal(world.people.onStrip(zoe), true, 'not a minute old answer but a live stream a moment ago');
+
+        world.answer = new Error('offline');
+        await world.pass(STALE_WITHOUT_STREAM_MS);
+        assert.equal(world.people.onStrip(zoe), false);
+        assert.equal(world.people.onStrip({ ...zoe, stripStays: true }), true);
+    },
+
+    async 'without a live stream nothing is read for a strip nobody may leave'() {
+        for (const strip of [{}, { strip: true, stripStays: true }]) {
+            const world = directory({ live: false, answer: { people: [{ ...ANN, ...strip }, BOB], hosts: [] } });
+            world.listen();
+            await world.pass(NET_MS - 1);
+            assert.equal(world.reads.length, 1);
+        }
+    },
+
     async 'read once somebody listens: people by their video id, whatever the case or the device, and by their id'() {
         const world = directory();
         await world.pass(10_000);
@@ -86,6 +113,21 @@ const scenarios = {
         assert.equal(world.people.personById('bbbb-2').name, 'Bob', 'before their first key');
         assert.equal(world.people.person('p:bbbb'), null);
         assert.equal(world.people.host('h:1'), null);
+    },
+
+    async 'somebody without a video id is known by name alone - solved ahead or not there yet, the page cannot tell'() {
+        const world = directory({ answer: { people: [{ ...ANN, strip: true }, { ...BOB, strip: true, video: null }], hosts: [] } });
+        world.listen();
+        await world.pass(0);
+        const bob = world.people.personById('bbbb-2');
+        assert.equal(bob.name, 'Bob');
+        assert.equal(world.people.onStrip(bob), world.people.onStrip(world.people.personById('aaaa-1')));
+        assert.equal(world.people.cameraConnectionOf('p:bbbb'), undefined);
+        // Talking in the lounge: the id is there for the voice, and no connection of theirs is a camera
+        world.answer = { people: [ANN, { ...BOB, strip: true, video: 'p:bbbb', cameraConnection: null }], hosts: [] };
+        await world.pass(NET_MS);
+        assert.equal(world.people.person('p:bbbb').name, 'Bob');
+        assert.equal(world.people.cameraConnectionOf('p:bbbb'), null);
     },
 
     async 'somebody unknown is looked up, at most once per 3 s, and given up after a few reads - left to the slow net'() {
@@ -108,6 +150,127 @@ const scenarios = {
         assert.equal(world.reads.length, UNKNOWN_TRIES + 2);
         assert.equal(world.people.person('p:zzzz').name, 'Bob');
         assert.equal(world.changes, 2);
+    },
+
+    async 'a camera given up on whose voice then opens in the lounge is asked for again at once - not a minute later'() {
+        // The hall: a camera this page does not show (not waited for) - its person is not named to this viewer
+        const world = directory({ answer: { people: [ANN], hosts: [] } });
+        world.listen();
+        await world.pass(0);
+
+        for (let i = 0; i < 100; i++) {
+            world.people.missed('p:cccc', { soon: false });
+            await world.pass(300);
+        }
+
+        assert.equal(world.reads.length, 1 + UNKNOWN_TRIES, 'given up on');
+
+        // A host lets them speak: the server names them now, and the page would play their microphone
+        world.answer = { people: [ANN, { id: 'cccc-3', name: 'Cleo', country: null, avatar: null, video: 'p:cccc' }], hosts: [] };
+        const openedAt = world.now;
+
+        for (let i = 0; i < 20 && world.people.person('p:cccc') === null; i++) {
+            world.people.missed('p:cccc', { soon: true });
+            await world.pass(250);
+        }
+
+        assert.equal(world.people.person('p:cccc')?.name, 'Cleo');
+        assert.ok(world.now - openedAt <= MIN_BETWEEN_READS_MS, `named after ${world.now - openedAt} ms`);
+
+        // Never a loop: somebody still unknown after their fresh tries is given up on again
+        const reads = world.reads.length;
+
+        for (let i = 0; i < 60; i++) {
+            world.people.missed('p:dddd', { soon: i >= 20 });
+            await world.pass(300);
+        }
+
+        assert.ok(world.reads.length <= reads + 2 * UNKNOWN_TRIES, `${world.reads.length - reads} reads`);
+    },
+
+    async 'a shown camera given up on whose voice then opens is asked for again at once too'() {
+        // The strip shows cameras (soon), but "Participants see each other" is off: their name never comes - given up on
+        const world = directory({ answer: { people: [ANN], hosts: [] } });
+        world.listen();
+        await world.pass(0);
+
+        for (let i = 0; i < 40; i++) {
+            world.people.missed('p:eeee', { soon: true });
+            await world.pass(300);
+        }
+
+        assert.equal(world.reads.length, 1 + UNKNOWN_TRIES, 'given up on');
+
+        // A host lets them speak: named from now on, and a voice
+        world.answer = { people: [ANN, { id: 'eeee-5', name: 'Eve', country: null, avatar: null, video: 'p:eeee' }], hosts: [] };
+        const openedAt = world.now;
+
+        for (let i = 0; i < 20 && world.people.person('p:eeee') === null; i++) {
+            world.people.missed('p:eeee', { soon: true, voice: true });
+            await world.pass(250);
+        }
+
+        assert.equal(world.people.person('p:eeee')?.name, 'Eve');
+        assert.ok(world.now - openedAt <= MIN_BETWEEN_READS_MS, `named after ${world.now - openedAt} ms`);
+    },
+
+    async 'a voice that closed before anybody was named and opens again gets fresh tries again'() {
+        const world = directory({ answer: { people: [ANN], hosts: [] } });
+        world.listen();
+        await world.pass(0);
+
+        for (const part of ['first', 'second']) {
+            const reads = world.reads.length;
+
+            for (let i = 0; i < 40; i++) {
+                world.people.missed('p:ffff', { soon: true, voice: true });
+                await world.pass(300);
+            }
+
+            assert.equal(world.reads.length - reads, UNKNOWN_TRIES, `the ${part} time`);
+
+            // Closed: said once or twice, when the room's list changes - and open again later than VOICE_CLOSED_MS
+            world.people.missed('p:ffff', { soon: false });
+            await world.pass(VOICE_CLOSED_MS);
+        }
+    },
+
+    async 'one person on two devices, only one of them talking: no fresh tries with every look at the room'() {
+        const talking = ['p:ffff', { soon: true, voice: true }];
+        const silent = ['p:ffff:screen', { soon: true }];
+
+        // Looked at all the time, or only now and then
+        for (const everyMs of [250, 20_000]) {
+            for (const devices of [[talking, silent], [silent, talking]]) {
+                const world = directory({ answer: { people: [ANN], hosts: [] } });
+                world.listen();
+                await world.pass(0);
+                const reads = world.reads.length;
+                const startedAt = world.now;
+
+                while (world.now - startedAt < 160_000) {
+                    devices.forEach((device) => world.people.missed(...device));
+                    await world.pass(everyMs);
+                }
+
+                // ... and the read every NET_MS
+                assert.ok(world.reads.length - reads <= UNKNOWN_TRIES + 2, `${world.reads.length - reads} reads, every ${everyMs} ms`);
+            }
+        }
+    },
+
+    async 'several voices nobody is named for, on and off all the time: the tries of one voice each, not more'() {
+        const world = directory({ answer: { people: [ANN], hosts: [] } });
+        world.listen();
+        await world.pass(0);
+        const reads = world.reads.length;
+
+        for (let i = 0; i < 180; i++) {
+            ['p:f1', 'p:f2', 'p:f3'].forEach((identity, person) => world.people.missed(identity, { soon: true, voice: Math.floor(i / 12 + person) % 2 === 0 }));
+            await world.pass(250);
+        }
+
+        assert.ok(world.reads.length - reads <= 3 * UNKNOWN_TRIES, `${world.reads.length - reads} reads in 45 s`);
     },
 
     async aSwitchTurnedOnBringsTheNamesWithinSeconds() {

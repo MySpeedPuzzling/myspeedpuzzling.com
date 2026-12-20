@@ -26,7 +26,20 @@
             <div class="wz-q-head"><h2 class="wz-q-title">{{ 'league_wizard.scoring.which_nights'|trans }}</h2></div>
             <div class="wz-q-body">
                 {% if count_is_best_n %}
-                    <div class="mng-field-narrow">{{ form_row(form.bestOf) }}</div>
+                    {#- Which nights the question counts: the first night of each week that counts (an awards night and skipped weeks are not among them) -#}
+                    {% set counting = state.countingWeekDays %}
+                    {% set counting_days = counting.days %}
+                    <div class="mb-3">
+                        {{ form_label(form.bestOf) }}
+                        {% if counting_days is not empty %}
+                            <p class="form-text mt-0 mb-2" data-league-wizard-counting-nights>{{ include('league_wizard/_counting_nights.html.twig', {counting: counting}, with_context: false) }}</p>
+                        {% endif %}
+                        <div class="mng-field-narrow">
+                            {{ form_widget(form.bestOf) }}
+                            {{ form_errors(form.bestOf) }}
+                            {{ form_help(form.bestOf) }}
+                        </div>
+                    </div>
                     <div class="form-label mt-3" id="league-wizard-dropped">{{ form.dropTiming.vars.label|trans }}</div>
                     {{ include('event_wizard/_choices.html.twig', {field: form.dropTiming, labelledby: 'league-wizard-dropped', class: 'wz-choices--wide'}, with_context = false) }}
                 {% else %}

@@ -307,6 +307,68 @@ As built (2026-12-17):
   Unsolved, Insights, lending and selling). The feature request "Shared Collection (Owned with another person)" asks for
   it and stays open after this step.
 
+As built, with the choices of step 4 (2026-12-17):
+
+- **The rule.** `Value\CollectionLevel` (`see`, `add`, `manage`) on `collection_viewer.level`. The level that counts is
+  worked out in one SQL fragment, `CollectionAccess::sqlLevel()`: the row counts (shared now, no block, the private
+  profile's list), a custom collection, the owner's membership active (`Value\ActiveMembership`) - else it is "Can see".
+  Pages and the API ask `canAdd()` / `canRemove()` (the viewer's set, read once per request); handlers ask `levelNow()`
+  for the player the message names, so a right taken away while the page was open is refused.
+- **Messages of their own**: `AddPuzzleToSharedCollection`, `RemovePuzzleFromSharedCollection`,
+  `ChangeCollectionViewerLevel`. The owner's own messages and the add-result handlers know nothing of other people.
+- **What an add does** belongs to the owner: the item is theirs (`collection_item.player_id`), it may take the puzzle off
+  their wishlist and finish an Ordered or Wishlist item, as their own add would. On a "My puzzles" collection the puzzle
+  is the owner's like any other (Unsolved, Insights, Puzzle Picker, borrowing). `PuzzleAddedToCollection` has only those two
+  listeners; no XP, badge, karma or feed card hangs on it, and nothing lands in the library of the person who added. The
+  owner's "Getting started" tick counts only what they added themselves.
+- **Already there:** nothing changes, a second person never overwrites anything. Two people at once: the second waits for the
+  first (`IdLock` on the collection; the owner's own add, move and copy into a custom collection take it too).
+- **Finished ("Done") there:** it opens again and looks like any new puzzle - "Added by" that person, today's date. A
+  refusal would tell that the owner solved or got it. What the owner had is kept aside (`earlier_done_at`,
+  `earlier_done_by_result_id`): taken off again, the item goes back to the owner's Done with its date and result, whoever
+  takes it off. A result saved in between finishes it as usual; when the earlier result is deleted, or the owner opens
+  the puzzle again themselves, it is the owner's own open item. Known and accepted: the item's id and an old comment can
+  tell an attentive person that the puzzle was there before.
+  `earlier_done_by_result_id` has an index: the settling after every saved or deleted result looks for it next to
+  `done_by_result_id`; without it that lookup read the whole table (135,000 items: 1,841 buffers, 29 ms - with it 4, 1.4 ms).
+- **Nobody but the owner writes the comment**, at every level: no field on the pages, 422 in API v1.
+- **Everything else stays the owner's:** move, copy, "It arrived", "Mark as done", lend, sell, labels, comment, copies,
+  selecting several (so a person who manages removes one puzzle at a time). A moved or copied item becomes the owner's own,
+  so nobody keeps a right to it in another collection. Two items becoming one (a puzzle merge) keep the person only when both
+  were added by them. Reverting a merge moves the same item back, with who added it.
+- **Secret puzzles:** `SecretPuzzleAccess::assertPuzzleWritableBy()` refuses them for everybody until the reveal, the
+  organiser who knows the puzzle included; the search of the adding page never lists them, and every refusal reads the same.
+- **"Added by …"** is shown to the owner, and to the chosen people while the collection is shared - never on a public
+  page (`CollectionAccess::seesWhoAdded()`): the person agreed to a list for chosen people. Blocked and private people are
+  "Hidden Puzzler", without an id. One statement, and none while the owner added everything (`Services\WhoAddedPuzzles`).
+- **A deleted account:** `added_by_id` becomes null; `collection_item.added_by_someone_else` stays true, so the puzzle is
+  "Added by a former player", never the owner's own add.
+- **Where a person adds from:** "Add puzzles" on the collection's page opens a page of its own (search or scan, one tap
+  adds - the event collections' page), and the "Add to collection" window of a puzzle lists such collections in a group
+  "Shared with you" below and outside the form: one tap each, never preselected, also for people without a membership (one
+  statement more on that window). The add form and Multiscan offer own collections only.
+- **Levels on "Who can see":** a select next to each person saves at once. Giving "Can add" or "Can manage" needs the
+  owner's membership, going back to "Can see" never does; without one the page says that everybody can only see for now.
+- **API v1:** `POST` / `DELETE` of collection items follow the same rule; items say who added them (`added_by`), masked the
+  same way.
+- **Export:** a new last column `added_by` (the name as the owner sees it), `FORMAT_VERSION` unchanged. Data import and
+  its undo touch only items the import made itself.
+
+Decided by Jan on 2026-12-17:
+
+- **A puzzle that holds private data of the owner** (photos of the copy, own fields - a price among them) **is removed by
+  the owner only**: refused at "Can manage" and at "Can add", also for a puzzle they added themselves. The refusal says
+  only "Only Petra can remove this puzzle", never what is stored: they cannot see what would be destroyed.
+  `RemovePuzzleFromSharedCollectionHandler::onlyOwnerRemoves()`. A comment or several copies are visible, so those are only
+  named in the question before the puzzle goes.
+- **No notification** to the owner when somebody adds or removes a puzzle, for now.
+
+## An organization's collection
+
+A My puzzles collection can belong to an organization (a club's shelf): its whole team manages it, its puzzles are not
+the holder's own (`OwnedCollectionItem` excludes it), outsiders ask the club to borrow. Design and as built:
+`organization-collections.md`.
+
 ## Every step is done only when
 
 All 6 locales; membership benefits updated; export (`FORMAT_VERSION` rules) and API v1 fields; privacy canaries and
@@ -317,7 +379,8 @@ rule file and `docs/TODO.md` updated.
 
 Practice: progress per puzzle, our prediction for the next try, a plan before an event. To do: a target date, the Puzzle
 Picker choosing from it, a list filled from an event's puzzles. Ordered: expected delivery date, a reminder. Wishlist: a
-notice when a wished puzzle is offered. Sold: what was sold and for how much.
+notice when a wished puzzle is offered. Sold: what was sold and for how much. Adding together: collections shared with the
+player in the add form and in Multiscan; removing several puzzles at once for a person who manages.
 
 ## Status
 
@@ -328,5 +391,5 @@ notice when a wished puzzle is offered. Sold: what was sold and for how much.
 | 1b part B: form, icon, colour, player search | built 2026-12-17 (#993): the type, icon and colour in the form and API, the people in the same submit, the look on cards, header, pickers, badges, "Shared with you"; a list switched to To do checks old results; "Add to event…" off on Wishlist / Ordered / Sold lists |
 | 2 library page, order | built 2026-12-17 (#993): five tiles, one-line rows, the player's own order by drag, "Reorder" and "Move up" / "Move down", the same order for visitors, in every picker, the API and the export |
 | 3 event collections (`event-collections.md`) | built 2026-12-17 |
-| 4 adding together | |
+| 4 adding together | built 2026-12-17, live 2026-12-18 (#1030): three levels per chosen person, the adding page, the group in "Add to collection", "Added by …", API v1 and the export. |
 | 1c Wishlist type | built 2026-12-17 (#993): the rule "the player wishes for this puzzle", offers, lenders and "Ask to borrow" on the owner's page, marketplace and Home, the type in the form, the API and "Add to collection…" from the wishlist |

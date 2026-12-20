@@ -11,10 +11,11 @@ use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Whether the viewer gets their own Puzzled 2026 story (docs/features/puzzled-2026.md "Who gets a story"): the gate
- * (PuzzledFeature::isVisibleTo() - asked first, so a guest costs no query) AND a year with at
- * least one solve (HasYearInPuzzles). A year without a solve has no story at all (Jan 2026-12-09): no menu row, no
- * entry card, no announcement, and the story URL sends them to the Hub. The menu row asks on every page - the answer
- * is kept per request and player (FrankenPHP worker: reset between requests).
+ * (PuzzledFeature::isVisibleTo()) - every signed-in player. A year without a solve yet gets the community tier (the
+ * community's year and an invitation to add a puzzle - Jan 2026-12-19, for the App Store's in-app event; until then
+ * such a year had no story at all). `hasYear()` = a year with at least one solve (HasYearInPuzzles): the entry card's
+ * words, the public page and its switch (a year without a solve has nothing to show anybody else). The answer is kept
+ * per request and player (FrankenPHP worker: reset between requests).
  */
 final class PuzzledStoryAvailability implements ResetInterface
 {
@@ -29,16 +30,11 @@ final class PuzzledStoryAvailability implements ResetInterface
 
     public function isStoryFor(null|PlayerProfile $viewer): bool
     {
-        if ($viewer === null || $this->puzzledFeature->isVisibleTo($viewer) === false) {
-            return false;
-        }
-
-        return $this->hasYear($viewer);
+        return $viewer !== null && $this->puzzledFeature->isVisibleTo($viewer);
     }
 
     /**
-     * Only the year, the gate left aside - for a caller that has asked the gate itself (the story's controller: a 404
-     * before anything else)
+     * A year with at least one solve, the gate left aside - for a caller that has asked the gate itself
      */
     public function hasYear(PlayerProfile $player): bool
     {

@@ -14,9 +14,11 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Services\LiveVideo\LostStudioGuests;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\StudioInviteStatus;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,10 +27,10 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * The host's studio of an online round (docs/features/online-competitions/README.md §5.12 "The studio flow", contract
- * phase-1b.md §5 `online_studio`): the host joins the studio room (`studio-{roundId}`) with their camera and
+ * phase-1b.md §5 `online_studio`): the host joins the studio room with their camera and
  * microphone (a moderator may share a screen too), sees the guests on air - the finishers the console invited -, thanks
  * them ("Thank you" = `online_studio_end`), and sees how many watch (the room's hidden spectators,
- * assets/controllers/online_studio_controller.js). Without live video - no media server (LIVEKIT_* empty) or the
+ * assets/controllers/online_studio_controller.js). Without live video - none on this server (LiveVideoSettings) or the
  * round's video off - the page says so, nothing more.
  *
  * Organisers of the event for whom online rounds are on (COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE), rounds with online
@@ -36,7 +38,8 @@ use Symfony\Component\Routing\Attribute\Route;
  *
  * Asked with `Accept: application/json` it answers the round's invitations (`{serverNowMs, invites}`, GetStudioInvites:
  * every participant's latest one, its status as of now) - read by the studio page and by the control room's console
- * while video is on. JSON on the official results API's rules (OnlineOrganiserApi); `video_unavailable` 409 without
+ * while video is on. Who reads it also ends the guests who are gone (LostStudioGuests) - `ended` with
+ * `connectionLostAtMs`. JSON on the official results API's rules (OnlineOrganiserApi); `video_unavailable` 409 without
  * live video.
  */
 final class OnlineStudioController extends AbstractController
@@ -47,6 +50,7 @@ final class OnlineStudioController extends AbstractController
         private readonly OnlineOrganiserApi $api,
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly GetStudioInvites $getStudioInvites,
+        private readonly LostStudioGuests $lostStudioGuests,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -112,10 +116,23 @@ final class OnlineStudioController extends AbstractController
         }
 
         $now = $this->clock->now();
+        $round = $access['round'];
+        $invites = $this->getStudioInvites->latestOfRound($round->id->toString(), $now);
+        $joinedAtMs = [];
+
+        foreach ($invites as $invite) {
+            if ($invite['status'] === StudioInviteStatus::Joined->value && $invite['answeredAtMs'] !== null) {
+                $joinedAtMs[$invite['participantId']] = $invite['answeredAtMs'];
+            }
+        }
+
+        if ($this->lostStudioGuests->endOf($round->competition->id->toString(), $round->id->toString(), $joinedAtMs)) {
+            $invites = $this->getStudioInvites->latestOfRound($round->id->toString(), $now);
+        }
 
         return OfficialResultsApi::json([
             'serverNowMs' => RoundClock::milliseconds($now),
-            'invites' => $this->getStudioInvites->latestOfRound($access['round']->id->toString(), $now),
+            'invites' => $invites,
         ]);
     }
 }

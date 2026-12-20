@@ -379,7 +379,7 @@ final class EventWizardSeriesTest extends WebTestCase
     public function testADraftSeriesOffersContinueSettingUpAndItsDatesDoNot(): void
     {
         // W6 / W2: "Continue setting up" of a draft series (event_wizard_series_continue) on its draft banner and in
-        // "You organize"; its dates (editions) belong to the series' wizard - none of their own
+        // "Manage events"; its dates (editions) belong to the series' wizard - none of their own
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
         $seriesId = $this->startSeries();
         self::assertNotNull($seriesId);

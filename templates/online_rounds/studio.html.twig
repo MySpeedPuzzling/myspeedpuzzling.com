@@ -6,6 +6,7 @@
     co-hosts and any screen shared on the stage; "Thank you" ends a guest; the side lists say who is on air, who was
     invited and has not answered yet, and who was on before; "Live" and the number watching at the top. Everything
     moving is drawn by assets/controllers/online_studio_controller.js. Without live video the page says why, nothing more.
+    Its tab "Public broadcast" beside the day's "Stage" (online_stage).
     Variables: competition, round (CompetitionRound), online_round, video_missing (null | 'unavailable' | 'off'),
     invite_placeholder
 #}
@@ -27,6 +28,12 @@
         {label: 'online_rounds.control.title'|trans, url: path('online_control_room', {roundId: round_id})},
         {label: 'online_rounds.studio.title'|trans},
     ]}) }}
+
+    {# Two tabs, two pages - one device in one meeting (venue-parts.md §3): the day's Stage, then this round's broadcast #}
+    <nav class="online-stage-tabs" aria-label="{{ 'online_stage.tabs.label'|trans }}">
+        <a class="online-stage-tab" href="{{ path('online_stage', {competitionId: competition.id.toString, round: round_id}) }}" data-online-stage-tab="stage">{{ 'online_stage.tabs.stage'|trans }}</a>
+        <a class="online-stage-tab is-active" aria-current="page" href="{{ path('online_studio', {roundId: round_id}) }}" data-online-stage-tab="broadcast">{{ 'online_stage.tabs.broadcast'|trans }}</a>
+    </nav>
 
     {% if video_missing is null %}
         <div class="online-rounds-page online-studio pb-5"
@@ -57,9 +64,6 @@
                     <i class="bi bi-broadcast-pin me-1" aria-hidden="true"></i>{{ 'online_rounds.studio.control_room'|trans }}
                 </a>
                 <span class="badge text-bg-secondary" data-online-studio-target="connection" role="status">{{ 'online_rounds.console.connection.connecting'|trans }}</span>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-online-studio-target="reconnect" data-action="online-studio#reconnect" hidden>
-                    <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'online_rounds.studio.reconnect'|trans }}
-                </button>
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-online-studio-target="retry" data-action="online-studio#retry" hidden>
                     <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>{{ 'online_rounds.console.try_again'|trans }}
                 </button>
@@ -78,7 +82,7 @@
                     <p class="text-body-secondary small mt-2 mb-0" data-online-studio-target="stageEmpty">{{ 'online_rounds.studio.stage.empty'|trans }}</p>
 
                     <div class="online-studio-controls" role="group" aria-label="{{ 'online_rounds.studio.controls.label'|trans }}">
-                        <button type="button" class="btn btn-danger" data-online-studio-target="goLive" data-action="online-studio#goOnAir">
+                        <button type="button" class="btn btn-primary" data-online-studio-target="goLive" data-action="online-studio#goOnAir">
                             <i class="bi bi-camera-video-fill me-1" aria-hidden="true"></i><span>{{ 'online_rounds.studio.controls.go_on_air'|trans }}</span>
                         </button>
                         <button type="button" class="btn btn-outline-secondary" data-online-studio-target="micToggle" data-action="online-studio#toggleMicrophone" aria-pressed="false" hidden>
@@ -90,11 +94,12 @@
                         <button type="button" class="btn btn-outline-secondary" data-online-studio-target="shareToggle" data-action="online-studio#toggleScreen" hidden>
                             <i class="bi bi-display me-1" aria-hidden="true"></i><span>{{ 'online_rounds.studio.controls.share'|trans }}</span>
                         </button>
-                        <button type="button" class="btn btn-outline-danger" data-online-studio-target="offAir" data-action="online-studio#goOffAir" hidden>
-                            <i class="bi bi-stop-circle me-1" aria-hidden="true"></i>{{ 'online_rounds.studio.controls.off_air'|trans }}
-                        </button>
                         <button type="button" class="btn btn-outline-primary" data-online-studio-target="sound" data-action="online-studio#startSound" hidden>
                             <i class="bi bi-volume-up me-1" aria-hidden="true"></i>{{ 'online_rounds.studio.controls.sound'|trans }}
+                        </button>
+                        {# Apart from the rest: the end of being on air #}
+                        <button type="button" class="btn btn-outline-danger online-studio-off-air" data-online-studio-target="offAir" data-action="online-studio#goOffAir" hidden>
+                            <i class="bi bi-stop-circle me-1" aria-hidden="true"></i>{{ 'online_rounds.studio.controls.off_air'|trans }}
                         </button>
                     </div>
                     <p class="form-text mb-0">{{ 'online_rounds.studio.controls.help'|trans }}</p>

@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Exceptions\AdvancementPlanChanged;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\InvalidAdvancement;
 use SpeedPuzzling\Web\Message\AdvanceQualified;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
@@ -31,6 +32,8 @@ use SpeedPuzzling\Web\Value\AdvanceDistribution;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * Plans under the event's participants lock - always, also when applying - and writes only the plan the organiser saw
@@ -52,6 +55,7 @@ readonly final class AdvanceQualifiedHandler
         private Connection $database,
         private ClockInterface $clock,
         private CompetitionRoundDivisionRepository $roundDivisionRepository,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -215,6 +219,11 @@ readonly final class AdvanceQualifiedHandler
                 createdEntryRef: $this->advance($assignment->entry, $targets[$assignment->targetRoundId], $participants, $targetDivisions),
                 byCountryRule: $assignment->byCountryRule,
             ), $assignments);
+
+            if ($assignments !== []) {
+                // Entered in another round, which may run already (the controller tells the boards)
+                $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($message->competitionId), [new DispatchAfterCurrentBusStamp()]);
+            }
         }
 
         $summary = [];

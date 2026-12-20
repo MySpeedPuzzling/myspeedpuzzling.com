@@ -18,6 +18,8 @@ readonly final class LeagueHomeChoice
         public string $id,
         public string $name,
         public bool $isDraft,
+        // Its own logo (the wizard's Logo card: a series' logo a new league's events show, an organization's)
+        public null|string $logo = null,
     ) {
     }
 

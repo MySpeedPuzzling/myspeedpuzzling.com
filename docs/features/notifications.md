@@ -132,9 +132,18 @@ older app builds' notes and bookmarks). Reached from the ⚙ on the notification
 (`#email-notifications`).
 
 - **In the app**: "The bell and its count - Always on" (said, not switchable), then the switches of the kinds a player
-  may silence: applause, comments, replies, "Someone was faster than you", Q&A (being asked, answers). They decide
+  may silence: new times from followed puzzlers, applause, comments, replies, "Someone was faster than you", Q&A (being
+  asked, answers). They decide
   what reaches the bell - and so the phone: a push is a bell row on its way out. A footer says that messages,
-  requests, events and followed puzzlers always reach the bell.
+  requests and events always reach the bell.
+  **"New times from puzzlers I follow"** (`feed_settings.notify_followed_times`, 2026-12-19 - an organiser who follows
+  many puzzlers lost "your suggestion was accepted" among their times): off = `NotifyWhenPuzzleSolved` writes no row
+  and asks for no push, from then on (older rows stay). A result the reader is a member of still comes - nothing else
+  says it was added to their profile. Home's Following is not touched. Named the same in the phone's section ("New times
+  from puzzlers you follow", push category `followed`, off by default), so the choices are: bell only, bell and phone,
+  neither. The phone's row of a kind that is off in the bell (followed, reactions, faster) is greyed and says why, the
+  moment the bell's switch is flipped (`.ns-off-in-bell`, CSS `:has()`); its own value is kept. The soft ask after a saved
+  time is not shown to who switched them off (`followed_times_in_bell()`).
 - **On this phone** (web: "On your phone"): push - see push-notifications.md "Notification settings". The web says
   where phone notifications come from (the apps) and shows the categories and phones only once a phone of the player
   receives them; an app built before push asks to update.
@@ -238,8 +247,9 @@ badge and oldest-unread alike. Push category `questions` (tab `home`); limiters 
 Since 2026-12-17 (Jan) `bellForPlayer()` → `Value\BellCount`: **the number counts only news about the reader**, new
 finishes (99.7 % of the table) are `EXISTS` - a small dot without a number, "Notifications, new finishes" for a screen
 reader. It runs on every page a signed-in player opens. The number is counted up to `GetNotifications::BADGE_CAP` (100)
-only, "99+" from there. The apps' top bar draws numbers alone: it gets the news; new finishes only change nothing there
-(docs/TODO.md "Notifications").
+only, "99+" from there. The apps' top bar shows the same since 2026-12-19 (app 1.3.0): the number, else a small coral
+dot for new finishes only (`dot` / `dotLabel` of the Notifications button, mobile-apps/native-chrome.md "Top bar");
+older app builds draw the number alone.
 
 `countUnreadForPlayer()` still counts every kind, up to the cap: whether an opening has anything to mark read, and how
 much more is new than the dropdown shows. Never use the bell for that - with a dot alone its number is 0.
@@ -264,7 +274,8 @@ other player only after a refresh).
   `mercure-hub` controller (`match=` per topic). Guests have neither - no subscription. Costs no statement on a page.
 - **Update** = `notifications/_unread_count_stream.html.twig`: a Turbo Stream replacing the hidden
   `<data id="notifications-unread-count" value="N" data-finishes>` beside the bell (`notifications/_unread_count.html.twig`) and the
-  apps' `native-nav-badge-notifications`. Numbers only - it is rendered in somebody else's request or on a worker.
+  apps' `native-nav-badge-notifications` (its `data-dot` = new finishes, the apps' dot). Numbers and the dot only - it is
+  rendered in somebody else's request or on a worker.
   `notifications_dropdown_controller.js` (`unreadTargetConnected`) redraws the badge - a number, a dot, hidden - and the bell's label
   (`data-notifications-dropdown-labels-value` = the three translated labels, rendered with the page). Over an
   open list anything new offers "Show new" ("The dropdown").

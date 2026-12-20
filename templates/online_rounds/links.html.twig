@@ -10,6 +10,7 @@
     camera only then), rounds (list<OnlineTimingRound>), uses_online_timing, links (list of {row: OnlineLinkRow, url}),
     waitlisted_count, missing_count, csrf_token_id,
     join_link_round (the id of an online round, null = none), joined_count,
+    advance_rounds (who may solve a round in advance, venue-parts.md §7),
     venue (the organisation's OnlineVenue, null - its row links the check-ins)
 #}
 
@@ -133,6 +134,9 @@
                 <p class="mng-section-help" data-online-links-waitlisted>{{ 'online_rounds.links.waitlisted'|trans({'%count%': waitlisted_count}) }}</p>
             {% endif %}
         </section>
+        {% for advance in advance_rounds %}
+            {{ include('online_advance/_people.html.twig', {advance: advance, links: links, csrf: csrf_token(csrf_token_id)}, with_context: false) }}
+        {% endfor %}
     {% endif %}
 </div>
 {% endblock %}

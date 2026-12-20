@@ -748,7 +748,7 @@ export class SoloRoundView {
             const entry = this.entryOf(row);
             const answer = col === 'table'
                 ? this.results.tableCommit(this.editorFor(row, col), entry, input)
-                : this.results.resultCommit(this.editorFor(row, col), entry?.place.result ?? null, entry?.place.enteredBy ?? null, input);
+                : this.results.resultCommit(this.editorFor(row, col), entry?.place.result ?? null, entry?.place.enteredBy ?? null, input, entry?.place.enteredAutomatically === true);
 
             if (answer === null || answer?.theirs) {
                 this.editor = null;

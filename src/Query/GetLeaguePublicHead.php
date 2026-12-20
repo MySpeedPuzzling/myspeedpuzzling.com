@@ -4,14 +4,22 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\LeagueNotFound;
 use SpeedPuzzling\Web\Results\League\LeagueHome;
 use SpeedPuzzling\Web\Results\League\LeaguePublicHead;
 use SpeedPuzzling\Web\Results\League\LeagueSeasonFacts;
+use SpeedPuzzling\Web\Results\League\Ranking\RankingHead;
+use SpeedPuzzling\Web\Value\League\LeagueKind;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
  * The head of a league's public surfaces in ONE statement, read on every request before anything cached (leagues PUB,
@@ -55,6 +63,30 @@ EXISTS (
                 AND (hcw_r.results_published_at IS NULL OR NOT {$visible})
         )
 )
+SQL;
+    }
+
+    /**
+     * Has the league's page anything to show (`l` = the league)? A season: a week counts publicly; a ranking over time: a
+     * line of points of a round that counts, or of a file whose names may be shown. The page's robots rule and the sitemap.
+     */
+    public static function sqlHasAnythingToShow(): string
+    {
+        $season = self::sqlHasCountedWeek();
+        $inRanking = GetRankingRounds::sqlInRanking();
+        $leftOut = GetRankingRounds::sqlLeftOut();
+
+        return <<<SQL
+(CASE WHEN l.kind = 'rolling' THEN (
+    EXISTS (SELECT 1 FROM league_ranking_point hr_p INNER JOIN league_ranking_import hr_i ON hr_i.id = hr_p.import_id WHERE hr_p.league_id = l.id AND hr_p.person_id IS NOT NULL AND hr_i.names_public_at IS NOT NULL)
+    OR EXISTS (
+        SELECT 1 FROM league_ranking_point hr_p
+        INNER JOIN competition_round cr ON cr.id = hr_p.round_id
+        INNER JOIN competition c ON c.id = cr.competition_id
+        LEFT JOIN competition_series cs ON cs.id = c.series_id
+        WHERE hr_p.league_id = l.id AND hr_p.person_id IS NOT NULL AND {$inRanking} AND NOT {$leftOut}
+    )
+) ELSE {$season} END)
 SQL;
     }
 
@@ -130,11 +162,13 @@ SQL;
     private function read(string $where, string $key): LeaguePublicHead
     {
         $homePublic = self::sqlHomePublic();
-        $hasCountedWeek = self::sqlHasCountedWeek();
+        $hasCountedWeek = self::sqlHasAnythingToShow();
+        $inRanking = GetRankingRounds::sqlInRanking();
+        $leftOut = GetRankingRounds::sqlLeftOut();
         $memberVisible = IsCompetitionPubliclyVisible::SQL_CONDITION;
         $homeOrganizationName = self::sqlHomeOrganizationName();
 
-        /** @var false|array{id: string, slug: string, name: string, description: null|string, category: string, published: bool, series_id: null|string, organization_id: null|string, plan_visibility: string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_public: bool, members: null|string, has_counted_week: bool, season_weeks: null|string, season_nights: null|string, season_teams: int|string, season_teams_in_tables: int|string, season_divisions: int|string} $row */
+        /** @var false|array{id: string, slug: string, name: string, description: null|string, category: string, published: bool, series_id: null|string, organization_id: null|string, plan_visibility: string, home_name: null|string, home_slug: null|string, home_organization_name: null|string, home_public: bool, members: null|string, has_counted_week: bool, season_weeks: null|string, season_nights: null|string, season_teams: int|string, season_teams_in_tables: int|string, season_divisions: int|string, kind: string, rules: string, ranking_changed_at: null|string, ranking_lists: null|string, home_country: null|string, ranking_rounds: null|string} $row */
         $row = $this->database->fetchAssociative(<<<SQL
 SELECT
     l.id, l.slug, l.name, l.description, l.category, l.published_at IS NOT NULL AS published, l.series_id, l.organization_id, l.plan_visibility,
@@ -165,6 +199,7 @@ SELECT
             'country', c.location_country_code,
             'series_country', cs.location_country_code,
             'time_known', sr.start_time_known,
+            'day_known', sr.day_known,
             'place', COALESCE(sx.place, c.location)
         ) ORDER BY sr.starts_at, sr.id)
         FROM league_week sw
@@ -180,7 +215,17 @@ SELECT
         WHERE se.league_id = l.id AND se.removed_at IS NULL
             AND (se.division_id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM league_division sd WHERE sd.league_id = l.id))
     ) AS season_teams_in_tables,
-    (SELECT COUNT(*) FROM league_division sd WHERE sd.league_id = l.id) AS season_divisions
+    (SELECT COUNT(*) FROM league_division sd WHERE sd.league_id = l.id) AS season_divisions,
+    l.kind, l.rules::text AS rules, l.ranking_changed_at, CASE WHEN l.kind = 'rolling' THEN (SELECT md5(string_agg(ri.id::text, ',' ORDER BY ri.id)) FROM league_ranking_import ri WHERE ri.league_id = l.id AND ri.names_public_at IS NOT NULL) END AS ranking_lists,
+    COALESCE(hs.location_country_code, ho.country_code) AS home_country,
+    CASE WHEN l.kind = 'rolling' THEN (
+        SELECT md5(string_agg(cr.id::text, ',' ORDER BY cr.id))
+        FROM (SELECT DISTINCT rp.round_id FROM league_ranking_point rp WHERE rp.league_id = l.id AND rp.round_id IS NOT NULL) ranked
+        INNER JOIN competition_round cr ON cr.id = ranked.round_id
+        INNER JOIN competition c ON c.id = cr.competition_id
+        LEFT JOIN competition_series cs ON cs.id = c.series_id
+        WHERE {$inRanking} AND NOT {$leftOut}
+    ) END AS ranking_rounds
 FROM league l
 LEFT JOIN competition_series hs ON hs.id = l.series_id
 LEFT JOIN organization ho ON ho.id = l.organization_id
@@ -241,6 +286,7 @@ SQL, ['key' => $key]);
                     'country' => is_string($night['country'] ?? null) ? $night['country'] : null,
                     'series_country' => is_string($night['series_country'] ?? null) ? $night['series_country'] : null,
                     'time_known' => ($night['time_known'] ?? true) === true,
+                    'day_known' => ($night['day_known'] ?? true) === true,
                     'place' => is_string($night['place'] ?? null) ? $night['place'] : null,
                 ], self::list($row['season_nights'])),
                 (int) $row['season_teams'],
@@ -249,7 +295,35 @@ SQL, ['key' => $key]);
             ),
             draftMemberNames: $draftNames,
             planVisibility: LeaguePlanVisibility::from($row['plan_visibility']),
+            seasonWord: self::seasonWord($row['rules']),
+            ranking: $row['kind'] === LeagueKind::Rolling->value ? new RankingHead(
+                rules: RankingRules::fromArray(self::decoded($row['rules'])),
+                changedAt: $row['ranking_changed_at'] !== null ? new DateTimeImmutable($row['ranking_changed_at'], new DateTimeZone('UTC')) : null,
+                listsKey: $row['ranking_lists'] ?? '',
+                roundsKey: $row['ranking_rounds'] ?? '',
+                timezone: RoundTimezone::resolve(null, $row['home_country']),
+            ) : null,
         );
+    }
+
+    /**
+     * What one date of the season is called (moving-divisions.md Part 4) - read leniently as LeagueRules does.
+     */
+    private static function seasonWord(string $rules): LeagueSeasonWord
+    {
+        $word = self::decoded($rules)[LeagueRules::SEASON_WORD] ?? null;
+
+        return is_string($word) ? LeagueSeasonWord::tryFrom($word) ?? LeagueSeasonWord::Week : LeagueSeasonWord::Week;
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function decoded(string $json): array
+    {
+        $decoded = json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+
+        return is_array($decoded) ? $decoded : [];
     }
 
     /**

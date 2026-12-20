@@ -1,0 +1,134 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The hosts' stage of an event day (docs/features/online-competitions/venue-parts.md §3, OnlineStageController): what
+    every compete page of the day shows. Two tabs - "Stage" (this page) and "Public broadcast" (the round's studio,
+    online_studio) - two pages, so one device is in one meeting. Everything moving is drawn by
+    assets/controllers/online_stage_controller.js from `online_stage_state`; the preview is drawn by the same pure
+    layout the compete pages use (assets/online/stage_layout.js).
+    Variables: competition, day (LoungeDay|null), days (array<string, LoungeDay>), video (bool - RealtimeKit live video), topic
+#}
+
+{% set hide_comparison_launcher = true %}
+{% set competition_id = competition.id.toString %}
+
+{% block title %}{{ 'online_stage.title'|trans }} - {{ competition.name }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_rounds') }}{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'events.title'|trans, url: path('events')},
+        {label: competition.name, url: path('manage_competition', {competitionId: competition_id})},
+        {label: 'online_moderation.title'|trans, url: path('online_moderation', {competitionId: competition_id})},
+        {label: 'online_stage.title'|trans},
+    ]}) }}
+
+    <div class="online-rounds-page online-stage pb-5">
+        <h1 class="h2 mb-1">{{ 'online_stage.title'|trans }}</h1>
+        <p class="h5 text-muted mb-2">{{ competition.name }}</p>
+
+        {% if day is null %}
+            <div class="alert alert-info online-rounds-prose" role="status" data-online-stage-missing="no_rounds">{{ 'online_stage.no_rounds'|trans }}</div>
+        {% else %}
+            <nav class="online-stage-tabs" aria-label="{{ 'online_stage.tabs.label'|trans }}">
+                <a class="online-stage-tab is-active" aria-current="page" href="{{ path('online_stage', {competitionId: competition_id, day: day.scope}) }}" data-online-stage-tab="stage">{{ 'online_stage.tabs.stage'|trans }}</a>
+                <a class="online-stage-tab" href="{{ path('online_studio', {roundId: day.firstRound.id.toString}) }}" data-online-stage-tab="broadcast">{{ 'online_stage.tabs.broadcast'|trans }}</a>
+            </nav>
+
+            {% if days|length > 1 %}
+                <p class="small mb-2" data-online-stage-days>
+                    {% for one in days %}
+                        {% if one.scope == day.scope %}<strong>{{ one.firstRound.startsAt|date('j M Y') }}</strong>{% else %}<a href="{{ path('online_stage', {competitionId: competition_id, day: one.scope}) }}">{{ one.firstRound.startsAt|date('j M Y') }}</a>{% endif %}{% if not loop.last %} · {% endif %}
+                    {% endfor %}
+                </p>
+            {% endif %}
+
+            <p class="online-rounds-prose small">{{ 'online_stage.intro'|trans }}</p>
+            {% if not video %}
+                <div class="alert alert-info online-rounds-prose small" role="status" data-online-stage-missing="video">{{ 'online_stage.video_unavailable'|trans }}</div>
+            {% endif %}
+
+            <div data-controller="online-stage"
+                 data-online-stage-urls-value="{{ {
+                     state: path('online_stage_state', {competitionId: competition_id, day: day.scope}),
+                     act: path('online_stage_act', {competitionId: competition_id}),
+                     slides: path('online_stage_slides', {competitionId: competition_id}),
+                     people: path('online_live_people', {roundId: day.firstRound.id.toString}),
+                 }|json_encode|e('html_attr') }}"
+                 data-online-stage-day-value="{{ day.scope }}"
+                 data-online-stage-video-value="{{ video ? 'true' : 'false' }}"
+                 data-online-stage-topic-value="{{ topic }}"
+                 data-online-stage-hub-value="{{ mercure_public_url }}"
+                 data-online-stage-csrf-token-value="{{ csrf_token('official_results') }}"
+                 data-online-stage-texts-value="{{ include('online_stage/_texts.html.twig')|e('html_attr') }}">
+
+                <div class="online-stage-status" role="status" aria-live="polite">
+                    <span class="online-stage-badge" data-online-stage-target="liveBadge">{{ 'online_stage.off_air_badge'|trans }}</span>
+                    <span class="small" data-online-stage-target="connection"></span>
+                </div>
+
+                <div class="online-stage-layout">
+                    <section class="online-stage-main" aria-labelledby="online-stage-preview-title">
+                        <h2 class="h6" id="online-stage-preview-title">{{ 'online_stage.preview'|trans }}</h2>
+                        <div class="online-stage-preview" data-online-stage-target="preview"></div>
+                        <p class="small mb-2" data-online-stage-target="previewLine" role="status"></p>
+
+                        <div class="online-stage-scenes" role="group" aria-label="{{ 'online_stage.scenes.label'|trans }}">
+                            {% for scene in ['host', 'presentation', 'results', 'break'] %}
+                                <button type="button" class="btn btn-outline-primary" data-online-stage-scene="{{ scene }}" data-action="online-stage#scene" aria-pressed="false">{{ ('online_stage.scenes.' ~ scene)|trans }}</button>
+                            {% endfor %}
+                        </div>
+                        {% if advance_held > 0 %}<p class="small mb-2" data-advance-held="{{ advance_held }}"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_advance.held'|trans({'%count%': advance_held}) }}</p>{% endif %}
+
+                        <div class="online-stage-controls" role="group" aria-label="{{ 'online_stage.controls.label'|trans }}">
+                            <button type="button" class="btn btn-primary" data-online-stage-target="goLive" data-action="online-stage#goLive">{{ 'online_stage.controls.go_live'|trans }}</button>
+                            <button type="button" class="btn btn-outline-danger" data-online-stage-target="offAir" data-action="online-stage#offAir" hidden>{{ 'online_stage.controls.off_air'|trans }}</button>
+                            <button type="button" class="btn btn-outline-secondary" data-online-stage-target="back" data-action="online-stage#back">{{ 'online_stage.controls.back'|trans }}</button>
+                            <button type="button" class="btn btn-outline-secondary" data-online-stage-target="next" data-action="online-stage#next">{{ 'online_stage.controls.next'|trans }}</button>
+                        </div>
+
+                        {% if video %}
+                            <section class="online-stage-me" aria-labelledby="online-stage-me-title">
+                                <h2 class="h6" id="online-stage-me-title">{{ 'online_stage.me.title'|trans }}</h2>
+                                <video class="online-stage-self" data-online-stage-target="selfVideo" muted playsinline autoplay aria-hidden="true" hidden></video>
+                                <div class="online-stage-controls" role="group" aria-label="{{ 'online_stage.me.title'|trans }}">
+                                    <button type="button" class="btn btn-primary" data-online-stage-target="start" data-action="online-stage#start">{{ 'online_stage.me.start'|trans }}</button>
+                                    <button type="button" class="btn btn-outline-primary" data-online-stage-target="join" data-action="online-stage#join" hidden>{{ 'online_stage.me.join'|trans }}</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-online-stage-target="leave" data-action="online-stage#leave" hidden>{{ 'online_stage.me.leave'|trans }}</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-online-stage-target="mute" data-action="online-stage#toggleMute" aria-pressed="false" hidden>{{ 'online_stage.me.mute'|trans }}</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-online-stage-target="camera" data-action="online-stage#toggleCamera" hidden>{{ 'online_stage.me.camera_off'|trans }}</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-online-stage-target="share" data-action="online-stage#share" hidden>{{ 'online_stage.me.share'|trans }}</button>
+                                    <button type="button" class="btn btn-outline-secondary" data-online-stage-target="stopShare" data-action="online-stage#stopShare" hidden>{{ 'online_stage.me.stop_share'|trans }}</button>
+                                </div>
+                                <p class="small mb-1" data-online-stage-target="shareNote">{{ 'online_stage.me.share_warning'|trans }}</p>
+                                <p class="small mb-1" data-online-stage-target="noShare" hidden>{{ 'online_stage.me.share_needs_computer'|trans }}</p>
+                                <div class="small mb-1" data-online-stage-target="screenTaken" hidden>
+                                    <span>{{ 'online_stage.me.screen_taken'|trans }}</span>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary ms-1" data-action="online-stage#shareInstead">{{ 'online_stage.me.share_instead'|trans }}</button>
+                                </div>
+                                <div class="online-stage-room" data-online-stage-target="room" hidden></div>
+                            </section>
+                        {% endif %}
+                        <p class="small text-danger mb-0 mt-1" role="alert" data-online-stage-target="error" hidden></p>
+                    </section>
+
+                    <aside class="online-stage-side" aria-labelledby="online-stage-slides-title">
+                        <h2 class="h6" id="online-stage-slides-title">{{ 'online_stage.slides.title'|trans }}</h2>
+                        <p class="small">{{ 'online_stage.slides.help'|trans }}</p>
+                        <label class="btn btn-outline-primary btn-sm mb-2">
+                            <input type="file" class="visually-hidden" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple data-online-stage-target="upload" data-action="change->online-stage#upload">
+                            {{ 'online_stage.slides.add'|trans }}
+                        </label>
+                        <p class="small mb-2" data-online-stage-target="uploading" role="status" hidden>{{ 'online_stage.slides.uploading'|trans }}</p>
+                        <p class="small text-danger mb-2" role="alert" data-online-stage-target="slidesError" hidden></p>
+                        <ol class="online-stage-slides list-unstyled" data-online-stage-target="slides"></ol>
+                        <p class="small mb-0" data-online-stage-target="slidesEmpty">{{ 'online_stage.slides.empty'|trans }}</p>
+                    </aside>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

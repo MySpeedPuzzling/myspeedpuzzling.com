@@ -27,6 +27,7 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\HttpFoundation\Cookie as ResponseCookie;
+use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 use Symfony\Component\Lock\LockFactory;
 use Symfony\Component\Lock\Store\InMemoryStore;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -414,6 +415,14 @@ final class OnlineVenueControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('[data-venue-state="welcome_back"]'));
         self::assertSame($location, $crawler->filter('[data-venue-compete]')->attr('href'));
         self::assertCount(0, $crawler->filter('[data-venue-not-you]'));
+        self::assertCount(0, $crawler->filter('[data-venue-giveaway-won]'), 'No win, no line');
+
+        // A giveaway win waiting for the choice (venue-parts.md §6): the line leads to the personal link
+        OnlineGiveawaysScene::seed($this->database, prize: null);
+        $won = $this->browser->request('GET', self::PAGE)->filter('[data-venue-giveaway-won]');
+        self::assertCount(1, $won);
+        self::assertStringContainsString('You won a giveaway', $won->text());
+        self::assertSame($location, $won->filter('a')->attr('href'));
         // "I'm playing instead of someone" stays reachable
         $crawler = $this->browser->request('GET', (string) $crawler->filter('[data-venue-instead-link] a')->attr('href'));
         self::assertCount(1, $crawler->filter('input[name="instead_of"]'));

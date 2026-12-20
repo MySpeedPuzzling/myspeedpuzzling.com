@@ -27,6 +27,55 @@ navigates. New screens are panels inside it, each a module of its own. Hosts hav
 - `templates/compete/_panels.html.twig`: one empty element per panel (stage, board, result window, lounge, messages).
 - `compete_controller.js` only mounts panels and passes the state on. After this, parts E, F, I and J never edit it.
 
+**As built: the seam** (2026-12-18, branch `venue-round-seam`, the first pull request of `venue-round`):
+
+- **A part adds a panel** with two things and no edit of the controller: a module `assets/online/<name>_panel.js`
+  that calls `register({name, screens, mount, update, unmount})` from `panels.js` when it is imported, and its mount
+  element in `_panels.html.twig` (`<div class="compete-panel" data-compete-panel="<name>" hidden></div>`). All seven
+  came with the seam: `stage` (E), `board`, `result` and `messages` (D), `lounge` (F), `winner` - the winner's card (I,
+  §6) - and `advance` - solving in advance (J, §7). The
+  controller imports every `*_panel.js` of `assets/online/` with its own chunk (`require.context`, synchronous - no
+  request of its own) and finds mount elements by `data-compete-panel`, never by a list of names.
+- **The API**: `screens` = the page's screens (`panels.js` `SCREENS`: those of `compete_flow.js` `screenFor()` plus
+  `practice`; the lobby is `waiting`); register() throws on an unknown screen, a missing function or a name taken twice.
+  `mount(element, context)` when the shown screen allows the panel, then at once `update(state, {screen})`; `update`
+  again on every new state or screen while mounted (allowed → allowed is no new mount, the same frame twice nothing);
+  `unmount()` when the screen no longer allows it and when the page goes. Leaving panels unmount before coming ones
+  mount, each in the order they registered. The host shows the element while mounted (`hidden` off) and hides it
+  otherwise. Optional `received(data)`: every message of the page's live stream (the data-free `online.board`,
+  `online.message`, `online.venue`…) while mounted - the panel reads again itself. Optional `resumed()`: the page is
+  back - shown again after it was hidden, online again, or its stream open again after a drop (the controller's
+  `backFrom()` calls the host's `resumed({sinceMs, atOnce})`: since when the page may have heard nothing) - while mounted: the signals sent meanwhile never come, a panel that reads reads again.
+- **The context** (built per panel when it mounts): `api` (`compete_api.js`), `clock` (`clock_sync.js`), `video()` -
+  the page's live video (`compete_video_page.js`, which holds the hall room joined through `live_session.js`) or null
+  before its chunk is there; a panel never joins a room of its own (a second join would be a second participant in the
+  room) -, `t` / `tc`, `notify`, `participantId`, `preview` (an organiser's preview records nothing).
+- **`saved()`** (optional): the server took events of this page (a Done, its undo) - a panel whose answer depends on them
+  reads again.
+- **A panel's own texts**, never an edit of `_texts.html.twig`: a partial `templates/compete/panels/_<name>_texts.html.twig`
+  (one JSON object like `_texts.html.twig`: `|trans`, plural texts by `browser_translation()`) put on its mount element
+  by the same one line - `data-compete-panel-texts="{{ include('compete/panels/_<name>_texts.html.twig')|e('html_attr') }}"`.
+  `t` / `tc` read the panel's texts first, then the page's (`panels.js` `panelTexts()`). `CompeteTextsTest` checks every
+  `t('…')` / `tc('…')` (also `context.t(`, either quote) of every `assets/online/*_panel.js` against its partial and the
+  page's texts - a key that is not a plain string literal fails, a panel without texts passes -, the partial on its
+  mount line, and every message of the partial in all six locales; the test-only panel `tests/fixtures/compete-panels/`
+  proves it (and runs in the harness).
+- **Lazy parts**: a panel module is part of the compete page's chunk - every phone downloads it with the page, whether
+  the panel ever shows or not. What is heavy (an SDK, a big list, a picture library) is not imported at the top of the
+  module: it loads with `import()` inside `mount()` (a chunk of its own, as `compete_video_page.js` is for live video),
+  and returns that promise: the host counts the panel as mounted - element shown, `update()`, stream messages - only
+  once it resolved, and then gives it one `update()` with the newest state and screen. Never two `mount()` calls at
+  once (a screen that lets it go and allows it again meanwhile keeps the one in flight); resolved after the screen let it
+  go or the page went = `unmount()` at once, the element stays hidden; a failed load is a rejected `mount()`, reported,
+  down until the screen changes, the page goes on.
+- **A panel never breaks the page**: every call is caught - a returned promise's rejection too - and reported
+  (`console.error`, like the page's other parts). The host runs after the frame (`panelsTick()`, beside the video and
+  the detection), so the clock and Finished never wait for it. A panel whose `mount` threw stays down until the screen
+  lets it go and allows it again - no retry and no report 20 times a second. A broken `update` keeps it mounted.
+- Without a registered panel nothing happens: the seven elements stay empty and hidden, no request, the heartbeat as it
+  was. Tests: `OnlinePanelsScriptTest` (`tests/online-panels-harness.mjs`), the mount elements in
+  `CompetePageControllerTest`.
+
 **New reads for the participant**, beside `state` (which stays small) and the heartbeat (which stays exactly as it is; a
 characterisation test pins its keys). All are stateless, behind the personal link, with the limits of the existing API:
 
@@ -43,8 +92,13 @@ drawn, and the places around it keep their numbers - the same rule as `OfficialE
 
 **Live updates** are data-free signals; the page then reads again. `online.people` (built: a name, a block, a private
 profile changed), `online.board`, `online.message` and `online.venue` go out on the round's public stopwatch topic, which every phone follows already (like `online.puzzle`). A page waits a
-random 0-2 s before it reads and reads each thing at most once per 3 s. Without a live stream it asks every 20 s, only
-for what is on the screen. The hosts' pages get the same answers through
+random 0-2 s before it reads and reads each thing at most once per 3 s. Without a live stream it asks every 20 s (the venue, and `people`
+while the strip shows somebody who may have to leave it, every 7-8 s: §4 "As built: F2"), only
+for what is on the screen. **Nothing missed stays missed** (`paced_reader.js`, the board and the messages): a failed
+read is tried again after 3 s, 6 s, 12 s, then every 20 s (+ the 0-2 s spread, so a hall whose Wi-Fi came back does not
+ask at one moment) - with a live stream too; the page shown again or online again reads again (`resumed()`), and so does
+the stream open again after a drop (its state refresh calls `resumed()` too); a read made without the stream reads once
+more on the next 20 s tick once the stream is live. The hosts' pages get the same answers through
 `online_live`, with the organiser's names.
 
 **For every part, not repeated below:** texts in 6 locales; no second Back in the apps (`web-back`); branches by
@@ -105,7 +159,8 @@ guest is nobody: sees what a signed-out visitor sees. Hosts get the organiser's 
 |---|---|
 | Confirmed by itself (undo passed, part of the automatic results: about 30 s after Done) | at once |
 | Waits for a host (late Done, nobody filmed, review mode, a wrong clock) | when the host confirms it |
-| Entered or first confirmed by a host later | then |
+| Confirmed by a host in the review later | then |
+| Typed or corrected at the results desk | with the publishing; once published, at once (venue.md §4) |
 | Pieces at the end of the time | as an unfinished result, when they are confirmed |
 
 **A secret puzzle keeps the result hidden.** The organiser already says per round puzzle how long it is secret
@@ -147,7 +202,8 @@ The message is `HandledOutsideTransaction`: it reads the photo from the store fi
 - **Correction by the host after that:** while the player has not touched the result (same time, same people), the profile
   follows through the unchanged edit message. Touched: it stays, and the player is told that the official time is another
   one. The link between the two is `online_profile_result` (entry, player, time id, seconds written).
-- **The official result taken away:** the profile's result stays. It is the player's.
+- **The official result taken away:** the result goes from the profile, also before the publishing, unless the player changed
+  it - then it stays theirs. While the own time is about to be recorded again it waits for that (venue.md §4).
 - **First try:** the window after Done asks "Was it your first time with this puzzle?" with Yes and No, **nothing
   preselected, ever** (Jan, 2026-12-17). Until it is answered the result is saved without the mark; the answer is added
   later, also from the result's own page. `FirstTryAssessor` has the last word; a conflict leaves the mark out and says why.
@@ -181,16 +237,95 @@ Nothing here needs video. The switches are kept on the device and sent when it i
 
 ### Data, messages, files
 
-- `competition_participant.online_result_to_profile` (null = never asked, **then nothing is added by itself** - also
-  everybody of rounds before this feature). **"I am ready" writes the value shown on the switch**, also when nobody
-  touched it: this is what makes "on by default" true. It travels with the ready event of the outbox, so it survives a bad
-  connection; the switch in the window after Done writes it again.
+- `competition_participant.online_result_to_profile` (null = never answered = **on**: Jan, 2026-12-18, "initially on →
+  automatically goes to my profile" - a proven player who never opened the page gets the result too, a desk-entered one
+  as well). Nothing is written until the person taps the switch; only `false` stops it. (Superseded: "null adds nothing,
+  'I am ready' writes the value shown".)
 - `online_profile_result`, the three columns on `online_entry`.
 - `ChangeOnlineResultToProfile`, `ChooseOnlineResultPhoto`, `AddOnlineResultToProfile`, `FollowCorrectedOnlineResult`.
 - Branch `venue-profile` owns `src/Services/OnlineRounds/OnlinePeople.php`, the profile handlers,
   `assets/online/player_card.js`, `templates/compete/_player_card.html.twig`. It does not touch the add form or its
   handlers. `participant-linking.md` §10.1 ("the result is never added automatically") and `official-results.md` change
   with it.
+
+### As built: B (2026-12-18, branch `venue-profile`)
+
+**The result to the profile** (server: `AddOnlineResultToProfileHandler`, the one place that decides):
+- `OnlineResultConfirmation::record()` / `withdraw()` queue `AddOnlineResultToProfile {roundId, participantId}` after the
+  commit (`async`, `HandledOutsideTransaction`); `QueueOnlineResultsToProfileWhenPublished` queues one per going entry on
+  `OfficialRoundResultsPublished` (online rounds only) - the catch-up. `NotifyWhenOfficialRoundResultsPublished` is untouched.
+- The handler **reconciles** the entry with what is on the profile (`online_profile_result`, unique per round + entry; status
+  `added` / `hidden` / `refused` + reason / `removed`): nothing there and a result + an adder → add; there and untouched →
+  follow. Idempotent: the result's id is a uuid5 of entry + player + time (or pieces) + the id it replaces, so a repeated
+  message changes nothing and a deleted id never comes back.
+- **Who adds:** the going members of the entry, captain first; the first whose switch is **not off** (null = never
+  answered = on) and whose link is proven (`isProvenToBeThePlayers()`) adds it. A guest adds nothing. The other members are
+  filled in by `#CODE` only when proven, their own switch is not off, **no block stands either way** and the adder may see
+  their profile (`GetOnlineProfileFacts::codesShownTo()`: public or the adder on the allow list) - else by the organiser's
+  name (a guest of the result; when in doubt, the name). Team name = `CompetitionTeam::cleanName`.
+- **What is added:** the unchanged `AddPuzzleSolvingTime` / `AddUnfinishedPuzzleSolvingTime` with the round, the event, the
+  round's local day and `createdVia = online_round` (new `SolvingTimeSource`). Refused (`refused`): a draft or non-public
+  event waits (nothing recorded - publishing the results catches up), a round with ≠ 1 puzzle or a pick round (`puzzles`),
+  a time of the player in the round already (`already_there`: their own add wins), the final refusals of the add (too fast,
+  …). A first try taken → added without it (`first_try_taken`). **Our own id there already** (the add went through, its
+  record was lost - a crash): adopted as `added` / `hidden`, followed only while it looks exactly as the add leaves it;
+  `SolvingTimeAlreadySaved` / `HiddenResultAlreadySaved` with another id (a twin saved by hand) = `already_there`, theirs.
+- **Secret puzzle:** `SecretPuzzleAccess::pendingReveal()` → `SaveHiddenResult` with `HiddenUntil` at the reveal (clamped
+  into its 60 s … 90 days window; the release waits for the reveal anyway) and `onlineRoundId`: `SaveHiddenResultHandler`
+  skips `assertPuzzleUsableBy()` only when `GetOnlineProfileFacts::hasConfirmedOnlineResult()` finds the player's confirmed
+  online result with that puzzle in that round (the row going and proven to be the player's) - checked on the server, the
+  field is no proof itself. The hidden save's refusals for now - a first try of the puzzle waiting (`hidden_waiting`),
+  twenty waiting (`hidden_too_many`) - are not final: the add form refuses the same and adds nothing, so the entry is
+  recorded `refused` with that reason and one `AddOnlineResultToProfile` is queued for the reveal (`DelayStamp`, only
+  for a reveal still ahead), when the plain add takes it; any change before tries again too. The window says "on its
+  way" for them (`status: waiting`).
+- **First try:** only `online_entry.result_first_try === true` (the window's Yes) sets it; nothing preselected. A Yes after
+  the add goes through `EditPuzzleSolvingTime` (finished results only).
+- **Follow:** "untouched" = exactly as our last write left it: `online_profile_result.fingerprint`
+  (`OnlineProfileFingerprint`, read from the stored row after every write of ours - tracker, seconds, pieces, comment,
+  day, unboxed, team, event link, cover + photos 2-5, anybody's own fields; a waiting one: its payload). Not part of it:
+  first try (the window's), "Show to others", what the site sets by itself (round link, predictions, the verification
+  mark); a collection holds puzzles, nothing of one is on a result. A hidden one shown by its release is a row new to us:
+  ours while it looks as the add leaves it, then its own fingerprint counts. A correction or "Keep puzzling" of an
+  untouched result = `DeletePuzzleSolvingTime(via: online_round)` (new `SolvingTimeDeletedVia`) + a new add (replace, not
+  edit); the switch turned off = the untouched result goes (`removed`). Touched by anybody = left alone, never deleted or
+  overwritten; Yes to first try edits first try only, the row's own team kept.
+- **The photo:** `OnlineResultPhotoPick` chooses from the evidence there is (no `finish_still` kind yet): a burst frame
+  1-4 s after the finish (inside the verified bytes; the largest JPEG = sharpest), else the Done photo (0-5 s), else the last
+  end photo. `OnlineResultPhotos` (ResetInterface) copies the frame's bytes into the add's `finishedPuzzlePhoto` - the
+  result's own storage, so the 7 days of the evidence do not matter; "Show to others" = `online_entry.result_photo_public`
+  ?? the player's `showNewResultPhotos`. The add writes no switch (no row = private, `ResultPhotosVisibility`), so the photo
+  is private until `SetResultPhotosPublic` right after it - a private one never shows for a moment. Later the switch is set
+  only when the window's answer changed since it was applied (`online_profile_result.photos_public`): a choice on the
+  result page stays - also through a correction (the replacement takes the replaced result's switch). Withdrawn media
+  consent or Remove (`result_photo_choice = none`) = no photo; Remove after the add =
+  `ArrangeResultPhotos([])` when the cover is still ours.
+- Data: `competition_participant.online_result_to_profile`, `online_entry.result_photo_media_id` / `result_photo_choice` /
+  `result_photo_public` / `result_first_try`, table `online_profile_result`. Messages `ChangeOnlineResultToProfile`,
+  `AnswerOnlineResultWindow` (first try, keep photo, show to others - instead of `ChooseOnlineResultPhoto`),
+  `AddOnlineResultToProfile`, `RecordOnlineProfileResult` (no `FollowCorrectedOnlineResult`: the reconcile follows).
+
+**The page:** `GET/POST /api/compete/{token}/profile` (`ApiProfileController` + `OnlineProfileWindow`: `{offered, on,
+result: {status, url, showsAtMs, reason}, firstTry, photo: {url (15 min), offset, length, kept, public}}`; POST
+`{on?, firstTry?, keepPhoto?, photoPublic?}`, 403 `not_offered` for a guest, 422 for anything not a boolean). Panel
+`profile_panel.js` on Get ready (checklist, waiting: the switch - the server answers a never answered one as on; nothing
+is stored until a tap) and lent into the window after Done first (`result_panel.js` `LENT`):
+status + link, the switch, "Was this your first try?" Yes / No with neither pressed, the photo (a burst frame sliced from
+its object in the browser) with Remove and Show to others. Texts `online_profile.*`, 6 locales.
+
+**Player cards:** `OnlinePeople` rows carry `following` (the viewer's `favorite_players`) and `card` (an account whose
+profile this viewer may see - never on a masked row, never with the player id in `people`). `GET /api/compete/{token}/people/
+{participantId}/card` (`OnlinePeople::cardFor()`) and the hosts' `online_live_card`
+(`/en/online-rounds/{roundId}/people/{participantId}/card.json` - under the round like `online_live_people`, not the
+event: one access rule) answer `{id, name, country, avatar, profileUrl, level, rating: {pieces, rating, rank, total}}`, 404 for
+anybody without a card. `player_card.js` (panel `player_card_panel.js`): a tap on a name with `data-person-card` opens a
+`<dialog>`; "Open the profile" in a new tab on the web, in the apps only after the round. The board's solo names carry it,
+and a heart for whom the viewer follows. Badges on the card: later.
+
+**Not built yet** (docs/TODO.md): the notification's "Your result is on your profile", the sentence in Online timing
+settings, the switch on the connect/claim pages and the add after a later sign-in, a photo that arrives after the add,
+"Choose another", the switch in the outbox's ready event (today a POST, repeated by the window), badges on the card,
+`templates/compete/_player_card.html.twig` (the card is drawn by the script, its texts are the panel's).
 
 ### Tests
 
@@ -283,15 +418,27 @@ the pieces question at time-up stay as they are.
 |---|---|
 | Official result | place, time |
 | Done tapped, undo running or not confirmed yet | place and time, marked "just now" |
-| `waitsForHost`, or the round is in review mode | time, "waiting for the host", no place |
+| `waitsForHost` (late, no pictures, finished again after a removal), or the round is in review mode | time, "waiting for the host", no place |
 | Not finished at the end | pieces, after everybody with a time |
 | Undone or taken out | the row goes |
+| A host removed the result (venue.md §4) | the row goes; neither finished nor still puzzling in the counts |
+
+The last one stays in the service's answer as `no_result` (ids only): they are not solving - the lounge and the stage stay
+open to them -, and it does not hold the publishing. `OnlineBoard::forPages()` takes it out of what the pages get.
 
 Places follow `OfficialResultsRanking`, so nothing jumps when a time becomes official. One finish per entry by
 `OnlineFinishRule`. Before the start the same answer holds `{ready, total}`. A new "just now" finish sends the signal
 at once. Rounds with several puzzles show what their official results show; no puzzle names are in the answer.
 
 Only people of the event with a personal link, and its hosts, see this before publishing.
+
+**Open question for the board panel** (2026-12-18, from the panel seam): a Finished tap made offline lives in the
+page's own progress on the device (`compete_flow.js` `saveProgress()`, the event outbox) until it is sent - it is not
+in `state`, which is all a panel gets in `update()`. So the board and the result window cannot show "my time, just now"
+while offline from what the seam passes. To decide before D builds them: pass the page's own finish (`shownFinish()`,
+`pageFinish()`) beside the state in `update(state, {screen, …})`, or let the board read the outbox itself. **Decided
+for the window** (PR 3, "As built: screens"): the page passes its own finish beside the state as the context getter
+`result()` (what `paintFinish()` shows, an offline Done too). The board still shows the server's rows only.
 
 ### Publishing
 
@@ -339,6 +486,190 @@ with its moment, publishing (waits, gives up after 30 minutes, never after an un
 
 **Built last:** practice steps 2 and 4, the microphone test, message history. **Never:** live results, the window, the
 message to the hosts.
+
+### As built: live results and publishing (2026-12-18, branch `venue-round-board`)
+
+- **The answer**: `GET /api/compete/{token}/board` (`ApiBoardController`, the compete API's limits, `private, no-store`) →
+  `OnlineBoard::of()` over `GetOnlineBoardRows` (2 statements cold, 0 warm; Redis 2 s, `SharedAnswers`: no answer from
+  before a write's commit after it). `{roundId, asOfMs,
+  status, review, counts: {total, ready, finished, unfinished, puzzling}, rows: [{ids, state, place, seconds, pieces}], didNotStart: [ids]}`
+  - participant ids only, no name, no puzzle; the same for everybody in the round. States `official`, `just_now`,
+  `waiting` (review mode, or `OnlineWaitsForHost`: late, no pictures around the finish, or a tap ahead of its own
+  arrival - `OnlineReviewAssessment::isClockAhead()`, the `clock_ahead` flag the automatic confirmation stops at; the
+  puzzler's state says `waitsForHost` for the first two only, its page has no words for a wrong clock yet), `unfinished` (pieces at time-up, only once the round ended). A did-not-start entry has no row,
+  is not counted as puzzling and is only named by its ids in `didNotStart` (no page draws it). A pair/team is one row (its going members' ids). Places = `OfficialResultsRanking`
+  over the rows with a place, across the whole round - **divisions are not ranked apart yet**.
+- **Names**: `OnlinePeople::forParticipant()` adds everybody entered in the link's round with `video: null,
+  boardOnly: true` (blocked missing, private masked as everywhere); whom a page may *meet* is unchanged. The page always
+  has the `people` and `board` addresses; one `PeopleDirectory` per page (the controller's), shared with live video. A
+  board row with an id the names do not know asks for them by id (`people.js` `missedId()`: one read within 10-15 s, at
+  most 3 tries per id - a newcomer appears, a blocked person stops asking).
+- **The signal** `online.board` (`OnlineBoardSignal`: forget, then a data-free public update on the stopwatch topic):
+  `ApiEventsController` after a tap, undo, "Keep puzzling" or time-up pieces (`RecordedOnlineEntryEvents::$boardRounds`);
+  `OfficialResultsLiveUpdates` (`entriesChanged`, `refresh`, `roundChanged` - desk, review, automatic confirmations and
+  withdrawals, publish/unpublish) for a round with online timing; every change of the event's people or their rounds
+  (the participants sheet and what goes through it, the import, a join by the link or at the venue door, a host's yes, a
+  team invite, a spot from the waitlist, leaving and going again) through `SignalOnlineEventPeopleChanged(boardToo:
+  true)` - once after the commit, in this order: `online.board`, `online.people`, `online.venue` (who comes into a round
+  that runs is out of the lounge: `OnlineRoundEntrantsSignalTest`). Without `boardToo`, so `online.people` and
+  `online.venue`: the results tools (a new entry, advancing, taking out), which tell the board of their round
+  themselves, a take-back that unlinks an account, and the round's "who meets whom" settings. `round_state.js` `pushAction()` ignores it.
+- **The panel** `assets/online/board_panel.js` (screens `running`, `finished`, `after`): reads at once, on the signal
+  after a random 0-2 s, never closer than 3 s, every 20 s only without a live stream (`context.streamLive()`), nothing
+  once it left the screen. Running: the last 5 finishers + the own row in a box of fixed height; after Done: everybody.
+  A row whose ids are not all in `people` is not drawn, the places stay. A failed read keeps the rows and says "No
+  connection - your time is saved". The panel context gained `people()` and `streamLive()`.
+- **The "Live results" switch**: "Get ready" is not built, so it sits on the board itself (Hide / Show live results),
+  kept in `localStorage` `msp:compete:live-results`, default on; off = only the switch, no reads, no names.
+- **Publishing by itself**: `online_round.publishes_itself` (default false; `EnableOnlineRound` turns it on when the
+  event's organisation - or its series' - has a venue; a switch "Publishing the results" in the Online timing settings,
+  `UpdateOnlineRoundSettings::$publishesItself`, null keeps). It counts only with automatic results
+  (`publishesItselfNow()`). `OnlineRoundEndSafetyNet::planPublishing()` queues `PublishOnlineRoundWhenDone(endsAtMs)`
+  5 minutes after the end (also when the switch is turned on later). Under the participants lock the handler stops for
+  a switch off / review mode / results ever published (an unpublish is final) / an end that moved; from 5 minutes after
+  the end it publishes through `PublishRoundResults` when no row of the fresh board is anything but `official` (an
+  entry with no Done and no pieces does not hold it) - else it asks again every 2 minutes (and at 30 minutes); at 30
+  minutes it publishes whatever waits. `OnlineRoundPublishedLiveUpdates` tells the pages after the worker's commit. A
+  changed time limit of a started round (`EditCompetitionRound`, every path that edits a round) plans the safety net
+  and the first ask again for the new end - the old chain stops at its next ask.
+- **Still open**: the offline Finished on the board (the open question above - the board shows the server's rows only);
+  ranking per division; the RealtimeKit tile before names (docs/TODO.md).
+
+### As built: messages (2026-12-18, branch `venue-round-messages`)
+
+- **Table** `online_message` (id from the page or the host's form, competition, round, `channel` `to_hosts` / `to_all`,
+  `kind` done / problem / text, participant + entry for a puzzler's, `author_id` for a host's (SET NULL), `text` ≤ 300
+  characters, `claimed_ms` = the tap on the synced clock, `received_at` = the server's arrival, `read_at`, `handled_at`
+  + by whom, `seq` = the round's `to_all` messages numbered in commit order). Parts F's `lounge` / `table` channels and
+  "deleted by" come with F. A repeat of an id changes nothing - also the same id from two devices at once: a puzzler's
+  message is serialized by the event's participants lock, a host's by the round's message lock
+  (`OnlineMessage::lockKeyOfRound()`), each held until the commit.
+- **Puzzler → hosts**: `POST /api/compete/{token}/messages` (`ApiSendMessageController`) → `SendOnlineMessageToHosts`
+  (under the participants lock): a round of the link's online rounds, ≤ 5 a minute and ≤ 30 a round per participant,
+  text trimmed, Done carries no text; a moment ahead of the arrival or older than 12 h is kept as no moment (null).
+  A refusal answers **200** `{sent: false, refused}` (the page keeps no connection trouble); never a result, never an
+  entry event. A new message signals the hosts' list (`OnlineMessageSignal::toHosts()`, data-free, its own topic
+  `/online-round/messages/{roundId}`).
+- **The panel** `assets/online/messages_panel.js` (every screen but a dead link; the link only on `running`,
+  `finished`, `timeup`, `after`, `taken_over`, `second_screen`, never in a preview): the sheet keeps the moment of the tap on the link and shows the
+  round's time then ("I'm done - my time is 0:12:34"). The sheet is a non-modal `<dialog>`: Android's system Back closes
+  it first (`native_overlay_controller.js` closes `dialog[open]`) and the typed text waits for the next opening (Cancel
+  and Send forget it); it is never drawn anew while open. Opening it brings it into view (`scrollIntoView`, centred -
+  the notice may cover the top; `scrollBehavior()`) with its first choice focused - never the text field (the keyboard). A message waits in an outbox on the device (`msp:compete:messages-outbox:`)
+  and is sent again every 15 s until answered, and at once when the page is back (`resumed()`) - a refusal drops it,
+  `too_many_now` keeps it. The status line reads
+  the newest own message (sent / seen / dealt with).
+- **Host → everybody**: the control room's box (`templates/online_rounds/_messages.html.twig`, a partial Moderation can
+  include) - presets + 300 characters → `SendOnlineHostMessage` → `online.message` on the stopwatch topic (data-free)
+  + the hosts' list. Phones read `GET /api/compete/{token}/messages?after=<id>` (`GetOnlineMessages::forParticipant()`:
+  the round's `to_all` messages after the id **in `seq` order** - the next number is taken under the round's lock, so a
+  later number is never committed before an earlier one; never the arrival (to the second, taken before the commit) or
+  the id - never a name - and the link's own `to_hosts` ones, nobody else's) with the
+  board's pacing (`assets/online/paced_reader.js`, shared now: 0-2 s spread, ≥ 3 s apart, every 20 s only without a
+  live stream; a failed read again after 3, 6, 12… ≤ 20 s; again when the page is back). A message not answered covers
+  the top (`role="alertdialog"`, no dialog: Back leaves it) until OK: the newest in full, the earlier ones behind "+N
+  more" (`compete.messages.more`; opened: newest first), the texts scrolling inside a box of two lines, so the notice
+  stays about 8.5rem high and Finished below (~10rem down at the least) stays free at 390 px; drawn anew only when what
+  it shows changes; every text in the page's surface colour on the info blue (6.5:1 light, 8.8:1 dark; OK the other way
+  round), a shade at the bottom of the texts while more is below (CSS only, `background-attachment: local`). It covers
+  the clock while shown, folded or not (left so: the opened box is no taller than the folded one, and OK closes it); OK answers every message up to the newest one shown (five waiting, three on
+  top: all five) and is kept per device and
+  participant (`msp:compete:messages-ok:`), so a reload shows only the unanswered ones (at most the last 3). **Only news
+  alerts**: the device keeps when it first read the link's messages (`msp:compete:messages-since:`, the server's
+  clock of that answer); a message that arrived more than 2 minutes before that (`FRESH_MS`) - a device opened
+  mid-round gets the round's last three - is only in "read again", as seen. The page keeps the server's order. The sound
+  (`Beeps.notice()`) only on the device that has it (`devicePlan().sound` - a camera-only device stays quiet).
+- **Hosts see them**: `online_round_messages` (the list part, no-store) in the control room, newest first, name =
+  the entered name only (never a profile's), kind, the round time claimed, tap + arrival in the event's zone, "late"
+  past `OnlineLateReport::MAX_LATE_MS`. Live by the data-free topic + a 20 s poll (`online_messages_host_controller.js`,
+  the venue's `HeldList` / `FreshControls`). **Use this time** (Done with a time; a new tab, nothing saved): marks it read,
+  then the review with `?participant=&moment=` when the entry has a Finished tap (`online_review_controller.js` puts the
+  moment in once), else the results desk with `?entry=&time=H:MM:SS` (the editor opens with the time typed in). **Handled**
+  marks it for every host. ONLINE_ROUNDS_MANAGE on every route.
+- **Keeping**: account deletion deletes a player's messages to the hosts and nulls their authorship;
+  `myspeedpuzzling:prune-online-messages` (30 days, daily on production and the sandbox).
+- **The connection line**: a failed messages read or send does not move the compete page's connection line, like the
+  board's and the names' (`compete_api.js` `countsForConnection()` - a dead link still does); the panel says it in its
+  own line. Reply to one person and the Moderation page come with part F.
+
+### As built: screens (2026-12-18, branch `venue-round-screens`)
+
+Get ready, the lobby, the practice and the window after Done - panels on the seam, plus a minimal change to the
+controller, listed below.
+
+- **Switches** (`assets/online/round_settings.js`, the one reader): Live results (on), Hear the talk (off), Beeps before
+  the start (on), each `on`/`off` in `localStorage` under `msp:compete:<name>`. Panels get the storage from
+  `deviceStorage()`, which never throws (a browser may throw on merely reading `localStorage`). Live results is the board's switch (same
+  key as before, `board_panel.js` reads it through here). The panel `settings_panel.js` shows them on `checklist`
+  (open) and `waiting` (folded behind "Change my settings"; the device stays ready, so it never drops out of the ready
+  count). "Make my time-lapse" stays part G's own panel, right under it. **"Add my result to my profile" is left out**
+  (part B; no fake switch).
+- **Device rules**: only `deviceLook()` decides, passed to panels as the context getter `device()` (`{look, sound}`). A
+  camera-only device (`look: camera`) gets no switches; the Done device and the simple timer (always `both`) get them.
+  The camera part is today's checklist, unchanged.
+- **Test my microphone** (`mic_level.js`): the audio context made and resumed in the tap itself (iOS starts a later one
+  suspended), `getUserMedia({audio})`, an AnalyserNode level bar for 10 s, then the tracks
+  stop and the audio context closes - every way out (stop, time, refusal, leaving the screen, the page hidden or left -
+  `visibilitychange` / `pagehide`, the lounge preview's microphone too; a tap opens it again). Without an AudioContext
+  there is no bar and an opened microphone says "works", never "we heard nothing". Nothing is sent. The tap
+  asks the system permission. The apps need no native change: the iOS shell grants media capture for our host
+  (`requestMediaCapturePermissionFor`), Android has `RECORD_AUDIO` + `MODIFY_AUDIO_SETTINGS` and Hotwire's permission
+  delegate. Only the iOS `NSMicrophoneUsageDescription` text does not mention this yet (docs/TODO.md).
+- **Hear the talk**: wired by part F (§4 "As built: F1"): one key of the device, `hearTalk` - while solving the
+  lounge's voices play by it (off by default, `lounge_talk_panel.js`), in the lounge after one's round it is on unless
+  the device said off, and the lounge's speaker toggle writes the same key.
+- **Beeps before the start**: the controller's countdown beeps (real and practice) play only when `startBeepsHere()`
+  (the switch on and `soundsHere()`).
+- **Lobby** (`lobby_panel.js`, `waiting`): "96 of 150 people are ready" (`compete.lobby.ready`, plural) from the board
+  answer's `counts` - `paced_reader.js` at once, then every 20 s (a device getting ready signals nothing), at once on
+  `online.board`. Right after "I'm ready" on this page (`readyTappedAt()` in the panel context, set by the tap only)
+  the own phone counts at once (+1, never over the total, `shownCount()`) until a read started `SELF_SETTLE_MS` (4 s)
+  after the tap - asked for then, so the count is right within seconds, not 20 s. A reload, or the lobby again later,
+  shows the server's count as it is: the server already holds this phone (the walk saw "3 of 3" for 6 s, then "2 of 3"). The hosts' last message is the messages panel's own (`compete-messages__last`, on `waiting` only,
+  stays after OK). "Change my settings" is the settings panel. The stage keeps its mount element (part E).
+- **Practice**: the yellow bar on the practice screen ("Practice · nothing is sent or saved" + "Round 1 starts in 12
+  minutes" - `compete.practice.starts_in`, painted by the controller from the real round's view - + "End the
+  practice"). The panel `practice_panel.js` draws the four dots and steps by `practiceStep()`, the robots' list from
+  `practiceBoard()` with the board's own row drawing (`drawBoardRow()`), "I tapped by mistake" (context
+  `undoPractice()` → `practiceUndone()`, the real undo's guard and 10 s), and in step 4 a local hand and the microphone
+  with its level (only this device hears it) + "You are ready" (context `endPractice()`). Nothing reads, sends, stores or
+  refreshes; the robots exist in this panel only. `practiceEndsNow()` closes it when the real countdown starts or the
+  round runs.
+- **Window after Done** (`result_panel.js`, mount `result`, screens `finished` + `after`): a non-modal `<dialog>` that
+  opens by itself on `finished`. It is full screen on a phone and a wide panel over a dimmed page from 62rem; it stays
+  below the hosts' notice. Its order: the time, "Place 3 so far" / "Place 3" (`ownPlace()` of the board's last answer,
+  `boardShare` - no reader of its own, nothing while Live results is off), the undo (context `undo()` =
+  `undoFinish()`), then "Final" (`decided`/`recorded`) or "Waiting for the organiser" with the finished screen's own
+  caption (late, pictures, verifying). The status comes only from context `result()`, which `paintFinish()` fills
+  (`finishCaption()`, `waitsForHost`, `personDecision()`); the window has no rule of its own. Then the time-lapse and
+  the live results: the `timelapse_video` and `board` mount elements are **lent** into the window while it is open and
+  go back to their place on close (a comment marker keeps it). One video and one board, never copies. Photo row (B) and
+  "Join the talk" (F) are not built. One guard, `UNDO_GUARD_MS` (1.5 s, compete_flow.js): a control of the window that
+  opened by itself takes no tap for it, and the undo (window, finished screen, practice) is **disabled with its
+  seconds** until `undoGuardLeftMs()` is 0 - never a tap that silently does nothing. Close,
+  Escape (on the document while it is the topmost open dialog; a late `close` of an earlier window is ignored), the
+  backdrop and Android's Back (`native_overlay_controller.js` closes `dialog[open]`) close it. In the iOS app
+  (`leave-guard` advertised) a `native-leave-guard` element is held while it is open, so the back swipe closes the
+  window instead of leaving the round. A result that comes a frame after the screen still opens it (it keeps wanting to
+  open while on `finished`). "My result" under the screen opens it again (finished and after). "Keep puzzling"
+  and the pieces question at time-up are untouched: the window is not on `timeup`, and "Keep puzzling" is under it.
+- **A host's message while the window is open** moves to the bottom of the screen (`compete.scss`,
+  `:has(.compete-window[open])`) and the window keeps room under its content - Close and the time at the window's top
+  stay free, the notice stays above the window.
+- **Dark mode**: the theme's headings and the site's white outline buttons are overridden inside `.compete`: every
+  heading (`.compete :where(h1…h6, .h1….h6)`, one class, so a heading's own colour - time's up - wins) and each of our
+  heading classes (`.compete-title`, the panels' titles) take `--compete-text` (#373f50 was 1.7:1); outline buttons are
+  transparent (7:1); `.form-label` (the pieces question) takes `--compete-text`, `.form-text` `--compete-muted`,
+  `.text-danger` `--compete-bad` - every site class on the page was looked up in the compiled site CSS for a fixed colour. The harness checks the
+  compiled CSS and sweeps every heading class of `templates/compete/` and the panels for a colour of its own.
+- **Layout**: the screens and the panels now stand in one column `.compete-main` (page.html.twig), so on a wide screen
+  the panels sit under the screen beside the camera instead of becoming extra columns.
+- **Controller changes** (beyond the seam, minimal): panel context getters `result()`, `undo()`, `device()`,
+  `practice()`, `undoPractice()`, `endPractice()`; `paintFinish()` stores `resultFacts`; `undoPractice()`; the beeps
+  gate; `practiceEndsNow()` in place of the inline condition; the bar's `practiceStartsIn` field.
+- **Tests**: `tests/online-round-screens-harness.mjs` (`OnlineRoundScreensScriptTest`, with the texts Twig renders in all
+  six locales - no `%` left anywhere), new scenarios in `online-compete-harness.mjs` (practice functions) and
+  `online-messages-panel-harness.mjs` (the lobby's last message).
 
 ## 3. Part E - stage and studio
 
@@ -441,6 +772,29 @@ still work."
   `assets/online/stage_panel.js`. Today's `online_studio_controller.js` is not rewritten: the publishing of camera and
   screen is moved out of it into `assets/online/host_publisher.js`, used by both.
 
+### Keep the door open: venue cameras and a broadcast (Jan, 2026-12-19)
+
+Jan's research into streaming competitions (mostly in-person: cameras at the venue streaming into a studio that
+produces the broadcast) is **not built now**. Part E must not close that door. Five rules for `venue-studio`, near zero cost:
+
+1. **Sources, not people.** Every on-air or spotlight entry of `online_stage` (and the screen host) is a typed reference
+   `{"kind": "participant" | "host" | "camera", "id": "…"}` in jsonb, never a bare participant id. Only `participant`
+   and `host` are written today; `camera` is reserved for a venue camera with no person behind it.
+2. **The stage belongs to the event day, not to an online round.** Key it on (competition, day). A nullable `label` is
+   allowed, so an event can later have several stages (two halls). Nothing in `online_stage` refers to an online round.
+3. **Layout is a pure function.** `stage_panel.js` turns the stage state into a layout in one module with no page or
+   session code, so a later **program page** (token-protected, 1920×1080, the same idea as the toolkit's `/display/{token}`
+   and `?obs=1`) can draw the same stage for OBS or a broadcast without a second scene engine.
+4. **Broadcast is a separate seam.** Sending out (RTMP/HLS) and taking in (WHIP/RTMP ingest) never become another
+   case of `LiveVideoProvider`; they are their own adapter later. The provider field and the adapter loading stay.
+5. **The "not recorded" promise is scoped.** The privacy texts (`venue-privacy`, #1006) say the *puzzle camera of an
+   online round* is not recorded, not "nothing is ever recorded", so a recorded broadcast can come later with its own
+   consent key instead of breaking a promise.
+
+Reserved for later, in the doc only: the identity prefix `c:` and a `camera` role in `LiveVideoIdentity` /
+`LiveVideoRole` (venue.md §2.7), and `people` rows that may carry `sources: [{video, label}]` like `hosts`. Venue
+phones on a stand film landscape, and the apps are portrait only, so venue cameras use the browser first.
+
 ### Tests
 
 State: order of clicks, fall-back, refusal before the start. `SecretPuzzleRoutesTest`: the `venue` read never holds the
@@ -448,6 +802,163 @@ next slide or a held-back one. Draft events: hosts only. Browser walk with two h
 
 **Built last:** side by side, winner, "Next" preview, the puzzle wall, the PDF conversion (pictures only, the page tells
 how to export). **Never:** slides, screen sharing from a computer, the host's camera and voice before the start.
+
+### As built: E (2026-12-19, branch `venue-studio`, RealtimeKit only)
+
+Live video is RealtimeKit only (Jan, 2026-12-19): without `REALTIMEKIT_*` the answer carries no
+host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo with the video-down line.
+
+- **Data.** `online_stage` (`src/Entity/OnlineStage.php`): one per event + day (`day` date, nullable `label`, no round
+  column), `scene` (host / presentation / results / break), `live`, `slide_id`, `on_air` + `spotlight` jsonb lists and
+  `screen` jsonb of typed references (`StageSource`: `{kind: participant|host|camera, id}`; an unknown kind is skipped,
+  never an error), `version`, `changed_at/by`. `online_slide`: event, position, `not_before_start`, file, bytes, size.
+  Both cascade with the event (`ConvertCompetitionForeignKeyCoverageTest`). Get-or-create under the stage's lock.
+- **Writes** (each under `StageLock` = `online-stage:{competitionId}`, `SerializedByLockMessagesTest`):
+  `SetOnlineStage` (`StageAct`: scene, go_live, off_air, join, leave, slide, next, back, share, stop_share; a click on
+  another `version` = `outdated`; a held-back slide before **every round of the day started** = `not_before_start`, for
+  Next/Back too; one screen, `screen_taken` unless `replace`), `ArrangeOnlineSlides` (the order **only**),
+  `HoldOnlineSlide` (one slide + the wanted `held` - never a list: an order sent from a view seconds old cannot un-hold
+  a slide another host just held), `RemoveOnlineSlide` (off the stage at once, the file left for the prune),
+  `RecordOnlineSlides` (≤ 60; an id the event has or twice in a message is skipped, **an id of another event's slide =
+  `slide_not_added`**, never a key clash; answers the files of the rows it added). `AddOnlineSlides` is
+  `HandledOutsideTransaction`: checks (`OnlineSlideFiles::refusalOf()`: site types, 10 MB, ≤ 60 Mpx by header) and
+  stores (≤ 1920 px, private, `private/online-slides/{event}/…`) outside any lock - a resend stores nothing, a foreign
+  id is refused first -, then dispatches the record; a refused record deletes what it stored, a file whose id another
+  request recorded meanwhile is deleted right after the commit. `PruneOnlineSlides` (`myspeedpuzzling:prune-online-slides`): 30 days after the
+  event's last round (`GetExpiredOnlineSlides`) slides, files and stages go; files no row holds after 24 h too
+  (`GetStoredFileReferences` knows `online_slide`).
+- **Presence** = telemetry in redis-state, never Postgres (`StagePresence` over `OnlinePresence`: one hash per event
+  day, one field per host, written and its expiry renewed by one atomic call per beat - two hosts beating at once never
+  overwrite each other, a long day never expires under the hosts): the stage page beats every 10 s with
+  camera/screen, gone after 30 s or at once on `left`. `StageOnAir` (pure) decides the scene shown: Off air = no host's camera, screen or voice (Host
+  scene = empty); the fall-back = the first host on air whose page is there with a camera, else any host's page with a
+  camera, else "We'll be right back" with the logo; slides stay.
+- **The shared answer** `OnlineStageView::of()` (1 s, `SharedAnswers`, `forget()` after every write): ids only - a
+  host is their random hall id `h:{publicId}` (`LiveVideoHost`), never a player id; only the slide on air, by a
+  5-minute presigned link, re-checked for "not before start" at every read; `live` = on air. (`quiet` = the on-air hosts'
+  hall ids while off air, for pages of the release before - to be removed.) `forViewer()`: `null` for a draft (hosts only); a host the link's player blocked = `{kind: host, video:
+  null, hidden: true}`. Signals: `online.stage` on the stopwatch topic after the commit (`StageSignal::changed()`), a
+  beat signals only when what is shown changed (fingerprint); hosts get `stage.signal` on `/online-stage/{competitionId}`.
+- **Participant read** `GET /api/compete/{token}/stage` (`ApiStageController`, its own read beside `venue`, so the
+  lounge's answer stays as it is). **Decided on every read** (`StageAccess`): banned for the event = `taken_out`, the
+  day is over (`LoungeDay::closesAt()`) = `closed`, entered in the running round without a standing finish =
+  `still_solving` ("During the round: no picture") - each `{stage: null, refused}`, `still_solving` with `live` (the only
+  thing somebody solving learns of the stage, for "Hear the talk"). Unlike the lounge, the stage is
+  there before the first start (the lobby). A ban - the moderation page's Ban and the control room's live-video ban -
+  sends `online.stage` after the commit (the shared stopwatch topic: every page reads again, the banned one gets its
+  refusal); "Take out" for now only leaves the lounge. The day's end has no hook of its own: pages learn it at their
+  next read (≤ 30 s). Panel `assets/online/stage_panel.js` on `waiting`, `finished`, `timeup`, `after`,
+  `not_entered` (never `countdown` / `running`, never on a filming-only device), paced reads + 30 s poll, names only
+  from `people`, results from `board` (≤ 10 rows, nobody it may not name). It draws `stageLayout()`
+  (`assets/online/stage_layout.js`: **pure** - state in, layout out; a `camera` source is placed like a host) and hands
+  the page's video `stage({cameras, screen, live, container})` (`compete_video_runtime.js`): stage tiles in the panel's
+  own box, off air the hosts unsubscribed at once. Video down: slides, results and messages go on, with the line.
+- **Whose microphone is heard** - one rule, `assets/online/host_voices.js`, the table in
+  `tests/online-host-voices-harness.mjs`. A host's microphone is a **call** (push-to-talk, the control room: always heard
+  by everybody) or the **stage's** (heard only while the server's last answer says `live`; while solving the page asks for
+  that answer only with "Hear the talk" on, `lounge_talk_panel.js` - also while the lounge is closed). No answer = not heard,
+  not even subscribed. Which one it is says the id our server gives with the key: `h:{id}call` only to the control room
+  (`online_video_token` `"call": true`, `LiveVideoIdentity::call()`), so no page can claim it. A host's page that says
+  nothing (a control room opened before the deploy) is the stage's: a call nobody hears is repeated, a stranger's talk in
+  the ears of 150 people who solve cannot be taken back - it must be loaded again. A host in both rooms at once is heard
+  once: while the call is open, their stage microphone plays at volume 0. A host not on the stage is muted on its page.
+- **Hosts' page** `online_stage` (`/en/online-competitions/{id}/stage`, `?day=` / `?round=`; `ONLINE_ROUNDS_MANAGE` +
+  `COMPETITION_EDIT`, no-store): tabs **Stage** (first) and **Public broadcast** (= `online_studio` of the day's first
+  round, unchanged, with the same tabs). The control room's Studio link and the moderation page lead here. JSON
+  `…/stage/state`, `…/stage/act` (field `act`; 409 = refusal + the state as it is now), `…/stage/slides` (one file per
+  POST, header CSRF, 422 refusals). Lazy `online_stage_controller.js`: preview through the same `stageLayout()`, scenes,
+  Go live / Off air, Join / Leave the stage, microphone (muted whenever off air), camera, Share my screen (only where
+  `getDisplayMedia` exists; else the "needs a computer" line - the picker first, as it needs the click, then the
+  stage's `share`; refused = the screen stopped at once), slides (upload, order, hold back, remove, show, Next / Back).
+  The strip and the preview are keyed by slide id (`assets/online/stage_host_draw.js`): a picture keeps its first
+  `src` while its slide stays - every answer's fresh presigned URL never re-downloads or flashes it; the newest link is
+  kept aside and taken only when the picture's own fails (expired before a lazy one loaded; ≤ 3 in a row). Share:
+  picker, beat (presence says "screen" first, so the act's one signal shows it), then `share`. Publishing camera, microphone and screen = `assets/online/host_publisher.js`, also used by the studio.
+- **Door open** (rules above): 1 typed references in jsonb, only `participant` / `host` written; 2 keyed on event + day
+  with `label`, no round; 3 `stage_layout.js` pure and tested directly, no program page; 4 nothing new in
+  `LiveVideoProvider`; 5 no new "nothing is recorded" text (the slides' help says they are deleted 30 days after the
+  event).
+- **Tests**: `StageOnAirTest`, `OnlineStageHandlersTest` (also a stale order leaves a held slide held, repeated and
+  foreign ids), `StagePresenceTest` (two hours of beats, two hosts, the Redis expiry renewed), `ApiStageControllerTest`
+  (also every refusal, a closed lounge keeps the stage, a ban's signal), `OnlineModerationControllerTest` (a ban's
+  signal), `OnlineStageEndpointsTest` (also the pixel cap, the `hold` act),
+  `SecretPuzzleRoutesTest::testTheStageNeverCarriesAHeldBackOrTheNextSlide`, the Blocklist / PrivateProfile / Draft
+  canaries (`tests/OnlineStage/OnlineStageScene.php`), `tests/online-stage-harness.mjs` (layout, panel, keyed strip and
+  preview, share order, look: AA light + dark) and a stage scenario in `tests/online-compete-video-harness.mjs`.
+- **After the walk of `4aaae1bd0` (2026-12-19)** - measured on the real RealtimeKit service:
+  - **Reading at the right moment.** The finished screen mounts the stage before the Done is posted, so its first read
+    says `still_solving`. The panel seam got an optional `saved()` (§0): the server took events of this page (a Done, its
+    undo) - the stage reads at once, also right after a read under way. A result that arrives with the state
+    (`accessKey()`) reads at once too, a board signal while refused reads like any signal. `changesAtMs` in the answer =
+    when the last host present counts as gone (on air only; never part of the fingerprint, so a beat signals nothing):
+    the page reads 1.2 s after it, as no host is left to signal the break.
+  - **A host back after a lost connection joins anew** (`REJOIN_NEEDED`, `realtimekit_session.js` -> `console_room.js`).
+    When the SDK comes back under another peer id after it had published, nobody in the room sees that page again
+    although its own state says everything is on (50 s, never); with the rejoin they are seen after 8-10 s. The page then
+    publishes camera and microphone again, the muted state kept, and beats at once. "Had published" never goes back to
+    false: an unpublish only pauses the producer, and such a page publishing again under the new id is never seen
+    (measured twice; one publishing for the first time is, after 2 s). The SDK has its id before `join()`. A muted
+    studio guest's own track is silenced (`syncStudio()`, `toggleMicrophone()`), so a rejoin publishes it muted; the
+    lounge's microphone is stopped with the lost session and the hosts' push-to-talk starts silent and turned off.
+  - **Leaving a room really leaves it** (`sayGoodbye()`): the SDK's `leave()` turns the sources off itself and is refused
+    (`ERR1100 … Unsupported concurrent calls`) while we still do - nothing was sent, the old connection stayed counted.
+    Now: our changes first (≤ 1.5 s), then the goodbye, refused = once more after 2 s, refused again = `console.info`. A
+    page that goes stops our clones first, so the goodbye goes out within `pagehide`. Cloudflare's live count, measured:
+    a Leave or a closed tab ≤ 2 s, a drop with its rejoin 7-11 s, a killed browser (nothing can be sent) ~15 s (three runs).
+  - **`online` = the waiting try at once** (`networkIsBack()` of both `RoomLink`s, the watch page): never a refused
+    link, nor the watch page's waits the server asked for (studio full, video off, Retry-After).
+  - **A result entered at the desk reaches somebody still solving**: the board shows their own row on the running screen
+    -> their page alone reads the state at once, once more 1.5 s later if it still solves (`tellOwnResult()`).
+  - **...and so does every other change of it** (corrected, pieces, did not start, taken back; every member's page of a
+    pair or team): `boardDiffers()` compares the board's word on the own entry (`ownResult()`, `didNotStart`) with the
+    decision the page shows (`entry.decidedByPerson`), on `finished` and `after` too - and over the player's own Done (the
+    board's official time is not the one on the page, or "did not start"; the own time recorded by itself is no news). Taken back = solving again with the
+    right clock, or what the server says once the round ended. Nobody's Done is touched: it stays in the page's progress
+    and outbox and stands again, by its own moment, when the decision goes. Under the board a slow check of the state
+    (`deskPollMs()`): while a decision stands in a running round every 60 s; with "Live results" off every 20 s, over the
+    own Done too.
+  - **A desk result taken back lets the own Done be recorded again** (`OnlineHostResultTakenBack`, from
+    `RecordRoundResultsHandler`): `AutoConfirmOnlineFinish` is queued once more, as after a Done (30 s, every rule read again;
+    venue.md §4) - also when the own time had been recorded before the host typed another.
+  - **Nobody goes on air without a tap.** "Leave the studio" is stored (`LeaveStudio`, told again until the server has it),
+    so the hosts see the guest among the earlier ones ("Was on air" - with RealtimeKit told by `onAirTo`, as there is no
+    webhook for `onAirFrom`) and may invite again. A page opened again while on air (a reload, the
+    link taken over by another device) shows "Go back to the studio" (phase `away`; not while solving): nothing of the studio
+    is sent before it, the microphone then starts as it was (`msp-compete-studio-muted`, per invitation). A dropped
+    connection without a reload still comes back by itself. The result window closes when the studio comes and "My result"
+    is not offered on air (`context.studio()`).
+    **A Leave the server did not get** is kept on the device per link (`studio_left.js`, only invitation ids) and told when a
+    page opens again, also one without live video (`LeftStudios`, made by the controller; the address is in the page's own
+    `urls`); that invitation is not offered as "Go back" any more, a newer one is untouched. Leaving works without
+    a media server and with the round's video turned off.
+  - **"On air", Mute and Leave are a bar of their own** (`_video_studio_bar.html.twig`): above the camera, the studio and the
+    panels on every size, sticky while the page scrolls. It is there only while the studio has taken the place of the
+    round's screens, so it never covers a solver's clock or Finished. Under 576 px always one row
+    (a title longer than its room breaks in two lines beside the buttons, which keep their 44 px; under 384 px it is a little
+    smaller, for "Auf Sendung"): Mute is its icon (a microphone while on, a crossed one while off), Leave one word - the
+    full names stay for a screen reader. The microphone's trouble is said in the studio under
+    it, so the bar stays one row on a phone held sideways. The panels stand after the studio.
+  - **A mute is told to the room before our clone of the track stops** (`letGo()`): the SDK's `audioEnabled` /
+    `videoEnabled` are "the given track is live and enabled", so its disable does nothing once the clone is dead - the
+    others kept "Talking to the participants" for a muted host. A microphone started silent is published muted and the
+    SDK is not asked: it refused a silent first track, which was the failed first press of "Turn on the microphone".
+  - **Never style `.compete-stage`**: it is the compete page's own layout (camera beside the screens). The stage's card
+    used that name and narrowed every compete page; its classes are `compete-live-stage…`.
+  - **Look**: names are pills as wide as the name, a shared screen has the whole width with the hosts' cameras in a row
+    under it, in the lobby the stage stands above the clock. Slide errors stand in the Slides section;
+    `slide_too_many_pixels` names the limit.
+- **On purpose**: "Only take out" leaves the stage to the person taken out - it ends their lounge only. Blocks work one
+  way on the stage: a viewer who blocked a host does not see them, a host who blocked a participant stays visible to
+  that participant, because a host on air speaks for the event.
+- **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start; no stage in drafts (hosts
+  only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes the stage;
+  push-to-talk stays audible, also of a host who is on the stage. **Closing
+  the lounge ends its chat, voices and cameras only** - the stage runs on until a host takes it off air or the day
+  ends (winners, the goodbye). A ban tells the stage at once (`online.stage`), and the venue's door
+  (`online_venue.is_open`) is about checking in - it never gates the stage (coordinator, 2026-12-19).
+- **Not built (docs/TODO.md)**: "Ask to the stage" (spotlight writes, `StudioInvite` with a place), side by side,
+  winner, the "Next" preview, the puzzle wall, PDF conversion, counts on the hosts' page, "Duplicate" copying slides,
+  the R2 store for slides (today the site's bucket, private).
 
 ## 4. Part F - lounge, chat, tables, moderation
 
@@ -482,7 +993,7 @@ The rule is venue.md's: freely until 12 microphones are open, then raise a hand.
   not forced → the voice is open; else the hand is raised and the page shows "You are 3rd in line".
 - The voice is open only when the server says so. A page that unmutes without it is heard by nobody, because nobody
   subscribes to it. The button shows the truth: "Waiting for the host".
-- Turning the microphone off frees the place. A page gone for 45 s (heartbeat) frees it too. The first hand in line is
+- Turning the microphone off frees the place. A page gone for a minute (heartbeat) frees it too. The first hand in line is
   **not** let in by itself - hosts do that, or the person taps again when a place is free ("You can speak now").
 - Hosts are not counted. "Mute everyone" empties the list and turns hands on.
 - Pages learn of it by the `online.venue` signal; that is the push of voices missing in part V. Measured: the sound stops
@@ -577,6 +1088,431 @@ pages with the chat open.
 **Built last:** tables (F3), applause, "Knock first", the log's page. **Never:** voices with the limit, chat, report, take
 out.
 
+### As built: F1 - voices, chat and moderation (2026-12-18, branch `venue-lounge-voices`)
+
+- **The lounge's day** = the hall's scope `hall:{competitionId}:{Y-m-d}` (`LiveVideoScope::hall()`); `LoungeDays` groups
+  the event's online rounds by it, `Value\LoungeDay` says when it is open: from the first round's start (its clock's
+  start when it ran) until 2 h after the last round's end (`CLOSES_AFTER`); a host's Reopen keeps it until 6 h after
+  (`KEPT_OPEN_UNTIL`), Close shuts it. `online_lounge` (one row per day, made on the first switch): chat open / slow /
+  closed, hands forced, closed at, kept open. Its writes are serialized by `LoungeLock::key($scope)` (also
+  `AllowLiveVideoVoice` / `StopLiveVideoVoice` now).
+- **Who gets in** = `LoungeAccess` (the one rule, asked by every lounge write and read): `closed`, `taken_out` (a
+  `LiveVideoBan` of the row or its player), `still_solving` (recording a solve in advance right now, §7 "The lounge"; or
+  entered in the link's round, not solved in advance, while its clock runs and in no
+  row of `OnlineBoard` - a standing finish; handlers read the board fresh). People not in the running round get in. A
+  Done undone = solving again: the events controller asks `LoungeSolvingAgain`, which dispatches `StopSpeaking`.
+- **Voices**: `POST /api/compete/{token}/lounge/voice` `{action: open|hand|stop}` → `AskToSpeak` / `StopSpeaking`.
+  `AskToSpeak` (fresh refusal, then `not_in_room` without a video identity) counts the open voices of the day, frees a
+  voice whose page has not beaten for 62 s (`LiveVideoVoices::isGone()`, presence stored on the voice row: round +
+  team or participant), opens the voice below 12 (`LoungeVoices::MAX_OPEN`) without Hands only, else raises the hand
+  (`online_raised_hand`, place = order raised) - nobody is let in from the line by itself. Hosts: Let speak (beyond 12
+  too, lowers the hand), Lower, Mute, Mute everyone, Hands only / free. `LiveVideoVoices::of()` = `h:*` + the open
+  voices' identities (the studio stays `*`); the shared answer `GET …/venue` (`LoungeVenue`, ids only, 1 s,
+  `SharedAnswers`) carries `heard` and `me` (refused / voice / hand).
+- **The video** (pages call only `live_session.js`; `SESSION_METHODS` is the contract the adapter's harness
+  checks): `setVoices()` - a microphone not on the list is reported as none, so no page subscribes to it or plays
+  it. No new REST call (the puzzler preset already publishes audio; take out = `RemoveFromLiveVideo`).
+  A key carries `voices` (`LiveVideoKey`); without them the page starts with `['h:*']` (hosts only). **A ban against an old
+  key**: every key goes through `LiveVideoKeys` (a ban = `video_banned`); RealtimeKit's Delete Participant revokes every
+  token of that participant at once (Cloudflare docs), and `RemoveFromLiveVideo` uses it. **Degraded, said here on
+  purpose:** the rule is enforced by who subscribes (a page that publishes on its own is heard by nobody, as designed); a
+  person without an entry in a round of the day has no hall key, so is chat-only. **Blocked = not heard**: the `venue` answer leaves out of the blocker's `voices`, `hands` and `heard`
+  whom they blocked (`LoungeVenue::forViewer()`), so their page never subscribes to that microphone.
+- **The page** (`compete_video_runtime.js` `lounge({voices, hear, speak})`, `loungeStatus()`): publishes the microphone
+  only while `speak` (the server lists the voice), subscribes and plays only `voices` while "Hear the talk" is on,
+  closes both on `letGo` / unmount.
+- **The panel** `assets/online/lounge_panel.js` (screens waiting, finished, timeup, after, not_entered; texts
+  `compete/panels/_lounge_texts.html.twig`): two `PacedReader`s - the venue on `online.venue`, the chat on
+  `online.lounge` (data-free, the first round's stopwatch topic, `LoungeSignal`); Microphone / Raise hand / Lower hand
+  and the place in line; "Hear the talk" (the device's one `hearTalk` key, below); video down (`video_reach.js`
+  unreachable, no video, the microphone refused, no room on this device) = voices off with Try again where it helps,
+  the chat goes on. The chat is a non-modal `<dialog>` (Android's Back closes it): lines by `textContent` only, names
+  from `people` (`OnlinePeople::inTheLoungeOf()` adds the day's entrants and the chat's writers - a line whose writer is
+  not named there is not drawn and its name asked for), own line Delete, others' Report and "Hide this person" (this
+  device, `msp:compete:lounge-hidden`) and, for the link's own signed-in player and a writer with an account (`account`
+  on the line), **Block** - asked first in the line ("Block X? … They won't be told."), then `POST
+  /{_locale}/compete/{token}/lounge-block` (`CompeteLoungeBlockController`, `main` firewall like Connect, stateless CSRF
+  `compete_lounge_block` whose token the page carries only for that player): the site's own `BlockUser`, so the writer's
+  lines, name, voice, hand and camera go for the blocker here (chat read, `people`, `LoungeVenue::forViewer()`) and
+  everywhere else; refused for one's own line, a host's, a guest's (`guest` - Hide is theirs), another day's or a
+  deleted line, and while the reader may not be in the lounge. Composer 500 characters with a counter; a refusal says why (`too_soon` keeps the
+  text).
+- **Chat**: `online_message` channel `lounge` with `scope` + `scope_seq` (numbered under the lounge's lock, unique),
+  ≤ 500 characters (the column grew), `deleted_at` / `deleted_by`. `SendLoungeMessage` (idempotent by id, `taken` for
+  another writer): one line per 2 s, slow 30 s, closed = hosts only. `GET …/lounge?after=<seq>`
+  (`GetLoungeMessages::forViewer()`): the last 50, then pages of 50, deleted ids of the last 200, **lines of writers whose
+  player the link's player blocked left out on the server**; whoever may not be in the lounge now (closed, taken out,
+  still solving - `LoungeAccess::refusal()`) reads nothing, with `refused` saying why. Delete (own, or a host);
+  Report (`ReportOnlineMessageHandler`): only of a line the reporter may read now - not deleted, of the link's day,
+  while they may be in the lounge; one per reporter and line (a repeat answers `already: true`, hosts not signalled
+  again), at most 20 a day per reporter (player, else participant - guests too: `too_many`); a signed-in reporter's also becomes a
+  `content_report` (type `online_message`) at once, a guest's when no host answered within a day
+  (`EscalateOnlineMessageReports`, run by `myspeedpuzzling:prune-online-messages` - its daily lily cron exists).
+- **When the lounge is open, a late start**: a round started without a time limit counts as running until its clock
+  stops (or now), never ending before it started (`LoungeDays::spanOf()`).
+- **Moderation** `online_moderation` (`/en/online-competitions/{id}/moderation`, COMPETITION_EDIT + ONLINE_ROUNDS_MANAGE,
+  no-store; linked from the event's "More" page): day and round switch, the round's messages box (the control room's
+  `_messages.html.twig`, once), and a list part (`online_moderation_list`, live by `/online-lounge/moderation/{id}` + the
+  20 s poll of `online-messages-host`): hands + voices, tapped Done and waiting (→ review), reports (Delete / Keep /
+  Remove = for the rest of the event), switches, chat (host line, delete), people (Only take out / For the rest of the
+  event - by person: `TakePersonOutOfVenue` takes every row of the same player out of every voice and hand, a ban is a
+  `LiveVideoBan` of the row and player until the event ends; the round is never touched), the log
+  (`online_moderation_action`, 30 days). Actions `POST …/moderation/act` → messages, JSON `{level, message}` to fetch,
+  else flash + 303. **Reply** to one person: `online_round_message_reply` → `SendOnlineReply` (`to_one` with a
+  recipient; the participant's messages read shows it with `reply: true`).
+- **After the first browser walk** (2026-12-18, same branch):
+  - The moderation forms post `act`, never `action`: a field named `action` stands in for `form.action` in the browser,
+    and the host's script posted to "[object HTMLInputElement]" (every button 404). The script reads
+    `form.getAttribute('action')`; `OnlineModerationControllerTest::testEveryFormOfThePagePostsToItsAddress` posts every
+    form of the page to its own address and refuses a field named like a form property.
+  - **The lounge opens after Done without a reload**: every board move that may change who gets in (a Done standing, an
+    undo, a result) ends in `LoungeSolvingAgain::check()`, which sends `online.venue` after the commit (take out, ban,
+    open / close already did); the panel also reads the venue again whenever the page's state changes what it shows
+    (`accessKey()`: screen, round, status, review, decided, taps).
+  - Styles: `.compete-lounge*` in `compete.scss` with the page's `--compete-*` tokens (dark mode included), long words
+    wrap (`overflow-wrap: anywhere`), the chat a card like the messages sheet.
+  - **No video for the person = chat only**: `LiveVideoKeys::mayBeInTheHall()` (video available, the link's round films
+    with video, an entry) - `venue` `me.video` false, the panel says so calmly and shows no Microphone or hand.
+    **One rule for a voice**: `LiveVideoKeys::hallIdentityOf()` - the person's own Microphone (`AskToSpeak`) and a
+    host's Let speak both ask it with what the person's personal link resolves to (`OnlineAccess::forToken()`: the round
+    they are entered in that day, their next; Let speak only when that round is the page's day) - no video there =
+    `not_in_room` for both; the voice's heartbeat is that round.
+  - **One "Hear the talk"** (`round_settings.js` `hearTalk`, `msp:compete:hear-talk`; `hearTheTalk()` decides):
+    while solving it follows the switch, off by default - `lounge_talk_panel.js` (running screen, nothing to see) reads
+    the venue only while it is on and plays `heard` while the lounge is open and the person is not taken out, only on
+    the device with the sound, never a microphone; in the lounge after one's round it is on unless the device said off
+    (Get ready or the lounge's own toggle - one key, so off in the lounge stays off on that device, also while solving
+    next time, and on in the lounge is on while solving too). The lounge's own key is gone.
+  - **After a rejoin the microphone starts unpublished**: the panel hands every plan the moment its venue read
+    started (`speakAsOfMs`); `ParticipantVideo::speaksNow()` publishes only for a read that started after the hall's
+    join, and the hall tells the panel it joined (`onHallJoined` → a read). An old answer redrawn never publishes.
+  - **Let back in = joined again**: the hall's link asks for a fresh key after the server removed it (`RoomLink`
+    `rejoinAfterRemoval`, the hall only - RealtimeKit's kick arrives as the same reason; a ban is refused
+    by the key endpoint, the studio's "Thank you" ends it for good). "Only take out" stores no ban, so the person is back
+    in the hall within seconds - without their voice or hand, which the take out deleted; their camera of the round
+    goes on. RealtimeKit's removed participant is forgotten (`ForgetLiveVideoMember`), so the next key is a new
+    participant, never a refresh of the revoked one (`OnlinePeopleTest`). After a lifted ban the panel asks the video
+    to try again when the venue says the person may be in again.
+  - **A voice opened late on one phone** (heard ~60 s after the others): the phone had given up on that person's name
+    while their camera was not shown (three reads), so their newly listed microphone waited for the minute's read of
+    `people` - without a name nothing is subscribed. `people.js` `missed()` gives somebody given up on one fresh round of
+    tries each time they matter more (a shown camera, then a microphone the server lists - `live_session.js` passes
+    `voice`), so their name, and with it their sound, comes within a read of the venue's signal.
+- **After the re-walk** (2026-12-19, same branch):
+  - **Light mode AA for the quiet buttons**: the lounge's `.btn-link` buttons (Report, Hide this person, Delete, Close,
+    Cancel of the Block question, Mute the talk) took the site's coral link (2.8:1 on white; the page's override was in
+    its dark block only). `.compete-lounge .btn-link` now takes `--compete-info` (colour + Bootstrap's `--cz-btn-*`
+    states), outside any media query and after the page's dark rule, so both schemes pass on the surface and on the
+    Block question's warn background (the harness compiles `compete.scss` and checks both).
+  - **A host's click right after a redraw went nowhere**: `FreshControls` matched the buttons of the new list to the old
+    ones by `data-venue-*` marks, which the moderation and messages lists do not have - so every button of a redrawn list
+    counted as new and refused clicks for 0.7 s, while the old "Done." stayed above. The hosts' lists now match a button
+    by its form (`formControlKeyOf()`: address + the form's own fields - act, person, report, message - never the CSRF
+    token): a button that stood still takes the click, one that moved or appeared still waits 0.7 s, and a swallowed
+    tap clears the old answer (`swallowFreshTap()`, shared with the attendance view).
+  - **Taken out or banned while the chat is open**: once the venue read refuses the person (`taken_out` - a ban too -,
+    `closed`, `still_solving`) the Send box goes, the lines read so far stay (the refused chat read is empty, nothing is
+    forgotten) and one calm line says why; a line the server refuses for that reason reads the venue at once, so the box
+    goes within the pace, not at the next 20 s poll; let back in, the box returns with what was typed.
+- **Keeping**: `PruneOnlineMessagesHandler` deletes lounge lines too (a deleted line's text is kept until then, 30 days,
+  for its reports) and the log; reports go with their line (FK); a `content_report` keeps its own copy. Account deletion
+  deletes a player's reports before the messages.
+- **Tests**: `LoungeHandlersTest` (12 of 20 then hands in order, Hands only, mute everyone, still solving / closed /
+  reopened / not in room, a late start without a limit, a ban across two rows of one player, text limits and pace,
+  blocklist + deleted lines, reports (once, visible lines only, 20 a day) and escalation, prune),
+  `ApiLoungeControllerTest` (a solver reads nothing), `CompeteLoungeBlockControllerTest`, `ApiVideoTokenControllerTest`
+  (a banned person gets no key, hall TTL ≤ 10 min), `OnlineModerationControllerTest` (another event's organiser 403), canaries (Blocklist,
+  PrivateProfile, Draft, HtmlEscaping), `tests/online-lounge-panel-harness.mjs`, the `SESSION_METHODS` scenario in the
+  adapter's harness.
+
+### As built: F2 - cameras in the lounge (2026-12-19, branch `venue-lounge-cameras`)
+
+**The server decides whose camera the lounge may see**, as it does for voices. **It is
+page-enforced**: every page draws only what its `seen` lists, but a
+scripted participant with a day-hall key could pull a camera through the SDK - the same as for the round's puzzle
+camera on main. Never call it "enforced" (docs/TODO.md: provider-level camera permissions).
+
+**Decisions** (relayed by the review of #1053, 2026-12-19): a host's Stop lasts for the day (the row's lounge is the day); no camera cap; "camera
+as it was" comes back only within the same day and never turns on by itself on a new day (a new day = a new lounge, no
+row).
+
+- **Data**: `online_lounge_camera` (per lounge day = hall scope + participant, unique): the video number the camera goes
+  out under (`custom_participant_id`), `shown_at`, where it was shown from (`presence_round_id`, and `presence_key` = the device id), and a host's stop (`stopped_at`,
+  `stopped_by`), and the person's own Off (`turned_off_at`: kept, not deleted - their last choice for every device of
+  theirs). Pruned with the chat after 30 days (`PruneOnlineMessagesHandler`).
+- **Shown only while its person may be in the lounge now - a rule of reading** (walk of #1053, 2026-12-19: "Camera as
+  it was" fired on phones still waiting, the server took it - nobody solves before the clock runs - and the round's
+  start left a solver's live camera in the lounge): the shared answer leaves out every row whose person is still solving
+  in **any online round of the event, whatever its day** (a round at 23:30 and one at 00:30 are two lounge days; one without
+  a time limit whose clock nobody stopped counts for 24 h there) whose clock runs **or is scheduled to start within `SOLVING_BEFORE_START_MS` (60 s)**
+  (`LoungeAccess::solvingRoundsOf()` / `stillSolvingAmong()`: entered there by the event's directory, not on its live
+  board - one board read per such round) and shows none while the lounge is closed. So "Start in 10 s" takes the
+  entrants' cameras out at the click, before GO (the camera's own "on" is refused then too, `still_solving`); GO adds
+  no read of its own - except when it opens the day's lounge (its first round: the opening is a `changesAtMs`). Moments the clock alone changes the answer (the lounge opens or closes, a scheduled start comes within 60 s,
+  a running round's time is up) are in the answer as `lounge.changesAtMs` (`LoungeAccess::nextChangeAt()`), and the
+  panel reads then (`changeReadDelayMs()`, 250 ms after it, spread by the paced reader) - nothing else signals them
+  (walk 2 of #1053: the lounge opened late on the pages). Their
+  own `me.camera` reads `off`, so their page stops publishing it at once; after their Done it is back as it was. A
+  round's clock change tells the lounge (`RoundStopwatchLiveUpdates` → `LoungeSignal::venueChanged()`: the shared answer
+  forgotten, the pages read it again), never a cached second late. Taken out / banned rows are deleted when that is
+  written (`TakePersonOutOfVenue`). Pinned: `ApiLoungeControllerTest::testACameraTurnedOnWhileWaitingLeavesTheLoungeWhenTheRoundStarts`.
+- **A camera stays with the device that turned it on, over the whole event** (walk 3 of #1053: a camera dropped ~45 s after
+  its page moved on to the next round by itself; its review: a laptop tab kept the phone's camera alive, and the phone
+  published by itself when it was opened again). Every heartbeat writes the device's last beat in the event, also of a page
+  without an entry (`OnlinePresence::seen()`: the person's last 4 devices, each with `since` when it beats without a gap
+  over 62 s). A camera is gone once **its own device** did not beat for 62 s (`GONE_AFTER_MS`: a beat every 15 s, so a page
+  that goes silent has **at least 45 s** to come back, 62 s at most; a lost beat takes 15 s of it), in whatever round its page is by now, **and
+  stays gone when it is back** (`since` later than the camera): only "Camera" shows it again, and "camera as it was" never
+  asks where a camera of theirs was shown before (`me.cameraAsItWas`). On another device of theirs it reads as off
+  (`me.cameraDevice`), so nothing goes out by itself after "Use this device". An open **voice** still goes by person (any
+  page): the voice request carries no device. `LiveVideoVoices::pagesAreGone()`, one HMGET for all. Presence lost (Redis started empty) = cameras off until tapped.
+  **Another device takes the entry over** (`device.ready` there): the camera of the device before goes off with it, kept as
+  an Off, and the pages are told (`LoungeCameraTakenOver`) - both devices are in the room under the person's one video id,
+  so the phone's open page would have the lounge see the laptop's puzzle camera, also on pages that read all the time.
+  That write is only the quick way; **the read decides** (`LoungeCameraDevices`, worked out with the shared answer, one
+  statement for all shown cameras): a camera whose entry is held by another device now is not listed. The person's entry
+  of **another** round of the day counts only while the device holding it is here: seen in the last 62 s. Presence that does
+  not answer (Redis down) counts as here; presence that answers but does not know the device (never seen, or Redis started
+  empty) as not here - the phone is unknown to it then too, so its camera is off anyway until it is tapped. A laptop set up
+  the evening before takes nothing from the phone. `ApiVideoTokenController` notes a device as here before it gives it the camera's key, and gives that key only to the device the entry is stored with, so a device that
+  **takes over** can never have its camera in the hall before the read knows of it.
+- **Only the connection the camera's own device reports is shown** (round 11 of #1053; measured first, venue.md §2.1). Two devices of one
+  person are one RealtimeKit participant under one video id, and either may send a camera: also an old device cut off from our
+  server whose video still runs, while the phone that took over has lost its own. The server cannot take one of the two
+  out of the room, so it says which one it means:
+  - The page's heartbeat carries `connection: {id, sinceMs}`: the id its camera is in the hall under (`OnlineVideoConnection`) and
+    since when the camera goes out. One more beat goes out each time it does, also after one that was under way. `null` while
+    the page sends none or is in the studio. It is kept **beside its device** (`OnlinePresence::seen()`, Redis, no statement),
+    so whatever another device reports, however late, never touches it.
+  - **Two tabs on one device** are one device to the server: the tab whose camera went out last counts. A tab whose camera is busy
+    or refused sends none, reports none, and the other one stays shown. When the tab that counted stops sending while the other one
+    still does, the lounge shows nobody until it was not reported for 62 s (`GONE_AFTER_MS`), or at once when the other
+    tab's camera goes out anew.
+  - `sinceMs` is the **server's** time as the page knows it (`clock_sync.js`), and the server never keeps one later than its own now:
+    a device whose own clock steps back over a reload is not refused for it. Only a page that never got one answer of the
+    server's time would still say its own, and at most 62 s long.
+  - **Back after a lost connection** the page joins anew (`REJOIN_NEEDED`, §3): what it sent before is seen by nobody, so the
+    id it came back under is never reported. The participant's link waits its usual first retry (2 s, growing up to 30 s while a
+    connection did not hold a minute; the hosts' link joins at once), then joins, reads the venue, publishes and beats with the new id.
+  - **The stage, the studio and the hosts' pages are outside of these rules**: only a participant's camera in the hall is vouched
+    for or named, the studio and the hosts' pages join without them. Too old an answer of the lounge takes the participants'
+    cameras off and leaves the hosts' (`h:*`): the stage on the same page shows them. A host shown by the stage and
+    by the Speaker view is received once, at the large layer, until neither shows them.
+  - The answer takes the id of the device the camera was turned on from (`LoungeCameraDevices::connectionsOf()`):
+    `cameras[].connection`, and `cameraConnection` in `people`, only for a person whose lounge camera this viewer may see -
+    never across a block, for a viewer who may not be in the lounge now (solving, taken out: `ApiVenueController` leaves it `null`)
+    or over a puzzle still to solve.
+  - The page shows and receives that connection only (the adapter's `connectionOf`): tiles, spotlight and strip. **`null` =
+    not shown**: not reported yet, or presence does not answer. So while Redis is down the lounge shows no camera (before: those
+    it had). It does not matter any more how many connections of the person are there, so a reload no longer hides them for ~10 s.
+  - A new connection is read for as any camera that came (1.5 s / 3.5 s after it), also while the old one is still listed. The answer may be
+    ahead of the page's report: then again 5 s and 17 s after it came - past one heartbeat - and from there only with
+    whatever else is read (`UNNAMED_AGAIN_MS`), so an old device costs no reads without end.
+  - **The strip's other people** - whoever's camera is not a lounge camera - have no such id; the strip shows the latest of
+    theirs to join, as before. That is their round's puzzle camera, which "Participants see each other" shows to this viewer anyway, from
+    whichever of their devices, and `stripPeopleOf()` leaves out who solves another round. In the case above the old
+    device's picture can stay on the strip. The **Puzzle wall** shows the same cameras and keeps the stricter rule it had:
+    two connections of one person with a camera, none is shown (`alone`). The hosts' pages show the latest to join.
+- **An answer speaks only for the cameras that were there when it was read** (walk 4 of #1053: a camera lapsed, its person came
+  back with the round's puzzle camera under the same video id, and a page holding the old list showed it for 3 minutes):
+  - The RealtimeKit adapter notes since when each connection's camera is in the room. Another connection, or the same one
+    on again after it was off starts anew (its producer's id stays the same, venue.md §2.1: off and on between two looks, 2 s
+    apart, goes unseen - the same device's camera either way. So **the same connection going from the lounge camera to the puzzle
+    camera is not bounded by the vouching**, but by the signal and its read, about 2-3 s, or by the next re-read, 30-35 s,
+    when the signal is lost); the session asks `ParticipantVideo.vouches()`, and
+    a camera nobody vouches for is reported as none and not received. Enforced below the tiles, so it holds for every
+    view of the lounge, the spotlight and the Puzzle wall at once.
+  - In the lounge only a venue answer **built after** the camera came vouches for it. The shared answer may be a second old
+    when it is read, so it says its age (`ageMs`) and the page counts it as of then - both measured on one clock each,
+    so a wrong clock of a device changes nothing. The panel asks for that read by itself (`confirmCameras()`, 1.5 s
+    after the camera came, spread over 2 s, one for all that came): a camera is shown 2-6 s after it is in the room. No
+    exception for a "Camera on" a moment ago - another device may take over within those seconds - so every "Camera on"
+    costs each page one read more.
+  - A camera without a producer's id (never seen, venue.md §2.1) or one the adapter did not
+    look at yet is not vouched for. The first one a page refuses for the missing id is said once in its console, without an id.
+  - **One that keeps going and coming** (`confirming_reads.js`): after 3 such reads for one person within a minute their camera
+    stays hidden until it was there for 15 s, with at most 3 reads a minute for them, and then comes back by itself.
+    Cameras met again within 5 s of the **viewer's own** (re)connection (`OWN_RETURN_MS`) are read for but not counted: the
+    viewer went, not they. Others' cameras are confirmed as ever. The "Camera" button itself signals like a microphone does: bounded by the
+    link's 60 writes a minute and a page's one read per 3 s.
+  - On the strip the same for a camera that came **back** (`people.js` `vouchesForCamera()`, `camerasBack()`), except
+    `stripStays`. The `people` answer says its age too (`ageMs`: the oldest of the cached directory, 3 s, and the boards that
+    say who is done), so the read that confirms starts 3.5 s after the camera came back: shown again after 4-6 s. A first arrival needs no read: 150 people arriving must not make 150 pages read 150 times, and whoever
+    leaves the strip is signalled, never lapsed. After the page's own new connection to the hall everybody is a first arrival there.
+  - **The server tells of a lapse** (`LoungeLapses`): the first venue read that finds a camera gone sends `online.venue`, once per
+    turning on (one entry of the shared cache per lounge, `LoungeLapsesTold`, read only when the answer is worked out). Nothing on the heartbeat: it stays without a statement.
+  - **A net**: while cameras are listed, or the own camera or microphone is on, a page reads again 30-35 s after its last read
+    (`checkAnswer()`, `CHECK_MS` + `CHECK_SPREAD_MS`), whether its own camera is on or off. 150 pages = **4.6 reads/s** (46
+    small statements/s); right after a signal that had them all read together at most 21/s for a few seconds. A camera that
+    comes back (a reload, a reconnect, a lens flip) costs one read per page more, however many come at once; one person's that flaps all the time costs 3 reads a minute per
+    page, 7.5 reads/s at 150 pages. A page that shows only the strip (solving, waiting) has no such net:
+    whoever is on it is of the viewer's own round and does not lapse.
+  - A page whose connection to RealtimeKit stays up while its heartbeats fail for a minute lapses too: its camera goes with
+    the signal above, and when it beats again nothing of it comes back (heartbeats
+    that failed for everybody are no such minute: venue.md §2.6, `OnlineEventSigns`). This one is bounded by the reads, not by the rule above.
+  - Pinned by `tests/online-lounge-cameras-harness.mjs`: panel, runtime, `people.js` and adapter together, the viewer's own
+    camera off and on, the old connection still listed or gone, spotlight, wall, strip.
+- **A row follows the device that asks** (`OnlineLoungeCamera::shownAgainFrom()`): turned on from a later round's link,
+  another device, with a new video id, or from the same device after it was gone - the row is shown anew from there; kept as
+  it was, a row whose device is gone would never be shown and keep the camera off for good.
+- **Messages** (all under `LoungeLock`): `ShowLoungeCamera` - refused like a voice: `closed`, `taken_out` (a ban too),
+  `still_solving` (LoungeAccess, read fresh), `not_in_room` (no number in the day's rooms - a simple-timer round, so the
+  same refusal), `camera_stopped` (a host's stop holds until Allow again), `hands_only` (with Hands
+  only on, a new camera only with an open voice; cameras already shown stay, as open microphones do; Mute everyone
+  leaves cameras alone). **No cap of its own**: §4 sets none, and what a page receives is bounded by the page (below).
+  `HideLoungeCamera` (the person's Off - kept as `turned_off_at`; never lifts a stop), `StopLoungeCamera` /
+  `AllowLoungeCamera` (hosts, logged `stop_camera` / `allow_camera`; a stop may come before any camera; **Allow turns
+  the row into an Off** - the person turns it on, never the host's Allow). `TakePersonOutOfVenue` deletes the person's
+  shown cameras on every row (a stop stays), `LoungeSolvingAgain` deletes the row of somebody solving again
+  (`HideLoungeCamera::$byPerson` false - not their choice, so "camera as it was" may ask again after their Done).
+- **Endpoint** `POST /api/compete/{token}/lounge/camera` `{action: on|off, deviceId}` (`compete_api_lounge_camera`),
+  answers `{done, status}` or `{done: false, refused}`, and sends `online.venue`. **Only the entry's camera device**
+  (`OnlineEntry::$activeDeviceId`, the device the hall's camera key goes to) turns it on or off: any other device of the
+  entry is refused `not_camera_device` (an entry without an active device: allowed).
+- **Shared answers** (`SharedAnswers`, used by the lounge, the stage, the live board, the people of an event and the lookup
+  of a link). Walk 5 of #1053: after several people tapped Camera at the same moment 1 of 79 rounds of taps answered with
+  an older list - and a page that used its signal up on it kept it for 30-37 s. **The rule: an answer given to a request
+  was either built from database reads that began after the request began, or it carries the generation current when the
+  request began and is within its age limit.** How: the generation is part of the answer's key (read first) and is
+  replaced in place once a write is committed, never deleted; 150 reads after one write cost one build (the others wait
+  for it). Two things a build must not do, each gave everybody an old answer: take rows the request read before - Doctrine
+  gives the rows it holds, so `ApiVenueController`, which asks for the lounge several times, built its second answer from
+  the camera rows of its first (`OnlineLoungeCameraRepository::allOf()` reads them over) - and use what the request read
+  before the generation without saying so (the day: its rounds' clocks, the lounge closed or not - `LoungeDay::stateHash()`
+  is in the key). **An answer made of another one names its generations too**: only the lounge is (who still solves = the
+  people of the event with their rounds, and the boards of the rounds that run), so a change there gives it a new key
+  whichever is forgotten first; all generations are read at once. **The cache refuses to store a new generation**
+  (`changed()`): tried twice, then the old one is deleted and a warning logged; the request goes on. Certain then is only
+  the age limit (1 s for the lounge, on top of 3 s for the people and 2 s for a board). `SharedAnswersTest` runs readers and writers in 400 orders, `SharedAnswersOfAnEventTest` each of the five.
+  Not under the rule: the round's clock and hashes in the heartbeat's answer (`OnlineAccessLight::roundHashes()`), up to
+  2 s old after a start, told from newer ones by their `asOfMs`
+- **The venue answer** (`LoungeVenue`; **one read costs the same with 1 or 20 cameras** -
+  `LoungeVenueQueryCountTest`: the camera rows read once into the shared answer, with the stopped ids and every row's
+  video id kept beside it for the viewers' filters, and the devices' presence asked once for
+  all - `LiveVideoVoices::pagesAreGone()`, `OnlinePresence::devicesOfPeople()` = one HMGET): `lounge.cameras` = typed source references
+  `{kind: 'participant', id, round, video}` (`round` = the round of the link it was shown from, `video` = its id in the
+  day's rooms, so a page matches the tile without waiting for `people`), `lounge.seen` = `h:*` + their
+  video numbers - the list the session may report. Per viewer (`forViewer()`): whom the viewer blocked is left out of
+  both, with the rest of their pair or team in the viewer's round (`OnlinePeople::hiddenParticipants()`), **a camera of
+  somebody who blocked the viewer too** (a live camera counts a block both ways, one statement only with cameras),
+  **a camera whose person the event's directory does not know (yet) - fails closed**, and **no camera
+  that might show a puzzle the viewer has still to solve today** (`cameraHidesASecret()`: the camera's started rounds'
+  puzzles against the viewer's rounds not started yet; **a round without puzzles listed counts as any puzzle** - the
+  cheapest safe reading). `wall` = the Puzzle wall (`LoungeWall`: exactly the round strip's rule - the link's round,
+  running, video and "Participants see each other" on, entrants without a standing finish, never oneself, the own
+  line-up or whom one blocked). `me.camera` = `on` / `stopped` / `off`. `people` (`OnlinePeople::metBy()`, memoised for the request, `ResetInterface`) now names
+  whoever shows a camera in the lounge, with their video id, so a tile has a name (the event's name for a private player,
+  as everywhere) - only for a viewer who may be in the lounge now. **The venue answer, not `people`, decides which
+  lounge cameras are shown and received** (walk 2 of #1053: a camera turned on showed 20-57 s late - `people` listed the
+  person with `video: null`): the RealtimeKit adapter reports a participant camera the lounge's `setCameras()` list names
+  even before `people` knows the person (`listed: true`, never its voice), the panel matches it by the ref's `video`
+  and takes the name from `people` by id; a camera the answer stops listing goes - tile and subscription - at once,
+  whatever `people` says. **The compete page's strip** shows only people `people` marks `strip: true`
+  (`OnlinePeople::stripPeopleOf()`: the own team in the link's round, or "Participants see each other" and entered in
+  the link's round) - never somebody met only through a lounge camera, so a waiter never sees another round's solver
+  there (walk 2: shot 27). **Who is solving another round of the event now is left out too**, entered in the viewer's round
+  or not (`LoungeAccess::solvingRoundsAmong()`, the lounge's 60 s window), until they are done there - never somebody
+  solving the link's own round, nor the own team. The page reads `people` again when another round's clock changes
+  (`compete_controller.js`: the push of a round it knows, and **`online.venue` with `clock: true`**, below), when it is shown / online / its stream open again, and at the answer's
+  `stripChangesAtMs` (a start comes within 60 s), else within its minute.
+- **The strip fails closed like the lounge** (`people.js` `onStrip()`): when `people` must be read again and no good answer
+  came for 8 s (`STALE_ANSWER_MS`, shared with the lounge), only whom the answer marks `stripStays` stays - the own team and
+  whoever solves the link's own round; the others' cameras are unsubscribed, not only hidden. The next good answer brings
+  them back; names and voices keep the last answer. Pinned by `tests/online-compete-page-harness.mjs`, which runs the whole page
+  (real controller in jsdom).
+- **A round added while pages are open** (walk 3: its solvers stayed on the strip until GO+26-34 s): its push went only to its
+  own stopwatch topic, which no open page follows, and `online.venue` only to the topic of the day's first round.
+  `LoungeSignal` now sends one update on the stopwatch topics of **every online round of the event** (a page following
+  several gets it once), so a page always has one of them. A clock change carries `clock: true`: only then is `people`
+  read again (spread), not at every hand and microphone.
+- **Without a live stream** (walk 3: solvers visible until GO+49 s) the venue is read every 7-8 s and `people` too while
+  somebody is on the strip who may leave it; an answer older than 9 s is not trusted. "Start in 10 s" gives 10 s, so nobody is
+  still shown at GO. Cost: 10 small statements per venue read and 14 per `people` read, **the same for an event of two rounds
+  and of eight** (`CompetitionRoundRepository::withOnlineTimingOf()`; pinned, `LoungeVenueQueryCountTest`); 150 pages
+  without a stream ≈ 20 reads/s each ≈ 500 small statements/s.
+- **A page that was away trusts nothing** (review of #1053: the old list counted for 8 s more after the return): hidden,
+  asleep, offline or its stream lost for more than 5 s (`AWAY_MS`), the lounge has no tiles and the strip only its
+  `stripStays` people at once, until an answer whose read began after the return (read without the spread when only this
+  page was away). A shorter absence is trusted for 9 s from its beginning, so the stream's own reopening every ~10 minutes
+  blinks nothing.
+- **A stream silent for 50 s is gone for these two** (`CAMERAS_SILENCE_MS`; the hub's heartbeat comes every 40 s, everything
+  else and reopening it wait `SILENCE_MS` = 100 s): the cameras go at that moment and the pages read by themselves. So a
+  network half dead without an error shows a solver for 50 s at most. The heartbeat is one setting of the whole hub (no
+  shorter one for some pages): 15 s there would cost one tiny write per open stream of the whole site every 15 s.
+- **A tile without a picture** (walk 3: 6 of ~200 empty for 36-261 s): `watchPictures()` (compete_video_runtime.js) counts the
+  frames once a second; none for 6 s = subscribed to again (`resubscribe()`, venue.md §2.1 "Layers"), 3 times at most after
+  6, 9 and 13.5 s, then the name alone in the tile - until a frame comes. A paused camera, a hidden page and a reconnecting
+  room do not count; the tries start over only after a picture that lasted 30 s.
+- **The panel fails closed**: when the venue must be read again (a signal, `changesAtMs`, a page shown again, the poll
+  without a stream) and no good answer came for `STALE_CAMERAS_MS` (8 s - a failing or a hanging read; with the 1 s tick
+  still before GO of "Start in 10 s"), or a poll without the stream failed, the old list is not trusted: `tiles: []` and
+  `cameras: []` (never `null` = unfiltered), the "No connection" line instead of the tiles. The next good answer brings
+  them back. A quiet lounge with its stream keeps its tiles.
+- **The puzzle camera is the lounge camera's device, not its permission.** The round's evidence publication follows the
+  round as before (to the hosts; Off, Stop, take out never touch it). The lounge's publication is the same device camera
+  going out to the hall for everybody, and only while a venue read **started after the hall's join** lists it
+  (`compete_video_runtime.js` `showsCameraNow()`, the twin of `speaksNow()` - a rejoin publishes nothing from an old
+  answer). RealtimeKit has no permission per camera:
+  page-enforced by the receivers' `setCameras()` (below).
+- **Receivers**: `setCameras(list | null)` (`live_session.js` `SESSION_METHODS`): a camera not on the
+  list is reported as none and its subscription dropped at once; `null` (the default) = not filtered, so the console,
+  studio and watch page see what they saw. The lounge sends `seen` ∪ the wall's video numbers (from `people`).
+- **Camera as it was**: somebody whose puzzle camera still goes out when they come in (`loungeStatus().publishing`) asks
+  `on` once by itself **only once their round ran** (`me.cameraAsItWas`: in the lounge, entered in the link's round,
+  its clock running or ended - after their Done or the round's end; never while they wait for it, nor while another round
+  of theirs that day runs or starts within a minute), never over their own
+  last Off from any device (`turned_off_at`, the server's - the old device key `msp:compete:lounge-camera-off` is no
+  longer read) nor after a host's Allow, never over a host's stop (a refused
+  ask is not used up: asked again once the server took `cameraAsItWas` back and gave it anew),
+  and the page says once per device that it shows the finished puzzle (`msp:compete:lounge-camera-told`).
+- **The panel** (`lounge_panel.js`): Camera beside Microphone (hidden without video, after a host's stop - one calm
+  line then - and on a device that does not hold the camera in the hall: the clock-only phone of a pair, somebody not
+  entered; `loungeStatus().canShowCamera` - on or off, the server refuses the others: `not_camera_device`), views Speaker (hosts' cameras, then whoever may be heard; the first one is the spotlight) / Everyone /
+  Puzzle wall (only while the wall has somebody), pages of **16 tiles on a computer (≥ 768 px), 4 on a phone**, Previous
+  / Next, a tapped tile is the spotlight (a whole row). A tile: the video, the name with a flag (`flagOf()`), "Speaking",
+  and the small puzzle picture only when the camera's round is the viewer's own and the viewer's page shows that picture
+  (`puzzleCard()` - never a held-back picture). "Hide this person" hides their tile too. Tiles are drawn by
+  `textContent` only; the room is looked at again every 1 s for cameras that come without a venue read (tiles only, never
+  the chat; the video hears of it only when the tiles changed). While the lounge shows cameras the round's
+  strip steps aside (`CompeteVideoPage.lounge({owns})`), and the lounge's camera keeps the camera running.
+- **Layers and bandwidth at 150 people** (venue.md §2.1 "Layers" - measured): nothing is received but the tiles of the shown
+  page. Small tiles ask the small layer and stay on it (`STRIP_LAYER` 320 × 180, ~150 kbit/s), the spotlight the large one
+  (`SPOTLIGHT_LAYER`: 450 kbit/s of a lounge camera, 900 of a round's). So a phone receives 4 × 150 = **0.6 Mbit/s**
+  (3 tiles + a spotlight ≈ 0.9), a computer 16 × 150 = **2.4 Mbit/s** (15 + a spotlight ≈ 2.7), however many cameras are
+  on. A lounge camera uploads ≈ 0.6 Mbit/s, a round's ≈ 1.05. New subscriptions go
+  in steps: at most `LOUNGE_NEW_TILES_PER_STEP` (4) per `LOUNGE_TILE_STEP_MS` (400 ms) window - a window, not a count per
+  call, because every subscription that lands re-reports the room and re-runs the sync. **The lounge-only camera goes out
+  at most 640 × 360** (turned for an upright picture: 360 × 640; `LOUNGE_CAMERA_SIZE`, RealtimeKit adapter
+  `limitCamera()`: `applyConstraints` on the clone only, so the round's evidence keeps its size; the bitrate follows).
+- **Moderation page**: a "Cameras" list under the voices (Stop camera; stopped ones with Allow again) - left out on a
+  day without video (no round of the day with video, nothing shown or stopped: a simple-timer day); Take out / Ban
+  cover cameras. **A block or an unblock** (`BlockUser` / `UnblockUser` → `SignalOnlinePeopleChanged::$venueToo`) also
+  sends `online.venue` for the lounges of the rounds concerned and forgets their cached answer, so the blocked
+  person's page reads at once.
+- **A reload on the finished / after screen** (walk 2: a track ~4.5 s after the reload while the venue answer was
+  held back) publishes the round's **puzzle camera** to the hosts (`hallPlan()` `publish`, by the round's rules, no venue
+  read needed) - never the lounge's, which waits for a fresh read (`showsCameraNow()`); pinned by the compete-video
+  harness.
+- **Apps**: nothing to change. iOS `NSCameraUsageDescription` already names live video, Android's manifest has CAMERA
+  and both shells already grant `getUserMedia` (the puzzle camera); the lounge asks for no new permission, it reuses the
+  open camera. Portrait only, no sheet added (the chat stays the non-modal dialog Back closes).
+- **Not built**: the tile's time, "Paused" while iOS holds the camera in the background (the tile just freezes), the
+  stage tile of Part E (Speaker shows hosts and voices until the stage exists), applause.
+- **Tests**: `LoungeCamerasTest` (shown / hidden, refusals, Hands only, stop is sticky + allow, take out and ban, block,
+  the secret rule, prune, solving again, a row following a new page, an unknown person fails closed),
+  `ApiLoungeControllerTest` (no video = `not_in_room`, still solving, stop / allow through the moderation page,
+  `me.camera`, the Puzzle wall, `people` only for whom may be in the lounge), `LoungeVenueQueryCountTest`,
+  Blocklist + PrivateProfile canaries (`cameras`, `seen`, `people` by a lounge camera: a solving viewer, a secret, the
+  event's name, a block either way),
+  `online-lounge-panel-harness.mjs` (Camera, refusals, as it was, tiles, pages, spotlight, picture, CSS), the
+  compete-video harness (fresh-read publishing, `setCameras`, tiles' layers and
+  spread), the adapter's harness (`setCameras()`). Walk 2 of #1053:
+  `ApiLoungeControllerTest` (a scheduled start before GO + `changesAtMs`, a lounge not open yet, the camera device only +
+  the kept Off, `strip`), `OnlinePeopleTest` (a block tells the lounge), `OnlineModerationControllerTest` (Cameras only
+  with video), the panel harness (read at `changesAtMs`, tiles driven by the answer with see-each-other on and off,
+  a camera shown by its video id, the device id sent), the compete-video harness (`allCameras` vs the strip, the
+  640 × 360 cap, the reload's puzzle camera), the RealtimeKit harness (`listed` cameras, `limitCamera()`).
+
 ## 5. Part H - unofficial results
 
 Somebody who did not take part live: a time for the record, beside the ranking and never in it.
@@ -631,6 +1567,71 @@ seen on the same page; a signed-in player also gets a notification.
 `HtmlEscapingCanaryTest`; places and standings unchanged with and without; export unchanged without.
 **Built last:** sending it in (the host adds by hand), the photo. **Never:** the host's way.
 
+### As built (2026-12-18, branch `venue-extras-unofficial`)
+
+- **Data**: `round_unofficial_result` (`RoundUnofficialResult`: names jsonb ≤ 8 × 100 characters, seconds **or** pieces,
+  missing pieces, note ≤ 500, photo `private/unofficial-results/<round>/<hex>.jpg`, `source` host / sent, `status`
+  waiting / accepted / refused, `on_the_list`, `sender_key_hash` = sha256 of the guest browser's key, decided by / at).
+  `online_round.unofficial_days` (0..90, 0 = off) - a row of the round's Online timing settings
+  (`online_rounds/_setting_unofficial_days.html.twig`). **Off by default** (column default 0: no existing round opens by
+  the deploy); a round turned on while its organisation has a venue gets `OnlineRound::VENUE_UNOFFICIAL_DAYS` = 14
+  (`EnableOnlineRoundHandler`, beside "publishes itself") - Jan, 2026-12-18.
+- **The window** is one rule, `UnofficialResultWindow`: from the round's end (`RoundClock`: the stop or the time limit) for
+  its days; a clock that never ran has no end. Asked by `GetUnofficialResultRounds` (the venue's list) and the handler.
+- **Messages**: `SendUnofficialResult` is `HandledOutsideTransaction` (the shape of `AddEventPhoto`): the photo is checked,
+  made a plain JPEG and stored **without the participants lock and without a transaction**, then `RecordUnofficialResult`
+  (under `CompetitionParticipantsLock`, its own transaction) checks every rule and writes the row; when that throws (a
+  refusal, a failed commit) the object is deleted again. `RecordUnofficialResult`: venue + passcode = the ticket; public
+  event of the venue's organisation; names, a result that fits the round; "mine" = the same account, or the same browser
+  key on a row of no account or of the account signed in (a key never reaches another account's row - `ofSender()` the
+  same), changed until accepted - `AlreadyAccepted`; a guest's row sent again by the same browser signed in becomes the
+  account's (`becomeTheSendersOwn()`: the bell and account deletion reach it); another row with an equal name
+  (`VenueNameMatcher` keys) or the same account = `AlreadySent` - **a refused row holds no name**; a result or a Finished /
+  time-up tap of the account's own participant or of an exactly matching name = `HasResult`. `AddUnofficialResult` (host;
+  from the list = that participant's name + account, typed = never an account; accepted at once), `AnswerUnofficialResult`
+  (Accept / Refuse / Correct = the host's numbers + accepted; **Accept and Correct check again** the names against the
+  other rows and that nobody of it got an official result or a finish since - `official_result_since`, the host refuses or
+  leaves it; **Refuse deletes the photo** after the commit; a signed-in sender gets `UnofficialResultAccepted` /
+  `Refused` on a change - bell + push, leads to `unofficial_result_of_round` → the venue's send page),
+  `RemoveUnofficialResult` (under the participants lock: Add, Answer, Remove, Record). Refusals = `UnofficialResultRefused`
+  with `UnofficialResultRefusal` (one translated line each). Nothing here writes an official result.
+- **Send your time**: `online_venue_send_time` (`/en/play/{slug}/send-your-time`, cs `/hrat/{slug}/poslat-cas`): rounds
+  that take one now (names only, never a puzzle), the passcode (`OnlineVenueAttempts`), the name (a signed-in player is
+  themselves, partners typed), time or "did not finish" + pieces, optional photo (checked on the page before anything is
+  dispatched and again before storing, `UnofficialResultPhotos::isAcceptable()`: `FinishedPuzzlePhoto` = the site's
+  types and size - no SVG, no PDF -, at most `MAX_PIXELS` 210 Mpx read from the header by `pingImage()`; a failed upload
+  is refused too, never saved without it - 422 on the photo), a note; Turnstile for guests (the venue's
+  action), the venue's stateless CSRF id. 303 to `?sent=1`, a refusal = 422. The browser keeps `msp_unofficial` (venue
+  paths, 60 days, redacted like the venue's cookies); "What you sent" lists this browser's / account's rows of the
+  organisation's public events with their status and "Change" while not accepted. The venue's pages link it
+  (`_send_time_link.html.twig` in `_head`) only while a round takes one. Native: a form route (no pull-to-refresh).
+- **Public**: `round_results/_unofficial.html.twig` after the official ranking and before the time-lapses - "Unofficial
+  results", no place column, sorted by time then pieces; only accepted rows of a **published** round; nothing at all (no
+  statement: `GetEditionRounds` carries `has_unofficial_results`) otherwise. `GetUnofficialRoundResults::publicOfRound()`:
+  blocked players left out (`HiddenPlayers`), a private player masked (`PrivateProfileAccess`: nothing of the profile; a
+  host's row keeps the organiser's name like `OfficialEntrantsView`, a row the player sent shows "Hidden Puzzler"),
+  drafts: the round page's own rule. Photo and note are hosts only.
+- **Hosts**: the results desk's section (`unofficial_results/_desk_section.html.twig`, `#unofficial-results`): the window,
+  every row (waiting first) with source, "not on the list", the photo (presigned 15 min), the note, Accept / Refuse /
+  Correct / Remove, and Add (from the list = people of the round without a result, or a typed name). Rounds with online
+  timing only.
+- **Export**: XLSX a second sheet "Unofficial results"; CSV the rows at the end in the same columns, no place, a last
+  column "Unofficial" - both only with accepted rows, otherwise byte for byte as before.
+- **Account deletion**: rows the player sent are deleted with their photo; rows a host added stay, without the account.
+- **Retention** (Jan, 2026-12-18): rows and their photos go `GetUnofficialRoundResults::RETENTION_DAYS` = 90 days after
+  the round's window closed (`UnofficialResultWindow::closingMoment()`: the end + its days, 0 days = the end; a round
+  without an end - never run, Reset - counts from the row's last change). Daily `myspeedpuzzling:prune-unofficial-results`
+  (`PruneUnofficialResults`, outside a transaction → `DeleteUnofficialResults`), which also sweeps every object under
+  `private/unofficial-results/` older than 24 h that no row references (`GetStoredFileReferences` knows
+  `round_unofficial_result.photo_path`): rows gone with their round or event by the database cascade, a send whose
+  process died after the upload, a failed best-effort delete.
+- Tests: `UnofficialResultsHandlersTest`, `UnofficialResultsPagesTest`, the Blocklist / PrivateProfile / Draft /
+  HtmlEscaping canaries (`UnofficialResultsScene`).
+
+**Decided (Jan, 2026-12-18)**: "Send your time" on the personal link - yes, later with part B; unofficial results on the
+board's full list - later; hosts adding one for a round without online timing - no; a private signed-in sender reaches
+the hosts under their profile name - kept (docs/TODO.md "Online venue - unofficial results").
+
 ## 6. Part I - giveaways
 
 ### Who sees what
@@ -680,6 +1681,61 @@ seen on the same page; a signed-in player also gets a notification.
 drafts. **Built last:** the rolling names on the stage, pictures, choosing on the results page (the personal link stays).
 **Never:** draw, winners with the results, choice.
 
+### As built: I (2026-12-19, branch `worktree-agent-a957cbf98bcdc6f5a`)
+
+- **Data**: `online_giveaway` (event-level: `competition_id` cascades, title ≤ 120, `pool`, `repeat_winners`,
+  `excluded_participant_ids` jsonb, `removed_at`), `online_giveaway_prize` (label ≤ 100, pieces 1..999, ≤ 20 per giveaway, position; no
+  picture yet), `online_giveaway_winner` (participant, `draw_order`, `turn`, the **sorted `pool` jsonb + `pool_size` +
+  `pick`** of that draw, drawn by / at, `prize_id` (no cascade: a held prize is never deleted - `prize_in_use`), chosen
+  at, `choice` draw / winner / host, skipped at, `replaces_id`, replaced by / at). Migration generated by diff.
+- **Who may win** = one rule, `OnlineGiveawayPoolRule` over `GetOnlineGiveawayPool` (one statement): *came* = checked in
+  at the venue or an `online_entry` of their own / team entry; *finished* = an official result; *unofficial too* =
+  finished or an accepted `round_unofficial_result` of their row (a sender not on the list has no row and is never drawn -
+  hosts add them to the list first; Jan, 2026-12-19); *on the list* = every going row. Always out: hosts (the event's / series' / organisation's creators and
+  maintainers), anybody with an active `LiveVideoBan` of any of their rows or their player (Jan, 2026-12-19: a ban = out of the
+  giveaways too), names a host took out, everybody drawn in this giveaway (replaced
+  ones too), a winner of another giveaway of the event unless "may win again" is ticked; withdrawn and waitlisted rows
+  (`CompetitionParticipantGoing`). A pair/team member came when the team's phone did (only the captain has the entry). One person = one player: the lowest row id stands
+  for them, and what any of their going rows did counts (came / finished / unofficial). The page shows each pool's count.
+- **The draw** (`DrawOnlineGiveaway`, `SerializedByLock` on the event's participants lock): `random_int` over the sorted
+  pool, one winner after another (each from who is left), every winner row stores its pool, size and pick.
+  `OnlineGiveawayWinner::isDrawnFromItsPool()` shows that the stored pool, pick and winner agree - it is no proof of
+  fairness: the randomness is `random_int` (a CSPRNG) under the lock, and every draw stays a row (replaced ones too). More winners than pieces left = `too_few_pieces`, than people
+  = `too_few_people`. One prize = given at once (`choice = draw`).
+- **Choosing** (`ChooseGiveawayPrize`, same lock): winners choose in turn order (`OnlineGiveawayTurns`); a host may
+  choose for the winner whose turn it is or skip it (`skip_turn`; a skipped winner may still choose later). Under the lock
+  the last piece goes to one: the other gets `gone`. `ReplaceGiveawayWinner` draws a new one from the giveaway's pool now,
+  who takes the replaced one's **turn** and, when it had one, its prize (a replaced row holds no piece); the replaced row
+  stays as history. **A winner out since the draw** (row taken off the list, waitlisted, kept out of the venue -
+  `GetOnlineGiveawayPool::outOfGiveaways()`) chooses nothing: `out` for the link and for a host, no card on the link, the
+  hosts' row says "Draw another one instead" (a prize already chosen stays theirs). Remove = deleted while
+  nobody was drawn, else `removed_at` (history kept, nothing public). **Deleting a participant row deletes their wins**
+  (`online_giveaway_winner.participant_id` cascades - Jan, 2026-12-19: kept; the sheet's removal is a soft delete, so
+  this happens only with a hard delete or the event's own deletion).
+- **Hosts' page** `online_giveaways` (`/en/online-competitions/{competitionId}/giveaways`, `ONLINE_ROUNDS_MANAGE`,
+  no-store, noindex), linked from the event's **More** tab, the lounge's Moderation page (one include,
+  `online_giveaways/_moderation_link.html.twig`) and the control room. Forms
+  answer 303 with a flash (also a stale CSRF token), anchors `#giveaway-<id>`; winner rows show the e-mail (mailto) for
+  the hosts only. **Spreadsheet**: XLSX of a round's results gets a last sheet "Giveaways" of the event
+  (`OnlineGiveawayExportRows`; CSV unchanged).
+- **Winner card** on the personal link: panel `assets/online/winner_panel.js` (texts `compete/panels/_winner_texts.html.twig`,
+  styles `.compete-winner` in `compete.scss`, `--compete-*` only), `GET/POST /api/compete/{token}/giveaways` (own wins
+  only, refusals answer 200 `{chosen:false, refused}`; the data-free `online.giveaway` signal on the stopwatch topics of
+  the event's rounds around now after every draw / choice / replace - `OnlineGiveawaySignal` - and the panel reads again
+  through `paced_reader.js`). One request at a time, offline = "Choosing needs the network", preview = nothing sent. "A giveaway by
+  {organisation}" always; the Apple sentence only on the iOS app (`is_ios() and is_native_app()`). The venue's welcome
+  back page says "You won N giveaways - choose" (`online_giveaway_choices_waiting()`). The apps' bundled path configuration copies
+  know the new API address (mobile-apps CHANGELOG 1.3.0; the server's rules reach every installed version anyway).
+- **Public**: `online_giveaways/_public.html.twig` on the event / edition page and every round results page of the event
+  (`has_giveaways` rides on `GetCompetitionEvents::byId`, zero statements without any), `GetPublicOnlineGiveaways`:
+  `IsCompetitionPubliclyVisible`, `HiddenPlayers` (a blocked winner left out), a private winner keeps the event's name
+  without a profile link (as official results), no e-mail, never a value or address.
+- **Tests**: `tests/OnlineGiveaways/` (handlers through the bus, the pool rule, pages + API + export), harness
+  `online-winner-panel-harness.mjs`, the CSS scenario in `online-round-screens-harness.mjs`, cases in the Blocklist /
+  PrivateProfile / Draft / HtmlEscaping canaries (`OnlineGiveawaysScene`).
+- **Not built yet** (docs/TODO.md): rolling names on the stage, prize pictures, choosing on the results page,
+  unofficial senders not on the list, a live refresh of the hosts' page.
+
 ## 7. Part J - a solve recorded in advance
 
 Somebody who cannot come solves the same puzzle before the event, with the clock and the camera of the compete page. A
@@ -697,14 +1753,15 @@ over.
   | Everybody who has the link | a private address of this round, `/{locale}/solve-ahead/{token}`, to send to whom the host likes; it can be renewed, the old one stops |
   | Everybody in the event | each participant sees the card on their personal link |
 
-  The private address asks for the name and goes through the same check-in as the venue (matching, the host's yes where a name
-  is taken), so a recording always belongs to one participant. Beside the last two choices stands what they cost: "You check every
+  The private address asks for the name. Every typed name waits for a host's yes, whatever it is (the answer never tells who
+  is on the list); only somebody signed in whose own row is in the round goes straight on. So a recording always belongs to
+  one participant. Beside the last two choices stands what they cost: "You check every
   recording yourself", and an optional limit of how many may start. Narrowing the choice later never takes away a run that
   has started.
 - **The person who may** sees the card "Solve in advance, until the round starts" on their personal link. Anybody else sees
   nothing, also not that it exists.
-- **Hosts** find recordings at `online_advance_runs`, `/en/online-rounds/{roundId}/advance`, in three lists: waiting,
-  accepted (held until the end), refused; and a mail or notification when one is sent.
+- **Hosts** find recordings at `online_advance_runs`, `/en/online-rounds/{roundId}/advance`: to check, accepted (held until
+  the end), solving right now, not sent, official, not accepted, does not count; and an in-app notification when one is sent.
 
 ### Steps
 
@@ -753,7 +1810,10 @@ over.
 - Guests: the same; the personal link is their key. The consent is the event's (camera, time-lapse); with the
   time-lapse switched off it cannot be used, because it **is** the evidence. The page says so before the start.
 - Retention: the general 7 days for pictures would delete the evidence before the event. For these runs the days count
-  **from the end of the round**. The privacy text says so.
+  **from the end of the round**: 7 for the pictures of the solve, 30 for the video, 365 for the box and the finish. A round
+  that never ran: everything stays at least 30 days after its planned end, so that a host can still judge it and release it
+  by hand. A round put off by more than 30 days without its date being changed can therefore lose its recordings before it
+  runs: change the date (the hosts' page says so once the planned day is over). The privacy text and the consent say so.
 
 ### Video down, platforms
 
@@ -762,14 +1822,14 @@ row): one full solve in each app before it is called done.
 
 ### Data, messages, files
 
-- `online_round.advance_access` (off / chosen / link / everybody), its token and limit, `online_advance_permission` (round,
-  participant, given by), `online_advance_run` (round, participant or team, code,
-  device, start and end moment, pieces, `status` running / left / sent / accepted / refused, decided by, reason,
-  released at). Media are `OnlineEntryMedia` of the person's online entry with the run's key - the same key part G gives
+- `online_round.advance_access` (off / chosen / link / everybody), its day, token and limit, `online_advance_permission`
+  (round, participant, given by), `online_advance_request` (a name typed at the private address), `online_advance_run` (online
+  entry, code, start and end moment, pieces, `status` prepared / running / sent / accepted / refused / dropped, decided by,
+  reason, released at), `online_advance_event` (the run's taps and moments - never `online_entry_event`). Media are `OnlineEntryMedia` of the person's online entry with the run's key - the same key part G gives
   its chunks, so a Reset or the live run never mixes with it. **Every reader of an entry's media and events filters by
   run**; the branch lists them in a coverage test.
-- `AllowSolvingInAdvance`, `StartAdvanceRun`, `FinishAdvanceRun`, `SendAdvanceRun`, `DecideAdvanceRun`,
-  `ReleaseAdvanceRuns` (queued at the round's end and by an accept after it). The last one writes through
+- `AllowSolvingInAdvance`, `PrepareAdvanceRun`, `StartAdvanceRun`, `RecordAdvanceRunEvents` (Done, its undo, the pieces),
+  `SendAdvanceRun`, `DecideAdvanceRun`, `ReleaseAdvanceRuns` (queued at the round's end and by an accept after it). The last one writes through
   `RecordRoundResults` with the host who accepted as the acting player, and runs before `PublishOnlineRoundWhenDone`.
   `OnlineResultConfirmation::decide()` is not used: it wants a moment inside the round's own run.
 - Branch `venue-recorded` owns `assets/online/advance_*.js`, the two pages, the handlers. Needs G (chunks, rendering) and
@@ -785,6 +1845,206 @@ at Done, retention from the round's end.
 **Built last:** correcting the time, the note, teams, the notification (hosts look at the page). **If the time-lapse is
 late**, the single pictures every few seconds with the clock beside them are enough for a host; then only G's chunks are
 needed, not its rendering.
+
+### As built (2026-12-20, branch `venue-recorded`)
+
+Everything above, with the time-lapse switch of part G (`ONLINE_TIMELAPSE` + the own bucket) as its one condition: without
+it the settings card, the person's page and the hosts' page say that the round cannot be solved in advance.
+
+**The person.** Panel `advance_panel.js` on the personal link: a card while the round may be solved in advance, and from the
+start on "You have solved this round already." The solve has a **page of its own** (`compete_advance`,
+`/en/compete/{token}/advance/{roundId}`; `advance_run_controller.js`, pure steps in `assets/online/advance_flow.js`): the compete
+page's controller knows one round and its clock, and an advance run has neither. Its API is
+`/api/compete/{token}/advance/{roundId}` (GET, the state) `/prepare|start|events|media|send|first-try`. The page shows "the puzzle you received", never
+a name or a picture.
+- The code (4 characters, 30 min, a new one on the page) comes first, then the box picture has to have **arrived** before Start
+  is taken. Start only while the round's clock waits; the start moment is the server's plus the 10 s countdown. The end is the
+  round's limit, 12 h without one, fixed at the start.
+- Done goes through the same rules as a live one (`OnlineFinishRule`, `OnlineLateReport`): a Done reported more than 15 s late
+  keeps its moment and is flagged. The result is what the server reads from the events (`OnlineAdvanceOutcome`); Send carries
+  no time. The cap of 5,000 events per run is doubled for what the result is made of (Done, its undo, the pieces, the box
+  picture's arrival): noise can never shut them out.
+- The wake lock is asked for once by the ticking clock and once more after the browser let it go (`ScreenWakeLock.keep()`);
+  one the browser denied waits for a tap or for the page to come back.
+- The cards are read again when the compete page opens, comes back or leaves the back/forward cache (GET
+  `/api/compete/{token}/advance-cards/{_locale}`, its links in the page's language; whoever has no card gets the 404 of an unknown round).
+- A run past its end without being sent is listed as "Not sent" when the page is read - no cron, nothing is stored.
+- A second device with the same link sees the clock and Done and "Film with this device"; no pairing code, no partner rules.
+- Pairs and teams: the run hangs on the captain's entry (`ClaimOnlineTeamCaptain` before the first one), every member sees it.
+
+**The hosts.** `templates/online_advance/`: a settings card of its own on the round's Online timing settings (its own form,
+so an open settings form never overwrites it), ticks at the personal links, the list, and one page per recording
+(`online_advance_run`). The check works **without a video**: `advance_check_controller.js` fetches whole chunks, cuts the
+pictures by the manifest and shows them with the time of the solve beside them, stretches without pictures marked; the video
+stands above only when it was made. A decision carries the status the host saw (409 otherwise).
+- **What the host must have looked at** is the server's list (`AdvanceRunEvidence`), not the phone's: no checked box picture
+  (still being checked and failed are told apart; only a picture taken for the code on the page counts), a hole of 30 s or
+  more (every hole over 15 s is on the timeline), fewer than 90 % of the pictures the length and the interval call for, a
+  late Done, no finish picture. The page posts the looks it showed; `DecideAdvanceRun` refuses when there is one more by then.
+- **Consent withdrawn** before the decision: the recording cannot be accepted and the host reads why; refusing stays possible.
+  After an accept the result stands, as one of a live round does - only the pictures go.
+- Refusing after the round has started leaves the person with nothing (no live solve, no other try): the page says so above
+  the refuse form.
+- Accept with another time or pieces; another try (also after a refusal); "let them solve it live" only without a Done.
+- **Told by the bell**: `AdvanceRecordingSent` (a recording was sent) and `AdvanceSolveAsked` (a name waits) to every organiser of the
+  event, one of each while unread per round, no name in it, never a push.
+- Release: `OnlineRoundEndSafetyNet` queues `ReleaseAdvanceRuns` 2 minutes after the end of the running clock
+  (an "End now" by mistake can still be reset; publishing by itself comes at 5), `PublishRoundResults` releases first when a
+  host publishes earlier, an accept after the end asks for it at once. An official result already standing is never overwritten:
+  the recording says "There is already another result" and can be tried again. By hand only for a round whose planned end
+  has passed and whose clock never ran. A pair's or team's result is released as long as one member is left, also when the
+  captain's account is gone. Every way of releasing hands the changed entries to `OfficialResultsLiveUpdates`, so the push
+  goes out. The photo is the one of the Done that counts. To the profile at once, also before the publishing
+  (`AdvanceSolving::isOwnReleasedResult()`): it is the player's own confirmed result. One the host **corrected** (kept on the
+  run when it is decided, `accepted_corrected`; typing what was sent is no correction) waits for the publishing, as every
+  value a host types.
+- **Locks**: the phone's events and pictures take the run's own key (`OnlineAdvanceRunLock`); start, send, decide, another try
+  and drop take the event's key (`CompetitionParticipantsLock`) first and the run's second, always in this order, and read the
+  run again once they hold it. The release holds the event's key and refreshes each run. So a late event is either in before
+  the decision or refused after it, and a phone filming for hours never holds up the event.
+- `online_round.advance_ever_allowed`: the live page asks for runs only in a round that allowed it once - also after a host
+  switched it off, because a run that exists still counts.
+
+**Secrecy** has three guards. `AdvanceRunSecrecyTest` walks every GET route of the event, its rounds and people (taken from the
+router, so a new page is in by itself) as a host, a guest and another player, with the recording and once more without it at
+the same moment of the same clock: **the answers have to be equal**. `OnlineEntryMediaReadersTest` lists every class and statement
+that reads an entry's pictures, entries or runs with what it does about advance runs, every caller of `OnlineEntryRepository`,
+and every file of `src/` that names an entry's table, entity, repository or a relation to it; a new reader anywhere fails it. The canary walks with permissions and requests alone too, and compares the private address's answers
+for a name of the event, one allowed already and one nobody has. The check-in (`GetVenueNameCandidates`) does not count a
+recording as "this name was used": asking a host for that name alone would tell. And the live
+write side refuses an entry that solved in advance (`OnlineEntryResolver`), so nothing of a live run can join it. `advance_run_id`
+on `online_entry_media` and `online_timelapse_video` is the filter everywhere; the internal API's media summary leaves
+unreleased ones out, while a withdrawn consent or a deleted account takes them too.
+
+**Privacy.** A deleted account: its unreleased recording counts for nothing, note, reason and typed names go, its chunks too.
+Typed names are pruned after a year. The private address is redacted from logs like the personal links; its pages and the
+recording page send nothing to the analytics and stay out of the feedback link (`no_analytics`).
+
+**In the apps**: no pull to refresh on the recording page, the typed name and the host's check
+(`NativePathConfiguration`); the recording page is never kept as a snapshot (`NativeSnapshotPolicy`).
+
+**Walked** in a desktop Chrome with a made-up camera (2026-12-20): personal link → box → start → 1:45 on the clock → a reload →
+Done, taken back, Done → Send → the host's bell → the check with its player → Accept. After the reviews once more, in Czech: Back
+while the clock runs and after Send (the card says each, its link stays Czech), and a browser that always denies the wake lock
+(no asking while the clock ticks, one more per tap). Not walked: a real camera, iPhone, Android,
+a solve of an hour, the network lost at Done, the time-lapse video (no ffmpeg there).
+
+**The camera** (decided by Jan, 2026-12-20, after the first live walk). Whoever has an advance run for a round that has not
+ended - prepared, running, sent, accepted, refused, left behind - **shows no camera in the venue** until that round has ended by
+its clock: not in the lounge, on the strip, the Puzzle wall, in the studio or on the stage. The lounge's answer is shared, so the
+hosts do not see it there either; what they see is the camera of a live round, in the control room. The rule hangs on that
+person alone, never on who looks, so nobody can compare two screens. One service answers it for every place
+(`AdvanceCamera`, from the `ahead` of the event's people directory, `GetOnlinePeople`):
+- A code nobody used counts for the 30 minutes it can be used, then nothing is on their table. Dropped or released by hand:
+  nothing to wait for. Runs of the same account in other events count too, there only until a week after the plan of a round
+  that never ran.
+- **They never believe they are seen**: the camera button is refused with "You have solved <round> in advance. Your camera stays
+  off in the lounge until that round is over." (`solved_ahead`), and the pages of a round with video say the same.
+- **A camera that is on goes off for good** and comes back only by their own tap (`SignalAdvanceRunMoved` with `cameraGoes`, an open
+  studio invitation too): when the run is prepared, and through `AdvanceCameraOff::inEvent()` whenever somebody comes under the rule
+  later - they join a pair or team that has a run, their name is linked to an account that has one, the round is Reset after its
+  end or gets a longer limit. Every way into a line-up sends `SignalOnlineEventPeopleChanged`, whose handler calls it, so a new
+  way needs that signal and nothing else (`OnlineRoundEntrantsSignalTest`). A switch-off that fails is tried again on the queue and
+  ends among the failed messages.
+- **Others see somebody whose camera is off**, the same for every viewer: they stay on the strip's list and on the Puzzle wall, and
+  the answer has no video id for them. One exception: while their voice is open in the lounge the page needs the id to play and name
+  it, so it is there with `cameraConnection: null` - no connection of theirs is a camera.
+- **What holds it on RealtimeKit**: any key may subscribe to any camera of its meeting (venue.md §2.1), and a page cannot say who may
+  receive what it sends. So the rule holds by, in this order: their camera goes out only where hosts need it (the hall of a live
+  round; the lounge shows none of theirs, the studio refuses them and deletes their participant there); no answer gives anybody
+  else their video id, or it says that no connection is a camera; and the page receives only what the answers name - in the lounge
+  and on the Puzzle wall too (`compete_video_runtime.js` `connectionOf()`). Somebody with a changed page could still take the
+  camera of a live round, as anybody's there (`docs/TODO.md` "Provider-level camera permissions on RealtimeKit").
+- **When the round is over, nothing turns their camera on by itself**: "Camera as it was" (§4) never applies to who recorded a
+  round of the lounge's day, at its end, after the release or on the next visit that day (the directory's
+  `recordedRoundStartedAt`, `LoungeAccess::recordedRoundOfToday()`; 12 h before the lounge opens still count). The page says "The
+  round you solved in advance is over. Your camera can be turned on again" (`me.cameraAgain`) until they used the camera button
+  once that day: the row of their camera keeps the device of a tap, on or off; switched off by this rule (`takenOff()`) it has none.
+  For everybody else the line "Your camera stays on in the lounge as it was" is also a notice over the page, above the open
+  result window, which covers the lounge right then.
+- The hosts' evidence camera of a live round is no part of it: hosts see it as ever.
+- A host who shares the control room on screen shows who solved ahead: it says "Solved in advance" beside the name.
+
+**What stays on the device.** Pictures and events wait there until the server has them. Then, and as soon as a run no longer
+counts (dropped, or another one was begun - the state's `goneRuns`), everything of that run leaves the device, also when the page is
+opened only later (`advance_store.js`, `forget()` of both outboxes). Another try only given erases nothing.
+
+**The lounge** (§4). The directory carries, on the server only, the rounds somebody solved in advance and until when they are
+filming:
+- **Filming now = solving**: no camera, voice or message of theirs in any lounge, also not in another event's of the same
+  account, and the whole pair or team with them (`LoungeAccess::isFilmingInAdvance()`). A run left behind ends with its own clock.
+- **Who solved the round in advance is not solving it** on the day: the lounge is open to them while the others solve, as to
+  anybody of the event who is not in that round. Their link has no entry of it, so they have the chat but no microphone and
+  no hall (`not_in_room`) as long as the link is about that round; the page says so ("chat only here").
+- **Nobody is told why.** `SignalAdvanceRunMoved` (prepare, start, send, drop, a deleted account) has the directory of every event of
+  theirs read again; open pages of others hear of it only when a lounge camera of theirs goes off, as with any other.
+- A yes that enters somebody into the round tells board, people and lounge (`SignalOnlineEventPeopleChanged`); a release reaches
+  the board through `OfficialResultsLiveUpdates`, as every other result.
+
+**After the live walk** (2026-12-20; its findings 1 - 11):
+- **Nobody is taken out of a solve that is going on.** "Give another try" and "Let them solve it live" are refused while the run
+  is Running, on the server under the run's lock and on the page ("They are solving right now"). Such a run is the host's again
+  15 minutes after its limit, or when nothing has come from it for 30 minutes (`AdvanceRunGoing`), with a question that says
+  what is lost. Both carry the status the host saw.
+- **One result text** for the person's page, the hosts' list and the check (`AdvanceRunResult`): a correction to pieces replaces the
+  time everywhere. Words are set in the size of words, only a clock in the size of a clock.
+- **Pictures over a reload**: a bundle has 10 pictures, and the unfinished one is kept in the device's store after every picture
+  (`timelapse.js` `growing`, `media_outbox.js`); it is closed when the page goes (hidden, `pagehide`). The next page sends what is left.
+  Measured with a reload, a closed page and Back 45 s into the solve: before, 9 of about 23 pictures arrived and the first 45 s
+  were one hole; now all of them, with no gap longer than the usual 3 s. The quota is 1,000 bundles and 400 retries a run.
+- **The cards** say one thing about a round: the box "You have solved this round already" stands only beside a card that says
+  sent or accepted. Another try is "open" only while the round waits. While something may still move the page reads the cards
+  again every 30 s.
+- **A start after the round has begun** says so (409 `round_started`, and on the page), instead of "that did not work":
+  `AdvanceSolving::isKnownTo()` - whoever the hosts let solve it. No card leads there any more.
+- **The consent box** is empty before every try, also when the browser would restore it. The server holds it too: no clock starts
+  without `consent.given` of this very run (409 `no_consent`). The state says whether it has one (`run.consent`); one lost on its
+  way is sent again by the device that knows of it, and where no device does the box stands once more beside Start. A Start
+  refused for want of it shows the box at once, with the refusal, whatever the device remembers.
+- **The hosts**: the list "to check" goes by the moment of sending. A solve still going on is compared with the time that has
+  passed (left for pictures on their way: the time one bundle takes to fill at the run's own pace and a minute for its upload, so
+  longer in a round without a limit), and pictures of two devices count once per moment, so "74 of about 47"
+  cannot happen. The control room shows "Solved in advance" or "Solving in advance" instead of "Offline", counted apart
+  (`GetOnlineLiveParticipants` `ahead`). The question before publishing says "N results come in after the round has ended" and does not
+  call them missing (`official_results_desk_publish.js`); a recording that waits for a decision is named there as "not checked yet"
+  with the way to the list, never as "no time yet". It counts as without a result for the button and for no-shows.
+- Not a fault: the person's page never shows the puzzle (see "The secret").
+
+**First try.** The window after a live Done never opens for a recorded solve, so "Was this your first try of this puzzle?" stands on
+its own page: on "Check and send" (kept on the device, it goes with Send) and from then on on the same page while the recording
+waits, is accepted and is official but not on the profile yet, where it can be changed (`AnswerAdvanceFirstTry`). Asked only of somebody whose result goes to
+a profile (`AdvanceRunState::asksFirstTry()`), never preselected, never in the way of Send. Until the release the answer is on the
+**run** (`online_advance_run.first_try`): nothing of it stands on the round's entry, and the hosts are not told. The release takes
+it to the entry (`result_first_try`) before the result goes to the profile. Once the result is there the question is gone and an
+answer changes nothing: the page says what the result says now - first try, not one, not one because a first try of this puzzle was
+recorded before, deleted, or never added - with the way to it, where it is changed (`AdvanceRunOnProfile`, `run.onProfile`).
+A pair's or team's result is on one profile: everybody else of them reads one neutral sentence without a link, the same whatever
+became of it there (deleted, hidden, refused, a first try recorded before are that player's own matters). The page waits about five
+minutes for the result to get there, then asks again only when it is shown again (a draft event's result goes with the publishing).
+
+**Another try while the phone was offline.** A solve that was finished honestly never vanishes without a word:
+- Another try is *begun* when its code is shown ("Show my code"), not when the host gives it. Until then the earlier run may be
+  finished and sent; the page keeps its clock and says that it can still count, and offers "Start again instead" ("Back to the
+  earlier solve" takes that back until the code is shown). Only where the time ran out without a Done and the page was opened anew
+  is the new try offered at once: the pieces of the earlier solve cannot be reported there any more.
+- Sent that way, it waits for the host: "Sent after another try was given". Accepting closes the other try, refusing leaves it
+  open. Meanwhile no new run can be prepared, so there are never two to decide about. The host's question before giving the try
+  says the same.
+- Once the new try has begun, the earlier run counts no more. The page says so in a line that stays (`earlierGone`), also when
+  the new try was begun on another device; a late Send answers 409 `replaced`. Before the tap the page warns of it.
+- Whoever comes back to the earlier solve is "solving right now" again for the hosts (`AdvanceRunGoing`). After a reload of such a
+  page its camera waits for a tap.
+
+**For the hosts, when something is different from what was sent:** a corrected result shows "They sent: 0:30:00" beside the
+one that counts (list and check). An accepted result that could not become official is no longer announced at the results desk
+as one that "comes in after the end": a line of its own says the name, what stands in the way and where to solve it
+(`AdvanceHosts::couldNotComeIn()`).
+
+**The scripts run in the tests**: the results desk (`AdvanceDeskScriptTest`) and the person's page (`AdvancePageScriptTest`), each
+as the server renders it, in jsdom with its real controller.
+
+**Not shared caches**: everything of part J itself is read fresh. `AdvanceCards` (the card on the personal link) would be the
+place for `SharedAnswers`, if its reads ever show up.
 
 ## 8. Part K - an organisation's ranking
 
@@ -902,6 +2162,38 @@ period's edges (the day itself, leap day, the event's zone), best N with equal p
 merge and split, one statement budget for 2,000 people with 100 events.
 **Built last:** the preview of rules, percent strategies, "counts as N", the personal line. **The smallest useful version
 is the import with the period, the minimum and the explanation.** It does not need the formula.
+
+### As built (2026-12-17, branch `venue-ranking`)
+
+The record is `docs/features/leagues/ranking.md`. Built as designed: the second kind of league (`league.kind`), lines of
+points, the rolling calculator, the period family and "We give the points", the minimum, the import with its preview, the
+public page with every line and its reason, "Not ranked yet", the own place, "How it works", settings with the preview of
+the table, people (merge, split, connect, shown name), "Who is who?", lines made by themselves from published results with
+the nightly check, and what was to be built last (preview of the rules, percent strategies, "counts as N", the personal
+line). Where it departs:
+
+- **What counts as one event** (Jan, 2026-12-17): a setting; preset = an event counts once, with the person's best result
+  of it (most points by the ranking's scoring), the other choice = every round counts. The minimum, the best N and the
+  words follow it; the round that does not count stays in the person's lines with "only your best round of this event
+  counts".
+- **After review (#1013):** the organiser's repairs hold over the same list again, a corrected one, a round taken back and
+  the nightly check (lines compared, never deleted and rebuilt; people keep their ids); the account wins over an earlier
+  answer and a conflict is a question; one event from two sources (a list and published results, or two lists, in either
+  order) counts once and is asked about; the same list under another file name is found and preselected to replace;
+  "Surname, First" is turned around and names in another order are asked; names are public list by list; "1,234" is
+  asked once per file; "Who is who?" tells two people of one name apart; opening a person uses the cached table.
+- **No tie-breaks** for a ranking: same points = same place, the next one left out, as written above. The leagues'
+  tie-break family is not offered.
+- **The ticket** is agreeing evidence only, **an e-mail** joins only with the same name; another e-mail or ticket makes the
+  line wait (never decides alone that two people are different, beyond "wait").
+- **"The same list"** = the list most of whose lines are in the new file (≥ 80 %, ≥ 50 % with the same file name),
+  preselected on top of the preview; the organiser can pick any earlier list to replace, or none.
+- The organiser's answers are a table of their own (`league_ranking_decision`), and so are the shared names and the left
+  out rounds - the rules jsonb stays rules only.
+- A ranking is left out of API v1 and the internal API's league list for now (their DTOs are a season's); its JSON is
+  `/api/leagues/{id}` as for every league.
+- Settings and creating are the ranking's own pages (`ranking_settings`, the kind chosen on `league_new`), not the season
+  settings with families hidden: the season's form stays untouched.
 
 ## 9. Pairs and teams at check-in
 

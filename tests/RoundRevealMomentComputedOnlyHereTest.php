@@ -25,19 +25,24 @@ use Symfony\Component\Finder\Finder;
 final class RoundRevealMomentComputedOnlyHereTest extends TestCase
 {
     private const array ALLOWED = [
+        'src/MessageHandler/AddOnlineResultToProfileHandler.php' => 'The online result to the profile (venue-parts.md §1): a secret puzzle\'s result is saved hidden until the reveal SecretPuzzleAccess::pendingReveal() gives (RoundPuzzleReveal\'s moment), only clamped into the hidden-until window (a minute ahead, 90 days less a minute) - no reveal moment of its own.',
         'src/MessageHandler/BackfillFeedEventsHandler.php' => 'Home feed backfill: a result logged more than 7 days after its solve day is left out (make_interval(days => ...)) - no round, no reveal moment.',
         'src/Query/OnlineAutomaticResult.php' => 'Whether an official result was written by the automatic online confirmation: result_entered_at within a minute after online_entry.auto_confirmed_at - no reveal moment.',
         'src/Value/RoundPuzzleReveal.php' => 'The one place: PHP and SQL of the reveal moment.',
+        'src/Value/RoundDay.php' => 'The latest start of a round whose day is not known yet (its week\'s last day) - RoundPuzzleReveal adds the delay to it; no reveal moment of its own.',
         'src/Services/EventDetail/RoundsTimelineBuilder.php' => 'The rounds timeline: a round is over once its time limit has run (past/live/next) - no reveal moment; the round puzzles come from GetEditionRounds, revealed by RoundPuzzleReveal.',
         'src/Query/GetBadges.php' => 'The achievements earned with a time: badge rows stamped within minutes after the time was saved - no round, no reveal moment.',
         'src/Value/RecapProgress.php' => 'Whether a recap is opened right after the time was saved (the level-up celebration) - no round, no reveal moment.',
         'src/Services/Sandbox/SandboxPeople.php' => 'Sandbox only: made-up players\' sign-up moments - no round, no reveal moment.',
         'src/Query/GetStoreSubscriptionsToReconcile.php' => 'In-app store billing reconcile: a store notification still unprocessed after 10 minutes counts as stuck - no round, no reveal moment.',
         'src/Query/GetTimeProposals.php' => 'The judge page lists proposals decided in the last 10 minutes next to the pending ones - no round start, no reveal moment.',
-        'src/Services/Leagues/PuzzlePlan/LeaguePuzzlePlanReader.php' => 'The puzzle plan: a night with results is over 12 hours after its start (a team without one missed it) - no reveal moment; what is secret comes from RoundPuzzleReveal::sqlHidden().',
         'src/Query/GetVenueEvents.php' => 'The online venue: which event a check-in goes to - its rounds\' window opens hours before the first start and closes hours after the last end (start + time limit) - no reveal moment, nothing of a puzzle.',
+        'src/Query/GetExpiredOnlineSlides.php' => 'The stage\'s slides (venue-parts.md §3) go 30 days after the event\'s last round (start + limit) - a prune, no reveal moment.',
+        'src/Services/Lounge/LoungeDays.php' => 'The lounge of an event day (venue-parts.md §4): it is open from the day\'s first round\'s start until 2 h after its last round\'s end (start + limit) - no reveal moment.',
         'src/Services/LiveVideo/RealtimeKitKeys.php' => 'Live video: a video key lasts until a few hours after the round ends (start + limit + margin) - no reveal moment.',
         'src/Query/GetLiveVideoMeetings.php' => 'Live video: whether an event\'s last round is over (start + limit), so the names in its video rooms can be deleted - shown to nobody, no reveal moment.',
+        'src/Query/GetAdvanceMediaPastRetention.php' => 'A solve in advance (venue-parts.md §7): its pictures go a number of days after the round\'s end (start + limit) - a prune, no reveal moment.',
+        'src/Services/OnlineAdvance/AdvanceRunRelease.php' => 'A solve in advance (venue-parts.md §7): whether a round that never ran on the clock is over by its plan (start + limit), so a host may release its results by hand - no reveal moment.',
         'src/Services/Sandbox/SandboxResultPlanner.php' => 'Sandbox only: when a made-up result was solved and saved - no round, no reveal moment.',
     ];
 

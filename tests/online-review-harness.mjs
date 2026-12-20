@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import {
     finishMoments,
+    openingMoment,
     formatAdjustment,
     formatElapsed,
     frameSlices,
@@ -13,14 +14,25 @@ import {
     nextMoment,
     nextToReview,
     piecesConfirmation,
+    photosAround,
     piecesPlaced,
     reloadedLine,
+    officialLine,
+    resultRemoved,
     resultSeconds,
     reviewKey,
     splitByRun,
     stepIndex,
     summarize,
+    checkFirst,
+    confirmedCount,
+    initialFilter,
+    hasSomethingToCheck,
+    lookAtCounts,
+    lookLine,
+    mainConfirmation,
 } from '../assets/online/review_logic.js';
+import { GROUP_DONE, GROUP_FINE, GROUP_PROBLEM, freshness, offlineToCome, rowOrder, rowState, summaryOf, urgencyOf, waitingForReview } from '../assets/online/control_rows.js';
 import {
     agoParts,
     countsOf,
@@ -279,7 +291,7 @@ const scenarios = {
         assert.equal(view.hidden, true);
     },
 
-    async 'control room: before GO, how many of the phones online have the start and who does not'() {
+    async 'control room: before GO, how many of the phones reporting back have the start and who does not'() {
         const row = (name, extra, lastSeenMs = START - 1_000) => {
             const entered = participant();
             entered.presence = { ...entered.presence, lastSeenMs, ...extra };
@@ -309,6 +321,12 @@ const scenarios = {
         assert.equal(participantView(participant(), { serverNowMs: START }).otherDevice, false);
         assert.equal(participantView(participant({ otherDevice: null }), { serverNowMs: START }).otherDevice, false);
         assert.equal(participantView(participant({ otherDevice: { deviceId: 'laptop-1', lastSeenMs: null } }), { serverNowMs: START }).otherDevice, false, 'no time, no claim');
+
+        // Two devices paired with a code are one puzzler's (venue.md §4) - a stranger's is not
+        const paired = participant({ otherDevice: { deviceId: 'laptop-1', lastSeenMs: lastSeen, paired: true } });
+        assert.equal(participantView(paired, { serverNowMs: START }).otherDevicePaired, true);
+        assert.equal(participantView(paired, { serverNowMs: lastSeen + ONLINE_FRESH_MS + 1 }).otherDevicePaired, false);
+        assert.equal(participantView(withOther, { serverNowMs: START }).otherDevicePaired, false);
 
         // Only the other device beats - the holder's presence is not known, the other device still shows
         const onlyOther = participantView(participant({ presence: null, otherDevice: { deviceId: 'laptop-1', lastSeenMs: lastSeen } }), { serverNowMs: START });
@@ -402,6 +420,24 @@ const scenarios = {
         assert.equal(participantView(withDetector({ state: 'ready' }), { serverNowMs: START }).detector, null);
     },
 
+    async 'review: opens on the suggested finish, never on a tap the participant went on from'() {
+        const first = { eventId: 't-1', momentMs: TAP, continued: true };
+        const second = { eventId: 't-2', momentMs: TAP + 60_000, continued: false };
+        const open = (entry, taps, keep = null) => openingMoment({ entry, moments: finishMoments(taps, []), keep });
+
+        assert.deepEqual(open({ confirmed: { momentMs: TAP + 59_000 } }, [first, second]), { id: 't-2', momentMs: TAP + 59_000 });
+        assert.deepEqual(open({ confirmed: null, suggestion: { tapEventId: 't-2' } }, [first, second]), { id: 't-2', momentMs: null });
+        assert.deepEqual(open({ suggestion: { tapEventId: null } }, [first]), { id: null, momentMs: null }, 'they puzzle still');
+        assert.deepEqual(open({ suggestion: { tapEventId: 't-1' } }, [first]), { id: 't-1', momentMs: null }, 'after the end it is better than nothing');
+        assert.deepEqual(open({}, []), { id: null, momentMs: null });
+
+        // Open in front of the reviewer while the participant goes on and finishes again
+        const stood = { tapId: 't-1', momentMs: TAP, continued: false };
+        assert.equal(open({ suggestion: { tapEventId: 't-2' } }, [first, second], stood).id, 't-2');
+        assert.equal(open({ suggestion: { tapEventId: 't-2' } }, [first, second], { ...stood, continued: true }).id, 't-1', 'the reviewer chose it');
+        assert.deepEqual(open({ suggestion: { tapEventId: 't-2' } }, [{ ...first, continued: false }, second], { ...stood, momentMs: TAP + 500 }), { id: 't-1', momentMs: TAP + 500 });
+    },
+
     async 'review: taps and raised hands in time, G steps to the next, a candidate confirms as detection'() {
         const taps = [{ eventId: 't-1', momentMs: TAP }, { eventId: 't-2', momentMs: TAP + 60_000 }];
         const candidates = [{ eventId: 'c-1', momentMs: TAP - 30_000 }, { eventId: 'c-2', momentMs: TAP }];
@@ -442,7 +478,7 @@ const scenarios = {
             participant({ reported: { measure: 'left', pieces: 12 }, presence: { ...participant().presence, lastSeenMs: now - 120_000 } }),
         ].map((item) => participantView(item, { serverNowMs: now, startedAtMs: START - 3_600_000 }));
 
-        assert.deepEqual(countsOf(views), { entered: 5, seen: 4, ready: 3, online: 3, cameraOff: 0, finished: 1, reported: 1 });
+        assert.deepEqual(countsOf(views), { entered: 5, seen: 4, ready: 3, online: 3, cameraOff: 0, finished: 1, reported: 1, ahead: 0 });
         assert.deepEqual(views.map((view) => matchesFilter(view, 'not_ready')), [false, true, true, false, false]);
         assert.deepEqual(views.map((view) => matchesFilter(view, 'offline')), [false, false, true, false, true]);
         assert.deepEqual(views.map((view) => matchesFilter(view, 'finished')), [false, false, false, true, false]);
@@ -614,6 +650,202 @@ const scenarios = {
         assert.equal(quiet.isUnsaved('p-1', 'tap-9'), false);
         assert.equal(offline.length, 1, 'back to what the server has - nothing to send');
     },
+};
+
+scenarios['the photos around the moment the camera moved: the last before it, the first after it'] = () => {
+    const media = [
+        { id: 'p3', kind: 'periodic', takenMs: 300 },
+        { id: 'p1', kind: 'periodic', takenMs: 100 },
+        { id: 'old', kind: 'periodic', takenMs: 190, earlierRun: true },
+        { id: 'burst', kind: 'burst', takenMs: 195 },
+        { id: 'p2', kind: 'periodic', takenMs: 180 },
+        { id: 'p4', kind: 'end', takenMs: 400 },
+    ];
+
+    assert.deepEqual([photosAround(media, 200).before.id, photosAround(media, 200).after.id], ['p2', 'p3']);
+    assert.deepEqual(photosAround(media, 50), { before: null, after: media[1] });
+    assert.deepEqual(photosAround(undefined, 50), { before: null, after: null });
+};
+
+scenarios['a confirmed finish whose official result a host removed says so, never "Confirmed"'] = () => {
+    assert.equal(resultRemoved({ status: 'confirmed', confirmed: { automatic: true }, official: null }), true);
+    assert.equal(resultRemoved({ status: 'confirmed', official: { seconds: 113 } }), false);
+    assert.equal(resultRemoved({ status: 'confirmed', official: { didNotStart: true } }), false);
+    assert.equal(resultRemoved({ status: 'needs_look', official: null }), false, 'nobody decided yet');
+
+    // The line under the name: not "No official result yet", not "Confirmed from the Finished tap"
+    const confirmed = { status: 'confirmed', confirmed: { source: 'button' }, official: { seconds: 113 } };
+    assert.deepEqual(officialLine({ ...confirmed, official: null }), { key: 'result_removed', source: null });
+    assert.deepEqual(officialLine(confirmed), { key: 'official_now', source: 'button' });
+    assert.deepEqual(officialLine({ status: 'needs_look', official: null }), { key: 'no_result', source: null });
+
+    // ...and "Everything is confirmed" only while every result is
+    const removed = { ...confirmed, official: null };
+    assert.deepEqual(lookLine([confirmed, { status: 'no_finish', official: null }]), { key: 'look_done', parameters: {}, removed: 0 });
+    assert.deepEqual(lookLine([confirmed, removed]), { key: 'look_done_removed', parameters: { count: 1 }, removed: 1 });
+    assert.deepEqual(lookLine([removed, { status: 'needs_look' }]), { key: 'look_confirm', parameters: { confirm: 1 }, removed: 1 }, 'first what is left');
+    assert.deepEqual(lookLine([{ status: 'needs_look', flags: [{ code: 'offline' }] }]), { key: 'look_examine_confirm', parameters: { check: 1, confirm: 0 }, removed: 0 });
+    assert.equal(lookLine([]), null);
+    assert.equal(confirmedCount([confirmed, removed, { status: 'needs_look' }]), 1, 'a removed result is not confirmed');
+    assert.equal(confirmedCount(undefined), 0);
+};
+
+scenarios['control room rows: one word of state, problems first, the finished folded at the end'] = () => {
+    const base = { readiness: 'ready', online: true, camera: 'ok', hidden: false, otherDevice: false, otherDevicePaired: false, finished: false, confirmed: false, reported: null };
+    const state = (view, participant = {}, screen = 'running', camera = true) => rowState({ ...base, ...view }, participant, { screen, camera });
+
+    assert.deepEqual(state({}), { word: 'solving', kind: 'ok', group: GROUP_FINE, urgency: 0 });
+    assert.equal(state({}, {}, 'waiting').word, 'ready');
+    assert.equal(state({}, {}, 'countdown').word, 'ready');
+    assert.deepEqual(state({ readiness: 'not_seen', online: null }), { word: 'not_opened', kind: 'bad', group: GROUP_PROBLEM, urgency: 2 });
+    assert.equal(state({ online: false }).word, 'offline');
+    assert.equal(state({ readiness: 'waiting' }, {}, 'waiting').word, 'not_ready');
+    // Once it runs, not ready = not started while their time runs (it counts from the official start)
+    assert.deepEqual(state({ readiness: 'waiting' }), { word: 'not_started', kind: 'bad', group: GROUP_PROBLEM, urgency: 1 });
+    assert.equal(state({ online: false }).urgency, 0);
+    assert.equal(state({ readiness: 'waiting' }, {}, 'waiting').urgency, 0, 'before the start not ready is as urgent as offline');
+    assert.equal(state({ readiness: 'waiting' }, {}, 'countdown').word, 'not_ready', 'no time runs yet during the countdown');
+    assert.equal(state({ readiness: 'waiting' }, {}, 'ended').word, 'no_finish', 'after the end nobody is chased');
+    assert.equal(state({ camera: 'off' }).word, 'camera_off');
+    assert.equal(state({ camera: 'off' }, {}, 'running', false).word, 'solving', 'the simple timer has no camera');
+    assert.equal(state({ hidden: true }).word, 'page_hidden');
+    assert.equal(state({ otherDevice: true }).word, 'other_device');
+    assert.equal(state({ otherDevice: true, otherDevicePaired: true }).word, 'solving', 'two paired devices are nothing unusual');
+    assert.deepEqual(state({ finished: true }), { word: 'finished', kind: 'ok', group: GROUP_DONE, urgency: 0 });
+    assert.equal(state({ finished: true, confirmed: true }).word, 'confirmed');
+    assert.deepEqual(state({ finished: true, confirmed: true }, { resultRemoved: true }), { word: 'removed', kind: 'muted', group: GROUP_DONE, urgency: 0 }, 'a host removed the result at the desk');
+    assert.equal(state({ confirmed: true, reported: { measure: 'left', pieces: 3 } }, { resultRemoved: true }).word, 'removed');
+    assert.equal(state({ confirmed: true }, { resultRemoved: true }).word, 'solving', 'they keep puzzling');
+    assert.deepEqual(state({ finished: true }, { waitsLateMs: 21000 }), { word: 'late', kind: 'warn', group: GROUP_PROBLEM, urgency: 0 }, 'a late finish waits for a host');
+    assert.equal(state({ finished: true }, { waitsForPictures: true }).word, 'no_pictures');
+    assert.deepEqual(state({ finished: true }, { waitsAfterRemoval: true, waitsLateMs: 60_000 }), { word: 'finished_again', kind: 'warn', group: GROUP_PROBLEM, urgency: 0 }, 'another finish after a host removed the result');
+    assert.deepEqual(state({ reported: { measure: 'left', pieces: 3 } }), { word: 'reported', kind: 'info', group: GROUP_DONE, urgency: 0 });
+    assert.equal(state({ online: false }, {}, 'ended').word, 'no_finish', 'after the end nobody is chased');
+
+    const rows = [{ id: 'a', group: GROUP_DONE }, { id: 'b', group: GROUP_FINE }, { id: 'c', group: GROUP_PROBLEM }, { id: 'd', group: GROUP_FINE }, { id: 'e', group: GROUP_PROBLEM }];
+    assert.deepEqual(rowOrder(rows), ['c', 'e', 'b', 'd', 'a']);
+    // Held while a row is open: nobody moves, a new one comes last, a gone one leaves
+    assert.deepEqual(rowOrder([...rows.filter((row) => row.id !== 'e'), { id: 'f', group: GROUP_PROBLEM }], ['c', 'e', 'b', 'd', 'a']), ['c', 'b', 'd', 'a', 'f']);
+    assert.deepEqual(rowOrder(undefined), []);
+
+    // Inside the problems the most urgent first: the one who dropped out before who has not started, the no-shows last
+    const problems = [
+        { id: 'ada', group: GROUP_PROBLEM, urgency: urgencyOf('not_opened') },
+        { id: 'bram', group: GROUP_PROBLEM, urgency: urgencyOf('not_started') },
+        { id: 'cleo', group: GROUP_FINE, urgency: 0 },
+        { id: 'dario', group: GROUP_PROBLEM, urgency: urgencyOf('offline') },
+        { id: 'elin', group: GROUP_PROBLEM, urgency: urgencyOf('not_opened') },
+        { id: 'felix', group: GROUP_PROBLEM, urgency: urgencyOf('camera_off') },
+    ];
+    assert.deepEqual(rowOrder(problems), ['dario', 'felix', 'bram', 'ada', 'elin', 'cleo']);
+};
+
+scenarios['control room: the organiser\'s own lost connection never turns everybody offline'] = () => {
+    const at = { nowMs: 100000, lastAnswerAt: 95000, staleAfterMs: 10000, connection: 'ok', serverNowMs: 5000000, answeredServerNowMs: 4995000 };
+
+    // Fresh: the server's time as it runs
+    assert.deepEqual(freshness(at), { stale: false, viewNowMs: 5000000 });
+    // 45 s without an answer: stale, and who is online is decided at the last answer's time
+    assert.deepEqual(freshness({ ...at, nowMs: 140000, serverNowMs: 5045000 }), { stale: true, viewNowMs: 4995000 });
+    // A page that cannot ask at all (signed out, no access, gone) is stale at once
+    assert.equal(freshness({ ...at, connection: 'sign_in' }).stale, true);
+    // No answer yet to stop at: the time as it runs
+    assert.equal(freshness({ ...at, nowMs: 140000, answeredServerNowMs: null }).viewNowMs, 5000000);
+
+    // The same phone, its last heartbeat 10 s before that answer: online at the answer's time, offline 45 s later
+    const phone = { participantId: 'p', readyAtMs: 4890000, seen: true, presence: { lastSeenMs: 4985000 } };
+    const atAnswer = participantView(phone, { serverNowMs: freshness({ ...at, nowMs: 140000, serverNowMs: 5045000 }).viewNowMs, startedAtMs: 4900000, endedAtMs: null });
+    const runningOn = participantView(phone, { serverNowMs: 5045000, startedAtMs: 4900000, endedAtMs: null });
+    assert.equal(atAnswer.online, true, 'stale: drawn as the last answer saw it');
+    assert.equal(runningOn.online, false, 'what a page without the freeze would have said');
+    assert.equal(rowState(atAnswer, phone, { screen: 'running' }).word, 'solving');
+
+    // The number beside the clock: unknown while stale - never a red count
+    const counts = { entered: 3, seen: 3, ready: 3, online: 0, cameraOff: 0, finished: 0, reported: 0 };
+    assert.equal(summaryOf(counts, 'running', [runningOn], { stale: true }).offline, null);
+    assert.equal(summaryOf(counts, 'running', [runningOn]).offline, 1);
+
+    // The "Offline" filter and the number count the same people
+    const views = [runningOn, { ...runningOn, finished: true }, { ...runningOn, readiness: 'not_seen' }, { ...runningOn, reported: 37 }];
+    assert.deepEqual(views.map((view) => offlineToCome(view, 'running')), [true, false, false, false]);
+    assert.equal(views.filter((view) => offlineToCome(view, 'ended')).length, 0, 'after the end nobody is chased');
+    assert.equal(summaryOf(counts, 'running', views).offline, views.filter((view) => offlineToCome(view, 'running')).length);
+};
+
+scenarios['control room: the number beside the clock and "Review · N"'] = () => {
+    const counts = { entered: 24, seen: 22, ready: 20, online: 19, cameraOff: 0, finished: 9, reported: 1 };
+
+    // Offline = still to come and gone: not who never opened the page, not who finished or sent pieces
+    const views = [
+        { finished: false, reported: null, readiness: 'ready', online: false },
+        { finished: false, reported: null, readiness: 'waiting', online: false },
+        { finished: false, reported: null, readiness: 'not_seen', online: false },
+        { finished: true, reported: null, readiness: 'ready', online: false },
+        { finished: false, reported: 37, readiness: 'ready', online: false },
+        { finished: false, reported: null, readiness: 'ready', online: true },
+    ];
+
+    assert.deepEqual(summaryOf(counts, 'waiting', views), { key: 'ready', count: 20, of: 24, ahead: 0, offline: 2 });
+    assert.deepEqual(summaryOf(counts, 'scheduled', views), { key: 'ready', count: 20, of: 24, ahead: 0, offline: 2 });
+    assert.deepEqual(summaryOf(counts, 'running', views), { key: 'finished', count: 9, of: 24, ahead: 0, offline: 2 });
+    assert.equal(summaryOf(counts, 'ended', views).offline, 0, 'after the end nobody is chased');
+    assert.equal(summaryOf(counts, 'running').offline, 0);
+    assert.equal(waitingForReview([{ finished: true, confirmed: false }, { finished: true, confirmed: true }, { finished: false, confirmed: false }]), 1);
+    assert.equal(waitingForReview(null), 0);
+};
+
+scenarios['control room: whoever solved the round in advance is nobody to wait for - no alarm, counted apart'] = () => {
+    const at = { serverNowMs: START, startedAtMs: START - 600_000 };
+    // Their page never opened on the day; one whose page is open and silent since; one whose clock still runs
+    const people = [
+        participant({ readyAtMs: null, seen: false, presence: null, ahead: 'solved' }),
+        participant({ ahead: 'solved', presence: { ...participant().presence, lastSeenMs: START - 120_000, camera: { ok: false } }, otherDevice: { deviceId: 'b', lastSeenMs: START } }),
+        participant({ readyAtMs: null, seen: false, presence: null, ahead: 'solving' }),
+        participant({ readyAtMs: null, seen: false, presence: null }),
+    ];
+    const views = people.map((item) => participantView(item, at));
+    const counts = countsOf(views);
+
+    for (const screen of ['waiting', 'running', 'ended']) {
+        const states = views.map((view, index) => rowState(view, people[index], { screen }));
+        assert.deepEqual(states.slice(0, 3).map((state) => state.word), ['solved_ahead', 'solved_ahead', 'solving_ahead'], screen);
+        assert.ok(states.slice(0, 3).every((state) => state.kind === 'info' && state.group !== GROUP_PROBLEM), screen);
+        assert.equal(summaryOf(counts, screen, views).ahead, 3);
+        assert.equal(summaryOf(counts, screen, views).of, 1, 'the number beside the clock can be reached');
+    }
+
+    assert.equal(rowState(views[3], people[3], { screen: 'running' }).word, 'not_opened', 'anybody else still alarms');
+    assert.deepEqual(counts, { entered: 4, seen: 0, ready: 0, online: 0, cameraOff: 0, finished: 0, reported: 0, ahead: 3 });
+    assert.deepEqual(views.map((view) => matchesFilter(view, 'offline')), [false, false, false, true]);
+    assert.deepEqual(views.map((view) => matchesFilter(view, 'not_ready')), [false, false, false, true]);
+    assert.deepEqual(views.map((view) => offlineToCome(view, 'running')), [false, false, false, false]);
+    assert.deepEqual(startReach(views.map((view, index) => ({ name: String(index), view }))).missing, []);
+};
+
+scenarios['review: something to check first, then the rest as they were; which confirmation is the main one'] = () => {
+    const rows = [
+        { id: 1, status: 'confirmed', flags: [{ code: 'offline' }] },
+        { id: 2, status: 'needs_look', flags: [] },
+        { id: 3, status: 'needs_look', flags: [{ code: 'offline' }] },
+        { id: 4, status: 'unfinished', flags: [], late: { waiting: true } },
+        { id: 5, status: 'no_finish', flags: [{ code: 'offline' }] },
+        { id: 6, status: 'unfinished', flags: [] },
+    ];
+
+    // Something to check, then the others still open, then the rest - a "Needs a look" never below a "No finish"
+    assert.deepEqual(checkFirst(rows).map((row) => row.id), [3, 4, 2, 6, 1, 5]);
+    // The late one waiting (4, unfinished) comes first - a "Needs a look" filter would hide it
+    assert.equal(initialFilter(rows), 'all');
+    assert.equal(initialFilter(rows.filter((row) => row.id !== 4)), 'needs_look');
+    assert.equal(initialFilter([{ status: 'unfinished' }, { status: 'confirmed' }]), 'all');
+    assert.equal(initialFilter(undefined), 'all');
+    assert.equal(hasSomethingToCheck(rows[0]), false, 'a confirmed one is done, whatever its flags');
+    assert.deepEqual(lookAtCounts(rows), { check: 2, confirm: 2, open: 4 });
+    assert.deepEqual(checkFirst(undefined), []);
+    assert.equal(mainConfirmation({ suggestion: { kind: 'finished' } }), 'finish');
+    assert.equal(mainConfirmation({ suggestion: { kind: 'unfinished' } }), 'unfinished');
+    assert.equal(mainConfirmation({ suggestion: { kind: 'finished' }, official: { piecesPlaced: 400 } }), 'unfinished');
+    assert.equal(mainConfirmation(null), 'finish');
 };
 
 function document() {

@@ -37,7 +37,7 @@ final class OnlineMediaCorsCommand extends Command
     {
         $this
             ->addOption('apply', null, InputOption::VALUE_NONE, 'Write the rule into the bucket (keeps its other rules)')
-            ->addOption('store', null, InputOption::VALUE_REQUIRED, 'primary or secondary', OnlineMediaStore::Primary->value)
+            ->addOption('store', null, InputOption::VALUE_REQUIRED, 'primary, dedicated or secondary', OnlineMediaStore::Primary->value)
             ->addOption('origin', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Allowed origin(s) - default: the site\'s own (APP_URL)');
     }
 
@@ -49,7 +49,7 @@ final class OnlineMediaCorsCommand extends Command
         $store = is_string($storeOption) ? OnlineMediaStore::tryFrom($storeOption) : null;
 
         if ($store === null) {
-            $io->error('--store must be "primary" or "secondary".');
+            $io->error('--store must be "primary", "dedicated" or "secondary".');
 
             return Command::FAILURE;
         }

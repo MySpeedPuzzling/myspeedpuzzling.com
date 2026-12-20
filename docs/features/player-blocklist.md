@@ -137,6 +137,9 @@ favourites are never touched — that would be a tell — they are filtered on r
   block either way hides each other's comments and stops commenting on each other's results; the **shadow rule**: a
   comment by somebody any registered owner of the result blocks is accepted and shown to its author only, and
   notifies nobody - the blocked side must not be able to tell.
+- **The lounge of an online competition** (online-competitions/venue-parts.md §4 "As built: F1", 2026-12-18): "Block"
+  in a chat line's actions for the signed-in player of the personal link (`compete_lounge_block`, by the line's id;
+  a guest writer has no account - "Hide this person" stays, this device only). The writer is never named nor told.
 - Copy promises only what a self-service block does (*you* stop seeing *them*), and points people
   who need the other direction to support.
 

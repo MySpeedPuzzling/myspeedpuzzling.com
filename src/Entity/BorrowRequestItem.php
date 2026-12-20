@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Value\BorrowRequestItemStatus;
 #[Entity]
 #[UniqueConstraint(name: 'borrow_request_item_request_puzzle_unique', columns: ['request_id', 'puzzle_id'])]
 #[Index(name: 'borrow_request_item_owner_puzzle', columns: ['owner_id', 'puzzle_id'])]
+#[Index(name: 'borrow_request_item_organization_puzzle', columns: ['organization_id', 'puzzle_id'])]
 class BorrowRequestItem
 {
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
@@ -47,10 +48,16 @@ class BorrowRequestItem
     #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
     public Player $asker;
 
+    // Null on a request asked of an organization (BorrowRequest::$organization)
     #[Immutable]
     #[ManyToOne]
-    #[JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    public Player $owner;
+    #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    public null|Player $owner;
+
+    #[Immutable]
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    public null|Organization $organization;
 
     public function __construct(
         #[Id]
@@ -69,6 +76,7 @@ class BorrowRequestItem
     ) {
         $this->asker = $request->asker;
         $this->owner = $request->owner;
+        $this->organization = $request->organization;
     }
 
     public function isOpen(): bool

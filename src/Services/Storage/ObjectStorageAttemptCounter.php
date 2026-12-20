@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Storage;
 
-use Sentry\State\HubInterface;
+use Sentry\SentryBundle\Sentry;
 use Symfony\Component\HttpClient\DecoratorTrait;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
@@ -20,12 +20,12 @@ final class ObjectStorageAttemptCounter implements HttpClientInterface, ResetInt
 {
     use DecoratorTrait;
 
-    private null|HubInterface $hub = null;
+    private null|Sentry $sentry = null;
 
-    public static function around(HttpClientInterface $client, HubInterface $hub): self
+    public static function around(HttpClientInterface $client, Sentry $sentry): self
     {
         $counter = new self($client);
-        $counter->hub = $hub;
+        $counter->sentry = $sentry;
 
         return $counter;
     }
@@ -36,7 +36,7 @@ final class ObjectStorageAttemptCounter implements HttpClientInterface, ResetInt
     public function request(string $method, string $url, array $options = []): ResponseInterface
     {
         try {
-            $span = $this->hub?->getSpan();
+            $span = $this->sentry?->getSpan();
 
             if ($span !== null && $span->getOp() === ObjectStorageTracing::OP) {
                 $attempts = $span->getData('storage.attempts', 0);

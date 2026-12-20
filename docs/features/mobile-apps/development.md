@@ -26,6 +26,13 @@ export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 
 Android Studio is optional (nice for the layout inspector and logcat); everything below works from the terminal.
 
+**Shared devices, nothing left behind.** Many sessions build here and every simulator, emulator and DerivedData folder
+costs 2-4 GB (2026-12-18 the disk was down to 15 GB). Test on the shared devices: iOS `msp-iphone` or one of Xcode's
+standard simulators, Android `msp_pixel` (and `msp_play`, the Play Store image). A device of a worktree's own is named
+`wt_<slug>` or `wt_<slug>-…` (`bin/worktree status` prints the name) - `bin/worktree cleanup` deletes it together with
+that worktree's DerivedData. Anything else created outside a worktree is deleted by whoever created it when the work
+is done (`xcrun simctl delete <udid>`; an emulator: `~/.android/avd/<name>.avd` and `<name>.ini`).
+
 ## Which website do the apps open?
 
 | Build | Opens | Change it |

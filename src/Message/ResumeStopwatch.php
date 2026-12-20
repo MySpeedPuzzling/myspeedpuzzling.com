@@ -13,6 +13,8 @@ readonly final class ResumeStopwatch
         public string $userId,
         // How long before this request the player tapped Continue (a request replayed from the offline queue)
         public int $tappedMillisecondsAgo = 0,
+        // The laps the stopwatch had at the tap (null = an older page): a Continue sent again is skipped
+        public null|int $lap = null,
     ) {
     }
 }

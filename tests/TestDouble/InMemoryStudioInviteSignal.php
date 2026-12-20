@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\TestDouble;
 
-use SpeedPuzzling\Web\Services\LiveKit\StudioInviteSignal;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioInviteSignal;
 
 /**
  * StudioInviteSignal without Redis - the test environment's (config/services_test.php; the functional tests run no

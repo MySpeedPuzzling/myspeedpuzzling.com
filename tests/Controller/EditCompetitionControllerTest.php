@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Tests\UploadsCompetitionLogos;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\FileFormField;
 
 final class EditCompetitionControllerTest extends WebTestCase
 {
@@ -406,6 +407,43 @@ final class EditCompetitionControllerTest extends WebTestCase
         self::assertSame('competitions/euro-jigsaw-jam.png', self::competitionRow(CompetitionFixture::COMPETITION_RECURRING_ONLINE)['logo']);
     }
 
+    /**
+     * The logo field says which files work, and a file it cannot use is refused in the same plain words (LogoUpload) -
+     * the event, series and organization forms share both.
+     */
+    public function testTheLogoFieldSaysWhichFilesWorkAndRefusesOthersInPlainWords(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $url = '/en/edit-event/' . CompetitionFixture::COMPETITION_RECURRING_ONLINE;
+
+        $crawler = $browser->request('GET', $url);
+        $this->assertResponseIsSuccessful();
+        // Read before a file is chosen: inside the drop area, under "Drag and drop"
+        self::assertSame('JPG, PNG, GIF or WebP, up to 5 MB.', $crawler->filter('#event-basics .file-drop-area #competition_form_logo_help')->text());
+        self::assertSame('image/jpeg,image/png,image/gif,image/webp', $crawler->filter('input[name="competition_form[logo]"]')->attr('accept'));
+
+        $text = sys_get_temp_dir() . '/' . uniqid('logo-', true) . '.png';
+        file_put_contents($text, 'Not a picture at all');
+        $tooBig = sys_get_temp_dir() . '/' . uniqid('logo-', true) . '.jpg';
+        file_put_contents($tooBig, str_repeat('x', 5_100_000));
+
+        foreach ([$text => 'This file is not a picture we can use. Please choose a JPG, PNG, GIF or WebP image.', $tooBig => 'This picture is too big (5.1 MB). Please choose one up to 5 MB.'] as $file => $message) {
+            $form = $crawler->selectButton('Save changes')->form();
+            $field = $form['competition_form[logo]'];
+            self::assertInstanceOf(FileFormField::class, $field);
+            $field->upload($file);
+            $refused = $browser->submit($form);
+
+            $this->assertResponseStatusCodeSame(422);
+            self::assertSame($message, trim($refused->filter('#event-basics .invalid-feedback')->text()));
+            self::assertCount(0, $refused->filter('#competition_form_logo_help'), 'the error says it - not twice');
+            unlink($file);
+        }
+
+        self::assertNull(self::competitionRow(CompetitionFixture::COMPETITION_RECURRING_ONLINE)['logo']);
+    }
+
     public function testALogoChosenForASaveRefusedForItsUrlIsKeptForTheNextSave(): void
     {
         $browser = self::createClient();
@@ -520,6 +558,32 @@ final class EditCompetitionControllerTest extends WebTestCase
         $browser->followRedirect();
         self::assertSelectorNotExists('[data-edit-draft-state]');
         self::assertSelectorTextContains('[data-edit-pending-approval]', "Waiting for an admin's approval");
+    }
+
+    /**
+     * An event without its own logo shows its organization's (EventLogo); with one, "Use the logo of … instead" removes
+     * its own - the column only, an upload in the same save would win
+     */
+    public function testAnOwnLogoGivesWayToTheOrganizations(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        self::connection($browser)->executeStatement("UPDATE organization SET logo = 'organizations/riverbend-logo.png' WHERE id = :id", ['id' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+        self::connection($browser)->executeStatement("UPDATE competition SET logo = 'competitions/open-logo.png' WHERE id = :id", ['id' => OrganizationFixture::COMPETITION_RIVERBEND_OPEN]);
+
+        $browser->request('GET', '/en/edit-event/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-logo-use-inherited]', 'Use the logo of ' . OrganizationFixture::ORGANIZATION_RIVERBEND_NAME . ' instead');
+        self::assertSelectorTextContains('[data-logo-remove-help]', "Saving removes this event's own logo. A new file you choose wins.");
+        self::assertSelectorNotExists('[data-logo-inherited]');
+
+        $browser->submitForm('Save changes', ['competition_form[removeLogo]' => true]);
+        $this->assertResponseRedirects();
+        self::assertNull(self::competitionRow(OrganizationFixture::COMPETITION_RIVERBEND_OPEN)['logo']);
+
+        $browser->request('GET', '/en/edit-event/' . OrganizationFixture::COMPETITION_RIVERBEND_OPEN);
+        self::assertSelectorTextContains('[data-logo-inherited]', 'Uses the logo of ' . OrganizationFixture::ORGANIZATION_RIVERBEND_NAME . '.');
+        self::assertSelectorNotExists('[data-logo-use-inherited]');
     }
 
     /**

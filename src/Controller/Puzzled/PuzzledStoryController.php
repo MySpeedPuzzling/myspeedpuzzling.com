@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Controller\Puzzled;
 
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
-use SpeedPuzzling\Web\Services\Puzzled\PuzzledStoryAvailability;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledFeature;
 use SpeedPuzzling\Web\Services\Puzzled\PuzzledStoryPage;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -20,10 +19,11 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * Puzzled 2026, the player's own year-in-review story (docs/features/puzzled-2026.md, live for everybody since
  * 2026-12-11): always the signed-in player's own year - the URL carries no player. PuzzledFeature decides who gets it:
- * a guest goes through the sign-in and back (LoginEntryPoint).
+ * a guest gets the community's year, ending in "sign in to see your own" (isCommunityStoryFor(), Jan 2026-12-19 - the
+ * App Store's in-app event leads here through the Home).
  *
- * A year without a solve has no story (PuzzledStoryAvailability, Jan 2026-12-09): after the gate, the player is sent to
- * the Hub - so is an admin's preview of such a player, which shows what the player gets.
+ * A year without a solve yet is the community tier (the community's year and an invitation to add a puzzle) - so is an
+ * admin's preview of such a player, which shows what the player gets.
  *
  * `?as={code}`: an admin's read-only preview of another player's story - a 404 for everybody else, before the code is
  * even looked up. The page shows the "Admin preview"
@@ -45,7 +45,6 @@ final class PuzzledStoryController extends AbstractController
         readonly private PuzzledFeature $puzzledFeature,
         readonly private PlayerRepository $playerRepository,
         readonly private GetPlayerProfile $getPlayerProfile,
-        readonly private PuzzledStoryAvailability $puzzledStoryAvailability,
         readonly private PuzzledStoryPage $puzzledStoryPage,
     ) {
     }
@@ -68,20 +67,12 @@ final class PuzzledStoryController extends AbstractController
             return $this->adminPreview($request->query->getString('as'));
         }
 
-        if ($this->puzzledFeature->isVisibleTo($viewer) === false) {
-            // A guest: the sign-in, then back here
-            $this->denyAccessUnlessGranted('IS_AUTHENTICATED_REMEMBERED');
-
-            throw new NotFoundHttpException();
+        if ($this->puzzledFeature->isCommunityStoryFor($viewer)) {
+            return $this->puzzledStoryPage->renderCommunity();
         }
 
-        if ($viewer === null) {
+        if ($viewer === null || $this->puzzledFeature->isVisibleTo($viewer) === false) {
             throw new NotFoundHttpException();
-        }
-
-        // Only after the gate (a 404 above tells nothing): a year without a solve has no story - the Hub instead
-        if ($this->puzzledStoryAvailability->hasYear($viewer) === false) {
-            return $this->redirectToRoute('hub');
         }
 
         return $this->puzzledStoryPage->render($viewer, PuzzledStoryMode::Own);
@@ -98,10 +89,6 @@ final class PuzzledStoryController extends AbstractController
         // Case-insensitive like every code lookup; an unknown code is a 404 (PlayerNotFound)
         $player = $this->playerRepository->getByCode($code);
         $owner = $this->getPlayerProfile->byId($player->id->toString());
-
-        if ($this->puzzledStoryAvailability->hasYear($owner) === false) {
-            return $this->redirectToRoute('hub');
-        }
 
         return $this->puzzledStoryPage->render($owner, PuzzledStoryMode::AdminPreview);
     }

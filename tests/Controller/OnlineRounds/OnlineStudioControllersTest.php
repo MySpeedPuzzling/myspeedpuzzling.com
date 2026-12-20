@@ -6,25 +6,26 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 
 use Doctrine\DBAL\Connection;
 use SpeedPuzzling\Web\Message\AnswerStudioInvite;
+use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal;
-use SpeedPuzzling\Web\Tests\TestDouble\LiveKitHttpMock;
+use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
+use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
-use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * "Invite to the studio" and "Thank you" (contract phase-1b.md §4, §5 `online_studio_invite`, `online_studio_end`): the
- * invitation's rules answered in JSON, and what follows the commit - the data message to the participant's phone and
- * the heartbeat's signal after an invitation, the guest's publishing taken away in the studio after an end. A LiveKit
- * that fails never fails the request.
+ * invitation's rules answered in JSON, and what follows the commit - the heartbeat's signal and the hint to ask for it
+ * after an invitation, the guest taken out of the studio after an end. Neither a RealtimeKit nor a live hub that fails
+ * ever fails the request.
  */
 final class OnlineStudioControllersTest extends WebTestCase
 {
@@ -50,6 +51,8 @@ final class OnlineStudioControllersTest extends WebTestCase
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
         self::turnRoundVideoOn($this->connection($browser));
+        $hub = self::hub($browser);
+        $hub->reset();
 
         $this->post($browser, self::INVITE, ['participantId' => self::OLIVIA]);
 
@@ -64,37 +67,32 @@ final class OnlineStudioControllersTest extends WebTestCase
         self::assertSame($invite['invitedAtMs'] + 120_000, $invite['expiresAtMs']);
         self::assertNull($invite['onAirFromMs']);
 
-        // The data message to Olivia's camera device in the hall
-        $requests = LiveKitHttpMock::requests();
-        self::assertCount(1, $requests);
-        self::assertSame(self::LIVEKIT_TEST_API_URL . '/twirp/livekit.RoomService/SendData', $requests[0]['url']);
-        $body = json_decode($requests[0]['body'], true, flags: JSON_THROW_ON_ERROR);
-        self::assertIsArray($body);
-        self::assertSame('round-' . self::ROUND, $body['room']);
-        self::assertSame(['p:' . self::OLIVIA], $body['destination_identities']);
-        self::assertSame('studio', $body['topic']);
-        self::assertSame('RELIABLE', $body['kind']);
-        self::assertIsString($body['data']);
-        self::assertSame(['inviteId' => $invite['id']], json_decode((string) base64_decode($body['data'], true), true));
+        // A hint for every phone of the round to ask its heartbeat now - public, so it names nobody
+        $updates = $hub->getPublishedUpdates();
+        self::assertCount(1, $updates);
+        self::assertSame([OfficialResultsSubscription::stopwatchTopic(self::ROUND)], $updates[0]->getTopics());
+        self::assertFalse($updates[0]->isPrivate());
+        self::assertSame(['type' => 'online.studio', 'roundId' => self::ROUND], json_decode($updates[0]->getData(), true));
+        self::assertSame([], RealtimeKitHttpMock::requests());
 
-        // ... and the heartbeat's signal: Olivia's next beat carries it
+        // The heartbeat's signal: Olivia's next beat carries it
         self::assertSame($invite['id'], (new InMemoryStudioInviteSignal())->open(self::ROUND, self::OLIVIA));
-        $browser->getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        $browser->getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         $browser->request('POST', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/heartbeat', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED], JSON_THROW_ON_ERROR));
         self::assertResponseIsSuccessful();
         self::assertSame($invite['id'], $this->json($browser)['studioInviteId']);
     }
 
-    public function testAMessageThatDoesNotReachThePhoneFailsNothing(): void
+    public function testAHintNobodyGotFailsNothing(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
         self::turnRoundVideoOn($this->connection($browser));
-        LiveKitHttpMock::queue(LiveKitHttpMock::answer(['code' => 'unavailable', 'msg' => 'the server is shutting down'], 503));
+        self::hub($browser)->failWith(new \RuntimeException('The hub is down'));
 
         $this->post($browser, self::INVITE, ['participantId' => self::OLIVIA]);
 
         self::assertResponseIsSuccessful();
-        self::assertSame('invited', $this->connection($browser)->fetchOne('SELECT status FROM studio_invite WHERE participant_id = :id', ['id' => self::OLIVIA]));
+        self::assertNotNull((new InMemoryStudioInviteSignal())->open(self::ROUND, self::OLIVIA), 'the heartbeat brings it');
     }
 
     public function testTheInvitationsRules(): void
@@ -146,17 +144,16 @@ final class OnlineStudioControllersTest extends WebTestCase
         $this->post($browser, self::INVITE, ['participantId' => self::OLIVIA], origin: 'https://elsewhere.example');
         self::assertRefusal($browser, 403, 'invalid_csrf_token');
 
-        self::assertSame([], LiveKitHttpMock::requests());
+        self::assertNull((new InMemoryStudioInviteSignal())->open(self::ROUND, self::OLIVIA));
         self::assertSame(0, $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM studio_invite'));
     }
 
-    public function testTheThankYouTakesTheGuestsPublishingAway(): void
+    public function testTheThankYouTakesTheGuestOutOfTheStudio(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
         self::turnRoundVideoOn($this->connection($browser));
         $inviteId = $this->invite($browser);
-        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new AnswerStudioInvite($inviteId, self::OLIVIA, StudioInviteAnswer::Join));
-        LiveKitHttpMock::reset();
+        $this->goOnAir($browser, $inviteId);
 
         $this->post($browser, self::end($inviteId), []);
 
@@ -166,27 +163,17 @@ final class OnlineStudioControllersTest extends WebTestCase
         self::assertSame('ended', $invite['status']);
         self::assertIsInt($invite['onAirToMs']);
 
-        // Off air at once (her tracks unpublished for everybody), then out of the studio - a studio token alone never
-        // brings her back (contract phase-1b.md §8)
-        $requests = LiveKitHttpMock::requests();
-        self::assertCount(2, $requests);
-        self::assertSame(self::LIVEKIT_TEST_API_URL . '/twirp/livekit.RoomService/UpdateParticipant', $requests[0]['url']);
-        self::assertSame([
-            'room' => 'studio-' . self::ROUND,
-            'identity' => 'p:' . self::OLIVIA,
-            'permission' => ['can_subscribe' => true, 'can_publish' => false, 'can_publish_data' => false, 'can_publish_sources' => [], 'hidden' => false],
-        ], json_decode($requests[0]['body'], true, flags: JSON_THROW_ON_ERROR));
-        self::assertSame(self::LIVEKIT_TEST_API_URL . '/twirp/livekit.RoomService/RemoveParticipant', $requests[1]['url']);
-        self::assertSame([
-            'room' => 'studio-' . self::ROUND,
-            'identity' => 'p:' . self::OLIVIA,
-        ], json_decode($requests[1]['body'], true, flags: JSON_THROW_ON_ERROR));
+        // Her participant in the studio is deleted: off air at once, and no key of hers opens it again
+        $requests = RealtimeKitHttpMock::requests();
+        self::assertCount(1, $requests);
+        self::assertSame('DELETE', $requests[0]['method']);
+        self::assertMatchesRegularExpression('~/meetings/meeting-\d+/participants/participant-\d+$~', $requests[0]['url']);
 
-        // Again: nothing more to take away
-        LiveKitHttpMock::reset();
+        // Again: nobody left to take out
+        RealtimeKitHttpMock::reset();
         $this->post($browser, self::end($inviteId), []);
         self::assertResponseIsSuccessful();
-        self::assertSame([], LiveKitHttpMock::requests());
+        self::assertSame([], RealtimeKitHttpMock::requests());
     }
 
     public function testEndingAnInvitationNobodyAnsweredWithdrawsItAndClearsTheSignal(): void
@@ -194,7 +181,6 @@ final class OnlineStudioControllersTest extends WebTestCase
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
         self::turnRoundVideoOn($this->connection($browser));
         $inviteId = $this->invite($browser);
-        LiveKitHttpMock::reset();
 
         $this->post($browser, self::end($inviteId), []);
 
@@ -202,59 +188,23 @@ final class OnlineStudioControllersTest extends WebTestCase
         $invite = $this->json($browser)['invite'] ?? null;
         self::assertIsArray($invite);
         self::assertSame('ended', $invite['status']);
-        self::assertSame([], LiveKitHttpMock::requests(), 'never on air - nothing to take away');
+        self::assertSame([], RealtimeKitHttpMock::requests(), 'never in the studio - nobody to take out');
         self::assertNull((new InMemoryStudioInviteSignal())->open(self::ROUND, self::OLIVIA));
     }
 
-    public function testAGuestLiveKitCannotReachIsStillThanked(): void
+    public function testAGuestRealtimeKitDidNotTakeOutIsStillThanked(): void
     {
         $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
         self::turnRoundVideoOn($this->connection($browser));
         $inviteId = $this->invite($browser);
-        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new AnswerStudioInvite($inviteId, self::OLIVIA, StudioInviteAnswer::Join));
-        LiveKitHttpMock::queue(LiveKitHttpMock::answer(['code' => 'internal', 'msg' => 'boom'], 500));
+        $this->goOnAir($browser, $inviteId);
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer([], 500));
 
         $this->post($browser, self::end($inviteId), []);
 
         self::assertResponseIsSuccessful();
         self::assertSame('ended', $this->connection($browser)->fetchOne('SELECT status FROM studio_invite WHERE id = :id', ['id' => $inviteId]));
-    }
-
-    /**
-     * The permission change fails, the removal works: off air anyway. The guest already gone: nothing to remove.
-     */
-    public function testTheGuestIsRemovedEvenWhenThePermissionChangeFails(): void
-    {
-        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
-        self::turnRoundVideoOn($this->connection($browser));
-        $inviteId = $this->invite($browser);
-        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new AnswerStudioInvite($inviteId, self::OLIVIA, StudioInviteAnswer::Join));
-        LiveKitHttpMock::reset();
-        LiveKitHttpMock::queue(LiveKitHttpMock::answer(['code' => 'internal', 'msg' => 'boom'], 500));
-
-        $this->post($browser, self::end($inviteId), []);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(
-            ['UpdateParticipant', 'RemoveParticipant'],
-            array_map(static fn (array $request): string => basename($request['url']), LiveKitHttpMock::requests()),
-        );
-    }
-
-    public function testAGuestNoLongerInTheStudioIsNotRemoved(): void
-    {
-        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
-        self::turnRoundVideoOn($this->connection($browser));
-        $inviteId = $this->invite($browser);
-        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new AnswerStudioInvite($inviteId, self::OLIVIA, StudioInviteAnswer::Join));
-        LiveKitHttpMock::reset();
-        LiveKitHttpMock::queue(LiveKitHttpMock::answer(['code' => 'not_found', 'msg' => 'participant not found'], 404));
-
-        $this->post($browser, self::end($inviteId), []);
-
-        self::assertResponseIsSuccessful();
-        self::assertSame(['UpdateParticipant'], array_map(static fn (array $request): string => basename($request['url']), LiveKitHttpMock::requests()));
-        self::assertSame('ended', $this->connection($browser)->fetchOne('SELECT status FROM studio_invite WHERE id = :id', ['id' => $inviteId]));
+        self::assertSame('DELETE', RealtimeKitHttpMock::requests()[0]['method'] ?? null);
     }
 
     public function testEndingNeedsAnInvitationOfTheRoundAndAMediaServer(): void
@@ -280,9 +230,29 @@ final class OnlineStudioControllersTest extends WebTestCase
         self::assertRefusal($browser, 409, 'video_unavailable');
     }
 
+    private static function hub(KernelBrowser $browser): NullMercureHub
+    {
+        $hub = $browser->getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        self::assertInstanceOf(NullMercureHub::class, $hub);
+
+        return $hub;
+    }
+
     private static function end(string $inviteId): string
     {
         return self::INVITE . '/' . $inviteId . '/end';
+    }
+
+    /**
+     * Olivia joins and her phone asks for its key to the studio
+     */
+    private function goOnAir(KernelBrowser $browser, string $inviteId): void
+    {
+        $browser->getContainer()->get(MessageBusInterface::class)->dispatch(new AnswerStudioInvite($inviteId, self::OLIVIA, StudioInviteAnswer::Join));
+        $browser->getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+        $browser->request('POST', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/video-token', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'studio'], JSON_THROW_ON_ERROR));
+        self::assertResponseIsSuccessful();
+        RealtimeKitHttpMock::reset();
     }
 
     private function invite(KernelBrowser $browser): string

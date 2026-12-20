@@ -78,6 +78,15 @@ The slowest test shard grew from ~100 s (early October) to ~980 s (December) whi
   metadata in the first API test (~25-45 MB). A whole local run (~600 classes per worker) reached 300-494 MB of the
   512 MB limit and crashed a worker now and then. `--max-batch-size=100` (CI and `bin/worktree`; it counts test
   files) starts a worker afresh after 100 classes - a local full run green again (10:46).
+- **A worker's opcache needs room (2026-12-19).** Batches of 100 were not enough: workers still died at PHP's 512 MB
+  limit or killed by the kernel (exit 137). Every ParaTest worker is a process with an opcache of its own, and a CLI
+  process can never empty a full one. The first test on a cold cache alone can load ~11,000 files = the image's 192 MB;
+  from then on everything else (routes, translation catalogues of 2-4 MB each) was compiled into the worker's own
+  memory. Shard 4/4 measured test by test: 192 MB = opcache full in all 4 first workers, up to 452 MB held, one worker
+  killed (`RedisSlidingWindowLimiterTest` forks 24 copies of it); 512 MB = opcache at most 389 MB, at most 112 MB held,
+  green. `PHP_OPCACHE_MEMORY_CONSUMPTION=512` is set for tests only: `test.yml`, `bin/worktree` and the dev `web`
+  service; production keeps the image's value. Workers dying again: look at `opcache_get_status(false)['cache_full']`
+  and `num_cached_scripts` (limit `opcache.max_accelerated_files`) first.
 - **Result (2026-12-12):** worker time ~6,500 → ~2,600 s; a PR from push to green 280-312 s, the shards 184-258 s
   (PR #820's run). Runners vary: one main run had a shard whose same classes ran 1.6-1.9x slower. How to keep it
   that way when writing tests: `.claude/rules/testing.md` (make broad tests cheap - never cut what they catch).

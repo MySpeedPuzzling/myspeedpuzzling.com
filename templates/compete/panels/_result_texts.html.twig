@@ -1,0 +1,18 @@
+{#- The window after Done (assets/online/result_panel.js, venue-parts.md §2 "As built: screens") - one JSON object. The
+    status details are the finished screen's own captions, word for word. Checked by tests/CompeteTextsTest.php. -#}
+{{- {
+    result_open: 'compete.result.open'|trans,
+    result_title: 'compete.result.title'|trans,
+    result_close: 'compete.result.close'|trans,
+    result_place_so_far: 'compete.result.place_so_far'|trans,
+    result_place: 'compete.result.place'|trans,
+    result_final: 'compete.result.final'|trans,
+    result_waiting: 'compete.result.waiting'|trans,
+    result_decided: 'online_devices.decided.time'|trans,
+    result_waiting_pictures: 'online_devices.pictures.waiting'|trans,
+    result_waiting_late: 'online_devices.late.waiting'|trans,
+    result_waiting_removal: 'online_devices.no_result.again'|trans,
+    result_verifying: 'compete.finish.verifying'|trans,
+    result_saved: 'online_devices.saved.time'|trans,
+    result_saved_pictures: 'online_devices.saved.pictures'|trans,
+}|json_encode|raw -}}

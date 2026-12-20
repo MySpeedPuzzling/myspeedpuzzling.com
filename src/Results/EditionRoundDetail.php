@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results;
 
+use SpeedPuzzling\Web\Results\League\LeagueLink;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
@@ -15,6 +17,7 @@ readonly final class EditionRoundDetail
      * @param array<EditionRoundPuzzle> $puzzles
      * @param list<RoundPuzzleSlot> $puzzleSlots a `pick` round's puzzles as places with their labels (RoundPuzzlesVisibleNow,
      *                                          hidden ones by their label only) - empty for every other round
+     * @param list<LeagueLink> $leagues
      */
     public function __construct(
         public string $id,
@@ -47,7 +50,24 @@ readonly final class EditionRoundDetail
         public array $puzzleSlots = [],
         // The round's stopwatch start while it has one (GetEditionRounds) - startedAt() lets an early start win
         public null|DateTimeImmutable $stopwatchStartedAt = null,
+        // A published round that is a night of public leagues (published, public home): the round results page links
+        // their tables - what a result counts as there is the league's to say (round-results.md "Divisions")
+        public array $leagues = [],
+        // false = played on one of the 7 days from $startsAt, which one is not known yet - pages show its week, never
+        // that day (RoundDay, CompetitionRound::$dayKnown)
+        public bool $dayKnown = true,
+        // A published round with accepted unofficial results (docs/features/online-competitions/venue-parts.md §5) - its
+        // results page shows them apart, under the official ones
+        public bool $hasUnofficialResults = false,
     ) {
+    }
+
+    /**
+     * The start clock-driven things read (RoundDay)
+     */
+    public function latestStartsAt(): DateTimeImmutable
+    {
+        return RoundDay::latestStart($this->startsAt, $this->dayKnown);
     }
 
     /**
@@ -57,11 +77,14 @@ readonly final class EditionRoundDetail
      */
     public function startedAt(DateTimeImmutable $now): DateTimeImmutable
     {
-        if ($this->stopwatchStartedAt !== null && $this->stopwatchStartedAt <= $now && $this->stopwatchStartedAt < $this->startsAt) {
+        // A day not known yet: the schedule says "started" on the last day of its week (RoundDay)
+        $scheduled = $this->latestStartsAt();
+
+        if ($this->stopwatchStartedAt !== null && $this->stopwatchStartedAt <= $now && $this->stopwatchStartedAt < $scheduled) {
             return $this->stopwatchStartedAt;
         }
 
-        return $this->startsAt;
+        return $scheduled;
     }
 
     /**

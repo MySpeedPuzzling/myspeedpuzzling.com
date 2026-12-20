@@ -34,3 +34,11 @@
 "stats.fresh_text" = "Welches Puzzle macht den Anfang?";
 "stats.signed_out" = "Öffne die App und melde dich an, dann siehst du hier dein Puzzeln.";
 "stats.waiting" = "Deine Zahlen sind unterwegs.";
+
+/* The Puzzlers I follow widget (widget.md "Puzzlers I follow on iOS"); the pieces count is widget.fastest_pieces */
+"following.name" = "Puzzler, denen du folgst";
+"following.description" = "Die neuesten Zeiten der Puzzler, denen du folgst.";
+"following.short" = "Gefolgt";
+"following.empty" = "Noch keine neuen Ergebnisse der Puzzler, denen du folgst.";
+"following.signed_out" = "Öffne die App und melde dich an, dann siehst du hier die Puzzler, denen du folgst.";
+"following.waiting" = "Die neuesten Zeiten sind unterwegs.";

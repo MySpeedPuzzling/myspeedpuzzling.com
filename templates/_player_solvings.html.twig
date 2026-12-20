@@ -16,7 +16,7 @@
                 <tr id="solved-{{ category }}-{{ puzzle.puzzleId }}{{ category != 'solo' ? '-' ~ (puzzle.teamId ?? puzzle.timeId) }}" class="{{ puzzle.suspicious ? 'table-warning' }}" data-controller="row-link" data-action="click->row-link#open">
                     <td class="ps-image">
                         <div class="position-relative diff-corner-host">
-                            <a href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">
+                            <a href="{{ puzzle_path_from_result(puzzle.puzzleId, category) }}">
                                 {{ include('_puzzle_row_image.html.twig', {image: puzzle.puzzleImage, alt: 'puzzle_img_alt'|trans({'%puzzle%': puzzle.manufacturerName ~ ' ' ~ puzzle.puzzleName}), position: loop.index, ratio: puzzle.puzzleImageRatio}) }}
                             </a>
 
@@ -55,7 +55,7 @@
                     </td>
 
                     <td class="ps-info">
-                        <a class="ps-puzzle-name" href="{{ path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}">{{ puzzle.puzzleName }}</a>
+                        <a class="ps-puzzle-name" href="{{ puzzle_path_from_result(puzzle.puzzleId, category) }}">{{ puzzle.puzzleName }}</a>
                         <div class="ps-puzzle-meta">
                             {{ include('_pieces_brand.html.twig', {pieces: puzzle.piecesCount, brand: puzzle.manufacturerName}) }}
                         </div>
@@ -117,7 +117,7 @@
                         {% if puzzle.isRelay %}
                         <a
                             class="ps-time-value"
-                            href="{{ puzzle.competitionSlug is not null and puzzle.relayRoundSlug is not null ? path('event_round_results', {slug: puzzle.competitionSlug, roundSlug: puzzle.relayRoundSlug}) : path('puzzle_detail', {puzzleId: puzzle.puzzleId}) }}"
+                            href="{{ puzzle.competitionSlug is not null and puzzle.relayRoundSlug is not null ? path('event_round_results', {slug: puzzle.competitionSlug, roundSlug: puzzle.relayRoundSlug}) : puzzle_path_from_result(puzzle.puzzleId, category) }}"
                             data-row-link-target="link"
                             data-testid="relay-result"
                         >

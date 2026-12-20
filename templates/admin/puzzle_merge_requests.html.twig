@@ -101,4 +101,6 @@
             </div>
         </div>
     {% endif %}
+
+    {{ include('admin/_pagination.html.twig', {route: 'admin_puzzle_merge_requests', route_parameters: {tab: active_tab}, page: page, pages: pages}, with_context = false) }}
 {% endblock %}

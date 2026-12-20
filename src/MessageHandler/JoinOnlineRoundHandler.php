@@ -48,6 +48,7 @@ use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
@@ -202,6 +203,9 @@ readonly final class JoinOnlineRoundHandler
         if ($round->category !== RoundCategory::Solo) {
             $this->setUpTeam($round, $joinerRound, $teamName, $members, $country, $registration, $player);
         }
+
+        // The open pages of the event: a new name for `people`, a new entry for the live boards (after the commit)
+        $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($round->competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
 
         if ($email !== null && $joiner->onlineToken !== null) {
             $this->messageBus->dispatch(

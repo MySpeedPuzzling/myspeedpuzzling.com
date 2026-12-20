@@ -48,8 +48,8 @@ final class DeleteOrganizationController extends AbstractController
 
         try {
             $this->messageBus->dispatch(new DeleteOrganization($organizationId));
-        } catch (OrganizationNotEmpty) {
-            $this->addFlash('warning', $this->translator->trans('organization.flash.not_empty'));
+        } catch (OrganizationNotEmpty $notEmpty) {
+            $this->addFlash('warning', $this->translator->trans($notEmpty->collectionCount > 0 ? 'organization.flash.not_empty_collections' : 'organization.flash.not_empty'));
 
             return $returnUrl !== null ? $this->redirect($returnUrl->path) : $this->redirectToRoute('organized_events');
         }

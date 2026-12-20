@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Value\League\LeagueRuleParam;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\DomCrawler\Form;
@@ -200,6 +201,28 @@ final class ManageLeaguePagesTest extends WebTestCase
         self::assertSelectorExists('[data-league-new-no-home]');
     }
 
+    /**
+     * Who played (README "Who played"): the overview's table marks a result played with one of the pair missing (a person
+     * with a minus) or a substitute (*) in the slot right of the digits, and its key says what they mean.
+     */
+    public function testTheOverviewMarksWhoPlayedAndExplainsTheMarks(): void
+    {
+        $teams = $this->database->fetchFirstColumn('SELECT id FROM competition_team WHERE round_id = :round AND result_seconds IS NOT NULL ORDER BY id LIMIT 2', ['round' => LeagueFixture::round('b', 'competitive', 1)]);
+        self::assertCount(2, $teams);
+        $this->database->executeStatement("UPDATE competition_team SET result_line_up = 'one_missing' WHERE id = :id", ['id' => $teams[0]]);
+        $this->database->executeStatement("UPDATE competition_team SET result_line_up = 'substitute' WHERE id = :id", ['id' => $teams[1]]);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $page = $this->browser->request('GET', '/en/manage-league/' . LeagueFixture::LEAGUE_PAIRS);
+        self::assertResponseIsSuccessful();
+        $table = $page->filter('table.mng-table--marks')->first();
+        self::assertGreaterThan(0, $table->filter('td.is-week .mng-cell-marks [data-league-one-missing] i.bi-person-dash')->count());
+        $lines = $page->filter('[data-league-legend] [data-league-legend-line]')->each(static fn (Crawler $line): string => (string) $line->attr('data-league-legend-line'));
+        self::assertContains('one_missing', $lines);
+        self::assertContains('substitute', $lines);
+        self::assertStringContainsString('one of the pair was missing', $page->filter('[data-league-legend-line="one_missing"]')->first()->text());
+    }
+
     public function testPublishingAndHiding(): void
     {
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
@@ -257,7 +280,8 @@ final class ManageLeaguePagesTest extends WebTestCase
         $text = $this->browser->request('GET', self::PAIRS . '/settings')->filter('[data-league-delete] summary')->attr('data-mng-confirm-text');
         $weeks = $this->number('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_PAIRS]);
         $teams = $this->number('SELECT COUNT(*) FROM league_entrant WHERE league_id = :id AND removed_at IS NULL', ['id' => LeagueFixture::LEAGUE_PAIRS]);
-        self::assertStringStartsWith(sprintf('Deleted with it: %d weeks, %d teams', $weeks, $teams), (string) $text);
+        // A pairs league counts pairs (as its public page does)
+        self::assertStringStartsWith(sprintf('Deleted with it: %d weeks, %d pairs', $weeks, $teams), (string) $text);
     }
 
     public function testDeletingALeague(): void
@@ -301,6 +325,67 @@ final class ManageLeaguePagesTest extends WebTestCase
         $this->browser->request('POST', self::RIVERBEND . '/delete', ['_token' => 'wrong']);
         self::assertResponseStatusCodeSame(403);
         self::assertSame(1, $this->number('SELECT COUNT(*) FROM league WHERE id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    /**
+     * The league's logo lives on its series (docs/features/leagues/README.md "Logo"); a league in an organization has
+     * none of its own - a locked row says its organization's shows
+     */
+    public function testTheSettingsChangeTheLogoOfTheLeaguesSeries(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+
+        $page = $this->browser->request('GET', self::RIVERBEND . '/settings');
+        self::assertCount(0, $page->filter('[data-league-settings-logo] input[type=file]'));
+        self::assertSelectorExists('[data-league-settings-logo]');
+        // Its organization's page is one tap away for its team
+        self::assertCount(1, $page->filter('[data-league-settings-logo] a[href$="/edit-organization/' . OrganizationFixture::ORGANIZATION_RIVERBEND . '"]'));
+
+        $page = $this->browser->request('GET', self::PAIRS . '/settings');
+        self::assertCount(1, $page->filter('[data-league-settings-logo] input[type=file]'));
+
+        $form = $page->filter('[data-league-settings-save]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $path = sys_get_temp_dir() . '/' . uniqid('league-logo-', true) . '.png';
+        $image = imagecreatetruecolor(120, 120);
+        assert($image !== false);
+        imagepng($image, $path);
+        $field = $form[$name . '[logo]'];
+        self::assertInstanceOf(FileFormField::class, $field);
+        $field->upload($path);
+        $this->browser->submit($form);
+        @unlink($path);
+
+        self::assertResponseStatusCodeSame(303);
+        $logo = $this->database->fetchOne('SELECT logo FROM competition_series WHERE id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]);
+        self::assertIsString($logo);
+        self::assertStringStartsWith('competitions/' . LeagueFixture::SERIES_BROOKFIELD . '-', $logo);
+    }
+
+    public function testTheSettingsGiveTheLeaguesLogoBackToItsOrganization(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $this->database->executeStatement("UPDATE organization SET logo = 'organizations/riverbend-logo.png' WHERE id = :id", ['id' => OrganizationFixture::ORGANIZATION_RIVERBEND]);
+        $this->database->executeStatement("UPDATE competition_series SET logo = 'competitions/brookfield-logo.png', organization_id = :organization WHERE id = :id", ['organization' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => LeagueFixture::SERIES_BROOKFIELD]);
+
+        $page = $this->browser->request('GET', self::PAIRS . '/settings');
+        self::assertSelectorTextContains('[data-league-settings-logo] [data-logo-use-inherited]', 'Use the logo of ' . OrganizationFixture::ORGANIZATION_RIVERBEND_NAME . ' instead');
+        // The row names the series whose logo it is, with a thumbnail; ticked, saving removes it
+        $seriesName = $this->database->fetchOne('SELECT name FROM competition_series WHERE id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]);
+        self::assertIsString($seriesName);
+        self::assertSelectorTextContains('[data-league-settings-logo] .mng-setting-value', 'Logo of ' . $seriesName);
+        self::assertSelectorExists('[data-league-settings-logo] .mng-setting-value [data-setting-logo]');
+        self::assertSelectorTextContains('[data-league-settings-logo] [data-logo-remove-help]', 'Saving removes the logo of ' . $seriesName);
+
+        $form = $page->filter('[data-league-settings-save]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $remove = $form[$name . '[removeLogo]'];
+        self::assertInstanceOf(ChoiceFormField::class, $remove);
+        $remove->tick();
+        $this->browser->submit($form);
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertNull($this->database->fetchOne('SELECT logo FROM competition_series WHERE id = :id', ['id' => LeagueFixture::SERIES_BROOKFIELD]));
     }
 
     public function testTheSettingsSaveTheRulesOfEveryFamily(): void
@@ -555,6 +640,7 @@ SQL,
     public function testTheWeeksPageSavesWhatItShowsUnchanged(): void
     {
         $before = $this->weekRounds(LeagueFixture::LEAGUE_PAIRS);
+        $startsBefore = $this->database->fetchAllKeyValue('SELECT id::text, starts_at FROM competition_round ORDER BY id');
         self::assertNotSame([], $before);
 
         TestingLogin::asPlayer($this->browser, self::ORGANISER);
@@ -563,6 +649,88 @@ SQL,
 
         self::assertResponseStatusCodeSame(303);
         self::assertSame($before, $this->weekRounds(LeagueFixture::LEAGUE_PAIRS));
+        // Every night's date and time rode along unchanged: no round was written
+        self::assertSame($startsBefore, $this->database->fetchAllKeyValue('SELECT id::text, starts_at FROM competition_round ORDER BY id'));
+    }
+
+    public function testANightsDateAndStartTimeAreChangedOnTheWeeksPage(): void
+    {
+        $roundId = LeagueFixture::round('a', 'competitive', 1);
+        $night = sprintf('[data-league-week-round="%s"]', $roundId);
+        $weekBefore = $this->weekOf($roundId);
+        $startBefore = $this->database->fetchOne('SELECT starts_at FROM competition_round WHERE id = :id', ['id' => $roundId]);
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $page = $this->browser->request('GET', self::PAIRS . '/weeks');
+        $form = $page->filter('[data-league-weeks-save]')->form();
+        $dayField = (string) $page->filter($night . ' [data-league-week-round-day]')->attr('name');
+        $timeField = (string) $page->filter($night . ' [data-league-week-round-time]')->attr('name');
+        // Shown as the round has it, in its own zone
+        self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', (string) $page->filter($night . ' [data-league-week-round-day]')->attr('value'));
+
+        // An emptied date is asked again, not silently kept
+        $form[$dayField] = '';
+        $form[$timeField] = '19:00';
+        $emptied = $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        // Said at the field, the field marked
+        self::assertSame('Pick the date from the calendar.', $emptied->filter($night . ' [data-league-week-round-error]')->text());
+        self::assertStringContainsString('is-invalid', (string) $emptied->filter($night . ' [data-league-week-round-day]')->attr('class'));
+        self::assertSame($startBefore, $this->database->fetchOne('SELECT starts_at FROM competition_round WHERE id = :id', ['id' => $roundId]));
+
+        // A time that cannot be read: nothing saved, said on the night, what was typed stays
+        $form = $emptied->filter('[data-league-weeks-save]')->form();
+        $form[$dayField] = '2027-01-14';
+        $form[$timeField] = '25:99';
+        $refused = $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('Type the start time like 18:00 or 6 pm.', $refused->filter($night . ' [data-league-week-round-error]')->text());
+        self::assertSame('25:99', $refused->filter($night . ' [data-league-week-round-time]')->attr('value'));
+        self::assertStringContainsString('is-invalid', (string) $refused->filter($night . ' [data-league-week-round-time]')->attr('class'));
+        // The help says what the field reads, as the refusal does
+        self::assertStringContainsString('For example 18:00 or 6 pm', $refused->filter($night . ' [data-start-time-hint-help]')->text());
+        self::assertSame('2027-01-14', $refused->filter($night . ' [data-league-week-round-day]')->attr('value'));
+        // A date outside the night's week and its event's days is said before saving (the page shown again says it too)
+        self::assertCount(0, $refused->filter($night . ' [data-league-night-outside="week"][hidden]'));
+        self::assertStringContainsString('the night still counts for Week 1', $refused->filter($night . ' [data-league-night-outside="week"]')->text());
+        self::assertCount(0, $refused->filter($night . ' [data-league-night-outside="event"][hidden]'));
+        self::assertCount(1, $page->filter($night . ' [data-league-night-outside="week"][hidden]'));
+        // The rest of its evening moves along unless unticked: the relaxed division's night at the same place that day
+        $relaxed = LeagueFixture::round('a', 'relaxed', 1);
+        $relaxedBefore = $this->database->fetchOne("SELECT to_char((starts_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago', 'HH24:MI') FROM competition_round WHERE id = :id", ['id' => $relaxed]);
+        self::assertNotNull($refused->filter(sprintf('%s [data-league-week-round-also-move="%s"] input', $night, $relaxed))->attr('checked'));
+        self::assertSame($startBefore, $this->database->fetchOne('SELECT starts_at FROM competition_round WHERE id = :id', ['id' => $roundId]));
+
+        // "6:30 pm" on another day: the round's start moves, the night stays in its week
+        $form = $refused->filter('[data-league-weeks-save]')->form();
+        $form[$timeField] = '6:30 pm';
+        $this->browser->submit($form);
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+        self::assertTrue($this->database->fetchOne('SELECT start_time_known FROM competition_round WHERE id = :id', ['id' => $roundId]));
+        self::assertSame($weekBefore, $this->weekOf($roundId));
+        $after = $this->browser->followRedirect();
+        self::assertSame('2027-01-14', $after->filter($night . ' [data-league-week-round-day]')->attr('value'));
+        self::assertSame('18:30', $after->filter($night . ' [data-league-week-round-time]')->attr('value'));
+        // Each night named by its place and division
+        self::assertStringContainsString(' Competitive is now on Thu, 14 Jan 2027, 18:30 (Chicago Time). ', $after->text());
+        self::assertStringContainsString(' Relaxed is now on Thu, 14 Jan 2027, ', $after->text());
+        self::assertSame(['2027-01-14', $relaxedBefore], $this->database->fetchNumeric("SELECT to_char((starts_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago', 'YYYY-MM-DD'), to_char((starts_at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Chicago', 'HH24:MI') FROM competition_round WHERE id = :id", ['id' => $relaxed]));
+
+        // An emptied time: only the day is known (noon there) - the night is later in its week now, so another field.
+        // With a secret puzzle on the night that would show it earlier: the night keeps its start and the page says so
+        $timeField = (string) $after->filter($night . ' [data-league-week-round-time]')->attr('name');
+        $this->copyRoundPuzzle(LeagueFixture::round('a', 'competitive', 2), $roundId);
+        $this->database->executeStatement("UPDATE competition_round_puzzle SET hide_until_round_starts = true, hide_mode = 'entirely' WHERE round_id = :id", ['id' => $roundId]);
+        $form = $after->filter('[data-league-weeks-save]')->form();
+        $form[$timeField] = '';
+        $this->browser->submit($form);
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+        self::assertStringContainsString('keeps its date: the new one would show its secret puzzle earlier', $this->browser->followRedirect()->text());
+        self::assertTrue($this->database->fetchOne('SELECT start_time_known FROM competition_round WHERE id = :id', ['id' => $roundId]));
+
+        $this->database->executeStatement('UPDATE competition_round_puzzle SET hide_until_round_starts = false WHERE round_id = :id', ['id' => $roundId]);
+        $this->browser->submit($form);
+        self::assertResponseRedirects(self::PAIRS . '/weeks', 303);
+        self::assertFalse($this->database->fetchOne('SELECT start_time_known FROM competition_round WHERE id = :id', ['id' => $roundId]));
     }
 
     public function testWeeksChangedMeanwhileAnswer409(): void

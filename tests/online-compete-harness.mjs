@@ -4,7 +4,10 @@
 // JSON. tests/OnlineCompeteScriptTest.php asserts every one is "ok".
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import {
+    personDecision,
     answerReach,
     autoConfirmOf,
     buildEvent,
@@ -20,9 +23,22 @@ import {
     currentFinish,
     deviceIdFrom,
     DEVICE_KEY,
+    DECISION_POLL_MS,
+    DECISION_WATCH_MS,
+    DESK_POLL_MS,
+    deskPollMs,
     emptyProgress,
+    pageFinish,
     fill,
+    browserStorage,
+    CONFIRM_LONG_MS,
     finishCaption,
+    LATE_MAX_MS,
+    reportKnown,
+    resultReport,
+    resultRemoved,
+    resultSettled,
+    waitsForHost,
     GO_SHOWN_MS,
     goneSince,
     loadConsent,
@@ -37,8 +53,12 @@ import {
     pageNames,
     periodicGapMs,
     practiceAllowed,
+    practiceBoard,
+    practiceEndsNow,
     practiceStartAt,
     practiceState,
+    practiceStep,
+    practiceUndone,
     readiness,
     readPieces,
     RELOAD_DECIDE_WITHIN_MS,
@@ -58,10 +78,12 @@ import {
     undoLeftMs,
     UNDO_WINDOW_MS,
     WAKE_SCREENS,
+    TapHold,
+    WAKE_TAP_HOLD_MS,
     wakeTapNeeded,
     wakeTapText,
 } from '../assets/online/compete_flow.js';
-import { createCompeteApi, isDeadLink, readCompeteAnswer } from '../assets/online/compete_api.js';
+import { countsForConnection, createCompeteApi, isDeadLink, readCompeteAnswer } from '../assets/online/compete_api.js';
 import { adoptRoundClock, CHECK_AFTER_MS, deriveView, needsStateFetch, nextStateCheckAt, PUZZLE_MESSAGE, SETTINGS_MESSAGE } from '../assets/online/round_state.js';
 import { puzzleCard } from '../assets/online/round_puzzle.js';
 
@@ -478,6 +500,25 @@ const scenarios = {
         assert.equal(practiceAllowed(deriveView(state({ startedAtMs: START }), START + 2 * 3_600_000)), true, 'after the round');
     },
 
+    async 'practice: closes by itself on the real countdown at any step; its steps, undo and robots live in the page only (venue-parts.md §2)'() {
+        const practice = { startedAtMs: START - 30_000, finishMs: START - 25_000, alarmed: false };
+        assert.equal(practiceEndsNow(practice, deriveView(state(), START)), false, 'waiting for the organiser');
+        assert.equal(practiceEndsNow(practice, deriveView(state({ startedAtMs: START }), START - 2 * MINUTE)), false, 'the start is far');
+        assert.equal(practiceEndsNow(practice, deriveView(state({ startedAtMs: START }), START - 5_000)), true, 'the real countdown');
+        assert.equal(practiceEndsNow(practice, deriveView(state({ startedAtMs: START }), START + MINUTE)), true, 'the round runs');
+        assert.equal(practiceEndsNow(practice, deriveView(state({ startedAtMs: START }), START + 2 * 3_600_000)), false, 'after the round it may go on');
+        assert.equal(practiceEndsNow(null, deriveView(state({ startedAtMs: START }), START - 5_000)), false);
+
+        // Pure: a new object or the same one - nothing kept, nothing sent
+        const done = { startedAtMs: START, finishMs: START + 20_000, alarmed: true };
+        const frozen = Object.freeze({ ...done });
+        assert.equal(practiceUndone(frozen, START + 20_100), frozen, 'the Finished tap\'s own click is no undo');
+        assert.deepEqual(practiceUndone(frozen, START + 22_000), { ...done, finishMs: null, alarmed: false });
+        assert.equal(practiceStep(frozen, START + 22_000), 3);
+        assert.equal(practiceStep(frozen, START + 31_000), 4);
+        assert.deepEqual(practiceBoard(frozen, START + 22_000).rows.map((row) => row.ids[0]), ['practice-robot-1', 'practice-robot-2', 'practice-you']);
+    },
+
     async 'the clock: MM:SS for a round of up to an hour (60:00 at its end), HH:MM:SS for a longer one'() {
         assert.equal(shortClock(60 * MINUTE), true);
         assert.equal(shortClock(90 * MINUTE), false);
@@ -642,6 +683,64 @@ const scenarios = {
         assert.deepEqual(loadProgress(storage, PARTICIPANT, ROUND, START).finishes.map((finish) => finish.eventId), ['e1']);
     },
 
+    'a host\'s result taken back: solving again with the right clock - their own Done, wherever it is, always stands'() {
+        const decided = { decidedByPerson: { seconds: 160 }, confirmedMomentMs: START + 160_000 };
+        const at = START + 5 * MINUTE;
+        const tap = (momentMs, extra = {}) => ({ eventId: `t-${momentMs}`, momentMs, undone: false, continued: false, ...extra });
+        const running = (entry) => state({ startedAtMs: START, minutesLimit: 30, entry });
+
+        assert.equal(screenAt(running(decided), at), 'finished');
+        assert.equal(screenAt(running({}), at), 'running');
+        assert.equal(deriveView(running({}), at).elapsedMs, 5 * MINUTE);
+
+        // Done kept on this device only (the outbox offline, tapped while the change was on its way): shown under the
+        // decision, and theirs once it is gone
+        const mine = [tap(START + 4 * MINUTE)];
+        assert.equal(screenAt(running(decided), at, { finishes: mine }), 'finished');
+        assert.equal(screenAt(running({}), at, { finishes: mine }), 'finished');
+        assert.equal(pageFinish(running({}), progress({ finishes: mine }), 'device').momentMs, START + 4 * MINUTE);
+        // ...the other device's tap a moment later arrived first: the first moment still counts
+        const theirs = { runTaps: [{ ...tap(START + 4 * MINUTE + 5000), deviceId: 'other', receivedAtMs: START + 4 * MINUTE + 5200 }] };
+        assert.equal(pageFinish(running(theirs), progress({ finishes: mine }), 'device').momentMs, START + 4 * MINUTE);
+
+        // The round ended meanwhile: never a running clock
+        assert.notEqual(screenAt(running({}), START + 31 * MINUTE), 'running');
+        assert.equal(screenAt(running(decided), START + 31 * MINUTE), 'after');
+    },
+
+    'the page\'s controller uses only names it has (no harness runs it: a missing import would stop the page while solving)'() {
+        const require = createRequire(import.meta.url);
+        const code = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
+        let unknown = null;
+        require('@babel/traverse').default(require('@babel/parser').parse(code, { sourceType: 'module' }), {
+            Program(path) {
+                unknown = Object.keys(path.scope.globals).filter((name) => !(name in globalThis) && !['window', 'document', 'require'].includes(name));
+            },
+        });
+
+        assert.deepEqual(unknown, []);
+    },
+
+    'the slow check under the live board: a result a host may take back, or still enter'() {
+        const round = state({ startedAtMs: START, minutesLimit: 30 });
+        const ask = (atMs, input) => deskPollMs({ decided: false, report: null, boardRead: true, view: deriveView(round, atMs), serverNowMs: atMs, ...input });
+        const solving = START + MINUTE;
+        const ended = START + 31 * MINUTE;
+
+        assert.equal(ask(solving, {}), null, 'solving: the board tells it');
+        assert.equal(ask(solving, { decided: true }), DECISION_POLL_MS);
+        assert.equal(ask(solving, { decided: true, boardRead: false }), DESK_POLL_MS, '"Live results" off: this is all there is');
+        assert.equal(ask(solving, { boardRead: false }), null);
+        const done = { report: { momentMs: START } };
+        assert.equal(ask(solving, { ...done, boardRead: false }), DESK_POLL_MS, 'a host may enter another result over their Done');
+        assert.equal(ask(solving, done), null);
+        assert.equal(ask(ended, {}), DECISION_POLL_MS);
+        assert.equal(ask(ended, { report: { momentMs: ended } }), null, 'their own: confirmationPollMs()');
+        assert.equal(ask(ended, { decided: true, boardRead: false }), DECISION_POLL_MS);
+        assert.equal(ask(ended, { decided: true }), null);
+        assert.equal(ask(ended + DECISION_WATCH_MS, {}), null, 'not for ever');
+    },
+
     async 'progress an older page kept with the round: the run keeps only the taps from its own start on'() {
         const storage = memoryStorage();
         storage.setItem(`msp-compete:${PARTICIPANT}:${ROUND}`, JSON.stringify({
@@ -728,6 +827,24 @@ const scenarios = {
         for (const serverNow of [START - 10_000, START - 999, START, START + 999, START + 1_499, START + 1_500, START + 59 * MINUTE + 59_999]) {
             assert.ok(at(serverNow) > serverNow, String(serverNow - START));
         }
+    },
+
+    async '"tap here once" keeps its place until the tap that answered it is over: the page never moves under the finger'() {
+        const hold = new TapHold();
+
+        assert.equal(hold.held(0), false);
+        // A click without a press before it (a keyboard) holds nothing
+        hold.up(5);
+        assert.equal(hold.held(6), false);
+
+        hold.down();
+        assert.equal(hold.held(10_000), true, 'a long press');
+        hold.up(10_000);
+        assert.equal(hold.held(10_000 + WAKE_TAP_HOLD_MS - 1), true, 'the click of that tap comes now');
+        assert.equal(hold.held(10_000 + WAKE_TAP_HOLD_MS), false);
+        // The next taps find it gone
+        hold.up(20_000);
+        assert.equal(hold.held(20_001), false);
     },
 
     async '"tap here once": a ready participant whose page loaded again, on the round\'s screens, until the first touch'() {
@@ -1021,6 +1138,24 @@ const scenarios = {
         assert.ok(laptopAfter[0] - 4_500 <= 20_000);
     },
 
+    async 'the panels\' reads never move the connection line - a dead link still does'() {
+        const offline = { kind: 'offline' };
+        const failed = { kind: 'server', status: 503, data: null };
+        const dead = { kind: 'forbidden', status: 403, data: { error: 'unknown_link' } };
+
+        for (const name of ['people', 'board', 'messages', 'sendMessage']) {
+            assert.equal(countsForConnection(name, offline), false, name);
+            assert.equal(countsForConnection(name, failed), false, name);
+            assert.equal(countsForConnection(name, dead), true, `${name}: a dead link`);
+        }
+
+        assert.equal(countsForConnection('connect', dead), false);
+
+        for (const name of ['state', 'heartbeat', 'events', 'media']) {
+            assert.equal(countsForConnection(name, offline), true, name);
+        }
+    },
+
     async 'the status line: "Offline" only when the network is down - a refusal or a server error is a connection problem, retried'() {
         assert.equal(connectionStatus({ online: false }), 'offline', 'the browser says so');
         assert.equal(connectionStatus({ online: true, noAnswers: 2 }), 'offline', 'no answer twice in a row');
@@ -1250,16 +1385,133 @@ Object.assign(scenarios, {
         assert.equal(screenAt(timer, START - 3_600_000, { consent: true, ready: false }), 'checklist');
     },
 
-    async 'automatic confirmation: the finished screen says recorded once the undo window passed'() {
+    async 'automatic confirmation: the finished screen says recorded once the server recorded it'() {
         assert.equal(autoConfirmOf(state()), false, 'no key = the organiser reviews, as before');
         assert.equal(autoConfirmOf(state({ round: { settings: { autoConfirm: true } } })), true);
         assert.equal(autoConfirmOf(state({ round: { settings: { autoConfirm: 'yes' } } })), false);
 
-        assert.equal(finishCaption(false, 5_000), 'verifying');
-        assert.equal(finishCaption(false, 0), 'verifying');
-        assert.equal(finishCaption(true, UNDO_WINDOW_MS), 'undo');
-        assert.equal(finishCaption(true, 1), 'undo');
-        assert.equal(finishCaption(true, 0), 'recorded');
+        const caption = (more = {}) => finishCaption({ autoConfirm: true, undoLeft: 0, waiting: false, settled: false, ageMs: 15_000, ...more });
+
+        assert.equal(caption({ autoConfirm: false, undoLeft: 5_000 }), 'verifying');
+        assert.equal(caption({ autoConfirm: false, waiting: true, settled: true }), 'verifying', 'a reviewed round says what it always said');
+        assert.equal(caption({ undoLeft: UNDO_WINDOW_MS, settled: true }), 'undo');
+        assert.equal(caption({ undoLeft: 1, waiting: true }), 'undo', 'the undo first');
+        assert.equal(caption(), 'saved', 'nothing final before the server recorded it');
+        assert.equal(caption({ ageMs: CONFIRM_LONG_MS - 1 }), 'saved');
+        assert.equal(caption({ waiting: true }), 'waiting');
+        assert.equal(caption({ settled: true }), 'recorded');
+        assert.equal(caption({ settled: true, waiting: true }), 'recorded', 'decided meanwhile');
+        assert.equal(caption({ ageMs: CONFIRM_LONG_MS }), 'verifying', 'it should have come by itself: a person looks');
+        assert.equal(caption({ ageMs: Infinity }), 'verifying', 'nothing reported here');
+    },
+
+    async 'a person decided the result: final on every screen, no Keep puzzling, no pieces question'() {
+        const decided = (decidedByPerson, more = {}) => state({ startedAtMs: START, round: { status: 'running', settings: { autoConfirm: true } }, entry: { decidedByPerson, ...more } });
+        const running = START + 120_000;
+
+        assert.equal(personDecision(state()), null);
+        assert.equal(personDecision(decided({ seconds: 754 })).seconds, 754);
+        assert.equal(personDecision(decided({ piecesPlaced: 412 })).piecesPlaced, 412);
+        assert.equal(personDecision(decided({ didNotStart: true })).didNotStart, true);
+        assert.equal(personDecision(decided(null)), null);
+        assert.equal(personDecision(decided({ seconds: 'x' })), null, 'nothing readable: nothing decided');
+
+        // The result screen - also when it came while they were still on the Finished button
+        assert.equal(screenAt(decided({ seconds: 754 }), running, { finishes: [] }), 'finished');
+        assert.equal(screenAt(state({ startedAtMs: START, round: { status: 'running' } }), running), 'running', 'nothing decided: the round goes on');
+        // Time up: no pieces question over a person's result
+        const ended = (entry) => state({ startedAtMs: START, stoppedAtMs: START + 3_600_000, round: { status: 'ended' }, entry });
+        assert.equal(screenAt(ended({}), START + 3_700_000), 'timeup');
+        assert.equal(screenAt(ended({ decidedByPerson: { piecesPlaced: 412 } }), START + 3_700_000), 'after');
+
+        // What it says: the person's word first - before the undo, the wait, the review's "being verified"
+        const caption = (more = {}) => finishCaption({ decided: true, autoConfirm: true, undoLeft: 0, waiting: false, settled: false, ageMs: 15_000, ...more });
+        assert.equal(caption(), 'decided');
+        assert.equal(caption({ undoLeft: 5_000, waiting: true }), 'decided', 'a tap that came after it changes nothing');
+        assert.equal(caption({ autoConfirm: false }), 'decided', 'a round the organiser reviews too');
+        assert.equal(caption({ ageMs: CONFIRM_LONG_MS }), 'decided', 'never "being verified" for good');
+        assert.equal(caption({ decided: false }), 'saved');
+    },
+
+    async 'a host removed the recorded result: no "recorded", no "being verified" - the page says there is none'() {
+        const finish = { eventId: 'tap-1', momentMs: START + 113_000 };
+        const confirmed = { review: 'confirmed', confirmedMomentMs: finish.momentMs, finish: { eventId: 'tap-1' } };
+        const recorded = state({ round: { settings: { autoConfirm: true } }, entry: confirmed });
+        const removed = state({ round: { settings: { autoConfirm: true } }, entry: { ...confirmed, noResult: true } });
+
+        assert.equal(resultSettled(recorded, null), true);
+        assert.equal(resultRemoved(recorded, finish), false);
+        assert.equal(resultSettled(removed, null), false);
+        assert.equal(resultRemoved(removed, finish), true);
+        assert.equal(resultRemoved(removed, { eventId: 'tap-2', momentMs: START + 200_000 }), false, 'a newer Done: the state says nothing of it yet');
+        assert.equal(resultRemoved({ ...removed, entry: { ...removed.entry, decidedByPerson: { seconds: 160 } } }, finish), false, 'a person\'s result');
+        assert.equal(resultRemoved(state({ entry: { review: 'confirmed', noResult: true } }), null), true, 'the pieces at the time-up');
+
+        const caption = (more = {}) => finishCaption({ removed: true, autoConfirm: true, undoLeft: 0, waiting: false, settled: false, ageMs: 15_000, ...more });
+        assert.equal(caption(), 'no_result');
+        assert.equal(caption({ ageMs: CONFIRM_LONG_MS }), 'no_result', 'published within the half minute: nothing is being verified');
+        assert.equal(caption({ waiting: true }), 'no_result');
+        assert.equal(caption({ autoConfirm: false }), 'no_result', 'a round the organiser reviews too');
+        assert.equal(caption({ undoLeft: 5_000 }), 'undo', 'the undo first');
+        assert.equal(caption({ decided: true }), 'decided');
+        // Their own time is about to come back: pending, so it is saved until then - never "no result" in between
+        assert.equal(caption({ removed: resultRemoved(state({ entry: { review: 'pending', finish: { eventId: 'tap-1' } } }), finish) }), 'saved');
+    },
+
+    async 'a Done made offline: the page says it waits for the organiser as soon as it can only arrive too late'() {
+        const auto = state({ round: { settings: { autoConfirm: true } } });
+        const finish = { eventId: 'tap-1', momentMs: START + 600_000 };
+        const ask = (afterMs, more = {}) => waitsForHost({
+            state: auto, finish, progress: emptyProgress(), isPending: () => true, serverNowMs: finish.momentMs + afterMs, ...more,
+        });
+
+        assert.equal(ask(LATE_MAX_MS), false, 'it may still come in time');
+        assert.equal(ask(LATE_MAX_MS + 1), true);
+        assert.equal(ask(LATE_MAX_MS + 1, { isPending: () => false }), false, 'it reached the server - the state says how');
+        assert.equal(ask(LATE_MAX_MS + 1, { isPending: () => false, arrivedLate: 'tap-1' }), true, 'until the state is here');
+        assert.equal(ask(LATE_MAX_MS + 1, { state: state() }), false, 'in a reviewed round the organiser confirms everything');
+
+        // The server's word - about the finish shown only
+        const held = { ...auto, entry: { ...auto.entry, waitsForHost: true, finish: { eventId: 'tap-1' } } };
+        assert.equal(ask(0, { state: held, isPending: () => false }), true);
+        assert.equal(ask(0, { state: held, isPending: () => false, finish: { eventId: 'tap-2', momentMs: START } }), false);
+
+        // A state answered before the event was stored says nothing about it
+        assert.equal(reportKnown(auto, 'tap-1'), false);
+        assert.equal(reportKnown({ entry: { runTaps: [{ eventId: 'tap-1' }], reportedPieces: null } }, 'tap-1'), true);
+        assert.equal(reportKnown({ entry: { runTaps: [], reportedPieces: 0 } }, 'pieces-1'), true);
+
+        // The pieces at time-up too
+        const progress = { ...emptyProgress(), pieces: { measure: 'left', pieces: 12, eventId: 'pieces-1', momentMs: START } };
+        assert.equal(waitsForHost({ state: auto, finish: null, progress, isPending: (id) => id === 'pieces-1', serverNowMs: START + LATE_MAX_MS + 1 }), true);
+        assert.deepEqual(resultReport(null, progress), { eventId: 'pieces-1', momentMs: START });
+        assert.equal(resultReport(null, { pieces: { measure: 'left', pieces: 12 } }), null, 'pieces an older page kept');
+    },
+
+    async 'the pairing page and the compete page of one browser are the same device'() {
+        const storage = memoryStorage();
+        const had = globalThis.window;
+        globalThis.window = { localStorage: storage };
+
+        try {
+            let made = 0;
+            const id = () => deviceIdFrom(browserStorage() ?? memoryStorage(), () => `device-number-${made += 1}`);
+
+            assert.equal(id(), 'device-number-1', 'the pairing page, opened first');
+            assert.equal(id(), 'device-number-1', 'the compete page after it');
+        } finally {
+            globalThis.window = had;
+        }
+    },
+
+    async 'a Done and the pieces made offline survive a reload with their own event and moment'() {
+        const storage = memoryStorage();
+        const progress = { ...emptyProgress(), finishes: [{ eventId: 'tap-1', momentMs: START + 1, undone: false, continued: false }], pieces: { measure: 'left', pieces: 12, eventId: 'pieces-1', momentMs: START + 2 } };
+        saveProgress(storage, PARTICIPANT, 'round-1', progress, START);
+        const loaded = loadProgress(storage, PARTICIPANT, 'round-1', START);
+
+        assert.deepEqual([loaded.finishes[0].eventId, loaded.finishes[0].momentMs], ['tap-1', START + 1]);
+        assert.deepEqual(loaded.pieces, progress.pieces);
     },
 });
 

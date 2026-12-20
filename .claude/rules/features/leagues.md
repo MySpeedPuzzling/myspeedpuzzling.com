@@ -27,6 +27,12 @@ paths:
   - "templates/league/**"
   - "templates/league_roster/**"
   - "templates/league_wizard/**"
+  - "templates/league_ranking/**"
+  - "src/Query/Get*Ranking*.php"
+  - "src/FormType/Ranking*.php"
+  - "src/Message/*Ranking*.php"
+  - "src/MessageHandler/*Ranking*.php"
+  - "assets/styles/_league-ranking.scss"
   - "templates/competition_toolkit/_card_leagues.html.twig"
   - "tests/FormType/LeagueRulesFormTest.php"
   - "tests/**/Leagues/**"
@@ -61,7 +67,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   approach = one class implementing the family interface in `src/Services/Leagues/Rules/` (tagged automatically) +
   `league.rules.<family>.<key>.*` in all 6 locales + a test - no migration, no enum, no calculator/form/API change.
   Writes validate via `LeagueRulesValidator`, reads resolve via `LeagueRulesResolver` (unknown key = default +
-  `unknown_rule` warning, never a 500). `LeagueRules` stays pure; never filter on it in SQL.
+  `unknown_rule` warning, never a 500). `LeagueRules` stays pure; never filter on it in SQL. A tie-break needing times
+  reads `LeagueTieBreakContext::$finishedTimes` (`median_time`), never a field on the cells.
 - **Weeks are written as a whole** (`SetLeagueWeeks`) against `LeagueWeeksVersion` (409 `LeagueWeeksChanged`), or
   appended (`AddRoundsToLeague`). A round new to the league is checked (category, home, `COMPETITION_EDIT` on its
   event); a round already in the league keeps its place even outside the home.
@@ -69,6 +76,11 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   person per division, `LeagueDivisionLinks`, 409 `TWO_TEAMS_IN_DIVISION`) > same ticket (`league_entrant_ticket`,
   trim/lower) > same MSP player (one level); `refused` vetoes; names are suggestions only; conflicts are left out with
   a warning; unlinked entries are organiser-only. A team with a ticket is removed as a tombstone (`removed_at`).
+- **Who played** (README "Who played"): the result's mark `competition_team.result_line_up` (event side, written by
+  `RecordRoundResults` field `line_up`) - `substitute` ORs into the cell's `withSubstitute` with the Teams-page override,
+  `one_missing` = `oneMissing` (always counts, `bi-person-dash` mark via `league/_one_missing_mark.html.twig` + key line, also under the overview). Rule = param `best_n.substituteNights`
+  (`counts` default / `not_counted` → the calculator drops the cell first, the week is missed, `withSubstitute` stays on
+  it); sentence only when not counted (`LeagueRulesInWords::substitute()`); the wizard asks nothing.
 - **In the sheet and the desk:** "Copy people to other rounds" never makes an entry's team unclear
   (`RoundPeopleLeagueGuard`); Qualified is left out on a league night without marks (`RoundIsLeagueNight` - not a round
   an advancement step starts from).
@@ -91,6 +103,11 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   `LeagueCellStatus` (enums only for closed facts).
 - **Words people read:** team, player, week, night, league, division, side - never "rival", "edition", "leg",
   "entrant", "standing". Each lane writes translations only inside its own `league*` block, in all 6 locales.
+- **Logo** (README "Logo"): a league's logo = its series' (`CompetitionSeries::$logo`, written by `ChangeSeriesLogo` or a
+  new series' `AddCompetitionSeries`); its nights inherit it through `Value\EventLogo`. Wizard Basics card (names the
+  series, shows an existing one's logo) + settings row `setting-logo` with a 32 px thumbnail (`FormPhotoStash`); a league
+  in an organization without a series has none (its organization's shows with a link to its edit page, locked row). The
+  rules-in-words ask strips files from its FormData.
 - **Public repo:** made-up names only; "the ticketing export", never a vendor name.
 - **Permissions:** `LeagueEditVoter::LEAGUE_EDIT` (subject = league id) = admin or edit rights on the home.
   `LEAGUE_DELETE` (same voter) = admin or the home's owner (`canDeleteSeries` / `canDeleteOrganization`, as deleting the
@@ -126,18 +143,28 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   "played but not published" notices, chips (scoring `explain()`, `LeagueCountPolicy::summary()`, a missed week),
   "How scoring works" (`LeagueCountPolicy::describe()` + every `explain()`; **what a missed week does is said only by
   `LeagueRulesInWords::missedWeek()`** - scoring, count and missed-week rule together, never the rule's own `explain()`;
-  settings + wizard review too; `LeagueRulesInWordsTest` holds every combination against the calculator), the "without a place" line
+  settings + wizard review too; `LeagueRulesInWordsTest` holds every combination against the calculator), the "Not ranked yet" line
   from `required()` / `minWeeksToRank()` / `ranksOnlyComplete()`. Every team is a row from day one (place only when
-  `LeagueRow::$rank` is set); grid with place + team pinned left, total right; phones get one line per team with a
-  week grid for seasons of ≤ 8 weeks (`_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
-  by category, "set aside" (never "dropped") in public texts.
-- **Polish (UI2, 2026-12):** "Divisions" label before the tabs, every table headed / captioned "Division: …" (one
+  `LeagueRow::$rank` is set); grid with place + team pinned left; phones get one line per team, its
+  season a list on a tap (`league/_phone_row.html.twig`, `_league.scss`, also imported by `standing_embed.scss`). Words: pair/team/player
+  by category; weeks that do not count are "dropped" (never "set aside" - organisers read it as "kept for a make-up",
+  2026-12-18), "not ranked" (never "no place" - a place is a venue) in every league rules text; who missed a week is
+  "a pair" / "a team" / "anyone" by the league's category (`missedWeek(…, RoundCategory)`, keys `….solo|duo|team`);
+  with weeks the count says its total ("The best 6 of 7 weeks count", `LeagueCountPolicy::explainSeason()`).
+- **Polish (UI2, 2026-12):** "Divisions" label before the tabs ("Tables" with an overall tab), every table headed / captioned "Division: …" (one
   division = no tabs, the heading shown). **A team's people from day one:** after who played its kept cells, its own
   participants of the league's public events (`LeagueIdentity::teamsOf()`, substitute links name nobody) as the event
   page's participant list may show them - `GetLeagueParticipantEntrants::read(withPeople:)` in the same statement:
   `CompetitionParticipantGoing`, `IsCompetitionPubliclyVisible`, `HiddenPlayers` (a blocked person dropped, not the
   team), private masked via `OfficialEntrantsView::entrant()` (stricter than the event list: organiser's name only);
   guest view = raw setting, no blocklist. Canaries: "Fresh Starters" + `LeagueFixture::addRosterPerson()`.
+- **The table part, polished (2026-12-19, README section of that name):** missed = "–", a struck number = a real result only
+  (a dropped cell with `roundId` null came from a missed week - no new cell field); "Behind" + total pinned right; > 20 rows
+  scroll in their own box; opens at the latest week (`assets/league_grid.js`); phones: a `<details>` per team, no
+  grid; "First place after all N" strip only when nothing is ahead (`$allCounted`), never "winner" / "final"; never played in a division (event mode, `played_here` tables only, `LeagueRow::neverPlayed()`) = folded, not counted. **"Find my row" = a `<style>` of the
+  page keyed on `data-league-players`** (linked people only, masked rows have no id) - never viewer markup in the table part.
+  What a script writes into the table part is copied in `carryChoices()`, else every live signal looks like a change.
+  Guards: `LeagueTablePartTest` (`MadeUpLeague`, no database), `LeagueGridScriptTest`.
 - **Puzzles this season (2026-12):** per division a block in the table part (`league/_puzzles.html.twig`, page +
   fragment only, `with_puzzles`) - resolver `LeagueDivisionPuzzles`: a night of one division, then results of a
   division sharing the night, the organiser's `league_division_puzzle` choice wins, else "not assigned yet". Hidden
@@ -161,6 +188,11 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   moved to that week's index; a refused save marks what differs from the saved season `open`) + `LeagueNights` (state and
   counts only for events the viewer may `COMPETITION_EDIT`, puzzles via `RoundPuzzlesVisibleNow`, `LeagueNightName` = what
   a night's own name says beyond week, day, place and division). One form, saved whole, every input always in the page.
+  A night's "Edit" carries its date + start time (`LeagueNightStarts`): checked before the save, written after it by the
+  event's own `EditCompetitionRound` (keep every other field; a secret revealed earlier = kept + warning), the week stays.
+  A refusal is said at its field (typed text kept; an unreadable time is never emptied in the browser either -
+  `keepUnreadableTime()` in `datepicker_locale.js`); "Also move <division>" (`LeagueNightStarts::withPartners`) moves
+  the evening's other nights along; a date outside the week / the event's days is said before saving.
 - **Settings** tell the rules as sentences (`LeagueRulesInWords`: `choices()` per family, `together()` for the whole; an
   unfinished puzzle too - the penalty per missing piece matters only where times are added up);
   while a choice is changed `league_rules_controller.js` posts the form with the header `X-League-Rules-In-Words` and gets
@@ -185,6 +217,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   weeks page (a link per event) count the nights that could fill them (`LeagueCandidateRounds::forEmptyWeeks()` - the home's events first, the season's days).
 - A team without a division in a league that has them is in no table: named on the overview, teams page and puzzle plan.
 - A round counts only when published **and** recorded; a published empty night holds its week (`waiting_for_night`).
+- The results desk says what a result that did not finish counts as in the league (`LeagueUnfinishedTimes`: `scoreOf()` +
+  `weekValue()` for 1 and 2 missing, the script extends the line - never a formula of its own; results-desk.md).
 
 ## Puzzle plan (2026-12) - as built
 - Organiser tab "Puzzle plan" (`league_puzzle_plan`, `docs/features/leagues/puzzle-plan.md`): sets with copies
@@ -201,6 +235,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   the Teams page has the same "Confirm": `ConfirmParticipantLinks` makes the link the organiser's. Only people of events the
   viewer may edit are named, others counted; forms carry `ParticipantToConfirm::formValue()`, never a player id.
 - In the organiser's plan a secret puzzle is its letter; templates and JSON write `LeaguePuzzlePlanPuzzle::$key`, never `$id`.
+- Print: sheets per night, the season, or **cards for the boxes** (`?part=cards`, 8 to a US Letter / A4 sheet by language +
+  switch, by puzzle or team); a night's date on paper only through `puzzle_plan/_night_day.html.twig`.
 - Entry surfaces get `plannedPuzzles` ("pick 1" rounds, `PlannedRoundPuzzles`, absent when none) and only **start** from it
   (`assets/planned_puzzles.js`): saved record > draft > proposal > planned; never saved without a result, never "replaced".
   On a make-up night = the puzzle the team missed that week (`MissedNightPuzzles`, per team, nothing when unsure).
@@ -251,13 +287,26 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
 - Puzzles step: what the nights hold is read as sets (`LeagueWizardPuzzleGroup`), a save only adds, and takes out only what
   the page listed and was unticked; nights that differ stay ("keep"); a night's secret puzzle stays on it. The home series
   of an unpublished league never opens the series' dates step (`EventWizardSeriesAccess::unfinishedLeague()`).
+- **A night whose day is not known yet** (README section of that name): `competition_round.day_known = false`, start =
+  the week's first day at the place's time; everything clock-driven reads `RoundDay` latest start (+144 h), dates show
+  "Week of …" (`week_of()`, `RoundWeekOf`) - never the stored day as the night's day; weeks page "Set the day"; wizard
+  choice "Varies" (`DAY_CHANGES` = 8, appended last, never a weekday; short for 375 px). Day box = the week's range,
+  dashed. "Same day for … too" moves the other unknown-day division of the evening. Guard: `LeagueNightDayNotKnownTest`.
 - Places step (2026-12-16, creation-wizard.md "Season, sides and start times"): skipped weeks and week numbers come from
   `LeagueWizardSeason::calendar()` only; the awards night = a last week with `counts = false` and no nights (no column of
   its own), so anything counting weeks counts the counting ones; typed times through `TypedClockTime` + its JS twin.
+- "How many of the N nights count?" (scoring step) and the settings' "Which weeks count" row name the N nights:
+  `LeagueCountingWeekDays` = the first regular night of each counting week (no awards night, no skipped week; a week
+  without a night = its first day; none when a counting week has no day); places on different weekdays = "in the weeks
+  of"; a whole week between two = "(no puzzling in the week of 8 Feb)". One sentence for both pages:
+  `league_wizard/_counting_nights.html.twig`. **An event per place says so** (`EventLeaguePlacesNotes`, Twig
+  `event_league_places()`, Overview + Details tab, and "For <place> only" under Location, Logo and Registration URL):
+  "These are the <place> nights of <league>", other events linked only with `COMPETITION_EDIT` (else counted), the
+  league with `LEAGUE_EDIT`; nothing when the event holds every place or its nights have no place (`LeagueWizardTest`).
 
 ## The way to a league (2026-12-16)
 - Public page: "Manage this league" for `LEAGUE_EDIT` only, outside the guest cache. "Your leagues" in the events header
-  and on "You organize"; one menu entry "You organize" for players managing a league or an organization
+  and on "Manage events"; one menu entry "Manage events" for players managing a league or an organization
   (`ViewerOrganizing`, Twig `viewer_organizing`, remembered in the session - the menu must not query on every page).
 - "Enter times" carries `?return=` + `?return_title=`; the live entry's back arrow keeps it when the round is switched
   (README "The way to your leagues", `LeagueWayBackLinksTest`).
@@ -270,3 +319,34 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   it in a muted "Not played yet" group (`LeagueRow::$played`); JSON/API keep the row.
 - Long team names wrap everywhere (`text-break`; selects `mw-100`); the embed styles its own parts for `?theme=dark`
   inline (the shared `standing_embed.scss` dark title/podium contrast is a TODO).
+
+## A ranking over time (part K, 2026-12-17) - as built
+- Design + as built: `docs/features/leagues/ranking.md` (venue-parts.md §8). `league.kind` = `season` (default) /
+  `rolling`; a ranking keeps lines of points (`league_ranking_point`, people `league_ranking_person`), its own pure
+  calculator (`RankingCalculator`), rule book (`RankingRuleBook`: field-comparing scorings + "We give the points",
+  periods, best N + minimum), reader (`RankingReader`, one table statement) and pages (`ranking_*` routes,
+  `templates/league_ranking/` organiser, `templates/league/ranking/` public, `rk-` classes).
+- **`LeagueKindGuard` is the one place deciding the kind** of every league message and route (season / ranking / both);
+  a new league message or route goes into one of its lists or `LeagueKindGuardTest` fails. Never filter seasons out of a
+  season reader by hand elsewhere; the season readers that list leagues say `l.kind = 'season'` (API v1, internal API).
+- Lines are written only by `RankingRounds` (`RecalculateRanking`, `RecalculateRankingRound`, async, `LeagueLock`):
+  triggers = `CountRankingsWhenRoundResultsPublished` + `RankingsFollowingResults` (from `CompetitionDisplayLiveUpdates`,
+  gated by a cached "any rankings"), nightly `myspeedpuzzling:recalculate-rankings`.
+- **Repairs hold** (ranking.md): `RankingSettlement` (pure) is the one place giving lines to people - `RankingPeople`
+  writes it, `RankingDryRun` previews it. A list brought again is compared (`RankingListComparison`), never deleted and
+  rebuilt; people keep their ids; every answer is remembered for all lines of everybody involved (`RankingAnswers`).
+  Guard: `RankingRepairsTest` (every repair, then the same file, a corrected one, the nightly check).
+- **Who is who** (`RankingWhoIsWho`, pure): account (wins over an earlier answer - the rest is asked, never an exception;
+  one account = one person in one write) > answer > the same name twice in one event = two people and a shared name >
+  contradicting evidence waits > agreeing evidence joins > a full name alone joins "by name", a first name alone never,
+  names in another order are asked. Waiting lines count for nobody. E-mails/tickets compared, never stored or shown.
+- **One event from two sources** (`RankingDoubles`, `league_ranking_event_pair`): only the same words + numbers on the same
+  day count once before an answer (results > the list brought later, by its UUIDv7 id); a similar name, a day apart or the
+  same people at another name = both count and asked; a number or "final"/"semi"/"round" only one has = another event.
+  An answer is for the whole event: the side that does not count counts for nobody, also those only it has (`out:*`
+  double keys). Answers move with an event put right in a list. A person's public name is set only by a public source. **What counts as one event**
+  (`RankingEventCounts`): preset once with the best round, or every round (words say "results").
+- Never one bound parameter per entry (65,535): select by league or pass one JSON parameter (`GetPlayerIdsOfCodes`).
+- Public: rows at every width, a person's lines in a lazy frame addressed by the ranking person's id (never a player id),
+  private = the recorded name without link/code/id, blocked = left out for the viewer (lines 404), drafts never counted
+  (`GetRankingRounds::sqlInRanking()` on every read). Imported names are public list by list (`league_ranking_import.names_public_at`).

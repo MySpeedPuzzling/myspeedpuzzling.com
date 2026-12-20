@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use Doctrine\DBAL\Connection;
+use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Entity\UserAccount;
+use SpeedPuzzling\Web\Query\GetCompetitionPermissions;
 use SpeedPuzzling\Web\Security\ApiUser;
+use SpeedPuzzling\Web\Value\ActiveMembership;
+use SpeedPuzzling\Web\Value\CollectionLevel;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Contracts\Service\ResetInterface;
@@ -21,10 +26,19 @@ use Symfony\Contracts\Service\ResetInterface;
  * the viewer is not on the profile's allow list (being chosen for a collection never reveals a private profile).
  * A `collection_viewer` row alone never grants anything: rows outlive a switch back to public or private.
  *
+ * What a chosen person may do there - only see, add, remove (types-and-look.md "Adding together") - is decided here too:
+ * {@see self::canAdd()} / {@see self::canRemove()} for pages and the API, {@see self::levelNow()} for handlers.
+ *
  * Controllers and API providers ask {@see self::canView()}. Queries that list collections embed the SQL fragments
  * {@see self::sqlSharedCustomCollection()} / {@see self::sqlSharedMainCollection()} for an explicit viewer id
  * (GetBorrowCandidates runs in a handler without a security token), and the viewer's own set below is built from the
  * same private condition, so there is one rule.
+ *
+ * **An organization's collection** (docs/features/collections/organization-collections.md): its team - the
+ * organization's creator and maintainers - manages it like its holder (level Manage and the holder's tools Jan listed:
+ * {@see self::isTeam()} on pages, {@see self::managesNow()} / {@see self::levelNow()} in handlers), free of any
+ * membership. Anybody else sees it only while the organization is publicly visible, and then by the collection's own
+ * visibility; "Added by" stays inside the team (and the chosen people of a shared one).
  *
  * Cost: nothing for public / private collections, for the owner, for guests, cron and client-credentials tokens. The
  * viewer's shared-with-me set is one index lookup (`collection_viewer.viewer_id`), run only when a signed-in
@@ -36,7 +50,7 @@ final class CollectionAccess implements ResetInterface
 
     private null|string $viewerId = null;
 
-    /** @var null|array<string, true> "<owner id>|<collection id or main>" */
+    /** @var null|array<string, CollectionLevel> "<owner id>|<collection id or main>" */
     private null|array $shared = null;
 
     private bool $shownShared = false;
@@ -45,6 +59,8 @@ final class CollectionAccess implements ResetInterface
         readonly private Security $security,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         readonly private Connection $database,
+        readonly private ClockInterface $clock,
+        readonly private GetCompetitionPermissions $getCompetitionPermissions,
     ) {
     }
 
@@ -78,8 +94,26 @@ final class CollectionAccess implements ResetInterface
      * May the current viewer open this collection? `$collectionId` null = the owner's main collection (its visibility
      * is the owner's `puzzle_collection_visibility`). Fails closed: anything but Public needs the owner or a choice.
      */
-    public function canView(string $ownerId, null|string $collectionId, CollectionVisibility $visibility): bool
-    {
+    public function canView(
+        string $ownerId,
+        null|string $collectionId,
+        CollectionVisibility $visibility,
+        // The organization the collection belongs to, and whether that organization is publicly visible
+        // Required on purpose: a caller that forgot it would show a draft organization's collection to everybody
+        null|string $organizationId,
+        bool $organizationIsPublic,
+    ): bool {
+        if ($organizationId !== null) {
+            if ($this->isTeam($organizationId)) {
+                return true;
+            }
+
+            // A draft or not (yet) approved organization: nobody but its team learns what it has
+            if ($organizationIsPublic === false) {
+                return false;
+            }
+        }
+
         if ($visibility === CollectionVisibility::Public) {
             return true;
         }
@@ -105,6 +139,124 @@ final class CollectionAccess implements ResetInterface
         }
 
         return $visible;
+    }
+
+    /**
+     * May the current viewer add puzzles to this custom collection? The owner, and chosen people with the level for it
+     * while the collection is shared with them.
+     */
+    public function canAdd(string $ownerId, string $collectionId, CollectionVisibility $visibility, null|string $organizationId): bool
+    {
+        return $this->isViewer($ownerId) || $this->isTeam($organizationId) || $this->level($ownerId, $collectionId, $visibility)->adds();
+    }
+
+    /**
+     * May the current viewer take this puzzle off? `$addedByViewer`: they put it there themselves.
+     */
+    public function canRemove(string $ownerId, string $collectionId, CollectionVisibility $visibility, bool $addedByViewer, null|string $organizationId): bool
+    {
+        return $this->isViewer($ownerId) || $this->isTeam($organizationId) || $this->level($ownerId, $collectionId, $visibility)->removes($addedByViewer);
+    }
+
+    /**
+     * May the current viewer learn who put a puzzle there? The owner, and the chosen people while the collection is
+     * shared - never the visitors of a public one: whoever added did it on a list for chosen people.
+     */
+    public function seesWhoAdded(string $ownerId, string $collectionId, CollectionVisibility $visibility, null|string $organizationId): bool
+    {
+        return $this->isViewer($ownerId)
+            || $this->isTeam($organizationId)
+            || ($visibility === CollectionVisibility::Shared && $this->canView($ownerId, $collectionId, $visibility, $organizationId, true));
+    }
+
+    /**
+     * Is the current viewer on the team of this organization (its creator or a maintainer)? The team manages the
+     * organization's collections. Null = no organization: false, and no statement. Admins are not the team here.
+     * One memoised statement per request, shared with the organization voters (GetCompetitionPermissions).
+     */
+    public function isTeam(null|string $organizationId): bool
+    {
+        if ($organizationId === null) {
+            return false;
+        }
+
+        $viewerId = $this->viewerId();
+
+        return $viewerId !== null
+            && $this->getCompetitionPermissions->forPlayer($viewerId)->canEditOrganization(strtolower($organizationId));
+    }
+
+    /**
+     * For handlers, asked afresh: may this player act on the collection like its holder does - its holder, or (of an
+     * organization's collection) a member of the organization's team right now?
+     */
+    public function managesNow(Collection $collection, string $playerId): bool
+    {
+        if ($collection->player->id->toString() === strtolower($playerId)) {
+            return true;
+        }
+
+        if ($collection->organization === null) {
+            return false;
+        }
+
+        return $this->isTeamNow($collection->organization->id->toString(), $playerId);
+    }
+
+    /**
+     * For handlers, asked afresh: is the player on the organization's team right now?
+     */
+    public function isTeamNow(string $organizationId, string $playerId): bool
+    {
+        $onTeam = self::sqlOnTeam(':organizationId', ':playerId');
+
+        return $this->database
+            ->executeQuery("SELECT {$onTeam}", ['organizationId' => $organizationId, 'playerId' => $playerId])
+            ->fetchOne() === true;
+    }
+
+    /**
+     * Boolean SQL: the player `$playerExpr` is on the team of the organization `$organizationExpr` - its creator or a
+     * maintainer. The same rows as the organization legs of GetCompetitionPermissions.
+     */
+    public static function sqlOnTeam(string $organizationExpr, string $playerExpr): string
+    {
+        return <<<SQL
+(
+        EXISTS (SELECT 1 FROM organization team_organization WHERE team_organization.id = {$organizationExpr} AND team_organization.added_by_player_id = {$playerExpr})
+        OR EXISTS (SELECT 1 FROM organization_maintainer team_maintainer WHERE team_maintainer.organization_id = {$organizationExpr} AND team_maintainer.player_id = {$playerExpr})
+    )
+SQL;
+    }
+
+    /**
+     * The level a player has on somebody else's collection at this moment, null = it is not shared with them. Asked
+     * afresh for handlers: a right may have been taken away since the page was opened.
+     */
+    public function levelNow(string $collectionId, string $playerId): null|CollectionLevel
+    {
+        $counts = self::sqlViewerRowCounts('cv', ':viewerId');
+        $level = self::sqlLevel('cv');
+        // The team of the organization the collection belongs to manages it, chosen or not
+        $onTeam = self::sqlOnTeam('team_collection.organization_id', ':viewerId');
+
+        $stored = $this->database
+            ->executeQuery(
+                <<<SQL
+SELECT level FROM (
+    SELECT 'manage' AS level, 0 AS rank FROM collection team_collection
+    WHERE team_collection.id = :collectionId AND team_collection.organization_id IS NOT NULL AND {$onTeam}
+    UNION ALL
+    SELECT {$level} AS level, 1 AS rank FROM collection_viewer cv WHERE cv.collection_id = :collectionId AND cv.viewer_id = :viewerId AND {$counts}
+) levels
+ORDER BY rank
+LIMIT 1
+SQL,
+                ['collectionId' => $collectionId, 'viewerId' => $playerId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')],
+            )
+            ->fetchOne();
+
+        return is_string($stored) ? CollectionLevel::from($stored) : null;
     }
 
     /**
@@ -196,6 +348,26 @@ SQL;
 SQL;
     }
 
+    /**
+     * The level of a `collection_viewer` row (alias `$rowAlias`) that counts right now: adding together is for the
+     * owner's custom collections while the owner is a member - else the person only sees it. An organization's
+     * collection needs no membership at all (organization-collections.md O11). The statement brings `:now`.
+     */
+    public static function sqlLevel(string $rowAlias): string
+    {
+        $activeMembership = ActiveMembership::SQL;
+
+        return <<<SQL
+CASE
+        WHEN {$rowAlias}.level <> 'see' AND {$rowAlias}.collection_id IS NOT NULL AND (
+            EXISTS (SELECT 1 FROM membership m WHERE m.player_id = {$rowAlias}.owner_id AND {$activeMembership})
+            OR EXISTS (SELECT 1 FROM collection free_collection WHERE free_collection.id = {$rowAlias}.collection_id AND free_collection.organization_id IS NOT NULL)
+        ) THEN {$rowAlias}.level
+        ELSE 'see'
+    END
+SQL;
+    }
+
     public function reset(): void
     {
         $this->viewerResolved = false;
@@ -229,8 +401,20 @@ NOT EXISTS (
 SQL;
     }
 
+    private function isViewer(string $playerId): bool
+    {
+        return $this->viewerId() === strtolower($playerId);
+    }
+
+    private function level(string $ownerId, string $collectionId, CollectionVisibility $visibility): CollectionLevel
+    {
+        return $visibility === CollectionVisibility::Shared
+            ? $this->sharedWithViewer()[self::key($ownerId, $collectionId)] ?? CollectionLevel::See
+            : CollectionLevel::See;
+    }
+
     /**
-     * @return array<string, true>
+     * @return array<string, CollectionLevel>
      */
     private function sharedWithViewer(): array
     {
@@ -246,22 +430,23 @@ SQL;
         }
 
         $counts = self::sqlViewerRowCounts('cv', ':viewerId');
+        $level = self::sqlLevel('cv');
 
-        /** @var list<array{owner_id: string, collection_id: null|string}> $rows */
+        /** @var list<array{owner_id: string, collection_id: null|string, level: string}> $rows */
         $rows = $this->database
             ->executeQuery(
                 <<<SQL
-SELECT cv.owner_id, cv.collection_id
+SELECT cv.owner_id, cv.collection_id, {$level} AS level
 FROM collection_viewer cv
 WHERE cv.viewer_id = :viewerId
     AND {$counts}
 SQL,
-                ['viewerId' => $viewerId],
+                ['viewerId' => $viewerId, 'now' => $this->clock->now()->format('Y-m-d H:i:s')],
             )
             ->fetchAllAssociative();
 
         foreach ($rows as $row) {
-            $this->shared[self::key($row['owner_id'], $row['collection_id'])] = true;
+            $this->shared[self::key($row['owner_id'], $row['collection_id'])] = CollectionLevel::from($row['level']);
         }
 
         return $this->shared;

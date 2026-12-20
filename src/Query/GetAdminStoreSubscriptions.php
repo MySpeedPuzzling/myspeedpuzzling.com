@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\StoreSubscriptionNotFound;
+use SpeedPuzzling\Web\Value\MembershipPlan;
 
 /**
  * The admins' view of the store subscription ledger (H §14, V1-PLAN §1 point 8): what the summary tiles count, the
@@ -85,6 +87,9 @@ SQL);
      *     player_id: null|string,
      *     player_name: null|string,
      *     player_code: null|string,
+     *     player_registered_at: null|string,
+     *     player_registered_from: null|string,
+     *     created_at: string,
      * }>
      */
     public function rows(bool $onlyNeedingAttention, bool $testPurchases): array
@@ -99,22 +104,71 @@ SQL);
         $where = implode(' AND ', $conditions);
         $limit = self::LIST_LIMIT;
 
-        /** @var list<array{id: string, store: string, environment: string, state: string, plan: null|string, product_id: string, discount_percent: null|int, auto_renew: bool, offer_phase: null|string, expires_at: null|string, grace_expires_at: null|string, revoked_at: null|string, conflict: null|string, shared_ownership: bool, marked_as_test_at: null|string, needs_attention: bool, unacknowledged: bool, player_id: null|string, player_name: null|string, player_code: null|string}> $rows */
+        /** @var list<array{id: string, store: string, environment: string, state: string, plan: null|string, product_id: string, discount_percent: null|int, auto_renew: bool, offer_phase: null|string, expires_at: null|string, grace_expires_at: null|string, revoked_at: null|string, conflict: null|string, shared_ownership: bool, marked_as_test_at: null|string, needs_attention: bool, unacknowledged: bool, player_id: null|string, player_name: null|string, player_code: null|string, player_registered_at: null|string, player_registered_from: null|string, created_at: string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
 SELECT
     s.id, s.store, s.environment, s.state, s.plan, s.product_id, s.discount_percent, s.auto_renew, s.offer_phase,
-    s.expires_at, s.grace_expires_at, s.revoked_at, s.conflict, s.shared_ownership, s.marked_as_test_at,
+    s.expires_at, s.grace_expires_at, s.revoked_at, s.conflict, s.shared_ownership, s.marked_as_test_at, s.created_at,
     {$needsAttention} AS needs_attention,
     (s.store = 'google_play' AND s.acknowledged_at IS NULL AND s.state IN ('active', 'grace')) AS unacknowledged,
-    p.id AS player_id, p.name AS player_name, p.code AS player_code
+    p.id AS player_id, p.name AS player_name, p.code AS player_code, p.registered_at AS player_registered_at, p.registered_from AS player_registered_from
 FROM store_subscription s
 LEFT JOIN player p ON p.id = s.player_id
 WHERE {$where}
-ORDER BY s.updated_at DESC
+ORDER BY s.created_at DESC, s.id DESC
 LIMIT {$limit}
 SQL);
 
         return $rows;
+    }
+
+    /**
+     * New store subscriptions per UTC day in [$from, $to] by plan, for the chart: a purchase chain counts on the day its
+     * row was created. A Google token that replaced an older one (plan change, resubscribe - `linked_store_key`) is the
+     * same membership going on, not a new one. `before` = such chains created before $from (the cumulative line's start).
+     *
+     * @return array{before: int, days: list<array{day: string, monthly: int, yearly: int, other: int}>}
+     */
+    public function newPerDay(DateTimeImmutable $from, DateTimeImmutable $to, bool $testPurchases): array
+    {
+        $isTest = ($testPurchases ? '' : 'NOT ') . self::IS_TEST;
+        $params = [
+            'from' => $from->format('Y-m-d 00:00:00'),
+            'to' => $to->modify('+1 day')->format('Y-m-d 00:00:00'),
+            'monthly' => MembershipPlan::Monthly->value,
+            'yearly' => MembershipPlan::Yearly->value,
+        ];
+
+        /** @var list<array{day: string, monthly: int|string, yearly: int|string, other: int|string}> $rows */
+        $rows = $this->database->fetchAllAssociative(<<<SQL
+SELECT
+    TO_CHAR(s.created_at, 'YYYY-MM-DD') AS day,
+    COUNT(*) FILTER (WHERE s.plan = :monthly) AS monthly,
+    COUNT(*) FILTER (WHERE s.plan = :yearly) AS yearly,
+    COUNT(*) FILTER (WHERE s.plan IS NULL OR s.plan NOT IN (:monthly, :yearly)) AS other
+FROM store_subscription s
+WHERE {$isTest} AND s.linked_store_key IS NULL AND s.created_at >= :from AND s.created_at < :to
+GROUP BY 1
+ORDER BY 1
+SQL, $params);
+
+        $before = $this->database->fetchOne(<<<SQL
+SELECT COUNT(*) FROM store_subscription s
+WHERE {$isTest} AND s.linked_store_key IS NULL AND s.created_at < :from
+SQL, ['from' => $params['from']]);
+
+        return [
+            'before' => is_numeric($before) ? (int) $before : 0,
+            'days' => array_map(
+                static fn (array $row): array => [
+                    'day' => $row['day'],
+                    'monthly' => (int) $row['monthly'],
+                    'yearly' => (int) $row['yearly'],
+                    'other' => (int) $row['other'],
+                ],
+                $rows,
+            ),
+        ];
     }
 
     /**

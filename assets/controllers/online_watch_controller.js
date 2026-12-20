@@ -15,6 +15,7 @@ import {
     gridColumns,
     gridHeight,
     isLive,
+    onlineEndsWait,
     RETRYING,
     retryDelayMs,
     secondsUntil,
@@ -29,7 +30,7 @@ import { chooseTranslation } from '../translation_choice.js';
 // The round's live updates are down (the public stopwatch topic): its state is asked for this often meanwhile
 const STATE_POLL_MS = 15000;
 const CLOCK_TICK_MS = 250;
-// LiveKit refreshes the room's count every few seconds - read that often
+// The room's count - read this often
 const COUNT_EVERY_MS = 3000;
 const AUDIO_PLAYBACK_EVENT = 'audioPlaybackChanged';
 // The stage never shrinks below this on a small screen - the page scrolls instead
@@ -39,11 +40,11 @@ const MIN_STAGE_HEIGHT = 180;
  * The public watch page of a round's studio (templates/online_rounds/watch.html.twig, docs/features/online-competitions/
  * contracts/phase-1b.md §5 `online_watch`) - a thin shell over assets/online/watch_view.js:
  *
- * - the studio: a spectator token from `online_watch_token`, then the room through livekit_session.js (watching only);
+ * - the studio: a spectator token from `online_watch_token`, then the room through live_session.js (watching only);
  *   a tile per video on air, a sound per microphone, the "Live" badge and the number watching. Refused or cut off, the
  *   curtain says why and the page tries again after a growing wait (watch_view.js) - "the studio is full" after about a
  *   minute, never a reload;
- * - the sound: browsers play nothing before a tap - LiveKit says when it was refused, a button asks for the tap;
+ * - the sound: browsers play nothing before a tap - the session says when it was refused, a button asks for the tap;
  * - the round's clock, read-only: the public stopwatch topic (`/round-stopwatch/{roundId}`, polled while it is down)
  *   and the server's time (clock_sync.js), the newest state winning by asOfMs (round_state.js);
  * - `obs`: the video alone - no clock, no curtain, no button (OBS's browser source plays sound without a tap).
@@ -71,10 +72,11 @@ export default class extends Controller {
         this.sessionOffs = [];
         this.joining = false;
         this.attempts = 0;
-        // Joins that failed since the last one that connected (LiveKit not reachable) - video_reach.js
+        // Joins that failed since the last one that connected (the video server not reachable) - video_reach.js
         this.joinFailures = 0;
         this.retryAt = null;
         this.retryTimer = null;
+        this.waitEndsOnline = false;
         this.connectedAt = null;
         this.participants = [];
         this.studio = { tiles: [], sounds: [], seen: new Map() };
@@ -94,6 +96,9 @@ export default class extends Controller {
         this.onAudioPlayback = () => this.audioPlaybackChanged();
         this.onVisibility = () => this.visibilityChanged();
         document.addEventListener('visibilitychange', this.onVisibility);
+
+        this.onOnline = () => this.networkIsBack();
+        window.addEventListener('online', this.onOnline);
 
         this.onResize = () => this.layout();
         window.addEventListener('resize', this.onResize);
@@ -122,6 +127,7 @@ export default class extends Controller {
         window.clearInterval(this.pollTimer);
         document.removeEventListener('visibilitychange', this.onVisibility);
         window.removeEventListener('resize', this.onResize);
+        window.removeEventListener('online', this.onOnline);
         this.eventSource?.close();
         this.eventSource = null;
         this.clock.close();
@@ -234,7 +240,11 @@ export default class extends Controller {
 
         if (outcome.retryInMs !== null) {
             this.retryAt = Date.now() + outcome.retryInMs;
-            this.retryTimer = window.setTimeout(() => this.join(), outcome.retryInMs);
+            this.waitEndsOnline = onlineEndsWait(outcome);
+            this.retryTimer = window.setTimeout(() => {
+                this.retryTimer = null;
+                this.join();
+            }, outcome.retryInMs);
         }
 
         this.render();
@@ -245,7 +255,7 @@ export default class extends Controller {
             return;
         }
 
-        // LiveKit's own reconnection after a network blip: the picture freezes meanwhile - the page says so
+        // The SDK's own reconnection after a network blip: the picture freezes meanwhile - the page says so
         if (state === 'reconnecting' || state === 'signalReconnecting' || state === 'connected') {
             this.reconnecting = state !== 'connected';
             this.render();
@@ -259,11 +269,18 @@ export default class extends Controller {
             return;
         }
 
-        // LiveKit gave up reconnecting by itself, the studio closed or removed us: a new token after a wait
+        // The SDK gave up reconnecting by itself, the studio closed or removed us: a new token after a wait
         const heldMs = this.connectedAt === null ? 0 : performance.now() - this.connectedAt;
         this.attempts = attemptsAfterLoss(this.attempts, heldMs);
         this.dropSession();
         this.refused({ state: RETRYING, retryInMs: retryDelayMs(this.attempts) });
+    }
+
+    /** The browser is online again: the wait after a failure ends - one the server asked for does not */
+    networkIsBack() {
+        if (this.retryTimer !== null && this.waitEndsOnline) {
+            this.retryNow();
+        }
     }
 
     retryNow() {
@@ -406,7 +423,7 @@ export default class extends Controller {
                 view.publication = sound.publication;
             }
 
-            // The listener's mute stays on the track - LiveKit applies it to the element it attaches later too
+            // The listener's mute stays on the track - the session applies it to the element it attaches later too
             sound.publication?.track?.setVolume?.(this.userMuted ? 0 : 1);
         }
     }

@@ -85,7 +85,7 @@ final class LeagueTeamsLinkPartnersController extends AbstractController
                 $this->addFlash('success', $this->translator->trans('league_link.partners.flash', ['%count%' => count($result->linked)]));
             }
         } catch (LeagueEntrantNotFound | LeagueLinkRefused $refused) {
-            $this->addFlash('danger', $this->refusals->message($refused));
+            $this->addFlash('danger', $this->refusals->message($refused, $leagueId));
         } catch (CompetitionParticipantNotFound) {
             $this->addFlash('danger', $this->translator->trans('league_link.errors.participant_not_found'));
         }

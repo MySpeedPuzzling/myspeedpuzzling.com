@@ -83,6 +83,45 @@ that still lacks pieces = this.
   only (recorded on the judge page or the desk; a time typed in the sheet keeps the count). Export - a last column
   "Pieces missing (finished)" only when some entry has one. Public round page - a note under the time.
 
+## Who played (pairs and teams, 2026-12-18)
+
+A league night asked for it (a pair where one person could not come, or a friend stood in): who played a pair's/team's
+result is a fact of that result on the **event side** - never a league column on a competition table.
+
+- **Column** `competition_team.result_line_up` varchar(20) null (`RoundEntryLineUp`: `one_missing`, `substitute`;
+  null = everyone played, the default). Only next to a result somebody played (finished, or not finished in time):
+  `CompetitionTeam::recordResult()` drops it with did not start or a cleared result (`lineUpKept()`), a corrected time
+  keeps it. Who exactly was missing is not stored.
+- **Write path - its own field**, `RecordRoundResults` change `field: "line_up"`, `from`/`to` null | `one_missing` |
+  `substitute`, three-way; same reasoning as `missing_pieces`: a device that never heard of it never touches it.
+  Refusals `line_up_not_team` (a person of a solo round), `line_up_no_result` (no played result at that point of the
+  set - send the `result` first); referees may send it; `result` + `line_up` of one entry are a group (`group_refused`).
+- **Read side**: entry JSON `lineUp` **only when set** (goldens unchanged), `PublishedRoundEntry::$lineUp` (via
+  `OfficialEntrantsView`), the sheet's team JSON likewise; internal API `lineUp` "everyone" | "one_missing" |
+  "substitute" on every pair/team entry (`PUT …/results`: left out = kept). Export: a last column "Who played" only
+  when some entry has a mark (in the pair's words on a pair round).
+- **Surfaces** (`assets/official_results_line_up.js`, pure, harness-tested; quiet - "Both played" is chosen, so the
+  usual Save needs no tap): judge card - a three-way segmented choice on the confirm step of a pair/team with a played
+  result, Save sends `result` then `line_up` in one outbox group (the card asks only along with a new or changed result -
+  a mark alone is corrected on the desk or the sheet); results desk - the same three-part switch right after the
+  time and before Save (also on `pick` rounds, after the puzzles; its label on its own row, full width and 44 px on a
+  phone), the row's note "One was missing" under the result at every width; the judge card's recent entries say the
+  mark too; participants sheet - a "Who played" column on pair/team rounds as wide as
+  its longest choice in the language (a list of three - typing a part of one choice is enough, Delete = everyone
+  played), the mobile cards say it after the result. The judge card's and the desk's switches use short words
+  (`line_up.short.*`: "Both played / One missing / Substitute"), notes, previews and the sheet the full ones.
+  **A league that does not count a substitute night** (`SubstituteNightsNotCounted`: the round state's and the desk
+  page's `substituteNotCountedIn` = league names, absent otherwise): "With a substitute - not counted in Brookfield
+  League (as a missed week)" in the desk's preview and row note and under the judge card's choice, the leagues named in
+  one line when the night is in several (`lineUpWords()`).
+  Words: pairs "Both played / One was missing / With a substitute", teams "Everyone played / Someone was missing /
+  With a substitute" - different from the frozen "Partner missing" (a pair registered with one person).
+- **Never offered to the missing person**: a marked result offers "Add to my profile" to nobody
+  (`GetPublishedRoundResults::mayBeViewers()` - it does not say which of the people listed played, so whoever played
+  adds their time themselves). The "official results are out" notification is unchanged (it adds nothing).
+- **Leagues**: a mark of the result means the same as the Teams page's "Played with a substitute"; the league rule
+  whether such a night counts is in docs/features/leagues/README.md "Who played".
+
 ## Ranking (computed, never stored)
 
 `OfficialResultsRanking` is the one implementation (organiser tools and the public page): finished by seconds, then

@@ -1,0 +1,86 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The organiser's pages of a ranking over time (docs/features/leagues/ranking.md), in the look of the season's
+    (league_manage/_layout.html.twig). Organiser-only - never indexed. Variables: league (League), token (the id of the forms'
+    CSRF token), page_title, active (overview|who|people|points|settings), crumb ({label, url} above the page, or null).
+#}
+
+{% set hide_comparison_launcher = true %}
+{% set league_id = league.id.toString %}
+
+{% block title %}{{ page_title }} - {{ league.name }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'league_manage.list.title'|trans, url: path('league_list')},
+        {label: league.name, url: path('ranking_manage', {leagueId: league_id})},
+    ]|merge(crumb|default ? [crumb] : [])|merge([{label: page_title}])}) }}
+
+    {% set head = league_head(league_id) %}
+    {% set to_do = ranking_to_do(league_id) %}
+    {% set home_hidden = head.published and not head.home.publiclyVisible %}
+    <div class="mng pb-4" data-ranking-manage data-controller="organizer-confirm">
+        {% embed 'organizer/_header.html.twig' with {
+            title: league.name,
+            pill: {
+                label: (home_hidden ? 'league_manage.head.waits_for_home' : (head.published ? 'league_manage.head.published' : 'league_manage.head.draft'))|trans,
+                tone: home_hidden ? 'warn' : (head.published ? 'ok' : 'draft'),
+            },
+            facts: [
+                'league_ranking.kind.rolling'|trans,
+                {label: head.home.name, url: head.home.kind == 'series' ? path('manage_competition_series', {seriesId: head.home.id}) : path('edit_organization', {organizationId: head.home.id})},
+            ]|merge(to_do.people > 0 ? ['league_ranking.manage.people'|trans({'%count%': to_do.people})] : []),
+        } %}
+            {% block actions %}
+                {% if not head.published or head.home.publiclyVisible %}
+                    <a href="{{ path('league_detail', {slug: head.slug}) }}" class="btn btn-outline-secondary" data-ranking-public-link><i class="bi bi-eye" aria-hidden="true"></i><span class="mng-btn-word">{{ (head.published ? 'league_manage.publish.title' : 'league_manage.head.preview')|trans }}</span></a>
+                {% endif %}
+                {% set publish_form %}
+                    <form method="post" action="{{ path('league_publish', {leagueId: league_id}) }}" data-ranking-publish
+                        data-mng-confirm="{{ (head.published ? 'league_manage.publish.unpublish_question' : 'league_manage.publish.publish_question')|trans({'%name%': league.name}) }}"
+                        data-mng-confirm-text="{{ (head.published ? 'league_ranking.manage.unpublish_explainer' : 'league_ranking.manage.publish_explainer')|trans }}{% if not head.published and to_do.waiting > 0 %} {{ 'league_ranking.manage.publish_waiting'|trans({'%count%': to_do.waiting}) }}{% endif %}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('league-publish-' ~ league_id) }}">
+                        <input type="hidden" name="publish" value="{{ head.published ? '0' : '1' }}">
+                        <input type="hidden" name="return" value="{{ path('ranking_manage', {leagueId: league_id}) }}">
+                        <button type="submit" class="{{ head.published ? 'mng-menu-item' : 'btn btn-outline-secondary' }}">
+                            {%- if head.published %}<i class="bi bi-eye-slash" aria-hidden="true"></i>{% endif -%}
+                            {{ (head.published ? 'league_ranking.manage.unpublish' : 'league_ranking.manage.publish')|trans }}
+                        </button>
+                    </form>
+                {% endset %}
+                {% if head.published %}
+                    {% embed 'organizer/_menu.html.twig' with {label: 'league_manage.head.more'|trans} %}
+                        {% block items %}<li>{{ publish_form }}</li>{% endblock %}
+                    {% endembed %}
+                {% else %}
+                    {{ publish_form }}
+                {% endif %}
+            {% endblock %}
+        {% endembed %}
+
+        {% set tabs = [] %}
+        {% for tab in [
+            {key: 'overview', route: 'ranking_manage'},
+            {key: 'who', route: 'ranking_who'},
+            {key: 'people', route: 'ranking_people'},
+            {key: 'points', route: 'ranking_import'},
+            {key: 'settings', route: 'ranking_settings'},
+        ] %}
+            {% set tabs = tabs|merge([{
+                label: ('league_ranking.tabs.' ~ tab.key)|trans,
+                url: path(tab.route, {leagueId: league_id}),
+                active: active == tab.key,
+                count: tab.key == 'who' and to_do.questions > 0 ? to_do.questions : (tab.key == 'points' and to_do.twice > 0 ? to_do.twice : null),
+                attr: 'data-ranking-tab="' ~ tab.key ~ '"',
+            }]) %}
+        {% endfor %}
+        {{ include('organizer/_tabs.html.twig', {tabs: tabs, label: league.name}, with_context: false) }}
+
+        {% block ranking_content %}{% endblock %}
+
+        {{ include('organizer/_confirm_dialog.html.twig') }}
+    </div>
+{% endblock %}

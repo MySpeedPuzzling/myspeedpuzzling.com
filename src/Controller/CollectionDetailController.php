@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Entity\Collection;
 use SpeedPuzzling\Web\Exceptions\CollectionNotFound;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
 use SpeedPuzzling\Web\Query\GetDoneCollectionItems;
+use SpeedPuzzling\Web\Query\GetOrganizationCollectionLoans;
 use SpeedPuzzling\Web\Query\GetPlayerProfile;
 use SpeedPuzzling\Web\Query\GetPlayerPuzzleTimes;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
@@ -23,6 +24,7 @@ use SpeedPuzzling\Web\Services\Insights\ResolveListEstimates;
 use SpeedPuzzling\Web\Services\ResolvePuzzleListInsights;
 use SpeedPuzzling\Web\Services\ResolveWishlistAvailability;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Services\WhoAddedPuzzles;
 use SpeedPuzzling\Web\Value\CollectionVisibility;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -52,6 +54,8 @@ final class CollectionDetailController extends AbstractController
         readonly private GetDoneCollectionItems $getDoneCollectionItems,
         readonly private EventCollectionAccess $eventCollectionAccess,
         readonly private ResolveWishlistAvailability $resolveWishlistAvailability,
+        readonly private WhoAddedPuzzles $whoAddedPuzzles,
+        readonly private GetOrganizationCollectionLoans $getOrganizationCollectionLoans,
     ) {
     }
 
@@ -81,10 +85,21 @@ final class CollectionDetailController extends AbstractController
         $player = $this->getPlayerProfile->byId($collection->player->id->toString());
         $loggedPlayerProfile = $this->retrieveLoggedUserProfile->getProfile();
 
-        $isOwner = $loggedPlayerProfile?->playerId === $collection->player->id->toString();
+        // The holder's own tools: never on an organization's collection, there the holder is one of its team (O3)
+        $isOwner = $loggedPlayerProfile?->playerId === $collection->player->id->toString() && $collection->organization === null;
 
         // Public, the owner, or a viewer the owner chose - everything else is the private page (fails closed)
-        if ($this->collectionAccess->canView($collection->player->id->toString(), $collectionId, $collection->visibility) === false) {
+        $organization = $collection->organization;
+        $organizationId = $organization?->id->toString();
+
+        if ($this->collectionAccess->canView($collection->player->id->toString(), $collectionId, $collection->visibility, $organizationId, $organization?->isPubliclyVisible() ?? true) === false) {
+            // An organization's collection: the private page would name its holder - it is simply not there (O13)
+            if ($organization !== null) {
+                $this->addFlash('primary', $this->translator->trans('flashes.collection_not_found'));
+
+                return $this->redirectToRoute('msp_rating_ladder');
+            }
+
             return $this->render('collections/private.html.twig', [
                 'player' => $player,
                 'collectionName' => $collection->name,
@@ -115,6 +130,8 @@ final class CollectionDetailController extends AbstractController
             type: $collection->type,
             icon: $collection->icon,
             color: $collection->color,
+            organizationId: $organizationId,
+            organizationName: $organization?->name,
         );
 
         // Practice: the owner's best time and attempts, for them alone - "My times" tells it already when it is on
@@ -122,13 +139,23 @@ final class CollectionDetailController extends AbstractController
             ? $this->getPlayerPuzzleTimes->forPuzzles($player->playerId, array_column($items, 'puzzleId'))
             : null;
 
-        $puzzleStatuses = $this->getUserPuzzleStatuses->byPlayerId($player->playerId);
+        // An organization's collection shows the club's loans to its team, and nothing of the holder's lists to anybody (O7, O13)
+        $isTeam = $organizationId !== null && $this->collectionAccess->isTeam($organizationId);
+        $puzzleStatuses = match (true) {
+            $organizationId === null => $this->getUserPuzzleStatuses->byPlayerId($player->playerId),
+            $isTeam => $this->getOrganizationCollectionLoans->teamStatuses($organizationId),
+            default => GetOrganizationCollectionLoans::noStatuses(),
+        };
 
         // A Wishlist collection: offers, who could lend and the own asks like on the built-in wishlist - for the owner
         // alone, nobody else learns them (docs/features/collections/types-and-look.md "The Wishlist type")
         $wishlistAvailability = $isOwner && $collection->type->countsAsWished()
             ? $this->resolveWishlistAvailability->forViewer($loggedPlayerProfile, $player->playerId, array_column($items, 'puzzleId'), $puzzleStatuses)
             : null;
+
+        $ownerId = $collection->player->id->toString();
+        $canAdd = $isOwner === false && $this->collectionAccess->canAdd($ownerId, $collection->id->toString(), $collection->visibility, $organizationId);
+        $isOrganizations = $organization !== null;
 
         return $this->render('collections/detail.html.twig', [
             'collection' => $collectionOverview,
@@ -142,11 +169,12 @@ final class CollectionDetailController extends AbstractController
             'puzzle_statuses' => $puzzleStatuses,
             'wishlist_availability' => $wishlistAvailability,
             // A signed-in visitor's own lists: the wishlist heart that stands in for the owner's menu
-            'viewer_puzzle_statuses' => $loggedPlayerProfile !== null && $loggedPlayerProfile->playerId !== $player->playerId
+            'viewer_puzzle_statuses' => $loggedPlayerProfile !== null && ($isOrganizations || $loggedPlayerProfile->playerId !== $player->playerId)
                 ? $this->getUserPuzzleStatuses->byPlayerId($loggedPlayerProfile->playerId)
                 : null,
             // The owner's solves for somebody who may know them (CollectionOwnerSolves) - null for everybody else
-            'owner_solved' => $this->collectionOwnerSolves->forViewer($player, $loggedPlayerProfile, array_column($items, 'puzzleId')),
+            // Never on an organization's collection: it would name the holder (O13)
+            'owner_solved' => $isOrganizations ? null : $this->collectionOwnerSolves->forViewer($player, $loggedPlayerProfile, array_column($items, 'puzzleId')),
             'system_collection_id' => Collection::SYSTEM_ID,
             ...$display->templateParameters(),
             ...$this->resolvePuzzleListInsights->forViewer($loggedPlayerProfile, array_column($items, 'puzzleId'))->templateParameters(),
@@ -160,7 +188,21 @@ final class CollectionDetailController extends AbstractController
             // Not from a list of puzzles the player does not have (CollectionType::mayBeAtHand())
             'offers_events' => $isOwner && $collection->type->mayBeAtHand() && $this->eventCollectionAccess->addableBy($player->playerId, $eventCollectionId) !== [],
             'event_collection_id' => $isOwner ? $eventCollectionId : null,
-            'shared_with_you' => $isOwner === false && $collection->visibility === CollectionVisibility::Shared,
+            // A chosen person who may add, and take off what they added or anything (docs/features/collections/types-and-look.md)
+            'adds_here' => $canAdd,
+            'removes_any' => $canAdd && $this->collectionAccess->canRemove($ownerId, $collection->id->toString(), $collection->visibility, addedByViewer: false, organizationId: $organizationId),
+            'who_added' => $this->whoAddedPuzzles->on($items, $ownerId, $collection->id->toString(), $collection->visibility, $organizationId),
+            'shared_with_you' => $isOwner === false && $isTeam === false && $collection->visibility === CollectionVisibility::Shared,
+            // docs/features/collections/organization-collections.md: the organization in place of the holder, the team's tools
+            'organization' => $organization,
+            'is_team' => $isTeam,
+            'is_holder' => $isOrganizations && $loggedPlayerProfile?->playerId === $player->playerId,
+            // Anybody signed in outside the team asks the club to lend (O14)
+            'asks_club' => $isOrganizations && $loggedPlayerProfile !== null && $isTeam === false,
+            // What the club has lent out now: shown as lent out, not askable (O14)
+            'club_lent' => $organizationId !== null && $loggedPlayerProfile !== null && $isTeam === false
+                ? $this->getOrganizationCollectionLoans->lentOut($organizationId)
+                : [],
         ]);
     }
 }

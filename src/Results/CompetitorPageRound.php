@@ -26,6 +26,8 @@ readonly final class CompetitorPageRound implements \JsonSerializable
         public RoundCategory $category,
         public EventTime $startsAt,
         public null|int $minutesLimit,
+        // false = played on one of the 7 days from $startsAt, which one is not known yet (a league night, RoundDay)
+        public bool $dayKnown,
         // The entry's table in this round - null without one (or the round does not use table numbers)
         public null|int $tableNumber,
         // The round the competitor most likely plays now or next (LiveResultsCurrentRound among their rounds)

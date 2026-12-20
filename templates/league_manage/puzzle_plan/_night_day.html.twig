@@ -1,0 +1,12 @@
+{#- A night's day on paper, the one place it is written: `long` = "Tue, 12 Jan 2027 18:00" (a night's sheet), `short` =
+    the day in words with its weekday, no year ("Tue, 12 Jan" - a box card, as the weeks page writes it). Variables:
+    night (LeaguePuzzlePlanNight), style ('long'|'short'). A night whose day is not known yet is its week, never a
+    made-up day ("Week of 19 Jan" on a card - RoundDay) -#}
+{%- set local = night.localStart -%}
+{%- if not night.dayKnown -%}
+    {{- week_of(night.startsAt, night.timezone, style == 'short' ? 'MMMd' : 'yMMMd') }}{% if style != 'short' and night.timeKnown %} {{ local|date('H:i', false) }}{% endif -%}
+{%- elseif style == 'short' -%}
+    {{- local|events_date('MMMEd') -}}
+{%- else -%}
+    {{- local|events_date('yMMMEd') }}{% if night.timeKnown %} {{ local|date('H:i', false) }}{% endif -%}
+{%- endif -%}

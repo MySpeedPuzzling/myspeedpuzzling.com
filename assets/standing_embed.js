@@ -8,6 +8,7 @@ import 'bootstrap-icons/font/bootstrap-icons.min.css';
 import './styles/standing_embed.scss';
 import { StandingLive } from './standing_live.js';
 import { carryChoices, keepScroll } from './live_swap_choices.js';
+import { watchGrid } from './league_grid.js';
 
 const FETCH_TIMEOUT_MS = 10000;
 
@@ -20,6 +21,14 @@ function start() {
     }
 
     const status = document.querySelector('[data-standing-embed-status]');
+
+    // A league's grids open at the latest week (league_grid.js) - again for the ones a swap brings
+    let letGo = [];
+    const watchGrids = () => {
+        letGo.forEach((stop) => stop());
+        letGo = [...table.querySelectorAll('[data-league-grid]')].map(watchGrid);
+    };
+    watchGrids();
 
     const fetchTable = async () => {
         const controller = typeof AbortController === 'undefined' ? null : new AbortController();
@@ -67,6 +76,7 @@ function start() {
         const restoreScroll = keepScroll(table);
         table.innerHTML = next.innerHTML;
         restoreScroll();
+        watchGrids();
 
         return true;
     };

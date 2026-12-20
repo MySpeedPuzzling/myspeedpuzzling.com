@@ -664,6 +664,60 @@ overlay and the zoom pill stay transparent (opacity: the readers decode meanwhil
 the zoom is set and three frames in a row came at one size (`_revealWhenSteady()`, class `barcode-scanner-live`),
 never longer than 2 s.
 
+### 5.11 The add form after a read (2026-12-19)
+
+Asma's Android app (1.2.0, Samsung S24, 2026-12-18, MSP #711): the "Barcode reader" sheet stayed open and empty, no
+camera, and only restarting the app helped. The phone was online (her screenshot's status bar: Wi-Fi with traffic,
+music streaming), yet from the evening before until the app's cold start at 05:20 UTC no request of her app's WebView
+reached us - only the shell's own path-configuration fetch (OkHttp, 21:24 UTC). No lookup of hers arrived either, and
+every app lookup of those days answered 200 quickly (824 of them). So her lookup most likely never got an answer (a
+request stuck in the WebView, or her network to us); a restart starts the WebView's network afresh, which would fit
+"only a restart helps". That part is inferred, not proven. Reproduced on the emulator: a read stops the
+camera and hides the viewfinder (as always), but the add form closed the sheet only **after** the code's lookup
+(`puzzle_by_ean_search`) had answered. A failed lookup only logged to the console, so the sheet stayed open and empty
+and the read code was lost. A slow lookup showed the same empty sheet until it answered. Closing it with ✕ and scanning
+again did start the camera on the emulator; "won't reopen until a restart" was not reproduced.
+
+Now (`time_form_autocomplete_controller.js`, `_searchPuzzleByEan()` / `_lookUpEan()`):
+- the sheet closes **with the read**, before the lookup;
+- after 250 ms without an answer the line above the form says "Looking up <code> …" (grey, spinner);
+- no answer within 15 s (headers and body), an error status or a body that is no lookup answer → "We could not look up
+  the barcode <code> (no connection?). Try again, or search by name." with **Try again** (asks again, no camera);
+- an answer to an older scan (the scanner opened again meanwhile) is not shown;
+- one Bootstrap Modal instance for every opening (`getOrCreateInstance`; a new one each time left the old one's handlers).
+
+Guard: `AddFormScanLookupScriptTest` (jsdom, virtual clock). Only the add-time form has this sheet; the improvement
+list's scanner already closed its sheet at the read.
+
+**Seen on the way:** the Android app keeps one WebView per tab and every one of them reports `visible`, so a scanner
+left open in a tab the player switched away from kept the camera running (§5.10 releases it only on
+`visibilitychange`). Her multiscan sessions after the restart ran 4 to 26 minutes with nothing seen while she was on
+other tabs. Fixed in §5.12.
+
+### 5.12 The camera is let go in a hidden tab of the Android app (2026-12-19)
+
+The Android shell hides a tab's container, which its WebView does not notice: no `visibilitychange` on a tab switch,
+and when the app comes back every tab turns visible together. The shell already tells the tab it shows
+(`msp:shown-again`, `ShownAgain.kt`) but never the one it hides. So the page shown tells the others itself
+(`assets/native_tab_front.js`, installed in the apps from `app.js`): on `msp:shown-again` it posts its id on the
+BroadcastChannel `msp-tab-front` (every WebView of the app is one browser profile - checked on the emulator), and every
+other page hears it is behind (`msp:tab-left`, once). The scanner:
+
+- `msp:tab-left` while scanning or with the camera still opening = stop, remember to resume (as a hidden page);
+- `msp:shown-again` = resume, once the WebView is visible (the shell may say it while the app is still coming back);
+- the app back in front makes every tab visible: a page behind does not resume on that, only its own "shown again";
+- only a scanner the player opened comes back: "tab left" looks at Scan's `active` state, never at the wrapper (the add
+  form shows it before the scanner was ever opened); closing on purpose (`barcode-scan:close`) and every start drop a
+  pending resume;
+- a touch on the page clears "behind" - a "shown again" the shell could not deliver (its tab not ready) never keeps a
+  page from scanning; the player's own tap on Scan always gets the camera.
+
+Web only: every public Android build has `shown-again` (since 2026-12-06, before 1.2.0), so no app release is needed.
+Known edge: a tab opened for the first time (tabs load lazily, unless the preload got there first) has no page yet
+when the shell says "shown again", so nothing is sent for that one switch - the next switch tells. iOS reports hidden tabs as hidden itself and the web has one page per tab: nobody sends the word there. Guard:
+`NativeTabFrontScriptTest` (three tabs in jsdom). Walked on the emulator (debug build of main): the add form's scanner live
+→ Home tab = camera off → app to the background and back on Home = still off → Add tab = camera live again.
+
 ## 6. Open questions for Jan
 
 1. OK to restore Google's detector on Android right away (§5.0), until our own decoder replaces it (§5.4)?

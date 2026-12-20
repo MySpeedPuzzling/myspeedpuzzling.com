@@ -140,9 +140,32 @@ class Stopwatch
         $this->puzzle = $puzzle;
     }
 
+    /**
+     * Which puzzle this is, picked or changed any time before the time is saved (null = none yet) - Finish takes it into
+     * the add form. A finished stopwatch keeps the puzzle its result was saved for.
+     *
+     * @throws StopwatchAlreadyFinished
+     */
+    public function assignPuzzle(null|Puzzle $puzzle): void
+    {
+        if ($this->status === StopwatchStatus::Finished) {
+            throw new StopwatchAlreadyFinished();
+        }
+
+        $this->puzzle = $puzzle;
+    }
+
     public function rename(null|string $name): void
     {
         $this->name = $name;
+    }
+
+    /**
+     * How many laps it has - a Stop or Continue names the lap it was tapped on, so one sent twice changes nothing twice
+     */
+    public function lapCount(): int
+    {
+        return count($this->laps);
     }
 
     private function finishedLapsMilliseconds(): int

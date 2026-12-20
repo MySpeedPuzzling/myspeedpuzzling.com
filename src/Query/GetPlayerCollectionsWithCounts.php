@@ -59,7 +59,7 @@ SQL;
         }
 
         $shared = CollectionAccess::sqlSharedCustomCollection('c', ':viewerId');
-        $collections = $this->fetch($playerId, "AND (c.visibility = 'public' OR {$shared})", ['viewerId' => $viewerId]);
+        $collections = $this->fetch($playerId, "AND c.organization_id IS NULL AND (c.visibility = 'public' OR {$shared})", ['viewerId' => $viewerId]);
 
         foreach ($collections as $collection) {
             if ($collection->visibility === CollectionVisibility::Shared) {
@@ -77,7 +77,9 @@ SQL;
      */
     public function byPlayerId(string $playerId, bool $includePrivate = true): array
     {
-        return $this->fetch($playerId, $includePrivate ? '' : "AND c.visibility = 'public'", []);
+        // An organization's collection is listed only to its holder: anybody else would learn who is on its team
+        // (organization-collections.md O13) - it shows on the organization's page
+        return $this->fetch($playerId, $includePrivate ? '' : "AND c.visibility = 'public' AND c.organization_id IS NULL", []);
     }
 
     /**
@@ -104,9 +106,12 @@ SELECT
     c.color,
     c.created_at,
     COALESCE(ci_counts.item_count, 0) as item_count,
+    c.organization_id,
+    o.name AS organization_name,
     {$beforeMain} AS before_main
 FROM collection c
 JOIN player owner ON owner.id = c.player_id
+LEFT JOIN organization o ON o.id = c.organization_id
 LEFT JOIN (
     SELECT ci.collection_id, COUNT(*) as item_count
     FROM collection_item ci
@@ -138,6 +143,8 @@ SQL;
              *     color: null|string,
              *     created_at: string,
              *     item_count: int,
+             *     organization_id: null|string,
+             *     organization_name: null|string,
              *     before_main: bool,
              * } $row
              */
@@ -154,6 +161,8 @@ SQL;
                 icon: CollectionIcon::tryFrom($row['icon'] ?? ''),
                 color: CollectionColor::tryFrom($row['color'] ?? ''),
                 beforeMain: $row['before_main'],
+                organizationId: $row['organization_id'],
+                organizationName: $row['organization_name'],
             );
         }
 

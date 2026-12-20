@@ -4,19 +4,30 @@ import { formatClock } from '../online/round_state.js';
 import {
     finishMoments,
     formatAdjustment,
+    formatDelay,
     formatElapsed,
     frameSlices,
     momentConfirmation,
     nearestFrame,
     nextMoment,
     nextToReview,
+    openingMoment,
     piecesConfirmation,
     piecesPlaced,
     reloadedLine,
+    officialLine,
+    resultRemoved,
     splitByRun,
     resultSeconds,
     reviewKey,
     stepIndex,
+    photosAround,
+    checkFirst,
+    confirmedCount,
+    initialFilter,
+    lookAtCounts,
+    lookLine,
+    mainConfirmation,
 } from '../online/review_logic.js';
 import { checkBadge, gapBoxes, reviewOrder } from '../online/review_check.js';
 import { gapMark, GapMarks } from '../online/review_gaps.js';
@@ -67,19 +78,24 @@ const TAP_MEDIA = ['button', 'candidate', 'burst'];
 export default class extends Controller {
     static targets = [
         'initialState', 'progress', 'notice', 'list', 'listEmpty', 'detail', 'detailPlaceholder', 'detailLoading', 'detailError',
-        'detailBody', 'detailName', 'detailOfficial', 'detailStatus', 'detailFlags', 'notConnected', 'finishPanel', 'taps',
+        'detailBody', 'detailName', 'detailOfficial', 'detailStatus', 'detailFlags', 'late', 'notConnected', 'finishPanel', 'taps',
         'evidence', 'canvas', 'burstStatus', 'slider', 'frameButton', 'frameLabel', 'tapPhotoLink', 'tapPhoto',
         'tapPhotoPending', 'momentBox', 'momentTime', 'momentLine', 'confirmFinishButton', 'unfinishedPanel', 'reported',
         'pieces', 'piecesOf', 'piecesError', 'confirmUnfinishedButton', 'endPhotoBox', 'endPhotoLink', 'endPhoto', 'timeline',
         'burstCaption', 'photoCaption', 'toMomentButton', 'gapButton', 'notGapButton',
         // The completeness check (Phase 3) - rendered only while it is on
         'tapPhotoCheckLine', 'tapPhotoCheck', 'tapPhotoBoxes', 'showGaps', 'showGapsSwitch', 'endPhotoCheck', 'endPhotoBoxes',
+        // Drawing only (organizer-pages.md "The online pages"): the line of what is left, the list over the page on a
+        // phone, "3 of 12" with Previous / Next, the Results desk once nothing is left
+        'lookLine', 'listToggle', 'listToggleLabel', 'position', 'doneBox', 'doneText', 'burstFigure',
     ];
 
     static values = {
         urls: Object,
         placeholder: String,
         selected: String,
+        // "Use this time" (venue-parts.md §2): a puzzler's claimed moment, put once on the selected participant's tap
+        moment: { type: Number, default: 0 },
         csrfToken: String,
         texts: Object,
         // false for a simple-timer round (`camera_mode` none): no photo, no frames - the tap's time is all there is
@@ -88,7 +104,9 @@ export default class extends Controller {
 
     connect() {
         this.list = JSON.parse(this.initialStateTarget.textContent);
-        this.filter = 'all';
+        // Opens on "Needs a look" while there is any ("1 of 3"), else everybody; a filter the reviewer picks stays
+        this.filter = initialFilter(this.list.entries);
+        this.filterChosen = false;
         this.selectedId = null;
         this.detail = null;
         this.detailRequest = 0;
@@ -145,9 +163,16 @@ export default class extends Controller {
             }
         }, LIST_REFRESH_MS);
 
+        const wanted = this.selectedValue !== '' && this.entry(this.selectedValue) !== null ? this.selectedValue : null;
+
+        // A person asked for by the address is always in the list shown
+        if (wanted !== null && this.filter !== 'all' && this.entry(wanted)?.status !== this.filter) {
+            this.filter = 'all';
+        }
+
+        this.showFilter();
         this.renderList();
 
-        const wanted = this.selectedValue !== '' && this.entry(this.selectedValue) !== null ? this.selectedValue : null;
         const first = wanted ?? this.rows()[Math.max(0, nextToReview(this.rows(), -1))]?.participantId ?? null;
 
         if (first !== null) {
@@ -219,22 +244,35 @@ export default class extends Controller {
     }
 
     flagText(flag) {
-        const key = `flag_${flag.code}`;
+        // "No pictures around the finish - the last one at 00:00:20", or none in the round at all
+        const none = flag.code === 'no_finish_pictures' && !Number.isFinite(flag.seconds);
+        const key = `flag_${flag.code}${none ? '_none' : ''}`;
 
         if (this.textsValue[key] === undefined) {
             return flag.code;
         }
 
-        const params = { count: flag.count ?? 0, seconds: flag.seconds ?? 0 };
+        const params = { count: flag.count ?? 0, seconds: flag.seconds ?? 0, time: formatClock((flag.seconds ?? 0) * 1000) };
 
         return typeof this.textsValue[key] === 'object' ? this.tc(key, flag.count ?? 1, params) : this.t(key, params);
+    }
+
+    /**
+     * A calm note of the row (OnlineReviewNote) with its clock time - "Camera moved to the other device at 23:41"
+     */
+    noteText(note) {
+        const key = `note_${note.code}`;
+        const time = new Date(note.atMs).toLocaleTimeString(document.documentElement.lang || undefined, { hour: '2-digit', minute: '2-digit' });
+
+        return this.textsValue[key] === undefined ? note.code : this.t(key, { time });
     }
 
     // ---------------------------------------------------------------- the list
 
     rows() {
-        // "Needs a look" first while the completeness check is on - else as listed (by name)
-        const entries = reviewOrder(Array.isArray(this.list.entries) ? this.list.entries : [], this.checkOn());
+        // "Needs a look" first while the completeness check is on - else as listed (by name); then whoever has something
+        // to check (a flag, a late result) before the rest
+        const entries = checkFirst(reviewOrder(Array.isArray(this.list.entries) ? this.list.entries : [], this.checkOn()));
 
         return this.filter === 'all' ? entries : entries.filter((entry) => entry.status === this.filter);
     }
@@ -256,22 +294,37 @@ export default class extends Controller {
 
     changeFilter(event) {
         this.filter = event.target.value;
+        this.filterChosen = true;
         this.renderList();
+    }
+
+    showFilter() {
+        for (const radio of this.element.querySelectorAll('input[name="online-review-filter"]')) {
+            radio.checked = radio.value === this.filter;
+        }
     }
 
     renderList() {
         const entries = Array.isArray(this.list.entries) ? this.list.entries : [];
+
+        // The filter it opened on has done its job once nobody needs a look - everybody again
+        if (!this.filterChosen && this.filter === 'needs_look' && !entries.some((entry) => entry.status === 'needs_look')) {
+            this.filter = 'all';
+            this.showFilter();
+        }
         const rows = this.rows();
         const focused = document.activeElement?.closest?.('[data-participant-id]')?.dataset.participantId ?? null;
 
         this.progressTarget.textContent = this.t('progress', {
-            confirmed: entries.filter((entry) => entry.status === 'confirmed').length,
+            confirmed: confirmedCount(entries),
             total: entries.length,
         });
 
         this.listTarget.replaceChildren(...rows.map((entry) => this.rowElement(entry)));
         this.listEmptyTarget.hidden = rows.length > 0;
         this.listEmptyTarget.textContent = entries.length === 0 ? this.t('empty') : this.t('empty_filter');
+        this.renderLook(entries);
+        this.renderPosition();
 
         if (focused !== null) {
             this.listTarget.querySelector(`[data-participant-id="${CSS.escape(focused)}"]`)?.focus();
@@ -321,10 +374,23 @@ export default class extends Controller {
         }
 
         const status = document.createElement('span');
-        status.className = `badge ${STATUS_BADGES[entry.status] ?? 'text-bg-secondary'}`;
+        status.className = `badge ${this.statusBadge(entry)}`;
         status.textContent = this.statusText(entry);
 
         button.append(name, time, status);
+
+        // Not recorded by itself because it came late - the host is asked, in words
+        if (entry.late?.waiting === true) {
+            const late = document.createElement('span');
+            late.className = 'online-review-row-late small text-body';
+            late.textContent = this.t('late_row', { late: formatDelay(entry.late.lateMs) });
+            button.append(late);
+        } else if ((entry.flags ?? []).some((flag) => flag.code === 'no_finish_pictures')) {
+            const pictures = document.createElement('span');
+            pictures.className = 'online-review-row-late small text-body';
+            pictures.textContent = this.t('pictures_row');
+            button.append(pictures);
+        }
 
         if (Array.isArray(entry.flags) && entry.flags.length > 0) {
             const flags = document.createElement('span');
@@ -343,6 +409,90 @@ export default class extends Controller {
         item.append(button);
 
         return item;
+    }
+
+    /**
+     * "1 with something to check, 8 to confirm" - or, once nothing is left, the Results desk as the one thing to do
+     */
+    renderLook(entries) {
+        const counts = lookAtCounts(entries);
+        const look = lookLine(entries);
+        const line = look === null ? '' : this.t(look.key, look.parameters);
+
+        if (this.hasLookLineTarget && this.lookLineTarget.textContent !== line) {
+            this.lookLineTarget.textContent = line;
+        }
+
+        if (this.hasListToggleLabelTarget) {
+            this.listToggleLabelTarget.textContent = counts.open > 0 ? this.t('look_open', { count: counts.open }) : this.t('look_list');
+        }
+
+        if (this.hasDoneBoxTarget) {
+            this.doneBoxTarget.hidden = counts.open > 0 || entries.length === 0;
+        }
+
+        // "Every result is confirmed" only while it is so: a host may have removed one at the desk since
+        this.doneTextTargets.forEach((text) => {
+            text.hidden = (text.dataset.done === 'removed') !== (look !== null && look.removed > 0);
+        });
+    }
+
+    /**
+     * "3 of 12" in the list as it is filtered and ordered now
+     */
+    renderPosition() {
+        if (!this.hasPositionTarget) {
+            return;
+        }
+
+        const rows = this.rows();
+        const index = rows.findIndex((entry) => entry.participantId === this.selectedId);
+        this.positionTarget.textContent = index >= 0 ? this.t('position', { index: index + 1, total: rows.length }) : '';
+    }
+
+    previous() {
+        this.moveSelection(-1);
+    }
+
+    next() {
+        this.moveSelection(1);
+    }
+
+    /**
+     * On a phone the list lies over the page - opened from "12 to look at", closed by a name
+     */
+    openList() {
+        this.element.classList.add('is-list-open');
+        if (this.hasListToggleTarget) {
+            this.listToggleTarget.setAttribute('aria-expanded', 'true');
+        }
+
+        this.listTarget.querySelector('.is-selected')?.focus({ preventScroll: true });
+    }
+
+    closeList() {
+        if (!this.element.classList.contains('is-list-open')) {
+            return;
+        }
+
+        this.element.classList.remove('is-list-open');
+
+        if (this.hasListToggleTarget) {
+            this.listToggleTarget.setAttribute('aria-expanded', 'false');
+        }
+    }
+
+    /**
+     * The solid Confirm is the one that fits this person: their finish, or their pieces when time was up
+     */
+    renderMainConfirmation() {
+        const main = this.detail === null ? 'finish' : mainConfirmation(this.detail.entry);
+        // One solid coral per screen; the other confirmation a neutral outline - red only for what ends something
+        this.confirmFinishButtonTarget.classList.toggle('btn-primary', main === 'finish');
+        this.confirmFinishButtonTarget.classList.toggle('btn-outline-secondary', main !== 'finish');
+        this.confirmUnfinishedButtonTarget.classList.toggle('btn-primary', main === 'unfinished');
+        this.confirmUnfinishedButtonTarget.classList.toggle('btn-outline-secondary', main !== 'unfinished');
+        this.element.dataset.mainConfirmation = main;
     }
 
     moveSelection(delta) {
@@ -373,6 +523,9 @@ export default class extends Controller {
                 button.removeAttribute('aria-current');
             }
         }
+
+        this.closeList();
+        this.renderPosition();
 
         try {
             const url = new URL(this.urlsValue.list, window.location.href);
@@ -451,7 +604,7 @@ export default class extends Controller {
 
     async loadDetail(participantId, { keepMoment = false } = {}) {
         const request = ++this.detailRequest;
-        const keep = keepMoment && this.detail?.entry?.participantId === participantId ? { tapId: this.tapId, momentMs: this.momentMs } : null;
+        const keep = keepMoment && this.detail?.entry?.participantId === participantId ? { tapId: this.tapId, momentMs: this.momentMs, continued: this.currentMoment()?.item.continued === true } : null;
 
         if (!keep) {
             this.detailPlaceholderTarget.hidden = true;
@@ -490,8 +643,9 @@ export default class extends Controller {
         this.gapMarks.load(participantId, answer.data.gaps ?? []);
 
         // What the reviewer sees now - the `from` of their confirmation. A refresh in the background (keep) leaves it:
-        // a result entered meanwhile must come back as a conflict when they confirm, never pass as the one they saw
-        if (!keep) {
+        // a result entered meanwhile must come back as a conflict when they confirm, never pass as the one they saw. No
+        // result any more (the participant puzzled on, the one recorded by itself went) hides nothing from them
+        if (!keep || (answer.data.entry.official ?? null) === null) {
             this.seenResult = answer.data.entry.official ?? null;
         }
 
@@ -499,30 +653,19 @@ export default class extends Controller {
         this.detailErrorTarget.hidden = true;
         this.renderDetailHeader();
 
-        const moments = this.moments();
-        const entry = this.detail.entry;
-        let tapId = null;
-        let momentMs = null;
+        const opening = openingMoment({ entry: this.detail.entry, moments: this.moments(), keep });
+        const { id } = opening;
+        let { momentMs } = opening;
 
-        if (keep && moments.some((moment) => moment.id === keep.tapId)) {
-            tapId = keep.tapId;
-            momentMs = keep.momentMs;
-        } else if (entry.confirmed && Number.isFinite(entry.confirmed.momentMs) && moments.length > 0) {
-            // What was confirmed - its tap or candidate (a candidate's own moment wins a tie), its moment
-            momentMs = entry.confirmed.momentMs;
-            tapId = moments.reduce((best, moment) => (Math.abs(moment.momentMs - momentMs) < Math.abs(best.momentMs - momentMs) ? moment : best)).id;
-        } else if (entry.suggestion?.candidateEventId && moments.some((moment) => moment.id === entry.suggestion.candidateEventId)) {
-            // Detection on: the first candidate - its photo decides (G moves on)
-            tapId = entry.suggestion.candidateEventId;
-        } else if (entry.suggestion?.tapEventId) {
-            tapId = entry.suggestion.tapEventId;
-        } else if (moments.length > 0) {
-            tapId = moments[moments.length - 1].id;
+        // "Use this time": the claimed moment on the tap the review opens with, once - the host confirms or moves it
+        if (!keep && id !== null && this.momentValue > 0 && participantId === this.selectedValue && this.claimedMomentUsed !== true) {
+            this.claimedMomentUsed = true;
+            momentMs = this.momentValue;
         }
 
         this.renderUnfinished();
         this.renderTimeline();
-        this.chooseTap(tapId, { momentMs });
+        this.chooseTap(id, { momentMs });
     }
 
     /**
@@ -541,25 +684,34 @@ export default class extends Controller {
 
     /**
      * The status badge's text - a confirmation made by itself (join-link.md §3.2, `confirmed.automatic`) says so; the
-     * reviewer corrects it as any other (confirming another moment, or the results desk)
+     * reviewer corrects it as any other (confirming another moment, or the results desk). Confirmed and the official result
+     * removed at the desk since: that is said instead
      */
     statusText(entry) {
+        if (resultRemoved(entry)) {
+            return this.t('status_removed');
+        }
+
         return entry.status === 'confirmed' && entry.confirmed?.automatic === true
             ? this.t('status_automatic')
             : this.t(`status_${entry.status}`);
     }
 
+    statusBadge(entry) {
+        return resultRemoved(entry) ? 'text-bg-secondary' : (STATUS_BADGES[entry.status] ?? 'text-bg-secondary');
+    }
+
     renderDetailHeader() {
         const entry = this.detail.entry;
         this.detailNameTarget.replaceChildren(...flagNodes(entry.country), document.createTextNode(entry.name));
-        this.detailStatusTarget.className = `badge ${STATUS_BADGES[entry.status] ?? 'text-bg-secondary'}`;
+        this.detailStatusTarget.className = `badge ${this.statusBadge(entry)}`;
         this.detailStatusTarget.textContent = this.statusText(entry);
 
-        const official = this.resultText(entry.official);
-        let line = official === null ? this.t('no_result') : this.t('official_now', { result: official });
+        const official = officialLine(entry);
+        let line = this.t(official.key, { result: this.resultText(entry.official) ?? '' });
 
-        if (entry.confirmed?.source) {
-            line += ` · ${this.t('confirmed_by', { source: this.t(`source_${entry.confirmed.source}`) })}`;
+        if (official.source !== null) {
+            line += ` · ${this.t('confirmed_by', { source: this.t(`source_${official.source}`) })}`;
         }
 
         // How far the detected moment was from the confirmed one (Phase 2 - the accuracy report's number)
@@ -574,12 +726,72 @@ export default class extends Controller {
             item.textContent = this.flagText(flag);
 
             return item;
+        }), ...(entry.notes ?? []).map((note) => {
+            // Mentioned, nothing to look into: a plain chip, not counted on the participant's row
+            const item = document.createElement('li');
+            item.className = 'online-chip';
+            item.textContent = this.noteText(note);
+
+            return item;
         }));
+
+        this.renderLate(entry.late ?? null);
+        this.renderMainConfirmation();
 
         const connected = entry.onlineEntryId !== null;
         this.notConnectedTarget.hidden = connected;
         this.finishPanelTarget.hidden = !connected;
         this.unfinishedPanelTarget.hidden = !connected;
+    }
+
+    /**
+     * A Done (or the pieces) that came too late to be recorded by itself (OnlineLateReport): when it was made, when it
+     * arrived, how late, and the photos from around its moment - the host confirms as always
+     */
+    renderLate(late) {
+        this.lateTarget.hidden = late === null;
+        this.lateTarget.classList.toggle('alert-warning', late?.waiting === true);
+        this.lateTarget.classList.toggle('alert-secondary', late?.waiting !== true);
+
+        if (late === null) {
+            this.lateTarget.replaceChildren();
+
+            return;
+        }
+
+        const start = this.detail.round?.startedAtMs;
+        const nodes = [];
+
+        if (late.waiting === true) {
+            const title = document.createElement('p');
+            title.className = 'fw-semibold mb-1';
+            title.textContent = this.t('late_waiting');
+            nodes.push(title);
+        }
+
+        const line = document.createElement('p');
+        line.className = 'mb-1';
+        line.textContent = this.t(`late_${late.kind}`, {
+            moment: this.timeText(late.momentMs, start),
+            arrived: this.timeText(late.receivedAtMs, start),
+            late: formatDelay(late.lateMs),
+        });
+        const why = document.createElement('p');
+        why.className = 'small mb-0';
+        why.textContent = this.t(this.cameraValue ? 'late_why' : 'late_why_timer');
+        nodes.push(line, why);
+
+        const { before, after } = this.cameraValue ? photosAround(this.detail.media, late.momentMs) : { before: null, after: null };
+        const photos = [before, after].filter((photo) => photo !== null);
+
+        if (photos.length > 0) {
+            const box = document.createElement('div');
+            box.className = 'online-review-late-photos';
+            box.append(...photos.map((media) => this.thumbnail({ atMs: media.takenMs, label: this.t(`photo_${media.kind}`), media }, start)));
+            nodes.push(box);
+        }
+
+        this.lateTarget.replaceChildren(...nodes);
     }
 
     /**
@@ -740,7 +952,8 @@ export default class extends Controller {
             const selected = moment.id === this.tapId;
             const button = document.createElement('button');
             button.type = 'button';
-            button.className = `btn btn-sm ${selected ? (detected ? 'btn-success' : 'btn-primary') : (detected ? 'btn-outline-success' : 'btn-outline-primary')}`;
+            // The chosen tap is a pressed choice in dark - coral stays for Confirm alone
+            button.className = `btn btn-sm ${selected ? (detected ? 'btn-success' : 'btn-dark') : (detected ? 'btn-outline-success' : 'btn-outline-secondary')}`;
             button.dataset.tapId = moment.id;
             button.dataset.momentKind = moment.kind;
             button.setAttribute('aria-pressed', selected ? 'true' : 'false');
@@ -776,6 +989,10 @@ export default class extends Controller {
 
             if (tap.undone) {
                 notes.push(this.t('tap_undone'));
+            }
+
+            if (tap.continued) {
+                notes.push(this.t('event_finish_button_continued'));
             }
 
             if (tap.position === 'before_start') {
@@ -826,13 +1043,13 @@ export default class extends Controller {
         const suffix = moment.kind === 'candidate' ? '_candidate' : '';
 
         if (media === null) {
-            this.setBurstStatus(this.t(`burst_none${suffix}`));
+            this.setBurstStatus(this.t(`burst_none${suffix}`), { empty: true });
 
             return;
         }
 
         if (media.url === null) {
-            this.setBurstStatus(this.t(media.abandoned ? `burst_never_arrived${suffix}` : `burst_pending${suffix}`));
+            this.setBurstStatus(this.t(media.abandoned ? `burst_never_arrived${suffix}` : `burst_pending${suffix}`), { empty: true });
 
             return;
         }
@@ -857,7 +1074,7 @@ export default class extends Controller {
         }
 
         if (burst.frames.length === 0) {
-            this.setBurstStatus(this.t(`burst_none${suffix}`));
+            this.setBurstStatus(this.t(`burst_none${suffix}`), { empty: true });
 
             return;
         }
@@ -997,9 +1214,13 @@ export default class extends Controller {
         canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
     }
 
-    setBurstStatus(text) {
+    setBurstStatus(text, { empty = false } = {}) {
         this.burstStatusTarget.textContent = text;
         this.burstStatusTarget.hidden = text === '';
+        // No frames to show: one line instead of a black box with the words in it
+        if (this.hasBurstFigureTarget) {
+            this.burstFigureTarget.classList.toggle('online-review-burst--empty', empty);
+        }
 
         for (const button of this.frameButtonTargets) {
             button.disabled = this.burst === null;
@@ -1189,6 +1410,14 @@ export default class extends Controller {
         const eventItem = (event) => ({ atMs: event.atMs, label: this.eventLabel(event), kind: 'event', type: event.type });
         const photoItem = (item) => ({ atMs: item.takenMs, label: this.t(`photo_${item.kind}`), kind: 'photo', media: item });
         items.push(...events.current.map(eventItem), ...media.current.map(photoItem));
+
+        // The camera moved to the other device (venue.md §4): the last photo before it and the first one after it
+        for (const note of this.detail.entry?.notes ?? []) {
+            const { before, after } = photosAround(this.detail.media, note.atMs);
+            const photos = [before, after].filter((photo) => photo !== null);
+            items.push({ atMs: note.atMs, label: this.noteText(note), kind: 'event', photos: photos.map(photoItem) });
+        }
+
         const earlier = [...events.earlier.map(eventItem), ...media.earlier.map(photoItem)];
 
         const nodes = this.timelineNodes(items, start);
@@ -1244,6 +1473,10 @@ export default class extends Controller {
 
             if (item.kind === 'photo') {
                 node.append(this.thumbnail(item, start, false));
+            }
+
+            for (const photo of item.photos ?? []) {
+                node.append(this.thumbnail(photo, start));
             }
 
             nodes.push(node);

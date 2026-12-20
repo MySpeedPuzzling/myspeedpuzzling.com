@@ -88,9 +88,32 @@ this year), `assets/official_results_desk_moment.js` (2026-12-12: results of a t
   module against the PHP implementation). Ranks follow what the desk shows, i.e. unsaved values too (they are
   marked).
 - **Inline edits**: result (Finished = the shared time parser `official_results_time.js` with a live preview,
-  Didn't finish = pieces placed 1..pieces−1, Did not start, No result) and table number (1..9999, empty = none).
+  Didn't finish, Did not start, No result) and table number (1..9999, empty = none).
   Enter saves, Escape cancels; while an editor is open the row order is frozen and that row is never re-rendered
   (typing is never wiped); focus is restored after every re-render.
+- **Didn't finish** (2026-12-18, an organiser typed 43 meaning *missing* into the old "pieces placed" option and the
+  league added 457 × 10 s): ONE option "Didn't finish" with a **Missing | Placed** switch beside it, like the live
+  entry's (`assets/official_results_desk_unfinished.js` + `official_results_missing.js`): it **always opens on Missing**
+  (review 2026-12-18 - her mistake was a remembered Placed; the remembered choice `msp.liveResults.prefs` `piecesMode`
+  is the live entry's only), Placed only where the puzzle's piece count is not known. On Placed a count under half the
+  pieces reads like a missing one: a warning line "43 placed = 5957 missing. Did you mean 43 missing?" with **Yes, 43
+  missing** - it keeps the 43 and reads it as missing (no conversion, unlike the switch). A saved result opens converted into the mode
+  (`shownCount()`: 457 placed of 500 opens as 43 in Missing); switching converts what was typed; the per-puzzle editor
+  of pick rounds does the same per puzzle (placeholder "Missing of 500" / "Placed of 300"). The preview always says
+  both - "43 missing → 457 placed of 500" -, a saved row, the save toast and "Replace a saved result?" "457 of 500
+  pieces · 43 missing" (a pick round: of the chosen puzzles). A pick night adds "… placed in total" only for two or more
+  unfinished puzzles. The old separate "Didn't finish (missing pieces)" option is gone. Saving is unchanged:
+  `piecesPlaced`. The box for pieces missing from a *finished* puzzle ("Finished, but pieces were missing:") shows only
+  where they cost a penalty - a standing's rule (`round.penalisedMissing`) or a league's `penaliseFinishedMissing`
+  (`leaguePenalisedMissing`) - or when a value is saved (never uneditable).
+- **What it counts as in the league** (a league night, `leagueUnfinished` in the page's state - absent otherwise):
+  "counts as 1:37:10 in the league" after the preview and under a saved unfinished result; on a night of several such
+  leagues one line each, named. `LeagueUnfinishedTimes` asks the league's own code (`StandingCalculator::scoreOf()` +
+  the scoring mode's `weekValue()`) for one and two pieces missing - only leagues whose mode adds up times
+  (`LeagueValueFormat::Seconds`, not compared in the field) with a penalty per missing piece, on a round with a limit;
+  the script extends that line to the count typed (`leagueTimes()`), `LeagueUnfinishedTimesTest` pins line = scoreOf
+  for every registered mode. Said only when the pieces missing are known exactly (`entryPieces()`: the round's one
+  puzzle, or a pick entry's full choice - the league's `LeaguePieces::ofEntry()`).
 - **Unsaved changes** (`assets/official_results_pending_changes.js`, `PendingChanges`): one cell per entry field;
   `from` = the value the organiser saw when they started changing it, so a value somebody else saved meanwhile comes
   back as a conflict. For an inline editor that is the value shown when it **opened** (`openEditor()` - never the
@@ -185,7 +208,10 @@ at, own time, pieces placed - a hidden puzzle by its label only); every other ro
 (`PickRoundDeskAndExportTest`). Competition toolkit T6: a last column "Pieces missing (finished)" only when an entry of the round has
 such a count (official-results.md "Finished with pieces missing"); the time editor of a one-result round has an optional
 "pieces missing" input next to the time (sent as `missing_pieces`, grouped with a changed time), the row shows
-"1:23:45 · 1 piece missing". A round that uses divisions adds "Division" (full name) and "Division rank" right after
+"1:23:45 · 1 piece missing". A pair/team round's time editor (pick rounds too) has a quiet "Who played" row of three
+radios - "Both played" chosen unless saved otherwise (official-results.md "Who played"; sent as `line_up` after the
+result, grouped with a changed result); the row's note says "One was missing" / "With a substitute"; the export adds
+"Who played" last only when an entry has a mark. A round that uses divisions adds "Division" (full name) and "Division rank" right after
 "Rank" (`CompetitionDivisionsPagesTest`); every other round's columns stay as they were.
 
 ## Advance the qualified (`advance_qualified_controller.js`)

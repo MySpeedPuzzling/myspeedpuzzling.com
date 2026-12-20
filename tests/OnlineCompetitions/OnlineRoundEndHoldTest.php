@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
+use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -123,6 +125,28 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
 
         $context = $this->access();
 
+        self::assertSame(self::ROUND_1, $context->round?->id->toString());
+        self::assertTrue($context->heldForEnd);
+    }
+
+    /**
+     * Recorded, kept puzzling after a host removed it, time up: the pieces are asked for before the page moves on
+     */
+    public function testARemovedResultFollowedByKeepPuzzlingStillOwesTheEnd(): void
+    {
+        $startMs = $this->startOnlineRound(1200);
+        $this->roundTwo();
+        $onlineEntry = $this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED);
+        $removed = $this->finishTap($onlineEntry, $startMs + 600_000);
+        $host = $this->entityManager()->find(Player::class, PlayerFixture::PLAYER_ADMIN);
+        self::assertNotNull($host);
+        $onlineEntry->confirm($startMs + 600_000, OnlineConfirmedSource::Button, $host, TestClock::now());
+        $this->entityManager()->flush();
+        $this->endOnlineRound(5);
+        self::assertFalse($this->access()->heldForEnd, 'their finish stands');
+
+        $this->phoneEvent($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), OnlineEventType::FinishButtonContinued, $startMs + 620_000, ['eventId' => $removed]);
+        $context = $this->access();
         self::assertSame(self::ROUND_1, $context->round?->id->toString());
         self::assertTrue($context->heldForEnd);
     }

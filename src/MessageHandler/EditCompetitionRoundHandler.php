@@ -6,6 +6,8 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantRules;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Exceptions\RoundPuzzleFormatRefused;
@@ -14,6 +16,8 @@ use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
 use SpeedPuzzling\Web\Exceptions\OfficialResultsProtected;
@@ -39,6 +43,8 @@ readonly final class EditCompetitionRoundHandler
         private PickRoundRecords $pickRoundRecords,
         private GetRoundPuzzlePiecesCounts $getRoundPuzzlePiecesCounts,
         private UnfinishedResultsFollowRoundLimit $unfinishedResultsFollowRoundLimit,
+        private OnlineRoundEndSafetyNet $onlineRoundEndSafetyNet,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -70,6 +76,8 @@ readonly final class EditCompetitionRoundHandler
         // Kept fields come from the round as it is now, under the lock - never from a read before it
         $keep = static fn (string $field): bool => in_array($field, $message->keepFields, true);
         $startsAt = $keep('startsAt') ? $round->startsAt : $message->startsAt;
+        // Null = as the round has it now, under the lock
+        $dayKnown = $keep('startsAt') ? $round->dayKnown : ($message->dayKnown ?? $round->dayKnown);
         $category = $keep('category') ? $round->category : $message->category;
         // Null = the round's delay as it is now, under the lock
         $revealDelayMinutes = $message->revealDelayMinutes ?? $round->revealDelayMinutes;
@@ -135,7 +143,7 @@ readonly final class EditCompetitionRoundHandler
         // only on a yes for exactly that list (SecretRevealPreview), checked again here, after the locks. A later moment
         // never reveals anything early.
         if ($message->refuseToReveal || $message->confirmedRevealHash !== null) {
-            $revealed = $this->secretRevealPreview->byChangingRound($round, $startsAt, $revealDelayMinutes);
+            $revealed = $this->secretRevealPreview->byChangingRound($round, $startsAt, $revealDelayMinutes, $dayKnown);
 
             if (SecretRevealPreview::refuses($revealed, $message->refuseToReveal, $message->confirmedRevealHash)) {
                 throw new SecretPuzzlesWouldBeRevealed($revealed);
@@ -154,6 +162,7 @@ readonly final class EditCompetitionRoundHandler
         }
 
         $minutesLimitBefore = $round->minutesLimit;
+        $startsAtBefore = $round->startsAt->getTimestamp();
 
         $round->edit(
             name: $keep('name') ? $round->name : $message->name,
@@ -166,6 +175,7 @@ readonly final class EditCompetitionRoundHandler
             resultsLink: $keep('resultsLink') ? $round->resultsLink : $message->resultsLink,
             // A kept start stays as known as it was
             startTimeKnown: $keep('startsAt') ? $round->startTimeKnown : $message->startTimeKnown,
+            dayKnown: $dayKnown,
         );
         $round->changeRevealDelay($revealDelayMinutes);
         $round->changeStopwatchRevealDelay($stopwatchRevealDelayMinutes);
@@ -179,6 +189,19 @@ readonly final class EditCompetitionRoundHandler
         // The time limit is the same for everyone in the round - its unfinished results follow it
         if ($round->minutesLimit !== $minutesLimitBefore) {
             $this->unfinishedResultsFollowRoundLimit->follow($round);
+
+            // A started online round ends at another moment now: its safety net and its publishing by itself are planned
+            // for the new end (after the commit) - the ones planned for the old end stop by themselves
+            $onlineRound = $this->onlineRoundRepository->ofRound($round->id->toString());
+
+            if ($onlineRound !== null) {
+                $this->onlineRoundEndSafetyNet->plan($onlineRound, $now);
+            }
+        }
+
+        // An ended round may run or wait again: a camera its solvers in advance turned on since goes off (AdvanceCameraOff)
+        if ($round->minutesLimit !== $minutesLimitBefore || $round->startsAt->getTimestamp() !== $startsAtBefore) {
+            $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($round->competition->id->toString()), [new DispatchAfterCurrentBusStamp()]);
         }
 
         // Null for a solo or pair round (a pair always has 2)

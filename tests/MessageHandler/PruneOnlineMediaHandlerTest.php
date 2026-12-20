@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\MessageHandler;
 
-use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -14,12 +13,16 @@ use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Message\PruneOnlineMedia;
 use SpeedPuzzling\Web\MessageHandler\PruneOnlineMediaHandler;
+use SpeedPuzzling\Web\Query\GetAdvanceMediaPastRetention;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceRequestRepository;
+use SpeedPuzzling\Web\Repository\OnlineTimelapseVideoRepository;
 use SpeedPuzzling\Web\Results\PrunedOnlineMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStores;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReferenceImages;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryLogger;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineMediaObject;
@@ -27,6 +30,7 @@ use SpeedPuzzling\Web\Value\OnlineMediaObjectList;
 use SpeedPuzzling\Web\Value\OnlineMediaStore;
 use SpeedPuzzling\Web\Value\PresignedUpload;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
 
 /**
  * Evidence past its retention (README §8): periodic photos after the given days, everything else after a year - from
@@ -73,6 +77,23 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
         // Nothing else to do
         $again = $this->prune(new PruneOnlineMedia(30));
         self::assertSame(0, $again->periodic + $again->evidence);
+    }
+
+    /**
+     * Time-lapse pictures (venue.md §5, §7) go after 7 days, whatever the periodic photos' days are
+     */
+    public function testTimelapseChunksGoAfterAWeek(): void
+    {
+        $oldChunk = $this->media(OnlineMediaKind::TimelapseChunk, '-8 days');
+        $recentChunk = $this->media(OnlineMediaKind::TimelapseChunk, '-6 days');
+        $periodic = $this->media(OnlineMediaKind::Periodic, '-8 days');
+
+        $pruned = $this->prune(new PruneOnlineMedia(30));
+
+        self::assertSame(1, $pruned->timelapse);
+        self::assertSame(0, $pruned->periodic + $pruned->evidence);
+        self::assertSame([$recentChunk->id->toString(), $periodic->id->toString()], $this->mediaLeft());
+        self::assertSame(['primary/' . $oldChunk->objectKey], $this->storage->deleted());
     }
 
     /**
@@ -159,21 +180,26 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
     }
 
     /**
-     * No second store is configured here: its rows are left alone, with a warning - never a crash of the prune
+     * Neither a second store nor the own bucket is configured here: their rows stay (never deleted blindly) and it is an
+     * error with the count (Sentry) - their objects outlive the retention until the store is configured again (venue.md §6)
      */
-    public function testARowOfASecondStoreThatIsNotConfiguredIsSkipped(): void
+    public function testARowOfAStoreThatIsNotConfiguredIsSkippedLoudly(): void
     {
         $secondary = $this->media(OnlineMediaKind::Burst, '-400 days', OnlineMediaStore::Secondary);
+        $ownBucket = $this->media(OnlineMediaKind::TimelapseChunk, '-400 days', OnlineMediaStore::Dedicated);
         $primary = $this->media(OnlineMediaKind::Burst, '-399 days');
         $logger = new InMemoryLogger();
 
         $pruned = $this->handler($this->storage, $logger)(new PruneOnlineMedia(30));
 
-        self::assertSame(1, $pruned->skipped);
+        self::assertSame(2, $pruned->skipped);
         self::assertSame(1, $pruned->evidence);
-        self::assertSame([$secondary->id->toString()], $this->mediaLeft());
+        self::assertEqualsCanonicalizing([$secondary->id->toString(), $ownBucket->id->toString()], $this->mediaLeft());
         self::assertSame(['primary/' . $primary->objectKey], $this->storage->deleted());
-        self::assertTrue($logger->hasRecord('warning', 'second store while none is configured'));
+        self::assertTrue($logger->hasRecord('error', 'store that is not configured'));
+        $record = array_values(array_filter($logger->records, static fn (array $record): bool => $record['level'] === 'error'))[0];
+        self::assertSame(2, $record['context']['count'] ?? null);
+        self::assertSame(['secondary' => 1, 'dedicated' => 1], $record['context']['by_store'] ?? null);
     }
 
     private function prune(PruneOnlineMedia $message): PrunedOnlineMedia
@@ -191,6 +217,10 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
             $container->get(OnlineMediaStores::class),
             $container->get(ClockInterface::class),
             $logger,
+            $container->get(OnlineTimelapseVideoRepository::class),
+            $container->get(MessageBusInterface::class),
+            $container->get(GetAdvanceMediaPastRetention::class),
+            $container->get(OnlineAdvanceRequestRepository::class),
         );
     }
 
@@ -215,7 +245,17 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
                 throw new RuntimeException('Not used');
             }
 
-            public function presignGet(OnlineEntryMedia $media, int $ttlSeconds): string
+            public function presignGet(OnlineEntryMedia $media, int $ttlSeconds, null|string $downloadName = null): string
+            {
+                throw new RuntimeException('Not used');
+            }
+
+            public function downloadTo(OnlineMediaStore $store, string $key, string $path): int
+            {
+                throw new RuntimeException('Not used');
+            }
+
+            public function storeFile(OnlineMediaStore $store, string $key, string $path, string $contentType): int
             {
                 throw new RuntimeException('Not used');
             }

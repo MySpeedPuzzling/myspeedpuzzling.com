@@ -115,6 +115,77 @@
             </section>
         {% endif %}
 
+        {#- The league's logo, stored on its series (docs/features/leagues/README.md "Logo"): every night's event without
+            its own shows it. A new league: for a new or an existing series as its home - an existing one names itself and
+            shows the logo it has (a chosen file replaces it); an organization as its home has no series - its
+            organization's logo shows (the card says so instead, with the logo and a link to change it there) -#}
+        {% if form.logo is defined %}
+            {%- set series_homes = homes|filter(home => home.kind == 'series') -%}
+            {%- set organization_homes = homes|filter(home => home.kind != 'series') -%}
+            {%- set chosen_home = form.home is defined ? form.home.vars.value|default('') : '' -%}
+            <section class="mng-card wz-q"{% if form.home is defined %} data-organizer-form-target="part" data-show-field="home" data-show-values="{{ (['new']|merge(series_homes|map(home => home.value)))|join(' ') }}"{% endif %} data-league-wizard-logo>
+                <div class="wz-q-head">
+                    <h2 class="wz-q-title">{{ 'league_wizard.basics.logo_optional'|trans }}</h2>
+                    {% if form.home is defined %}
+                        <p class="wz-q-help" data-organizer-form-target="part" data-show-field="home" data-show-values="new"{{ chosen_home != 'new' ? ' hidden' }}>{{ 'league_wizard.basics.logo_help'|trans }}</p>
+                        {% for home in series_homes %}
+                            <div class="wz-q-help" data-organizer-form-target="part" data-show-field="home" data-show-values="{{ home.value }}"{{ chosen_home != home.value ? ' hidden' }} data-league-wizard-logo-series="{{ home.id }}">
+                                {% if home.logo %}
+                                    <div class="d-flex align-items-center gap-2 mt-2">
+                                        <img src="{{ home.logo|thumbnail('puzzle_small') }}" alt="" class="rounded border flex-shrink-0 bg-white" style="width: 56px; height: 56px; object-fit: contain;" loading="lazy">
+                                        <span>{{ 'league_wizard.basics.logo_of_series'|trans({'%name%': home.name}) }} {{ 'league_wizard.basics.logo_replaces'|trans }}</span>
+                                    </div>
+                                {% else %}
+                                    {{ 'league_wizard.basics.logo_goes_on_series'|trans({'%name%': home.name}) }}
+                                {% endif %}
+                            </div>
+                        {% endfor %}
+                    {% elseif state is not null %}
+                        <p class="wz-q-help" data-league-wizard-logo-series="{{ state.seriesId ?? '' }}">{{ (current_logo|default(null) ? 'league_wizard.basics.logo_of_series' : 'league_wizard.basics.logo_goes_on_series')|trans({'%name%': state.homeName}) }}</p>
+                    {% else %}
+                        <p class="wz-q-help">{{ 'league_wizard.basics.logo_help'|trans }}</p>
+                    {% endif %}
+                </div>
+                <div class="wz-q-body">
+                    {{ include('_competition_logo_field.html.twig', {
+                        field: form.logo,
+                        current_logo: current_logo|default(null),
+                        kept_photo: (kept_photos|default({})).logo ?? null,
+                        inherited: inherited_logo|default(null),
+                        remove_field: form.removeLogo ?? null,
+                        remove_help: state is not null ? 'league_manage.settings.logo_remove_help'|trans({'%name%': state.homeName}) : null,
+                        label: false,
+                    }, with_context = false) }}
+                </div>
+            </section>
+            {% if form.home is defined and organization_homes is not empty %}
+                <section class="mng-card wz-q" data-organizer-form-target="part" data-show-field="home" data-show-values="{{ organization_homes|map(home => home.value)|join(' ') }}"{{ chosen_home not in organization_homes|map(home => home.value) ? ' hidden' }} data-league-wizard-logo-organization>
+                    <div class="wz-q-head">
+                        <h2 class="wz-q-title">{{ 'league_wizard.basics.logo'|trans }}</h2>
+                        <p class="wz-q-help">{{ 'league_wizard.basics.logo_organization'|trans }}</p>
+                    </div>
+                    <div class="wz-q-body">
+                        {% for home in organization_homes %}
+                            {#- the part a plain div: .d-flex's !important would beat [hidden] -#}
+                            <div data-organizer-form-target="part" data-show-field="home" data-show-values="{{ home.value }}"{{ chosen_home != home.value ? ' hidden' }} data-league-wizard-logo-organization-of="{{ home.id }}">
+                                <div class="d-flex align-items-center gap-2">
+                                    {% if home.logo %}
+                                        <img src="{{ home.logo|thumbnail('puzzle_small') }}" alt="" width="32" height="32" class="rounded border flex-shrink-0 bg-white" style="width: 32px; height: 32px; object-fit: contain;" loading="lazy">
+                                    {% endif %}
+                                    <span>
+                                        <span class="fw-semibold">{{ home.name }}</span>{% if not home.logo %} · {{ 'league_manage.settings.logo_none'|trans }}{% endif %}
+                                        {% if is_granted('ORGANIZATION_EDIT', home.id) %}
+                                            <br><a href="{{ path('edit_organization', {organizationId: home.id}) }}" class="small" data-turbo-frame="_top">{{ 'league_wizard.basics.logo_organization_change'|trans }}</a>
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            {% endif %}
+        {% endif %}
+
         {{ include('event_wizard/_bar.html.twig', {back: state is null ? path('event_wizard') : null, review: state is null ? null : path('league_wizard_review', {leagueId: state.leagueId})}, with_context = false) }}
     {{ form_end(form) }}
 {% endblock %}

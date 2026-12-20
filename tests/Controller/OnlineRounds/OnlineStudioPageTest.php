@@ -181,6 +181,9 @@ final class OnlineStudioPageTest extends WebTestCase
 
         // The host goes on air with a click; the control room is one click away
         self::assertSame('Start camera and microphone', trim($crawler->filter('[data-online-studio-target="goLive"]')->text()));
+        // Coral like every main action, Off air apart at the end of the row (organizer-pages.md "Studio")
+        self::assertSame('btn btn-primary', $crawler->filter('[data-online-studio-target="goLive"]')->attr('class'));
+        self::assertSame('offAir', $crawler->filter('.online-studio-controls > button')->last()->attr('data-online-studio-target'));
         self::assertSame('/en/online-rounds/' . self::ROUND . '/control', $crawler->filter('[data-online-tool="control"]')->attr('href'));
 
         // Never interrupted by an announcement modal
@@ -198,7 +201,7 @@ final class OnlineStudioPageTest extends WebTestCase
         $olivia = $this->invite($bus, self::OLIVIA);
         $bus->dispatch(new AnswerStudioInvite($olivia, self::OLIVIA, StudioInviteAnswer::Join));
         $onAirFrom = TestClock::now()->modify('-30 seconds');
-        $bus->dispatch(new RecordStudioGuestPresence(self::ROUND, self::OLIVIA, true, $onAirFrom));
+        $bus->dispatch(new RecordStudioGuestPresence(self::ROUND, self::OLIVIA, $onAirFrom));
 
         // Arthur: invited three minutes ago, never answered - expired as of now, whatever is stored
         $arthur = Uuid::uuid7()->toString();
@@ -232,7 +235,7 @@ final class OnlineStudioPageTest extends WebTestCase
         self::assertNull($expired['answeredAtMs']);
 
         self::assertIsArray($onAir);
-        self::assertSame(['id', 'participantId', 'name', 'country', 'status', 'invitedAtMs', 'expiresAtMs', 'answeredAtMs', 'onAirFromMs', 'onAirToMs'], array_keys($onAir));
+        self::assertSame(['id', 'participantId', 'name', 'country', 'status', 'invitedAtMs', 'expiresAtMs', 'answeredAtMs', 'onAirFromMs', 'onAirToMs', 'connectionLostAtMs'], array_keys($onAir));
         self::assertSame($olivia, $onAir['id']);
         self::assertSame('joined', $onAir['status']);
         self::assertIsInt($onAir['answeredAtMs']);

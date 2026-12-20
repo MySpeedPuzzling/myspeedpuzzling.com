@@ -4,7 +4,7 @@
  *
  * Every participant's latest invitation, by participant id, from the answers of `online_studio_invite` /
  * `online_studio_end` and of the studio's JSON (`online_studio`, asked for JSON): {id, participantId, status,
- * invitedAtMs, expiresAtMs, answeredAtMs?, onAirFromMs, onAirToMs, name?}.
+ * invitedAtMs, expiresAtMs, answeredAtMs?, onAirFromMs, onAirToMs, connectionLostAtMs?, name?}.
  *
  * - An invitation only moves forward (invited → joined → ended; invited → declined / expired / ended): two answers about
  *   the same one keep the later status, whichever arrived last - a slow poll never takes a "Thank you" back.
@@ -54,6 +54,23 @@ export function inviteStatusAt(invite, serverNowMs) {
 }
 
 /**
+ * How an ended invitation ended, for the people reading it: `lost` - the guest was gone (no page of theirs was there any
+ * more, the server ended it), `withdrawn` - before anybody was on air (`onAirToMs` is there only for a guest who joined,
+ * RealtimeKit has no webhook for `onAirFromMs`), else `ended`. Any other status is what it says.
+ */
+export function inviteOutcome(invite, status) {
+    if (status !== 'ended') {
+        return status;
+    }
+
+    if (finite(invite.connectionLostAtMs) !== null) {
+        return 'lost';
+    }
+
+    return finite(invite.onAirFromMs) === null && finite(invite.onAirToMs) === null ? 'withdrawn' : 'ended';
+}
+
+/**
  * The participant's latest invitation from what was known and what just arrived
  */
 export function mergeInvite(known, incoming) {
@@ -83,6 +100,7 @@ export function mergeInvite(known, incoming) {
         answeredAtMs: finite(incoming.answeredAtMs) ?? finite(known.answeredAtMs),
         onAirFromMs: finite(incoming.onAirFromMs) ?? finite(known.onAirFromMs),
         onAirToMs: finite(incoming.onAirToMs) ?? finite(known.onAirToMs),
+        connectionLostAtMs: finite(incoming.connectionLostAtMs) ?? finite(known.connectionLostAtMs),
     };
 }
 
@@ -108,19 +126,15 @@ export function mergeInvites(invites, incoming) {
 
 /**
  * What a participant's tile offers about the studio:
- * - status: the invitation's as of now, null when never invited; `withdrawn` for one ended before anybody was on air;
+ * - status: the invitation's as of now, null when never invited; `withdrawn` / `lost` for an ended one (inviteOutcome());
  * - open: waiting for the answer or on air (another invitation is refused meanwhile);
- * - onAir: LiveKit saw them in the studio (the webhook) and they have not left;
+ * - onAir: they took the studio's key and have not left;
  * - canInvite: a finisher without an open invitation; canEnd: an open one ("Withdraw" / "Thank you");
  * - remainingMs: how long the invitation still waits for the answer.
  */
 export function inviteView(invite, serverNowMs, finished = false) {
-    let status = inviteStatusAt(invite, serverNowMs);
+    const status = inviteOutcome(invite, inviteStatusAt(invite, serverNowMs));
     const open = status === 'invited' || status === 'joined';
-
-    if (status === 'ended' && finite(invite.onAirFromMs) === null) {
-        status = 'withdrawn';
-    }
 
     return {
         status,

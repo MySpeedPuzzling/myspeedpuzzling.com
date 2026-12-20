@@ -70,7 +70,7 @@
         {%- set show_organization = organization is not null and (organization.isPublic or is_granted('ORGANIZATION_EDIT', organization.id)) -%}
         {% embed 'event_parts/_detail_header.html.twig' with {
             crumbs: [{label: 'events.title'|trans, url: path('events')}]|merge(show_organization ? [{label: organization.name, url: path('organization_detail', {slug: organization.slug})}] : []),
-            logo: event.logo,
+            logo: event_logo(event.logo, null, show_organization ? organization.logo : null).path ?? null,
             name: event.name,
             description: event.description,
             return_fallback_url: path('events'),
@@ -89,7 +89,7 @@
             <div class="ev-detail-main">
                 {{ include('event_parts/_facts_strip_event.html.twig') }}
                 {{ include('event_parts/_link_my_results.html.twig') }}
-                {{ include('event_parts/_rounds_timeline.html.twig', {timeline: timeline, event: event, online: online, round_route: 'event_round_results', round_route_params: {slug: event.slug}}) }}{% if event.leagues is not empty %}{{ include('league/_links.html.twig', {leagues: event.leagues}, with_context = false) }}{% endif %}{% if photos_card %}{{ include('event_parts/_photos_card.html.twig') }}{% endif %}
+                {{ include('event_parts/_rounds_timeline.html.twig', {timeline: timeline, event: event, online: online, round_route: 'event_round_results', round_route_params: {slug: event.slug}}) }}{% if event.leagues is not empty %}{{ include('league/_links.html.twig', {leagues: event.leagues}, with_context = false) }}{% endif %}{% if photos_card %}{{ include('event_parts/_photos_card.html.twig') }}{% endif %}{% if event.hasGiveaways %}{{ include('online_giveaways/_public.html.twig', {competition_id: event.id}, with_context = false) }}{% endif %}
                 {{ include('event_parts/_more_puzzles.html.twig') }}
                 {{ include('event_parts/_taking_part.html.twig') }}{% if event_collection %}{{ include('event_parts/_event_collection.html.twig') }}{% endif %}
 

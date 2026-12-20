@@ -36,6 +36,23 @@ readonly final class GetYearRecapState
         return $row === false ? null : self::state($row);
     }
 
+    /**
+     * Whether the player added a result of their own after this moment (RecapFreshness: a story opened after a new
+     * result tells it, instead of waiting for the day to pass). Only the player's own rows - a result a team mate
+     * tracked follows the 24 hours.
+     */
+    public function hasResultTrackedAfter(string $playerId, DateTimeImmutable $moment): bool
+    {
+        if (Uuid::isValid($playerId) === false) {
+            return false;
+        }
+
+        return $this->database->executeQuery(
+            'SELECT EXISTS (SELECT 1 FROM puzzle_solving_time WHERE player_id = :playerId AND tracked_at > :moment)',
+            ['playerId' => $playerId, 'moment' => $moment->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s.u')],
+        )->fetchOne() === true;
+    }
+
     public function ofCommunity(int $year): null|RecapState
     {
         /** @var false|array{facts_version: int, computed_at: string} $row */

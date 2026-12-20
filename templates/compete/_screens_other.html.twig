@@ -15,10 +15,14 @@
 </section>
 
 <section class="compete-screen compete-screen--message" data-compete-screen="taken_over" aria-labelledby="compete-taken-over-title" hidden>
-    <h1 class="compete-title" id="compete-taken-over-title"><i class="bi bi-phone me-2" aria-hidden="true"></i>{{ 'compete.page.taken_over_title'|trans }}</h1>
-    <p>{{ 'compete.page.taken_over_text'|trans }}</p>
+    <h1 class="compete-title" id="compete-taken-over-title"><i class="bi bi-phone me-2" aria-hidden="true"></i><span data-compete-show="takenOverElsewhere">{{ 'compete.page.taken_over_title'|trans }}</span><span data-compete-show="takenOverUnpaired" hidden>{{ 'online_devices.unpaired.title'|trans }}</span></h1>
+    <p data-compete-show="takenOverElsewhere">{{ 'compete.page.taken_over_text'|trans }}</p>
+    {# "Use only this device" on the other one (venue.md §4) #}
+    <p data-compete-show="takenOverUnpaired" hidden><span data-compete-show="unpairedNothing">{{ 'online_devices.unpaired.text'|trans }}</span><span data-compete-show="unpairedTapped" data-compete-field="unpairedTapped" hidden></span></p>
     <div class="compete-clock compete-clock--small" role="timer" data-compete-field="elapsed">00:00:00</div>
-    <button type="button" class="btn btn-outline-primary btn-lg" data-action="compete#takeOver">{{ 'compete.page.taken_over_button'|trans }}</button>
+    <button type="button" class="btn btn-outline-primary btn-lg" data-action="compete#claimHere">{{ 'compete.page.taken_over_button'|trans }}</button>
+    {# Two devices (venue.md §4): paired with a code, both may be used #}
+    <button type="button" class="btn btn-link" data-action="compete#useAsControls">{{ 'online_devices.connect'|trans }}</button>
     {%~ if video is defined and video is not null %}
     {{ include('compete/_video_second_offer.html.twig') }}
     {%~ endif %}

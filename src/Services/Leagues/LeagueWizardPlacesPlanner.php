@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Value\League\LeagueWizardCalendarWeek;
 use SpeedPuzzling\Web\Value\League\LeagueWizardNight;
 use SpeedPuzzling\Web\Value\League\LeagueWizardPlacesPlan;
 use SpeedPuzzling\Web\Value\League\LeagueWizardWeekPlan;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -73,10 +74,12 @@ readonly final class LeagueWizardPlacesPlanner
         $awardsOn = $data->awardsOn();
         $nights = LeagueWizardSeason::nights(
             $calendar,
+            // "The day changes" is never a weekday: its days picked per week, the rest not known yet (RoundDay)
             array_map(static fn (LeagueWizardPlaceFormData $place, string $zone): array => [
-                'weekday' => (int) $place->weekday,
+                'weekday' => $place->fixedWeekday(),
                 'startTime' => (string) $place->startTime,
                 'timezone' => $zone,
+                'days' => $data->pickedDays($place),
             ], $places, $zones),
         );
 
@@ -118,7 +121,8 @@ readonly final class LeagueWizardPlacesPlanner
                 $placeNights = array_values(array_filter($nights, static fn (LeagueWizardNight $night): bool => $night->place === $placeIndex));
                 $firstNight = $placeNights[0];
                 $lastNight = $placeNights[count($placeNights) - 1];
-                $days = [...$days, $firstNight->day, $lastNight->day];
+                // A last night whose day is not known yet may be on the last day of its week
+                $days = [...$days, $firstNight->day, $lastNight->dayKnown ? $lastNight->day : $lastNight->day->modify(sprintf('+%d days', RoundDay::DAYS_OF_WEEK - 1))];
 
                 $previewPlaces[] = [
                     'name' => $placeNames[$placeIndex],
@@ -126,6 +130,8 @@ readonly final class LeagueWizardPlacesPlanner
                     'timezone' => $zones[$placeIndex],
                     'first' => RoundTimezone::toLocal($firstNight->startsAt, $zones[$placeIndex]),
                     'last' => RoundTimezone::toLocal($lastNight->startsAt, $zones[$placeIndex]),
+                    'firstDayKnown' => $firstNight->dayKnown,
+                    'lastDayKnown' => $lastNight->dayKnown,
                     'nights' => count($placeNights),
                 ];
             }
@@ -154,6 +160,7 @@ readonly final class LeagueWizardPlacesPlanner
                     badgeBackgroundColor: null,
                     badgeTextColor: null,
                     category: $state->category,
+                    dayKnown: $night->dayKnown,
                 );
                 // Every night knows its place and the place's side: ROSTER enters a team only into its own place's nights
                 $weekRounds[] = ['roundId' => $roundId->toString(), 'division' => $division, 'place' => mb_substr($placeNames[$night->place], 0, LeagueWeekRound::PLACE_MAX_LENGTH), 'side' => $sides[$night->place] ?? null];
@@ -197,7 +204,8 @@ readonly final class LeagueWizardPlacesPlanner
     }
 
     /**
-     * The places as the nights name them: a venue listed more than once carries its weekday ("Harbour Hall (Monday)")
+     * The places as the nights name them: a venue listed more than once carries its weekday ("Harbour Hall (Monday)", or
+     * "The day changes")
      *
      * @param list<LeagueWizardPlaceFormData> $places
      * @param list<string> $venues their names, in the same order
@@ -209,8 +217,10 @@ readonly final class LeagueWizardPlacesPlanner
         $times = array_count_values(array_map(LeaguePlaceName::key(...), $venues));
         $weekdays = LeagueWizardWeekdays::names($this->translator->getLocale());
 
+        $changes = $this->translator->trans('league_wizard.places.weekday_changes');
+
         return array_map(static fn (LeagueWizardPlaceFormData $place, string $venue): string => $times[LeaguePlaceName::key($venue)] > 1
-            ? sprintf('%s (%s)', $venue, $weekdays[(int) $place->weekday])
+            ? sprintf('%s (%s)', $venue, $place->fixedWeekday() !== null ? $weekdays[$place->fixedWeekday()] : $changes)
             : $venue, $places, $venues);
     }
 

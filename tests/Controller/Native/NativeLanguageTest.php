@@ -176,7 +176,7 @@ final class NativeLanguageTest extends WebTestCase
         ));
         self::assertContains('online_watch', $running);
 
-        foreach ([...$running, 'online_studio', 'conversation_detail', 'multiscan'] as $route) {
+        foreach ([...$running, 'online_studio', 'online_stage', 'conversation_detail', 'multiscan'] as $route) {
             self::assertTrue($keeps($route), $route);
         }
 

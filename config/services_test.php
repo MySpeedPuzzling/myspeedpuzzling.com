@@ -35,6 +35,7 @@ return static function (ContainerConfigurator $configurator): void {
             param('test.client.parameters'),
             service('test.client.history'),
             service('test.client.cookiejar'),
+            service('debug.log_processor')->nullOnInvalid(),
         ])
         ->share(false)
         ->public();
@@ -121,21 +122,20 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(\SpeedPuzzling\Web\Services\CompetitionToolkit\InMemoryCompetitorHeartbeats::class);
     $services->alias(\SpeedPuzzling\Web\Services\CompetitionToolkit\CompetitorHeartbeats::class, \SpeedPuzzling\Web\Services\CompetitionToolkit\InMemoryCompetitorHeartbeats::class);
     $services->alias(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage::class, \SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage::class);
+    // The time-lapse worker's ffmpeg (venue.md §5): CI's image has none - a stand-in that records its runs
+    $services->set(\SpeedPuzzling\Web\Tests\TestDouble\FakeOnlineTimelapseFfmpeg::class)->public();
+    $services->alias(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseFfmpeg::class, \SpeedPuzzling\Web\Tests\TestDouble\FakeOnlineTimelapseFfmpeg::class);
 
-    // Live video (docs/features/online-competitions/contracts/phase-1b.md): LiveKit's server API answers from a static
-    // MockHttpClient that records every request - no test ever needs a running LiveKit -, and the studio invitation
-    // signal lives in the process instead of redis-state (both doubles survive the browser's kernel reboots)
-    $services->set('livekit.test_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
-        ->factory([\SpeedPuzzling\Web\Tests\TestDouble\LiveKitHttpMock::class, 'client']);
-    $services->set(\SpeedPuzzling\Web\Services\LiveKit\LiveKitApi::class)
-        ->arg('$httpClient', service('livekit.test_http_client'));
+    // Live video (docs/features/online-competitions/venue.md §2): RealtimeKit's REST API answers from a static
+    // MockHttpClient that records every request - no test ever talks to Cloudflare -, and the studio invitation signal
+    // lives in the process instead of redis-state (both doubles survive the browser's kernel reboots)
     $services->set('realtimekit.http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
         ->factory([\SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::class, 'client']);
     $services->set(\SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal::class);
-    $services->alias(\SpeedPuzzling\Web\Services\LiveKit\StudioInviteSignal::class, \SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal::class);
+    $services->alias(\SpeedPuzzling\Web\Services\LiveVideo\StudioInviteSignal::class, \SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal::class);
 
     // The completeness check's CV worker (Phase 3, tools/online-cv/) answers from a static MockHttpClient that records
-    // every request - no test talks to a real worker (it survives the browser's kernel reboots, like LiveKit's)
+    // every request - no test talks to a real worker (it survives the browser's kernel reboots, like RealtimeKit's)
     $services->set('online_cv.test_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
         ->factory([\SpeedPuzzling\Web\Tests\TestDouble\OnlineCvHttpMock::class, 'client']);
     $services->set(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvClient::class)
@@ -162,7 +162,7 @@ return static function (ContainerConfigurator $configurator): void {
 
     // The participant API's rate limits without Redis: the framework limiters of config/packages/test/rate_limiter.php
     // (RedisSlidingWindowLimiterTest covers the production limiter against a real Redis)
-    foreach (['online_participant_ip', 'online_participant', 'online_participant_events', 'online_participant_media', 'online_people_ip', 'online_people'] as $name) {
+    foreach (['online_participant_ip', 'online_participant', 'online_heartbeat', 'online_participant_events', 'online_participant_media', 'online_people_ip', 'online_people'] as $name) {
         $services->alias('online_rate_limiter.' . $name, 'limiter.' . $name);
     }
 
@@ -226,6 +226,15 @@ return static function (ContainerConfigurator $configurator): void {
         ->factory([\SpeedPuzzling\Web\Tests\TestDouble\GoogleSheetHttpMock::class, 'client']);
     $services->set(\SpeedPuzzling\Web\Tests\TestDouble\FixedHostAddresses::class);
     $services->alias(\SpeedPuzzling\Web\Services\DataImport\HostAddresses::class, \SpeedPuzzling\Web\Tests\TestDouble\FixedHostAddresses::class);
+
+    // The revenue ledger (docs/features/revenue.md): Stripe from the facts a test gives, the Czech National Bank from a
+    // fixed file or down - no test ever leaves the process
+    $services->set(\SpeedPuzzling\Web\Tests\TestDouble\FakeStripeRevenueReader::class);
+    $services->alias(\SpeedPuzzling\Web\Services\Revenue\StripeRevenueReader::class, \SpeedPuzzling\Web\Tests\TestDouble\FakeStripeRevenueReader::class);
+    $services->set('cnb.test_http_client', \Symfony\Component\HttpClient\MockHttpClient::class)
+        ->factory([\SpeedPuzzling\Web\Tests\TestDouble\CnbHttpMock::class, 'client']);
+    $services->set(\SpeedPuzzling\Web\Services\Revenue\CnbExchangeRates::class)
+        ->arg('$httpClient', service('cnb.test_http_client'));
 
     // Cloudflare's siteverify for the Turnstile check never leaves the process (static, like the SNS mock)
     $services->set('turnstile.http_client', \Symfony\Component\HttpClient\MockHttpClient::class)

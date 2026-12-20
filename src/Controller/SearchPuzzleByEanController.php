@@ -83,6 +83,7 @@ final class SearchPuzzleByEanController extends AbstractController
                 'image' => $result->puzzleImage,
                 'ean' => $result->puzzleEan,
                 'brandId' => $result->manufacturerId,
+                'brandName' => $result->manufacturerName,
                 'option' => $options[$index],
             ];
 

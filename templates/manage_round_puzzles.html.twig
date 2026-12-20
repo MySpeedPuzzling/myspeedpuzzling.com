@@ -53,7 +53,7 @@
         {% endfor %}
         {% set same = arranged|length > 1 and arranged|filter(puzzle => puzzle.status.kind != arranged[0].status.kind or sentences[puzzle.roundPuzzleId] != sentences[arranged[0].roundPuzzleId]) is empty %}
         {% set automatic = arranged|filter(puzzle => puzzle.hideUntilRoundStarts and puzzle.hidden and puzzle.revealMode.value == 'automatic') is not empty %}
-        {% set waiting = arranged|filter(puzzle => puzzle.status.kind == 'hidden' and round.startsAt <= now) is not empty %}
+        {% set waiting = arranged|filter(puzzle => puzzle.status.kind == 'hidden' and round.latestStartsAt <= now) is not empty %}
         {% set missed = arranged|filter(puzzle => puzzle.hidden and puzzle.revealMode.value == 'stopwatch' and puzzle.revealsAt is null) is not empty and round.stopwatchStatusAt(now) in ['running', 'stopped'] %}
         {# What needs the organiser now, once for all the puzzles it holds for #}
         {% if missed or waiting %}

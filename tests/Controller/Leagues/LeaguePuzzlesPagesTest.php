@@ -19,6 +19,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 
@@ -47,7 +48,7 @@ final class LeaguePuzzlesPagesTest extends WebTestCase
         $this->browser = self::createClient();
         // The guests' render is cached per generation: one kernel and a pool of this test's own
         $this->browser->disableReboot();
-        self::getContainer()->set('competition_standings_cache', new FilesystemAdapter('lgp_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-puzzles-test'));
+        self::getContainer()->set('competition_standings_cache', new TraceableAdapter(new FilesystemAdapter('lgp_' . bin2hex(random_bytes(6)), 0, sys_get_temp_dir() . '/league-puzzles-test')));
         $this->database = self::getContainer()->get(Connection::class);
     }
 

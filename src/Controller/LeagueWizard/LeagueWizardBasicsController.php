@@ -12,21 +12,26 @@ use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\FormData\LeagueWizardBasicsFormData;
 use SpeedPuzzling\Web\FormType\LeagueWizardBasicsFormType;
 use SpeedPuzzling\Web\Message\AddCompetitionSeries;
+use SpeedPuzzling\Web\Message\ChangeSeriesLogo;
 use SpeedPuzzling\Web\Message\CreateLeague;
 use SpeedPuzzling\Web\Message\EditLeague;
 use SpeedPuzzling\Web\Message\StartLeagueWizard;
 use SpeedPuzzling\Web\Query\GetLeagueHomeChoices;
 use SpeedPuzzling\Web\Query\GetManagedSeries;
+use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
+use SpeedPuzzling\Web\Results\InheritedLogo;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueHomeChoice;
 use SpeedPuzzling\Web\Results\LeagueManage\LeagueWizardState;
 use SpeedPuzzling\Web\Results\ManagedSeries;
 use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
+use SpeedPuzzling\Web\Services\EventLogos\EventLogoInheritance;
 use SpeedPuzzling\Web\Services\EventWizard\EventWizardAccess;
 use SpeedPuzzling\Web\Services\EventWizard\ReviewReturn;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWizardPages;
+use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Value\EventType;
 use SpeedPuzzling\Web\Value\EventTypes;
 use SpeedPuzzling\Web\Value\League\LeagueWizardStep;
@@ -62,6 +67,9 @@ final class LeagueWizardBasicsController extends AbstractController
         private readonly LeagueWizardPages $pages,
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly TranslatorInterface $translator,
+        private readonly FormPhotoStash $formPhotoStash,
+        private readonly CompetitionSeriesRepository $seriesRepository,
+        private readonly EventLogoInheritance $eventLogoInheritance,
     ) {
     }
 
@@ -83,7 +91,7 @@ final class LeagueWizardBasicsController extends AbstractController
         $existingId = $request->query->getString('league');
 
         if ($existingId !== '') {
-            return $this->existing($request, $this->pages->state($existingId));
+            return $this->existing($request, $this->pages->state($existingId), $player->playerId);
         }
 
         $homes = $this->getLeagueHomeChoices->forPlayer($player->playerId);
@@ -99,6 +107,7 @@ final class LeagueWizardBasicsController extends AbstractController
         $form = $this->createForm(LeagueWizardBasicsFormType::class, $data, [
             'homes' => $homes,
             'action' => $request->getRequestUri(),
+            'logo_field' => true,
         ]);
 
         if ($request->isMethod('GET')) {
@@ -106,7 +115,10 @@ final class LeagueWizardBasicsController extends AbstractController
             $form->get('seriesId')->setData(Uuid::uuid7()->toString());
         }
 
+        // A logo chosen for a refused submit comes back (FormPhotoStash)
+        $restoredPhotos = $this->formPhotoStash->restore($request, $form, $player->playerId);
         $form->handleRequest($request);
+        $this->formPhotoStash->reportLost($form, $restoredPhotos);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $leagueId = Uuid::isValid((string) $data->leagueId) ? strtolower((string) $data->leagueId) : Uuid::uuid7()->toString();
@@ -136,7 +148,8 @@ final class LeagueWizardBasicsController extends AbstractController
                     isOnline: false,
                     location: null,
                     locationCountryCode: $data->country,
-                    logo: null,
+                    // The league's logo lives on its series (docs/features/leagues/README.md "Logo")
+                    logo: $data->logo,
                     maintainerIds: [],
                     organizationId: $organizationId,
                     eventTypes: EventTypes::of([EventType::Competition]),
@@ -159,6 +172,13 @@ final class LeagueWizardBasicsController extends AbstractController
                     newSeries: $newSeries,
                 ));
 
+                // An existing series as its home: the logo becomes that series' (a new series got it above); an
+                // organization as its home has no series - its organization's logo shows, the field is not offered
+                if ($newSeries === null && $home[0] === LeagueHomeChoice::SERIES && $data->logo !== null) {
+                    $this->messageBus->dispatch(new ChangeSeriesLogo(seriesId: $home[1], logo: $data->logo));
+                }
+
+                $this->formPhotoStash->forget($restoredPhotos, $player->playerId);
                 $this->leagueLiveUpdates->changed($leagueId);
 
                 return $this->redirectToRoute(LeagueWizardStep::Places->route(), ['leagueId' => $leagueId], Response::HTTP_SEE_OTHER);
@@ -170,21 +190,30 @@ final class LeagueWizardBasicsController extends AbstractController
             }
         }
 
-        return $this->page($form, null, $homes, $player->playerId, $organizationId);
+        return $this->page($form, null, $homes, $player->playerId, $organizationId, $this->formPhotoStash->keep($form, $restoredPhotos, $player->playerId));
     }
 
-    private function existing(Request $request, LeagueWizardState $state): Response
+    private function existing(Request $request, LeagueWizardState $state, string $playerId): Response
     {
         $data = new LeagueWizardBasicsFormData();
         $data->name = $state->name;
         $data->category = $state->category;
 
+        // The league's logo = its series' (a league in an organization has none - its organization's shows)
+        $series = $state->seriesId !== null ? $this->seriesRepository->get($state->seriesId) : null;
+        $currentLogo = $series?->logo;
+        $inheritedLogo = $series !== null ? $this->eventLogoInheritance->ofSeries($series) : null;
+
         $form = $this->createForm(LeagueWizardBasicsFormType::class, $data, [
             'existing' => true,
             'category_locked' => $state->hasNights(),
             'action' => $request->getRequestUri(),
+            'logo_field' => $series !== null,
+            'remove_logo_field' => $currentLogo !== null && $inheritedLogo !== null,
         ]);
+        $restoredPhotos = $this->formPhotoStash->restore($request, $form, $playerId);
         $form->handleRequest($request);
+        $this->formPhotoStash->reportLost($form, $restoredPhotos);
 
         // Stored rules this deploy cannot read are never overwritten by the defaults shown instead - changed on the
         // league's settings page
@@ -202,6 +231,11 @@ final class LeagueWizardBasicsController extends AbstractController
                     rules: $state->rules,
                 ));
 
+                if ($state->seriesId !== null && ($data->logo !== null || ($form->has('removeLogo') && $data->removeLogo))) {
+                    $this->messageBus->dispatch(new ChangeSeriesLogo(seriesId: $state->seriesId, logo: $data->logo, remove: $data->removeLogo));
+                }
+
+                $this->formPhotoStash->forget($restoredPhotos, $playerId);
                 $this->leagueLiveUpdates->changed($state->leagueId);
 
                 return $this->redirectToRoute((ReviewReturn::isAsked($request) ? LeagueWizardStep::Review : LeagueWizardStep::Places)->route(), ['leagueId' => $state->leagueId], Response::HTTP_SEE_OTHER);
@@ -213,14 +247,15 @@ final class LeagueWizardBasicsController extends AbstractController
             }
         }
 
-        return $this->page($form, $state);
+        return $this->page($form, $state, keptPhotos: $this->formPhotoStash->keep($form, $restoredPhotos, $playerId), currentLogo: $currentLogo, inheritedLogo: $inheritedLogo);
     }
 
     /**
      * @param FormInterface<LeagueWizardBasicsFormData> $form
      * @param list<LeagueHomeChoice> $homes
+     * @param array<string, mixed> $keptPhotos
      */
-    private function page(FormInterface $form, null|LeagueWizardState $state, array $homes = [], string $playerId = '', null|string $organizationId = null): Response
+    private function page(FormInterface $form, null|LeagueWizardState $state, array $homes = [], string $playerId = '', null|string $organizationId = null, array $keptPhotos = [], null|string $currentLogo = null, null|InheritedLogo $inheritedLogo = null): Response
     {
         return LeagueWizardPages::private($this->render('league_wizard/basics.html.twig', [
             'form' => $form,
@@ -228,6 +263,9 @@ final class LeagueWizardBasicsController extends AbstractController
             'step' => LeagueWizardStep::Basics,
             'homes' => $homes,
             'first_homes' => $homes === [] ? [] : $this->firstHomes($homes, $playerId, $organizationId),
+            'kept_photos' => $keptPhotos,
+            'current_logo' => $currentLogo,
+            'inherited_logo' => $inheritedLogo,
         ]));
     }
 

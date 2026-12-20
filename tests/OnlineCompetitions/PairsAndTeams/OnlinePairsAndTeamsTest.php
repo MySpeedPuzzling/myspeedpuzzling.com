@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams;
 
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
+use SpeedPuzzling\Web\Entity\OnlineProfileResult;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\ClaimOnlineTeamCaptain;
 use SpeedPuzzling\Web\Message\ConfirmOnlineResult;
+use SpeedPuzzling\Web\Message\RecordRoundResults;
+use SpeedPuzzling\Web\Query\GetOnlineRoundsWaiting;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -33,11 +38,15 @@ use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
+use SpeedPuzzling\Web\Value\OnlineProfileResultStatus;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
+use SpeedPuzzling\Web\Value\RoundResultChange;
 use SpeedPuzzling\Web\Value\RoundResultChangeStatus;
+use SpeedPuzzling\Web\Value\RoundResultField;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -104,6 +113,259 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         self::assertSame($this->state($alice['token'])['entry'], $this->state($bob['token'])['entry']);
     }
 
+    /**
+     * A host's result for a pair that solves, and taken back: said to every member's page - the board's one row carries both
+     * ids, each member's state the decision
+     */
+    public function testAResultEnteredAtTheDeskAndTakenBackIsSaidToEveryMember(): void
+    {
+        $pair = $this->seedTeam(RoundCategory::Duo, ['Alice Aspen', 'Bob Birch']);
+        $this->forgetLinks($pair);
+        self::getContainer()->get(OnlineRoundRepository::class)->ofRound($pair['roundId'])?->changeTimingMode(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->em()->flush();
+        $startMs = $this->startRound($pair['roundId']);
+        $said = function () use ($pair): array {
+            $this->em()->clear();
+
+            return array_map(fn (array $member): mixed => ((array) $this->state($member['token'])['entry'])['decidedByPerson'] ?? null, $pair['members']);
+        };
+        $type = fn (RoundEntryResult $from, RoundEntryResult $to): mixed => self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(
+            competitionId: $pair['competitionId'],
+            roundId: $pair['roundId'],
+            actingPlayerId: PlayerFixture::PLAYER_ADMIN,
+            changes: [RoundResultChange::forEntry(
+                clientChangeId: Uuid::uuid7()->toString(),
+                entry: RoundEntryRef::team($pair['teamId']),
+                field: RoundResultField::Result,
+                from: $from,
+                to: $to,
+            )],
+        ));
+
+        $type(RoundEntryResult::none(), RoundEntryResult::finished(160));
+        self::assertSame([['seconds' => 160], ['seconds' => 160]], $said());
+
+        $type(RoundEntryResult::finished(160), RoundEntryResult::didNotStart());
+        self::assertSame([['didNotStart' => true], ['didNotStart' => true]], $said());
+        $board = self::getContainer()->get(OnlineBoard::class)->fresh($pair['roundId']);
+        self::assertNotNull($board);
+        self::assertEqualsCanonicalizing(array_column($pair['members'], 'participantId'), $board['didNotStart']);
+
+        // Bob's Done meanwhile: their own time is asked for again once the host took theirs back - once, for the pair
+        [, $bob] = $pair['members'];
+        $this->ready($bob['token'], 'phone-b', $pair['roundId']);
+        $this->events($bob['token'], 'phone-b', [self::phoneEvent('finish.button', $startMs + 1_234_567, $pair['roundId'])]);
+        $this->arrivedAtOnce();
+        $this->em()->clear();
+        $transport = $this->asyncTransport();
+        $transport->reset();
+        $type(RoundEntryResult::didNotStart(), RoundEntryResult::none());
+        $asked = array_values(array_filter(
+            array_map(static fn (Envelope $envelope): object => $envelope->getMessage(), $transport->getSent()),
+            static fn (object $message): bool => $message instanceof AutoConfirmOnlineFinish,
+        ));
+        self::assertCount(1, $asked);
+        self::assertSame([null, null], $said());
+        self::getContainer()->get(MessageBusInterface::class)->dispatch($asked[0], [new ReceivedStamp('async')]);
+        $board = self::getContainer()->get(OnlineBoard::class)->fresh($pair['roundId']);
+        self::assertSame([['official', 1234]], array_map(static fn (array $row): array => [$row['state'], $row['seconds']], $board['rows'] ?? []));
+    }
+
+    /**
+     * A host removed the pair's recorded time - the result, the Done and the captain's online entry are three rows of two
+     * people: both pages say that there is none, also published, and neither person is on the board or still solving
+     */
+    #[DataProvider('providePublished')]
+    public function testARemovedResultOfAPairIsSaidToEveryMember(bool $published): void
+    {
+        $pair = $this->seedTeam(RoundCategory::Duo, ['Alice Aspen', 'Bob Birch']);
+        $this->forgetLinks($pair);
+        self::getContainer()->get(OnlineRoundRepository::class)->ofRound($pair['roundId'])?->changeTimingMode(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->em()->flush();
+        $startMs = $this->startRound($pair['roundId']);
+        [, $bob] = $pair['members'];
+        $this->ready($bob['token'], 'phone-b', $pair['roundId']);
+        $this->events($bob['token'], 'phone-b', [self::phoneEvent('finish.button', $startMs + 1_234_567, $pair['roundId'])]);
+        $this->arrivedAtOnce();
+        $this->em()->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(
+            new AutoConfirmOnlineFinish($pair['competitionId'], $pair['roundId'], $bob['participantId']),
+            [new ReceivedStamp('async')],
+        );
+        $said = function () use ($pair): array {
+            $this->em()->clear();
+
+            return array_map(fn (array $member): mixed => ((array) $this->state($member['token'])['entry'])['noResult'] ?? null, $pair['members']);
+        };
+        self::assertSame([null, null], $said());
+        $this->resultOnAProfile($pair);
+        $this->asyncTransport()->reset();
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(
+            competitionId: $pair['competitionId'],
+            roundId: $pair['roundId'],
+            actingPlayerId: PlayerFixture::PLAYER_ADMIN,
+            changes: [RoundResultChange::forEntry(
+                clientChangeId: Uuid::uuid7()->toString(),
+                entry: RoundEntryRef::team($pair['teamId']),
+                field: RoundResultField::Result,
+                from: RoundEntryResult::finished(1234),
+                to: RoundEntryResult::none(),
+            )],
+        ));
+        // The profile follows - asked for once for the pair
+        self::assertCount(1, array_filter(
+            $this->asyncTransport()->getSent(),
+            static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof AddOnlineResultToProfile,
+        ));
+
+        if ($published) {
+            $this->em()->clear();
+            $this->em()->find(CompetitionRound::class, $pair['roundId'])?->publishResults(TestClock::now());
+            $this->em()->flush();
+        }
+
+        self::assertSame([true, true], $said());
+        $board = self::getContainer()->get(OnlineBoard::class)->fresh($pair['roundId']);
+        self::assertSame(['no_result'], array_column($board['rows'] ?? [], 'state'));
+        self::assertEqualsCanonicalizing(array_column($pair['members'], 'participantId'), $board['rows'][0]['ids'] ?? []);
+        self::assertSame(0, $board['counts']['finished'] ?? null);
+
+        // What a page reads: no row of theirs, and nobody else learns whose result was removed
+        self::getContainer()->get(OnlineBoard::class)->forget($pair['roundId']);
+        $this->browser->request('GET', self::api($bob['token'], 'board'));
+        self::assertSame([], self::json($this->browser)['rows']);
+    }
+
+    /**
+     * The pair keeps puzzling after a host removed their result and Alice taps Done again: the finish waits for a host on
+     * both pages, the board, in the review and among the rounds' waiting results
+     */
+    public function testAnotherFinishOfAPairAfterTheRemovalWaitsForAHost(): void
+    {
+        $pair = $this->seedTeam(RoundCategory::Duo, ['Alice Aspen', 'Bob Birch']);
+        $this->forgetLinks($pair);
+        self::getContainer()->get(OnlineRoundRepository::class)->ofRound($pair['roundId'])?->changeTimingMode(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->em()->flush();
+        $startMs = $this->startRound($pair['roundId']);
+        [$alice, $bob] = $pair['members'];
+        $this->ready($bob['token'], 'phone-b', $pair['roundId']);
+        $done = self::phoneEvent('finish.button', $startMs + 100_000, $pair['roundId']);
+        $this->events($bob['token'], 'phone-b', [$done]);
+        $this->arrivedAtOnce();
+        $this->em()->clear();
+        $confirm = new AutoConfirmOnlineFinish($pair['competitionId'], $pair['roundId'], $bob['participantId']);
+        self::getContainer()->get(MessageBusInterface::class)->dispatch($confirm, [new ReceivedStamp('async')]);
+        $this->database()->executeStatement(
+            'UPDATE competition_team SET result_seconds = NULL, result_entered_by_id = :host, result_entered_at = to_timestamp(:at) AT TIME ZONE \'UTC\' WHERE id = :id',
+            ['host' => PlayerFixture::PLAYER_ADMIN, 'at' => intdiv($startMs, 1000) + 150, 'id' => $pair['teamId']],
+        );
+        $toConfirm = static fn (): int => self::getContainer()->get(GetOnlineRoundsWaiting::class)->ofCompetition($pair['competitionId'])[strtolower($pair['roundId'])]['toConfirm'] ?? 0;
+        self::assertSame(0, $toConfirm());
+
+        $this->events($bob['token'], 'phone-b', [self::phoneEvent('finish.button.continued', $startMs + 160_000, $pair['roundId'], ['eventId' => $done['id']])]);
+        $this->ready($alice['token'], 'phone-a', $pair['roundId']);
+        $this->events($alice['token'], 'phone-a', [self::phoneEvent('finish.button', $startMs + 200_000, $pair['roundId'])]);
+        $this->arrivedAtOnce();
+        $this->em()->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch($confirm, [new ReceivedStamp('async')]);
+        $this->em()->clear();
+
+        foreach ($pair['members'] as $member) {
+            $entry = (array) $this->state($member['token'])['entry'];
+            self::assertSame(['pending', true, true, null], [$entry['review'], $entry['waitsForHost'] ?? null, $entry['waitsAfterRemoval'] ?? null, $entry['noResult'] ?? null]);
+        }
+
+        self::assertSame(['waiting'], array_column(self::getContainer()->get(OnlineBoard::class)->fresh($pair['roundId'])['rows'] ?? [], 'state'));
+        self::assertSame(['needs_look'], array_map(static fn (OnlineReviewEntry $entry): string => $entry->status, $this->review($pair['roundId'])));
+        self::assertSame(1, $toConfirm());
+        self::assertNull($this->database()->fetchOne('SELECT result_seconds FROM competition_team WHERE id = :id', ['id' => $pair['teamId']]));
+    }
+
+    /**
+     * @param array{roundId: string, teamId: string, ...} $team
+     */
+    private function resultOnAProfile(array $team): void
+    {
+        $round = $this->em()->find(CompetitionRound::class, $team['roundId']);
+        $player = $this->em()->find(Player::class, PlayerFixture::PLAYER_REGULAR);
+        assert($round !== null && $player !== null);
+        $this->em()->persist(new OnlineProfileResult(
+            id: Uuid::uuid7(),
+            round: $round,
+            entryRef: RoundEntryRef::team($team['teamId'])->toString(),
+            player: $player,
+            timeId: Uuid::uuid7(),
+            status: OnlineProfileResultStatus::Added,
+            updatedAt: TestClock::now(),
+            seconds: 1234,
+        ));
+        $this->em()->flush();
+        $this->em()->clear();
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function providePublished(): iterable
+    {
+        yield 'not published' => [false];
+        yield 'published' => [true];
+    }
+
+    /**
+     * Published results are final for a pair too - the official result a host took back is the team's, not a member's: their
+     * own Done, waiting for its confirmation, is not recorded any more. A pair nobody typed anything for still is.
+     */
+    #[DataProvider('provideTakenBackAtTheDesk')]
+    public function testAPairsDoneIsNotRecordedOverAResultTakenBackFromPublishedResults(bool $takenBack): void
+    {
+        $pair = $this->seedTeam(RoundCategory::Duo, ['Alice Aspen', 'Bob Birch']);
+        $this->forgetLinks($pair);
+        self::getContainer()->get(OnlineRoundRepository::class)->ofRound($pair['roundId'])?->changeTimingMode(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->em()->flush();
+        $startMs = $this->startRound($pair['roundId']);
+        [, $bob] = $pair['members'];
+        $this->ready($bob['token'], 'phone-b', $pair['roundId']);
+        $this->events($bob['token'], 'phone-b', [self::phoneEvent('finish.button', $startMs + 1_234_567, $pair['roundId'])]);
+        $this->arrivedAtOnce();
+
+        foreach ($takenBack ? [[RoundEntryResult::none(), RoundEntryResult::finished(160)], [RoundEntryResult::finished(160), RoundEntryResult::none()]] : [] as [$from, $to]) {
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(
+                competitionId: $pair['competitionId'],
+                roundId: $pair['roundId'],
+                actingPlayerId: PlayerFixture::PLAYER_ADMIN,
+                changes: [RoundResultChange::forEntry(
+                    clientChangeId: Uuid::uuid7()->toString(),
+                    entry: RoundEntryRef::team($pair['teamId']),
+                    field: RoundResultField::Result,
+                    from: $from,
+                    to: $to,
+                )],
+            ));
+        }
+
+        $this->em()->clear();
+        $this->em()->find(CompetitionRound::class, $pair['roundId'])?->publishResults(TestClock::now());
+        $this->em()->flush();
+        $this->em()->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(
+            new AutoConfirmOnlineFinish($pair['competitionId'], $pair['roundId'], $bob['participantId']),
+            [new ReceivedStamp('async')],
+        );
+
+        self::assertSame($takenBack ? null : 1234, $this->em()->getConnection()->fetchOne('SELECT result_seconds FROM competition_team WHERE id = :id', ['id' => $pair['teamId']]));
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function provideTakenBackAtTheDesk(): iterable
+    {
+        yield 'typed and taken back' => [true];
+        yield 'never touched by a host' => [false];
+    }
+
     public function testATeamOfFourTapsOnAnyPhoneAndTheReviewConfirmsTheTeamsResult(): void
     {
         $team = $this->seedTeam(RoundCategory::Team, ['Dana Dune', 'Cyril Cove', 'Ema Elm', 'Filip Fern'], 'The Four Corners');
@@ -128,6 +390,20 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         self::assertIsArray($state['entry']);
         self::assertSame(1, $state['entry']['taps']);
 
+        // The live board (venue-parts.md §2): one row for the team, all four members' ids, through any member's link
+        $memberIds = array_map(static fn (array $member): string => $member['participantId'], $team['members']);
+        $this->browser->request('GET', self::api($dana['token'], 'board'));
+        self::assertResponseIsSuccessful();
+        $board = self::json($this->browser);
+        self::assertIsArray($board['rows']);
+        self::assertCount(1, $board['rows']);
+        self::assertIsArray($board['rows'][0]);
+        self::assertEqualsCanonicalizing($memberIds, $board['rows'][0]['ids']);
+        self::assertSame(1234, $board['rows'][0]['seconds']);
+        self::assertIsArray($board['counts']);
+        self::assertSame(1, $board['counts']['total']);
+        self::assertSame(1, $board['counts']['finished']);
+
         // The review: one row per team, labelled by the team
         $review = $this->review($team['roundId']);
         self::assertCount(1, $review);
@@ -151,6 +427,12 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         self::assertSame(RoundEntryRef::team($team['teamId'])->toString(), $entries[0]->ref->toString());
         self::assertSame(1234, $entries[0]->result->seconds);
         self::assertSame('The Four Corners', $entries[0]->displayName());
+
+        $official = self::getContainer()->get(OnlineBoard::class)->fresh($team['roundId']);
+        self::assertIsArray($official);
+        self::assertCount(1, $official['rows']);
+        self::assertEqualsCanonicalizing($memberIds, $official['rows'][0]['ids']);
+        self::assertSame(['state' => 'official', 'place' => 1, 'seconds' => 1234], array_intersect_key($official['rows'][0], ['state' => 0, 'place' => 0, 'seconds' => 0]));
     }
 
     /**
@@ -187,6 +469,7 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         self::assertSame($sara['participantId'], $message->participantId, 'keyed by the pair\'s entry (its captain), not the phone that tapped');
         self::assertSame(OnlineAutoConfirmTiming::DELAY_MS, $queued[0]->last(DelayStamp::class)?->getDelay());
 
+        $this->arrivedAtOnce();
         // The delay is over: the worker handles it - and a second delivery, a tap queued for Tomas, the safety net
         $bus = self::getContainer()->get(MessageBusInterface::class);
         $bus->dispatch($message, [new ReceivedStamp('async')]);
@@ -268,6 +551,7 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         self::assertSame($tapMs, $review[0]->suggestion->momentMs);
         self::assertSame($hugo['participantId'], $review[0]->participantId, 'a current member stands for the pair');
 
+        $this->arrivedAtOnce();
         // The round's safety net confirms the pair's result
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new AutoConfirmOnlineRound($pair['competitionId'], $pair['roundId']), [new ReceivedStamp('async')]);
         self::assertSame(1234, $this->database()->fetchOne('SELECT result_seconds FROM competition_team WHERE id = :id', ['id' => $pair['teamId']]));
@@ -345,6 +629,14 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         ]);
         self::assertSame($max['rowId'], $this->captainRow($pair));
         self::assertSame([$max['rowId']], $this->onlineEntryRows($pair));
+    }
+
+    /**
+     * The taps as if they had reached the server right after their moments - a late one waits for a host (venue.md §4)
+     */
+    private function arrivedAtOnce(): void
+    {
+        $this->database()->executeStatement('UPDATE online_entry_event SET received_at_ms = client_ms + 300 WHERE type = :tap', ['tap' => 'finish.button']);
     }
 
     /**
@@ -497,8 +789,7 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
         $cache = self::getContainer()->get(CacheInterface::class);
 
         foreach ($team['members'] as $member) {
-            $cache->delete(OnlineAccessLight::cacheKey($member['token']));
-            $cache->delete(OnlineAccessLight::generationKey($member['token']));
+            self::getContainer()->get(OnlineAccessLight::class)->forget($member['token']);
             $cache->delete(OnlineAccessLight::unknownKey($member['token']));
         }
     }

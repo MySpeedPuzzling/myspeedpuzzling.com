@@ -1,5 +1,8 @@
 # Phase 1B contract - live room and studio
 
+> **History.** Written for our own LiveKit, which carried the live video until 2026-12-20. Since then it is Cloudflare
+> RealtimeKit only: [../venue.md](../venue.md) §2 and [../live-video-operations.md](../live-video-operations.md). The streams, the studio model (§4) and the screens still hold; the settings, tokens, webhook, client wrapper and dev server here are gone.
+
 Binding names, shapes and file ownership for the parallel streams of Phase 1B (implementation-plan.md §4 "Phase 1B", design README §5.12). Same working rules as [phase-1.md](phase-1.md) §9. A stream that needs to change anything here stops and tells the orchestrator.
 
 **Scope:**
@@ -77,6 +80,8 @@ No Redis in dev (a single node; egress comes in Phase 4).
 |---|---|---|
 | `InviteToStudio` | `competitionId`, `roundId`, `participantId`, `actingPlayerId` | a new invite (one open invite per participant); LiveKit `SendData` to `p:{participantId}` in the hall, topic `studio`, payload `{inviteId}` |
 | `AnswerStudioInvite` | `inviteId`, `participantId`, `answer` (`join` / `decline`) | `join` → `joined` + `onAirFrom`; the participant then fetches a studio token |
+| `LeaveStudio` (since 2026-12-19) | `inviteId`, `participantId` | "Leave the studio": `joined` → `ended` + `onAirTo`, the guest taken out of the studio; repeated = the same answer, never joined = `invite_not_open`; also without a media server |
+| `EndLostStudioGuests` (since 2026-12-20) | `roundId`, `participantIds` | a guest gone for more than 62 s (never by a silence of ours): `joined` → `ended` + `connectionLostAt` - venue.md §2.6 "A guest who is gone" |
 | `EndStudioGuest` | `inviteId`, `actingPlayerId` | `ended` + `onAirTo`; LiveKit `UpdateParticipant` revokes publishing in the studio |
 
 An invite unanswered for 2 minutes is `expired` (checked on read). The participant state JSON gains `studio: {inviteId, status} | null`. The heartbeat answer also carries the open invite id, so a missed data message costs nothing.
@@ -88,14 +93,16 @@ An invite unanswered for 2 minutes is `expired` (checked on read). The participa
 | Name | Method + path | Stream |
 |---|---|---|
 | `compete_api_video_token` | POST `/api/compete/{token}/video-token` `{deviceId, room: "hall" \| "studio", role: "camera" \| "screen"}` → `{url, token, identity, room}` | VF |
-| `compete_api_studio_answer` | POST `/api/compete/{token}/studio-invites/{inviteId}` `{answer}` | VF |
-| `online_video_token` | POST `/en/online-rounds/{roundId}/video-token` `{room}` (moderator, CSRF) | VF |
+| `compete_api_studio_answer` | POST `/api/compete/{token}/studio-invites/{inviteId}` `{answer}` (`join` / `decline` / `leave`) | VF |
+| `online_video_token` | POST `/en/online-rounds/{roundId}/video-token` `{room, call?: true}` (moderator, CSRF; `call` = push-to-talk, its own id `h:{id}call`) | VF |
 | `online_studio_invite` | POST `/en/online-rounds/{roundId}/studio-invites` `{participantId}` | VF |
 | `online_studio_end` | POST `/en/online-rounds/{roundId}/studio-invites/{inviteId}/end` | VF |
 | `livekit_webhook` | POST `/-/livekit-webhook` (signature-checked; stateless firewall) | VF |
 | `online_studio` | GET `/en/online-rounds/{roundId}/studio` (host page) | VM |
 | `online_watch` | GET `/en/online-rounds/{roundId}/watch` (public unless the event is a draft) | VS |
 | `online_watch_token` | POST `/en/online-rounds/{roundId}/watch/token` (rate-limited per IP) | VS |
+
+Since 2026-12-20: `compete_api_video_token` for the studio answers 409 `studio_connection_lost` to a guest who was gone for too long; the state's `studio` (then only) and `online_studio`'s invitations (always) carry `connectionLostAtMs`.
 
 All errors are JSON `{"error": code}`. `video_unavailable` 409 applies when the env is empty or the round's `videoEnabled` is off.
 

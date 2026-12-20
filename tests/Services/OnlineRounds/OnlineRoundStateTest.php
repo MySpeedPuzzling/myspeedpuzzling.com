@@ -4,29 +4,36 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\OnlineRounds;
 
-use SpeedPuzzling\Web\Tests\TestClock;
 use DateTimeImmutable;
 use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\NullLogger;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRoundPuzzle;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
 use SpeedPuzzling\Web\Entity\OnlineEntryEvent;
 use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Query\GetOnlineTeamMembers;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
-use SpeedPuzzling\Web\Query\GetOnlineTeamMembers;
+use SpeedPuzzling\Web\Repository\OnlineEntryDeviceRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
+use SpeedPuzzling\Web\Repository\OnlinePairingCodeRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStores;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzle;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\PuzzleHideMode;
@@ -72,6 +79,8 @@ final class OnlineRoundStateTest extends KernelTestCase
                     'name' => PlayerFixture::PLAYER_REGULAR_NAME,
                     'code' => 'player1',
                 ],
+                'timelapse' => false,
+                'timelapseOffered' => false,
             ],
             'competition' => [
                 'id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,
@@ -106,6 +115,10 @@ final class OnlineRoundStateTest extends KernelTestCase
                 'taps' => 0,
                 'reportedPieces' => null,
                 'review' => 'pending',
+                'finish' => null,
+                'runTaps' => [],
+                'devices' => [],
+                'pairs' => [],
             ],
             // A solo round has no team (join-link.md §3.3)
             'team' => null,
@@ -125,7 +138,7 @@ final class OnlineRoundStateTest extends KernelTestCase
         $state = $this->state(OnlineRoundsFixture::TOKEN_ANONYMOUS);
 
         self::assertNull($state['participant']['connectedPlayer']);
-        self::assertSame(['confirmedMomentMs' => null, 'candidates' => 0, 'taps' => 0, 'reportedPieces' => null, 'review' => 'pending'], $state['entry']);
+        self::assertSame(['confirmedMomentMs' => null, 'candidates' => 0, 'taps' => 0, 'reportedPieces' => null, 'review' => 'pending', 'finish' => null, 'runTaps' => [], 'devices' => [], 'pairs' => []], $state['entry']);
     }
 
     public function testTapsCountTheFinishesThatWereNotUndone(): void
@@ -300,10 +313,15 @@ final class OnlineRoundStateTest extends KernelTestCase
         $roundState = new OnlineRoundState(
             $container->get(OnlineEntryRepository::class),
             $container->get(OnlineEntryEventRepository::class),
+            $container->get(OnlineEntryDeviceRepository::class),
+            $container->get(OnlinePairingCodeRepository::class),
             $container->get(OfficialResultsSubscription::class),
             $container->get(GetOnlineTeamMembers::class),
             $this->clock,
             $container->get(OnlineRoundPuzzle::class),
+            $container->get(OnlinePresence::class),
+            new NullLogger(),
+            new OnlineTimelapseSettings(false, $container->get(OnlineMediaStores::class)),
         );
 
         return $roundState->forParticipant($this->access()->forToken($token));
@@ -320,6 +338,7 @@ final class OnlineRoundStateTest extends KernelTestCase
             $container->get(OnlineEntryRepository::class),
             $container->get(OnlineEntryEventRepository::class),
             $this->clock,
+            $container->get(AdvanceSolving::class),
         );
     }
 }

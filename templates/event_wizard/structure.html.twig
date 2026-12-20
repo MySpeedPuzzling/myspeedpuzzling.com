@@ -20,7 +20,7 @@
                         <div class="mng-row-main">
                             <div class="mng-row-title">{{ round.name }}</div>
                             <ul class="mng-facts mng-facts--small">
-                                <li>{{ organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed, round.startTimeKnown) }}</li>
+                                <li>{{ organizer_moment(round.startsAt, round.displayTimezone, round.timezoneAssumed, round.startTimeKnown, round.dayKnown) }}</li>
                                 <li>{{ _self.category_label(round.category) }}</li>
                                 {% if round.minutesLimit is not null %}<li>{{ 'event_wizard.structure.minutes'|trans({'%count%': round.minutesLimit}) }}</li>{% endif %}
                             </ul>

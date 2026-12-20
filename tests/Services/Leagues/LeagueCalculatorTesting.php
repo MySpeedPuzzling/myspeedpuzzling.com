@@ -121,9 +121,9 @@ trait LeagueCalculatorTesting
     /**
      * A finished cell.
      */
-    private static function done(string $week, string $team, int $seconds, null|string $puzzle = null, null|string $round = null, null|string $division = null, bool $makeUp = false, bool $substitute = false, null|int $pieces = null, null|int $expected = null): LeagueRoundCell
+    private static function done(string $week, string $team, int $seconds, null|string $puzzle = null, null|string $round = null, null|string $division = null, bool $makeUp = false, bool $substitute = false, null|int $pieces = null, null|int $expected = null, bool $oneMissing = false): LeagueRoundCell
     {
-        return self::cell($week, $team, RoundEntryResult::finished($seconds), 90, $puzzle, $round, $division, $makeUp, $substitute, $pieces ?? 500, $expected);
+        return self::cell($week, $team, RoundEntryResult::finished($seconds), 90, $puzzle, $round, $division, $makeUp, $substitute, $pieces ?? 500, $expected, oneMissing: $oneMissing);
     }
 
     /**
@@ -134,14 +134,14 @@ trait LeagueCalculatorTesting
         return self::cell($week, $team, RoundEntryResult::unfinished($placed), $limit, $puzzle, $round, $division, false, false, $pieces, null, $penalty);
     }
 
-    private static function cell(string $week, string $team, RoundEntryResult $result, null|int $limit, null|string $puzzle, null|string $round, null|string $division, bool $makeUp, bool $substitute, int $pieces, null|int $expected, int $penalty = 0): LeagueRoundCell
+    private static function cell(string $week, string $team, RoundEntryResult $result, null|int $limit, null|string $puzzle, null|string $round, null|string $division, bool $makeUp, bool $substitute, int $pieces, null|int $expected, int $penalty = 0, bool $oneMissing = false): LeagueRoundCell
     {
         $roundId = $round ?? $week . ($makeUp ? '-make-up' : '-night');
         $roundInput = new StandingRoundInput($roundId, $limit, true, []);
         $entry = new StandingEntryInput('t:' . $team . $roundId, $result, null, $pieces, $team);
         $score = StandingCalculator::scoreOf((new LeagueRules(penaltySecondsPerPiece: $penalty))->standingRules(), $roundInput, $entry);
 
-        return new LeagueRoundCell($week, $roundId, $division, $team, $score, $makeUp, $substitute, $pieces, $expected, $puzzle, 'team:' . $team . '-' . $roundId);
+        return new LeagueRoundCell($week, $roundId, $division, $team, $score, $makeUp, $substitute, $pieces, $expected, $puzzle, 'team:' . $team . '-' . $roundId, oneMissing: $oneMissing);
     }
 
     private static function table(LeagueResult $result, null|string $division = null): LeagueTable

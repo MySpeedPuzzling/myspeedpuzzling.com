@@ -31,6 +31,7 @@ use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundBadgeColor;
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
@@ -544,7 +545,8 @@ SELECT
     cpr.result_puzzles,
     cpr.division_id,
     entered_by.name AS entered_by_name,
-    entered_by.code AS entered_by_code
+    entered_by.code AS entered_by_code,
+    {$automaticPlace} AS entered_automatically
 FROM competition_participant_round cpr
 INNER JOIN competition_round cr ON cr.id = cpr.round_id
 -- A result online timing recorded by itself (the puzzler's tap) is nobody's entry - never the organiser's (OnlineAutomaticResult)
@@ -557,7 +559,7 @@ SQL,
 
         $places = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, participant_id: string, round_id: string, team_id: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, qualified_at: null|string, result_entered_at: null|string, result_puzzles: null|string, division_id: null|string, entered_by_name: null|string, entered_by_code: null|string} $row */
+            /** @var array{id: string, participant_id: string, round_id: string, team_id: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, qualified_at: null|string, result_entered_at: null|string, result_puzzles: null|string, division_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool} $row */
             $roundId = strtolower($row['round_id']);
             // The official record of a pair/team round lives on the team
             $solo = isset($soloRounds[$roundId]);
@@ -578,6 +580,7 @@ SQL,
                 // A solo entry carries its own division; a pair's/team's is on the team
                 divisionUsed: $solo && isset($divisionRounds[$roundId]),
                 division: $solo && $row['division_id'] !== null ? strtolower($row['division_id']) : null,
+                enteredAutomatically: $solo && $row['entered_automatically'],
             );
         }
 
@@ -603,12 +606,14 @@ SELECT
     ct.result_pieces_placed,
     ct.result_did_not_start,
     ct.result_missing_pieces,
+    ct.result_line_up,
     ct.qualified_at,
     ct.result_entered_at,
     ct.result_puzzles,
     ct.division_id,
     entered_by.name AS entered_by_name,
-    entered_by.code AS entered_by_code
+    entered_by.code AS entered_by_code,
+    {$automaticTeam} AS entered_automatically
 FROM competition_team ct
 INNER JOIN competition_round cr ON cr.id = ct.round_id
 LEFT JOIN player entered_by ON entered_by.id = ct.result_entered_by_id AND NOT {$automaticTeam}
@@ -621,7 +626,7 @@ SQL,
 
         $teams = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, round_id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, qualified_at: null|string, result_entered_at: null|string, result_puzzles: null|string, division_id: null|string, entered_by_name: null|string, entered_by_code: null|string} $row */
+            /** @var array{id: string, round_id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_line_up: null|string, qualified_at: null|string, result_entered_at: null|string, result_puzzles: null|string, division_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool} $row */
             $roundId = strtolower($row['round_id']);
             $teams[] = new ParticipantsSheetTeam(
                 id: strtolower($row['id']),
@@ -637,6 +642,8 @@ SQL,
                 missingPieces: $row['result_missing_pieces'],
                 divisionUsed: isset($divisionRounds[$roundId]),
                 division: $row['division_id'] !== null ? strtolower($row['division_id']) : null,
+                lineUp: $row['result_line_up'] !== null ? RoundEntryLineUp::tryFrom($row['result_line_up']) : null,
+                enteredAutomatically: $row['entered_automatically'],
             );
         }
 

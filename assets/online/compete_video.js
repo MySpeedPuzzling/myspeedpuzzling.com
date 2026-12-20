@@ -17,7 +17,7 @@ import { videoOn } from './compete_video_basics.js';
 
 export { loadSecondScreen, saveSecondScreen, STORAGE_SECOND_SCREEN, videoOn } from './compete_video_basics.js';
 
-// After a failure (LiveKit not reachable, a dropped connection, a server error) the page tries again after these waits,
+// After a failure (the video server not reachable, a dropped connection, a server error) the page tries again after these waits,
 // each ± JITTER - a hundred phones cut off together come back spread out. Never a reload.
 export const RETRY_MS = [2000, 5000, 10000, 20000, 30000];
 export const JITTER = 0.2;
@@ -34,9 +34,15 @@ export const INVITE_CLEAR_GRACE_MS = 2000;
 // the studio can still call - then the camera turns off as without video (the hall stays for the host's voice)
 export const AFTER_ROUND_CAMERA_MS = 15 * 60 * 1000;
 
-// The other participants' cameras: the 180p layer (livekit_session.js DEFAULT_SIMULCAST_LAYERS[0])
+// The other participants' cameras: the small layer (realtimekit_session.js cameraLayers())
 export const STRIP_LAYER = { width: 320, height: 180 };
-// At most this many tiles in the strip (it scrolls; LiveKit's adaptive stream sends only the tiles on screen)
+// The lounge's enlarged tile (F2, the spotlight): the top layer - the small one is STRIP_LAYER, the same 320 × 180
+export const SPOTLIGHT_LAYER = { width: 1280, height: 720 };
+// A page turn of the lounge subscribes at most this many new cameras at once, the next ones LOUNGE_TILE_STEP_MS later:
+// 16 new subscriptions at once are a burst of requests and of first pictures
+export const LOUNGE_NEW_TILES_PER_STEP = 4;
+export const LOUNGE_TILE_STEP_MS = 400;
+// At most this many tiles in the strip (it scrolls)
 export const STRIP_MAX = 24;
 
 // The host's voice gives way to the phone's own beeps: lowered from just before the first countdown beep to just
@@ -48,10 +54,17 @@ export const DUCK_ALARM_MS = 2300;
 
 // What the page remembers on the device: the strip hidden ("Hide") - the second screen: compete_video_basics.js
 export const STORAGE_STRIP_HIDDEN = 'msp-compete-video-strip-hidden';
+// The invitation whose guest turned the microphone off
+export const STORAGE_STUDIO_MUTED = 'msp-compete-studio-muted';
+export const STORAGE_STUDIO_LOST = 'msp-compete-studio-lost';
 
-// LiveKit's DisconnectReason values that decide what comes next
+// Without a heartbeat for longer than this the server counts a guest as gone (OnlinePresence::GONE_AFTER_MS)
+export const GUEST_GONE_MS = 62000;
+// A page opened again says that the guest was gone for too long only this long after it
+export const LOST_SAID_MS = 30 * 60 * 1000;
+
+// Why a session ended - what decides what comes next (realtimekit_session.js)
 export const CLIENT_INITIATED = 1;
-export const DUPLICATE_IDENTITY = 2;
 export const PARTICIPANT_REMOVED = 4;
 
 // The screens a ready camera device publishes on (the camera runs there - compete_flow.js cameraWanted())
@@ -80,21 +93,11 @@ export function retryDelayMs(failures, random = Math.random) {
     return jittered(RETRY_MS[index], random);
 }
 
-
-/**
- * Who may watch this phone's puzzle camera (livekit_session.js setSubscribers()): every participant when the round
- * lets them see each other, else the moderators only - LiveKit enforces it.
- */
-export function subscribersFor(state) {
-    return state?.round?.settings?.seeEachOther === true ? 'all' : 'moderators';
-}
-
 /**
  * The phone's place in the hall:
  * - `room`: 'camera' (the device holding the entry - "I'm ready" tapped here and not taken over: publishes its
  *   puzzle camera), 'screen' (a second screen: watching only), null (not in the hall);
- * - `publish`: the camera goes out now (it is live and the screen is one of the round's);
- * - `subscribers`: subscribersFor().
+ * - `publish`: the camera goes out now (it is live and the screen is one of the round's).
  *
  * Nobody joins without video available (the page's video parts, a media server) and on for the round, without being
  * entered, in an organiser's preview or with a dead link. The studio takes the phone out of the hall (one video
@@ -113,7 +116,7 @@ export function subscribersFor(state) {
  * @param {boolean} [input.secondScreen]
  * @param {boolean} [input.inStudio]         studioHoldsPhone()
  * @param {boolean} [input.cameraLive]       camera.js status 'live' (or 'muted' - iOS mutes it for a moment)
- * @returns {{room: 'camera'|'screen'|null, publish: boolean, subscribers: 'all'|'moderators'}}
+ * @returns {{room: 'camera'|'screen'|null, publish: boolean}}
  */
 export function hallPlan({
     available,
@@ -129,7 +132,7 @@ export function hallPlan({
     inStudio = false,
     cameraLive = false,
 }) {
-    const none = { room: null, publish: false, subscribers: subscribersFor(state) };
+    const none = { room: null, publish: false };
 
     if (available !== true || preview || linkDead || !videoOn(state) || !state?.entry) {
         return none;
@@ -234,13 +237,13 @@ export function voiceVolume(view, serverNowMs) {
 
 /**
  * The quiet video line in the bar: '' while the phone is not in the hall or the studio; `connecting`, `live`, `weak`
- * (LiveKit rates the connection poor or lost), `retrying` (dropped or not reachable - the page tries again by itself),
+ * (the connection is poor or lost), `retrying` (dropped or not reachable - the page tries again by itself),
  * `unreachable` (the video server could not be reached several times in a row - still trying, "Try again" offered),
- * `off` (refused: video switched off, another device took the link).
+ * `off` (refused: video switched off).
  *
  * @param {object} input
- * @param {string} input.link        the runtime's link: off | connecting | connected | reconnecting | retrying | unreachable | refused | duplicate
- * @param {string} [input.quality]   LiveKit's ConnectionQuality: excellent | good | poor | lost | unknown
+ * @param {string} input.link        the runtime's link: off | connecting | connected | reconnecting | retrying | unreachable | refused
+ * @param {string} [input.quality]   excellent | good | poor | lost | unknown
  */
 export function videoStatus({ link, quality = 'unknown' }) {
     switch (link) {
@@ -254,7 +257,6 @@ export function videoStatus({ link, quality = 'unknown' }) {
         case 'unreachable':
             return 'unreachable';
         case 'refused':
-        case 'duplicate':
             return 'off';
         default:
             return '';
@@ -266,7 +268,8 @@ export function videoStatus({ link, quality = 'unknown' }) {
 /**
  * @typedef {object} Studio   the page's invitation, null when there is none
  * @property {string} inviteId
- * @property {'invited'|'answering'|'declining'|'joining'|'on_air'|'leaving'|'over'} phase
+ * @property {'invited'|'answering'|'declining'|'joining'|'on_air'|'leaving'|'away'|'over'} phase
+ *           away: on air before this page loaded (a reload) - nothing goes out until "Go back to the studio"
  * @property {number} learnedAtMs      when the page first heard of it (server time)
  * @property {number} expiresAtMs      learnedAtMs + INVITE_ANSWER_MS - the server decides, this is what the page shows
  * @property {string|null} outcome     phase 'over': thanks | left | moved_on | expired | withdrawn | declined | unavailable
@@ -305,13 +308,15 @@ function invited(inviteId, atMs) {
  * The invitation's next state for an event - the same object when nothing changes. `handled` (a Set of invitation
  * ids, kept by the page) holds every invitation that came to an end here: never offered again, whatever a late hint
  * says. Events (`atMs` = the server's time now):
- * - learned {inviteId, status?, source: 'data'|'heartbeat'|'state'} - a `studio` data message from the server, the
+ * - learned {inviteId, status?, source: 'heartbeat'|'state'} - the
  *   heartbeat's `studioInviteId`, the state's `studio` {inviteId, status}; status absent = invited;
+ *   `connectionLostAtMs`: ended because no page of the guest was there for too long (`told`: this device said so already);
  * - cleared {sentAtMs} - a heartbeat without an open invitation (sent at sentAtMs, server time);
  * - tick - the time passes (the answer window);
  * - join / decline - the participant's taps; answered {status} / refused {code} - the answer's outcome;
  * - connected - on air in the studio; refused_studio {code} - no studio token; left {reason} - the studio connection
- *   closed (LiveKit's DisconnectReason: PARTICIPANT_REMOVED = "Thank you", CLIENT_INITIATED = this page left);
+ *   closed (PARTICIPANT_REMOVED = "Thank you", CLIENT_INITIATED = this page left);
+ * - return - "Go back to the studio" after a reload;
  * - leave - "Leave the studio"; stop {outcome} - video switched off, another device took the link;
  * - dismiss - the outcome was shown long enough.
  *
@@ -387,7 +392,12 @@ export function studioReducer(studio, event, handled = new Set()) {
                 return studio;
             }
 
-            // studio_not_joined: the host ended it, or LiveKit's webhook did when the phone dropped out for good
+            // Gone for too long and back: only a new invitation puts them on air again
+            if (event.code === 'studio_connection_lost') {
+                return finish('lost');
+            }
+
+            // studio_not_joined: the host ended it
             return finish(event.code === 'video_unavailable' ? 'unavailable' : 'moved_on');
         case 'left':
             if (studio?.phase === 'leaving') {
@@ -395,13 +405,19 @@ export function studioReducer(studio, event, handled = new Set()) {
             }
 
             if (studio?.phase === 'on_air' || studio?.phase === 'joining') {
-                // "Thank you": the server removed the guest. Any other drop: the runtime tries again (the server says
-                // "studio_not_joined" when the studio has moved on)
-                return event.reason === PARTICIPANT_REMOVED ? finish('thanks') : studio;
+                // "Thank you": the server removed the guest - or they were gone for too long (`wasGone`). Any other drop: the
+                // runtime tries again (the server says "studio_not_joined" when the studio has moved on)
+                return event.reason === PARTICIPANT_REMOVED ? finish(event.wasGone === true ? 'lost' : 'thanks') : studio;
             }
 
             return studio;
+        case 'return':
+            return studio?.phase === 'away' ? { ...studio, phase: 'joining' } : studio;
         case 'leave':
+            if (studio?.phase === 'away') {
+                return finish('left');
+            }
+
             return studio?.phase === 'on_air' || studio?.phase === 'joining' ? { ...studio, phase: 'leaving' } : studio;
         case 'stop':
             if (studio === null || studio.phase === 'over') {
@@ -448,6 +464,7 @@ function refused(studio, code, finish) {
 function learned(studio, event, atMs, handled) {
     const inviteId = typeof event.inviteId === 'string' && event.inviteId !== '' ? event.inviteId.toLowerCase() : null;
     const status = typeof event.status === 'string' ? event.status : 'invited';
+    const lost = status === 'ended' && Number.isFinite(event.connectionLostAtMs);
 
     if (inviteId === null || handled.has(inviteId)) {
         return studio;
@@ -463,7 +480,13 @@ function learned(studio, event, atMs, handled) {
         if ((studio.phase === 'on_air' || studio.phase === 'joining') && status === 'ended') {
             handled.add(inviteId);
 
-            return over(studio, 'thanks', atMs);
+            return over(studio, lost ? 'lost' : 'thanks', atMs);
+        }
+
+        if (studio.phase === 'away' && status === 'ended') {
+            handled.add(inviteId);
+
+            return over(studio, lost ? 'lost' : 'moved_on', atMs);
         }
 
         return studio;
@@ -471,7 +494,7 @@ function learned(studio, event, atMs, handled) {
 
     // Another invitation while one is being answered or on air: the server keeps one open per participant - the one
     // in hand goes on
-    if (studio !== null && studio.phase !== 'invited' && studio.phase !== 'over') {
+    if (studio !== null && !['invited', 'away', 'over'].includes(studio.phase)) {
         return studio;
     }
 
@@ -479,13 +502,18 @@ function learned(studio, event, atMs, handled) {
         return invited(inviteId, atMs);
     }
 
-    // Joined before this page loaded (a reload on air): back into the studio - the server says whether it still is
+    // Joined before this page loaded (a reload on air): nobody goes on air without a tap - "Go back to the studio"
     if (status === 'joined' && event.source === 'state') {
-        return { ...invited(inviteId, atMs), phase: 'joining' };
+        return { ...invited(inviteId, atMs), phase: 'away' };
     }
 
     // Answered, ended or expired before this page heard of it - nothing to offer
     handled.add(inviteId);
+
+    // ... but whoever was on air and comes back too late hears why there is no way back, once
+    if (lost && event.told !== true && atMs - event.connectionLostAtMs <= LOST_SAID_MS) {
+        return over(invited(inviteId, atMs), 'lost', atMs);
+    }
 
     return studio;
 }
@@ -493,17 +521,18 @@ function learned(studio, event, atMs, handled) {
 /**
  * What the page shows of the invitation: the prompt ("You're invited to the studio" - Join / Not now, seconds left),
  * the studio panel (joining / on air / leaving) or an outcome line. A device that is not the camera device (a second
- * screen, a phone not ready or taken over) only says that the camera phone was invited.
+ * screen, a phone not ready or taken over) only says that the camera phone was invited. `back`: "Go back to the studio"
+ * after a reload - on the camera device only.
  *
  * @param {Studio|null} studio
  * @param {object} input
  * @param {boolean} input.cameraDevice      hallPlan().room === 'camera', or the phone is in the studio
  * @param {string} input.screen
  * @param {number} input.serverNowMs
- * @returns {{prompt: boolean, secondsLeft: number, busy: boolean, panel: string|null, outcome: string|null, elsewhere: boolean, error: string|null}}
+ * @returns {{prompt: boolean, back: boolean, secondsLeft: number, busy: boolean, panel: string|null, outcome: string|null, elsewhere: boolean, error: string|null}}
  */
 export function studioView(studio, { cameraDevice, screen, serverNowMs }) {
-    const view = { prompt: false, secondsLeft: 0, busy: false, panel: null, outcome: null, elsewhere: false, error: null };
+    const view = { prompt: false, back: false, secondsLeft: 0, busy: false, panel: null, outcome: null, elsewhere: false, error: null };
 
     if (studio === null || studio === undefined) {
         return view;
@@ -515,6 +544,10 @@ export function studioView(studio, { cameraDevice, screen, serverNowMs }) {
 
     if (studioHoldsPhone(studio)) {
         return { ...view, panel: studio.phase };
+    }
+
+    if (studio.phase === 'away') {
+        return { ...view, back: cameraDevice && INVITE_SCREENS.includes(screen) };
     }
 
     // invited / answering / declining
@@ -574,6 +607,48 @@ export function loadStripHidden(storage) {
     }
 }
 
+/**
+ * The guest's microphone, off or on, for one invitation: a reload on air starts it as it was
+ */
+export function loadStudioMuted(storage, inviteId) {
+    try {
+        return typeof inviteId === 'string' && storage?.getItem(STORAGE_STUDIO_MUTED) === inviteId;
+    } catch (e) {
+        return false;
+    }
+}
+
+export function saveStudioMuted(storage, inviteId, muted) {
+    try {
+        if (muted) {
+            storage?.setItem(STORAGE_STUDIO_MUTED, inviteId);
+        } else {
+            storage?.removeItem(STORAGE_STUDIO_MUTED);
+        }
+    } catch (e) {
+        // Only the reload forgets it
+    }
+}
+
+/**
+ * The invitation whose "gone for too long" this device has said - a reload does not say it again
+ */
+export function loadStudioLost(storage) {
+    try {
+        return storage?.getItem(STORAGE_STUDIO_LOST) ?? null;
+    } catch (e) {
+        return null;
+    }
+}
+
+export function saveStudioLost(storage, inviteId) {
+    try {
+        storage?.setItem(STORAGE_STUDIO_LOST, inviteId);
+    } catch (e) {
+        // Said again after a reload
+    }
+}
+
 export function saveStripHidden(storage, hidden) {
     try {
         if (hidden) {
@@ -588,7 +663,7 @@ export function saveStripHidden(storage, hidden) {
     }
 }
 
-// ---- the room as the page shows it (livekit_session.js participantsOf() entries)
+// ---- the room as the page shows it (live_session.js withPeople() entries)
 
 /**
  * The hall's people as the page needs them: the moderators (their voice, their camera for a second screen) and the
@@ -597,25 +672,47 @@ export function saveStripHidden(storage, hidden) {
  * moderator's microphone is open (push-to-talk publishes it muted and opens it while held).
  *
  * @param {Array<{identity: string, name?: string, kind: string, id: string|null, camera: object|null, microphone: object|null}>} list
- * @returns {{moderators: Array, cameras: Array, speaking: string[]}}
+ * @returns {{moderators: Array, cameras: Array}}
  */
 export function hallPeople(list) {
     const moderators = [];
     const cameras = [];
+    const all = [];
+    // The lounge's voices (venue-parts.md §4): participants whose microphone the session reports - it reports only the
+    // ones the server's voices list (setVoices())
+    const voices = [];
+    // Cameras here since after the answers the page holds (realtimekit_session.js `unvouchedSinceMs`): not shown, read again
+    const unvouched = [];
 
     for (const entry of Array.isArray(list) ? list : []) {
         if (entry?.kind === 'moderator') {
             moderators.push(entry);
-        } else if (entry?.kind === 'participant' && entry.camera && entry.own !== true) {
-            cameras.push(entry);
+        } else if (entry?.kind === 'participant' && entry.own !== true) {
+            // (Infinity: a camera no read ever speaks for)
+            if (Number.isFinite(entry.unvouchedSinceMs)) {
+                unvouched.push({ identity: entry.identity, sinceMs: entry.unvouchedSinceMs, own: entry.unvouchedOwn === true, unnamed: entry.unvouchedUnnamed === true });
+            }
+
+            if (entry.camera) {
+                all.push(entry);
+
+                // The strip: only whom the people answer marks for it (OnlinePeople::stripPeopleOf()) - never a camera
+                // met by a voice or in the lounge (another round's puzzle may be on it)
+                if (entry.strip === true) {
+                    cameras.push(entry);
+                }
+            }
+
+            if (entry.microphone) {
+                voices.push(entry);
+            }
         }
     }
 
     const byName = (a, b) => String(a.name ?? '').localeCompare(String(b.name ?? '')) || (a.identity < b.identity ? -1 : 1);
-    const speaking = moderators
-        .filter((entry) => entry.microphone && entry.microphone.isMuted !== true)
-        .map((entry) => entry.name || '')
-        .filter((name, index, all) => all.indexOf(name) === index);
+    cameras.sort(byName);
+    all.sort(byName);
 
-    return { moderators: moderators.sort(byName), cameras: cameras.sort(byName).slice(0, STRIP_MAX), speaking };
+    // `allCameras`: the lounge's tiles pick from every camera (F2, lounge_panel.js pages them) - the strip keeps its 24
+    return { moderators: moderators.sort(byName), cameras: cameras.slice(0, STRIP_MAX), allCameras: all, voices, unvouched };
 }

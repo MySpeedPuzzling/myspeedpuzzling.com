@@ -41,7 +41,7 @@ final class LeagueTableController extends AbstractController
         $viewer = $this->getUser() !== null ? $this->retrieveLoggedUserProfile->getProfile() : null;
 
         $response = $this->render('league/table_fragment.html.twig', [
-            'tables_html' => $this->leaguePublicRenderer->tablesHtml($head, $request->getLocale(), $viewer?->playerId),
+            'tables_html' => $this->leaguePublicRenderer->tablesHtml($head, $request->getLocale(), $viewer?->playerId, $request->query->getBoolean('all')),
         ]);
         // Explicit max-age: AnonymousCacheHeadersSubscriber leaves a response with its own Cache-Control alone
         $response->setPrivate();

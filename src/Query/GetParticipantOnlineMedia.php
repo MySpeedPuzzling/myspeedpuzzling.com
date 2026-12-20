@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Query;
 
+use Doctrine\DBAL\ArrayParameterType;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Results\ParticipantOnlineMedia;
 use SpeedPuzzling\Web\Results\ParticipantOnlineMediaRound;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineMediaStore;
 
 /**
@@ -25,9 +27,12 @@ readonly final class GetParticipantOnlineMedia
     }
 
     /**
+     * @param bool $withAdvance also the pictures of a solve recorded in advance that is not official yet (venue-parts.md
+     *                          §7) - for deleting them; what is shown or answered to anybody says nothing of it
+     *
      * @throws CompetitionParticipantNotFound
      */
-    public function summary(string $participantId): ParticipantOnlineMedia
+    public function summary(string $participantId, bool $withAdvance = false): ParticipantOnlineMedia
     {
         if (!Uuid::isValid($participantId)) {
             throw new CompetitionParticipantNotFound();
@@ -49,17 +54,22 @@ SQL,
             throw new CompetitionParticipantNotFound();
         }
 
+        $live = LiveOnlineEntry::condition('oe');
+        $official = 'SELECT 1 FROM online_advance_run official WHERE official.released_at IS NOT NULL AND official.';
+        $ofPictures = $withAdvance ? '' : "AND (m.advance_run_id IS NULL OR EXISTS ({$official}id = m.advance_run_id))";
+        $ofEntries = $withAdvance ? '' : "AND ({$live} OR EXISTS ({$official}online_entry_id = oe.id))";
+
         /** @var list<array{round_id: string, round_name: string, kind: null|string, media: int|string, bytes: int|string, oldest: null|string, newest: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(
-            <<<'SQL'
+            <<<SQL
 SELECT r.id AS round_id, r.name AS round_name, m.kind, COUNT(m.id) AS media,
     COALESCE(SUM(COALESCE(m.verified_bytes, m.declared_bytes)), 0) AS bytes,
     MIN(m.created_at) AS oldest, MAX(m.created_at) AS newest
 FROM competition_participant_round cpr
 INNER JOIN competition_round r ON r.id = cpr.round_id
 INNER JOIN online_entry oe ON oe.entry_id = cpr.id
-LEFT JOIN online_entry_media m ON m.online_entry_id = oe.id
-WHERE cpr.participant_id = :id
+LEFT JOIN online_entry_media m ON m.online_entry_id = oe.id {$ofPictures}
+WHERE cpr.participant_id = :id {$ofEntries}
 GROUP BY r.id, r.name, r.starts_at, m.kind
 ORDER BY r.starts_at, r.id, m.kind
 SQL,
@@ -111,27 +121,34 @@ SQL,
     }
 
     /**
-     * Every evidence row of the participant's online entries, with where its object is
+     * Every evidence row of the participant's online entries (time-lapse chunks included), with where its object is -
+     * only the time-lapse chunks with `$timelapseOnly` (venue.md §5): never those of a solve recorded in advance, which are
+     * the hosts' evidence and not the person's own time-lapse (venue-parts.md §7) - unless `$withAdvance` (the account goes)
      *
      * @return list<array{id: string, store: OnlineMediaStore, objectKey: string}>
      */
-    public function objects(string $participantId): array
+    public function objects(string $participantId, bool $timelapseOnly = false, bool $withAdvance = false): array
     {
         if (!Uuid::isValid($participantId)) {
             return [];
         }
 
+        // The time-lapse: its pictures and its video (venue.md §5)
+        $onlyTimelapse = $timelapseOnly ? ($withAdvance ? 'AND (m.kind IN (:timelapse) OR m.advance_run_id IS NOT NULL)' : 'AND m.kind IN (:timelapse) AND m.advance_run_id IS NULL') : '';
+
         /** @var list<array{id: string, store: string, object_key: string}> $rows */
         $rows = $this->database->fetchAllAssociative(
-            <<<'SQL'
+            <<<SQL
 SELECT m.id, m.store, m.object_key
 FROM online_entry_media m
 INNER JOIN online_entry oe ON oe.id = m.online_entry_id
 INNER JOIN competition_participant_round cpr ON cpr.id = oe.entry_id
 WHERE cpr.participant_id = :id
+    {$onlyTimelapse}
 ORDER BY m.created_at, m.id
 SQL,
-            ['id' => strtolower($participantId)],
+            ['id' => strtolower($participantId), ...($timelapseOnly ? ['timelapse' => OnlineMediaKind::timelapseValues()] : [])],
+            $timelapseOnly ? ['timelapse' => ArrayParameterType::STRING] : [],
         );
 
         return array_map(

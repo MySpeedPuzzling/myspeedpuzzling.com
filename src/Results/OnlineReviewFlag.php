@@ -28,6 +28,15 @@ readonly final class OnlineReviewFlag implements \JsonSerializable
     public const string CLOCK_AHEAD = 'clock_ahead';
     // A Finished tap measured on a clock that may be off by half a second or more (a slow connection)
     public const string CLOCK_UNSURE = 'clock_unsure';
+    // Two devices (venue.md §4): a tap of another device earlier than the finish that did not move it - it arrived late,
+    // or after the result was confirmed
+    public const string EARLIER_TAP_ELSEWHERE = 'earlier_tap_elsewhere';
+
+    // A camera round in which no device filmed (every one said it was only the Done button) - never confirmed automatically
+    public const string NO_CAMERA = 'no_camera';
+    // The Done of a camera round has no picture of its own and none from the 90 s before it (OnlineFinishPictures) - never
+    // confirmed automatically; `seconds` is when in the round the last picture was taken (null: none in it)
+    public const string NO_FINISH_PICTURES = 'no_finish_pictures';
 
     public function __construct(
         public string $code,

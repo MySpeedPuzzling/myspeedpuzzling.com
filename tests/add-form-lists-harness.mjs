@@ -27,7 +27,34 @@ const require = createRequire(import.meta.url);
 const { JSDOM } = require('jsdom');
 
 const stimulusUrl = pathToFileURL(path.join(path.dirname(require.resolve('@hotwired/stimulus/package.json')), 'dist/stimulus.js')).href;
-const bootstrapStub = 'data:text/javascript,' + encodeURIComponent('const modal = { show() {}, hide() {} }; export const Modal = class { constructor() { return modal; } static getOrCreateInstance() { return modal; } static getInstance() { return modal; } };');
+// Bootstrap's Modal as far as the scanner sheet needs it: one instance per element, `show` on the element while open,
+// `hidden.bs.modal` when it closes; an element without the stand-in's marker (the pickers' tests) gets a no-op instance
+const bootstrapStub = 'data:text/javascript,' + encodeURIComponent(`
+const instances = new WeakMap();
+const noop = { show() {}, hide() {} };
+class Modal {
+    constructor(element) { this.element = element; if (element) { instances.set(element, this); } }
+    // Like Bootstrap: \`show\` at once, \`shown.bs.modal\` after the fade (300 ms), hide() ignored while it fades in
+    show() {
+        if (this.transitioning || this.element.classList.contains('show')) { return; }
+        this.element.classList.add('show');
+        this.transitioning = true;
+        setTimeout(() => {
+            this.transitioning = false;
+            this.element.dispatchEvent(new this.element.ownerDocument.defaultView.CustomEvent('shown.bs.modal'));
+        }, 300);
+    }
+    hide() {
+        if (!this.transitioning && this.element?.classList.contains('show')) {
+            this.element.classList.remove('show');
+            this.element.dispatchEvent(new this.element.ownerDocument.defaultView.CustomEvent('hidden.bs.modal'));
+        }
+    }
+    static getOrCreateInstance(element) { return element?.dataset?.stubModal !== undefined ? (instances.get(element) ?? new Modal(element)) : noop; }
+    static getInstance(element) { return element?.dataset?.stubModal !== undefined ? (instances.get(element) ?? null) : noop; }
+}
+export { Modal };
+`);
 
 registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -107,6 +134,27 @@ async function settle(rounds = 8) {
 globalThis.fetch = async (url, init = {}) => {
     const target = String(url);
     world.fetched.push(target.replace('https://example.test', ''));
+
+    // A scanned code's lookup (puzzle_by_ean_search): {network}, {hang} (only the page's abort ends it), {html} (a page
+    // instead of the answer), {status, body, delayMs}
+    if (target.includes('puzzle-by-ean-search')) {
+        const answer = world.eanAnswers.shift() ?? { status: 200, body: { puzzles: [], brands: [] } };
+        if (answer.hang) {
+            return new Promise((resolve, reject) => {
+                init.signal?.addEventListener('abort', () => reject(new window.DOMException('Aborted', 'AbortError')));
+            });
+        }
+        if (answer.delayMs) { await delay(answer.delayMs); }
+        if (answer.network) { throw new TypeError('Failed to fetch'); }
+        return {
+            ok: answer.status >= 200 && answer.status < 300,
+            status: answer.status,
+            json: async () => {
+                if (answer.html) { throw new SyntaxError('Unexpected token <'); }
+                return structuredClone(answer.body);
+            },
+        };
+    }
 
     if (target.includes('puzzle-by-brand')) {
         world.puzzleFetches = (world.puzzleFetches ?? 0) + 1;
@@ -188,9 +236,24 @@ function attribute(value) {
 
 // `noListUrl`: a form that embeds its whole brand list (edit time, add to round, the wizards) - no data-brand-options-url
 // `chosenPuzzle`: the add form's option of a refused save's picked puzzle (PuzzleAddController, chosen_puzzle_option)
-function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false }) {
+// `scanner`: the add form's barcode sheet (_solving_time_form.html.twig) - its button, the sheet, the message line and the EAN field
+const SCANNER_TEXTS = { eanLookingUp: 'Looking up %ean% …', eanLookupFailed: 'Could not look up %ean%.', tryAgain: 'Try again' };
+const SHARED_TEXTS = { notThis: 'Not this', several: 'Several %count%', none: 'None', showAll: 'Show all %count%', alsoOn: 'Also on', alsoOnSeveral: 'Also on these', keepMine: 'Keep mine', kept: 'Kept', searchName: 'Search name', chooseBrand: 'Choose brand', backTo: 'Back to %puzzle%', proposed: 'Proposed' };
+function scannerParts(shared) {
+    return {
+        values: ` data-time-form-autocomplete-ean-search-url-value="/en/puzzle-by-ean-search/__EAN__" data-time-form-autocomplete-not-found-message-value="Puzzle with EAN %ean% not found." data-time-form-autocomplete-suggestion-texts-value="${attribute(SCANNER_TEXTS)}"${shared ? ` data-time-form-autocomplete-shared-code-texts-value="${attribute(SHARED_TEXTS)}"` : ''}`,
+        markup: `<div id="message" class="alert alert-warning d-none" data-time-form-autocomplete-target="scannerMessage"></div>
+            <button type="button" id="scan" data-action="click->time-form-autocomplete#openScanner"></button>
+            <div id="sheet" class="modal" data-stub-modal data-time-form-autocomplete-target="scannerModal"><button type="button" data-barcode-scanner-target="toggleButton"></button></div>`,
+        ean: '<input type="text" id="ean" name="puzzle_add_form[puzzleEan]" data-time-form-autocomplete-target="eanInput">',
+    };
+}
+
+function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', embeddedCompetitions = [], noListUrl = false, chosenPuzzle = null, card = false, scanner = false, sharedCode = false }) {
+    const scan = scanner ? scannerParts(sharedCode) : { values: '', markup: '', ean: '' };
     return `<form data-ppm-validator-active-puzzle-pieces-value="500">
-        <div data-controller="time-form-autocomplete"${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}>
+        <div data-controller="time-form-autocomplete"${chosenPuzzle ? ` data-time-form-autocomplete-chosen-puzzle-value="${attribute(chosenPuzzle)}"` : ''}${card ? ' data-time-form-autocomplete-options-on-demand-value="true"' : ''}${scan.values}>
+            ${scan.markup}
             ${card ? '<div id="card" data-time-form-autocomplete-target="chosenCard"><button type="button" id="cross" data-action="click->time-form-autocomplete#replacePuzzle"></button></div><div id="pickers" class="hidden" data-time-form-autocomplete-target="pickerCard"></div>' : ''}
             <input type="text" name="puzzle_add_form[brand]" value="${brand}" required
                 data-controller="symfony--ux-autocomplete--autocomplete"
@@ -204,6 +267,7 @@ function page({ brand = '', embeddedBrands = [], puzzle = '', competition = '', 
                 data-time-form-autocomplete-target="puzzle">
             <div class="d-none" data-time-form-autocomplete-target="newPuzzle">
                 <input type="text" id="pieces" name="puzzle_add_form[puzzlePiecesCount]">
+                ${scan.ean}
                 <select name="puzzle_add_form[alternativeNames][0][language]"><option value="en" selected>en</option></select>
             </div>
         </div>
@@ -283,10 +347,136 @@ async function cardScenario(item, form, application) {
     return facts;
 }
 
+// The add form's scanner sheet: opened, a code read (the barcode-scanner controller's `barcode-scanner:scanned`), the
+// lookup answering as the scenario says; what the sheet, the message line and the form show at each step
+async function scanScenario(item, form, application) {
+    const sheet = form.querySelector('#sheet');
+    const message = form.querySelector('#message');
+    const snapshot = () => ({
+        sheetOpen: sheet.classList.contains('show'),
+        message: message.classList.contains('d-none') ? null : message.textContent.trim(),
+        messageLook: message.classList.contains('alert-warning') ? 'warning' : (message.classList.contains('alert-secondary') ? 'quiet' : null),
+        spinner: message.querySelector('[data-testid="scan-lookup-looking-up"]') !== null,
+        tryAgain: message.querySelector('[data-testid="scan-lookup-try-again"]') !== null,
+        ean: form.querySelector('#ean').value,
+        newPuzzleShown: !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none'),
+        lookups: world.fetched.filter((url) => url.includes('puzzle-by-ean-search')).length,
+    });
+    const read = (code) => window.document.dispatchEvent(new CustomEvent('barcode-scanner:scanned', { detail: { code } }));
+    const facts = { name: item.name, closedTimes: 0 };
+    sheet.addEventListener('hidden.bs.modal', () => { facts.closedTimes++; });
+    const errors = []; const realError = console.error; console.error = (...args) => errors.push(String(args[0]));
+
+    form.querySelector('#scan').click();
+    await settle();
+    facts.opened = snapshot();
+
+    // A read while the sheet still fades in (Bootstrap ignores hide() then); else after the fade
+    if (item.readDuringFade) {
+        read('4005556149988');
+        await settle();
+        facts.readDuringFade = snapshot();
+        await wait(400);
+        await settle();
+        facts.afterFade = snapshot();
+        await wait(item.waitAfterReadMs ?? 16000);
+        await settle();
+        facts.settled = snapshot();
+        console.error = realError;
+        facts.consoleErrors = errors.length;
+        application.stop();
+        if (clock.errors.length > 0) { throw clock.errors[0]; }
+        return facts;
+    }
+    await wait(400);
+    await settle();
+
+    read('4005556149988');
+    await settle();
+    facts.rightAfterRead = snapshot();
+    await wait(300);
+    await settle();
+    facts.whileLookingUp = snapshot();
+    await wait(item.waitAfterReadMs ?? 16000);
+    await settle();
+    facts.settled = snapshot();
+
+    if (item.tapTryAgain) {
+        message.querySelector('[data-testid="scan-lookup-try-again"]')?.click();
+        await wait(1000);
+        await settle();
+        facts.afterTryAgain = snapshot();
+    }
+
+    // The scanner opened again while a slow lookup of the last code is still on its way: its answer is not shown
+    if (item.reopenWhileLooking) {
+        form.querySelector('#scan').click();
+        await wait(400);
+        await settle();
+        facts.reopened = snapshot();
+        await wait(item.reopenWhileLooking);
+        await settle();
+        facts.afterOldAnswer = snapshot();
+    }
+
+    console.error = realError;
+    facts.consoleErrors = errors.length;
+    application.stop();
+
+    if (clock.errors.length > 0) {
+        throw clock.errors[0];
+    }
+
+    return facts;
+}
+
+// A scanned code the catalogue has on other puzzles: `steps` = {scan} | {tap: testid} | {row: puzzleId} | {brand} | {puzzle}
+async function sharedCodeScenario(item, form, application) {
+    const tom = (name) => form.querySelector(`[name="puzzle_add_form[${name}]"]`).tomselect;
+    const facts = { name: item.name, steps: [] };
+    const errors = []; const realError = console.error; console.error = (...args) => errors.push(args.map(String).join(' '));
+    await wait(400);
+
+    for (const step of item.steps) {
+        if (step.scan) {
+            form.querySelector('#scan').click();
+            await wait(400);
+            window.document.dispatchEvent(new CustomEvent('barcode-scanner:scanned', { detail: { code: step.scan } }));
+        }
+        if (step.tap) { form.querySelector(`[data-testid="shared-code-${step.tap}"]`).click(); }
+        if (step.row) { form.querySelector(`[data-shared-code] [data-puzzle-id="${step.row}"]`).click(); }
+        if (step.wait) { await wait(1500); }
+        if (step.clear) { tom(step.clear).clear(); }
+        if (step.brand) { tom('brand').setValue(step.brand); }
+        if (step.puzzle) { tom('puzzle').addOption({ value: step.puzzle, text: step.puzzle }); tom('puzzle').setValue(step.puzzle); }
+        const focused = window.document.activeElement === tom('puzzle').control_input;
+        await wait(600);
+        await settle();
+        const panel = form.querySelector('[data-shared-code]');
+        facts.steps.push({
+            ...formValues(form),
+            ean: form.querySelector('#ean').value,
+            panel: panel?.dataset.testid ?? null,
+            panels: form.querySelectorAll('[data-shared-code]').length,
+            panelText: panel?.textContent ?? null,
+            rows: panel?.querySelectorAll('[data-puzzle-id]').length ?? 0,
+            newPuzzleShown: !form.querySelector('[data-time-form-autocomplete-target="newPuzzle"]').classList.contains('d-none'),
+            options: Object.keys(tom('puzzle').options),
+            puzzleFocused: focused,
+        });
+    }
+
+    console.error = realError;
+    facts.consoleErrors = errors;
+    application.stop();
+    if (clock.errors.length > 0) { throw clock.errors[0]; }
+    return facts;
+}
+
 async function scenario(item) {
     freshWindow();
     world.realDisconnect = !!item.reconnectAtMs;
-    world.fetched = []; world.puzzleResults = item.puzzleResults ?? null; world.brandsOverride = item.brands ?? null; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0;
+    world.fetched = []; world.puzzleResults = item.puzzleResults ?? null; world.brandsOverride = item.brands ?? null; world.puzzleAnswer = item.puzzleAnswer ?? null; world.puzzleDelayMs = item.puzzleDelayMs ?? 0; world.puzzleFetches = 0; world.eanAnswers = [...(item.eanAnswers ?? [])];
     world.answers = {
         brands: item.brandAnswers ?? [{ status: 200, body: { options: item.brands ?? BRANDS }, delayMs: item.brandDelayMs ?? 0 }],
         competitions: item.competitionAnswers ?? [{ status: 200, body: COMPETITIONS, delayMs: item.competitionDelayMs ?? 0 }],
@@ -341,6 +531,14 @@ async function scenario(item) {
     }
 
     let brandTom = brandInput.tomselect;
+
+    if (item.page?.scanner && item.steps) {
+        return sharedCodeScenario(item, form, application);
+    }
+
+    if (item.page?.scanner) {
+        return scanScenario(item, form, application);
+    }
 
     // A form opened for one puzzle: its card, and the cross that swaps it for the pickers
     if (item.page?.card) {

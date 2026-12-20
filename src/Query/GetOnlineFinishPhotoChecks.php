@@ -134,6 +134,7 @@ LEFT JOIN LATERAL (
 ) c ON TRUE
 WHERE {$condition}
     AND m.kind IN (:kinds)
+    AND m.advance_run_id IS NULL
 ORDER BY m.online_entry_id, m.taken_ms, m.id
 SQL,
             ['id' => $id, 'kinds' => $kinds, 'failed' => OnlineFinishCheckVerdict::Failed->value],

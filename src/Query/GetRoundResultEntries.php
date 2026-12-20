@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\RoundResultEntryMember;
 use SpeedPuzzling\Web\Services\OfficialResultsRanking;
 use SpeedPuzzling\Web\Value\CompetitionLineupId;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -133,6 +134,7 @@ SQL, [
             divisionsUsed: $entry->divisionsUsed,
             division: $entry->division,
             divisionRank: $divisionRank ?? $entry->divisionRank,
+            lineUp: $entry->lineUp,
         );
     }
 
@@ -280,6 +282,7 @@ SELECT
     ct.result_pieces_placed,
     ct.result_did_not_start,
     ct.result_missing_pieces,
+    ct.result_line_up,
     ct.result_entered_at,
     ct.result_entered_by_id,
     entered_by.name AS entered_by_name,
@@ -348,7 +351,7 @@ SQL,
 
         $entries = [];
         foreach ($rows as $row) {
-            /** @var array{id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_entered_at: null|string, result_entered_by_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool, qualified_at: null|string, result_puzzles: null|string, division_id: null|string} $row */
+            /** @var array{id: string, name: null|string, table_number: null|int, result_seconds: null|int, result_pieces_placed: null|int, result_did_not_start: bool, result_missing_pieces: null|int, result_line_up: null|string, result_entered_at: null|string, result_entered_by_id: null|string, entered_by_name: null|string, entered_by_code: null|string, entered_automatically: bool, qualified_at: null|string, result_puzzles: null|string, division_id: null|string} $row */
             $teamMembers = $members[$row['id']] ?? [];
             $countries = [];
             foreach ($teamMembers as $member) {
@@ -383,6 +386,7 @@ SQL,
                 missingPieces: $row['result_missing_pieces'],
                 divisionsUsed: $divisions !== [],
                 division: $row['division_id'] !== null ? $divisions[$row['division_id']] ?? null : null,
+                lineUp: $row['result_line_up'] !== null ? RoundEntryLineUp::tryFrom($row['result_line_up']) : null,
             );
         }
 

@@ -23,10 +23,15 @@
     - currentCollectionId: Current collection being viewed (collection context)
     - my_times: map puzzle id => PlayerPuzzleTimes (collection context, only when the viewer's
       display mode shows times - see collections/_display_mode.html.twig)
+    - who_added: map collection item id => WhoAddedPuzzle, only for a viewer who may know (collection context, "Added by …")
+    - adds_here / removes_any: the viewer may add to somebody else's collection - and so take off what they added - / take
+      off anything (CollectionAccess)
     - practice_times: map puzzle id => PlayerPuzzleTimes, the owner's own page of a Practice list only
     - puzzle_insights: map puzzle id => PuzzleListInsight (difficulty tier + solve count, see
       ResolvePuzzleListInsights). Absent on turbo-stream re-renders: the item then shows neither.
     - insights_with_difficulty: whether the viewer may see tiers (active membership)
+    - team_lends / asks_club: the Organization of an organization's collection, for its team (lend, return) / for anybody else
+      signed in (ask the club) - organization_collection/_card_actions.html.twig
     - estimates: null|PersonalEstimates - the viewer's personal time estimates, one line per item (collections, wishlist,
       unsolved; docs/features/insights/estimates.md)
 #}
@@ -83,6 +88,8 @@
 {% set is_own_list_page = isOwnProfile and list_type is not null and item.collectionItemId is defined %}
 
 {% set own_item_parts = page_context == 'collection' and item.collectionItemId is defined %}
+{% set added_by = own_item_parts and item.addedBySomeoneElse ? (who_added is defined ? (who_added[item.collectionItemId] ?? null) : (isOwnProfile ? who_added_own_puzzle(item.collectionItemId) : null)) : null %}
+{% set removes_here = not isOwnProfile and own_item_parts and adds_here|default(false) and (removes_any|default(false) or (added_by is not null and added_by.isViewer)) %}
 {% set collection_page_url = currentCollectionId is null or logged_user.profile is null ? null : (currentCollectionId == '__system_collection__' ? path('system_collection_detail', {playerId: logged_user.profile.playerId}) : path('collection_detail', {collectionId: currentCollectionId})) %}
 
 {# Members select several puzzles on their own list pages (docs/features/collections/bulk-actions.md) - other lists than a collection pass `selectable` #}
@@ -202,6 +209,8 @@
                         {% if page_context == 'collection' and owner_solved|default(null) is not null and owner_solved[item.puzzleId] is defined %}
                             <small class="d-block text-muted collection-owner-solved" data-testid="collection-owner-solved"><i class="bi bi-check2-circle text-success me-1" aria-hidden="true"></i>{{ 'collection_tools.owner_solved.marker'|trans({'%name%': owner_name|default('')}) }}</small>
                         {% endif %}
+
+                        {% if added_by is not null %}{{ include('shared_collection/_added_by.html.twig', {who: added_by}, with_context = false) }}{% endif %}
 
                         {% if insight is not null %}
                             <small class="d-block puzzle-solved-times">{{ 'puzzle_solved_times'|trans({'%count%': insight.solvedTimes})|capitalize|raw }}</small>
@@ -468,10 +477,18 @@
                             </ul>
                         </div>
                     {% elseif viewer_puzzle_statuses|default(null) is not null %}
-                        {{ include('puzzle/_wishlist_toggle.html.twig', {
-                            puzzle_id: item.puzzleId,
-                            puzzle_statuses: viewer_puzzle_statuses,
-                        }) }}
+                        <div class="d-flex flex-column align-items-end gap-2">
+                            {{ include('puzzle/_wishlist_toggle.html.twig', {
+                                puzzle_id: item.puzzleId,
+                                puzzle_statuses: viewer_puzzle_statuses,
+                            }) }}
+                            {% if removes_here %}
+                                {{ include('shared_collection/_remove_button.html.twig', {collection_id: currentCollectionId, item: item, counts_copies: list_type is null or list_type.countsAsOwned}, with_context = false) }}
+                            {% endif %}
+                            {% if team_lends|default(null) is not null or asks_club|default(null) is not null %}
+                                {{ include('organization_collection/_card_actions.html.twig', {item: item, puzzle_statuses: puzzle_statuses, collection_id: currentCollectionId, team_lends: team_lends|default(null), asks_club: asks_club|default(null), club_lent: club_lent|default([])}, with_context = false) }}
+                            {% endif %}
+                        </div>
                     {% endif %}
                 </div>
 

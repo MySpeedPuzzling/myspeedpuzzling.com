@@ -14,7 +14,7 @@
         </p>
 
         {% if not page.hasStarted %}
-            <p class="text-muted mb-4">{{ 'round_results.not_started'|trans({'%when%': round.startsAt|ago}) }}</p>
+            <p class="text-muted mb-4">{{ round.dayKnown ? 'round_results.not_started'|trans({'%when%': round.startsAt|ago}) : 'round_results.not_started_week'|trans({'%date%': week_first_day(round.startsAt, round.timezone, 'MMMd')}) }}</p>
         {% else %}
             {% set puzzle = round.puzzles|first %}
             {% set puzzle_results = page.relayResults %}

@@ -103,7 +103,7 @@
             </fieldset>
         {% endfor %}
 
-        <p class="lpp-status-note lpp-sets-note">{{ 'league_manage.puzzle_plan.sets.zero'|trans }} {{ 'league_manage.puzzle_plan.sets.another'|trans }} <a href="{{ path('league_weeks', {leagueId: league_id}) }}" data-turbo-frame="_top">{{ 'league_manage.puzzles.to_weeks'|trans }}</a></p>
+        <p class="lpp-status-note lpp-sets-note">{{ 'league_manage.puzzle_plan.sets.zero'|trans }} {{ 'league_manage.puzzle_plan.sets.another'|trans }} <a href="{{ path('league_weeks', {leagueId: league_id}) }}" data-turbo-frame="_top">{{ 'league_manage.puzzles.to_weeks'|league_trans }}</a></p>
         <div class="lpp-actions">
             {% if plan.setsSaved %}
                 <button type="submit" class="btn btn-primary" data-league-plan-save-sets>{{ 'league_manage.puzzle_plan.sets.save'|trans }}</button>

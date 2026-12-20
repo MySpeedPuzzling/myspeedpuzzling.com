@@ -25,7 +25,7 @@ use Twig\Environment;
 final class OnlineRoundsTextsTest extends KernelTestCase
 {
     // A moderator's video connection (assets/online/console_room.js RoomLink)
-    private const array CONNECTION_STATES = ['connecting', 'connected', 'reconnecting', 'failed', 'duplicate', 'unavailable', 'sign_in', 'forbidden'];
+    private const array CONNECTION_STATES = ['connecting', 'connected', 'reconnecting', 'failed', 'unreachable', 'unavailable', 'sign_in', 'forbidden'];
 
     // A refused invite / "Thank you" (console_room.js studioRefusal(): the endpoints' codes, then the connection's)
     private const array STUDIO_REFUSALS = ['already_invited', 'not_entered', 'participant_not_found', 'video_unavailable', 'invite_not_found', 'round_not_online', 'sign_in', 'forbidden', 'offline', 'failed'];
@@ -50,6 +50,16 @@ final class OnlineRoundsTextsTest extends KernelTestCase
 
         foreach (['sign_in', 'forbidden', 'gone'] as $connection) {
             $used[] = 'status_' . $connection;
+        }
+
+        // A row's one word without live video (assets/online/control_rows.js rowState()) and the number beside the clock
+        // (summaryOf())
+        foreach (['late', 'no_pictures', 'finished_again', 'confirmed', 'removed', 'finished', 'reported', 'no_finish', 'not_opened', 'offline', 'not_ready', 'not_started', 'camera_off', 'page_hidden', 'other_device', 'ready', 'solving'] as $word) {
+            $used[] = 'row_' . $word;
+        }
+
+        foreach (['ready', 'finished'] as $summary) {
+            $used[] = 'summary_' . $summary;
         }
 
         // A refused stopwatch action: the stopwatch's own refusals, the controller's errors and the page's own
@@ -100,7 +110,10 @@ final class OnlineRoundsTextsTest extends KernelTestCase
         }
 
         foreach (OnlineMediaKind::cases() as $kind) {
-            $used[] = 'photo_' . $kind->value;
+            // Time-lapse chunks never reach the review (GetOnlineReviewData leaves them out - venue.md §5)
+            if ($kind->isTimelapse() === false) {
+                $used[] = 'photo_' . $kind->value;
+            }
         }
 
         // A reload with the time the page was gone (assets/online/review_logic.js reloadedLine(), stream RP)
@@ -120,6 +133,11 @@ final class OnlineRoundsTextsTest extends KernelTestCase
             $used[] = $key;
         }
 
+        // The line over the list and the one under the name (assets/online/review_logic.js lookLine(), officialLine())
+        foreach (['look_examine_confirm', 'look_confirm', 'look_done', 'look_done_removed', 'no_result', 'official_now', 'result_removed'] as $key) {
+            $used[] = $key;
+        }
+
         // A moment's gap mark (stream RG, assets/online/review_gaps.js gapMark()): its text and its title
         foreach (['gap_mark', 'gap_mark_title', 'gap_mark_unsaved'] as $key) {
             $used[] = $key;
@@ -129,7 +147,7 @@ final class OnlineRoundsTextsTest extends KernelTestCase
 
         self::assertSame([], $missing, 'texts the review uses but review_texts.html.twig does not have');
         self::assertGreaterThan(50, count(array_unique($used)));
-        self::assertTexts($texts, ['flag_camera_lost', 'flag_page_hidden', 'flag_offline', 'flag_page_reloaded', 'result_pieces', 'reported_left', 'reported_placed', 'timeline_earlier_runs']);
+        self::assertTexts($texts, ['flag_camera_lost', 'flag_page_hidden', 'flag_offline', 'flag_page_reloaded', 'flag_earlier_tap_elsewhere', 'result_pieces', 'reported_left', 'reported_placed', 'timeline_earlier_runs']);
         self::assertSame('Finished tap reached us %seconds% s late, though the phone was online the whole time', $texts['flag_arrived_late'] ?? null);
         // Stream RP: a page (re)opened during the round - the flag and the timeline's line
         self::assertSame(['message' => '{1}Page reloaded once|[0,Inf[Page reloaded %count% times', 'locale' => 'en'], $texts['flag_page_reloaded'] ?? null);

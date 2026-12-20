@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Exceptions\RoundStopwatchRefused;
 use SpeedPuzzling\Web\Value\DuplicateDateShift;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Value\RoundStopwatchRefusal;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
@@ -173,6 +174,11 @@ class CompetitionRound implements EntityWithEvents
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(options: ['default' => RoundPuzzleReveal::DEFAULT_STOPWATCH_DELAY_MINUTES])]
         public int $stopwatchRevealDelayMinutes = RoundPuzzleReveal::DEFAULT_STOPWATCH_DELAY_MINUTES,
+        // false = the round is played on one of the 7 days from $startsAt, which day is not known yet (a league night at
+        // a place where "the day changes" - RoundDay): $startsAt is the first of them at the place's time, pages say
+        // "Week of …" and never that day, everything driven by the clock reads latestStartsAt()
+        #[Column(options: ['default' => true])]
+        public bool $dayKnown = true,
     ) {
         RoundPuzzleReveal::assertValidDelay($revealDelayMinutes);
         RoundPuzzleReveal::assertValidDelay($stopwatchRevealDelayMinutes);
@@ -226,7 +232,16 @@ class CompetitionRound implements EntityWithEvents
      */
     public function automaticRevealAt(): DateTimeImmutable
     {
-        return RoundPuzzleReveal::automaticRevealAt($this->startsAt, $this->revealDelayMinutes);
+        return RoundPuzzleReveal::automaticRevealAt($this->latestStartsAt(), $this->revealDelayMinutes);
+    }
+
+    /**
+     * The start that clock-driven things read: the stored start, or the last day of its week while the day is not known
+     * (RoundDay)
+     */
+    public function latestStartsAt(): DateTimeImmutable
+    {
+        return RoundDay::latestStart($this->startsAt, $this->dayKnown);
     }
 
     /**
@@ -495,6 +510,8 @@ class CompetitionRound implements EntityWithEvents
         RoundCategory $category = RoundCategory::Solo,
         null|string $resultsLink = null,
         bool $startTimeKnown = true,
+        // Null = as it is
+        null|bool $dayKnown = null,
     ): void {
         // The category decides which times belong to the round; its start and zone its local day, which the date
         // matching of series picks reads (docs/features/events-page/high-frequency-series.md)
@@ -502,6 +519,7 @@ class CompetitionRound implements EntityWithEvents
             $category !== $this->category
             || $startsAt->getTimestamp() !== $this->startsAt->getTimestamp()
             || $timezone !== $this->timezone
+            || ($dayKnown !== null && $dayKnown !== $this->dayKnown)
         ) {
             $this->recordThat(new CompetitionRoundsChanged($this->competition->id));
         }
@@ -515,6 +533,7 @@ class CompetitionRound implements EntityWithEvents
         $this->category = $category;
         $this->resultsLink = $resultsLink;
         $this->startTimeKnown = $startTimeKnown;
+        $this->dayKnown = $dayKnown ?? $this->dayKnown;
     }
 
     /**

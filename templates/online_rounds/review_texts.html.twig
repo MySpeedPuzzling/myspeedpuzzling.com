@@ -2,7 +2,7 @@
     JS texts of the review (assets/controllers/online_review_controller.js): one JSON object, keys = what the JS asks
     for. Plain texts with |trans (their %placeholders% filled in the browser), plural texts with browser_translation()
     (chosen by translation_choice.js). Flags are `flag_<code>`, statuses `status_<status>`, timeline lines
-    `event_<type with _>` / `photo_<kind>`, sources `source_<source>`. Pinned by tests/OnlineRoundsTextsTest.php.
+    `event_<type with _>` / `photo_<kind>`, sources `source_<source>`, notes `note_<code>`. Pinned by tests/OnlineRoundsTextsTest.php.
     Phase 3: the completeness check's texts (`check_*`, assets/online/review_check.js checkBadge()) only while the check
     is on (completeness_check) - off, the page is what it was before.
 #}
@@ -11,6 +11,7 @@
     status_needs_look: 'online_rounds.review.status.needs_look'|trans,
     status_confirmed: 'online_rounds.review.status.confirmed'|trans,
     status_automatic: 'online_rounds.review.status.automatic'|trans,
+    status_removed: 'online_rounds.review.status.removed'|trans,
     status_unfinished: 'online_rounds.review.status.unfinished'|trans,
     status_no_finish: 'online_rounds.review.status.no_finish'|trans,
     empty: 'online_rounds.review.list.empty'|trans,
@@ -26,6 +27,18 @@
     flag_start_late: 'online_rounds.review.flag.start_late'|trans,
     flag_clock_ahead: 'online_rounds.review.flag.clock_ahead'|trans,
     flag_clock_unsure: 'online_rounds.review.flag.clock_unsure'|trans,
+    flag_earlier_tap_elsewhere: browser_translation('online_devices.review.earlier_tap_elsewhere'),
+    flag_no_camera: 'online_devices.review.no_camera'|trans,
+    flag_no_finish_pictures: 'online_devices.review.no_finish_pictures'|trans,
+    flag_no_finish_pictures_none: 'online_devices.review.no_finish_pictures_none'|trans,
+    late_waiting: 'online_devices.late.review.waiting'|trans,
+    late_done: 'online_devices.late.review.done'|trans,
+    late_pieces: 'online_devices.late.review.pieces'|trans,
+    late_why: 'online_devices.late.review.why'|trans,
+    late_why_timer: 'online_devices.late.review.why_timer'|trans,
+    late_row: 'online_devices.late.review.row'|trans,
+    pictures_row: 'online_devices.pictures.row'|trans,
+    note_camera_moved: 'online_devices.review.camera_moved'|trans,
     not_started: 'online_rounds.review.not_started'|trans,
     not_connected: 'online_rounds.review.detail.not_connected'|trans,
     tap: 'online_rounds.review.detail.tap'|trans,
@@ -74,6 +87,7 @@
     pieces_invalid: 'online_rounds.review.detail.pieces_invalid'|trans,
     official_now: 'online_rounds.review.detail.official_now'|trans,
     no_result: 'online_rounds.review.detail.no_result'|trans,
+    result_removed: 'online_rounds.review.detail.result_removed'|trans,
     confirmed_by: 'online_rounds.review.detail.confirmed_by'|trans,
     timeline_start: 'online_rounds.review.timeline.start'|trans,
     timeline_end: 'online_rounds.review.timeline.end'|trans,
@@ -93,6 +107,7 @@
     event_network_offline: 'online_rounds.review.timeline.event.network_offline'|trans,
     event_network_online: 'online_rounds.review.timeline.event.network_online'|trans,
     event_page_reloaded: 'online_rounds.review.timeline.event.page_reloaded'|trans,
+    event_device_unpaired: 'online_devices.review.event_unpaired'|trans,
     event_page_reloaded_gone: 'online_rounds.review.timeline.event.page_reloaded_gone'|trans,
     event_timeup_pieces: 'online_rounds.review.timeline.event.timeup_pieces'|trans,
     event_detector_changed: 'online_rounds.review.timeline.event.detector_changed'|trans,
@@ -117,6 +132,13 @@
     error_offline: 'online_rounds.review.error.offline'|trans,
     error_failed: 'online_rounds.review.error.failed'|trans,
     error_gone: 'online_rounds.review.error.gone'|trans,
+    look_examine_confirm: 'online_rounds.review.look.examine_confirm'|trans,
+    look_confirm: 'online_rounds.review.look.confirm'|trans,
+    look_done: 'online_rounds.review.look.done'|trans,
+    look_done_removed: 'online_rounds.review.look.done_removed'|trans,
+    look_open: 'online_rounds.review.look.open'|trans,
+    look_list: 'online_rounds.review.look.list'|trans,
+    position: 'online_rounds.review.position'|trans,
 } -%}
 {%- if completeness_check ?? false -%}
     {%- set texts = texts|merge({

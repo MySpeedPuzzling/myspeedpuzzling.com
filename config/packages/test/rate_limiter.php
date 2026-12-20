@@ -22,6 +22,16 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '10 minutes',
             ],
+            'online_pair_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'online_pair_site' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
             'online_join_event' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,
@@ -34,6 +44,11 @@ return App::config([
                 'interval' => '10 minutes',
             ],
             'online_venue_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
+            'online_advance_ip' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,
                 'interval' => '10 minutes',
@@ -347,6 +362,13 @@ return App::config([
             // one IP and uses the fixture's links - the limits would trip within a minute of local runs. Tests of a 429
             // read the limit and use up a key of their own.
             'online_participant_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '1 minute',
+                'lock_factory' => null,
+                'cache_pool' => 'online_participant_rate_limits',
+            ],
+            'online_heartbeat' => [
                 'policy' => 'sliding_window',
                 'limit' => 100000,
                 'interval' => '1 minute',

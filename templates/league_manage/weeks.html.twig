@@ -10,12 +10,14 @@
     that could fill them), events and other_events (competition id => name - where a new night can be created:
     the league's own, the organiser's others), add (null, or the week whose "Add a night" opens and what was
     chosen there: a save that named no night, or the way back from creating one), version (LeagueWeeksVersion as read), error, refused_round_id, unsaved (a
-    refused save: what was typed stands here and is not saved).
+    refused save: what was typed stands here and is not saved), typed_starts (round id => the date and start time typed
+    for that night, shown again after a refused save).
 #}
 
 {% set league_id = league.id.toString %}
 {% set league_name = league.name %}
-{% set page_title = 'league_manage.tabs.weeks'|trans %}
+{% set season_word = league.rules().seasonWord %}
+{% set page_title = 'league_manage.tabs.weeks'|league_trans %}
 {% set active = 'weeks' %}
 {# A refused save lands at the first panel it is about #}
 {% set refused_nights = unsaved ? weeks|reduce((all, week) => all|merge(week.nights|filter(n => n.open)), [])|sort((a, b) => (b.roundId == refused_round_id) <=> (a.roundId == refused_round_id)) : [] %}
@@ -24,21 +26,21 @@
 {% set free = candidates|filter(c => in_weeks[c.roundId] is empty) %}
 {% set taken = candidates|filter(c => in_weeks[c.roundId] is not empty) %}
 
-{% macro label(week, index) %}{% if week.name is not empty %}{{ week.name }}{% else %}{{ 'league_manage.week_label'|trans({'%n%': '<span data-organizer-edit-form-number>' ~ index ~ '</span>'})|raw }}{% endif %}{% endmacro %}
+{% macro label(week, index, season_word) %}{% if week.name is not empty %}{{ week.name }}{% else %}{{ 'league_manage.week_label'|league_trans({'%n%': '<span data-organizer-edit-form-number>' ~ index ~ '</span>'})|raw }}{% endif %}{% endmacro %}
 
-{% macro week_fields(name, week, index, league_id) %}
+{% macro week_fields(name, week, index, league_id, season_word) %}
     <div class="mng-fields">
         <label><span class="form-label d-block">{{ 'league_manage.weeks.name'|trans }}</span>
-            <input type="text" class="form-control" name="{{ name }}[name]" value="{{ week.name }}" maxlength="60" placeholder="{{ 'league_manage.week_label'|trans({'%n%': index}) }}" data-organizer-edit-form-numbered="{{ 'league_manage.week_label'|trans({'%n%': '%n%'}) }}">
+            <input type="text" class="form-control" name="{{ name }}[name]" value="{{ week.name }}" maxlength="60" placeholder="{{ 'league_manage.week_label'|league_trans({'%n%': index}) }}" data-organizer-edit-form-numbered="{{ 'league_manage.week_label'|league_trans({'%n%': '%n%'}) }}">
         </label>
         <label><span class="form-label d-block">{{ 'league_manage.weeks.starts_on'|trans }}</span>
             {# Date picker (datepicker_controller.js on <body>): our calendar with a mouse, the device's own on a phone #}
             <input type="text" class="form-control date-picker" name="{{ name }}[startsOn]" value="{{ week.startsOn }}" autocomplete="off" placeholder="{{ 'organizer.choose_day'|trans }}" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control'}|json_encode }}">
-            <span class="form-text d-block">{{ 'league_manage.weeks.starts_on_help'|trans }}</span>
+            <span class="form-text d-block">{{ 'league_manage.weeks.starts_on_help'|league_trans }}</span>
         </label>
         <label class="mng-check mng-field--wide">
             <input type="checkbox" class="form-check-input" name="{{ name }}[counts]" value="1"{{ week.counts ? ' checked' }}>
-            <span>{{ 'league_manage.weeks.counts_label'|trans }}<small>{{ 'league_manage.weeks.counts_help'|trans }}</small></span>
+            <span>{{ 'league_manage.weeks.counts_label'|league_trans }}<small>{{ 'league_manage.weeks.counts_help'|league_trans }}</small></span>
         </label>
     </div>
 {% endmacro %}
@@ -48,7 +50,7 @@
     {% set weeks_url = path('league_weeks', {leagueId: league_id}) %}
     {% set events_of_nights = nights|map(n => n.competitionId)|reduce((known, id) => known|merge({(id): true}), {}) %}
 
-    {{ include('organizer/_section_head.html.twig', {title: 'league_manage.weeks.title'|trans, help: 'league_manage.weeks.intro'|trans}, with_context: false) }}
+    {{ include('organizer/_section_head.html.twig', {title: 'league_manage.weeks.title'|league_trans, help: 'league_manage.weeks.intro'|league_trans}, with_context: false) }}
 
     {% if error %}
         {% embed 'organizer/_notice.html.twig' with {tone: 'error', title: unsaved ? 'organizer.not_saved'|trans : error, text: unsaved ? error : '', attr: 'data-league-weeks-error'} %}
@@ -59,7 +61,7 @@
     {% if in_no_week is not empty %}
         {# The same nights as on the overview; a link per event whose nights this organiser may put back #}
         {% set put_back = in_no_week|filter((event, id) => is_granted('COMPETITION_EDIT', id)) %}
-        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_manage.overview.in_no_week'|trans({'%count%': in_no_week|reduce((sum, event) => sum + event.nights, 0)}), attr: 'data-league-nights-in-no-week'} %}
+        {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'league_manage.overview.in_no_week'|league_trans({'%count%': in_no_week|reduce((sum, event) => sum + event.nights, 0)}), attr: 'data-league-nights-in-no-week'} %}
             {% block body %}
                 {% if put_back|length > 1 %}
                     <ul class="list-unstyled d-flex flex-wrap gap-2 mt-2">
@@ -74,7 +76,7 @@
     {{ include('league_manage/_nights_now.html.twig', {now: now, page: ''}, with_context: false) }}
 
     <form method="post" action="{{ weeks_url }}" data-league-weeks-form data-controller="organizer-edit-form"{% if unsaved %} data-organizer-edit-form-refused-value="true"{% endif %}
-        data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-organizer-edit-form-moved-value="{{ 'league_manage.weeks.now_position'|trans({'%n%': '%n%'}) }}" data-organizer-edit-form-order-value="{{ 'league_manage.weeks.new_order'|trans }}">
+        data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-organizer-edit-form-moved-value="{{ 'league_manage.weeks.now_position'|league_trans({'%n%': '%n%'}) }}" data-organizer-edit-form-order-value="{{ 'league_manage.weeks.new_order'|league_trans }}">
         {# Enter in a field saves - never the first button of the page that happens to remove something #}
         <button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true" data-league-weeks-save>{{ 'organizer.save'|trans }}</button>
         <input type="hidden" name="_token" value="{{ csrf_token('league-weeks-' ~ league_id) }}">
@@ -82,15 +84,15 @@
 
         {% set i = weeks|length %}
         {% set new_week %}
-        <details class="mng-add" data-organizer-edit-form-panel data-organizer-edit-form-name="{{ 'league_manage.weeks.new_week'|trans }}" data-league-week="new">
-            <summary class="btn {{ weeks is empty ? 'btn-primary' : 'btn-outline-secondary' }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_manage.weeks.add_week'|trans }}</summary>
+        <details class="mng-add" data-organizer-edit-form-panel data-organizer-edit-form-name="{{ 'league_manage.weeks.new_week'|league_trans }}" data-league-week="new">
+            <summary class="btn {{ weeks is empty ? 'btn-primary' : 'btn-outline-secondary' }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'league_manage.weeks.add_week'|league_trans }}</summary>
             <div class="mng-card mt-2 mb-0">
-                <h3 class="mng-card-title mb-3">{{ 'league_manage.weeks.new_week'|trans }}</h3>
+                <h3 class="mng-card-title mb-3">{{ 'league_manage.weeks.new_week'|league_trans }}</h3>
                 <input type="hidden" name="weeks[{{ i }}][id]" value="">
                 <input type="hidden" name="weeks[{{ i }}][position]" value="{{ i + 1 }}">
-                {{ _self.week_fields('weeks[' ~ i ~ ']', {name: '', startsOn: '', counts: true}, i + 1, league_id) }}
+                {{ _self.week_fields('weeks[' ~ i ~ ']', {name: '', startsOn: '', counts: true}, i + 1, league_id, season_word) }}
                 <div class="mng-edit-actions">
-                    <button type="submit" class="btn btn-primary" name="weeks[{{ i }}][create]" value="1">{{ 'league_manage.weeks.add_this_week'|trans }}</button>
+                    <button type="submit" class="btn btn-primary" name="weeks[{{ i }}][create]" value="1">{{ 'league_manage.weeks.add_this_week'|league_trans }}</button>
                     <button type="button" class="mng-quiet" data-action="organizer-edit-form#cancel">{{ 'organizer.cancel'|trans }}</button>
                 </div>
             </div>
@@ -108,7 +110,7 @@
                 {% endif %}
         {% endset %}
         {% if weeks is empty %}
-            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-week', title: 'league_manage.weeks.empty_title'|trans, text: 'league_manage.weeks.empty'|trans} %}
+            {% embed 'organizer/_empty.html.twig' with {icon: 'bi-calendar-week', title: 'league_manage.weeks.empty_title'|league_trans, text: 'league_manage.weeks.empty'|league_trans} %}
                 {% block actions %}{{ new_week }}{{ several }}{% endblock %}
             {% endembed %}
         {% endif %}
@@ -117,7 +119,7 @@
             {% for week in weeks %}
                 {% set i = loop.index0 %}
                 {% set name = 'weeks[' ~ i ~ ']' %}
-                {% set title = _self.label(week, loop.index) %}
+                {% set title = _self.label(week, loop.index, season_word) %}
                 {% set nights_count = week.nights|length %}
                 {# A week that is over and published needs nothing any more: its nights are one line until asked for #}
                 {% set finished = nights_count > 0 and week.nights|filter(night => night.open or (nights[night.roundId].state.value ?? '') != 'published') is empty %}
@@ -135,7 +137,7 @@
                         <details class="mng-edit" data-organizer-edit-form-panel{{ week.open ? ' open' }}>
                             {{ include('organizer/_edit_summary.html.twig', {of: title|striptags}, with_context: false) }}
                             <div class="mng-edit-panel">
-                                {{ _self.week_fields(name, week, loop.index, league_id) }}
+                                {{ _self.week_fields(name, week, loop.index, league_id, season_word) }}
                                 <noscript><label class="d-block mt-3"><span class="form-label d-block">{{ 'league_manage.weeks.position'|trans }}</span><input type="number" class="form-control" name="{{ name }}[position]" value="{{ loop.index }}" min="1" style="width: 6rem;"></label></noscript>
                                 <div class="mng-edit-actions">
                                     <button type="submit" class="btn btn-primary">{{ 'organizer.save'|trans }}</button>
@@ -148,10 +150,10 @@
                                     {% endif %}
                                     <button type="submit" class="mng-quiet mng-quiet--danger" name="{{ name }}[remove]" value="1" data-league-week-remove
                                         data-controller="league-week-remove" data-action="league-week-remove#count"
-                                        data-league-week-remove-texts-value="{{ (0..nights_count)|map(n => 'league_manage.weeks.remove_week_help'|trans({'%count%': n}))|json_encode }}"
-                                        data-mng-confirm="{{ 'league_manage.weeks.remove_week_question'|trans({'%week%': week.name ?: 'league_manage.week_label'|trans({'%n%': loop.index})}) }}"
-                                        data-mng-confirm-text="{{ 'league_manage.weeks.remove_week_help'|trans({'%count%': nights_count}) }}"
-                                        data-mng-confirm-danger>{{ 'league_manage.weeks.remove_week'|trans }}</button>
+                                        data-league-week-remove-texts-value="{{ (0..nights_count)|map(n => 'league_manage.weeks.remove_week_help'|league_trans({'%count%': n}))|json_encode }}"
+                                        data-mng-confirm="{{ 'league_manage.weeks.remove_week_question'|trans({'%week%': week.name ?: 'league_manage.week_label'|league_trans({'%n%': loop.index})}) }}"
+                                        data-mng-confirm-text="{{ 'league_manage.weeks.remove_week_help'|league_trans({'%count%': nights_count}) }}"
+                                        data-mng-confirm-danger>{{ 'league_manage.weeks.remove_week'|league_trans }}</button>
                                     </div>
                                 </div>
                             </div>
@@ -162,6 +164,7 @@
                         <ul class="mng-list" data-league-week-rounds{% if finished %} id="nights-{{ week.id }}"{% endif %}>
                             {% for night in week.nights %}
                                 {{ include('league_manage/_week_night.html.twig', {
+                                    season_word: season_word,
                                     name: name ~ '[rounds][' ~ loop.index0 ~ ']',
                                     night: night,
                                     fact: nights[night.roundId] ?? null,
@@ -173,6 +176,10 @@
                                     many_events: events_of_nights|length > 1,
                                     league: league,
                                     error: unsaved and night.roundId == refused_round_id ? error : null,
+                                    error_field: refused_start_field,
+                                    week_nights: week.nights,
+                                    nights: nights,
+                                    typed_start: unsaved ? typed_starts[night.roundId] ?? null : null,
                                     is_main: now.main and now.main.roundId == night.roundId,
                                 }, with_context: false) }}
                             {% endfor %}
@@ -195,13 +202,13 @@
                                                 {% set of_event = free|filter(c => c.competitionId == event_id) %}
                                                 {% if of_event is not empty %}
                                                 <optgroup label="{{ event_name }}">
-                                                    {% for candidate in of_event %}<option value="{{ candidate.roundId }}">{{ candidate.localDay|events_date('MMMEd') }} · {{ candidate.roundName }}</option>{% endfor %}
+                                                    {% for candidate in of_event %}<option value="{{ candidate.roundId }}">{{ candidate.dayKnown ? candidate.localDay|events_date('MMMEd') : week_of(candidate.startsAt, candidate.timezone, 'MMMd') }} · {{ candidate.roundName }}</option>{% endfor %}
                                                 </optgroup>
                                                 {% endif %}
                                             {% endfor %}{% endfor %}
                                             {% if taken is not empty %}
                                                 <optgroup label="{{ 'league_manage.weeks.already_in_league'|trans }}">
-                                                    {% for candidate in taken %}<option value="{{ candidate.roundId }}">{{ candidate.localDay|events_date('MMMEd') }} · {{ candidate.roundName }} · {{ 'league_manage.weeks.already_in'|trans({'%week%': in_weeks[candidate.roundId]}) }}</option>{% endfor %}
+                                                    {% for candidate in taken %}<option value="{{ candidate.roundId }}">{{ candidate.dayKnown ? candidate.localDay|events_date('MMMEd') : week_of(candidate.startsAt, candidate.timezone, 'MMMd') }} · {{ candidate.roundName }} · {{ 'league_manage.weeks.already_in'|trans({'%week%': in_weeks[candidate.roundId]}) }}</option>{% endfor %}
                                                 </optgroup>
                                             {% endif %}
                                         </select>
@@ -229,7 +236,7 @@
                                     {% endif %}
                                     <label class="mng-check mng-field--wide">
                                         <input type="checkbox" class="form-check-input" name="{{ name }}[add][makeUp]" value="1" data-organizer-edit-form-carry="add_make_up"{{ chosen and chosen.makeUp ? ' checked' }}>
-                                        <span>{{ 'league_manage.weeks.make_up_night'|trans }}<small>{{ 'league_manage.weeks.make_up_note'|trans }}</small></span>
+                                        <span>{{ 'league_manage.weeks.make_up_night'|trans }}<small>{{ 'league_manage.weeks.make_up_note'|league_trans }}</small></span>
                                     </label>
                                 </div>
                                 {% endif %}

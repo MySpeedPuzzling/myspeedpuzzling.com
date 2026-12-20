@@ -14,7 +14,8 @@ use SpeedPuzzling\Web\Value\League\LeagueLinkKind;
  * One linked team per person per league division (docs/features/leagues/README.md "Who is which team"): a person may
  * play for a team in each division, never for two in one. The team writes that move links or divisions (edit, upsert,
  * merge, restore, teams from entries) check the league as it would be after the change. Works on the league's own link
- * rows and ids only; removed teams do not count until they are restored.
+ * rows and ids only; removed teams do not count until they are restored. With divisions from the event
+ * (moving-divisions.md Part 1) one team per person for the whole league - every team counts as one division.
  */
 readonly final class LeagueDivisionLinks
 {
@@ -37,6 +38,7 @@ readonly final class LeagueDivisionLinks
     {
         $divisions = [];
         $removed = [];
+        $oneTeamPerLeague = $league->divisionsFromEvent();
 
         foreach ($this->leagueEntrantRepository->ofLeague($league) as $entrant) {
             $id = $entrant->id->toString();
@@ -69,7 +71,7 @@ readonly final class LeagueDivisionLinks
                 continue;
             }
 
-            $teamsOf[$participantId][(string) ($divisions[$entrantId] ?? '')][$entrantId] = true;
+            $teamsOf[$participantId][$oneTeamPerLeague ? '' : (string) ($divisions[$entrantId] ?? '')][$entrantId] = true;
         }
 
         $conflicts = [];
@@ -89,5 +91,46 @@ readonly final class LeagueDivisionLinks
 
             throw new LeagueLinkRefused(LeagueLinkRefused::TWO_TEAMS_IN_DIVISION, $conflicts);
         }
+    }
+
+    /**
+     * The people linked to teams of two or more divisions (live teams only) - switching to divisions from the event is
+     * refused while there is one (moving-divisions.md Part 1).
+     *
+     * @return array<string, list<string>> participant id => its team ids (two or more), by participant id
+     */
+    public function teamsInSeveralDivisions(League $league): array
+    {
+        $live = [];
+
+        foreach ($this->leagueEntrantRepository->ofLeague($league) as $entrant) {
+            if ($entrant->isRemoved() === false) {
+                $live[$entrant->id->toString()] = true;
+            }
+        }
+
+        $teamsOf = [];
+
+        foreach ($this->leagueEntrantLinkRepository->ofLeague($league) as $link) {
+            $entrantId = $link->entrant->id->toString();
+
+            if ($link->kind === LeagueLinkKind::Linked && isset($live[$entrantId])) {
+                $teamsOf[$link->participant->id->toString()][$entrantId] = true;
+            }
+        }
+
+        $several = [];
+
+        foreach ($teamsOf as $participantId => $teams) {
+            if (count($teams) > 1) {
+                $ids = array_map(strval(...), array_keys($teams));
+                sort($ids);
+                $several[(string) $participantId] = $ids;
+            }
+        }
+
+        ksort($several);
+
+        return $several;
     }
 }

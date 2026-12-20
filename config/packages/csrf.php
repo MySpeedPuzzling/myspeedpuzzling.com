@@ -75,7 +75,9 @@ return App::config([
                 // "Connect to my profile" on a personal link of an online competition (CompeteConnectController): the
                 // participant page is session-free for everyone, and a phone keeps it open for a whole round
                 'compete_connect',
-                // "Duplicate" of an event (DuplicateCompetitionController): in every ⋯ menu, on "You organize" and the
+                // "Block" on a line of the lounge's chat (CompeteLoungeBlockController) - the same session-free page
+                'compete_lounge_block',
+                // "Duplicate" of an event (DuplicateCompetitionController): in every ⋯ menu, on "Manage events" and the
                 // edit page
                 'competition_duplicate',
                 // "Turn into a series" (ConvertCompetitionToSeriesController): in the ⋯ menu of every page of an event
@@ -140,6 +142,9 @@ return App::config([
                 // Puzzles people bring to an event (docs/features/collections/event-collections.md): adding and removing on
                 // the adding page, which stays open while it is searched, and Remove on the list
                 'event_collection',
+                // The Solo · Pair · Team switch of the puzzle page's estimate card (ChangeEstimateCardTabController): on every
+                // puzzle page a member opens - a session-backed token would write the session on each view
+                'estimate_card_tab',
             ],
         ],
     ],

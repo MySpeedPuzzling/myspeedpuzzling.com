@@ -39,8 +39,9 @@ final class ShareCollectionWithController extends AbstractController
      * @throws PlayerNotFound
      */
     #[Route(
-        path: '/en/who-can-see-collection/{collectionId}/{playerId}/add',
+        path: '/{_locale}/who-can-see-collection/{collectionId}/{playerId}/add',
         name: 'collection_sharing_add',
+        requirements: ['_locale' => 'en|cs|es|ja|fr|de'],
         methods: ['POST'],
     )]
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]

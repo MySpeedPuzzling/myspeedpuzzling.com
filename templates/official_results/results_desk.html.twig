@@ -59,16 +59,25 @@
              empty_round: 'results_desk.table.empty_round'|trans,
              empty_filter: 'results_desk.table.empty_filter'|trans,
              pieces_placed: 'official_results.result.pieces_placed'|trans,
-             pieces_placed_of: 'official_results.result.pieces_placed_of'|trans,
              did_not_start: 'official_results.result.did_not_start'|trans,
              editor_kind: 'results_desk.editor.kind'|trans,
              editor_value: 'results_desk.editor.value'|trans,
              editor_table: 'results_desk.editor.table'|trans,
              mode_time: 'results_desk.editor.mode_time'|trans,
              mode_pieces: 'results_desk.editor.mode_pieces'|trans,
-             mode_missing: 'competition_toolkit.round_format.missing.desk_mode'|trans,
+             count_switch: 'results_desk.editor.count_switch'|trans,
+             count_missing: 'competition_toolkit.round_format.missing.mode_missing'|trans,
+             count_placed: 'competition_toolkit.round_format.missing.mode_placed'|trans,
+             row_missing: 'competition_toolkit.round_format.missing.row_hint'|trans,
+             row_placed: 'competition_toolkit.round_format.missing.row_hint_placed'|trans,
              placeholder_missing: 'competition_toolkit.round_format.missing.label'|trans,
-             preview_missing: 'competition_toolkit.round_format.missing.preview'|trans,
+             preview_unfinished: 'results_desk.editor.preview_unfinished'|trans,
+             unfinished_of: 'official_results.result.unfinished_of'|trans,
+             unfinished_missing: 'official_results.result.unfinished_missing'|trans,
+             league_counts: 'results_desk.editor.league_counts'|trans,
+             league_counts_in: 'results_desk.editor.league_counts_in'|trans,
+             did_you_mean: 'results_desk.editor.did_you_mean'|trans,
+             did_you_mean_yes: 'results_desk.editor.did_you_mean_yes'|trans,
              error_missing: 'competition_toolkit.round_format.missing.invalid'|trans,
              error_missing_row: 'competition_toolkit.round_format.missing.desk_row_invalid'|trans,
              mode_dns: 'results_desk.editor.mode_dns'|trans,
@@ -121,6 +130,20 @@
              missing_error: 'official_results.reason.invalid_missing_pieces'|trans,
              missing_none: 'finished_missing.judge.none'|trans,
              missing_penalty_help: 'live_results.finished_missing_help'|trans,
+             line_up_label: 'line_up.label'|trans,
+             line_up_not_counted_in: 'line_up.not_counted_in'|trans,
+             'line_up.pair.everyone': 'line_up.pair.everyone'|trans,
+             'line_up.pair.one_missing': 'line_up.pair.one_missing'|trans,
+             'line_up.pair.substitute': 'line_up.pair.substitute'|trans,
+             'line_up.team.everyone': 'line_up.team.everyone'|trans,
+             'line_up.team.one_missing': 'line_up.team.one_missing'|trans,
+             'line_up.team.substitute': 'line_up.team.substitute'|trans,
+             'line_up.short.pair.everyone': 'line_up.short.pair.everyone'|trans,
+             'line_up.short.pair.one_missing': 'line_up.short.pair.one_missing'|trans,
+             'line_up.short.pair.substitute': 'line_up.short.pair.substitute'|trans,
+             'line_up.short.team.everyone': 'line_up.short.team.everyone'|trans,
+             'line_up.short.team.one_missing': 'line_up.short.team.one_missing'|trans,
+             'line_up.short.team.substitute': 'line_up.short.team.substitute'|trans,
              pill_not_saved: browser_translation('results_desk.pill.not_saved'),
              pill_waiting: browser_translation('results_desk.pill.waiting'),
              conflicts_bar: browser_translation('results_desk.conflicts_bar.text'),
@@ -143,6 +166,8 @@
              publish_public: ('results_desk.publish.public.' ~ overview.category)|trans,
              publish_missing: browser_translation('results_desk.publish.missing.' ~ overview.category),
              publish_missing_later: 'results_desk.publish.missing_later'|trans,
+             publish_held: browser_translation('online_advance.held_publish'),
+             publish_unchecked: browser_translation('online_advance.unchecked_publish'),
              publish_no_puzzle: browser_translation('results_desk.publish.no_puzzle.' ~ overview.category),
              puzzle_missing: 'results_desk.puzzle_missing'|trans,
              count_without_puzzle: browser_translation('results_desk.counts.without_puzzle'),
@@ -270,6 +295,19 @@
                     {% if round.publicUrl is not null %}<a href="{{ round.publicUrl }}" class="btn btn-outline-secondary" target="_blank" rel="noopener" data-public-link data-published="true" {{ is_published ? '' : 'hidden' }}>{{ 'results_desk.publication.public_page'|trans }}<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i></a>{% endif %}
             </div>
         </section>
+        {% if advance_held is not empty %}
+            <p class="mng-section-help mb-3" data-advance-held="{{ advance_held|length }}" data-advance-held-entries="{{ advance_held|json_encode|e('html_attr') }}"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_advance.held'|trans({'%count%': advance_held|length}) }} <a href="{{ path('online_advance_runs', {roundId: round.id}) }}">{{ 'online_advance.hosts.title'|trans }}</a></p>
+        {% endif %}
+
+        {% if advance_unchecked is not empty %}
+            {# For the question before publishing (results_desk_controller.js openPublish()) #}
+            <p hidden data-advance-held-unchecked data-advance-unchecked-entries="{{ advance_unchecked|json_encode|e('html_attr') }}" data-advance-unchecked-url="{{ path('online_advance_runs', {roundId: round.id}) }}">{{ 'online_advance.hosts.title'|trans }}</p>
+        {% endif %}
+
+        {% if advance_problems is not empty %}
+            {# They wait for a host, not for the end: never among the awaited ones above #}
+            <p class="mng-section-help mb-3" data-advance-held-problem><i class="bi bi-exclamation-triangle me-1" aria-hidden="true"></i>{{ 'online_advance.held_problem'|trans }}{% for one in advance_problems %} <strong>{{ one.name }}:</strong> {{ ('online_advance.release_problem.' ~ one.problem.value)|trans }}{% endfor %} <a href="{{ path('online_advance_runs', {roundId: round.id}) }}">{{ 'online_advance.hosts.title'|trans }}</a></p>
+        {% endif %}
 
         {% if round.usesStopwatchReveal %}
             {# Competition toolkit G3 (A-round-formats.md §4.4): the round's time is over and its secret puzzles still wait for
@@ -399,6 +437,7 @@
             <p class="mng-table-note" hidden data-results-desk-target="emptyState"></p>
         </div>
         <noscript>{{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'results_desk.noscript'|trans}, with_context: false) }}</noscript>
+        {{ include('unofficial_results/_desk_section.html.twig') }}
 
         {% if rounds|length > 1 %}
             {{ include('official_results/_advance_dialog.html.twig', {competition: competition, rounds: rounds, source_round_id: round.id, with_steps: advancement_steps|default([]) is not empty, trigger: false}) }}

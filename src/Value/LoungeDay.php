@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Value;
+
+use DateTimeImmutable;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineLounge;
+
+/**
+ * The lounge of one event day (docs/features/online-competitions/venue-parts.md §4 "Who gets in"): the day's online
+ * rounds (by start) and when it is open - from the first round's start until CLOSES_AFTER past the last round's end;
+ * a host may close it sooner, or keep it open (reopened) until the venue's window ends, KEPT_OPEN_UNTIL past it.
+ * `eventRounds` is every online round of the event, whatever the day: whose topics the open pages follow (LoungeSignal), and
+ * where somebody of this lounge may be solving now (LoungeAccess::solvingRoundsOf() - a round after midnight is another
+ * day's).
+ * `scope` is the day's hall (LiveVideoScope::hall()): the voices, hands, chat and switches of the lounge are all keyed by it.
+ */
+final readonly class LoungeDay
+{
+    public const string CLOSES_AFTER = '+2 hours';
+    public const string KEPT_OPEN_UNTIL = '+6 hours';
+
+    /**
+     * @param non-empty-list<CompetitionRound> $rounds the day's online rounds, by start
+     * @param list<CompetitionRound> $eventRounds
+     */
+    public function __construct(
+        public string $scope,
+        public string $competitionId,
+        public array $rounds,
+        public DateTimeImmutable $opensAt,
+        public DateTimeImmutable $lastEndsAt,
+        public null|OnlineLounge $lounge,
+        public array $eventRounds = [],
+    ) {
+    }
+
+    public function firstRound(): CompetitionRound
+    {
+        return $this->rounds[0];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function roundIds(): array
+    {
+        return array_map(static fn (CompetitionRound $round): string => strtolower($round->id->toString()), $this->rounds);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function eventRoundIds(): array
+    {
+        return array_map(static fn (CompetitionRound $round): string => strtolower($round->id->toString()), $this->eventRounds);
+    }
+
+    /**
+     * The scopes of every lounge day of the event, this one's too
+     *
+     * @return list<string>
+     */
+    public function eventScopes(): array
+    {
+        return array_values(array_unique([
+            $this->scope,
+            ...array_map(static fn (CompetitionRound $round): string => LiveVideoScope::hall($round)->value, $this->eventRounds),
+        ]));
+    }
+
+    /**
+     * What the answers of the day are worked out from, of the stored values only (the moment does not change it): its and the
+     * event's rounds with their clocks, the lounge's switches. Part of their key (SharedAnswers) - two requests that read the
+     * day differently never share an answer
+     */
+    public function stateHash(): string
+    {
+        $now = new DateTimeImmutable('@0');
+        $stateOf = static fn (CompetitionRound $round): string => implode(' ', [
+            strtolower($round->id->toString()),
+            (string) RoundClock::milliseconds($round->startsAt),
+            RoundClock::fromRound($round, $now)->stateHash(),
+        ]);
+
+        return substr(sha1(json_encode([
+            array_map($stateOf, $this->rounds),
+            array_map($stateOf, $this->eventRounds),
+            $this->lounge === null ? null : [$this->lounge->chat->value, $this->lounge->handsForced, $this->lounge->closedAt !== null, $this->lounge->keptOpen],
+        ], JSON_THROW_ON_ERROR)), 0, 16);
+    }
+
+    public function closesAt(): DateTimeImmutable
+    {
+        return $this->lastEndsAt->modify($this->lounge?->keptOpen === true ? self::KEPT_OPEN_UNTIL : self::CLOSES_AFTER);
+    }
+
+    public function isOpenAt(DateTimeImmutable $now): bool
+    {
+        return $this->lounge?->closedAt === null && $now >= $this->opensAt && $now < $this->closesAt();
+    }
+
+    public function chat(): OnlineLoungeChat
+    {
+        return $this->lounge === null ? OnlineLoungeChat::Open : $this->lounge->chat;
+    }
+
+    public function handsForced(): bool
+    {
+        return $this->lounge?->handsForced === true;
+    }
+}

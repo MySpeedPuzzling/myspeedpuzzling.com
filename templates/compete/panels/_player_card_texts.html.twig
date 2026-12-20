@@ -1,0 +1,8 @@
+{#- A person's card (assets/online/player_card.js, venue-parts.md §1) - one JSON object, checked by tests/CompeteTextsTest.php. -#}
+{{- {
+    card_rating: 'online_card.rating'|trans,
+    card_rating_value: 'online_card.rating_value'|trans,
+    card_level: 'online_card.level'|trans,
+    card_profile: 'online_card.profile'|trans,
+    card_close: 'online_card.close'|trans,
+}|json_encode|raw -}}

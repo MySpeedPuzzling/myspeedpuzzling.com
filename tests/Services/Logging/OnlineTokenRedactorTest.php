@@ -52,6 +52,10 @@ final class OnlineTokenRedactorTest extends TestCase
         yield 'the join page' => ['/en/join/' . self::TOKEN . '?joined=x', '/en/join/[redacted]?joined=x'];
         yield 'the Czech join page' => ['/pripojit/' . self::TOKEN, '/pripojit/[redacted]'];
         yield 'the join page URL-encoded' => ['/login?return=%2Fde%2Fjoin%2F' . self::TOKEN, '/login?return=%2Fde%2Fjoin%2F[redacted]'];
+        yield 'the private address for solving in advance' => ['/en/solve-ahead/' . self::TOKEN, '/en/solve-ahead/[redacted]'];
+        yield 'its wait page' => ['/de/solve-ahead/wait/' . self::TOKEN . '?x', '/de/solve-ahead/wait/[redacted]?x'];
+        yield 'the same in Czech' => ['/resit-predem/' . self::TOKEN, '/resit-predem/[redacted]'];
+        yield 'its Czech wait page, URL-encoded' => ['/login?return=%2Fresit-predem%2Fcekani%2F' . self::TOKEN, '/login?return=%2Fresit-predem%2Fcekani%2F[redacted]'];
         yield 'another join path' => ['/en/join-us/' . self::TOKEN, '/en/join-us/' . self::TOKEN];
     }
 
@@ -108,6 +112,27 @@ final class OnlineTokenRedactorTest extends TestCase
 
         self::assertSame('WHERE online_join_token = [redacted]', $redactor->redact('WHERE online_join_token = ' . self::TOKEN));
         self::assertSame('WHERE online_token = [redacted]', $redactor->redact('WHERE online_token = AnonymousTestCupToken2'));
+    }
+
+    /**
+     * Two devices (venue.md §4): the pairing code typed at /pair is in the request body Sentry sends - as typed and as
+     * compared
+     */
+    public function testThePairingCodeTypedAtThePairPageIsRedactedAnywhere(): void
+    {
+        $requestStack = new RequestStack();
+        $request = Request::create('/en/pair', 'POST', ['code' => 'abc 234', '_token' => 'x']);
+        $request->attributes->set('_route', 'online_pair_page');
+        $requestStack->push($request);
+        $redactor = new OnlineTokenRedactor($requestStack);
+
+        self::assertSame('{"code":"[redacted]"} [redacted]', $redactor->redact('{"code":"abc 234"} ABC234'));
+
+        $other = new RequestStack();
+        $elsewhere = Request::create('/en/join/x', 'POST', ['code' => 'abc 234']);
+        $elsewhere->attributes->set('_route', 'online_join_page');
+        $other->push($elsewhere);
+        self::assertSame('abc 234', (new OnlineTokenRedactor($other))->redact('abc 234'), 'only on the pairing page');
     }
 
     /**

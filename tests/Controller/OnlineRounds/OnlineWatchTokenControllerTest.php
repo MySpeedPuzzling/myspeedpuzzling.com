@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 
 use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Controller\OnlineRounds\OnlineWatchTokenController;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
-use SpeedPuzzling\Web\Tests\TestDouble\LiveKitHttpMock;
+use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
@@ -19,8 +22,8 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 /**
  * `POST /en/online-rounds/{roundId}/watch/token` (contract phase-1b.md §3, §5 `online_watch_token`): a spectator's
  * watch-only token to the round's studio - for anybody, as long as the event is public (its editors excepted), the
- * round's video is on, the client IP is under its limit and the studio is not full (LiveKit's own count, cached a few
- * seconds - LiveKitHttpMock answers ListParticipants; the count's window and its lock: StudioSpectatorsTest).
+ * round's video is on, the client IP is under its limit and the studio is not full (RealtimeKit's own count, cached
+ * a few seconds - RealtimeKitHttpMock answers it; the count's window and its lock: StudioSpectatorsTest).
  */
 final class OnlineWatchTokenControllerTest extends WebTestCase
 {
@@ -28,7 +31,7 @@ final class OnlineWatchTokenControllerTest extends WebTestCase
 
     private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
     private const string URL = '/en/online-rounds/' . self::ROUND . '/watch/token';
-    private const string STUDIO = 'studio-' . self::ROUND;
+    private const string STUDIO = 'studio:' . self::ROUND;
 
     private null|false|string $originalMaxSpectators = null;
 
@@ -66,30 +69,20 @@ final class OnlineWatchTokenControllerTest extends WebTestCase
         self::assertSame([], $response->headers->getCookies());
 
         $answer = $this->json($browser);
-        self::assertSame(['provider', 'url', 'token', 'identity', 'room'], array_keys($answer));
-        self::assertSame(self::LIVEKIT_TEST_PUBLIC_URL, $answer['url']);
+        self::assertSame(['provider', 'token', 'identity', 'room', 'voices'], array_keys($answer));
+        self::assertSame(['*'], $answer['voices'], 'everybody in the studio is heard');
+        self::assertSame('realtimekit', $answer['provider']);
         self::assertSame(self::STUDIO, $answer['room']);
         self::assertIsString($answer['identity']);
         self::assertMatchesRegularExpression('/^s:[0-9a-f]{16}$/', $answer['identity']);
         self::assertIsString($answer['token']);
 
-        $claims = self::liveKitClaims($answer['token']);
-        self::assertSame($answer['identity'], $claims['sub']);
-        self::assertArrayNotHasKey('name', $claims);
-        self::assertSame([
-            'room' => self::STUDIO,
-            'roomJoin' => true,
-            'canPublish' => false,
-            'canSubscribe' => true,
-            'canPublishData' => false,
-            'hidden' => true,
-        ], $claims['video']);
-
-        // The studio's spectators were counted once, with a server token for that room only
-        $requests = LiveKitHttpMock::requests();
-        self::assertCount(1, $requests);
-        self::assertStringEndsWith('/twirp/livekit.RoomService/ListParticipants', $requests[0]['url']);
-        self::assertSame(['room' => self::STUDIO], json_decode($requests[0]['body'], true));
+        // The hidden viewer of the studio, called like everybody there
+        $requests = RealtimeKitHttpMock::requests();
+        self::assertCount(2, $requests, 'the studio\'s meeting and the viewer - nobody to count in a studio just made');
+        self::assertSame('viewer', $requests[1]['body']['preset_name']);
+        self::assertSame($answer['identity'], $requests[1]['body']['custom_participant_id']);
+        self::assertSame('Guest', $requests[1]['body']['name']);
 
         // Every spectator is somebody else
         $browser->request('POST', self::URL);
@@ -123,7 +116,7 @@ final class OnlineWatchTokenControllerTest extends WebTestCase
         $browser = $this->watchable();
         $browser->request('POST', self::URL);
         self::assertRefused($browser, 409, 'video_unavailable');
-        self::assertSame([], LiveKitHttpMock::requests(), 'nothing asked of a server that is not there');
+        self::assertSame([], RealtimeKitHttpMock::requests(), 'nothing asked of a server that is not there');
     }
 
     public function testAnEventThatIsNotPublicIsWatchedOnlyByItsEditors(): void
@@ -146,7 +139,7 @@ final class OnlineWatchTokenControllerTest extends WebTestCase
         );
         $browser->request('POST', self::URL);
         self::assertRefused($browser, 404, 'not_found');
-        self::assertSame([], LiveKitHttpMock::requests());
+        self::assertSame([], RealtimeKitHttpMock::requests());
 
         // Its organiser previews the studio
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
@@ -160,12 +153,13 @@ final class OnlineWatchTokenControllerTest extends WebTestCase
         $browser = $this->watchable();
         $limit = OnlineWatchTokenController::DEFAULT_MAX_SPECTATORS;
 
-        // The host and a guest on air do not count - the spectators do
-        LiveKitHttpMock::queue(LiveKitHttpMock::answer(['participants' => self::studio($limit)]));
+        $this->openTheStudio($browser);
+
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer(['live_participants' => $limit]));
         $browser->request('POST', self::URL);
         self::assertRefused($browser, 409, 'studio_full');
 
-        LiveKitHttpMock::queue(LiveKitHttpMock::answer(['participants' => self::studio($limit - 1)]));
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer(['live_participants' => $limit - 1]));
         $browser->request('POST', self::URL);
         self::assertResponseIsSuccessful();
     }
@@ -175,11 +169,13 @@ final class OnlineWatchTokenControllerTest extends WebTestCase
         $this->limitSpectatorsTo('2');
         $browser = $this->watchable();
 
-        LiveKitHttpMock::queue(LiveKitHttpMock::answer(['participants' => self::studio(2)]));
+        $this->openTheStudio($browser);
+
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer(['live_participants' => 2]));
         $browser->request('POST', self::URL);
         self::assertRefused($browser, 409, 'studio_full');
 
-        LiveKitHttpMock::queue(LiveKitHttpMock::answer(['participants' => self::studio(1)]));
+        RealtimeKitHttpMock::queue(RealtimeKitHttpMock::answer(['live_participants' => 1]));
         $browser->request('POST', self::URL);
         self::assertResponseIsSuccessful();
     }
@@ -201,8 +197,8 @@ final class OnlineWatchTokenControllerTest extends WebTestCase
             self::assertGreaterThanOrEqual(1, (int) $retryAfter);
             // The limiter rounds the moment of the next free request up to a whole second
             self::assertLessThanOrEqual(61, (int) $retryAfter);
-            // Refused before anything was read - LiveKit included
-            self::assertSame([], LiveKitHttpMock::requests());
+            // Refused before anything was read - RealtimeKit included
+            self::assertSame([], RealtimeKitHttpMock::requests());
 
             // Another address is not held up
             $browser->request('POST', self::URL, server: ['REMOTE_ADDR' => '203.0.113.' . random_int(1, 254)]);
@@ -233,22 +229,19 @@ final class OnlineWatchTokenControllerTest extends WebTestCase
     }
 
     /**
-     * The studio as LiveKit lists it: a host, a guest on air and $spectators spectators
-     *
-     * @return list<array{identity: string}>
+     * The studio's meeting, as the host's first key makes it
      */
-    private static function studio(int $spectators): array
+    private function openTheStudio(KernelBrowser $browser): void
     {
-        $participants = [
-            ['identity' => 'm:' . PlayerFixture::PLAYER_ADMIN],
-            ['identity' => 'p:' . OnlineRoundsFixture::PARTICIPANT_CONNECTED],
-        ];
-
-        for ($i = 0; $i < $spectators; $i++) {
-            $participants[] = ['identity' => 's:' . str_pad(dechex($i), 16, '0', STR_PAD_LEFT)];
-        }
-
-        return $participants;
+        $this->connection($browser)->insert('live_video_room', [
+            'id' => Uuid::uuid7()->toString(),
+            'competition_id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP,
+            'scope' => self::STUDIO,
+            'kind' => LiveVideoScope::STUDIO,
+            'provider_meeting_id' => 'studio-meeting',
+            'provider_app_id' => 'test-app',
+            'created_at' => TestClock::now()->format('Y-m-d H:i:s'),
+        ]);
     }
 
     private static function publish(Connection $connection): void

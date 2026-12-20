@@ -1,9 +1,9 @@
-MySpeedPuzzling ist das Puzzle-Tagebuch für alle, die gerne puzzeln, mit oder ohne Stoppuhr. Erfasse jedes gelegte Puzzle, sieh, wie du schneller wirst, knack deine Bestzeiten und vergleiche dich mit mehr als 12.000 Puzzlern aus aller Welt. Dazu hält die App deine Puzzlebibliothek in Ordnung: deine Puzzles, die Wunschliste und alles, was du verleihst, verkaufst oder tauschst. Hier findest du mehr als 600.000 erfasste Zeiten zu mehr als 45.000 Puzzles.
+MySpeedPuzzling ist das Puzzle-Tagebuch für alle, die gerne puzzeln, ganz entspannt oder als Speed Puzzling auf Zeit. Erfasse jedes gelegte Puzzle, sieh, wie du schneller wirst, knack deine Bestzeiten und vergleiche dich mit mehr als 13.000 Puzzlern aus aller Welt. Dazu hält die App deine Puzzlebibliothek in Ordnung: deine Puzzles, die Wunschliste und alles, was du verleihst, verkaufst oder tauschst. Hier findest du mehr als 610.000 erfasste Zeiten zu mehr als 49.000 Puzzles.
 
 Jedes Puzzle erfassen und messen
 • Eingebaute Stoppuhr, oder trag eine selbst gemessene Zeit ein
 • Allein, zu zweit oder im Team
-• Füge ein Foto des fertigen Puzzles hinzu
+• Füge ein Foto hinzu, teile dein Ergebnis als Bild
 • Markiere deine ersten Versuche und sieh, wie du schneller wirst
 
 Sieh deinen Fortschritt
@@ -30,19 +30,19 @@ Bestenlisten für jedes Puzzle
 • Hol dir Erfolge von Bronze bis Diamant und zeig sie auf deinem Profil
 
 Eine Puzzle-Datenbank mit echten Zeiten
-• Mehr als 45.000 Puzzles von mehr als 1.900 Marken
+• Mehr als 49.000 Puzzles von mehr als 1.900 Marken
 • Echte Zeiten der Community für jedes Puzzle, damit du weißt, wie lange es dauert, bevor du die Schachtel öffnest
 • Suche nach Name, Marke, Teilezahl oder Barcode
 • Ein Puzzle fehlt? Füge es für alle hinzu
 
 Veranstaltungen und Wettbewerbe
-• Ein Kalender mit Speedpuzzle-Wettbewerben, Meisterschaften und Puzzle-Events
+• Ein Kalender mit Speed-Puzzling-Wettbewerben, Meisterschaften und Puzzle-Events
 • Ergebnisse vergangener Wettbewerbe, Runde für Runde
 • Finde einen Partner oder ein Team für dein nächstes Event
 
 Dein Profil und deine Leute
-• Dein Profil mit allen Zeiten und Galerien deiner fertigen Puzzles
-• Folge anderen Puzzlern, applaudiere und kommentiere
+• Profil mit allen Zeiten und Fotogalerien
+• Folge anderen Puzzlern, auch per Widget, applaudiere und kommentiere
 • Frag zu einem Puzzle, und wer es kennt, antwortet
 
 Mitgliedschaft

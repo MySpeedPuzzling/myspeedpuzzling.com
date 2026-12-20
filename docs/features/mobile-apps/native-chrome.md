@@ -269,6 +269,14 @@ minimum version compares `app.version` only; the minimum build compares the buil
     counted (notifications.md "The bell's count"; the notifications page says 0). Guests: no badges.
   - `badgeLabel` = the spoken label `native_chrome.buttons.messages_unread` ("Messages, unread: %count%") /
     `accessibility.notifications_about_you` ("Notifications, new for you: %count%"), plural-free, 6 locales; VoiceOver / TalkBack read it.
+  - **The bell's dot** (app 1.3.0, 2026-12-19 - a tester: "the red dot stopped appearing" after the 12-17 bell change):
+    Notifications also sends `dot` (new finishes of followed puzzlers only, `BellCount::finishes`; the badge target's
+    `data-dot`, the live bell's stream and `/native/unread-counts` `newFinishes`) and `dotLabel`
+    (`accessibility.notifications_finishes`, "Notifications, new finishes"). The number wins; with 0 and the dot on, the
+    shell draws a small coral dot without a number - iOS 26+ `UIBarButtonItem.Badge.indicator()`, iOS 17-18 a 10 pt circle
+    in `BadgedBarButton`, Android Material's `BadgeDrawable` without text (its "without text" offsets). A report without
+    `dot` (Messages, a page of an older server) keeps the dot the store has (`NavBadgeStore`). Older shells ignore both
+    fields and keep drawing the number alone. JVM / XCTest: `NavBadgesTest`, `NavBadgesTests`.
   - Look: 1-9, then 9+; 0 = no badge. **Brand coral #FE696A with a bold white number** (Jan 2026-12-03, chosen over
     the darker #C22B2F): the contrast is 2.8:1, below WCAG AA for small text - accepted for the brand look; the count is
     also in the spoken label. No outline. iOS 26+: the system badge (`UIBarButtonItem.badge`, drawn by Liquid Glass,

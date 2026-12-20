@@ -52,8 +52,9 @@ final class CollectionSharingController extends AbstractController
      * @throws CollectionNotFound
      */
     #[Route(
-        path: '/en/who-can-see-collection/{collectionId}',
+        path: '/{_locale}/who-can-see-collection/{collectionId}',
         name: 'collection_sharing',
+        requirements: ['_locale' => 'en|cs|es|ja|fr|de'],
         methods: ['GET', 'POST'],
     )]
     #[IsGranted('IS_AUTHENTICATED_REMEMBERED')]

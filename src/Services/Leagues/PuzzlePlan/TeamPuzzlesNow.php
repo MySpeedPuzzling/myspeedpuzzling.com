@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Results\League\LeagueTeamPuzzle;
 use SpeedPuzzling\Web\Value\League\LeaguePlanGap;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
 use SpeedPuzzling\Web\Value\League\LeaguePuzzlePlanCellState;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 use Symfony\Component\DependencyInjection\Attribute\Exclude;
 
@@ -140,6 +141,7 @@ final class TeamPuzzlesNow
             weekName: $week['name'],
             localStart: RoundTimezone::toLocal($night['round']['starts_at'], $night['round']['timezone']),
             timeKnown: $night['round']['time_known'],
+            dayKnown: $night['round']['day_known'],
             place: $night['round']['place'],
             puzzleId: $puzzleId,
             puzzleName: $puzzle['name'],
@@ -252,7 +254,7 @@ final class TeamPuzzlesNow
     {
         // A start set for later is a stopwatch that has not started
         return ($round['stopwatch_started_at'] !== null && $round['stopwatch_started_at'] <= $this->now)
-            || ($round['time_known'] ? $round['starts_at'] : $this->dayEnd($round)) <= $this->now;
+            || ($round['time_known'] ? RoundDay::latestStart($round['starts_at'], $round['day_known']) : $this->dayEnd($round)) <= $this->now;
     }
 
     /**
@@ -260,7 +262,8 @@ final class TeamPuzzlesNow
      */
     private function dayEnd(array $round): DateTimeImmutable
     {
-        $day = RoundTimezone::toLocal($round['starts_at'], $round['timezone'])->format('Y-m-d');
+        // A day not known yet: the end of the last day of its week (RoundDay)
+        $day = RoundTimezone::toLocal(RoundDay::latestStart($round['starts_at'], $round['day_known']), $round['timezone'])->format('Y-m-d');
 
         return new DateTimeImmutable($day, new DateTimeZone($round['timezone_assumed'] ? self::LAST_ZONE : $round['timezone']))->modify('+1 day');
     }

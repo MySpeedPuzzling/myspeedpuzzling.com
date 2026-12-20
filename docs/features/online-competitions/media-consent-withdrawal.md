@@ -27,14 +27,15 @@ Jan (or Claude on his request) runs it through the internal API.
    row) gets them later.
 
 Kept: the online entry, its timing events (device, readiness, finish taps - no images), the review's decision and the
-official result. Only the photos and the finish bursts go. Live video was never stored (LiveKit relays it; RealtimeKit after the venue's
-video change, also without recording).
+official result. Only the photos, the finish bursts, the time-lapse pictures and the time-lapse videos go (venue.md §5: a
+withdrawn consent also keeps "Make my time-lapse" off - `wantsOnlineTimelapse()` - and refuses every chunk). The videos'
+rows go first (`ForgetOnlineTimelapseVideos`), then their MP4s with the other media; a video being made at that moment
+is never kept - the worker's record finds its row gone and deletes the uploaded file.
 
-**Time-lapses (venue, not built yet):** they rest on their own consent (privacy policy section 22), and the policy says a
-withdrawal by e-mail deletes the time-lapse pictures and video. The venue-timelapse branch must make this tool cover the
-new media kinds - and decide whether withdrawing only the time-lapse consent keeps the evidence photos (today a
-withdrawal blocks every media object of the entry). Deleting the account deletes time-lapse
-pictures and videos at once too (policy sections 16 and 22), unlike the evidence photos, which keep their periods.
+**Time-lapse only** (`DeleteOnlineMediaOfParticipant(participantId, timelapseOnly: true)`): the same steps for the
+`timelapse_chunk` and `timelapse_video` rows alone (every round of the participant), leftovers only `….mjpeg` / `….mp4` -
+dispatched when the person switches "Make my time-lapse" off
+after it was on, and by account deletion for every entry that stays. Nothing found = no store asked. Live video was never stored (it is only relayed).
 
 ## Scope and finding the entry
 
@@ -50,7 +51,7 @@ pictures and videos at once too (policy sections 16 and 22), unlike the evidence
   go right after the deletion commits (`DeletePlayerHandler` dispatches `DeleteOnlineMediaOfParticipant` per emptied
   entry with `DispatchAfterCurrentBusStamp`; a store failure never stops the deletion - what fails goes with the
   retention prune). Entries the organiser made or holding official results keep their photos until the retention ends
-  or until this tool deletes them; whether the deletion should take those too is an open decision
+  or until this tool deletes them - all but the time-lapse pictures and videos, which go after the commit (time-lapse only, above); whether the deletion should take those too is an open decision
   (`docs/features/account-deletion.md`).
 
 ## Internal API

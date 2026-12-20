@@ -22,7 +22,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
  *   phone (README §5.2), refusals too: `{"error": "<code>", "serverNowMs": …}`.
  * - admit(): the client IP's limiter first (`rate_limited` 429 + Retry-After - links guessed at), then the token's
  *   shape (a token that is no token never reaches the cache or the database: `unknown_link` 404), then the link's
- *   limiter; event batches and presigned uploads have a limiter of their own each (admitEvents() / admitMedia()).
+ *   limiter; a heartbeat counts by its link alone (admitHeartbeat()), event batches and presigned uploads have a limiter of their own each (admitEvents() / admitMedia()).
  * - access(): OnlineAccess, with a link found unknown answered from the cache for a few seconds
  *   (OnlineAccessLight::isUnknown()) - unknown or removed: `unknown_link`.
  * - Bodies are JSON objects (`invalid_json` 400), at most MAX_BODY_BYTES (`request_too_large` 413). No content type
@@ -38,6 +38,7 @@ final readonly class OnlineParticipantApi
         private OnlineAccessLight $onlineAccessLight,
         private RateLimiterFactoryInterface $onlineParticipantIpLimiter,
         private RateLimiterFactoryInterface $onlineParticipantLimiter,
+        private RateLimiterFactoryInterface $onlineHeartbeatLimiter,
         private RateLimiterFactoryInterface $onlineParticipantEventsLimiter,
         private RateLimiterFactoryInterface $onlineParticipantMediaLimiter,
         private RateLimiterFactoryInterface $onlinePeopleIpLimiter,
@@ -53,6 +54,20 @@ final readonly class OnlineParticipantApi
     public function admit(Request $request, string $token): null|JsonResponse
     {
         return $this->admitWithin($this->onlineParticipantIpLimiter, $this->onlineParticipantLimiter, $request, $token);
+    }
+
+    /**
+     * admit() of a heartbeat, counted by the link alone: a studio guest whose beats are refused for a minute is off air
+     * (StudioGuestPresence), so nobody else behind their address - a hall of 150 phones, a page in a loop - may use up what
+     * they need. The address counts only until a link was found (OnlineAccessLight::isKnown()) - links guessed at.
+     */
+    public function admitHeartbeat(Request $request, string $token): null|JsonResponse
+    {
+        if (OnlineToken::looksValid($token) && $this->onlineAccessLight->isKnown($token)) {
+            return $this->limit($this->onlineHeartbeatLimiter, $token);
+        }
+
+        return $this->admitWithin($this->onlineParticipantIpLimiter, $this->onlineHeartbeatLimiter, $request, $token);
     }
 
     /**

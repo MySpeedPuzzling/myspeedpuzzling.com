@@ -16,6 +16,7 @@ use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
+use SpeedPuzzling\Web\Value\OnlineResultPhotoChoice;
 use SpeedPuzzling\Web\Value\OnlineReviewStatus;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 
@@ -63,6 +64,7 @@ class OnlineEntry
     #[Column(length: 16, enumType: OnlineReviewStatus::class)]
     public OnlineReviewStatus $reviewStatus = OnlineReviewStatus::Pending;
 
+    // Who decided - with $autoConfirmedAt set: who removed the result that was recorded automatically
     #[ManyToOne]
     #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public null|Player $reviewedBy = null;
@@ -82,6 +84,24 @@ class OnlineEntry
      */
     #[Column(type: Types::JSONB, options: ['default' => '[]'])]
     public array $flags = [];
+
+    // The result's way to the profile (docs/features/online-competitions/venue-parts.md §1 "The photo", "First try"),
+    // answered in the window after Done and applied by AddOnlineResultToProfileHandler: the finish photo it takes (the
+    // still OnlineResultPhotoPick found - remembered so the window and the add show the same one), whether the player
+    // kept it, whether others see it (null = the player's own default for new photos) and their answer to "Was it your
+    // first time with this puzzle?" - null = not answered: never preselected, the result has no first-try mark until then
+    #[ManyToOne]
+    #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    public null|OnlineEntryMedia $resultPhotoMedia = null;
+
+    #[Column(length: 8, nullable: true, enumType: OnlineResultPhotoChoice::class)]
+    public null|OnlineResultPhotoChoice $resultPhotoChoice = null;
+
+    #[Column(nullable: true)]
+    public null|bool $resultPhotoPublic = null;
+
+    #[Column(nullable: true)]
+    public null|bool $resultFirstTry = null;
 
     public function __construct(
         #[Id]
@@ -130,6 +150,44 @@ class OnlineEntry
     }
 
     /**
+     * The puzzler took back the finish the automatic confirmation recorded ("Keep puzzling", or an undo that arrived
+     * late): nothing is decided any more (OnlineAutoConfirmation - the official result is cleared in the same step). Or a
+     * host took back the result they had entered over it (OnlineHostResultTakenBack).
+     */
+    public function withdrawAutomaticConfirmation(): void
+    {
+        if ($this->autoConfirmedAt === null) {
+            throw new \LogicException('Only a confirmation made by itself is taken back.');
+        }
+
+        $this->confirmedMomentMs = null;
+        $this->confirmedSource = null;
+        $this->reviewStatus = OnlineReviewStatus::Pending;
+        $this->reviewedBy = null;
+        $this->reviewedAt = null;
+        $this->autoConfirmedAt = null;
+    }
+
+    /**
+     * A host removed the result recorded automatically (OnlineHostResultTakenBack): their word about this finish, so it is
+     * never recorded by itself again in this run - whatever they type over the empty entry and take back later.
+     */
+    public function automaticResultRemoved(Player $by, DateTimeImmutable $at): void
+    {
+        if ($this->autoConfirmedAt === null) {
+            throw new \LogicException('Only a result recorded automatically is removed as one.');
+        }
+
+        $this->reviewedBy = $by;
+        $this->reviewedAt = $at;
+    }
+
+    public function isAutomaticResultRemoved(): bool
+    {
+        return $this->autoConfirmedAt !== null && $this->reviewedBy !== null;
+    }
+
+    /**
      * A Reset of the round starts a fresh run (ResetRoundStopwatchHandler): what belongs to the run that was - the
      * pieces reported at its time-up and the review's decision - is cleared. The device holding the entry, its
      * readiness and clock stay (the participant set up once), and the events stay stored: the review reads them as an
@@ -145,6 +203,25 @@ class OnlineEntry
         $this->reviewedBy = null;
         $this->reviewedAt = null;
         $this->autoConfirmedAt = null;
+    }
+
+    /**
+     * The photo the result takes - the still found after Done, kept or taken off by the player ("Remove")
+     */
+    public function chooseResultPhoto(null|OnlineEntryMedia $media, OnlineResultPhotoChoice $choice): void
+    {
+        $this->resultPhotoMedia = $media;
+        $this->resultPhotoChoice = $choice;
+    }
+
+    public function showResultPhotoToOthers(bool $public): void
+    {
+        $this->resultPhotoPublic = $public;
+    }
+
+    public function answerFirstTry(bool $firstTry): void
+    {
+        $this->resultFirstTry = $firstTry;
     }
 
     public function addFlag(string $flag): void

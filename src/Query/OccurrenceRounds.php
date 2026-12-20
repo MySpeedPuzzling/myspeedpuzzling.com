@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
  * The rounds an occurrence is dated by (OccurrenceDates::sessions()), shared by every statement that dates
- * occurrences - the events page (GetEventOccurrences), the archive years of the sitemap and "You organize". One LEFT
+ * occurrences - the events page (GetEventOccurrences), the archive years of the sitemap and "Manage events". One LEFT
  * JOIN aliased `r` on `c` (competition): `r.rounds` (a JSON list in start order, NULL without rounds) and
  * `r.round_count`.
  *
@@ -21,14 +21,14 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
  * own Results tag (docs/features/events-page/detail-pages.md, conflict 5) - its `category` and `puzzles`: the names of
  * its **revealed** round puzzles (docs/features/events-page/high-frequency-series.md "Events search by puzzle" - never
  * one the round still keeps secret, RoundPuzzleReveal::sqlHidden(), nor a puzzle hidden on the whole site,
- * puzzle.hide_until), read at `:now`. The sitemap's years and "You organize" do not need them and keep the lighter join.
+ * puzzle.hide_until), read at `:now`. The sitemap's years and "Manage events" do not need them and keep the lighter join.
  */
 final class OccurrenceRounds
 {
     public const string SQL_JOIN = <<<SQL
 LEFT JOIN (
     SELECT competition_id,
-        json_agg(json_build_object('id', id, 'name', name, 'starts_at', starts_at, 'timezone', timezone, 'start_time_known', start_time_known) ORDER BY starts_at, id) AS rounds,
+        json_agg(json_build_object('id', id, 'name', name, 'starts_at', starts_at, 'timezone', timezone, 'start_time_known', start_time_known, 'day_known', day_known) ORDER BY starts_at, id) AS rounds,
         COUNT(*) AS round_count
     FROM competition_round
     GROUP BY competition_id
@@ -44,6 +44,7 @@ LEFT JOIN (
             'starts_at', cr_j.starts_at,
             'timezone', cr_j.timezone,
             'start_time_known', cr_j.start_time_known,
+            'day_known', cr_j.day_known,
             'has_results', (
                 EXISTS (SELECT 1 FROM puzzle_solving_time pst WHERE pst.competition_round_id = cr_j.id AND pst.suspicious = false)
                 OR %s
@@ -117,6 +118,7 @@ SQL;
                 hasResults: ($item['has_results'] ?? false) === true,
                 category: is_string($item['category'] ?? null) ? $item['category'] : null,
                 startTimeKnown: ($item['start_time_known'] ?? true) !== false,
+                dayKnown: ($item['day_known'] ?? true) !== false,
                 puzzleNames: array_values(array_filter($puzzles, static fn (mixed $name): bool => is_string($name) && trim($name) !== '')),
             );
         }

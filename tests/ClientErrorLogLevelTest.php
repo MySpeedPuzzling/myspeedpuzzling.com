@@ -119,7 +119,8 @@ final class ClientErrorLogLevelTest extends KernelTestCase
         yield '422 API first try already held' => [new FirstTryConflict('A first attempt of this puzzle is already recorded for you.', new FirstTryAlreadyTaken(FirstTryAssessment::nothing(new DateTimeImmutable('2026-11-06 07:01:25')))), LogLevel::INFO];
         yield '422 divisions refused' => [new InvalidCompetitionDivisions('duplicate_name', 'Senior'), LogLevel::INFO];
         yield '409 divisions in use' => [new DivisionsInUse(3), LogLevel::INFO];
-        yield '409 conflict stays visible' => [new ConflictHttpException('A team with results cannot be deleted.'), LogLevel::ERROR];
+        // Symfony 8.2 logs a 4xx at warning (before: error) - still a Sentry issue (config/packages/prod/monolog.php)
+        yield '409 conflict stays visible' => [new ConflictHttpException('A team with results cannot be deleted.'), LogLevel::WARNING];
         yield 'a bug stays critical' => [new RuntimeException('A new entity was found'), LogLevel::CRITICAL];
     }
 

@@ -141,6 +141,11 @@
 .online-join-done {
     text-align: center;
 
+    // A long date with its zone wraps on a phone
+    .ev-time {
+        white-space: normal;
+    }
+
     .online-join-check {
         display: inline-flex;
         align-items: center;
@@ -193,6 +198,12 @@
 // (a display utility on the element would beat its `hidden`, HiddenAttributeDisplayUtilityTest)
 .online-joined-yours:not([hidden]) {
     display: block;
+}
+
+// The pairing page of a second device (templates/compete/pair.html.twig, venue.md §4): the six characters read apart
+.online-pair-code {
+    letter-spacing: 0.3em;
+    font-family: $font-family-monospace;
 }
 
 // The online venue's settings page: the QR code of its address (docs/features/online-competitions/venue.md §3)

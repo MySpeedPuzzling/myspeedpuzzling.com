@@ -1,7 +1,7 @@
 /**
  * The participant page's live video as the page shows it (contract phase-1b.md stream VP) - the part of
  * assets/controllers/compete_controller.js that only a round with live video needs, so it lives in a chunk of its own
- * (with compete_video.js and compete_video_runtime.js; livekit-client is yet another chunk, loaded when a room is
+ * (with compete_video.js and compete_video_runtime.js; the video SDK is yet another chunk, loaded when a room is
  * joined). The controller hands it what the page knows on every frame it draws; this decides with compete_video.js,
  * drives the rooms through compete_video_runtime.js and paints the video parts (templates/compete/_video_*.html.twig,
  * _screen_second.html.twig) through the controller's own painters.
@@ -10,7 +10,7 @@
  *   (compete_video.js hallPlan(), videoHoldsCamera()) - the screen turns the camera on or off by it;
  * - tick() after the frame: the runtime brought to the plan, the video parts painted;
  * - heartbeat() / stateStudio() / the runtime's data message: the invitation to the studio, from any of the three;
- * - join(), decline(), leave(), mute(), toggleStrip(), retryVideo(): the participant's taps.
+ * - join(), decline(), back() (after a reload on air), leave() (told to the server until it has it), mute(), toggleStrip(), retryVideo(): the participant's taps.
  *
  * Nothing here may stop the page competing: the controller calls every method inside its own try.
  */
@@ -19,7 +19,12 @@ import {
     formatSecondsLeft,
     hallPlan,
     loadStripHidden,
+    GUEST_GONE_MS,
+    loadStudioLost,
+    loadStudioMuted,
     saveStripHidden,
+    saveStudioLost,
+    saveStudioMuted,
     secondScreenOffered,
     stripPlan,
     studioHoldsPhone,
@@ -32,6 +37,7 @@ import {
     voiceVolume,
 } from './compete_video.js';
 import { ParticipantVideo } from './compete_video_runtime.js';
+import { LeftStudios } from './studio_left.js';
 import { clockText, countdownText } from './compete_flow.js';
 import { PEOPLE_MESSAGE, PeopleDirectory } from './people.js';
 
@@ -42,6 +48,8 @@ export class CompeteVideoPage {
     /**
      * @param {object} options
      * @param {object} options.api                 compete_api.js: videoToken(), people(), studioAnswer()
+     * @param {PeopleDirectory|null} [options.people]  the page's one directory (the controller's, shared with the panels -
+     *                                              it reads again on `online.people` itself); null = one of its own
      * @param {string} options.deviceId
      * @param {Storage|null} options.storage
      * @param {Map<string, Element>} options.parts  the [data-compete-video] elements
@@ -50,8 +58,10 @@ export class CompeteVideoPage {
      * @param {function(): number} options.serverNow
      * @param {function(): void} options.requestRender
      * @param {function(object): object} [options.createVideo]   new ParticipantVideo(options) - replaced in tests
+     * @param {function(): void} [options.onOwnConnection]  ownConnection() is another one now: worth a heartbeat at once
+     * @param {object} [options.timers]            {set, clear}
      */
-    constructor({ api, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, createVideo = (options) => new ParticipantVideo(options) }) {
+    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, onOwnConnection = () => {}, createVideo = (options) => new ParticipantVideo(options), timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) } }) {
         this.api = api;
         this.deviceId = deviceId;
         this.storage = storage;
@@ -63,14 +73,30 @@ export class CompeteVideoPage {
         // The invitation to the studio and every one that came to an end here (never offered again)
         this.studio = null;
         this.handled = new Set();
+        this.closed = false;
+        // "Leave the studio" until the server has it (studio_left.js) - the controller hands over its own, of()
+        this.leftStudios = new LeftStudios({ api, timers });
+        // What of the studio is on screen: 'on' (its controls), 'offer' (the invitation, "Go back") or null
+        this.studioOnScreen = null;
         // The invitation the page has shown (its end is said only then - never in the middle of a solve)
         this.shownId = null;
+        // The last heartbeat answered, and when one came after a silence the server counts as gone
+        this.heardAt = null;
+        this.backAt = null;
+        // "Your connection to the studio was lost": the invitation whose line is open - it stays until it is closed or
+        // something new happens (a new invitation, the next round)
+        this.lost = { inviteId: null, shown: false };
         this.stripHidden = loadStripHidden(storage);
         this.input = null;
-        this.hall = { room: null, publish: false, subscribers: 'moderators' };
+        this.hall = { room: null, publish: false };
+        // The lounge (F2, lounge()): it shows the cameras now - the strip steps aside -, and it wants this device's camera
+        // running (the server shows it to the lounge)
+        this.loungeOwnsCameras = false;
+        this.loungeHoldsCamera = false;
 
         // Names and countries of the cameras and voices (people.js) - whom the player may see, as our server says
-        this.people = new PeopleDirectory({ load: () => this.api.people() });
+        this.ownsPeople = people === null;
+        this.people = people ?? new PeopleDirectory({ load: () => this.api.people(), serverNow });
         this.video = createVideo({
             people: this.people,
             requestToken: (room, role) => this.api.videoToken({ deviceId: this.deviceId, room, role }),
@@ -82,8 +108,9 @@ export class CompeteVideoPage {
                 studio: this.parts.get('studio') ?? null,
             },
             onChange: () => this.requestRender(),
-            onInvite: (inviteId) => this.dispatch({ type: 'learned', inviteId, source: 'data' }),
             onStudio: (event) => this.dispatch(event),
+            onOwnConnection,
+            serverNow,
         });
     }
 
@@ -91,7 +118,7 @@ export class CompeteVideoPage {
      * A push of the round's topic: somebody's name changed, a block, a private profile
      */
     received(data) {
-        if (data?.type === PEOPLE_MESSAGE) {
+        if (data?.type === PEOPLE_MESSAGE && this.ownsPeople) {
             this.people.changed();
         }
     }
@@ -133,7 +160,9 @@ export class CompeteVideoPage {
             cameraLive: ['live', 'muted'].includes(input.cameraStatus),
         });
 
-        return videoHoldsCamera({ hall: this.hall, inStudio, screen: input.screen, view: input.view, serverNowMs: input.serverNowMs });
+        // The lounge's camera (F2) keeps it running past the round's window - published only by the runtime's own rule
+        return videoHoldsCamera({ hall: this.hall, inStudio, screen: input.screen, view: input.view, serverNowMs: input.serverNowMs })
+            || (this.loungeHoldsCamera && this.hall.room === 'camera');
     }
 
     /**
@@ -150,14 +179,16 @@ export class CompeteVideoPage {
 
         const hall = this.hall;
         const inStudio = studioHoldsPhone(this.studio);
-        const strip = stripPlan({ state: input.state, hall, screen: input.screen, view: input.view, practice: input.practice, inStudio, hidden: this.stripHidden });
+        // In the lounge (F2) its tiles show the cameras, by the server's lists - never the strip beside them
+        const strip = this.loungeOwnsCameras
+            ? { shown: false, tiles: false }
+            : stripPlan({ state: input.state, hall, screen: input.screen, view: input.view, practice: input.practice, inStudio, hidden: this.stripHidden });
 
         this.video.apply({
             hall: hall.room,
             publish: hall.publish,
             // The very track the frame grabber reads (camera.js)
             camera: input.cameraTrack ?? null,
-            subscribers: hall.subscribers,
             strip: strip.tiles,
             hostVideo: hall.room === 'screen',
             studio: studioWanted(this.studio),
@@ -178,6 +209,10 @@ export class CompeteVideoPage {
             return;
         }
 
+        const now = this.serverNow();
+        this.backAt = this.heardAt !== null && now - this.heardAt > GUEST_GONE_MS ? now : this.backAt;
+        this.heardAt = now;
+
         if (typeof data.studioInviteId === 'string' && data.studioInviteId !== '') {
             this.dispatch({ type: 'learned', inviteId: data.studioInviteId, source: 'heartbeat' });
         } else {
@@ -190,7 +225,14 @@ export class CompeteVideoPage {
      */
     stateStudio(studio) {
         if (studio !== null && typeof studio === 'object' && typeof studio.inviteId === 'string') {
-            this.dispatch({ type: 'learned', inviteId: studio.inviteId, status: studio.status, source: 'state' });
+            this.dispatch({
+                type: 'learned',
+                inviteId: studio.inviteId,
+                status: studio.status,
+                connectionLostAtMs: studio.connectionLostAtMs,
+                told: loadStudioLost(this.storage) === studio.inviteId,
+                source: 'state',
+            });
         }
     }
 
@@ -209,6 +251,10 @@ export class CompeteVideoPage {
             return;
         }
 
+        if (answer === 'join') {
+            this.video.startStudioMuted?.(false);
+        }
+
         this.dispatch({ type: answer });
         const reply = await this.api.studioAnswer({ inviteId: studio.inviteId, answer });
 
@@ -221,18 +267,67 @@ export class CompeteVideoPage {
         }
     }
 
+    /** "Go back to the studio" after a reload on air - the microphone as it was */
+    back() {
+        if (this.studio?.phase !== 'away') {
+            return;
+        }
+
+        this.video.startStudioMuted?.(loadStudioMuted(this.storage, this.studio.inviteId));
+        this.dispatch({ type: 'return' });
+    }
+
+    /** Stored on the server: a reload does not come back, the hosts see it and may invite again */
     leave() {
+        const studio = this.studio;
+
+        if (!['joining', 'on_air', 'away'].includes(studio?.phase)) {
+            return;
+        }
+
         this.dispatch({ type: 'leave' });
+        this.leftStudios.left(studio.inviteId);
+    }
+
+    /**
+     * What this link's person left, kept on the device: never offered as "Go back to the studio" - so called before any
+     * invitation is heard of
+     *
+     * @param {LeftStudios} leftStudios
+     */
+    of(leftStudios) {
+        this.leftStudios = leftStudios;
+        leftStudios.ids().forEach((inviteId) => this.handled.add(inviteId));
     }
 
     mute() {
-        this.video.toggleMicrophone();
+        const muted = this.video.toggleMicrophone();
+
+        if (this.studio !== null) {
+            saveStudioMuted(this.storage, this.studio.inviteId, muted === true);
+        }
+
+        this.requestRender();
+    }
+
+    /**
+     * The stage (venue-parts.md §3, stage_panel.js): which hosts' cameras and screen it shows in `container`, whether
+     * its hosts are heard (compete_video_runtime.js stage())
+     */
+    stage({ cameras = [], screen = null, live = false, container = null } = {}) {
+        this.video.stage?.({ cameras, screen, live, container });
         this.requestRender();
     }
 
     retryVideo() {
         this.video.retryNow();
         this.requestRender();
+    }
+
+    /** `online`: back into the hall or the studio at once */
+    networkIsBack() {
+        this.video.networkIsBack?.();
+        this.leftStudios.networkIsBack();
     }
 
     toggleStrip() {
@@ -245,12 +340,72 @@ export class CompeteVideoPage {
         this.video.unlockAudio();
     }
 
+    /**
+     * The lounge (venue-parts.md §4, lounge_panel.js): the server's voices of the hall, "Hear the talk", and whether the
+     * server opened this person's microphone (as of a venue read started at `speakAsOfMs`) - the video brings itself there
+     * (compete_video_runtime.js lounge(); `onHallJoined`: the hall was joined, read the venue again)
+     */
+    lounge({
+        voices = null,
+        hear = false,
+        speak = false,
+        speakAsOfMs = null,
+        onHallJoined = null,
+        cameras = null,
+        cameraConnections = null,
+        camerasAsOfMs = null,
+        showCamera = false,
+        cameraAsOfMs = null,
+        tiles = [],
+        owns = false,
+    } = {}) {
+        this.loungeOwnsCameras = owns === true;
+        this.loungeHoldsCamera = showCamera === true;
+        this.video.lounge?.({ voices, hear, speak, speakAsOfMs, onHallJoined, cameras, cameraConnections, camerasAsOfMs, showCamera, cameraAsOfMs, tiles });
+        this.requestRender();
+    }
+
+    /** The cameras the lounge may draw (F2) - compete_video_runtime.js loungeCameras() */
+    loungeCameras() {
+        return this.video.loungeCameras?.() ?? [];
+    }
+
+    /** As what this page's camera is in the hall, for the heartbeat - compete_video_runtime.js ownConnection() */
+    ownConnection() {
+        return this.video.ownConnection?.() ?? null;
+    }
+
+    /** The listed cameras that wait for a venue read - compete_video_runtime.js camerasWaiting() */
+    camerasWaiting() {
+        return this.video.camerasWaiting?.() ?? [];
+    }
+
+    loungeStatus() {
+        return this.video.loungeStatus?.() ?? { inHall: false, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: false, cameraShown: false };
+    }
+
+    retryLoungeMicrophone() {
+        this.video.retryLoungeMicrophone?.();
+    }
+
     audioBlocked() {
         return this.video.audioBlocked();
     }
 
     close() {
+        this.closed = true;
+        this.leftStudios.close();
+
         return this.video.close();
+    }
+
+    /**
+     * This page was out of reach for so long that the server counts its guest as gone - it still is, or came back just now
+     */
+    wasGone() {
+        const now = this.serverNow();
+
+        return (this.heardAt !== null && now - this.heardAt > GUEST_GONE_MS) || (this.backAt !== null && now - this.backAt <= GUEST_GONE_MS);
     }
 
     /**
@@ -258,7 +413,7 @@ export class CompeteVideoPage {
      */
     dispatch(event) {
         const before = this.studio;
-        const after = studioReducer(before, { ...event, atMs: this.serverNow() }, this.handled);
+        const after = studioReducer(before, { ...event, atMs: this.serverNow(), wasGone: this.wasGone() }, this.handled);
 
         if (after === before) {
             return;
@@ -266,11 +421,49 @@ export class CompeteVideoPage {
 
         this.studio = after;
 
-        if (after?.phase === 'over' && before?.phase !== 'over' && after.outcome && this.shownId === after.inviteId) {
+        const ended = after?.phase === 'over' && before?.phase !== 'over' && after.outcome;
+
+        if (ended && after.outcome === 'lost') {
+            // Also on a page that never showed the invitation: they come back to a studio that is closed to them
+            this.lost = { inviteId: after.inviteId, shown: false };
+        } else if (this.lost.inviteId !== null && after !== null && after.inviteId !== this.lost.inviteId) {
+            this.closeLost();
+        }
+
+        if (ended && after.outcome !== 'lost' && this.shownId === after.inviteId) {
             this.paint.notify(this.paint.t(`video_outcome_${after.outcome}`), ['thanks', 'left'].includes(after.outcome) ? 'success' : 'info');
         }
 
         this.requestRender();
+    }
+
+    /**
+     * The line of the lost connection was read - not said again, also after a reload
+     */
+    closeLost() {
+        if (this.lost.inviteId !== null) {
+            saveStudioLost(this.storage, this.lost.inviteId);
+            this.lost = { inviteId: null, shown: false };
+            this.requestRender();
+        }
+    }
+
+    /**
+     * On every screen of the guest's own device but a solver's clock; the next round's start ends a line they had before
+     * their eyes. A practice only hides it
+     */
+    lostShown({ screen, preview, takenOver, linkDead, secondScreen, practice }) {
+        const solving = ['countdown', 'running'].includes(screen);
+        const notHere = preview || takenOver || linkDead || secondScreen || practice;
+
+        if (this.lost.shown && solving) {
+            this.closeLost();
+        }
+
+        const shown = this.lost.inviteId !== null && !solving && !notHere;
+        this.lost.shown ||= shown;
+
+        return shown;
     }
 
     // ---- painting (the controller's painters skip what did not change)
@@ -281,7 +474,9 @@ export class CompeteVideoPage {
         const inStudio = studioHoldsPhone(this.studio);
         const invite = studioView(this.studio, { cameraDevice: hall.room === 'camera' || inStudio, screen: input.screen, serverNowMs: input.serverNowMs });
 
-        if (invite.prompt || invite.panel !== null) {
+        this.studioOnScreen = invite.panel !== null ? 'on' : (invite.prompt || invite.back ? 'offer' : null);
+
+        if (invite.prompt || invite.back || invite.panel !== null) {
             this.shownId = this.studio?.inviteId ?? null;
         }
 
@@ -304,6 +499,10 @@ export class CompeteVideoPage {
         shown('videoStripTiles', strip.tiles);
         shown('videoStripEmpty', strip.tiles && snapshot.cameras === 0 && !snapshot.namesLoading);
         field('videoStripTitle', snapshot.namesLoading ? t('video_names_loading') : tc('video_strip_title', snapshot.cameras));
+        // Never let them think that the others see them
+        const hostsOnly = hall.room === 'camera' && !inStudio ? this.people.cameraHostsOnly : null;
+        shown('videoHostsOnly', hostsOnly !== null);
+        field('videoHostsOnly', hostsOnly === null ? '' : t('video_hosts_only', { round: hostsOnly }));
         field('videoStripToggle', t(this.stripHidden ? 'video_strip_show' : 'video_strip_hide'));
 
         // The invitation
@@ -313,6 +512,8 @@ export class CompeteVideoPage {
         this.disabled('inviteJoin', invite.busy);
         this.disabled('inviteDecline', invite.busy);
         shown('videoInviteElsewhere', invite.elsewhere);
+        shown('videoStudioBack', invite.back);
+        shown('videoStudioLost', this.lostShown(input));
 
         // On air
         const names = snapshot.studioNames
@@ -323,6 +524,8 @@ export class CompeteVideoPage {
         field('videoStudioTitle', invite.panel === null ? '' : t(`video_studio_${invite.panel}`));
         field('videoStudioPeople', invite.panel !== 'on_air' ? '' : (names.length > 0 ? t('video_studio_people', { names: names.join(', ') }) : t('video_studio_alone')));
         shown('videoStudioMic', invite.panel === 'on_air' && snapshot.micError === null && (snapshot.micOn || snapshot.micMuted));
+        shown('videoStudioMicOn', !snapshot.micMuted);
+        shown('videoStudioMicOff', snapshot.micMuted === true);
         field('videoStudioMic', t(snapshot.micMuted ? 'video_studio_unmute' : 'video_studio_mute'));
         field('videoStudioMicError', invite.panel === 'on_air' && snapshot.micError ? t('video_studio_mic_blocked') : '');
 

@@ -1,0 +1,38 @@
+{#
+    A round's messages for its hosts (docs/features/online-competitions/venue-parts.md §2 "Message the hosts", "A host's
+    message"): the puzzlers' messages (_messages_list.html.twig, live through assets/controllers/
+    online_messages_host_controller.js: the hosts' data-free signal OnlineMessageSignal::hostsTopic() + a 20 s poll) and
+    the box for a message to everybody in the round, with quick texts that only fill it. Included by the control room;
+    the moderation page (part F) includes it too. Without the script every form is a plain one (303 back here).
+    Variables: round (CompetitionRound), messages (GetOnlineHostMessages::ofRound()), timezone.
+#}
+{% set round_id = round.id.toString %}
+<section class="card shadow-sm mb-4 online-messages" id="online-messages" aria-labelledby="online-messages-title"
+         data-controller="online-messages-host"
+         data-online-messages-host-url-value="{{ path('online_round_messages', {roundId: round_id}) }}"
+         data-online-messages-host-topic-value="{{ online_messages_topic(round_id) }}"
+         data-online-messages-host-hub-value="{{ mercure_public_url }}"
+         data-online-messages-host-failed-value="{{ 'online_rounds.messages.flash.expired'|trans }}"
+         data-action="submit->online-messages-host#answer">
+    <div class="card-body">
+        <h2 class="h5 mb-1" id="online-messages-title">{{ 'online_rounds.messages.title'|trans }}</h2>
+        <p class="small text-body-secondary">{{ 'online_rounds.messages.intro'|trans }}</p>
+
+        <div data-online-messages-host-target="list">{{ include('online_rounds/_messages_list.html.twig') }}</div>
+
+        <form method="post" action="{{ path('online_round_message_send', {roundId: round_id}) }}" class="mt-3 online-messages-send" data-online-messages-send>
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}">
+            <input type="hidden" name="message_id" value="" data-online-messages-host-target="messageId">
+            <label class="form-label fw-semibold mb-1" for="online-messages-text">{{ 'online_rounds.messages.send_title'|trans }}</label>
+            <div class="d-flex flex-wrap gap-1 mb-2" role="group" aria-label="{{ 'online_rounds.messages.send_label'|trans }}">
+                {% for preset in ['restart', 'wait', 'go_on'] %}
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="online-messages-host#preset" data-text="{{ ('online_rounds.messages.preset.' ~ preset)|trans }}">{{ ('online_rounds.messages.preset.' ~ preset)|trans }}</button>
+                {% endfor %}
+            </div>
+            <textarea class="form-control" id="online-messages-text" name="text" rows="2" maxlength="300" required data-online-messages-host-target="text" aria-describedby="online-messages-help"></textarea>
+            <div class="form-text" id="online-messages-help">{{ 'online_rounds.messages.send_help'|trans }}</div>
+            <button type="submit" class="btn btn-sm btn-primary mt-2">{{ 'online_rounds.messages.send'|trans }}</button>
+        </form>
+        <p class="small mt-2 mb-0" role="status" aria-live="polite" data-online-messages-host-target="said"></p>
+    </div>
+</section>

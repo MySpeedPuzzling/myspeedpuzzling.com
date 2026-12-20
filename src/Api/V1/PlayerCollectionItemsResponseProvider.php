@@ -15,6 +15,8 @@ use SpeedPuzzling\Web\Results\CollectionItemOverview;
 use SpeedPuzzling\Web\Results\PlayerProfile;
 use SpeedPuzzling\Web\Services\Api\PuzzleLibraryVisibility;
 use SpeedPuzzling\Web\Services\Api\PuzzleResponseFactory;
+use SpeedPuzzling\Web\Services\WhoAddedPuzzles;
+use SpeedPuzzling\Web\Value\CollectionVisibility;
 
 /**
  * GET /api/v1/players/{playerId}/collections/{collectionId}/items - another
@@ -41,6 +43,7 @@ final readonly class PlayerCollectionItemsResponseProvider implements ProviderIn
         private GetPlayerProfile $getPlayerProfile,
         private PuzzleLibraryVisibility $libraryVisibility,
         private PuzzleResponseFactory $puzzleResponseFactory,
+        private WhoAddedPuzzles $whoAddedPuzzles,
     ) {
     }
 
@@ -61,7 +64,9 @@ final readonly class PlayerCollectionItemsResponseProvider implements ProviderIn
             throw new CollectionNotFound();
         }
 
-        if ($this->isVisibleToTokenOwner($profile, $dbCollectionId) === false) {
+        $visibility = $this->visibilityToTokenOwner($profile, $dbCollectionId);
+
+        if ($visibility === null) {
             return new PlayerCollectionItemsResponse(
                 collectionId: $collectionId,
                 count: 0,
@@ -70,6 +75,9 @@ final readonly class PlayerCollectionItemsResponseProvider implements ProviderIn
         }
 
         $items = $this->getCollectionItems->byCollectionAndPlayer($dbCollectionId, $playerId);
+
+        // An organization's collection reaches nobody here but its holder (visibilityToTokenOwner(), O19)
+        $whoAdded = $this->whoAddedPuzzles->on($items, $profile->playerId, $dbCollectionId, $visibility, organizationId: null);
 
         // One batch per list, whatever its size: the collection owner's solves
         // (results:read data, so only for a token that may read results) and the
@@ -98,6 +106,7 @@ final readonly class PlayerCollectionItemsResponseProvider implements ProviderIn
                     difficulty: $insights->difficulty($item->puzzleId),
                     prediction: $insights->prediction($item->puzzleId),
                     solves: $insights->solves($item->puzzleId),
+                    addedBy: CollectionItemAddedByResponse::of($whoAdded[$item->collectionItemId] ?? null),
                 ),
                 $items,
             ),
@@ -108,28 +117,29 @@ final readonly class PlayerCollectionItemsResponseProvider implements ProviderIn
      * The website's rule, in order: the owner always sees their own; a private profile hides everything; the system
      * collection follows the player's puzzle-collection visibility; a custom collection its own visibility - public,
      * or shared with the token's player (CollectionAccess). An unknown id is indistinguishable from a private one -
-     * zeroed as well.
+     * zeroed as well. Null = not visible.
      */
-    private function isVisibleToTokenOwner(PlayerProfile $profile, null|string $dbCollectionId): bool
+    private function visibilityToTokenOwner(PlayerProfile $profile, null|string $dbCollectionId): null|CollectionVisibility
     {
         if ($dbCollectionId === null) {
-            return $this->libraryVisibility->isCollectionVisibleToTokenOwner($profile, null, $profile->puzzleCollectionVisibility);
+            return $this->libraryVisibility->isCollectionVisibleToTokenOwner($profile, null, $profile->puzzleCollectionVisibility)
+                ? $profile->puzzleCollectionVisibility
+                : null;
         }
 
-        if ($this->libraryVisibility->isOwnedByTokenOwner($profile)) {
-            return true;
+        $isOwn = $this->libraryVisibility->isOwnedByTokenOwner($profile);
+
+        if ($profile->isPrivate && $isOwn === false) {
+            return null;
         }
 
-        if ($profile->isPrivate) {
-            return false;
-        }
-
-        foreach ($this->getPlayerCollections->byPlayerIdForViewer($profile->playerId) as $collection) {
+        foreach ($isOwn ? [] : $this->getPlayerCollections->byPlayerIdForViewer($profile->playerId) as $collection) {
             if ($collection->collectionId === strtolower($dbCollectionId)) {
-                return true;
+                return $collection->visibility;
             }
         }
 
-        return false;
+        // Their own is theirs whatever its visibility
+        return $isOwn ? CollectionVisibility::Private : null;
     }
 }

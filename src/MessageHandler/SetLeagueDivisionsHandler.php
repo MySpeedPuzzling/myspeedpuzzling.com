@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Repository\LeagueEntrantLinkRepository;
 use SpeedPuzzling\Web\Repository\LeagueEntrantRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRoundRepository;
+use SpeedPuzzling\Web\Services\Leagues\LeagueEventDivisionMapping;
 use SpeedPuzzling\Web\Value\League\LeagueLinkKind;
 use SpeedPuzzling\Web\Value\League\LeagueNamedItems;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -31,6 +32,7 @@ readonly final class SetLeagueDivisionsHandler
         private LeagueEntrantRepository $leagueEntrantRepository,
         private LeagueWeekRoundRepository $leagueWeekRoundRepository,
         private LeagueEntrantLinkRepository $leagueEntrantLinkRepository,
+        private LeagueEventDivisionMapping $leagueEventDivisionMapping,
     ) {
     }
 
@@ -101,11 +103,44 @@ readonly final class SetLeagueDivisionsHandler
             $this->leagueDivisionRepository->delete($division);
         }
 
+        $divisions = [];
+
         foreach ($plan->items as $position => [$division, $name]) {
+            // null = no mark; false = keep it (`??` would read null as "keep")
+            $shortName = isset($message->divisions[$position]) ? $message->divisions[$position]->shortName : false;
+
             if ($division === null) {
-                $this->leagueDivisionRepository->save(new LeagueDivision(Uuid::uuid7(), $league, $name, $position + 1));
+                $division = new LeagueDivision(Uuid::uuid7(), $league, $name, $position + 1, $shortName === false ? null : $shortName);
+                $this->leagueDivisionRepository->save($division);
             } else {
                 $division->change($name, $position + 1);
+
+                if ($shortName !== false) {
+                    $division->changeShortName($shortName);
+                }
+            }
+
+            $divisions[] = $division;
+        }
+
+        // A new or renamed division takes the event divisions of the same name (moving-divisions.md Part 1); those of a
+        // removed one go with it
+        $this->leagueEventDivisionMapping->fill(
+            $league,
+            $divisions,
+            removedDivisionIds: array_fill_keys(array_map(static fn (LeagueDivision $division): string => $division->id->toString(), $plan->removed), true),
+        );
+
+        // Points of a removed division go with it; with one division left there is nothing to score per division
+        // (moving-divisions.md Part 2)
+        $rules = $league->rules();
+
+        if ($rules->divisionScoring !== []) {
+            $left = count($divisions) >= 2 ? array_flip(array_map(static fn (LeagueDivision $division): string => strtolower($division->id->toString()), $divisions)) : [];
+            $kept = array_intersect_key($rules->divisionScoring, $left);
+
+            if ($kept !== $rules->divisionScoring) {
+                $league->changeRules($rules->withDivisionScoring($kept));
             }
         }
 

@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\QueryCountAssertions;
@@ -40,12 +41,12 @@ final class OrganizationPagesQueryBudgetTest extends WebTestCase
         yield 'organization page, guest' => [self::RIVERBEND, null, 4];
         // Signed in: + the Puzzled 2026 menu row's solve check (PuzzledStoryAvailability - admins since 2026-12-09,
         // every signed-in player since 2026-12-11); the navbar's XP ring reads the viewer's own profile row
-        yield 'organization page, player' => [self::RIVERBEND, PlayerFixture::PLAYER_REGULAR, 11];
-        yield 'organization page, team' => [self::RIVERBEND, PlayerFixture::PLAYER_WITH_STRIPE, 11];
-        yield 'organization page, maintainer' => [self::RIVERBEND, PlayerFixture::PLAYER_WITH_FAVORITES, 11];
-        yield 'organization page, admin' => [self::RIVERBEND, PlayerFixture::PLAYER_ADMIN, 11];
+        yield 'organization page, player' => [self::RIVERBEND, PlayerFixture::PLAYER_REGULAR, 10];
+        yield 'organization page, team' => [self::RIVERBEND, PlayerFixture::PLAYER_WITH_STRIPE, 10];
+        yield 'organization page, maintainer' => [self::RIVERBEND, PlayerFixture::PLAYER_WITH_FAVORITES, 10];
+        yield 'organization page, admin' => [self::RIVERBEND, PlayerFixture::PLAYER_ADMIN, 10];
         yield 'directory, guest' => [self::DIRECTORY, null, 2];
-        yield 'directory, player' => [self::DIRECTORY, PlayerFixture::PLAYER_REGULAR, 7];
+        yield 'directory, player' => [self::DIRECTORY, PlayerFixture::PLAYER_REGULAR, 6];
     }
 
     #[DataProvider('providePages')]
@@ -58,6 +59,45 @@ final class OrganizationPagesQueryBudgetTest extends WebTestCase
         }
 
         self::assertSame($statements, $this->measure($browser, $url), ($playerId ?? 'guest') . ' ' . $url);
+    }
+
+    /**
+     * "Our puzzles" (docs/features/collections/organization-collections.md) rides on the organization's statement and is
+     * filtered in PHP: collections add no statement for a guest, a player outside the team or the team
+     */
+    public function testCollectionsAddNoStatement(): void
+    {
+        $browser = self::createClient();
+        $viewers = [null, PlayerFixture::PLAYER_REGULAR, PlayerFixture::PLAYER_WITH_FAVORITES];
+        $before = [];
+
+        foreach ($viewers as $viewer) {
+            $before[] = $this->measureAs($browser, $viewer);
+        }
+
+        /** @var Connection $connection */
+        $connection = $browser->getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'UPDATE collection SET organization_id = :organization WHERE id IN (:public, :other)',
+            ['organization' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'public' => CollectionFixture::COLLECTION_STRIPE_TREFL, 'other' => CollectionFixture::COLLECTION_PUBLIC],
+        );
+        $connection->executeStatement("UPDATE collection SET visibility = 'private' WHERE id = :id", ['id' => CollectionFixture::COLLECTION_PUBLIC]);
+
+        foreach ($viewers as $i => $viewer) {
+            self::assertSame($before[$i], $this->measureAs($browser, $viewer), ($viewer ?? 'guest') . ': collections must not add statements to the page');
+            self::assertCount($viewer === PlayerFixture::PLAYER_WITH_FAVORITES ? 2 : 1, $browser->getCrawler()->filter('[data-org-collection]'));
+        }
+    }
+
+    private function measureAs(KernelBrowser $browser, null|string $playerId): int
+    {
+        $browser->restart();
+
+        if ($playerId !== null) {
+            TestingLogin::asPlayer($browser, $playerId);
+        }
+
+        return $this->measure($browser, self::RIVERBEND);
     }
 
     public function testTenMoreSeriesWithEditionsAndOneTimeEventsAddNoStatement(): void

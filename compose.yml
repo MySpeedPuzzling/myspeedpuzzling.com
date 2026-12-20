@@ -37,6 +37,9 @@ services:
             XDEBUG_CONFIG: "client_host=host.docker.internal"
             XDEBUG_MODE: debug
             PHP_IDE_CONFIG: "serverName=speedpuzzling"
+            # Room for the tests run in here: a full opcache makes a ParaTest worker eat its memory (docs/ci-pipeline.md
+            # "A worker's opcache needs room"); the memory is only taken when used
+            PHP_OPCACHE_MEMORY_CONSUMPTION: "512"
             # Presigned evidence uploads must point at an address the browser reaches (docs/features/online-competitions/README.md §5.11)
             ONLINE_MEDIA_PUBLIC_ENDPOINT: "http://localhost:${GARAGE_PORT:-19000}"
             # The pages allowed to upload straight into the local bucket (its CORS rule, .docker/on-startup.sh), space
@@ -100,25 +103,6 @@ services:
         restart: unless-stopped
         volumes:
             - redis-data:/data
-
-    # Live video of the online competitions (docs/features/online-competitions/README.md §5.12): a local LiveKit server.
-    # Off unless asked for - `docker compose --profile video up -d livekit` - with the LIVEKIT_* lines of .env put into
-    # .env.local. Configured by config/livekit/dev.yaml; the browser connects to ws://localhost:${LIVEKIT_PORT}. The media
-    # ports are advertised to the browser by the server itself, so they are published 1:1 and the same host port is
-    # handed to the server (--udp-port, LIVEKIT_RTC_TCP_PORT) - never mapped to another one.
-    livekit:
-        image: livekit/livekit-server:v1.13.9
-        profiles: ["video"]
-        restart: unless-stopped
-        command: ["--config", "/etc/livekit.yaml", "--udp-port", "${LIVEKIT_UDP_PORT:-7882}"]
-        environment:
-            LIVEKIT_RTC_TCP_PORT: "${LIVEKIT_TCP_PORT:-7881}"
-        volumes:
-            - ./config/livekit/dev.yaml:/etc/livekit.yaml:ro
-        ports:
-            - "${LIVEKIT_PORT:-7880}:7880"
-            - "${LIVEKIT_TCP_PORT:-7881}:${LIVEKIT_TCP_PORT:-7881}"
-            - "${LIVEKIT_UDP_PORT:-7882}:${LIVEKIT_UDP_PORT:-7882}/udp"
 
     # The completeness check of the online competitions' finish photos (docs/features/online-competitions/README.md §5.8,
     # Phase 3 - advisory): the CV worker, built from tools/online-cv/. Off unless asked for -

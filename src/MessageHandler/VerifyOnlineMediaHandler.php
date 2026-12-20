@@ -9,15 +9,21 @@ use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Exceptions\OnlineEntryMediaNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineMediaObjectMissing;
 use SpeedPuzzling\Web\Message\CheckOnlineFinishPhoto;
+use SpeedPuzzling\Web\Message\PlanOnlineTimelapseRender;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
+use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Message\VerifyOnlineMedia;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvSettings;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineFinishPictureArrived;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineStoreBreaker;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
 use SpeedPuzzling\Web\Value\OnlineMediaObject;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
@@ -26,7 +32,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * request to object storage never holds up the phone's request.
  * - As declared (the size, the content type, within OnlineEntryQuota::MAX_MEDIA_BYTES) → verifiedBytes; a finish photo
  *   (`candidate`, `button`, `end`) verified by this call - not before - then goes to the completeness check while it is
- *   on (CheckOnlineFinishPhoto, Phase 3 - after the commit, async).
+ *   on (CheckOnlineFinishPhoto, Phase 3 - after the commit, async); a Done that waited for its pictures is looked at again
+ *   (OnlineFinishPictureArrived, venue.md §4).
  * - Anything else is deleted from the store and stays unverified, with a warning: the presigned URL is signed for the
  *   declared type and length, so only a store that does not check signed headers lets it through.
  * - A missing object fails the message (OnlineMediaObjectMissing), so the async transport tries again later.
@@ -36,6 +43,9 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 #[AsMessageHandler]
 readonly final class VerifyOnlineMediaHandler
 {
+    // assets/online/timelapse.js FRAMES_PER_CHUNK - a chunk with fewer is the last of a capture
+    public const int TIMELAPSE_FRAMES_PER_CHUNK = 20;
+
     public function __construct(
         private OnlineEntryMediaRepository $onlineEntryMediaRepository,
         private OnlineMediaStorage $onlineMediaStorage,
@@ -43,6 +53,8 @@ readonly final class VerifyOnlineMediaHandler
         private LoggerInterface $logger,
         private MessageBusInterface $messageBus,
         private OnlineCvSettings $onlineCvSettings,
+        private OnlineFinishPictureArrived $onlineFinishPictureArrived,
+        private OnlineTimelapseSettings $onlineTimelapseSettings,
     ) {
     }
 
@@ -77,8 +89,34 @@ readonly final class VerifyOnlineMediaHandler
             $newlyVerified = $media->verifiedBytes === null;
             $media->markVerified($object->bytes);
 
+            // A solve recorded in advance (venue-parts.md §7): a host looks at it, its video is asked for when it is sent -
+            // nothing of it may wake up what belongs to the live round
+            if ($media->advanceRun !== null) {
+                return;
+            }
+
             if ($newlyVerified && $media->kind->isFinishPhoto() && $this->onlineCvSettings->isOn()) {
                 $this->messageBus->dispatch(new CheckOnlineFinishPhoto($media->id->toString()), [new DispatchAfterCurrentBusStamp()]);
+            }
+
+            if ($newlyVerified) {
+                $this->onlineFinishPictureArrived->lookAgain($media);
+            }
+
+            // A shorter chunk = the phone stopped taking pictures (Done, the time is up, the camera went): perhaps the
+            // run's last, and the time-lapse video is due before the 3 minutes after Done (venue.md §5) - asked once
+            // Done's undo window is over (a mis-tap taken back must not end the video there)
+            if (
+                $newlyVerified
+                && $media->kind === OnlineMediaKind::TimelapseChunk
+                && $media->runStartedAtMs !== null
+                && count($media->manifest ?? []) < self::TIMELAPSE_FRAMES_PER_CHUNK
+                && $this->onlineTimelapseSettings->isOn()
+            ) {
+                $this->messageBus->dispatch(
+                    new PlanOnlineTimelapseRender($media->onlineEntry->id->toString(), $media->runStartedAtMs, lastChunk: true),
+                    [new DelayStamp(OnlineAutoConfirmTiming::DELAY_MS), new DispatchAfterCurrentBusStamp()],
+                );
             }
 
             return;

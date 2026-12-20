@@ -14,6 +14,9 @@ use SpeedPuzzling\Web\Exceptions\LeagueInputRefused;
 use SpeedPuzzling\Web\Exceptions\LeagueRoundRefused;
 use SpeedPuzzling\Web\Message\AddRoundsToLeague;
 use SpeedPuzzling\Web\Query\GetCompetitionEvents;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
+use SpeedPuzzling\Web\Repository\CompetitionRoundDivisionRepository;
+use SpeedPuzzling\Web\Repository\LeagueDivisionEventDivisionRepository;
 use SpeedPuzzling\Web\Repository\LeagueDivisionRepository;
 use SpeedPuzzling\Web\Repository\LeagueRepository;
 use SpeedPuzzling\Web\Repository\LeagueWeekRepository;
@@ -24,8 +27,11 @@ use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\LeagueEditVoter;
 use SpeedPuzzling\Web\Services\EventsPage\EventsPageDates;
 use SpeedPuzzling\Web\Services\Leagues\LeagueCandidateRounds;
+use SpeedPuzzling\Web\Services\Leagues\LeagueEventDivisionMapping;
 use SpeedPuzzling\Web\Services\Leagues\LeagueLiveUpdates;
+use SpeedPuzzling\Web\Services\Leagues\LeagueNightPlacement;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWeekRows;
+use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\League\LeagueDivisionOfNight;
 use SpeedPuzzling\Web\Value\League\LeagueRoundToAdd;
@@ -53,6 +59,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class ManageLeagueAddNightsController extends AbstractController
 {
     public const string AUTOMATIC = 'auto';
+    // "A new week of its own" (moving-divisions.md Part 5)
+    public const string NEW_WEEK = 'new';
 
     public function __construct(
         private readonly MessageBusInterface $messageBus,
@@ -66,6 +74,11 @@ final class ManageLeagueAddNightsController extends AbstractController
         private readonly LeagueLiveUpdates $leagueLiveUpdates,
         private readonly EventsPageDates $eventsPageDates,
         private readonly TranslatorInterface $translator,
+        private readonly LeagueNightPlacement $leagueNightPlacement,
+        private readonly LeagueWords $leagueWords,
+        private readonly CompetitionRepository $competitionRepository,
+        private readonly CompetitionRoundDivisionRepository $competitionRoundDivisionRepository,
+        private readonly LeagueDivisionEventDivisionRepository $leagueDivisionEventDivisionRepository,
     ) {
     }
 
@@ -118,14 +131,14 @@ final class ManageLeagueAddNightsController extends AbstractController
             static fn (LeagueCandidateRound $round): bool => !isset($inLeague[$round->roundId]),
         ));
         $error = null;
-        $choices = self::choices($rounds, $divisions, null);
+        $choices = self::choices($rounds, $divisions, null, $this->nightsOfAllDivisions($league, $competitionId, $divisions));
 
         if ($request->isMethod('POST')) {
             if ($this->isCsrfTokenValid('league-add-nights-' . $leagueId, $request->request->getString('_token')) === false) {
                 throw $this->createAccessDeniedException();
             }
 
-            $choices = self::choices($rounds, $divisions, $request->request->all('nights'));
+            $choices = self::choices($rounds, $divisions, $request->request->all('nights'), []);
             $toAdd = self::toAdd($rounds, $choices, $weeks, $divisions);
             $withoutDivision = $divisions === [] ? [] : array_filter($rounds, static fn (LeagueCandidateRound $round): bool => $choices[$round->roundId]['add'] && $choices[$round->roundId]['divisionId'] === '');
 
@@ -154,6 +167,7 @@ final class ManageLeagueAddNightsController extends AbstractController
         }
 
         $response = $this->render('league_manage/add_nights.html.twig', [
+            'placements' => $this->placements($league, $rounds, $choices, $weeks, $divisions),
             'league' => $league,
             'competition' => $competition,
             'rounds' => $rounds,
@@ -190,28 +204,111 @@ final class ManageLeagueAddNightsController extends AbstractController
 
         foreach ($this->leagueWeekRepository->ofLeague($league) as $week) {
             if (in_array($week->id->toString(), $weekOfNight, true)) {
-                $weeks[] = $week->name ?? $this->translator->trans('league_manage.week_label', ['%n%' => $week->position]);
+                $weeks[] = $week->name ?? $this->leagueWords->trans('league_manage.week_label', $league->rules()->seasonWord, ['%n%' => $week->position]);
             }
         }
 
         $this->addFlash(ManageLeagueWeeksController::NOTICE_FLASH, [
             'title' => $this->translator->trans('league_manage.add_nights.added', ['%count%' => $nights]),
-            'text' => $this->translator->trans('league_manage.add_nights.added_make_ups', ['%count%' => count($weekOfNight), '%weeks%' => implode(', ', $weeks)]),
+            'text' => $this->leagueWords->trans('league_manage.add_nights.added_make_ups', $league->rules()->seasonWord, ['%count%' => count($weekOfNight), '%weeks%' => implode(', ', $weeks)]),
             'url' => $this->generateUrl('league_weeks', ['leagueId' => $league->id->toString()]) . '#' . LeagueWeekRows::anchor($makeUps[0]['roundId']),
             'link' => $this->translator->trans('organizer.show'),
         ]);
     }
 
     /**
-     * What the page shows for each night: ticked, for the division its name speaks of - after a refused save what was chosen.
+     * Where "Choose for me" puts each ticked night (LeagueNightPlacement, the rule saving uses), shown before saving: round
+     * id => the week's position and first day, new or a make-up. Nothing when the choices would be refused - saving says why.
+     *
+     * @param list<LeagueCandidateRound> $rounds
+     * @param array<string, array{add: bool, divisionId: string, weekId: string, makeUp: bool}> $choices
+     * @param list<LeagueWeek> $weeks
+     * @param list<LeagueDivision> $divisions
+     *
+     * @return array<string, array{position: int, name: null|string, startsOn: null|\DateTimeImmutable, newWeek: bool, makeUp: bool}>
+     */
+    private function placements(League $league, array $rounds, array $choices, array $weeks, array $divisions): array
+    {
+        $toAdd = self::toAdd($rounds, $choices, $weeks, $divisions);
+
+        if ($toAdd === []) {
+            return [];
+        }
+
+        try {
+            $plan = $this->leagueNightPlacement->plan($league, $weeks, $this->leagueWeekRoundRepository->ofLeague($league), $toAdd);
+        } catch (LeagueRoundRefused | LeagueInputRefused) {
+            return [];
+        }
+
+        // The weeks as they will be numbered: a new week takes its place among the dated ones
+        $positions = LeagueNightPlacement::positions($plan['weeks']);
+        $placements = [];
+
+        foreach ($plan['placed'] as $placed) {
+            $placements[$placed->round->roundId] ??= [
+                'position' => $positions[$placed->week->id->toString()],
+                'name' => $placed->week->name,
+                'startsOn' => $placed->week->startsOn,
+                'newWeek' => $placed->newWeek,
+                'makeUp' => $placed->round->makeUp,
+            ];
+        }
+
+        return $placements;
+    }
+
+    /**
+     * The event's nights whose divisions are all divisions of the league (mapped, or of the same name): "All divisions"
+     * is chosen for them (moving-divisions.md Part 5).
+     *
+     * @param list<LeagueDivision> $divisions
+     *
+     * @return array<string, true> round id
+     */
+    private function nightsOfAllDivisions(League $league, string $competitionId, array $divisions): array
+    {
+        if (count($divisions) < 2) {
+            return [];
+        }
+
+        $mapped = [];
+
+        foreach ($this->leagueDivisionEventDivisionRepository->ofLeague($league) as $mapping) {
+            $mapped[$mapping->competitionDivision->id->toString()] = $mapping->leagueDivision->id->toString();
+        }
+
+        $leagueDivisions = array_map(static fn (LeagueDivision $division): array => ['id' => $division->id->toString(), 'name' => $division->name, 'shortName' => $division->shortName], $divisions);
+        $ofRound = [];
+
+        foreach ($this->competitionRoundDivisionRepository->ofCompetition($this->competitionRepository->get($competitionId)) as $roundDivision) {
+            $division = $roundDivision->division;
+            $ofRound[$roundDivision->round->id->toString()][] = $mapped[$division->id->toString()] ?? LeagueEventDivisionMapping::match($leagueDivisions, $division->name, $division->shortName);
+        }
+
+        $nights = [];
+
+        foreach ($ofRound as $roundId => $leagueDivisionIds) {
+            if (!in_array(null, $leagueDivisionIds, true) && count(array_unique($leagueDivisionIds)) >= 2) {
+                $nights[$roundId] = true;
+            }
+        }
+
+        return $nights;
+    }
+
+    /**
+     * What the page shows for each night: ticked, for the division its name speaks of (all of them for a night of the
+     * league's divisions) - after a refused save what was chosen.
      *
      * @param list<LeagueCandidateRound> $rounds
      * @param list<LeagueDivision> $divisions
      * @param null|array<array-key, mixed> $posted
+     * @param array<string, true> $ofAllDivisions
      *
      * @return array<string, array{add: bool, divisionId: string, weekId: string, makeUp: bool}>
      */
-    private static function choices(array $rounds, array $divisions, null|array $posted): array
+    private static function choices(array $rounds, array $divisions, null|array $posted, array $ofAllDivisions): array
     {
         $names = [];
 
@@ -223,7 +320,8 @@ final class ManageLeagueAddNightsController extends AbstractController
 
         foreach ($rounds as $round) {
             if ($posted === null) {
-                $choices[$round->roundId] = ['add' => true, 'divisionId' => LeagueDivisionOfNight::of($round->roundName, $names) ?? '', 'weekId' => self::AUTOMATIC, 'makeUp' => false];
+                $divisionId = isset($ofAllDivisions[$round->roundId]) ? ManageLeagueWeeksController::ALL_DIVISIONS : LeagueDivisionOfNight::of($round->roundName, $names) ?? '';
+                $choices[$round->roundId] = ['add' => true, 'divisionId' => $divisionId, 'weekId' => self::AUTOMATIC, 'makeUp' => false];
 
                 continue;
             }
@@ -264,12 +362,13 @@ final class ManageLeagueAddNightsController extends AbstractController
             }
 
             $weekId = in_array($choice['weekId'], $weekIds, true) ? $choice['weekId'] : null;
+            $newWeek = $choice['weekId'] === self::NEW_WEEK;
             $division = $choice['divisionId'];
             $chosenDivisions = $division === ManageLeagueWeeksController::ALL_DIVISIONS ? $divisionIds : [$division !== '' ? $division : null];
 
             foreach ($chosenDivisions === [] ? [null] : $chosenDivisions as $divisionId) {
                 // A make-up is chosen with its week; "automatic" decides it by the puzzle
-                $toAdd[] = new LeagueRoundToAdd(new LeagueWeekRoundSetting($round->roundId, $divisionId, $weekId !== null && $choice['makeUp']), $weekId);
+                $toAdd[] = new LeagueRoundToAdd(new LeagueWeekRoundSetting($round->roundId, $divisionId, $weekId !== null && $choice['makeUp']), $weekId, $newWeek);
             }
         }
 

@@ -61,7 +61,7 @@ every participant name. Statement budgets and goldens stay unchanged.
 |---|---|
 | Round results (official), standings (sum + stages), bracket, league rosters + tables | `OfficialEntrantsView::entrant()` (`PublishedRoundEntrant::$playerName` = shown name, `$recordedName` = stored, `$profileName` = MSP name when shortened and visible) |
 | Competitor list + competitor page ("This is me" names too) | `GetCompetitorList`, `GetCompetitorPage` |
-| Who's going on the event page, the join picker | `GetCompetitionParticipants` (matching the viewer's name still compares stored names) |
+| Who's going on the event page, the join picker | `GetCompetitionParticipants` (matching the viewer's name still compares stored names; see "Who's going and private players") |
 | Displays (timer screens, overlays) | `GetCompetitionDisplayState::people()` / `teams()` |
 | Analytics studio | `GetAnalyticsStudioEntrants` (round row carries `participantNames`) |
 | League "team's people from day one" | `GetLeagueParticipantEntrants` (per person) |
@@ -79,9 +79,34 @@ At the end of the event the flip heals within a minute.
 
 - Imported sheet results (`event_imported_result.name`, the event results import) keep the sheet's names.
 - League team names typed by organisers (often built from members' names) are shown as typed.
-- Live video (LiveKit) participant names.
-- The event page's who's-going list shows linked players by their profile name, private ones included (only their
-  numbers are masked). Older than this feature; see the TODO.
+- ~~Live video participant names.~~ Done: the video carries no names, the pages take them from `OnlinePeople`, shortened like the official results (venue.md §2.7).
+
+## Who's going and private players (2026-12-19)
+
+The who's-going list of the event and edition pages (`CompetitionParticipants` component,
+`GetCompetitionParticipants::getConnectedParticipants()`) names a linked player by their profile - the profile name,
+linked to the profile, with the event's name under it. For a **private** player the viewer may not see, it follows the
+official results' rule (`OfficialEntrantsView::entrant()`): `PrivateProfileAccess` decides (`sqlIsPrivate()` in the
+list's own statement, no statement more), and the player herself always sees her own profile (the component hands the
+viewer's player id in). Organisers, moderators and admins get no exception on this public page, like everywhere else
+public. Such a row shows:
+
+- the name from the event's list, shortened like every public name (`GetPublicParticipantNames::forEvent()`), no link;
+- the participant's country from the event's list, never the profile's;
+- nothing of the profile: `ConnectedCompetitionParticipant::$playerId` and `$playerName` are null, so no profile URL,
+  code or player id reaches the HTML (also not through the Live re-render);
+- the statistics masked as before ("-"), and its place in the list tells nothing about them: a private player's numbers
+  never leave the query (null average, fastest, count) and the list is sorted by the average first, then everybody
+  without one shown - no times, or private - by the name on the list.
+
+The friend on her allow list sees the row as before (the page is then `no-store`, `PrivateProfileAccess`). Blocked
+players stay off the list (`HiddenPlayers`). The organiser's own pages (participants sheet, management, export -
+`GetCompetitionParticipantsForManagement`, `COMPETITION_EDIT`) keep the recorded names and profiles: organiser tooling.
+Guard: `PrivateProfileCanaryTest::testWhosGoingOnTheEventPageNamesHerForTheFriendAndHerselfOnly` (guest, member and
+admin: no profile name, id, code or profile URL on the page and in the component; the friend and she herself see them)
+`GetCompetitionParticipantsPrivacyTest::testMaskedRowsAreOrderedByTheListNameNeverByTheirTimes` (two private players
+with very different averages in name order, a public player's place unchanged) and `ParticipantNamesCanaryTest` (no
+exemption for the event page any more).
 
 ## Guards
 

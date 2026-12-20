@@ -33,6 +33,19 @@ return App::config([
                 'limit' => 1000,
                 'interval' => '10 minutes',
             ],
+            // The pairing page of a second device (docs/features/online-competitions/venue.md §4): a code of 6 characters
+            // out of 887 million, valid 10 minutes and once - per address a few mistyped codes, for the whole site a
+            // ceiling far above a hall of 150 pairing at once, far below a guessing run
+            'online_pair_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 20,
+                'interval' => '10 minutes',
+            ],
+            'online_pair_site' => [
+                'policy' => 'sliding_window',
+                'limit' => 3000,
+                'interval' => '10 minutes',
+            ],
             'online_join_email' => [
                 'policy' => 'sliding_window',
                 'limit' => 5,
@@ -56,6 +69,12 @@ return App::config([
             'online_venue_venue' => [
                 'policy' => 'fixed_window',
                 'limit' => 1500,
+                'interval' => '10 minutes',
+            ],
+            // The private address for solving in advance (venue-parts.md §7): a name a host reads. Per address, as the join link
+            'online_advance_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 20,
                 'interval' => '10 minutes',
             ],
             // Brute force on a single account (keyed email + client IP)

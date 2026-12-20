@@ -4,12 +4,12 @@ An organisation runs a whole online competition inside MySpeedPuzzling: one last
 studio, a lounge after the round, time-lapses. Web, iOS and Android; guests and players with an account. First real use:
 end of February 2027, 150 puzzlers.
 
-**Status:** plan, reviewed 2026-12-17. Part V is on main (behind `LIVE_VIDEO_PROVIDER`), A (address, passcode, check-in, attendance - §3 "As built: A") is built, C is in review, the rest is not built. What exists already: [README.md](README.md), [STATUS.md](STATUS.md).
+**Status:** plan, reviewed 2026-12-17. Part V is on main (the only live video since 2026-12-20, on where `REALTIMEKIT_*` is set - [live-video-operations.md](live-video-operations.md)), A (address, passcode, check-in, attendance - §3 "As built: A") is built, C (two devices) is built - §4 "As built" -, the rest is not built. What exists already: [README.md](README.md), [STATUS.md](STATUS.md).
 
 **Decisions (Jan, 2026-12-17)** - they replace the rule "open source and self-hosted only" for live video and for the
 venue's files:
 
-- Live video = **Cloudflare RealtimeKit**, one provider. LiveKit goes once §2.5 says yes.
+- Live video = **Cloudflare RealtimeKit**, one provider. LiveKit is gone (2026-12-20, §2.4).
 - Photos and videos of online rounds = **Cloudflare R2**. The site's other photos stay where they are.
 - One person may use **one or two devices**. Guests need no account.
 
@@ -39,8 +39,8 @@ venue's files:
 - **A Done made offline keeps its original moment** (saved on the device first, the same event sent until acknowledged -
   built). No client clock can be proven, so the gain is limited instead: the most anybody can win by claiming an earlier
   moment is *arrival minus claimed moment*. Up to **15 s** the result becomes official by itself; more = "waiting,
-  offline" and a host confirms it with the photos. The moment itself is never changed. Today `ARRIVED_LATE` (30 s, and
-  only when the device was heard meanwhile) does not hold the automatic confirmation.
+  offline" and a host confirms it with the photos. The moment itself is never changed. Built with part C - §4 "As built",
+  "A late Done".
 - The 300-connection test runs on rented servers (§2.5).
 - The solve recorded in advance (J) and the organisation ranking (K) are ready **before 24 February** too.
   The ranking is a second kind of **league**, inside the leagues' configurable rules (venue-parts.md §8).
@@ -52,7 +52,7 @@ venue's files:
 
 | | Part | Built on | Ready in the sandbox |
 |---|---|---|---|
-| V | Live video on RealtimeKit | `assets/online/livekit_session.js`, `src/Services/LiveKit/` | 15 January |
+| V | Live video on RealtimeKit | `assets/online/realtimekit_session.js`, `src/Services/LiveVideo/` | 15 January |
 | A | Lasting address, passcode, check-in, attendance | join link ([join-link.md](join-link.md)) | 15 January |
 | C | Two devices of one person | personal links, `RecordOnlineEntryEventsHandler` | 15 January (pairing), 1 February |
 | B | Player cards, result to the profile | `PrivateProfileAccess`, `HiddenPlayers`, "Add to my profile" | 1 February |
@@ -94,16 +94,51 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
 | Question | Answer |
 |---|---|
 | Does a role's `max_video_streams` limit `MANUAL`? | **No.** With `max_video_streams` 1 (phone and desktop) a host subscribed to two cameras and got both in full size. The value only sizes the SDK's own grid modes |
-| May a page ask for the small layer of one camera? | **No public option, and not settled.** The SDK has a hint: `participant.registerVideoElement(video)` asks for the small layer when the element is more than 1.2 times smaller than the received picture and for the larger one below 0.8. But on our (overloaded) computer the server switched between the layers every 10-20 s by itself, **with or without** the hint and whatever the element's size - its own bandwidth guess. Every new subscription also starts on the top layer. To measure in §2.5 from rented servers. Meanwhile our pages publish two layers (`overrides.simulcastConfig.encodings`: 320 × 180 and the full picture, at most 1.5 Mbit/s) and give the hint through a hidden element sized to the wanted layer (a visible tile of another size makes the hint flip back and forth) |
+| May a page ask for the small layer of one camera? | **No public option; we ask through the SDK's own request since 2026-12-19** - see "Layers" below. The SDK's hint (`participant.registerVideoElement(video)`) does not hold: it asks with `priorityOrdering: asciibetical`, so the server climbs back to the large layer by itself |
 | Does a voice stop after `unsubscribe([peer], ['audio', 'screenshareAudio'])`? | **Yes, but 14 s later**: the sound kept arriving and playing for 14 s, then the track ended and `audioEnabled` went false. Cameras: 10 s. So the page silences a voice itself at once (element muted), the unsubscribe only saves the data |
 | Does the key refresh take `expires_on`? | **Yes**: `POST …/participants/{id}/token {expires_on}` gave a key ending exactly then; without it 100 days. Creating the participant takes `token: {expires_on}` too. An expired key is refused at join (`ERR0004`, "expired"). **A connected page stays in after its key expires, but cannot reconnect** - so the key covers the whole round, and the page asks for a new key when a reconnect fails |
-| Do peer ids change on reconnect? | **Yes, always**: a reload, and also a lost and regained connection of the same page (new peer id, `peerIdBeforeReconnect` empty). After a reload the old peer stays listed for about 10 s beside the new one, same `customParticipantId`. Subscriptions follow `customParticipantId` and are made again on `participantJoined`; on a short connection loss the SDK kept the subscription by itself |
+| Do peer ids change on reconnect? | **Yes, always**: a reload, and also a lost and regained connection of the same page (new peer id; after a lost connection `peerIdBeforeReconnect` named the one before, on both sides - measured again 2026-12-20, SDK 2.2.0, it was empty in the first measurement, so nothing may rely on it). After a reload the old peer stays listed for about 10 s beside the new one, same `customParticipantId`. Subscriptions follow `customParticipantId` and are made again on `participantJoined`; on a short connection loss the SDK kept the subscription by itself |
 | Does the page know who films or speaks without subscribing? | **Yes**, `participant.producers` (`kind`, `screenShare`, `pause`) is filled for every peer; a muted microphone or a stopped camera shows `pause: true`. The documented `videoEnabled` / `audioEnabled` stay false until subscribed |
 | Is a hidden viewer hidden? | Yes: puzzlers and hosts do not see a `hidden_participant` peer at all; it sees everybody. Its `enableVideo()` did nothing (role without camera) |
 | Microphone on and off (push to talk) | `enableAudio(clone)` 130 ms the first time, then 1-2 ms; `disableAudio()` with our own track keeps our microphone live |
 | Another camera while publishing | `enableVideo(newClone)` while one is on is ignored; `disableVideo()` + `enableVideo(newClone)` takes 2 ms, the watcher keeps the subscription |
 | Screen share of our own picture | `enableScreenShare()` calls `navigator.mediaDevices.getDisplayMedia`; handing it our own track worked |
+| Is a page's own id the one the others see it under? | **Yes** (measured 2026-12-20, three headless pages, SDK 2.2.0): `meeting.self.id` = the peer's `id` in everybody else's `participants.joined`, from `init()` on. After a reconnect it is another one, a UUID too, and **the page learns it at `self` `roomJoined`** (the others listed it 0.2 s before that, after the first join 1 s before). Earlier it may not be read: while the SDK tried to come back, `self.id` ran through three ids that never joined. A signalling loss of 4 s: back after 8 s; a short cut: after 0.7 s; the camera went out again by itself both times - in the stage's walk (2026-12-19) it did not and nobody saw it again, so a page that published joins anew instead (`REJOIN_NEEDED`, venue-parts.md §3) |
+| Have two devices of one participant different ids? | **Yes** (measured 2026-12-20): two keys of one participant, both in the room at once, two ids, the same `customParticipantId` and `userId`, both cameras seen |
+| Has every remote camera a producer's id? | **Yes** (measured 2026-12-20, the viewer looked every 50 ms for 26 s): 16 of 16 camera entries, right after joining, after camera off and on, and after both reconnects; a peer that just joined is listed with an empty `producers` first (0.2 s after a reconnect, else until its page turns the camera on). **It does not change**: off and on and over a reconnect the camera kept the id it had, so a different id never tells that a camera is a new one - the connection does, or having seen it off. The lounge shows no camera without an id and says so once in the console |
+| Can the server take out one of a person's two devices? | **Not with the kick - read from the API reference, not measured**: `POST …/active-session/kick` takes participant ids only and removes "every connection of each participant". `DELETE …/participants/{id}/token` takes back one key and leaves the others valid, but "removes the participant from the active session" - whether a second device stays in is not documented |
 | Delete the participant while connected | The page is out at once (`roomLeft` `kicked`), its key refused afterwards (404). A REST kick of a participant that is not connected does nothing |
+
+### Layers (measured 2026-12-19 on the real service, SDK 2.2.0)
+
+6 cameras of a noisy 720p picture, one viewer with a spotlight and 5 small tiles:
+
+| | Before (the SDK's way) | After |
+|---|---|---|
+| Upload, lounge camera 640 × 360 | 1435-1553 kbit/s + small layer 160 × 90 (~150) | **445-450 kbit/s** + small layer 320 × 180 (~150) |
+| Upload, round's camera 1280 × 720 | ~1500 kbit/s + 320 × 180 (~150) | **890-911 kbit/s** + 320 × 180 (~150) |
+| Small tiles | flipped between 160 × 90 and the full picture, 643-760 kbit/s on 3 of 5 | 320 × 180 all the time, ~150 kbit/s each |
+| Spotlight | 160 × 90 in 14 of 31 samples | 640 × 360 in 21 of 31, else 320 × 180 (two spells of ~10 s in the first minute, then steady), never 160 × 90 |
+| Another tile becomes the spotlight | 160 × 90 in 6 of 11 samples, the old one small after 6.4 s | large after ~0.26 s (11 of 11 samples), the old one small after ~0.26 s |
+
+- **Why**: the SDK asks for every camera with `preferredRid: f` (no layer of ours has that name) and
+  `priorityOrdering: asciibetical` = "the server may pick by its own bandwidth guess". `none` = "keep what I asked for".
+- **What we do** (`assets/online/realtimekit_layers.js`): a small tile (asked height ≤ 180 px) asks for `q` with `none`,
+  the spotlight for `h` with `asciibetical` - on a thin line it steps down to 320 × 180 instead of freezing and taking the
+  voices' bandwidth. A camera nobody gave a size (console, studio, watch page) is asked for as the SDK does.
+- **Bitrate**: the SDK has a bitrate per layer only for the whole meeting (`overrides.simulcastConfig.encodings`), so the
+  running sender gets its own through `RTCRtpSender.setParameters()` (`cameraLayers()`): `q` 180 px / 150 kbit/s, `h` by
+  what the camera is for - the lounge 450 kbit/s, a participant's puzzle camera in the hall 900 kbit/s (`joinRoom()`'s
+  `puzzleCamera`: up to 150 of them), **a host's and the studio's (it may be broadcast) 2.5 Mbit/s at 1080p, 1.5 Mbit/s at
+  720p**, 900 kbit/s below. The last two are limits set in code, not measured on the service yet.
+- **Subscribing again**: `unsubscribe` keeps the subscription 10-15 s, so off and on gives the same (broken) one back.
+  `publication.resubscribe()` closes it first: a new picture after 1.7 s.
+- **How we get in**: none of this is public, so the build puts four calls into the SDK
+  (`assets/build/realtimekit-navigator-loader.js` `withOurCalls()`). **An SDK changed at any of these places stops the
+  build**; `OnlineRealtimeKitSdkScriptTest` runs the real one with them. Measure again after every SDK update.
+- **Licence**: the SDK is Apache-2.0, which asks a modified file to say so (4b). The same loader puts one `@license` comment
+  on its first line ("modified by MySpeedPuzzling…"); the minifier keeps it with the SDK's own notices in the chunk's
+  `.LICENSE.txt`.
 
 The SDK adds at most 35 tracks in one go and continues by itself. **Not measured yet:** a real iPhone and Android, more
 than 4 people.
@@ -121,6 +156,8 @@ what that is (`GET` state + Mercure):
 | Puzzler sees and hears | the stage: hosts' screen, camera, voice | nothing; the stage when "Hear the talk" is on | the stage, the voices allowed to speak, a page of 16 cameras |
 | Host sees | who arrived | pages of 16 puzzle cameras | the same, plus the lounge |
 
+- **A host's microphone** is the stage's (the table above) or a call from the control room, which everybody always hears
+  (venue-parts.md §3 "Whose microphone is heard").
 - **Who may be heard** is a list kept by our server (hosts, invited guests, the lounge's open microphones). A page
   subscribes to and plays only those voices, so somebody who opens a microphone without being let in is heard by nobody.
   Raised hands (from 12 open microphones, or when a host turns them on) change that list.
@@ -146,24 +183,32 @@ what that is (`GET` state + Mercure):
   provider's participant in every room of the event.
 - `live_video_voice` - the people who may be heard now, per room.
 - Roles (presets) are made by a console command from one PHP definition: `puzzler`, `host`, `viewer` (hidden).
-- Settings: `REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID`, `REALTIMEKIT_API_TOKEN`. Empty = video is not available, as
-  with `LIVEKIT_*` today. Production and sandbox have an app each.
-- No webhooks: presence comes from our heartbeats. What `LiveKitWebhookController` does today moves with it:
-  `RecordStudioGuestPresence` is dispatched from the guest's heartbeat, an uninvited person is simply not on the voice list.
+- Settings: `REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID`, `REALTIMEKIT_API_TOKEN`. Empty = video is not available.
+  Production and sandbox have an app each.
+- No webhooks: presence comes from our heartbeats. A guest is on air with
+  their studio key (`RecordStudioGuestPresence`, §2.6), off air once no page of theirs is there (§2.6 "A guest who is gone"), an uninvited person is simply not on the voice list.
 
 ### 2.4 Browser
 
-`assets/online/live_session.js` keeps the interface of `livekit_session.js` (`joinRoom`, `onParticipants`,
+`assets/online/live_session.js` is the interface every page uses (`joinRoom`, `onParticipants`,
 `onConnectionState`, `attach`, `publish`, `unpublish`, `replaceTrack`, `leave`), so `compete_video_runtime.js`,
-`console_video.js` and the studio change little. Different inside:
+`console_video.js` and the studio know no provider. Inside (`realtimekit_session.js`):
 
 - starts in `MANUAL` mode, publishes a clone, and stops the clone itself;
-- `setSubscribers()` goes: the provider cannot enforce it;
-- `onData()` from the server (studio invitations) moves to Mercure, which the pages listen to already;
+- nobody can forbid a person in the room to receive a camera: our pages decide what they ask for;
+- studio invitations come by Mercure and the heartbeat, which the pages listen to already;
 - the SDK (about 1 MB before compression) stays a chunk of its own, loaded when a room is joined.
 
-During the change the server's answer names the provider (`provider: "livekit" | "realtimekit"`) and the page loads that
-adapter. LiveKit's code goes in one pull request after §2.5.
+The server's answer names the provider (`provider: "realtimekit"`) and the page loads that adapter; a key of another
+provider - an old container's during a deploy - is no key, and the page tries again later. This is the seam for §2.5's
+fallback: Cloudflare's own Realtime SFU would be a second case of `LiveVideoProvider` and a second adapter.
+
+**Jan, 2026-12-19: LiveKit is dropped, RealtimeKit only.** Nobody uses live video on production yet, so LiveKit is not
+supported any more. **Done 2026-12-20** (branch `venue-without-livekit`): its provider, browser session, SDK, server API
+client, webhook, tokens, dev compose service, settings and tests are gone, not waiting for §2.5 (its fallback is the
+Realtime SFU, never LiveKit). What a server needs and what it can drop: [live-video-operations.md](live-video-operations.md).
+Local walks use the app
+`msp-spike-test` with a Realtime-only account token kept outside the repository (ask the maintainer; never committed).
 
 ### 2.5 Yes or no, by 8 January
 
@@ -173,7 +218,7 @@ month (December) together; read the used minutes from the provider's report.
 1. **Round**, 15 minutes: 150 puzzle cameras, 150 second devices, 5 hosts each watching pages of 16.
 2. **Lounge**, 10 minutes: 150 people watching 16 cameras each, 12 voices, people coming and going.
 
-Also watch which layer a page of 16 small tiles really receives (§2.1: not settled) and the burst when a page turns (every new subscription starts on the top layer).
+Also watch that 16 small tiles stay on the small layer (§2.1 "Layers": measured with 5) and the burst when a page turns.
 
 **Yes** when everybody joins within 60 s, 99 % stay connected, a page of 16 cameras fills within 5 s, 20 people can drop
 and rejoin, and the server's list of people stays right. Otherwise: the cameras move to Cloudflare's Realtime SFU, which has
@@ -182,12 +227,10 @@ camera in the app for 30 minutes.
 
 ### 2.6 As built: branch `venue-video` (2026-12-17)
 
-**Switch.** `LIVE_VIDEO_PROVIDER` = `livekit` (default) or `realtimekit` (`LiveVideoSettings`); video is available when the
-chosen provider's settings are complete (`REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID`, `REALTIMEKIT_API_TOKEN`). Every
-place that asked `LiveKitSettings::isAvailable()` asks `LiveVideoSettings` now (LiveKit's webhook excepted). Every key
-answer names its `provider` (LiveKit's too: `{provider, url, token, identity, room}`; RealtimeKit's
-`{provider, token, identity, room, voices}`). The pages import `assets/online/live_session.js` only; it loads
-`livekit_session.js` or `realtimekit_session.js` (a chunk of its own, the SDK another, `@cloudflare/realtimekit` 2.2.0
+**Switch.** Video is available when `REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID` and `REALTIMEKIT_API_TOKEN` are all set
+(`LiveVideoSettings::isAvailable()`, the one thing every place asks; `LIVE_VIDEO_PROVIDER` is not read since 2026-12-20).
+Every key answer names its `provider`: `{provider, token, identity, room, voices}`. The pages import
+`assets/online/live_session.js` only; it loads `realtimekit_session.js` (a chunk of its own, the SDK another, `@cloudflare/realtimekit` 2.2.0
 pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168 kB gzipped as UMD).
 
 **Server** (`src/Services/LiveVideo/`):
@@ -196,7 +239,7 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   person and room under a lock, `live_video_member`; a second participant made in a race is deleted at once; keys
   expire at the round's end + 3 h, at least 30 min and at most 12 h from now; a host's id under a lock too),
   `LiveVideoKeys` (the provider-neutral
-  entry of the three key controllers; the ban check for both providers), `LiveVideoVoices`.
+  entry of the three key controllers; the ban check), `LiveVideoVoices`.
 - Ids in a room: one participant for **every** device of a person (the camera device and a second screen - the page tells
   the camera by what is published). Ids and names: §2.7.
 - **Rooms - a decision of this branch:** the hall is one meeting per event day (`hall:{competitionId}:{Y-m-d}` in the
@@ -214,7 +257,48 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
 - No webhooks: a guest's studio key records them on air (`RecordStudioGuestPresence`) - the heartbeat stays untouched
   and Postgres-free; the host's "Thank you" deletes their studio participant (out at once, every key refused). An
   invitation reaches the phone by the heartbeat as before plus a public hint `{type: "online.studio", roundId}` on the
-  stopwatch topic (no ids) - the phone acting on it needs one line in `compete_controller.js` (after venue-devices).
+  stopwatch topic (no ids): the device that films asks the heartbeat within a second (`round_state.js pushAction()` =
+  `beat`).
+- **A guest who is gone** (page closed, network or battery gone - no webhook tells us) ends by themselves. The rule is
+  `StudioGuestPresence`, by the heartbeats of their link: no device of the person beat for `OnlinePresence::GONE_AFTER_MS`
+  (62 s) - now, or at any time since they joined (`lastSeenOfPeople()` keeps the last such gap, so "gone and back before
+  anybody looked" counts too). Anything shorter changes nothing; a second device is enough; another round's page counts;
+  pagehide alone says nothing (a reload looks the same). Presence that can not be read ends nobody.
+  **Our own silence counts for nobody** (`OnlineEventSigns`, kept beside the event's people in redis-state): a silence is a
+  person's only while we heard others. More than 32 s (two missed rounds of heartbeats) without a sign from anybody = an
+  outage (redis-state or the server stuck, a deploy gone wrong); each one is kept, and who was silent in it has the full
+  62 s from its end to come back - so nobody is ended while the event is silent, nor in the first 62 s after, and several
+  outages all count. A record that was emptied begins like the end of an outage
+  (a connection to a Redis that was away longer is opened anew after the request, the message or the command,
+  `LostRedisConnections`; while the server does not answer, each process asks it once in 5 s and goes on without it in
+  between, `RestingRedis`). A lounge camera's device "stays there"
+  through an outage by the same rule; while it lasts the camera is not shown.
+  **The sign that we work, where only one person is beating** (their own silence looks like an outage): the hosts' console
+  reading the studio's invitations (`LostStudioGuests::endOf()` → `hostsLooked()`, every 3 s while a guest is
+  on air). So the only guest of an event ends 62 s after their last beat while a console is open; a console opened later, or
+  one in a background tab that reads only once a minute, takes 62 s from when it reads regularly. **With two or more people
+  beating the console does not count**: it may be answered while heartbeats are not. **Once nobody beat for 62 s it
+  counts again**: when everybody who was beating disappears within the same 62 s, that silence is noted as an outage and their
+  guests end 62 s later - about 2 minutes after the last beat. Price: heartbeats alone stuck for longer than that, while the
+  console is answered, end the guests too.
+  **A heartbeat is never refused because of others**: it counts by its link alone (300 a minute, a limit of its own - a
+  device sends at most 20), the address only for a link nobody looked up in the last 6 h (README §6).
+  No cron and nothing for this in Postgres per heartbeat: whoever comes across them ends them (`LostStudioGuests` → `EndLostStudioGuests`, looked at again
+  under the row lock) - the hosts' read of the invitations (every 3 s while a guest is on air), the next invitation (so a
+  host invites again at once), the guest's own key to the studio (409 `studio_connection_lost`: nobody is put on air again
+  without a new invitation). The invitation is `ended` with `connection_lost_at` = when they were there last
+  (redis-state was emptied: the first moment it knows of again, not when they joined), their
+  participant at RealtimeKit is deleted like after a "Thank you". A deletion RealtimeKit did not do - here, after a "Thank
+  you", a ban, a lounge's "Ban" - is tried again from the queue (`RetryLiveVideoRemoval`, then 30 s, 2, 8, 30 min) unless
+  the person was let in again meanwhile: only somebody banned and a studio guest. Who was only taken out of the lounge may
+  come back at once, so nothing tries that again - the host reads that they may still be connected and presses again
+  (`still_connected`). Hosts read "Connection lost" and "Invite again"; the
+  guest's page says it too, also when it was opened again (state `studio.connectionLostAtMs`, 30 min): a line that stays until
+  it is closed, a new invitation or the next round, at the top of the "Your result" window while that is open - on every
+  screen of their own device except while they solve or practise; not in the organiser's preview nor on a second screen. The studio page's
+  list says "connection lost" of a guest who was in the room and is not (`guestLine()`), never "joining".
+  **A host who is gone** leaves nothing behind: the stage works out who is there at every read (`StagePresence`, 30 s), a
+  studio stores no host. Their guest reads "Waiting for the host…" and can leave; nobody ends a guest who stays (TODO).
 - The watch page's limit counts RealtimeKit's live count of the studio (hosts and guests included - a few places fewer).
 - RealtimeKit failing = `video_unreachable` 503 (warning); the pages retry it like a lost connection. **Nobody queues
   behind a slow API** (it would take every PHP worker): `LiveVideoLocks` never waits for a room somebody else is making
@@ -227,7 +311,7 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
 - **Decided again when the key is made:** a ban or a "Thank you" of the same moment could not delete a participant that
   was still being made - the ban and the invitation are looked at once more, the participant deleted, the key never
   handed out (`video_banned`, `studio_not_joined`). The ban answers `{banned, removed, failed}`: `failed` > 0 = that many
-  participants may still be in a room, the same request tries again.
+  participants may still be in a room: the queue tries again, the same request does at once.
 - **Names and blocked people:** decided by our own answer, never by the key (§2.7).
 - Our account and app ids are in every URL: `realtimekit.http_client` has no Sentry span and no request log, and a
   failure's message is cleaned of them and never chains the HTTP client's exception.
@@ -235,7 +319,7 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
 **Browser** (`realtimekit_session.js`, harness `tests/online-realtimekit-harness.mjs`; checked once against the real
 service in two headless browsers: join, camera published as a clone, a host subscribing in MANUAL mode and getting
 frames, a voice allowed then muted at once, the camera following a reload to the new peer within about 4 s, leave):
-- entries per person with LiveKit-shaped publications (`setSubscribed`, `setVideoDimensions`, `isMuted`, `track`
+- entries per person with their publications (`setSubscribed`, `setVideoDimensions`, `isMuted`, `track`
   with `attach` / `detach` / `setVolume`); subscriptions follow the person, re-made on every peer change and every 2 s;
 - auto-subscribe for the studio and the watch page, MANUAL for the console and the participant page;
 - a microphone not on `voices` is not shown; `setVoices()` mutes a voice taken away at once;
@@ -246,18 +330,15 @@ frames, a voice allowed then muted at once, the camera following a reload to the
   the other lens (`track_copies.js`: whoever copies a track registers a release, at most 1 s is waited; nobody
   registered = nothing changes);
 - voices play through the page's `AudioContext` with a gain each when the page hands one over
-  (`roomOptions.webAudioMix`, as LiveKit's adapter takes it): iOS ignores an element's volume. The element stays
+  (`roomOptions.webAudioMix`): iOS ignores an element's volume. The element stays
   attached and muted. Measured: 0.71 at full, 0.14 at volume 0.2, 0 when muted or taken off the list;
-- the puzzle camera goes out in two layers (320 × 180 and full); the layer hint is a hidden element of the asked size;
-- `roomLeft: disconnected` = `reconnecting`, given up after 20 s (the page asks for a new key); deleted = LiveKit's
-  `PARTICIPANT_REMOVED`; there is no `DUPLICATE_IDENTITY` (two tabs of one moderator both stay); `setSubscribers()` and
-  `onData()` do nothing.
+- the puzzle camera goes out in two layers (320 × 180 and full), each subscription asks for its own (§2.1 "Layers");
+- `roomLeft: disconnected` = `reconnecting`, given up after 20 s (the page asks for a new key); deleted =
+  `PARTICIPANT_REMOVED`; two tabs of one moderator both stay.
 
 **Not done here / known gaps:**
-- the console, studio and watch pages walked in a browser against RealtimeKit (their harnesses run with LiveKit fakes;
-  the adapter has the same interface and its own harness); push of the voices list; a ban button; real phones; §2.5;
-- a guest who leaves the studio by themselves is not recorded as off air (no webhook; the invitation stays `joined`
-  until the host's "Thank you") - the heartbeat could carry it, but it must stay Postgres-free;
+- the console, studio and watch pages walked in a browser against RealtimeKit (their harnesses run with fake rooms;
+  the adapter has its own harness); push of the voices list; a ban button; real phones; §2.5;
 - the studio's audience count is 0 with RealtimeKit (hidden viewers are not visible to the page);
 - every watch-page key makes a participant of its own in the studio meeting, never deleted (they expire);
 - a ban takes out the banned participant row's participant; another participant row of the same player in the event is
@@ -280,14 +361,14 @@ name `Guest` for everybody (`RealtimeKitApi::NEUTRAL_NAME`), the meeting title `
 `RealtimeKitRequestsCarryNothingOfOursTest` walks an event day through every method of the API client with a named, a
 private and a guest participant: no name, code, e-mail, link or id of our database in any request. A new method fails it.
 There is nothing to rename any more. `live_video_member.name_hash` is written with a constant until a later release drops the
-column (blue-green). LiveKit, our own server, keeps its identities (`p:{participantId}`…) and the names in its tokens.
+column (blue-green).
 
 **Who is who** is an answer of ours, the first version of `people` of [venue-parts.md](venue-parts.md) §0 and §1
-(`OnlinePeople`), the same for both providers:
+(`OnlinePeople`):
 
 | Read | For | Who is in it |
 |---|---|---|
-| `GET /api/compete/{token}/people` | the holder of the personal link (its player, never the session's) | whom the page may meet (2026-12-18): themselves, their own pair or team, the guests who went on air in the round's studio, whoever a host let speak in the hall and - only while the round's "Participants see each other" is on - the participants of the rounds they are entered in. Of those, nobody that player blocked, with the rest of their pair or team in the round, never the viewer's own line-up. `self`: the link's participant |
+| `GET /api/compete/{token}/people` | the holder of the personal link (its player, never the session's) | whom the page may meet (2026-12-18): themselves, their own pair or team, the guests who went on air in the round's studio, whoever a host let speak in the hall, whoever shows a camera in the lounge that the viewer may see (F2, venue-parts.md §4) and - only while the round's "Participants see each other" is on - the participants of the rounds they are entered in. Of those, nobody that player blocked, with the rest of their pair or team in the round, never the viewer's own line-up. `self`: the link's participant |
 | `GET /en/online-rounds/{roundId}/people.json` | hosts | everybody, by the organiser's names |
 | `GET /en/online-rounds/{roundId}/watch/people` | the public watch page | the guests of this round's studio, as a signed-out visitor may see them |
 
@@ -295,8 +376,8 @@ column (blue-green). LiveKit, our own server, keeps its identities (`p:{particip
 the rooms of the round's day (null before their first key). A private player the viewer may not see has the name the official
 results show (shortened when the event shortens names) and the organiser's flag, nothing of the profile - **decided by Jan,
 2026-12-17**: in the live video as in the official results, never "Hidden Puzzler". The
-help of a private profile (Settings → Privacy, the old form, the allow list) says so. `hosts` is empty with
-LiveKit (the token names them); a private host has the name null.
+help of a private profile (Settings → Privacy, the old form, the allow list) says so. A private host in
+`hosts` has the name null.
 
 - **Cached 3 s:** only the event's raw rows (`OnlinePeopleDirectory`), never a decision. A new number forgets them, so the
   first read after somebody appears knows them.
@@ -314,7 +395,7 @@ LiveKit (the token names them); a private host has the name null.
   `readPeople()`; 15 s on a participant's page, which reads through `compete_api.js`) keeps the last answer and is
   tried again after 3, 6, 12, 24 s and then every 30 s, each ±20 %; `Retry-After` is honoured, an answer starts over.
 - **A failed or late read never takes a camera away on a host page:** the control room and the studio join with
-  `showUnnamed` - a camera or voice without a name yet stays (LiveKit: in its tile, the id is in the identity; the studio:
+  `showUnnamed` - a camera or voice without a name yet stays (the studio:
   "Name loading…"), and the control room's badge says "Names are loading…". A participant's page keeps the last names it
   had and shows nobody it cannot name (a blocked person must never appear); with no names yet its strip says "Names are
   loading…" instead of "0 other participants". The watch page shows a guest whose name is late without a name: everybody in
@@ -327,11 +408,10 @@ LiveKit (the token names them); a private host has the name null.
   deleting the event it came from leaves them alone.
 - **No page knows who carries the video:** `joinRoom({people, …})` of `live_session.js` puts `id`, `name`, `country` and `avatar`
   into every entry. A participant who is not in the answer is not in the list; RealtimeKit is not even asked for their camera
-  or voice (`isKnown`). `hidden` stays in LiveKit's key answer for one release, for pages opened before
-  the deploy (docs/TODO.md). A host who is not in it keeps the voice (the
+  or voice (`isKnown`). A host who is not in it keeps the voice (the
   round's instructions), without a name or a camera.
 - A host can let a participant be heard only once that participant has a number: before their first key
-  `online_live_video_voice` answers 409 `participant_not_in_room` with RealtimeKit.
+  `online_live_video_voice` answers 409 `participant_not_in_room`.
 
 **What the browser itself sends to Cloudflare** (SDK 2.2.0, run in Chromium against mocked answers, 2026-12-17). Two channels
 besides the picture and the sound; repeat the check with every version of the SDK:
@@ -345,13 +425,18 @@ besides the picture and the sound; repeat the check with every version of the SD
   ("Anna's AirPods"), so **the SDK never learns them**: the build gives its files a `navigator` of ours
   (`assets/build/realtimekit-navigator-loader.js` → `assets/online/realtimekit_navigator.js`), whose device list is made
   from the kinds alone ("camera", "microphone", "speaker", no ids), and it gets our tracks without label and ids. The page's
-  own navigator is not touched: our pickers, the scanner and LiveKit see the real names, and leaving a room has nothing to
+  own navigator is not touched: our pickers and the scanner see the real names, and leaving a room has nothing to
   undo. Fails safe: an SDK file that reaches the navigator another way stops the build, an SDK built without the step is not
   started. `OnlineRealtimeKitSdkScriptTest` runs the real SDK both ways (start, join, publish, lost connection, new device,
   leave) and fails on any other version than the one read; the same in Chromium, 2026-12-17.
 - The address of the page only as our host (`Referer`): the pages set their `Referrer-Policy`, whatever an old browser's
   default is. No title, no slug, no id of ours in any request; the ids in them are RealtimeKit's own and one random per call.
 - The SDK can ask for the location, but nothing in it calls that function - and our `navigator` has none.
+
+
+**Reserved (not built, Jan 2026-12-19):** the identity prefix `c:` and a role `camera` for a venue camera with no person
+(no compete link; a token like `/display/{token}`), and `sources: [{video, label}]` on a `people` row. Broadcast out or
+ingest in is its own seam, never a case of `LiveVideoProvider` (venue-parts §3 "Keep the door open").
 
 ### 2.8 People leave RealtimeKit 7 days after the event (branch `venue-names`, 2026-12-17)
 
@@ -385,8 +470,8 @@ RealtimeKit lists in the meeting is deleted (`LiveVideoPeopleRemoval`), then the
   after 600 participants.
 - **A deleted event** (also with its series, or turned into a series) takes its rooms with it, so the meetings go into
   `DeleteLiveVideoPeopleOfDeletedEvent` (async, after the commit; Messenger retries).
-- Bans stay (`live_video_ban` is about the event). Who carries the video today does not matter, only whether
-  `REALTIMEKIT_*` is set: people made before a switch back to LiveKit go too. Not set = nothing happens, quietly.
+- Bans stay (`live_video_ban` is about the event). `REALTIMEKIT_*` not set = nothing
+  happens, quietly.
 - **Another `REALTIMEKIT_APP_ID` leaves the old app's participants behind**: we can no longer reach them. Before changing it, run
   the command with the old one until it reports nothing left, or delete the old app's participants in the dashboard.
 
@@ -590,6 +675,47 @@ retention rule yet (they go with the event, `ON DELETE CASCADE`; deleting an acc
 **Not built here:** a separate host role, the second device (C), the venue's own Mercure auth (the topics are public and
 data-free), the told-apart name on the guest's own form (§9, a later branch).
 
+**The summary the rule file held** (moved here from `.claude/rules/features/online-competitions.md` on 2026-12-19 to
+keep that file within its budget; still true):
+
+- **Online venue - address and check-in** (venue.md §3 "As built: A", 2026-12-17): `online_venue` (one per organisation,
+  `slug` 3-20 `[a-z0-9-]`, `passcode` compared without case/spaces, `is_open`; set up closed by `SetUpOnlineVenue`, page
+  `online_venue_settings` = ORGANIZATION_EDIT, linked from the edit organisation page). `/play/{slug}` → 302 to
+  `online_venue_page` (`/en/play/{slug}`, cs `/hrat/{slug}`). Events = the organisation's **public** online events with
+  an online round, from 3 h before the first online round to 6 h after the last one ends (`GetVenueEvents`; finished ones
+  last, never preselected).
+  `CheckInToVenue` (event lock, every check first): a wrong passcode and a closed venue = one refusal (`door`) and one
+  422 page; a signed-in player linked to a going row is in at once only when the link is **proven**
+  (`CompetitionParticipant::isProvenToBeThePlayers()` - a name merely picked with "This is me" (`claim`) never hands out a link); a guest's name (ParticipantNameKey, first/last
+  swapped - `VenueNameMatcher`) is in at once **only** as the one free exact match (not linked, not used = no check-in,
+  confirmed link, online entry, taken-back/declined check-in; no similar name beside it); anything else that matches,
+  "I'm playing instead of …", or nobody while the join link takes nobody = `online_check_in_request` `pending`. No match
+  + join link on + a solo round open = `JoinOnlineRoundHandler` called in the same transaction. Hosts = ONLINE_ROUNDS_MANAGE:
+  `online_venue_attendance` (waiting / arrived / not on the list / missing, live by the data-free Mercure topic
+  `/online-venue/attendance/{competitionId}` + 20 s poll), `AnswerVenueCheckInRequest` (a guest never onto an account's
+  row; a substitute takes over the rounds the host ticked, as far as they may still go under the lock - `VenueSubstitution`,
+  the one rule for the view and the handler - onto a new row or their own proven one; the original's link changes only with
+  no round left; or `asNewPerson`), `TakeBackVenueCheckIn` (new link, `checkedInAt` empty, the name needs a host next time,
+  an account link made by the yes or since the check-in is undone, an older one loses its confirmation, a linked player's
+  next tap is a request). A yes opens the link from the wait cookie until the first round's clock starts (at least 60 min),
+  while the row is unchanged and, for a player's request, only with that player signed in; a guest who signs in while
+  waiting gets the one-tap form. Limits = `OnlineVenueAttempts` (wrong passcodes strict per address, right ones wide, the
+  venue's count refuses nobody). Everything typed is withheld from Sentry (`OnlineVenueSentryScrubber`); "Start over" = `WithdrawVenueCheckIn`. Cookies `msp_venue` (a guest's
+  link; venue paths and `/play/{slug}` only) and `msp_venue_wait` (the waiting secret, never in a URL) - both redacted on
+  `online_venue*` routes. `/play/{slug}/results` = latest public online round with official results. Venue pages are in
+  the Draft and HtmlEscaping canaries. **The same form twice** (a double tap): the form carries a random `form_key` (the
+  record's future `wait_token`, only in the page, redacted from logs); under the lock the same key, event and typed name
+  within `VenueCheckInRepeat::FRESH_MINUTES` (5) give the same outcome (the link and cookie again while the row is still
+  what it gave, or the same request); the passcode is checked first, a guest's repeat waits for the first request
+  (`lockOfForm()`) and only skips Turnstile (single use) when it finds that record. **Collisions:** a new person of a name
+  the event has (exact or swapped) needs a told-apart `shownName` (`VenueAnswerRefusal::NameTaken`). Host answers go by
+  fetch (JSON `{level, message, card}`, `AnswersTheHost`), the list is swapped only when its text changed (typed names, open
+  questions, focus, ticks and the place on the screen stay). **Nothing moves under a host's finger:** an answered row stays
+  in its place as "X is in" + Undo (`_answered.html.twig`), every swap waits for 3 s without a touch (`HeldList`), a button
+  that appeared or moved < 700 ms ago takes no tap (`FreshControls`), answers to different people run side by side.
+  `OnlineAccess`: own live round, own next (`nextOfTheirs()`), own last (`mostRecentOfTheirs()`), only then the rounds of
+  others. Who gave every round away (`GetVenueReplacement`) is a host's decision at the next check-in.
+
 ## 4. Two devices (C)
 
 Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second screen only shows.
@@ -618,6 +744,241 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
 - A device that dies: the other may take its role at any time, also mid-round.
 - Pairs and teams keep one entry: a partner's phone is a device like any other.
 
+### As built (branch `venue-devices`)
+
+- **Roles come from the device.** Each device keeps a mode per participant in localStorage (`compete_flow.js`
+  `DEVICE_MODES`): `both` (a device alone - exactly as before), `camera` (films: a big calm picture with "Filming your
+  puzzle" and a smaller Finished button), `controls` (the clock, Finished and undo; the simple timer's look, no camera, no
+  welcome, no detection). **Finished is on every device, always** - what a device is for only decides how it looks
+  (`deviceLook()`), and two taps are one finish. Every
+  `device.ready` says `roles {camera, controls, sound}` (and `paired`, which the server ignores); a ready without them (an
+  old page) is exactly what it always was. `OnlineEntryDevice` rows exist only for devices **paired with a code** (plus
+  `rolesAtMs` - an older declaration arriving late changes nothing).
+- **The server decides who is paired**, from its own record: `online_pairing_code` keeps the device that showed the code
+  (`device_id`) and the one that typed it (`used_by_device_id`), for the link as it is now (`OnlineDevicePairs`, the
+  state's `entry.pairs`; a chain of codes is one group). Only then are a device's roles read and its row made; the
+  device that was ready before it was paired gets its row with its partner's first ready. A device that only *says* it
+  is paired, or one paired in another group, is what a second device always was: it takes the entry, the review flags
+  `takeover`. A controls-only ready never takes `activeDeviceId` and never sets
+  `readyAt` or the clock values; a device taking the camera or the sound takes it from the others.
+- **Pairing.** "Devices → Use a second device" asks `POST /api/compete/{token}/pairing-code` → code, expiry, `/pair`
+  and a QR code of `/pair#CODE` (the fragment never reaches a server, the SVG is never cached). `online_pairing_code`
+  keeps only SHA-256 of the code and of the personal link it was made for (a link made anew kills old codes); 31
+  characters without 0/O/1/I/L; redeemed under a row lock, so two devices typing it at once never both get it.
+  `/pair` → `/{locale}/pair` (cs `/sparovat`, PreferredLocale) - one answer (422) for wrong, expired and used codes,
+  limits `online_pair_ip` 20 / 10 min (IPv6: the /64 network) and `online_pair_site` 3,000 / 10 min - **only codes that
+  open nothing count**, a whole hall pairs over one Wi-Fi - `OnlineTokenRedactor` keeps the typed code
+  out of logs and Sentry. Success = 303 to the personal link with `#paired` → the device becomes `controls`. The device
+  that showed the code sees the new pair (it polls every 3 s while the code works; after `expiresAtMs` the code goes
+  from the screen, with a line that says so, and so does the poll) and turns into `camera` - only
+  then, once (`compete_flow.js nextDeviceMode()`). From then on both say "Your second device is connected", also while the
+  other one is not ready yet. A device kept as `camera` whose entry has no other device (the next round, another day) films and has
+  Done (`effectiveMode()`). **A mode never outlives its pairing:** a device in no pair of the state is `both`, and that
+  is what it keeps (a link made anew, a page opened without a code).
+- **Never a camera round without a camera.** A Done-button device is not ready in a camera round until another device of
+  the entry films: "I'm ready" stays off and the page says why, with "Film with this device" beside it
+  (`cameraMissing()`; the same notice while the round waits or runs). It is never asked for the camera by itself. The
+  server keeps its own check: the review flag `no_camera` (every device that was ready said it did not film) holds the
+  automatic confirmation. In a simple-timer round, which films nothing, the Done button alone is ready (`readyAt`).
+  Under a disabled "I'm ready" stands the first thing that is really missing (`readyBlocker()`: camera and clock, camera,
+  clock, the raised-hands test, nobody films yet - the last one with "Film with this device" beside it).
+- **One button, one thing.** "Film with this device" takes the camera (`both` - it keeps Finished; the other one becomes
+  `controls`). "Use only this device" ends the pairing: event `device.unpaired` → the codes of the two used up to its
+  moment are deleted (a tap told late never ends a newer pairing; the device rows stay for the review), the entry is
+  signalled, and the other device says "No longer connected" and records nothing until "Use this device instead". A Done
+  made on it before it heard of that (it was offline) counts - the moment of a real Done is never lost (coordinator's
+  decision, 2026-12-17) - and its page then says so with the time (`ownTapMoment()`) instead of "records nothing any more".
+  The device that stays says in its row that it films (its `device.ready` without a pairing), so a phone paired later finds
+  a device that films. The device let go while offline, once back, may still take itself for one of two and say so: a
+  `device.ready` with `paired` from a device no code pairs with anybody (let go, or never paired) never takes the entry
+  from the device that holds it, whatever roles it names (none too) - only a choice of the person does, sent with
+  `takeover` ("Use this device instead", "Film with this device", "Use only this device"; `RecordOnlineEntryEventsHandler`;
+  before, both devices ended up locked out). "Connect
+  the two devices" (a second browser on the link that was never paired) leads to `/pair`.
+- **The photos are agreed to where one stands.** A Done-button device that never agreed is asked in a panel under the
+  screen it is on (`filmConsent`, the same text as the welcome, no QR code) - Finished stays above it, and it stays the
+  Done button until it agreed. A heartbeat still naming the dead phone never sends it back to `controls` before its claim
+  is through.
+- **A round without a camera** speaks of no filming anywhere: every device is a full timer, the panel is one quiet line
+  ("Use a second device"), the words on `/pair` are the same for both kinds of round.
+- **A device that dies.** The state's `entry.devices[].lastSeenMs` = the last heartbeat of each device, from redis (a
+  field of its own in the round's presence hash, `OnlinePresence::lastSeenOfDevices()`; the heartbeat's answer is
+  unchanged and it still never touches Postgres), else when its row was last written. Judged against the same answer's
+  `serverNowMs` (`partnerSilenceMs()`), so a page without a connection claims nothing. Devices beat every 15 s: from 16 s
+  the page asks every 5 s; from 20 s the filming device's Finished has its normal size; from 45 s the page says "Your
+  other device stopped answering. No pictures are being taken." with "Film with this device" (the filming one: "Use the
+  Finished button here."), under the Finished button, gone once the device is back. The sound plays here then too.
+  **One fact, one place:** `deviceLook()` says whether the other device answers (`partner` = `answers` / `silent` with
+  `silentSinceMs`), and the warning, the Devices panel's line ("Your other device is not answering (since 18:42)" without
+  the tick, "connected" again when it is back) and the size of Finished only read it. One warning at most, the one that
+  fits the device - never "no pictures" on the one that films; "Film with this device" stands in the warning while there
+  is one, in the panel otherwise. Pinned by `online-finish-rule-harness.mjs` (each device going silent and coming back).
+- **The finish rule** is `OnlineFinishRule` with its twin `finishOf()`, both pinned by
+  `tests/fixtures/online-finish-cases.json`. Decided on the way: the 10 seconds count from the finish's first tap
+  (sorted by moment); two taps of one device are never one finish; which finish stands goes by arrival - a later one
+  replaces it only when it shares a device and is later; for the review's suggestion a finish taken back by "Keep
+  puzzling" stays (as before) but gives way to any later finish, for the page and the automatic confirmation it is
+  gone; a confirmed result freezes the standing finish at the confirmed moment (a later-arriving earlier tap of the same
+  finish goes to `earlier_tap_elsewhere`); the undo window of a finish ends 10 s after its **last** tap (page and
+  automatic confirmation). An undo or "Keep puzzling" made on another device than the tap names that tap's id; the page
+  keeps such take-backs (`progress.takenBack`, with their moment) until the state has them. **A tap made after its finish
+  was taken back is a finish of its own** (`takenBackAtMs` = the `client_ms` of the undo or "Keep puzzling"), also within
+  the 10 seconds: a wrong tap undone on one device never swallows the real Done on the other.
+- **Where it is used:** `OnlineReviewAssessment` (suggestion and reference tap; `finishRule` for the automatic
+  confirmation), `OnlineAutoConfirmation` (no more `continuedTapMoments()`), `OnlineAccess` (a round's open end - a tap
+  after the end still answers it, as before), the state (`entry.finish`, `entry.runTaps`, `entry.devices`; `taps` kept
+  as it was). Unaffected on purpose: `OnlineAccuracy` (reads the assessment), `GetOnlineEntryRecordedMoments` /
+  `OnlineReviewMoments` (gap marks per moment). **Not yet:** the control room's tap column (`GetOnlineLiveParticipants`)
+  still shows the last tap not undone by its own id - with two devices it may show the later tap of a finish, or a tap
+  taken back through its partner (`docs/TODO.md`). Detection `on` with two devices still suggests the first tap.
+- **The automatic confirmation** of a device alone takes what it always took: the tap the review suggests, unless the
+  participant went on from it. Only with paired devices it takes the finish their pages stand on.
+- **In a camera round a finish is confirmed by itself only with pictures around it** (`OnlineFinishPictures`), one device
+  or two: a finish photo or burst of a tap of that finish, or a periodic picture taken at most 90 s before it - and only
+  one that is really in the store (`verified_bytes`). Else it waits for a host with the flag `no_finish_pictures` ("No
+  pictures around the finish - the last one was taken at 00:20"; a camera that died is the same case for one device as for
+  two). Settled without anybody once pictures come: a newly verified one asks for the confirmation again
+  (`OnlineFinishPictureArrived`), and so does the round's end. The puzzler reads why (`entry.waitsForPictures`), the control room's tile has a chip. Rounds
+  a person reviews are unchanged; the simple timer needs no pictures.
+- **"Keep puzzling" after the result was recorded by itself withdraws it** (2026-12-17, one device too). One rule, in one
+  place: `OnlineReviewAssessment::automaticResultTakenBack()` - the official result is still exactly what the automatic
+  confirmation wrote and its finish was taken back ("Keep puzzling", or an undo that arrived late;
+  `OnlineFinishRule::$takenBackMomentsMs`). `OnlineAutoConfirmation` then clears the official result through the one write
+  path and puts the online entry back to pending (`OnlineEntry::withdrawAutomaticConfirmation()`), so there is nothing to
+  teach to each page: the review, its counters and filter, the control room, the puzzler's page, the results desk, displays
+  and public results all see an entry without a decision, and a second finish that is late or has no pictures waits like any
+  first one. A second finish (or the pieces) that may be recorded by itself replaces the old one in one step.
+  - **A host's own result taken back is another case** (`OnlineHostResultTakenBack`, 2026-12-20): a person typed a result over
+    the puzzler's Done (or over their recorded time) and removed it again. The Done counts as before: the online entry is
+    pending and the confirmation is asked for 30 s later under the same rules, as after a Done (before, it stayed "being
+    verified" until the round ended). Not when they had confirmed it in the review.
+  - **A recorded time a host removed stays removed**: the automatic result itself, or the very same time (or pieces) typed
+    over it. It is their word on the own time, kept on the online entry (`reviewedBy` beside `autoConfirmedAt`,
+    `OnlineEntry::automaticResultRemoved()`), so nothing typed and taken back later brings it back. A Reset clears it.
+  - **Published results are final here too**: a result a host removes from them never comes back by itself, nor when they
+    are published in the 30 s before the queued confirmation (`OnlineAutoConfirmation` checks it again). A Done nobody touched, or one
+    made after the host's removal, is still recorded although the host published meanwhile.
+    The one left out on purpose: a host types a time in the wrong row while the player solves, the player taps Done, the
+    host removes it afterwards and the results are published within about 30 s - the Done is not recorded and waits for the
+    review, because published results are final.
+  - **A removed result is no result, everywhere** (2026-12-20, `OnlineReviewAssessment::isWithoutResult()`): no official
+    result, and either the online entry is confirmed (a host removed it since) or a host's removal after the finish was the
+    last word of published results. The walk: the page went on saying "Your time is recorded" and the board kept them first -
+    both judged by the online entry, not by the official result. Now the state carries `entry.noResult` (every member's link
+    of a pair or team), the page says "No result recorded - the organiser has no result recorded for you. The Finished tap at
+    00:01:53 is saved. Something wrong? Tell the organiser.", shows no time as a result, closes the window after Done, and
+    keeps "Keep puzzling" while the clock runs. Nobody else is told: no row on their board, no name.
+    While the own time is about to come back (pending, the confirmation queued) the page says "saved", never this - no flicker.
+    The page hears of it from the board (its "recorded" result has no row: `boardDiffers()`), else by its own slow check.
+    The control room and the review say "Result removed" instead of "Confirmed"; the review's other lines go with it
+    (`officialLine()`, `lookLine()`): "No official result: it was removed after it was confirmed" without the source, and
+    "Nothing left to confirm · results removed: 1" instead of "Everything is confirmed". A paired phone says "Recorded on
+    your other device" only while there is a result.
+    **The profile follows the host** (`OnlineDeskResultToProfile` asks, `AddOnlineResultToProfileHandler` decides, whoever asks):
+    - *Results not published yet*: only a removal ("did not start" too) goes through, at once. **Every value a host typed waits
+      for the publishing** - the first one for a puzzler without a result and a correction of any result alike. A time of the
+      puzzler's own that is already on the profile stays there until then, and publishing replaces it by the host's.
+      What the online timing confirmed (by itself, or a host in the review) is the puzzler's own finish, never a typed value
+      (`OnlineResultConfirmation::isConfirmedResult()`): it goes to the profile at once, as before.
+    - *Results published*: every change follows at once.
+    - *The own time is about to come back* (a host took back what they had typed over it): the result stays and the handler
+      looks again 5 s after the queued confirmation. The same time: the same result, with its photo, reactions and place in the
+      feed. No time (the confirmation refused, published meanwhile): it goes.
+    - A result the player changed stays theirs.
+  - **Another finish after the removal waits for a host** (`OnlineReviewAssessment::isFinishAfterRemoval()`): a Done, or the
+    pieces, that reached the server after the host removed the confirmed result - also one tapped offline before it. Nobody has
+    seen it, so it is never recorded by itself and never passed over: the board row is `waiting`, the round does not publish
+    itself over it (the latest moment after the end stays as for any waiting finish), it counts in "to confirm", the review
+    shows it as still to decide, the control room says "Finished again", and the page says that the organiser looks at it
+    (`entry.waitsAfterRemoval`). Confirming it, or typing and removing a result again, decides it. Nothing is stored: the
+    finish's arrival is compared with the removal's time. Once the results are published, a finish made before the removal
+    changes nothing. While they go on after a removal their pictures are taken again (also when a host had confirmed the
+    removed result), and a page held on the end of the round still asks for the pieces.
+  - Queued at once with the event (no 30 s), again by the round's end. Also when the round was switched to the review.
+  - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), pieces missing / solved
+    puzzles added, marked qualified, or the round's results published (a "Keep puzzling" from a phone offline till then)
+    = theirs, not reopened. One rule says it: `OnlineReviewAssessment::decidedByPerson()`, beside
+    `automaticResultTakenBack()` - the withdrawal asks it, and so does the state (`entry.decidedByPerson`, below).
+    Publishing and unpublishing a round's results take the participants lock (`PublishRoundResults`,
+    `UnpublishRoundResults` are `SerializedByLock`), so a publish never lands between the withdrawal's read and its write.
+    A person who types at the desk the very result the automatic confirmation wrote makes it theirs: that write is
+    applied (`resultEnteredBy` = them), not "unchanged" (`RecordRoundResultsHandler`: a result change by a person over a
+    result nobody entered), so a later "Keep puzzling" does not take it back. The results desk sends such a value
+    although it equals the server's (`PendingChanges.set(…, adopt)` for a row `enteredAutomatically`; a row a person
+    entered stays a no-op), and so does the participants sheet: its state carries `enteredAutomatically` per place and
+    team (`GetParticipantsSheetState`, live updates too), the result cell's `resultAction()` sends the same value as an
+    `adopt` change through the sheet's queue. Its undo sends nothing: only online timing writes an automatic result,
+    so the result stays the organiser's, with the same value. A desk row whose automatic result was
+    taken back shows no "Entered" time (nobody's write, no result).
+  - While they puzzle on, the review suggests and opens on nothing (`no finish`; `review_logic.js openingMoment()`), the tap
+    is marked "Not complete - kept puzzling", and the control room shows no finish. Once the round is over without another
+    finish or pieces, the old tap is the suggestion again - a person decides.
+  - Two devices: a finish of the other device made before the moment they went on from is never recorded by itself.
+- **The puzzler's page says nothing final before the server did** (`finishCaption()`): after the undo window "Your time is
+  saved, checking the pictures" (on both devices of a camera round - the round's camera, not the device's; without a camera
+  "Your time is saved", pieces "Your result is saved"), "recorded" only once
+  the state says confirmed - or `entry.decidedByPerson`, below -, "waits for the organiser" as soon as that
+  is known, and "being verified" when nothing came for two minutes. It asks 32 s after the finish, then every 5 s, after two
+  minutes every 30 s (`confirmationPollMs()`).
+- **A result a person decided is final on the puzzler's page** (decided 2026-12-17): the state carries
+  `entry.decidedByPerson` = the official result (`{seconds}` / `{piecesPlaced}` / `{didNotStart}`) whenever
+  `decidedByPerson()` says so - in a round the organiser reviews too. The page reads it, never a rule of its own
+  (`personDecision()`): the finished screen (or the end screen) shows that time with "The organiser confirmed your time"
+  (pieces: "The organiser confirmed your result" + "Pieces placed: N") under the time - the title above it says "Your time is
+  recorded" as before, also once the results are published (no title over a person's pieces or "did not start") -, and
+  under it, quietly, "Something wrong? Tell the
+  organiser." No undo, no "Keep puzzling", nothing "saved", "waiting" or "being verified", no pieces question at time
+  up; a page still on the Finished button switches to that screen. The texts take the places of the captions they
+  replace, so nothing above them moves when the decision comes in. A tap that still arrives (an offline phone) is
+  recorded as it is (the review sees it as a later tap) and changes nothing; the let-go device's page then says "records
+  nothing any more", never "saved". Nothing pushes a person's decision to a phone, so the page asks for it: after the
+  confirmation polls of an automatic round (and once it was recorded by itself), and in a round the organiser reviews,
+  every 60 s (`DECISION_POLL_MS`) for two hours after the finish or the pieces (`DECISION_WATCH_MS`,
+  `confirmationPollMs()`), until a person decided; a result waiting for the organiser keeps its 30 s poll.
+- **Review flags:** the devices paired with a code count as one for `takeover`; a paired device's camera lost / hidden
+  page / offline / reload is left out only while another paired device really held the camera (from the `device.ready`s);
+  `several_taps` counts finishes none of whose taps was undone; new `earlier_tap_elsewhere` (count, seconds) and
+  `no_camera`.
+- **The camera moving between two paired devices is a calm note** (Jan, 2026-12-17), no warning: "Camera moved to the
+  other device at 23:41" (`OnlineReviewNote`, the entry's `notes`), a plain chip not counted as a flag, and in the
+  timeline with the last photo before and the first one after it. Automatic results go through.
+- **A late Done waits for a host** (Jan, 2026-12-17), in **every** round that confirms by itself, the simple timer too:
+  `OnlineLateReport`, `OnlineAutoConfirmTiming::MAX_LATE_MS` = 15 000. How late = the server's **first** receipt
+  (`received_at_ms`; a resend of the same id changes nothing) minus the moment the event claims.
+  - Over 15 s it is never confirmed by itself - the Done the automatic confirmation would take (of two devices' taps the
+    one whose moment counts, also when the other came in time), or the pieces reported at time-up (the latest report by
+    its moment). The same after "Keep puzzling" - the old automatic result is gone by then.
+  - The review shows a box: the claimed moment, the arrival, how late, the photos before and after that moment; the list
+    row says "Came 02:18 late"; confirmed as always, the lateness stays readable (`late` + `waiting` on the entry). The
+    control room's tile has a chip (`waitsLateMs`). A round the organiser reviews anyway is unchanged.
+  - The puzzler's page: "Your result is saved and waits for the organiser …" - from the state (`entry.waitsForHost`, only
+    then), and already offline once the event in the outbox can only arrive too late (`compete_flow.js waitsForHost()`,
+    `LATE_MAX_MS` pinned to the PHP constant). When the event left the outbox it asks for the state
+    until that knows the event, then every 30 s for the decision.
+  - The event keeps its id and moment in IndexedDB over a reload or a closed page (`online-outbox-harness.mjs`).
+  - `ARRIVED_LATE` (30 s, the device heard meanwhile) stays a flag of the review only; a moment later than its arrival
+    (`clock_ahead`) is held as before. Part D's live results must show `waitsForHost` results as waiting.
+- **Hearing the other device:** a private Mercure topic `/online-entry/{entryId}` (signal `{type: "online.entry"}`,
+  `OnlineEntryLiveSignal`), in the subscription **only while the entry has paired devices** - the characterisation test
+  pins one device's topics; `round_state.js roundTopicCount()` leaves it out of "how many rounds", so a paired page of a
+  one-round event still beats slowly after the end; plus a state poll every 15-17 s while a paired round runs (no clock
+  sync with it).
+- **Evidence:** a camera device with a partner keeps 60 s of frames, capped at 16 MB (`frame_buffer.js setWindow()`),
+  and for every tap of another device in its run takes the nearest frame (640×360 - the buffer's, not a full-resolution
+  still) as the `button` photo and the ±5 s burst. `RegisterOnlineMediaHandler` accepts `button` / `burst` of a
+  `finish.button` of the entry up to 10 minutes after `reviewedAt`.
+  **After an automatic confirmation the run's pictures are still taken** - the round goes on, "Keep puzzling" may follow:
+  periodic ones until a minute after the end, sent up to 10 minutes after it; a photo whose tap has not arrived yet is
+  accepted too (it came 50 ms before it). After a person's confirmation it is closed as before.
+- **The control room** shows a pair as a quiet "2 devices"; the amber "Also open on another device" is for one that is not
+  paired (`otherDevice.paired`).
+- **"Tap here once"** (a page opened again): its place stays, empty, until the finger is up and the click has come
+  (`TapHold`) - any tap is that first tap and does its own thing; before, the page jumped up under the finger and the
+  button lost its click.
+- **Sound** on one device: by default the Done-button device (the one in the person's hand); "Play it here" moves it.
+- **Video (for V):** a `controls` device passes `secondScreen: true` in `planVideo`'s input only (never to
+  `screenFor()` / `recordingAllowed()`), so `hallPlan()` gives it `room: 'screen'`; the key controllers are untouched.
+
 ## 5. Time-lapse (G)
 
 - One picture (1280 × 720, about 120 KB) every 3 seconds. 20 pictures make one file, sent once a minute: 2 hours are
@@ -635,6 +996,188 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
 - Watching: short-lived signed links. Downloading: only the owner. Others watch while the owner allows it, until the
   video is deleted (30 days).
 
+### As built: G, pull request 1 (branch `venue-timelapse-capture`, 2026-12-18)
+
+Capture, upload, consent and retention. Rendering, the worker, "ready" notifications, watching and downloading are
+pull request 2.
+
+**Behind the switch `ONLINE_TIMELAPSE`** (`.env` `0`, `OnlineTimelapseSettings`, docs/features/feature_flags.md): while
+off nothing of the time-lapse shows or runs - no panel or texts on the page, `participant.timelapseOffered` /
+`participant.timelapse` false in the state (no pictures), the switch's API a 404 and every chunk refused
+(`timelapse_off`). On once the `timelapse` worker runs on lily and the own bucket is configured (pull request 2).
+
+- **Switch** "Make my time-lapse": `competition_participant.online_timelapse_consent_at` (null = off, **off by
+  default** - it is a consent; open question for Jan), `CompetitionParticipant::changeOnlineTimelapseConsent()` /
+  `wantsOnlineTimelapse()` (on and the media consent not withdrawn). `ChangeOnlineTimelapseConsent` (participants lock)
+  over `POST /api/compete/{token}/timelapse` `{consent: bool}` → `{timelapse: bool}` (`ApiTimelapseController`, the
+  events' limits; the `compete_` route is redacted by `OnlineTokenRedactor` like every participant API). State:
+  `participant.timelapse`. Switched off after it was on = the pictures taken so far go after the commit
+  (`DeleteOnlineMediaOfParticipant(timelapseOnly: true)`, only `….mjpeg` leftovers). The page: the panel
+  `assets/online/timelapse_panel.js` (venue-parts.md §0 seam) on the Get ready screen (`checklist`) and the lobby
+  (`waiting`), camera rounds only, never in a preview, texts `online_timelapse.switch.*` ("You can change it until the round starts" -
+  it is not on the running screen); after an answer it asks the state again (`context.refresh()`, new in the panel
+  context) and holds the answer for 15 s against a state fetched before it. Part D's Get ready layout can move it into its "While I
+  puzzle" column.
+- **Capture** `assets/online/timelapse.js` (`TimelapseCapture`, `timelapseCapturing()`): one picture every 3 s
+  (`FrameGrabber.timelapse()` = at most 1280 × 720, a portrait camera 720 × 1280, JPEG 0.7, never upscaled - the size
+  follows the camera, so a run's frames may differ when the phone turns: rendering scales every frame to one size) while the screen is `running` on the
+  device that films (`withCamera()` - a pairing's Done button films nothing), camera live, `mayRecord()`, not practice,
+  `participant.timelapse` on. A beat whose picture before is not done is skipped. 20 pictures = one chunk (~2.4 MB, one a
+  minute); Finished / time up / camera gone = the rest as a shorter chunk. The run = the round clock's `startedAtMs`: a
+  Reset (or another round) drops the frames not sent yet; switching off drops them too. The compete controller only
+  builds it, calls `update()` in `effects()` and `close()` on disconnect, and passes `runStartedAtMs` to the presign.
+- **Chunk format** (simple for ffmpeg): the JPEGs one after another in one object `online/<event>/<round>/<participant>/<mediaId>.mjpeg`,
+  `application/octet-stream` - ffmpeg reads it as it is (`-f mjpeg -i chunk.mjpeg`, or all chunks of a run concatenated
+  in `taken_ms` order). The frames' moments come as the burst's manifest `[{offset, length, captureMs}]` in the
+  `media.uploaded` event (≤ 20 frames). `takenMs` = the first frame's moment.
+- **Server**: media kind `timelapse_chunk` (`OnlineMediaKind::isTimelapse()`), `online_entry_media.run_started_at_ms`
+  (chunks only). `RegisterOnlineMediaHandler` takes a chunk only with the switch on (else `timelapse_off` 409), in a
+  camera round (`required`), for the run on the round clock (`runStartedAtMs` = the clock's start, its `takenMs` within
+  the run), until **30 minutes after the round's end** (`TIMELAPSE_AFTER_END_SECONDS`; else `timelapse_closed` 409) -
+  also after the result is confirmed (evidence is refused then). A withdrawn media consent refuses it like any photo.
+  Own limits (`OnlineEntryQuota`): ≤ 8 MiB a chunk, 600 chunks and 1 GiB per entry (a 3.5-hour round = 210 chunks,
+  ~500 MB - twice with a Reset), 30 waiting uploads; the evidence's limits count no chunk and the chunks' count no
+  evidence. The review's media list leaves chunks out (`GetOnlineReviewData`).
+- **Seam for pull request 2**: `SELECT … FROM online_entry_media WHERE online_entry_id = :entry AND kind =
+  'timelapse_chunk' AND run_started_at_ms = :run AND verified_bytes IS NOT NULL ORDER BY taken_ms` - verified like any
+  medium (`VerifyOnlineMedia`), each with its manifest.
+- **Phone outbox** (`media_outbox.js`): chunks are a third lane (`priority: timelapse`). Uploaded after all evidence,
+  the oldest first; a critical item (start, button, burst, end…) stored while a chunk uploads aborts that upload (the
+  chunk goes again later on the same URL, nothing counted) - a periodic photo waits for it, else a 2.4 MB chunk on a
+  32 KB/s uplink (75 s) would be aborted every 30 s and never get through. A chunk's own trouble (a busy server, a store
+  error, no answer) pauses only the chunks (`timelapseRetryAt`); its fresh URL names the upload it replaces
+  (`previousFailure`), whose row is marked abandoned - an abandoned chunk counts toward neither the 600 chunks nor the
+  1 GiB (`GetOnlineEntryUsage`), so a bad uplink never ends a time-lapse by its cap; retries have a cap of their own,
+  200 per entry (`MAX_TIMELAPSE_RETRIES_PER_ENTRY`, their objects may have arrived) - and the server never tells the circuit breaker of a chunk's failure. A presign with no
+  network at all is still the whole outbox's offline pause. Refused chunks are counted apart (`status().timelapse`), never in the
+  uploads row's refusals; `pendingCount()` / `hasUnsent()` count no chunk (no "still sending" for a time-lapse). Space:
+  chunks have their own budget (60 MB) and are given up first, the oldest first, whenever anything needs room - before a
+  single periodic photo is thinned; a chunk never thins evidence (no room = the chunk itself is dropped); a chunk the
+  device will not store is dropped, never held in memory; waiting chunks leave the device after 12 hours. **Switched off
+  or consent withdrawn** (any state with `participant.timelapse` false): `MediaOutbox::dropTimelapse()`, called from the
+  compete controller with that state, drops every chunk at once - waiting, presigned, uploading (aborted), and those an
+  earlier page stored - and a late presign answer is never stored or uploaded.
+- **Retention**: `PruneOnlineMediaHandler::TIMELAPSE_RETENTION_DAYS` = 7 (the daily prune, `PrunedOnlineMedia::$timelapse`).
+  Withdrawal deletes them with the rest (no kind filter). Account deletion: an emptied self-added entry loses all its
+  media as before; an entry that stays loses its time-lapse chunks (`DeletePlayerHandler`, time-lapse only) and its
+  switch (`ParticipantLinksOfDeletedAccount`).
+- Tests: `RegisterOnlineTimelapseChunkTest`, `ApiTimelapseControllerTest`, `PruneOnlineMediaHandlerTest`,
+  `DeleteOnlineMediaOfParticipantHandlerTest`, `DeletePlayerHandlerTest`, the `timelapse:` scenarios of
+  `tests/online-outbox-harness.mjs` (cadence, chunking, Reset boundary, preemption, lane pause, give-up order).
+
+### As built: G, pull request 2 (branch `venue-timelapse-render`, 2026-12-18)
+
+Rendering, the worker, "Your time-lapse is ready" and watching. Still behind `ONLINE_TIMELAPSE` (off): while off no video
+is planned, rendered, listed or served (`OnlineTimelapseSettings`; the watch pages 404, the compete API `timelapse_off`).
+
+**Measured first** (`myspeedpuzzling:online-timelapse:benchmark --minutes=N`, synthetic pictures only - 1280 × 720, a few
+hundred dots on a dark mat, ~133 KB each like a phone's JPEG 0.7 - through the same `OnlineTimelapseRenderer::composeAndRun()`
+as a real video: clock, final time, caption, two logos). 2026-12-18, Mac (Apple silicon) Docker VM, container capped at
+2 CPUs / 2 GB, `nice 19`, the machine otherwise busy (load ~4.5); Debian's ffmpeg 5.1.9, libx264 `veryfast` CRF 26, 2 threads:
+
+| Round | Pictures | Video | Render (wall) | ffmpeg CPU | Peak memory | MP4 |
+|---|---|---|---|---|---|---|
+| 30 min | 600 | 23 s | 5.0 s | 9.6 s | 182 MB | 10.0 MB |
+| 60 min | 1,200 | 43 s | 9.6 s | 19.0 s | 188 MB | 20.1 MB |
+| 120 min | 2,400 | 83 s | 20.2 s | 37.6 s | 227 MB | 39.9 MB |
+
+Not in it: fetching the chunks from R2 and storing the MP4 (2 hours = ~320 MB down, ~40 MB up) and the scratch disk
+(chunks + frames + MP4 ≈ 700 MB for 2 hours, freed after every video). So one worker with 2 CPUs makes about 175 two-hour
+videos an hour of pure rendering, perhaps 120-130 with the transfers (not measured - first real R2 run). **150 people
+finishing a two-hour round within minutes: the last video is ready ~50-75 minutes later on one worker**, half that on two
+(each worker takes one video at a time; the panel keeps asking for 90 minutes). Lily's CPUs are another make - measure the
+first real round (`online_timelapse_video.claimed_at` → `finished_at`).
+
+- **Worker**: `RenderOnlineTimelapse` is routed to the transport **`timelapse`** (`queue_name=timelapse`, `max_retries` 0,
+  `redeliver_timeout=3900` - after the claim went stale, so a redelivered message takes it again), never `async`. Its consumer:
+  `php bin/console messenger:consume timelapse --time-limit=3600 --memory-limit=512M` in a container of its own
+  (lily.srv, not this repository): 2 CPUs, **memory limit 1 GB** (`mem_limit: 1g`; ffmpeg ~230 MB measured + PHP, no
+  single ffmpeg allocation above 256 MB - `-max_alloc`), ~3 GB free in `/tmp` (chunks ≤ 1 GB + frames ≤ 600 MB + MP4),
+  `ONLINE_TIMELAPSE_THREADS=2`, a stop grace period above the render's 15-minute timeout. ffmpeg comes with the app image
+  (`Dockerfile`: Debian's `ffmpeg`, `--no-install-recommends`, the build checks libx264 + the `ass` filter; **+~300 MB
+  uncompressed**, 1.76 → 2.18 GB). `ONLINE_TIMELAPSE_FFMPEG` = the binary (`ffmpeg`).
+- **One video per entry and run**: `online_timelapse_video` (unique `online_entry_id` + `run_started_at_ms`; status
+  `rendering` / `ready` / `failed`, attempts, failure, `media_id` → the MP4's `online_entry_media` row of the new kind
+  **`timelapse_video`** in the own bucket, `online/<event>/<round>/<participant>/<videoId>-<claimToken>.mp4`, `shared_at`). The handler
+  is `HandledOutsideTransaction`: `ClaimOnlineTimelapseRender` (row lock: new, or a failed one with attempts left, or a
+  claim older than 60 min = a dead worker) → download the run's verified chunks (`GetOnlineTimelapseRun::chunks()`, the
+  seam of PR 1) → `OnlineTimelapseComposer` (frames in capture order; broken, earlier or out-of-order pictures left out;
+  portrait when most pictures are; scaled + padded to 1280 × 720 / 720 × 1280; the round clock bottom left on every
+  picture, then 3 s with the final time big in the middle and `event · round` below; our logo top left, the event's - or
+  its series' - top right, our logo alone when it is missing, an SVG, above 2 MB or above 4096 px a side) → ffmpeg (`OnlineTimelapseFfmpeg`, 15-min
+  timeout, reads only files of its work directory) → upload → `RecordOnlineTimelapseRendered` (row lock again). **Made
+  once**: a second ask finds the row ready or being made. **A failure is recorded** (`RecordOnlineTimelapseRenderFailed`,
+  a warning log), tried once more by a later trigger, then never (`MAX_ATTEMPTS` 2) - no retry loop; `too_large` is never
+  tried again (the same chunks fail the same way).
+- **Two attempts at once** (review of #1042): every claim writes a random `claim_token` on the row. The attempt's work
+  directory (`/tmp/msp-timelapse-<videoId>-<token>`) and its object key carry it, and `RecordOnlineTimelapseRendered` /
+  `…Failed` accept only the token the row holds now. So an attempt that went stale while still alive (its claim taken
+  again by a redelivery) neither has its directory wiped nor overwrites the new attempt's video: its record answers
+  false and its upload is deleted. Stale = `STALE_AFTER_SECONDS` 3600 = twice an attempt's worst case
+  (`OnlineTimelapseRenderer::WORST_CASE_SECONDS`: downloads within a 600 s budget, checked after every chunk, else
+  `timeout` + ffmpeg's 900 s timeout + 300 s for the upload - not enforced, the store client's timeouts). A killed
+  attempt's directory is never visited again, so every render first removes `msp-timelapse-*` directories untouched for
+  longer than `STALE_AFTER_SECONDS` (by age, never by a video's id). **A stuck row** (it may wait up to a day) (`rendering` past it, the message gone with
+  its worker): the daily prune (`myspeedpuzzling:prune-online-media`) asks for it once more while attempts are left (the
+  claim counts it), else marks it `failed` / `stuck` - no video says "being made" for ever.
+- **Limits of a hostile chunk** (review of #1042; the bytes and the manifest come from a phone): the manifest's slices
+  must follow one another - an overlapping or backwards slice, a frame above 15 MB or a manifest past the upload's signed
+  size (`declaredBytes` - the presigned PUT signs it) refuses the `media.uploaded` report (`invalid_fields`), and the
+  composer skips any slice outside the downloaded file, so a chunk's bytes are read once at most (300 entries on one
+  8 MB picture would have written 2.4 GB). A picture is at most 1920 px a side and 2.1 Mpx, and all pictures of a run
+  share one size - the one most of them have, found in a first pass (either way round - a phone turned mid-run keeps
+  its pictures; the phone takes at most 1280 × 720 but never more than its stream, so another device may give another
+  size, and an odd first picture never decides). A picture that breaks a rule is left out (one info log per video with
+  the counts), never failing the video. `frames.mjpeg` holds at most 600 MB (a 2-hour run is ~290 MB): beyond it the
+  video fails as `too_large` - **below the entry's 1 GB chunk quota, so a run of about 3.5 hours or more ends
+  `too_large` for good (question for Jan)**. ffmpeg gets `-max_alloc` 256 MB, so a JPEG header claiming 65,535 px a
+  side is refused instead of taking the worker's memory; 128 MB refused the largest allowed event logo (4096 × 4096,
+  16-bit RGBA = 128 MB decoded, measured on Debian's ffmpeg 5.1 - `OnlineTimelapseFfmpegSmokeTest` pins it).
+- **When**: whichever comes first - **3 minutes after Done** (a `finish.button` or `timeup.pieces` of the run on the clock:
+  `PlanOnlineTimelapseRender` delayed `AFTER_DONE_MS`), **the last chunk** (a verified chunk shorter than 20 pictures =
+  the phone's last; asked after Done's undo window, `OnlineAutoConfirmTiming::DELAY_MS`), or **3 minutes after the
+  round's end** for everybody without a video (`OnlineRoundEndSafetyNet` → `PlanOnlineTimelapsesOfRound`). The planner
+  asks for a render only when the entry consents, the run is still the clock's (a Reset = another run), there is a
+  verified picture, the person is done (the last tap is a Done, not "Keep puzzling") or the round is over, and - for the
+  last-chunk trigger - no chunk is still on its way. **A chunk that arrives after its run's video was made is not in it**:
+  the video is not made again (the chunk stays 7 days and goes with the prune). "Keep puzzling" after a video was made
+  keeps that video (question for Jan).
+- **"Your time-lapse is ready"**: on the compete page by the panel `assets/online/timelapse_video_panel.js` (seam of
+  venue-parts.md §0; screens finished / time-up / after; asks `GET /api/compete/{token}/timelapse/video` at once, every
+  20 s while it is made, for 90 minutes at most; the video plays there, Download, the share switch) - the personal link
+  is the owner, so a guest watches and downloads there too. **Signed-in players** whose link is proven
+  (`isProvenToBeThePlayers()`) also get the bell (`NotificationType::OnlineTimelapseReady`, targets the round, opens
+  `online_timelapse_of_round` = their newest video of the round) and its push (category Events, the usual
+  `NotificationCreated` path). Guests get the page only. A pair's / team's video is the captain row's (whose phone filmed).
+- **Watching** (`OnlineTimelapseViewer`, `GetOnlineTimelapseVideos`): links presigned for 15 minutes per answer, every page
+  and answer carrying one `private, no-store`, `noindex`, `Referrer-Policy: same-origin`. The owner (the proven link's
+  player on the site, the link holder on the compete page) watches at `/en/time-lapse/{videoId}` (cs
+  `/casosberne-video/{videoId}`), downloads (a link answered as an attachment named after event + round) and switches
+  **"Others can watch it" - off by default** (`ShareOnlineTimelapseVideo`, `shared_at`; the doc did not say - question for
+  Jan). Anybody else watches only while: it is shared, the video exists (30 days), the round's results are published, the
+  event is public (`IsCompetitionPubliclyVisible` - drafts never), the owner is not private to them
+  (`PrivateProfileAccess`), neither blocked the other (`HiddenPlayers` + the owner's blocks of the viewer). Never a
+  download for them. Note: a watch link is a link to the file - whoever holds it in its 15 minutes can save the file; the
+  Download button is the owner's convenience, not a lock. **The round's results page** lists the shared videos under
+  the results (`round_results/_timelapse_videos.html.twig`, one `include` at the end of the results block for part H to
+  move; no byte and no statement while off or empty).
+- **Retention and deletion**: videos 30 days (`PruneOnlineMediaHandler::TIMELAPSE_VIDEO_RETENTION_DAYS`, the object and
+  its row; video rows without a file are removed with it). A withdrawal, "Make my time-lapse" off and an account deletion
+  that keeps the entry delete the time-lapse **pictures and videos** of the participant (`ForgetOnlineTimelapseVideos`
+  first, then the media; switch off deletes the videos of earlier rounds too - question for Jan). A withdrawal during a
+  render keeps nothing: the record re-reads the video under a lock and deletes the uploaded MP4 when its row is gone.
+  Videos are out of the review, the evidence's limits and the evidence API (`media_kind_unknown`).
+- Two fixes of PR 1: `.compete-timelapse` keeps its margin at 390 px; a refused chunk presign (`timelapse_off`,
+  `timelapse_closed`, `media_consent_withdrawn`) makes the phone ask for the state at once (`media_outbox.js`).
+- Tests: `OnlineTimelapseRenderTest` (made once, failure, stale claim, a stale attempt finishing after a re-claim, a stuck
+  row through the prune, `too_large` final, withdrawal mid-render, triggers, retention), `OnlineTimelapseComposerTest`
+  (overlapping / out-of-range / huge slices, picture size, an odd first picture, the 600 MB cap, `-max_alloc`),
+  `OnlineTimelapseRendererTest` (the event logo's caps, abandoned work directories swept), the smoke test's largest
+  allowed logo, `OnlineEventInputTest` + `RegisterOnlineTimelapseChunkTest` (a manifest refused where it arrives), `OnlineTimelapseFfmpegSmokeTest` (the real encode where ffmpeg exists - skipped on CI's
+  image), `OnlineTimelapseWatchTest`, `ApiTimelapseControllerTest`, `S3QueryPresignerTest` (the download parameter signed
+  as async-aws signs it), the time-lapse cases of `BlocklistCanaryTest`, `PrivateProfileCanaryTest`, `DraftCanaryTest`,
+  `tests/online-timelapse-video-harness.mjs`, the `timelapse:` scenarios of `tests/online-outbox-harness.mjs`.
+
 ## 6. Files on R2
 
 `OnlineMediaStores` takes its primary store from `ONLINE_MEDIA_PRIMARY_*` (endpoint, region, bucket, keys, path style),
@@ -645,88 +1188,97 @@ from our two hosts; presigned addresses work only on the account's R2 host. A bu
 not be changed after the bucket is created. Its endpoint is `https://<account>.eu.r2.cloudflarestorage.com` (also in the
 CSP). Upload times from Canada are not measured yet - part of the test in §2.5. **To test with a real key:** a `PUT` signed for type and length.
 
+### As built: §6 (branch `venue-timelapse-capture`, 2026-12-18)
+
+- **Env vars** (all empty in `.env` = everything as before): `ONLINE_MEDIA_PRIMARY_ENDPOINT`
+  (`https://<account>.eu.r2.cloudflarestorage.com`), `ONLINE_MEDIA_PRIMARY_REGION` (empty = `auto`, what R2 signs
+  for), `ONLINE_MEDIA_PRIMARY_BUCKET`, `ONLINE_MEDIA_PRIMARY_ACCESS_KEY`, `ONLINE_MEDIA_PRIMARY_SECRET_KEY`,
+  `ONLINE_MEDIA_PRIMARY_PATH_STYLE` (default `1`). **Set only in part** (an endpoint without its bucket or keys, or a
+  bucket / key without the endpoint) = no own bucket: logged as `critical` once when `OnlineMediaStores` is built (once
+  per worker process, the app's channel - Sentry), the evidence goes on to the site's bucket as before (evidence never
+  fails for this store) and the time-lapse counts as off (`OnlineTimelapseSettings` needs `hasDedicated()`).
+- **Rows know their store - not as "primary"**: the own bucket is a store of its own, `OnlineMediaStore::Dedicated`
+  (`dedicated`), next to `primary` (the site's `S3_*` bucket, which every older row and the site's own files - copy
+  photos, imports, reference images - use) and `secondary`. New uploads go to `uploadStore()` = `dedicated` while
+  configured, else `primary`; the circuit breaker watches that store and fails over to `secondary` as before. A
+  time-lapse chunk goes only to `dedicated` - never the site's bucket nor the second store. Switching the bucket on
+  orphans nothing: every row resolves to the store it was written to. This differs from the plan above on purpose:
+  re-pointing `primary` would have moved the site's own files and every older row to R2.
+- **The own bucket's configuration must stay while rows of it exist.** Emptied or broken, its rows are skipped - kept,
+  never deleted blindly - by the prune, the abandoned check and the withdrawal / account deletion, and each run logs an
+  **error** with the count per store (Sentry): 7-day retention, withdrawals and account deletions cannot finish, and a
+  withdrawal's answer says `complete: false` (`DeletedParticipantOnlineMedia::isComplete()`, internal API). Turning
+  the bucket off = `ONLINE_TIMELAPSE=0` and new evidence to the site's bucket at once, but the variables stay until the
+  last `dedicated` row is pruned (7 days for chunks, up to 12 months for evidence).
+- Presigned PUTs sign `content-type;content-length;host` (unchanged `S3QueryPresigner`), the own bucket's for its R2
+  host with its key and region (`S3OnlineMediaStorageTest`). The server reaches R2 by the same endpoint (it is public);
+  `serverHosts()` adds it for the CV worker's allowlist (`ONLINE_CV_ALLOWED_HOSTS` needs the R2 host when CV runs).
+- **CSP**: the app sends no CSP with `connect-src` (only `frame-ancestors` on the embeds and native auth), so there is
+  nothing to add here. An edge CSP, if one comes, needs `connect-src https://<account>.eu.r2.cloudflarestorage.com`.
+- The bucket's CORS: `myspeedpuzzling:online-media:cors --store=dedicated --apply` (PUT from our hosts), as for the others.
+
 ## 7. Privacy
 
-**Blocks everything else: no real player uses the new video or R2 before these texts are live in 6 locales.** The policy and
-the consent screen say today that photos and live video stay on our own servers, go to no other company and that video is
-not recorded (`messages.en.yml`, the privacy policy's online part and the compete page's consent).
+**The policy says what is live, no more.** With `LEGAL_TEXTS_V2=1` (production and the sandbox) a merged text is published at
+once. Texts: privacy policy `content_v2` sections 13, 14, 15, 16, 19, 22 and 23, `data_deletion.content`, the compete page's
+consent card (`compete.page.consent_*`, `templates/compete/_consent_text.html.twig`), the note
+`compete.checklist.camera_seen` and the help of the time-lapse's switch (`online_timelapse.switch.help`).
 
-- Say: live video runs through Cloudflare and is not recorded; photos and time-lapses are stored at Cloudflare; who sees
-  the camera; how long files stay.
-- Retention, one table for code and text: time-lapse pictures 7 days, time-lapse videos 30 days, chat 30 days, evidence as
-  today (30 days periodic, 12 months finish). `PruneOnlineMediaHandler` keeps every kind it does not know for 12 months, so
-  the new kinds get their own rule in the same change that adds them.
-- Every surface with names keeps the rules of `.claude/rules/queries.md`; cards, chat, live results and the lounge join
+### Rules the code keeps
+
+- Retention, one table for code and text: time-lapse pictures 7 days and videos 30 days (of a solve in advance both counted
+  from the end of the **round**), messages + the moderation log + the lounge's camera record 30 days, small photos 30 days,
+  finish photos 12 months (of a solve in advance from the end of the round), slides 30 days after the event, unofficial
+  results 90 days after the time for sending them in. Change the number in the code and in six languages together.
+- Every surface with names keeps the rules of `.claude/rules/queries.md`; cards, chat, live results and the lounge are in
   `BlocklistCanaryTest` and `PrivateProfileCanaryTest`.
-- The room itself sends only a random number to every device; names, flags and pictures come from our `people` read, decided
-  for the person who looks (§2.7).
-- Withdrawal deletes ([media-consent-withdrawal.md](media-consent-withdrawal.md)) and covers time-lapses.
+- Cloudflare gets a random number for a person, never a name (§2.7); names, flags and pictures come from our `people` read.
 - Chat and reports live in our database, not at the provider.
-- **Texts written** (branch `venue-privacy`, waits for Jan's approval and for the infrastructure): privacy policy
-  `content_v2` sections 13, 15, 16, 19, 22 and 23 (time-lapse, result photo on the profile, live video through Cloudflare with
-  call statistics, who sees the camera, lounge, retention table, legal bases), `data_deletion.content`, the compete page's
-  consent card (`compete.page.consent_*`) and the get-ready note `compete.checklist.camera_seen`. Markup
-  without logic, switched by template variables the building branches pass: `timelapse_offered` (the time-lapse's own
-  unticked box `#compete-timelapse-consent`, `data-compete-timelapse-consent-box` - venue-timelapse reads and records it)
-  and `result_to_profile` (`consent_result_photo`, `compete.checklist.result_photo` - venue-round).
-  With `timelapse_offered` on, the consent card holds a second `data-compete-show="team"` line:
-  `CompetePageControllerTest` expects one - venue-timelapse updates it. The texts say no more than the code must do: the
-  video room is the event day's (`hall`), Cloudflare gets a number instead of a name (§2.7), and
-  storage in the EU holds only with the bucket's `eu` jurisdiction (§6).
-- **What the texts say about the parts of [venue-parts.md](venue-parts.md)** (2026-12-17): the result goes to the
-  profile shortly after Done and waits hidden while the puzzle is secret; messages 30 days, reported ones in the
-  moderation records; the log of the hosts 30 days; slides 30 days after the event; tables; a solve in advance (its
-  time-lapse **is** the evidence, so the organisers watch it; pictures until 7 days after the end of the **round**);
-  unofficial results and winners with the name on the results page; the check-in page and its two cookies; a random
-  number, the picture and sound, the IP address and the SDK's call statistics at Cloudflare, without the names of the
-  devices (§2.7), the number's record deleted after 7 days (§2.8); a private player is seen by the name they are entered with, as in the
-  official results, in the lounge and its chat too.
-- **What the texts promise and the branches build:** the finish photo on the profile follows the player's "Show to
-  others" like every result photo, with that switch next to it in the window after Done (also for a guest who claims
-  later); deleting the account deletes the time-lapse pictures and videos **at once** while the evidence photos keep
-  their periods; organisers open a time-lapse only with the player's permission.
+- Deleting an account deletes the player's messages, their reports, the unofficial results they sent and the time-lapses at
+  once (`DeletePlayerHandler`); evidence photos keep their periods.
+- Withdrawal of a media consent: [media-consent-withdrawal.md](media-consent-withdrawal.md).
+- Check-in rows keep the typed names (one's own, a partner's, whom somebody replaces) as long as the event; deleting the
+  account blanks them. The texts say so.
+
+### Passages that follow a switch
+
+Parts of the two legal texts are true only where something is on. They stand between markers in the translation, which may
+lie inside each other, and the Twig filter `legal_text_parts` (`LegalTextTwigExtension`, `LegalTextParts`) keeps or removes
+them:
+
+| Marker | Shown when | Says |
+|---|---|---|
+| `[[timelapse]]…[[/timelapse]]` | `OnlineTimelapseSettings::isOn()` (`ONLINE_TIMELAPSE` and the own bucket) | time-lapses, solving in advance (its `isOffered` needs the same switch), their periods and consent |
+| `[[cloudflare_storage]]…[[/cloudflare_storage]]` | `OnlineMediaStores::hasDedicated()` (`ONLINE_MEDIA_PRIMARY_*`) | photos of online rounds are stored at Cloudflare (R2), in the EU |
+
+**Switching one of them on changes the policy**: move `PrivacyPolicyController::UPDATED_ON` (the only place of the "Last
+updated" day) in the same change. `LegalTextPartsTest` compares the markers of every language with English and checks that
+nothing of it is said while it is off. The own bucket must have the `eu` jurisdiction (§6), the text promises it. Slides are
+in the site's own bucket, not at Cloudflare.
 
 ### Go-live list of the texts
 
-The sites show the policy the moment it is merged (`LEGAL_TEXTS_V2=1`), so `venue-privacy` is merged **in the release that
-switches the venue on**, with all of this true:
+State of 2026-12-20, the day the texts go live; the server's part is the orchestrator's.
 
-- [ ] **"Last updated"** = that day: `PrivacyPolicyController::UPDATED_ON`, the only place (six languages and the tests
-      follow it).
-- [ ] **Cloudflare carries the live video** in the same release: `LIVE_VIDEO_PROVIDER=realtimekit` + `REALTIMEKIT_*` on the
-      web, the cron **and** the messenger containers; `myspeedpuzzling:live-video:roles` run once.
-- [ ] **The numbers are live** (`venue-names`, §2.7) and a real call was checked in the browser's network log: no name, no
-      device's name and no personal link in anything sent to `*.realtime.cloudflare.com`.
-- [ ] **Recording is off**: `record_on_start: false` in `RealtimeKitApi::createMeeting()`, no recording right in
-      `LiveVideoRoles`, none switched on in the app's dashboard (the same for transcripts and stored chat).
-- [ ] **Files of online rounds in the EU bucket** (R2 with the `eu` jurisdiction, §6) - photos, time-lapses, slides.
-- [ ] **Cloudflare's data processing agreement in place** for the account - checked by Jan.
-- [ ] **Cron** on lily: `myspeedpuzzling:prune-live-video-people` daily (§2.8); `prune-online-media` knows the new kinds (pictures 7
-      days, videos 30 days, both of a solve in advance counted from the end of the round); messages, the hosts' log and slides 30 days.
-- [ ] **Deleting an account** deletes the player's messages, tables' seats and reports with it (venue-parts.md "For every
-      part"): the policy names only entries and the evidence photos as what stays (16). If a branch keeps them for their
-      30 days, 16 and "How to delete your data" must say so.
-- [ ] **Each part below is live, or its sentences go out again** (all six languages):
-
-| Sentences | Branch |
-|---|---|
-| Check-in page (22 "Joining"), cookies `msp_venue` + `msp_venue_wait` (14) | `venue-address` |
-| Time-lapse: own consent, own download, sharing, deleted at once with the account (16, 22, "How to delete your data") | `venue-timelapse` |
-| Result and photo on the profile, hidden while the puzzle is secret; messages to and from the hosts; microphone test (19) | `venue-round` |
-| Lounge, tables, chats, reports, the hosts' log | `venue-lounge` |
-| Slides | `venue-studio` |
-| Unofficial results, giveaways | `venue-extras` |
-| Solving in advance | `venue-recorded` |
-
-**Decided for the later branches** (2026-12-17):
-
-- [ ] `venue-recorded`: the finished **video** of a solve in advance is kept until 30 days after the end of the **round**, not
-      after it was made, so it outlives the judging - the same anchor as its pictures (7 days). The policy's table says so;
-      `compete.page.timelapse_consent_how_long` ("7 days … 30 days") needs its own wording on the solve-ahead page.
-- [ ] `venue-lounge`: a ban (`live_video_ban`) ends with the event day; its row is deleted with the moderation log, 30 days
-      after it was made.
-
-**Open:** check-in rows keep the typed name as long as the event (the texts say so).
+- [x] "Last updated" = 20 December 2026 (`UPDATED_ON`).
+- [x] RealtimeKit is the only live video (LiveKit removed, #1099); no text names a video server of ours.
+- [x] No name and no personal link goes to Cloudflare: the numbers (#1014), a real call's requests, headers and WebSocket
+      records read in the walk of #1099. Names of devices: `OnlineRealtimeKitSdkScriptTest` (code, no walk looked for them).
+- [x] Nothing records in the code: `record_on_start: false` (`RealtimeKitApi::createMeeting()`), no recording right in
+      `LiveVideoRoles`.
+- [x] Deleting an account deletes the player's messages (`DeletePlayerHandler`).
+- [x] Live and in the texts: check-in page (#1002), result and photo on the profile, messages, microphone test, live
+      results, lounge (#1053), studio and slides (#1069), giveaways and unofficial results, no Google Analytics on private
+      addresses (#1098).
+- [x] Not built, not in the texts: tables in the lounge, "Ask to the stage".
+- [ ] Production: `REALTIMEKIT_*` for the web, the cron and the messenger containers, `myspeedpuzzling:live-video:roles` run once
+      ([live-video-operations.md](live-video-operations.md)) - until then the site has no live video and the text describes it early.
+- [ ] Dashboard of the RealtimeKit app: recording, transcripts and stored chat are off.
+- [ ] Cloudflare's data processing agreement is in place for the account - Jan.
+- [ ] Cron `prune-online-slides` daily on both servers (the policy promises 30 days; `prune-live-video-people`,
+      `prune-online-messages`, `prune-unofficial-results` and `prune-online-media` run).
+- [ ] Later, with the time-lapse on production: the own bucket with the `eu` jurisdiction, then `ONLINE_TIMELAPSE=1`, and
+      `UPDATED_ON` moved.
 
 ## 8. Results and links
 
@@ -770,11 +1322,11 @@ not change the key controllers. New texts go under a top-level key of the branch
 
 - [ ] 300 connections, round and lounge (§2.5) - by the orchestrator, not a branch
 - [x] Does a role's `max_video_streams` limit what `MANUAL` may load (pages of 16)? - no limit (§2.1)
-- [ ] May a page ask for the small layer? - only a hint by element size; the server switched layers by itself in our runs - measure in §2.5
+- [x] May a page ask for the small layer? - yes, through the SDK's own request (§2.1 "Layers"); 16 tiles still to watch in §2.5
 - [x] Does a voice really stop after `unsubscribe` (shown for cameras only)? - after 14 s; the page mutes it itself (§2.1)
 - [ ] Real iPhone and Android: own camera track, heat, battery, lost pictures, the app in the background
 - [ ] R2 upload with a real key
-- [ ] Seconds of rendering per time-lapse
+- [x] Seconds of rendering per time-lapse - 20 s for 2 hours on 2 CPUs (§5 "As built: G, pull request 2"); lily's CPUs at the first real round
 
 ## 11. Before it is called done
 

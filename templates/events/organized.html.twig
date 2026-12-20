@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {#
-    "You organize", route organized_events (docs/features/events-page/README.md, docs/features/organizations/README.md P9):
+    "Manage events", route organized_events (docs/features/events-page/README.md, docs/features/organizations/README.md P9):
     a card for each of the viewer's organizations with its series and one-time events, then one for every other event and
     series the viewer created or maintains. Within a card what needs attention and what comes next stand first, what is over
     is folded. Every row: one way in (its organiser page) and everything else in its ⋯ menu.
@@ -12,6 +12,8 @@
 #}
 
 {% block title %}{{ 'events_organizer.organize.title'|trans }}{% endblock %}
+
+{% block native_title %}{{ 'native_app.titles.manage_events'|trans }}{% endblock %}
 
 {% block robots %}<meta name="robots" content="noindex, follow">{% endblock %}
 

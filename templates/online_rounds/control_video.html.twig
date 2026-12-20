@@ -5,14 +5,11 @@
     Rendered only with live video (control.html.twig).
 #}
 
-        <section class="card shadow-sm mb-4 online-console" aria-labelledby="online-console-title" data-online-console-panel>
-            <div class="card-body">
+        <section class="mng-card online-console" aria-labelledby="online-console-title" data-online-console-panel>
+            <div>
                 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
                     <h2 class="h6 mb-0 me-1" id="online-console-title"><i class="bi bi-camera-video me-1" aria-hidden="true"></i>{{ 'online_rounds.console.title'|trans }}</h2>
                     <span class="badge text-bg-secondary" data-online-console="connection" role="status">{{ 'online_rounds.console.connection.connecting'|trans }}</span>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" data-online-console="reconnect" hidden>
-                        <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'online_rounds.console.reconnect'|trans }}
-                    </button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-online-console="retry" hidden>
                         <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>{{ 'online_rounds.console.try_again'|trans }}
                     </button>

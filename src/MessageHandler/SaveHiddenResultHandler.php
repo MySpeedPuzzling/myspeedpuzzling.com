@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Exceptions\InvalidHiddenUntil;
 use SpeedPuzzling\Web\Exceptions\SolvingTimeIdTaken;
 use SpeedPuzzling\Web\Exceptions\StopwatchCouldNotBeFinished;
 use SpeedPuzzling\Web\Message\SaveHiddenResult;
+use SpeedPuzzling\Web\Query\GetOnlineProfileFacts;
 use SpeedPuzzling\Web\Repository\HiddenResultRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\PuzzleRepository;
@@ -60,6 +61,7 @@ readonly final class SaveHiddenResultHandler
         private ClockInterface $clock,
         private LoggerInterface $logger,
         private SecretPuzzleHides $secretPuzzleHides,
+        private GetOnlineProfileFacts $getOnlineProfileFacts,
     ) {
     }
 
@@ -104,7 +106,11 @@ readonly final class SaveHiddenResultHandler
         // A secret competition puzzle (docs/features/hidden-results.md §8): hidden, only for a player who sees it (its
         // organisers, admins) - anybody else never learns it exists (PuzzleNotFound). Any valid moment is kept as
         // chosen: the release waits for the reveal (the add refuses before it), so it is never shown earlier
-        $this->secretPuzzleAccess->assertPuzzleUsableBy($puzzle, $playerId);
+        // A participant of an online round with the puzzle (docs/features/online-competitions/venue-parts.md §1): the
+        // second proof, read here - their confirmed result in that round - never the message's claim
+        if ($message->onlineRoundId === null || $this->getOnlineProfileFacts->hasConfirmedOnlineResult($playerId, $message->onlineRoundId, $puzzle->id->toString()) === false) {
+            $this->secretPuzzleAccess->assertPuzzleUsableBy($puzzle, $playerId);
+        }
 
         [$hiddenUntil, $round] = $this->releaseMoment->confirm($message->hiddenUntil, $playerId);
 

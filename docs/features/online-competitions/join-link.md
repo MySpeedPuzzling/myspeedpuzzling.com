@@ -52,6 +52,8 @@ Enum values added to string columns (no DB change): `ParticipantSource::JoinLink
   the existing `online.settings` push). The mode is locked once the clock leaves `waiting` (like detection).
 
 ### 3.2 Automatic confirmation (`confirmation = automatic`)
+- **Not when it came late** (2026-12-17): a Done or the time-up pieces that reached the server more than 15 s after their
+  own moment wait for a host - [venue.md](venue.md) §4 "A late Done".
 - `RecordOnlineEntryEventsHandler`, on a newly stored `finish.button` or `timeup.pieces`, dispatches
   `AutoConfirmOnlineFinish {entryId}` with a `DelayStamp` of 30 s (widened from 12 s after review: undo on bad Wi-Fi) on the async transport (verify the transport supports
   delay - doctrine/redis both do).
@@ -178,12 +180,14 @@ tests and the characterisation tests stay as they were). The page treats a missi
 - The checklist drops the camera, upload and empty-mat rows and the set-up tips.
 - The root carries `data-camera-mode`; `compete.scss` switches `[data-camera-only]` / `[data-timer-only]` by it, so
   `_texts.html.twig` is unchanged.
-- With `autoConfirm`, once the undo window has passed, the finished screen says "Your time is recorded" and the after
-  screen says "Your result is recorded…" (`finishCaption()`). The camera page is unchanged.
+- With `autoConfirm`, once the server recorded the result (until then "Your time is saved", venue.md §4), the finished
+  screen says "Your time is recorded" and the after screen says "Your result is recorded…" (`finishCaption()`). The camera page is unchanged.
 
 **Automatic confirmation.**
 - `RecordOnlineEntryEventsHandler` queues `AutoConfirmOnlineFinish` (async, `DelayStamp` 30 s, after the commit) for a
-  newly stored `finish.button` / `timeup.pieces`, at most once per round per batch.
+  newly stored `finish.button` / `timeup.pieces`, at most once per round per batch. `OnlineHostResultTakenBack` queues it
+  again when a host took back a result a person had entered (the one queued by the tap came while it stood) - never for
+  a recorded time they removed, nor on published results (venue.md §4).
 - Its handler and the round-end `AutoConfirmOnlineRound` run under `CompetitionParticipantsLock` and call
   `OnlineAutoConfirmation::confirmSettled()`. Every check is made again there:
   - the round is still automatic;
@@ -558,8 +562,8 @@ Found while writing the organiser's guide.
   - **Before.** With automatic results the first tap was confirmed 30 s after it, and the puzzler's second tap was
     ignored (the confirmation guard saw the entry as confirmed).
   - **Now** (`OnlineAutoConfirmation`). A continued tap is never confirmed. An automatic confirmation of a tap that was
-    later continued gives way to the next counting tap (always a later, slower time - nothing to gain) or, without one,
-    to the pieces reported at time-up.
+    later continued is withdrawn at once (2026-12-17, venue.md §4 "As built"); the next counting tap (always a later,
+    slower time - nothing to gain) or, without one, the pieces reported at time-up are recorded when they may be.
   - **Never over a person.** This happens only while the official result is exactly what the automatic confirmation
     wrote (it is the `from` of the write, so an organiser's edit meanwhile is a conflict and is left alone) and no
     person confirmed.

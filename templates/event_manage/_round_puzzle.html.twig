@@ -6,7 +6,7 @@
 {% set status = puzzle.status %}
 {% set image_only = puzzle.hideMode is not null and puzzle.hideMode.value == 'image_only' %}
 {% set refused = reveal_error is not null and reveal_error.roundPuzzleId == puzzle.roundPuzzleId ? reveal_error : null %}
-{% set started = round.startsAt <= now %}
+{% set started = round.latestStartsAt <= now %}
 {# In the list only a few words - the whole sentence where they would not say it all, and in the panel #}
 {% set secret_key = 'event_manage.puzzles.' ~ (status.kind == 'image_hidden' ? 'picture_secret' : 'secret') %}
 {% set short = sentence %}
@@ -49,8 +49,8 @@
                 <p class="mng-row-sub mb-0">
                     {{ (puzzle.revealMode.value == 'stopwatch' ? (stopwatch_delay > 0 ? 'competition_toolkit.reveal_stopwatch.delayed.source' : 'competition_toolkit.reveal_stopwatch.source') : 'competition.reveal.source.' ~ puzzle.revealMode.value)|trans({'%after_start%': after_start, '%minutes%': stopwatch_delay}) }}
                     {# Only the round's day is known: before that day #}
-                    {% if puzzle.revealsAt is not null and (round.startTimeKnown ? puzzle.revealsAt < round.startsAt : puzzle.revealsAt|date('Y-m-d', timezone) < round.startsAt|date('Y-m-d', timezone)) %}
-                        <span class="text-danger">{{ 'competition.reveal.source.before_round_start'|trans({'%time%': organizer_moment(round.startsAt, timezone, timezone_assumed, round.startTimeKnown)}) }}</span>
+                    {% if puzzle.revealsAt is not null and (round.startTimeKnown ? puzzle.revealsAt < round.latestStartsAt : puzzle.revealsAt|date('Y-m-d', timezone) < round.latestStartsAt|date('Y-m-d', timezone)) %}
+                        <span class="text-danger">{{ 'competition.reveal.source.before_round_start'|trans({'%time%': organizer_moment(round.startsAt, timezone, timezone_assumed, round.startTimeKnown, round.dayKnown)}) }}</span>
                     {% endif %}
                 </p>
             {% endif %}
@@ -63,7 +63,7 @@
                 </p>
             {% endif %}
             {# The round is on (or over) while the puzzle is still hidden: nobody can log a time on it yet #}
-            {% if status.kind == 'hidden' and round.startsAt <= now %}
+            {% if status.kind == 'hidden' and round.latestStartsAt <= now %}
                 <p class="mng-row-sub mng-row-sub--warn" data-participants-wait>
                     {{ 'competition.reveal.source.participants_wait'|trans }}
                 </p>

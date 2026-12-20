@@ -19,6 +19,21 @@ set_exception_handler([new ErrorHandler(), 'handleException']);
 $_ENV['APP_ENV'] = 'test';
 (new Dotenv())->loadEnv(__DIR__ . '/../.env');
 
+// What follows replaces the database it is pointed at. Run without the test environment's DATABASE_URL (a plain
+// `bin/worktree run vendor/bin/phpunit` instead of `bin/worktree phpunit`) that was the development database: replaced
+// on 2026-12-09, and on 2026-12-20 saved only by other connections. An exit code, not an exception: the handler above
+// prints an uncaught exception and the process still ends with 0.
+$testDatabaseName = parseDatabaseUrl()['dbname'];
+
+if (preg_match('/_test(_|$)/', $testDatabaseName) !== 1) {
+    fwrite(STDERR, sprintf(
+        "\nThe tests replace their database, and DATABASE_URL points at \"%s\", which is not a test database (its name has no \"_test\"). Nothing was touched.\nIn a worktree run `bin/worktree phpunit <file>` or `bin/worktree test`.\n",
+        $testDatabaseName,
+    ));
+
+    exit(1);
+}
+
 $cacheFilePath = __DIR__ . '/.database.cache';
 $currentDatabaseHash = TestingDatabaseCaching::calculateDirectoriesHash(
     __DIR__ . '/../migrations',
@@ -516,6 +531,17 @@ function createCustomIndexes(): void
     // Ask to borrow: one waiting ask per asker, owner and puzzle; the asker's open asks on their wishlist (Version20261026154954)
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_borrow_item_one_waiting ON borrow_request_item (asker_id, owner_id, puzzle_id) WHERE status = 'waiting'");
     $pdo->exec("CREATE INDEX IF NOT EXISTS custom_borrow_item_asker_open ON borrow_request_item (asker_id, puzzle_id) WHERE status IN ('waiting', 'yes')");
+
+    // Organization collections (Version20261218082820): partial indexes on the nearly always NULL organization columns
+    // (schema:create built Doctrine's full ones - dropped below) + one waiting ask per asker, club and puzzle
+    $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_borrow_item_one_waiting_club ON borrow_request_item (asker_id, organization_id, puzzle_id) WHERE status = 'waiting' AND organization_id IS NOT NULL");
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_borrow_request_fk_organization ON borrow_request (organization_id) WHERE organization_id IS NOT NULL');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_collection_fk_organization ON collection (organization_id) WHERE organization_id IS NOT NULL');
+    $pdo->exec('CREATE INDEX IF NOT EXISTS custom_lent_puzzle_transfer_fk_organization ON lent_puzzle_transfer (organization_id) WHERE organization_id IS NOT NULL');
+
+    foreach (['idx_6567891b32c8a3de', 'idx_904d486032c8a3de', 'idx_fc4d653232c8a3de', 'idx_fcc5585932c8a3de', 'idx_cab390b032c8a3de'] as $replaced) {
+        $pdo->exec(sprintf('DROP INDEX IF EXISTS %s', $replaced));
+    }
 
     // Sell/swap requests: one open ask per buyer and listing (Version20261027093158)
     $pdo->exec("CREATE UNIQUE INDEX IF NOT EXISTS custom_listing_request_item_one_open ON listing_request_item (buyer_id, listing_id) WHERE status IN ('waiting', 'yes')");

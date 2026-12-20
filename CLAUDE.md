@@ -16,23 +16,24 @@ matching file - see "Where knowledge lives" below. Keep this file small (≤ 25,
   `run …`, `status`, `cleanup`. Never improvise a `docker run`: the script caps CPU/memory, queues heavy jobs in
   host-wide slots (many sessions share one Docker VM), seeds the PHPStan result cache, shares `vendor/` and gives the
   worktree its own test database (`docs/worktrees.md`). In the main checkout it refuses - use `docker compose exec web`.
-- **Removing a worktree:** first run `bin/worktree cleanup` inside it (drops its test databases, templates included),
-  then `git worktree remove <path>` (no `--force`). Without that step the databases stay behind and fill the disk.
-  A worktree branched before `cleanup` existed: run the main checkout's script from inside it
-  (`/Users/janmikes/www/speedpuzzling.cz/bin/worktree cleanup`), or drop the `<name>_test…` databases named in its
-  `.env.test.local` by hand.
+- **Removing a worktree:** `bin/worktree cleanup` inside it first (drops its test databases, Xcode DerivedData and own
+  devices), then `git worktree remove <path>` (no `--force`). Older worktree: run
+  `/Users/janmikes/www/speedpuzzling.cz/bin/worktree cleanup` from inside it.
+- **Mobile devices:** use the shared ones (iOS `msp-iphone`, Xcode's standard devices; Android `msp_pixel`, `msp_play`).
+  Name your own `wt_<slug>…` (`bin/worktree status`) so `cleanup` deletes it; delete anything else you made outside it
+  when done.
 
 #### Port conflicts (when other projects are running)
 If `docker compose up` fails with `Bind for 0.0.0.0:<port> failed: port is already allocated`, do **not** stop the other projects. Every published port is overridable via an env var - containers talk to each other on internal ports, so overriding host ports never affects the app or tests.
 
-Override env vars (default in parentheses): `WEB_PORT` (8080), `POSTGRES_PORT` (5432), `MERCURE_PORT` (8082), `ADMINER_PORT` (8000), `IMAGES_CACHE_PORT` (19100), `GARAGE_PORT` (19000, the S3 API of the local object storage), `MAILER_SMTP_PORT` (1025), `MAILER_UI_PORT` (8025), `CHROME_PORT` (4444), `CHROME_VNC_PORT` (7900), `WEB_TEST_PORT` (8081), `LISTMONK_PORT` (8090), and for the opt-in `livekit` service (compose profile `video`) `LIVEKIT_PORT` (7880), `LIVEKIT_TCP_PORT` (7881), `LIVEKIT_UDP_PORT` (7882/udp - published 1:1, the server advertises it). The opt-in `online-cv` worker (compose profile `cv`) publishes no port on purpose - `ONLINE_CV_PORT` only for a debugging run of it: `docker compose --profile cv run --rm -p 127.0.0.1:${ONLINE_CV_PORT:-19200}:8000 online-cv` (or ask the running one from the web container: `docker compose exec web curl -s http://online-cv:8000/health`).
+Override env vars (default in parentheses): `WEB_PORT` (8080), `POSTGRES_PORT` (5432), `MERCURE_PORT` (8082), `ADMINER_PORT` (8000), `IMAGES_CACHE_PORT` (19100), `GARAGE_PORT` (19000, the S3 API of the local object storage), `MAILER_SMTP_PORT` (1025), `MAILER_UI_PORT` (8025), `CHROME_PORT` (4444), `CHROME_VNC_PORT` (7900), `WEB_TEST_PORT` (8081), `LISTMONK_PORT` (8090). The opt-in `online-cv` worker (compose profile `cv`) publishes no port on purpose - `ONLINE_CV_PORT` only for a debugging run of it: `docker compose --profile cv run --rm -p 127.0.0.1:${ONLINE_CV_PORT:-19200}:8000 online-cv` (or ask the running one from the web container: `docker compose exec web curl -s http://online-cv:8000/health`).
 
 ```bash
 # Example: bring the stack up on non-conflicting host ports
 POSTGRES_PORT=55432 WEB_PORT=8090 GARAGE_PORT=29000 docker compose up -d
 ```
 
-To just run the quality gates / tests without publishing any host port, use a one-off container (only needs `postgres` reachable on the network):
+Gates / tests without a published host port - a one-off container (needs only `postgres` on the network):
 
 ```bash
 POSTGRES_PORT=55432 docker compose up -d --no-deps postgres   # only if postgres isn't already up
@@ -40,7 +41,7 @@ docker compose run --rm --no-deps web composer run phpstan
 docker compose run --rm --no-deps web vendor/bin/paratest --testsuite "Project Test Suite"
 ```
 
-If a service was created but ended up detached from the network (e.g. an aborted `up`), reconnecting can fail on the same host-port bind — recreate it with a free port instead: `POSTGRES_PORT=55432 docker compose up -d --no-deps --force-recreate postgres`.
+A service detached by an aborted `up` may fail to rebind its host port — recreate it on a free port: `POSTGRES_PORT=55432 docker compose up -d --no-deps --force-recreate postgres`.
 
 ### Testing & Quality
 - `vendor/bin/paratest --testsuite "Project Test Suite"` - Run PHP tests (excluding slow Panther browser tests) in parallel, one worker per CPU, each on its own clone of the test database (`speedpuzzling_test_<N>`, see `tests/bootstrap.php`) - what CI runs
@@ -120,9 +121,8 @@ what fits that platform best** - a native feel and the device's own conventions,
 - No visible blips in the apps (white flashes, jumps, spinners popping for 100 ms) and never stale data on a cached page.
 - Branch markup with the Twig functions `is_native_app()` / `is_ios()` / `is_android()` / `is_web()`; in a design proposal
   show how it looks on each platform, with the platform guideline behind each choice.
-- **A change in `ios/` or `android/` adds its line to `docs/features/mobile-apps/CHANGELOG.md` in the same pull request**;
-  version numbers, store release notes, releasing and keeping old installed apps working:
-  `docs/features/mobile-apps/releasing.md`. Most changes are web only and need no release.
+- **Every change in `ios/` or `android/` targets a version**: its line in `docs/features/mobile-apps/CHANGELOG.md` in
+  the same PR (plan: its "Planned versions"); releasing, old apps: `releasing.md` there. Most changes need no release.
 
 ### Turbo - the three gotchas that break forms (full section: `.claude/rules/frontend.md`)
 - **Forms inside the `modal-frame` MUST set an explicit `action:` on `form_start`**, otherwise the modal silently closes and nothing is saved.
@@ -151,12 +151,13 @@ surface is added to the matching canary tests** (`BlocklistCanaryTest`, `Private
 | Hidden results | `.claude/rules/features/hidden-results.md` | "Don't show this result yet": the `hidden_result` row, save before any dispatch, delayed release + 15-min safety net, owner block, canary + coverage tests |
 | Result page | `.claude/rules/features/result-page.md` | the page after a saved result: first screen complete in the first answer, board and month frames, words, who sees what |
 | Result picture | `.claude/rules/features/result-picture.md` | "Share your result": the browser-drawn editor, a photo joining the result, the apps' temporary picture address |
+| Stopwatch | `.claude/rules/features/stopwatch.md` | own stopwatch: names, puzzle, offline taps |
 | Result badges | `.claude/rules/features/result-badges.md` | the shared pill for a result's attributes (1st try, Unboxed, Relax, attempts, team, photos, verification) and the facts as text after it, their order, colours and icons |
 | My data | `.claude/rules/features/my-data.md` | custom fields ("My fields"), spreadsheet / Google Sheets data import, My data pages |
 | Events | `.claude/rules/features/events.md` | events page, series/editions, organizations + drafts, competition management, participants sheet, round results, online competitions, partner finder, results import, events via internal API |
 | Online competitions | `.claude/rules/features/online-competitions.md` | online timing per round, personal links + compete page, simple timer vs camera, automatic results, pairs/teams captain, join link + team invites, puzzle at GO, review, video, detection |
 | Competition toolkit | `.claude/rules/features/competition-toolkit.md` | pick-K-of-N rounds, reveal at the stopwatch start, standings + bracket, QR tags + competitor pages + time proposals, offline judge page, displays/overlays |
-| Leagues | `.claude/rules/features/leagues.md` | leagues: homes, weeks of rounds, teams + links to participants, open rule strategies (`LeagueRules`), calculator + reader, organiser pages + teams page, public page / JSON / embed / live, roster import from ticketing exports, internal API + API v1, the wizard's league path |
+| Leagues | `.claude/rules/features/leagues.md` | homes, weeks of rounds, teams + links, open rule strategies (`LeagueRules`), calculator + reader, organiser + teams pages, public page / JSON / embed / live, roster import, internal API + API v1, the wizard's league path; moving divisions: `.claude/rules/features/league-divisions.md` |
 | Competition toolkit v2 | `.claude/rules/features/competition-toolkit-v2.md` | public standings snapshot/JSON/live push, stages standings, displays live control + editor arrange, studio signal + predictions, judge My tables + continuous scanning, competitor list, proposal puzzle choice, SPWS unboxed per puzzle + wizard Challenges template |
 | Catalogue | `.claude/rules/features/catalogue.md` | puzzle names/EANs/brand codes, approvals, brands, moderators, barcode scanner, piece filter, SEO, Ravensburger Puzzle Month |
 | Puzzle database start | `.claude/rules/features/puzzle-overview.md` | `/puzzle` starting view: popular now (week/month/all time switch, chips, strips, Show more), secret rule, refresh command |

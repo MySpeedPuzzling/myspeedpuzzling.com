@@ -21,7 +21,7 @@ use SpeedPuzzling\Web\Services\OfficialResultsGuard;
  *
  * The times are counted as a UNION of one indexed lookup per link (competition, round, series) - an OR across those
  * columns cannot use their indexes and scanned the whole puzzle_solving_time table once per counted competition
- * ("You organize" took seconds for 20 rows, measured 2026-10-20).
+ * ("Manage events" took seconds for 20 rows, measured 2026-10-20).
  */
 readonly final class UnpublishBlockers
 {
@@ -32,7 +32,7 @@ readonly final class UnpublishBlockers
 
     /**
      * The same three counts as columns of a statement listing competitions (`blocking_participants`,
-     * `blocking_results`, `blocking_solving_times`) - "You organize" reads them for every row in its one statement.
+     * `blocking_results`, `blocking_solving_times`) - "Manage events" reads them for every row in its one statement.
      * `$competitionId` is the SQL expression of the competition's id; a NULL id counts nothing.
      */
     public static function sqlColumns(string $competitionId): string
@@ -86,7 +86,7 @@ SQL;
 
     /**
      * The series picks of a series that no edition holds (series-level times) as a column `blocking_series_level_times`
-     * of a statement listing series - "You organize" adds it to the sum of the editions' sqlColumns(), which count the
+     * of a statement listing series - "Manage events" adds it to the sum of the editions' sqlColumns(), which count the
      * picks matched to an edition already. `$seriesId` is the SQL expression of the series' id.
      */
     public static function sqlSeriesLevelColumn(string $seriesId): string

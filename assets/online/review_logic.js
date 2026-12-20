@@ -133,6 +133,48 @@ export function finishMoments(taps = [], candidates = []) {
 }
 
 /**
+ * The moment the review opens a participant on (the one above the green Confirm):
+ * - the one it stood on (`keep`, a refresh in the background) - unless the participant went on from that tap meanwhile;
+ * - what was confirmed - its tap or candidate (a candidate's own moment wins a tie), at the confirmed moment;
+ * - what is suggested (with detection on the first candidate - its photo decides, G moves on);
+ * - else the last one - never a tap the participant went on from ("Keep puzzling"): they puzzle still, nothing is offered
+ *   to confirm.
+ *
+ * @param {object} input
+ * @param {{confirmed?: object|null, suggestion?: object|null}} input.entry
+ * @param {ReturnType<typeof finishMoments>} input.moments
+ * @param {{tapId: string|null, momentMs: number|null, continued?: boolean}|null} [input.keep]
+ * @returns {{id: string|null, momentMs: number|null}}  momentMs null: the moment's own
+ */
+export function openingMoment({ entry, moments, keep = null }) {
+    const known = (id) => typeof id === 'string' && moments.some((moment) => moment.id === id);
+    const wentOn = keep?.continued !== true && moments.some((moment) => moment.id === keep?.tapId && moment.item.continued === true);
+
+    if (keep && known(keep.tapId) && !wentOn) {
+        return { id: keep.tapId, momentMs: keep.momentMs };
+    }
+
+    const confirmedMs = entry?.confirmed?.momentMs;
+
+    if (Number.isFinite(confirmedMs) && moments.length > 0) {
+        return {
+            id: moments.reduce((best, moment) => (Math.abs(moment.momentMs - confirmedMs) < Math.abs(best.momentMs - confirmedMs) ? moment : best)).id,
+            momentMs: confirmedMs,
+        };
+    }
+
+    for (const id of [entry?.suggestion?.candidateEventId, entry?.suggestion?.tapEventId]) {
+        if (known(id)) {
+            return { id, momentMs: null };
+        }
+    }
+
+    const left = moments.filter((moment) => moment.item.continued !== true);
+
+    return { id: left.length === 0 ? null : left[left.length - 1].id, momentMs: null };
+}
+
+/**
  * The moment after `id` among finishMoments() - the reviewer's `G` (the photo shows a gap: on to the next raise or tap).
  * Null at the last one, or when `id` is not among them.
  */
@@ -198,6 +240,15 @@ export function formatElapsed(ms) {
     const tenths = Math.floor(absolute / 100) % 10;
 
     return `${negative ? '-' : ''}${formatClock(absolute)}.${tenths}`;
+}
+
+/**
+ * How much later something came - MM:SS, with hours only from an hour on
+ */
+export function formatDelay(ms) {
+    const text = formatClock(ms);
+
+    return text.startsWith('00:') ? text.slice(3) : text;
 }
 
 /**
@@ -346,4 +397,167 @@ export function nextToReview(rows, index) {
     }
 
     return -1;
+}
+
+/**
+ * The photos around a moment of this run - the last one taken before it and the first one from it on (null each:
+ * none): what the camera saw before and after it moved to the other device (docs/features/online-competitions/venue.md
+ * §4). Bursts are no single photo.
+ *
+ * @param {{kind: string, takenMs: number, earlierRun?: boolean}[]} media   the detail's evidence
+ * @param {number} atMs
+ * @returns {{before: object|null, after: object|null}}
+ */
+export function photosAround(media, atMs) {
+    let before = null;
+    let after = null;
+
+    for (const item of Array.isArray(media) ? media : []) {
+        if (item.kind === 'burst' || item.earlierRun === true || !Number.isFinite(item.takenMs)) {
+            continue;
+        }
+
+        if (item.takenMs < atMs) {
+            before = before === null || item.takenMs > before.takenMs ? item : before;
+        } else {
+            after = after === null || item.takenMs < after.takenMs ? item : after;
+        }
+    }
+
+    return { before, after };
+}
+
+/**
+ * Confirmed (by itself or by a person), and the official result removed at the results desk since: "Result removed", never
+ * "Confirmed" or "Recorded automatically"
+ */
+export function resultRemoved(entry) {
+    return entry?.status === 'confirmed' && (entry.official ?? null) === null;
+}
+
+/**
+ * The line under the name: the official result now - or that there is none any more, without how it was confirmed
+ *
+ * @param {{status: string, official?: object|null, confirmed?: {source?: string}|null}} entry
+ * @returns {{key: 'result_removed'|'no_result'|'official_now', source: string|null}}
+ */
+export function officialLine(entry) {
+    if (resultRemoved(entry)) {
+        return { key: 'result_removed', source: null };
+    }
+
+    return { key: (entry.official ?? null) === null ? 'no_result' : 'official_now', source: entry.confirmed?.source ?? null };
+}
+
+/**
+ * Still to look at: a row nobody confirmed that has something to confirm (what nextToReview() stops at)
+ *
+ * @param {{status: string}} row
+ */
+export function isOpen(row) {
+    return row !== null && typeof row === 'object' && row.status !== 'confirmed' && row.status !== 'no_finish';
+}
+
+/**
+ * Something to check, not only to confirm: a flag, a result that came late and waits for a host, or no pictures
+ * around the finish (those are flags too)
+ *
+ * @param {{status: string, flags?: Array, late?: {waiting?: boolean}|null}} row
+ */
+export function hasSomethingToCheck(row) {
+    return isOpen(row) && ((Array.isArray(row.flags) && row.flags.length > 0) || row.late?.waiting === true);
+}
+
+/**
+ * The review's order after reviewOrder() (the completeness check's): whoever has something to check first, then the
+ * others still to confirm ("Needs a look", "Unfinished"), then the rest (no finish, confirmed) - each as they were; the
+ * same order for the list, Previous / Next and the next one after Confirm. The order and the badges agree: a "Needs a
+ * look" is never below a "No finish".
+ *
+ * @template T
+ * @param {T[]} rows
+ * @returns {T[]}
+ */
+export function checkFirst(rows) {
+    const list = Array.isArray(rows) ? rows : [];
+    const rank = (row) => (hasSomethingToCheck(row) ? 0 : (isOpen(row) ? 1 : 2));
+
+    return list.map((row, index) => ({ row, index })).sort((a, b) => rank(a.row) - rank(b.row) || a.index - b.index).map(({ row }) => row);
+}
+
+/**
+ * The filter the review opens on: "Needs a look" while somebody's finish waits for a look ("1 of 3", Next stays among
+ * them), else everybody - one tap away either way. Everybody also when somebody outside "Needs a look" has something
+ * to check (a late result waiting, a flag on an unfinished one): the filter would hide the one the order puts first.
+ *
+ * @param {Array<{status: string}>} entries
+ * @returns {'needs_look'|'all'}
+ */
+export function initialFilter(entries) {
+    const list = Array.isArray(entries) ? entries : [];
+
+    if (list.some((entry) => entry?.status !== 'needs_look' && hasSomethingToCheck(entry))) {
+        return 'all';
+    }
+
+    return list.some((entry) => entry?.status === 'needs_look') ? 'needs_look' : 'all';
+}
+
+/**
+ * "1 with something to check, 8 to confirm" - of the rows still to look at
+ *
+ * @param {Array<{status: string}>} rows
+ * @returns {{check: number, confirm: number, open: number}}
+ */
+export function lookAtCounts(rows) {
+    const open = (Array.isArray(rows) ? rows : []).filter((row) => isOpen(row));
+    const check = open.filter((row) => hasSomethingToCheck(row)).length;
+
+    return { check, confirm: open.length - check, open: open.length };
+}
+
+/**
+ * "1 of 2 confirmed": without a result a host removed since
+ */
+export function confirmedCount(rows) {
+    return (Array.isArray(rows) ? rows : []).filter((row) => row.status === 'confirmed' && !resultRemoved(row)).length;
+}
+
+/**
+ * The line over the list: what is left to look at - or that nothing is, and how many of the confirmed results a host
+ * removed since ("Everything is confirmed" would not be true of those)
+ *
+ * @param {Array<{status: string, official?: object|null}>} rows
+ * @returns {null|{key: string, parameters: object, removed: number}} null for an empty list
+ */
+export function lookLine(rows) {
+    const list = Array.isArray(rows) ? rows : [];
+    const counts = lookAtCounts(list);
+    const removed = list.filter((row) => resultRemoved(row)).length;
+
+    if (counts.open > 0) {
+        return counts.check > 0
+            ? { key: 'look_examine_confirm', parameters: { check: counts.check, confirm: counts.confirm }, removed }
+            : { key: 'look_confirm', parameters: { confirm: counts.confirm }, removed };
+    }
+
+    if (list.length === 0) {
+        return null;
+    }
+
+    return removed > 0 ? { key: 'look_done_removed', parameters: { count: removed }, removed } : { key: 'look_done', parameters: {}, removed };
+}
+
+/**
+ * Which of the two confirmations is the one to press: the pieces once time was up without a finish, else the finish
+ *
+ * @param {{suggestion?: {kind?: string}|null, official?: object|null}} entry
+ * @returns {'finish'|'unfinished'}
+ */
+export function mainConfirmation(entry) {
+    if (Number.isInteger(entry?.official?.piecesPlaced)) {
+        return 'unfinished';
+    }
+
+    return entry?.suggestion?.kind === 'unfinished' ? 'unfinished' : 'finish';
 }

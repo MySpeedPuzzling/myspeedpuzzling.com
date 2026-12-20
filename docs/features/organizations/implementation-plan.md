@@ -519,7 +519,7 @@ least 20 days ahead, past = last year). Made-up names.
 | `FOLLOW_REGULAR_LANTERN` (25) | PLAYER_REGULAR follows SERIES_LANTERN_NIGHTS | deduplication |
 | `FOLLOW_REGULAR_QUIET_PINES` (26) | PLAYER_REGULAR follows SERIES_QUIET_PINES_DRAFT (a row from before it went back to draft) | a draft never reaches "Your events" |
 
-PLAYER_REGULAR's "You organize (3)" is unchanged. Document the fixture in `.claude/fixtures.md` (subsection
+PLAYER_REGULAR's "Manage events (3)" is unchanged. Document the fixture in `.claude/fixtures.md` (subsection
 "Organizations and drafts (`OrganizationFixture`, ids `018d0042-…`)"). In the same commit, fix every test whose counts
 the new upcoming public items change (expect: the events page summary, chips, country counts and Upcoming counts,
 `EventsListUiTest`, `EventsCalendarTest`, `GetEventOccurrencesTest`, `GetEventSeriesDirectoryTest`, the sitemap tests,
@@ -595,7 +595,7 @@ permissions, messages, read models, skeletons").
 - **Extra keys in the foundation blocks**: `organization.menu.edit` ("Edit organization", the minimal ⋯ branch) and
   `organization.directory_title` ("Organizations", the directory skeleton).
 - **`CannotUnpublishMessage`** (`src/Services/Drafts/`) builds the `drafts_core.flash.cannot_unpublish` text from a
-  `CannotUnpublish` - the unpublish controllers use it; C reuses it for the inline "You organize" refusal.
+  `CannotUnpublish` - the unpublish controllers use it; C reuses it for the inline "Manage events" refusal.
 - **`OrganizedEvent`** also has `seriesCount`, `eventCount` (organization rows) and `isOrganization()`; `reference()` of an
   organization is its name only (C links `organization_detail`). `badge()`: Rejected first, then Draft, then Waiting for
   approval; an approved, published organization answers `DateNotSet` (C decides what an organization row shows).
@@ -807,7 +807,7 @@ fails if any one of the converted readers is reverted (check two by hand).
 
 ### C. Organiser surfaces and forms (`org-ws-c`, DB `speedpuzzling_orgc_test`)
 
-**Goal**: everything an organiser touches: "You organize" with organizations and drafts, the ⋯ menu (Publish/Unpublish,
+**Goal**: everything an organiser touches: "Manage events" with organizations and drafts, the ⋯ menu (Publish/Unpublish,
 organization items, the restructuring links), the Organization select, Save as draft, Who can enter / When it happens
 on forms and pages, "Add several dates", "Your events" with followed organizations.
 
@@ -831,7 +831,7 @@ on forms and pages, "Add several dates", "Your events" with followed organizatio
 - Translations: block `organizer_tools:`; validators block `add_editions:`.
 
 **Builds**:
-1. **"You organize"** (P9): `GetOrganizedEvents::byIds($viewer->organizedCompetitionIds(), $viewer->organizedSeriesIds(), $viewer->organizedOrganizationIds())`
+1. **"Manage events"** (P9): `GetOrganizedEvents::byIds($viewer->organizedCompetitionIds(), $viewer->organizedSeriesIds(), $viewer->organizedOrganizationIds())`
    (the viewer statement already includes the series and one-time events of the viewer's organizations);
    organizations first (Draft / Waiting / Rejected badges, "N series · N events"), each followed by its items
    (`organizationOf()`), then the rest as today; "+ Add organization" (`add_organization`) next to "+ Add event" and a
@@ -840,7 +840,7 @@ on forms and pages, "Add several dates", "Your events" with followed organizatio
 2. **⋯ menu** (`_manage_items.html.twig` + `EventManageMenuController`): README "The ⋯ menu" table - Publish (draft) /
    Unpublish (not a draft): in the ⋯ menu (one item, loaded on demand) Unpublish is offered only when
    `UnpublishBlockers` allows it, otherwise a plain line "Cannot go back to draft: …" with the reasons; in the inline
-   layout of "You organize" it is always offered (no statement per item) and a refusal comes back as the flash.
+   layout of "Manage events" it is always offered (no statement per item) and a refusal comes back as the flash.
    Organization items (Edit, Add event
    `add_competition?organization=<id>`, Delete when `ORGANIZATION_DELETE`, admin Approve/Reject while pending), series:
    Add several dates, Turn into an organization (no organization yet), editions: Move to another series; the rounds page:
@@ -882,7 +882,7 @@ draft), `tests/Value/EditionDateRuleTest.php` (weekly, 1st-4th weekday, last wee
 boundaries, count), `YourEventsOrganizationsTest` (PLAYER_REGULAR: Riverbend items marked Following, Lantern once,
 Quiet Pines never), `OrganizedEventsQueryBudgetTest` (measured and pinned; 5 more items add none).
 
-**Acceptance**: README "You organize", "The ⋯ menu", "Forms", "Add several dates" and the "Your events" part of
+**Acceptance**: README "Manage events", "The ⋯ menu", "Forms", "Add several dates" and the "Your events" part of
 "Follow" hold; forms keep 422 on errors and redirect on success; works at 360 px.
 
 ### D. Restructuring tools and the internal API (`org-ws-d`, DB `speedpuzzling_orgd_test`)
@@ -994,7 +994,7 @@ new edition, assign).
 | Detail controllers (event, edition, series) + their 3 templates | wiring + hooks | | ✎ | | |
 | `_draft_banner` · `_organized_by` · `_eligibility` + `_schedule` | stub | `_organized_by` | `_draft_banner` | `_eligibility`, `_schedule` | |
 | Join, follow-name, legacy/round-results redirects, sitemaps, `GetWjpcEvents`, `GetTags`, `GetPuzzleSummary`, manage hints, registration mailer, API v1 round check | | | ✎ | | |
-| "You organize", ⋯ menu (`_manage_items`, `EventManageMenuController`, `GetOrganizedEvents`, `OrganizedEvent`, `OrganizerBadge`) | minimal org support | | | ✎ | |
+| "Manage events", ⋯ menu (`_manage_items`, `EventManageMenuController`, `GetOrganizedEvents`, `OrganizedEvent`, `OrganizerBadge`) | minimal org support | | | ✎ | |
 | `CompetitionFormType/Data`, `EditionFormType/Data`, add/edit event/series/edition controllers + templates, `add_editions` | data props | | | ✎ | |
 | `OrganizationFormData` | ✎ | (form type) | | | (API validation) |
 | Restructure controllers + templates, internal API controllers, `GetAdminCompetitions`, `GetAdmin*`, internal-api docs | skeleton (3 web) | | | | ✎ |
@@ -1012,7 +1012,7 @@ new edition, assign).
 1. Foundation → commit → the orchestrator pushes and opens the draft PR (Jan's rule: push early, CI runs the suite).
 2. A, B, C, D in parallel from the foundation commit.
 3. Merge into `feature/organizations` with `git merge --no-ff`, gates after each: **B** (guards and the hunt - the
-   most shared readers), **C** (forms, "You organize", ⋯), **A** (organization pages), **D** (restructuring + API -
+   most shared readers), **C** (forms, "Manage events", ⋯), **A** (organization pages), **D** (restructuring + API -
    builds on the others' routes). Expected conflicts: only the `messages.en.yml` / `validators.en.yml` EOF blocks and the
    shared append-only test allowlists - keep both sides. After each merge: `DraftVisibilityCoverageTest` and
    `DraftCanaryTest` (a merged workstream's new reader must be decided), the budget tests. After A is merged, the
@@ -1039,7 +1039,7 @@ admin; 360, 390 and 1280 px; en, de, ja for long labels):
    "Organizations" link; "Your events" of PLAYER_REGULAR.
 3. Series, edition and event pages: byline (Organized by · Who can enter · When it happens), crumbs, the draft banner
    on EDITION_LANTERN_DRAFT and EDITION_QUIET_PINES_1 for the team.
-4. "You organize" for PLAYER_WITH_STRIPE and PLAYER_WITH_FAVORITES; ⋯ on each kind; Publish and an Unpublish refusal
+4. "Manage events" for PLAYER_WITH_STRIPE and PLAYER_WITH_FAVORITES; ⋯ on each kind; Publish and an Unpublish refusal
    (an event with participants) - the flash, no blank page.
 5. Add event with an organization + Save as draft (PLAYER_WITH_FAVORITES); add series with When it happens; add
    edition with Who can enter; Add several dates: rule preview (last Friday of the month, 6 dates), uncheck one,
@@ -1062,7 +1062,7 @@ prints nothing (same for `validators`).
 
 ### 4.4 Docs (integration step)
 
-- `docs/features/events-page/README.md`: Follow (third target), "You organize" (organizations, Draft badge), the ⋯ menu
+- `docs/features/events-page/README.md`: Follow (third target), "Manage events" (organizations, Draft badge), the ⋯ menu
   (new items), Search (organization names), series directory ("by …"), the "Every kind of event" table → link to the
   organizations README.
 - `docs/features/events-page/detail-pages.md`: the byline, the crumbs, the draft banner; "Not in this change: Format
@@ -1109,7 +1109,7 @@ prints nothing (same for `validators`).
 | Organizations directory | 2 | 6 | same |
 | Events page | 3 | 8 (admin 9), archive 1 | `EventsPageQueryBudgetTest` - unchanged |
 | Series / edition / event pages | unchanged | unchanged | `DetailPagesQueryBudgetTest` - unchanged |
-| "You organize" | - | measured + pinned; + 1 for organizations at most | `OrganizedEventsQueryBudgetTest` |
+| "Manage events" | - | measured + pinned; + 1 for organizations at most | `OrganizedEventsQueryBudgetTest` |
 
 A measurement above these is a bug to explain in the PR, not a new number.
 

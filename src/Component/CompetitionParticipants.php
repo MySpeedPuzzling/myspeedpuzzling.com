@@ -72,7 +72,13 @@ final class CompetitionParticipants
             ? $this->getCompetitionRounds->ofCompetition($this->competitionId)
             : [];
         $this->participantsRounds = $this->getCompetitionRounds->forAllCompetitionParticipants($this->competitionId, $this->roundsFilter);
-        $this->connectedParticipants = $this->getCompetitionParticipants->getConnectedParticipants($this->competitionId, $this->roundsFilter, $this->firstTryOnly);
+        $this->connectedParticipants = $this->getCompetitionParticipants->getConnectedParticipants(
+            $this->competitionId,
+            $this->roundsFilter,
+            $this->firstTryOnly,
+            // The player sees their own profile on the list, private or not
+            $this->retrieveLoggedUserProfile->getProfile()?->playerId,
+        );
         $this->notConnectedParticipants = $this->getCompetitionParticipants->getNotConnectedParticipants($this->competitionId, $this->roundsFilter);
     }
 
@@ -123,7 +129,7 @@ final class CompetitionParticipants
 
             $chartData[] = $participant->averageTime;
 
-            if ($this->retrieveLoggedUserProfile->getProfile()?->playerId === $participant->playerId) {
+            if ($participant->playerId !== null && $this->retrieveLoggedUserProfile->getProfile()?->playerId === $participant->playerId) {
                 $backgrounds[] = 'rgba(254, 64, 66, 1)';
             } elseif ($this->firstTryOnly === true) {
                 $backgrounds[] = 'rgba(105, 179, 254, 0.6)';

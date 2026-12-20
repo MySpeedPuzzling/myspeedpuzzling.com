@@ -44,6 +44,9 @@ final readonly class NativeAppLinks
         // shows the last-chance page, the deletion is its CSRF + checkbox POST; signed in to another account it asks
         // first (ConfirmAccountDeletionController)
         'confirm_account_deletion' => 'profile',
+        // The Home tab itself (/app/home, one redirect to the Hub or a guest's welcome page): the App Store's in-app
+        // event "Puzzled 2026" links here - its Puzzled card is on the Home (AppHomeLinkController)
+        'app_home_link' => 'home',
     ];
 
     /**

@@ -260,6 +260,18 @@ export default function (test) {
         view.destroy();
     });
 
+    test('who played: a typed part of one choice goes, a pair/team without a result is refused, Delete gives "everyone" back', async () => {
+        const state = smallState({ rounds: smallState().rounds.map((r) => ({ ...r, started: true })) });
+        const { view, log } = await mount('team', { state, roundId: ROUND_TEAMS });
+        assert.deepEqual(view.suggest('t-flat', 'line_up', '', {}).options.map((option) => option.value), ['everyone', 'one_missing', 'substitute']);
+        view.captureSeen('t-flat', 'line_up');
+        view.commit('t-flat', 'line_up', { text: 'subs', option: null }, {});
+        assert.deepEqual(log.acted.at(-1).results, [{ roundId: ROUND_TEAMS, ref: 'team:t-flat', field: 'line_up', from: null, to: 'substitute' }]);
+        view.captureSeen('t-edge', 'line_up');
+        assert.match(view.commit('t-edge', 'line_up', { text: 'subs', option: null }, {}).error, /line_up_no_result/);
+        view.destroy();
+    });
+
     test('t4 / D-m3 / D-m7: a results paste over a waitlisted person says so, a blank result clears nothing', async () => {
         const base = smallState();
         const state = smallState({

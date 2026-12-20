@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Manufacturer;
 use SpeedPuzzling\Web\Entity\Puzzle;
+use SpeedPuzzling\Web\Entity\PuzzleChangeRequest;
 use SpeedPuzzling\Web\Tests\DataFixtures\ManufacturerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
@@ -15,6 +16,7 @@ use SpeedPuzzling\Web\Tests\TestDouble\IcecatHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\PuzzleReportStatus;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -141,6 +143,36 @@ final class ScanSuggestionsControllerTest extends WebTestCase
         self::assertNull($this->storedEan(PuzzleFixture::PUZZLE_500_04));
     }
 
+    /**
+     * "Not this one?", then another existing puzzle (docs/features/barcode-scanner/shared-barcodes.md)
+     */
+    public function testACodeOfAnotherPuzzleIsOnlyProposedForThePickedOne(): void
+    {
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $puzzle = $this->puzzle('Dunster, Somerset');
+        $requests = self::getContainer()->get(EntityManagerInterface::class)->getRepository(PuzzleChangeRequest::class);
+
+        self::assertFalse($this->link($puzzle, PuzzleFixture::EAN_SHARED_4000_5000)['linked'], 'not without the player saying so');
+
+        $data = $this->link($puzzle, PuzzleFixture::EAN_SHARED_4000_5000, alsoOnOtherPuzzles: true);
+        self::assertTrue($data['linked']);
+        self::assertNull($this->storedEan($puzzle), 'a moderator decides');
+        $proposals = $requests->findBy(['puzzle' => $puzzle]);
+        self::assertCount(1, $proposals);
+        self::assertSame(PuzzleFixture::EAN_SHARED_4000_5000, $proposals[0]->proposedEan);
+        self::assertSame(PuzzleReportStatus::Pending, $proposals[0]->status);
+
+        // A puzzle the player may not use (gone, or a competition keeps it secret) answers like an unknown code
+        $data = $this->link(Uuid::uuid7()->toString(), PuzzleFixture::EAN_SHARED_4000_5000, alsoOnOtherPuzzles: true);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('not_suggested', $data['error'] ?? null);
+
+        // A code nobody has would be written at once - never through here
+        $data = $this->link($puzzle, self::SCANNED, alsoOnOtherPuzzles: true);
+        self::assertSame('not_suggested', $data['error'] ?? null);
+        self::assertNull($this->storedEan($puzzle));
+    }
+
     public function testTheLinkNeedsItsToken(): void
     {
         $puzzle = $this->puzzle('Dogs in the garden', brandCode: '10556');
@@ -199,10 +231,10 @@ final class ScanSuggestionsControllerTest extends WebTestCase
     /**
      * @return array{linked: bool, error?: string}
      */
-    private function link(string $puzzleId, string $ean): array
+    private function link(string $puzzleId, string $ean, bool $alsoOnOtherPuzzles = false): array
     {
         /** @var array{linked: bool, error?: string} $data */
-        $data = $this->json('POST', "/en/scan-suggestion/{$puzzleId}/link", (string) json_encode(['ean' => $ean]), [
+        $data = $this->json('POST', "/en/scan-suggestion/{$puzzleId}/link", (string) json_encode(['ean' => $ean] + ($alsoOnOtherPuzzles ? ['alsoOnOtherPuzzles' => true] : [])), [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ORIGIN' => 'http://localhost',
             'HTTP_X_CSRF_TOKEN' => 'csrf-token',

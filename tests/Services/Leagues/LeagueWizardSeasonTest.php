@@ -118,6 +118,25 @@ final class LeagueWizardSeasonTest extends TestCase
         ], $nights);
     }
 
+    /**
+     * "The day changes" (RoundDay): the day picked for a week, else the week's first day with the day not known yet -
+     * never a weekday made up for it
+     */
+    public function testAPlaceWhoseDayChangesPlaysOnThePickedDayElseItsWeekWithoutADay(): void
+    {
+        $nights = LeagueWizardSeason::nights(
+            LeagueWizardSeason::calendar(new DateTimeImmutable('2026-11-02'), 3),
+            [['weekday' => null, 'startTime' => '19:00', 'timezone' => 'America/Chicago', 'days' => ['2026-11-09' => new DateTimeImmutable('2026-11-12')]]],
+        );
+
+        self::assertSame([
+            [0, 1, '2026-11-02', '2026-11-03 01:00'],
+            [0, 2, '2026-11-12', '2026-11-13 01:00'],
+            [0, 3, '2026-11-16', '2026-11-17 01:00'],
+        ], self::rows($nights));
+        self::assertSame([false, true, false], array_map(static fn (LeagueWizardNight $night): bool => $night->dayKnown, $nights));
+    }
+
     public function testAWeekdayBeforeTheFirstDayFallsLaterInTheWeek(): void
     {
         // The season starts on a Wednesday: a Monday place plays on the following Monday, still week 1

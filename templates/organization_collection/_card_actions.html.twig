@@ -1,0 +1,26 @@
+{# On a phone the team's buttons are icons (the words stay for screen readers and as the title) and the asker's wraps -
+   the card's text column keeps its width at 375 px.
+   A card's actions on an organization's collection (organization-collections.md O7, O14): the team lends a puzzle and
+   records its return; anybody else signed in asks the club to lend it.
+   Variables: item, puzzle_statuses (the club's loans for the team), collection_id, team_lends / asks_club (Organization or null),
+   club_lent (puzzle ids the club has lent out now, for anybody asking) #}
+{% if team_lends is not null %}
+    {% if puzzle_statuses.isLent(item.puzzleId) %}
+        <form action="{{ path('organization_collection_return', {collectionId: collection_id, lentPuzzleId: puzzle_statuses.lentPuzzleIds[item.puzzleId]}) }}" method="post">
+            <input type="hidden" name="_token" value="{{ csrf_token('organization_collection') }}">
+            <button type="submit" class="btn btn-xs btn-outline-success" data-testid="organization-collection-return" title="{{ 'organization_collection.lend.returned_button'|trans }}">
+                <i class="bi bi-box-arrow-in-left me-sm-1" aria-hidden="true"></i><span class="org-card-action-label">{{ 'organization_collection.lend.returned_button'|trans }}</span>
+            </button>
+        </form>
+    {% else %}
+        <a href="{{ path('organization_collection_lend', {collectionId: collection_id, puzzleId: item.puzzleId}) }}" class="btn btn-xs btn-outline-primary" data-turbo-frame="modal-frame" rel="nofollow" data-testid="organization-collection-lend" title="{{ 'lend_borrow.lend.button'|trans }}">
+            <i class="bi bi-box-arrow-right me-sm-1" aria-hidden="true"></i><span class="org-card-action-label">{{ 'lend_borrow.lend.button'|trans }}</span>
+        </a>
+    {% endif %}
+{% elseif asks_club is not null and item.puzzleId in club_lent %}
+    <span class="badge rounded-pill text-bg-light border fw-normal text-wrap text-end" style="max-width: 7.5rem" data-testid="organization-collection-lent-out">{{ 'organization_collection.ask.lent_out'|trans }}</span>
+{% elseif asks_club is not null %}
+    <a href="{{ path('organization_collection_ask', {collectionId: collection_id, puzzleId: item.puzzleId}) }}" class="btn btn-xs btn-outline-primary text-wrap" style="max-width: 7.5rem" data-turbo-frame="modal-frame" rel="nofollow" data-testid="organization-collection-ask">
+        <i class="bi bi-hand-index me-1" aria-hidden="true"></i>{{ 'organization_collection.ask.button'|trans }}
+    </a>
+{% endif %}

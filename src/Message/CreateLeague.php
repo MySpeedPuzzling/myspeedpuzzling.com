@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Message;
 
 use Ramsey\Uuid\UuidInterface;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
 use SpeedPuzzling\Web\Value\League\LeagueLock;
@@ -25,6 +26,8 @@ readonly final class CreateLeague implements SerializedByLock
         public null|string $slug = null,
         public null|string $description = null,
         public null|LeagueRules $rules = null,
+        // Set = a ranking over time instead of a season (`category` and `rules` say nothing then)
+        public null|RankingRules $rankingRules = null,
     ) {
     }
 

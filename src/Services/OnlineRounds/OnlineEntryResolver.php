@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineRoundNotOnline;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
 
 /**
@@ -34,14 +35,16 @@ readonly final class OnlineEntryResolver
         private CompetitionParticipantRoundRepository $competitionParticipantRoundRepository,
         private OnlineEntryRepository $onlineEntryRepository,
         private ClockInterface $clock,
+        private AdvanceSolving $advanceSolving,
     ) {
     }
 
     /**
      * @throws OnlineRoundNotOnline the round does not use online timing, or it is another competition's
-     * @throws OnlineParticipantNotEntered
+     * @throws OnlineParticipantNotEntered also who solved the round in advance: their live page is closed
+     *         (venue-parts.md §7) - `$forAdvance` is the recording itself
      */
-    public function resolve(CompetitionParticipant $participant, string $roundId): OnlineEntry
+    public function resolve(CompetitionParticipant $participant, string $roundId, bool $forAdvance = false): OnlineEntry
     {
         $onlineRound = $this->onlineRoundRepository->ofRound($roundId);
 
@@ -71,6 +74,8 @@ readonly final class OnlineEntryResolver
                 firstSeenAt: $this->clock->now(),
             );
             $this->onlineEntryRepository->save($onlineEntry);
+        } elseif ($forAdvance === false && $onlineRound->advanceEverAllowed && $this->advanceSolving->keepsOutOfTheLiveRound($entry->id->toString())) {
+            throw new OnlineParticipantNotEntered();
         }
 
         return $onlineEntry;

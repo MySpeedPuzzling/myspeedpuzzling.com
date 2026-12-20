@@ -21,6 +21,7 @@ use Ramsey\Uuid\UuidInterface;
 class LeagueDivision
 {
     public const int NAME_MAX_LENGTH = 60;
+    public const int SHORT_NAME_MAX_LENGTH = 12;
 
     public function __construct(
         #[Id]
@@ -37,12 +38,33 @@ class LeagueDivision
         #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
         #[Column(type: Types::SMALLINT)]
         public int $position,
+        // The mark in tight spaces ("L1" - moving-divisions.md Part 1), prefilled from a mapped event division's short
+        // label; null = none
+        #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+        #[Column(length: self::SHORT_NAME_MAX_LENGTH, nullable: true)]
+        public null|string $shortName = null,
     ) {
+        $this->shortName = self::cleanShortName($shortName);
     }
 
     public function change(string $name, int $position): void
     {
         $this->name = $name;
         $this->position = $position;
+    }
+
+    public function changeShortName(null|string $shortName): void
+    {
+        $this->shortName = self::cleanShortName($shortName);
+    }
+
+    /**
+     * Single spaces, empty = none, cut to the length.
+     */
+    public static function cleanShortName(null|string $shortName): null|string
+    {
+        $shortName = trim((string) preg_replace('/\s+/u', ' ', (string) $shortName));
+
+        return $shortName === '' ? null : mb_substr($shortName, 0, self::SHORT_NAME_MAX_LENGTH);
     }
 }

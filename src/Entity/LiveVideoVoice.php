@@ -21,6 +21,11 @@ use Ramsey\Uuid\UuidInterface;
  * heard"): a page subscribes to and plays only the voices of this list (LiveVideoVoices) - hosts are always on it, the
  * rest is added and taken away by a host (AllowLiveVideoVoice / StopLiveVideoVoice). Somebody who opens a microphone
  * without being on it is heard by nobody. `scope` is the room's (LiveVideoScope), also before its meeting exists.
+ *
+ * In a lounge (venue-parts.md §4 "Who may be heard") a row is an open microphone: `participant` is whose it is, and
+ * `presenceRoundId` / `presenceKey` the page it was opened from. No page of the person beating in the event for
+ * LiveVideoVoices::GONE_AFTER_MS (OnlinePresence::devicesOfPeople()) frees the place. Rows of the hall are written under
+ * LoungeLock only.
  */
 #[Entity]
 #[UniqueConstraint(columns: ['scope', 'custom_participant_id'])]
@@ -48,6 +53,16 @@ class LiveVideoVoice
         #[Immutable]
         #[Column(type: Types::DATETIME_IMMUTABLE)]
         public DateTimeImmutable $allowedAt,
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
+        public null|CompetitionParticipant $participant = null,
+        #[Immutable]
+        #[Column(length: 36, nullable: true)]
+        public null|string $presenceRoundId = null,
+        #[Immutable]
+        #[Column(length: 80, nullable: true)]
+        public null|string $presenceKey = null,
     ) {
     }
 }

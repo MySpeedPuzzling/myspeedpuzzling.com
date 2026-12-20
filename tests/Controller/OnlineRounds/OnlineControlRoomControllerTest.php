@@ -6,6 +6,9 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Message\CreateOnlinePairingCode;
+use SpeedPuzzling\Web\Message\RedeemOnlinePairingCode;
+use SpeedPuzzling\Web\Results\OnlinePairingCodeIssued;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
 use SpeedPuzzling\Web\Services\OnlineRounds\InMemoryOnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
@@ -21,6 +24,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Twig\Environment;
 
 /**
@@ -63,7 +68,9 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
         self::assertSame('strict-origin-when-cross-origin', $browser->getResponse()->headers->get('Referrer-Policy'));
-        self::assertSame('Control room', $crawler->filter('h1')->text());
+        // In the event's frame: the event is the headline, the page's name its second line
+        self::assertStringStartsWith('Online Test Cup', trim($crawler->filter('h1')->text()));
+        self::assertSame('Control room', $crawler->filter('#online-control-title')->text());
 
         // The page's first state is what online_live answers
         $state = json_decode($crawler->filter('[data-online-control-target="initialState"]')->text(), true, flags: JSON_THROW_ON_ERROR);
@@ -278,6 +285,65 @@ final class OnlineControlRoomControllerTest extends WebTestCase
         $finish = $this->olivia($browser)['finish'] ?? null;
         self::assertIsArray($finish);
         self::assertSame($startMs + 120_000, $finish['momentMs']);
+    }
+
+    public function testATapThatCameTooLateToBeRecordedByItselfWaitsForAHost(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->disableReboot();
+        $startMs = $this->startOnlineRound(600);
+        $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 300_000, $startMs + 316_000);
+
+        $browser->request('GET', self::LIVE, server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertArrayNotHasKey('waitsLateMs', $this->olivia($browser), 'a reviewed round: every result waits anyway');
+
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE online_round SET confirmation = :automatic', ['automatic' => 'automatic']);
+        $this->entityManager()->clear();
+        $browser->request('GET', self::LIVE, server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertSame(16_000, $this->olivia($browser)['waitsLateMs'] ?? null);
+
+        // Somebody entered a result meanwhile
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_participant_round SET result_seconds = 300 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        $browser->request('GET', self::LIVE, server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertArrayNotHasKey('waitsLateMs', $this->olivia($browser));
+    }
+
+    /**
+     * Two devices paired with a code are one puzzler's, nothing unusual (venue.md §4) - and in a camera round that confirms
+     * by itself a Done without a picture around it waits for a host
+     */
+    public function testTheLiveStateTellsAPairFromAStrangerAndADoneWithoutPictures(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->disableReboot();
+        $startMs = $this->startOnlineRound(600);
+        $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 300_000, $startMs + 300_400);
+        $nowMs = TestClock::milliseconds();
+        $this->presence()->beat(self::ROUND, OnlineRoundsFixture::PARTICIPANT_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED], $nowMs);
+        $this->presence()->beat(self::ROUND, OnlineRoundsFixture::PARTICIPANT_CONNECTED, ['deviceId' => 'laptop'], $nowMs, holdsEntry: false);
+
+        $browser->request('GET', self::LIVE, server: ['HTTP_ACCEPT' => 'application/json']);
+        $olivia = $this->olivia($browser);
+        self::assertSame(['deviceId' => 'laptop', 'lastSeenMs' => $nowMs], $olivia['otherDevice']);
+        self::assertArrayNotHasKey('waitsForPictures', $olivia, 'a reviewed round: every result waits anyway');
+
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $issued = $bus->dispatch(new CreateOnlinePairingCode(OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::DEVICE_CONNECTED))->last(HandledStamp::class)?->getResult();
+        self::assertInstanceOf(OnlinePairingCodeIssued::class, $issued);
+        $bus->dispatch(new RedeemOnlinePairingCode($issued->code, 'laptop'));
+        $this->connection($browser)->executeStatement('UPDATE online_round SET confirmation = :automatic', ['automatic' => 'automatic']);
+        $this->entityManager()->clear();
+
+        $browser->request('GET', self::LIVE, server: ['HTTP_ACCEPT' => 'application/json']);
+        $olivia = $this->olivia($browser);
+        self::assertSame(['deviceId' => 'laptop', 'lastSeenMs' => $nowMs, 'paired' => true], $olivia['otherDevice']);
+        self::assertTrue($olivia['waitsForPictures'] ?? null);
+
+        $this->evidence($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), OnlineMediaKind::Periodic, $startMs + 240_000, verified: true);
+        $browser->request('GET', self::LIVE, server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertArrayNotHasKey('waitsForPictures', $this->olivia($browser));
     }
 
     /**

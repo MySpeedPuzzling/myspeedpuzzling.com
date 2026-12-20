@@ -82,9 +82,21 @@ export function isDeadLink(answer) {
     return (answer?.kind === 'client' || answer?.kind === 'forbidden') && answer.data?.error === 'unknown_link';
 }
 
+// Reads of the panels that say their own trouble (people.js asks again, board_panel.js, messages_panel.js and
+// winner_panel.js keep what they have and say it in their own line): their answers never move the page's connection
+// line - a dead link still does
+const PANEL_REQUESTS = Object.freeze(['people', 'board', 'messages', 'sendMessage', 'giveaways', 'chooseGiveawayPrize', 'venue', 'lounge', 'loungeSend', 'loungeVoice', 'loungeCamera', 'loungeDelete', 'loungeReport', 'loungeBlock', 'profile', 'personCard']);
+
+/**
+ * Whether an answer of the request `name` counts toward the page's connection line (compete_controller.js noteAnswer())
+ */
+export function countsForConnection(name, answer) {
+    return name !== 'connect' && (!PANEL_REQUESTS.includes(name) || isDeadLink(answer));
+}
+
 /**
  * @param {object} options
- * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, studioAnswer?: string|null}} options.urls
+ * @param {{state: string, heartbeat: string, events: string, media: string, connect?: string|null, videoToken?: string|null, people?: string|null, board?: string|null, giveaways?: string|null, venue?: string|null, lounge?: string|null, timelapseVideo?: string|null, studioAnswer?: string|null}} options.urls
  * @param {function(string, object): Promise<Response>} [options.fetch]
  * @param {function(): number} [options.now]       the monotonic clock (performance.now)
  * @param {function(): number} [options.wallNow]   Date.now - a sample the phone slept through is refused by the clock
@@ -181,6 +193,207 @@ export function createCompeteApi({
 
         media(body) {
             return json('media', urls.media, body);
+        },
+
+        /**
+         * "Make my time-lapse" (venue.md §5): `{consent: bool}` → `{timelapse: bool}` (off whatever was asked while the
+         * media consent is withdrawn). A page without the switch: never sent.
+         */
+        timelapse(body) {
+            return json('timelapse', urls.timelapse ?? null, body);
+        },
+
+        /**
+         * The person's time-lapse video (venue.md §5, timelapse_video_panel.js): GET → `{video: null|{status, watchUrl,
+         * downloadUrl, shared, pageUrl, durationMs}}`; with `{shared: bool}` the owner's "Others can watch it" (POST)
+         */
+        timelapseVideo(body = null) {
+            if (body !== null) {
+                return json('timelapseVideo', urls.timelapseVideo ?? null, body);
+            }
+
+            return call('timelapseVideo', urls.timelapseVideo ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * A person's card (venue-parts.md §1, player_card.js): `{id, name, country, avatar, profileUrl, level, rating}`;
+         * a person without a card for this viewer answers 404
+         */
+        personCard(participantId) {
+            const template = typeof urls.personCard === 'string' ? urls.personCard : '';
+            const valid = typeof participantId === 'string' && /^[0-9a-f-]{36}$/i.test(participantId);
+
+            return call('personCard', template === '' || !valid ? null : template.replace(STUDIO_INVITE_PLACEHOLDER, participantId.toLowerCase()), {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * The result to the profile (venue-parts.md §1, profile_panel.js): GET → `{offered, on, result, firstTry, photo}`;
+         * with a body `{on?, firstTry?, keepPhoto?, photoPublic?}` the person's answers (POST), answered the same way
+         */
+        profile(body = null) {
+            if (body !== null) {
+                return json('profile', urls.profile ?? null, body);
+            }
+
+            return call('profile', urls.profile ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * The round's live board (venue-parts.md §2, board_panel.js): `{roundId, status, counts, rows: [{ids, state, place,
+         * seconds, pieces}]}` - participant ids only, the names come from people()
+         */
+        board() {
+            return call('board', urls.board ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * Messages of the link's round (venue-parts.md §2, messages_panel.js): `after` = the last host message the page
+         * has (paging by arrival) → `{roundId, messages: [{id, text, atMs}], more, mine: [{id, kind, claimedMs,
+         * receivedMs, read, handled}]}`
+         */
+        messages({ after = null } = {}) {
+            const base = urls.messages ?? null;
+            const url = base === null || typeof after !== 'string' || after === '' ? base : `${base}?after=${encodeURIComponent(after)}`;
+
+            return call('messages', url, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * A message to the hosts: `{id, roundId, kind, text, claimedMs}` → `{id, sent}` or `{id, sent: false, refused}`
+         */
+        sendMessage(body) {
+            return json('sendMessage', urls.messages ?? null, body);
+        },
+
+        /**
+         * The winner's card (venue-parts.md §6, winner_panel.js): the link's own wins → `{wins: [{winnerId, giveawayId,
+         * title, by, chosen, mayChoose, waitingFor, prizes: [{id, name, left}]}]}`
+         */
+        giveaways() {
+            return call('giveaways', urls.giveaways ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * A prize chosen: `{winnerId, prizeId}` → `{chosen: true, wins}` or `{chosen: false, refused, wins}`
+         */
+        chooseGiveawayPrize(body) {
+            return json('chooseGiveawayPrize', urls.giveaways ?? null, body);
+        },
+
+        /**
+         * The lounge of the link's day (venue-parts.md §4, lounge_panel.js) - the same for everybody of the day, ids only:
+         * `{lounge: null}` or `{lounge: {open, opensAtMs, closesAtMs, chat, handsForced, maxVoices, voices, hands, heard},
+         * me: {id, refused, voice, hand}}`
+         */
+        venue() {
+            return call('venue', urls.venue ?? null, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * The lounge's chat (personal: whom the link's player blocked is left out): `after` = the last number the page has
+         * → `{messages: [{id, from, host, text, atMs, seq}], more, deleted, last}`
+         */
+        lounge({ after = null } = {}) {
+            const base = urls.lounge ?? null;
+            const url = base === null || !Number.isInteger(after) ? base : `${base}?after=${after}`;
+
+            return call('lounge', url, {
+                method: 'GET',
+                headers: { Accept: 'application/json' },
+                credentials: 'omit',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /** A chat line `{id, text}` → `{id, done}` or `{id, done: false, refused}` */
+        loungeSend(body) {
+            return json('loungeSend', urls.lounge ?? null, body);
+        },
+
+        /** The microphone `{action: open|hand|stop}` → `{done, status, position}` or `{done: false, refused}` */
+        loungeVoice(body) {
+            return json('loungeVoice', urls.lounge ? `${urls.lounge}/voice` : null, body);
+        },
+
+        /** The person's camera for the lounge `{action: on|off, deviceId}` (F2) - the server decides, as for the microphone (the camera device only) */
+        loungeCamera(body) {
+            return json('loungeCamera', urls.lounge ? `${urls.lounge}/camera` : null, body);
+        },
+
+        /** One's own chat line taken back `{id}` */
+        loungeDelete(body) {
+            return json('loungeDelete', urls.lounge ? `${urls.lounge}/delete` : null, body);
+        },
+
+        /** "Report" on somebody else's line `{id}` */
+        loungeReport(body) {
+            return json('loungeReport', urls.lounge ? `${urls.lounge}/report` : null, body);
+        },
+
+        /**
+         * "Block" on somebody's line `{id}` (venue-parts.md §4) - the player's own blocklist, so the signed-in visitor's
+         * cookies and the stateless CSRF token; only on a page the server gave the address (the link's own player)
+         */
+        loungeBlock({ id, csrfToken = '' }) {
+            return call('loungeBlock', urls.loungeBlock ?? null, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+                body: JSON.stringify({ id }),
+                credentials: 'same-origin',
+                cache: 'no-store',
+                redirect: 'manual',
+            });
+        },
+
+        /**
+         * Two devices (venue.md §4): a pairing code for a second device, shown on `{deviceId}` →
+         * `{code, expiresAtMs, pairUrl, qrSvg}`
+         */
+        pairingCode(body) {
+            return json('pairingCode', urls.pairingCode ?? null, body);
         },
 
         /**

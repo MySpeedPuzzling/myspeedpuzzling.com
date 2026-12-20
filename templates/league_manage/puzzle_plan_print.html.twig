@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 {# The puzzle plan on paper (PrintLeaguePuzzlePlanController, docs/features/leagues/puzzle-plan.md "Print"): a page per
-   night - the boxes to bring and who gets which puzzle - or the season on one page. Standalone, like the seating print.
-   Organisers only; a puzzle still secret by its letter. Variables: plan, blocks, season, all, week_id. #}
-{% set nights = [] %}
+   night - the boxes to bring and who gets which puzzle - the season on one page, or a card per team and night for its
+   box (8 to a sheet of US Letter or A4, cut along the dashed lines). Standalone, like the seating print. Organisers only;
+   a puzzle still secret by its letter. Variables: plan, blocks, season, cards, paper ('letter'|'a4'), order
+   ('puzzle'|'team'), all, week_id. #}
+{% set nights = [] %}{% set season_word = league_head(plan.leagueId).seasonWord %}
 {% if not season %}
     {% for week_id_of, week in plan.weeks %}
         {% for block in blocks %}
@@ -55,8 +57,47 @@
         .season th:first-child { text-align: left; }
         .season td { font-weight: bold; }
         .note { margin-top: 14px; font-size: 13px; color: #555; }
+        .choices { display: flex; flex-wrap: wrap; gap: 4px 12px; width: 100%; color: #555; }
+        .choice-group { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+        /* Box cards: 2 x 4 to a sheet, cut along the dashed lines - name-tag size (US Letter 3.7 x 2.45 in, A4 94 x 68 mm - a page's 8 always fit inside its margins) */
+        .cards { display: grid; grid-template-columns: repeat(2, var(--card-w)); grid-auto-rows: var(--card-h); border-top: 1px dashed #888; border-left: 1px dashed #888; width: max-content; margin-bottom: 32px; }
+        .cards.paper-letter { --card-w: 3.7in; --card-h: 2.45in; }
+        .cards.paper-a4 { --card-w: 94mm; --card-h: 68mm; }
+        .cards-scroll + .cards-scroll { break-before: page; }
+        .card { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 14px 16px; text-align: center; border-right: 1px dashed #888; border-bottom: 1px dashed #888; overflow: hidden; break-inside: avoid; }
+        /* A long word breaks at a syllable of the page's language (<html lang>), never anywhere */
+        .card-team, .card-puzzle .name { hyphens: auto; overflow-wrap: break-word; }
+        .card-team { font-size: 26pt; font-weight: bold; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-team.long { font-size: 21pt; }
+        .card-team.longer { font-size: 19pt; -webkit-line-clamp: 3; }
+        .card-team.longest { font-size: 16pt; -webkit-line-clamp: 3; }
+        .card-puzzle { display: flex; align-items: center; justify-content: center; gap: 8px; text-align: left; font-size: 16pt; line-height: 1.2; min-width: 0; }
+        .card-puzzle img { width: 0.6in; height: 0.6in; object-fit: cover; border-radius: 4px; flex: none; }
+        .card-puzzle .name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        .card-puzzle .name.long { font-size: 13pt; }
+        .card-puzzle .letter { font-size: 20pt; font-weight: bold; }
+        .card-puzzle .quiet { color: #555; font-style: italic; }
+        /* No puzzle yet: a line to write it on by hand */
+        .card-puzzle .write-in { flex: 1; display: flex; align-items: flex-end; gap: 6px; max-width: 2.6in; }
+        .card-puzzle .write-in::after { content: ""; flex: 1; border-bottom: 1px solid #000; margin-bottom: .25em; }
+        .card-when { font-size: 12.5pt; color: #333; }
         @media (max-width: 640px) { body { padding: 16px; } .teams { columns: 1; } .scroll { overflow-x: auto; } }
-        @media print { .actions { display: none; } body { padding: 0; } .sheet { max-width: none; margin: 0; } @page { margin: 12mm; } }
+        /* A phone: each group of choices a row of buttons to tap (44 px), the chosen one filled; links on a desktop */
+        @media screen and (max-width: 640px) {
+            .actions .choice-group { display: flex; width: 100%; gap: 0; }
+            .actions .choice-group a { flex: 1 1 0; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 6px 8px; border: 1px solid #888; text-align: center; text-decoration: none; color: #000; line-height: 1.2; }
+            .actions .choice-group a + a { border-left: 0; }
+            .actions .choice-group a:first-child { border-radius: 8px 0 0 8px; }
+            .actions .choice-group a:last-child { border-radius: 0 8px 8px 0; }
+            .actions .choice-group a[aria-current="page"] { background: #222; border-color: #222; color: #fff; }
+            .actions .choice-sep { display: none; }
+            .choices { gap: 8px; }
+        }
+        /* A phone shows each sheet whole, smaller - it prints at its real size */
+        @media screen and (max-width: 800px) { .cards { zoom: .85; } }
+        @media screen and (max-width: 640px) { .cards { zoom: .45; } }
+        @media print { .actions { display: none; } body { padding: 0; } .sheet { max-width: none; margin: 0; } @page { margin: 12mm; } .cards { margin: 0; } }
+        {% if cards %}@media print { @page { size: {{ paper == 'letter' ? 'letter' : 'A4' }}; margin: {{ paper == 'letter' ? '0.5in' : '10mm' }}; } }{% endif %}
     </style>
 </head>
 <body>
@@ -65,9 +106,39 @@
         {# No app stylesheet here: `web-back` alone would not hide it in the apps #}
         {% if not is_native_app() %}<a class="web-back" href="{{ path('league_puzzle_plan', {leagueId: plan.leagueId}) }}">&larr; {{ 'league_manage.puzzle_plan.print_page.back'|trans }}</a>{% endif %}
         <button type="button" onclick="window.print()">{{ 'league_manage.puzzle_plan.print_page.print'|trans }}</button>
-        <a href="{{ print_path }}"{% if not season and not all and not week_id %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.to_come'|trans }}</a>
-        <a href="{{ print_path }}?all=1"{% if all and not season %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.all'|trans }}</a>
-        <a href="{{ print_path }}?part=season"{% if season %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.season'|trans }}</a>
+        <span class="choice-group">
+            {%- if cards -%}
+                {#- Cards: which nights is the cards' own choice below - here only the other prints -#}
+                <a href="{{ print_path }}">{{ 'league_manage.puzzle_plan.print_page.sheets'|trans }}</a>
+            {%- else -%}
+                <a href="{{ print_path }}"{% if not season and not all and not week_id %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.to_come'|trans }}</a>
+                <a href="{{ print_path }}?all=1"{% if all and not season %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.all'|trans }}</a>
+            {%- endif -%}
+            <a href="{{ print_path }}?part=season"{% if season %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.season'|trans }}</a>
+            <a href="{{ path('league_puzzle_plan_print', {leagueId: plan.leagueId, part: 'cards', week: week_id}) }}"{% if cards %} aria-current="page"{% endif %} data-league-plan-print-cards>{{ 'league_manage.puzzle_plan.print_page.cards'|trans }}</a>
+        </span>
+        {% if cards %}
+            {#- The cards' own choices, each keeping the others -#}
+            {% set chosen = {leagueId: plan.leagueId, part: 'cards', week: week_id, all: all ? 1 : null, paper: paper, order: order} %}
+            <span class="choices" data-league-plan-card-choices>
+                {% if week_id is null %}
+                    <span class="choice-group">
+                        <a href="{{ path('league_puzzle_plan_print', chosen|merge({all: null})) }}"{% if not all %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.to_come'|trans }}</a>
+                        <a href="{{ path('league_puzzle_plan_print', chosen|merge({all: 1})) }}"{% if all %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.all'|trans }}</a>
+                    </span>
+                    <span class="choice-sep" aria-hidden="true">·</span>
+                {% endif %}
+                <span class="choice-group">
+                    <a href="{{ path('league_puzzle_plan_print', chosen|merge({order: 'puzzle'})) }}"{% if order == 'puzzle' %} aria-current="page"{% endif %}>{{ 'league_manage.puzzle_plan.print_page.by_puzzle'|trans }}</a>
+                    <a href="{{ path('league_puzzle_plan_print', chosen|merge({order: 'team'})) }}"{% if order == 'team' %} aria-current="page"{% endif %}>{{ ('league_manage.puzzle_plan.print_page.by_' ~ plan.category)|trans }}</a>
+                </span>
+                <span class="choice-sep" aria-hidden="true">·</span>
+                <span class="choice-group">
+                    <a href="{{ path('league_puzzle_plan_print', chosen|merge({paper: 'letter'})) }}"{% if paper == 'letter' %} aria-current="page"{% endif %} data-league-plan-paper="letter">{{ 'league_manage.puzzle_plan.print_page.paper_letter'|trans }}</a>
+                    <a href="{{ path('league_puzzle_plan_print', chosen|merge({paper: 'a4'})) }}"{% if paper == 'a4' %} aria-current="page"{% endif %} data-league-plan-paper="a4">{{ 'league_manage.puzzle_plan.print_page.paper_a4'|trans }}</a>
+                </span>
+            </span>
+        {% endif %}
     </nav>
 
     {% if season %}
@@ -86,7 +157,7 @@
                     <table class="season">
                         <tr>
                             <th>{{ ('league_manage.puzzle_plan.noun.' ~ plan.category)|trans }}</th>
-                            {% for week in plan.weeks %}<th>{{ include('league_manage/puzzle_plan/_week_label.html.twig', {week: week}, with_context = false) }}</th>{% endfor %}
+                            {% for week in plan.weeks %}<th>{{ include('league_manage/puzzle_plan/_week_label.html.twig', {season_word: season_word, week: week}, with_context = false) }}</th>{% endfor %}
                         </tr>
                         {% for team in block.teams %}
                             <tr>
@@ -101,13 +172,54 @@
                 </div>
             {% endfor %}
         </section>
+    {% elseif cards %}
+        {#- A card per team and night, night by night; in a night by puzzle (then team) or by team -#}
+        {% set all_cards = [] %}
+        {% for sheet in nights|sort((a, b) => a.night.localStart <=> b.night.localStart) %}
+            {% set division = sheet.block.divisionId ? plan.divisions[sheet.block.divisionId] : '' %}
+            {% set rows = order == 'puzzle' ? sheet.rows|sort((a, b) => (a.puzzle ? [0, a.puzzle.letter|length, a.puzzle.letter] : [1, 0, '']) <=> (b.puzzle ? [0, b.puzzle.letter|length, b.puzzle.letter] : [1, 0, ''])) : sheet.rows %}
+            {% for row in rows %}
+                {% set all_cards = all_cards|merge([{row: row, night: sheet.night, division: division}]) %}
+            {% endfor %}
+        {% endfor %}
+        {#- Where, when the cards are of more than one place: the night's place, else its event -#}
+        {% set many_places = all_cards|map(card => card.night.place ?: card.night.competitionName)|reduce((seen, where) => where in seen ? seen : seen|merge([where]), [])|length > 1 %}
+        {% for page in all_cards|batch(8) %}
+            <div class="cards-scroll">
+                <section class="cards paper-{{ paper }}" data-league-plan-print="cards">
+                    {% for card in page %}
+                        {% set team = card.row.team %}
+                        <article class="card" data-league-plan-card>
+                            <div class="card-team{{ team|length > 60 ? ' longest' : (team|length > 34 ? ' longer' : (team|length > 18 ? ' long')) }}">{{ team }}</div>
+                            <div class="card-puzzle">
+                                {% set puzzle = card.row.puzzle %}
+                                {% if puzzle and puzzle.secret %}
+                                    {#- The letter names it already -#}
+                                    <span class="letter">{{ puzzle.letter }}</span>
+                                    <span class="name quiet" data-league-plan-card-secret>{{ 'league_manage.puzzle_plan.print_page.still_secret'|trans }}</span>
+                                {% elseif puzzle %}
+                                    <span class="letter">{{ puzzle.letter }}</span>
+                                    {% if puzzle.image %}<img src="{{ puzzle.image|thumbnail('puzzle_small') }}" alt="">{% endif %}
+                                    <span class="name{{ puzzle.name|length > 50 ? ' long' }}">{{ puzzle.name }}</span>
+                                {% else %}
+                                    <span class="write-in" data-league-plan-card-write-in>{{ 'league_manage.puzzle_plan.print_page.write_in'|trans }}</span>
+                                {% endif %}
+                            </div>
+                            <div class="card-when" data-league-plan-card-when>{{ include('league_manage/puzzle_plan/_night_day.html.twig', {night: card.night, style: 'short'}, with_context = false) }}{% for part in [card.division, many_places ? (card.night.place ?: card.night.competitionName) : '']|filter(part => part) %} · {{ part }}{% endfor %}</div>
+                        </article>
+                    {% endfor %}
+                </section>
+            </div>
+        {% else %}
+            <p>{{ 'league_manage.puzzle_plan.print_page.nothing'|trans }}</p>
+        {% endfor %}
     {% else %}
         {% for sheet in nights|sort((a, b) => a.night.localStart <=> b.night.localStart) %}
             {% set division = sheet.block.divisionId ? plan.divisions[sheet.block.divisionId] : '' %}
             <section class="sheet" data-league-plan-print="night">
                 <div class="league">{{ [plan.name, division]|filter(part => part != '')|join(' · ') }}</div>
-                <h1>{{ include('league_manage/puzzle_plan/_week_label.html.twig', {week: sheet.week}, with_context = false) }}</h1>
-                <p class="when">{{ sheet.night.localStart|events_date('yMMMEd') }}{% if sheet.night.timeKnown %} {{ sheet.night.localStart|date('H:i', false) }}{% endif %}{% for part in [sheet.night.competitionName, sheet.night.place]|filter(part => part) %} · {{ part }}{% endfor %}</p>
+                <h1>{{ include('league_manage/puzzle_plan/_week_label.html.twig', {season_word: season_word, week: sheet.week}, with_context = false) }}</h1>
+                <p class="when">{{ include('league_manage/puzzle_plan/_night_day.html.twig', {night: sheet.night, style: 'long'}, with_context = false) }}{% for part in [sheet.night.competitionName, sheet.night.place]|filter(part => part) %} · {{ part }}{% endfor %}</p>
                 <h2>{{ 'league_manage.puzzle_plan.print_page.to_bring'|trans }}</h2>
                 <div class="boxes">
                     {% for puzzle in plan.sets[sheet.block.setKey].puzzles %}

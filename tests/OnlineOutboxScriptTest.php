@@ -15,7 +15,9 @@ use Symfony\Component\Process\Process;
  * kept aside, offline / 429 Retry-After / server error backoff, one sending tab, a reload, a broken store; presign →
  * upload → report, critical before periodic, expired and refused URLs presigned again, the store failing, an upload
  * aborted after its size-derived bound (a store that hangs is left within 20 s, a slow working upload is never cut off),
- * periodic photos thinned under quota pressure while critical ones are never dropped. Every scenario must report "ok".
+ * periodic photos thinned under quota pressure while critical ones are never dropped; the time-lapse (assets/online/timelapse.js
+ * and its lane in the media outbox, venue.md §5): cadence, chunks, the Reset boundary, evidence first, a chunk's trouble
+ * kept to the chunks, chunks given up before any evidence. Every scenario must report "ok".
  */
 final class OnlineOutboxScriptTest extends TestCase
 {

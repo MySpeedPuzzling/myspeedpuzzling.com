@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
@@ -38,6 +39,7 @@ readonly final class InviteToStudioHandler
         private CompetitionParticipantRoundRepository $competitionParticipantRoundRepository,
         private StudioInviteRepository $studioInviteRepository,
         private PlayerRepository $playerRepository,
+        private AdvanceCamera $advanceCamera,
         private ClockInterface $clock,
     ) {
     }
@@ -68,6 +70,11 @@ readonly final class InviteToStudioHandler
 
         if ($this->competitionParticipantRoundRepository->findOfParticipantInRound($participantId, $roundId) === null) {
             throw StudioInviteRefused::because(StudioInviteRefused::NOT_ENTERED);
+        }
+
+        // The studio is watched by everybody
+        if ($this->advanceCamera->staysOffNowFor($participantId) !== null) {
+            throw StudioInviteRefused::because(StudioInviteRefused::SOLVED_AHEAD);
         }
 
         $now = $this->clock->now();

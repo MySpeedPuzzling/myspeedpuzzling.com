@@ -22,7 +22,7 @@ script refuses to run there.
 | `bin/worktree composer <args>` | Composer |
 | `bin/worktree run <command…>` | anything else in the same container |
 | `bin/worktree status` | vendor, test database, result cache, busy slots |
-| `bin/worktree cleanup` | drops the worktree's test databases - before `git worktree remove` |
+| `bin/worktree cleanup` | drops the worktree's test databases, deletes its Xcode DerivedData (`~/Library/Developer/Xcode/DerivedData/*` whose `WorkspacePath` is inside the worktree) and its own simulators/emulators (named `wt_<slug>` or `wt_<slug>-…`; a booted or running one is left with a message) - before `git worktree remove`. The shared devices (`msp-iphone`, `msp_pixel`, `msp_play`, Xcode's standard ones) never match |
 
 ## What it does
 
@@ -44,6 +44,8 @@ script refuses to run there.
   its own (a clone of main's brought up to its lock by `composer install`). `node_modules/` and `public/build/` are
   borrowed from the main checkout the same way when the worktree has none.
 - **Test database**: `sp_<worktree>_test` (ParaTest clones `…_test_<N>` from `…_test_template`, `tests/bootstrap.php`).
+  Tests run through `bin/worktree phpunit` / `test`, never `bin/worktree run vendor/bin/phpunit`: that one gets the
+  development database's address. The bootstrap replaces its database, so it refuses a name without `_test`.
   An older worktree's own `.env.test.local` `DATABASE_URL` wins.
 - **No Xdebug**: the container skips the image's entrypoint, so the extension is not loaded.
 - **Ctrl-C / a killed session** stops the container too (`docker kill` in a trap), so a slot is never held by an

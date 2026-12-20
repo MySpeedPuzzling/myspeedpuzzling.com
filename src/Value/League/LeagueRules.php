@@ -20,10 +20,26 @@ use SpeedPuzzling\Web\Value\StandingRules;
  * - `missedWeek` (LeagueMissedWeekRule): what a counted week without a score is worth;
  * - `tieBreaks` (LeagueTieBreak): an ordered list, empty = equal totals share a place;
  * - `sides` (LeagueSideRule): how the sides (league groups) score;
- * - `awards` (LeagueAward): the award lines that are on (never ranking inputs).
+ * - `awards` (LeagueAward): the award lines that are on (never ranking inputs);
+ * - `overall` (LeagueOverallRule): one more table across the divisions (moving-divisions.md Part 3) - stored only when
+ *   not `none`, so a league that sets nothing stores exactly what it did.
  *
  * The round score is the event standings' (StandingRules - a closed fact): `penaltySecondsPerPiece`,
  * `penaliseFinishedMissing`, `order`.
+ *
+ * Plain settings of divisions (moving-divisions.md Part 1, closed facts): `divisionsFrom` (LeagueDivisionsFrom) and
+ * `divisionTables` (LeagueDivisionTables) - stored only when not the default, so a league that sets nothing stores and
+ * renders exactly as before. Read leniently: an unknown stored value is the default, named in `unreadSettings`
+ * (LeagueRulesResolver warns `unknown_rule`, LeagueRulesValidator refuses to store it).
+ *
+ * `seasonWord` (LeagueSeasonWord, moving-divisions.md Part 4) - what one date of the season is called: stored only when
+ * `round`, read leniently like the settings of divisions.
+ *
+ * Points per division (moving-divisions.md Part 2): `divisionScoring` = `{"<league division id>": {<params of the
+ * league's scoring mode>}}` - one mode for the whole league, its params per division (a division not named scores with
+ * the league's). Stored only when set; choosing another scoring mode clears it (withChoice()). Read leniently: a wrong
+ * shape is no division params, named in `unreadSettings`; LeagueRulesValidator checks each division's params against the
+ * mode, LeagueRulesResolver drops a division that no longer exists.
  *
  * Pure: fromArray() checks the shape only and keeps keys and params as stored (a strategy removed since is read as the
  * family default by LeagueRulesResolver, with an organiser warning); LeagueRulesValidator checks them against the
@@ -41,15 +57,23 @@ final readonly class LeagueRules
     public const string TIE_BREAKS = 'tieBreaks';
     public const string SIDES = 'sides';
     public const string AWARDS = 'awards';
+    public const string DIVISIONS_FROM = 'divisionsFrom';
+    public const string DIVISION_TABLES = 'divisionTables';
+    public const string DIVISION_SCORING = 'divisionScoring';
+    public const string OVERALL = 'overall';
+    public const string SEASON_WORD = 'seasonWord';
 
     public const string DEFAULT_SCORING = 'total_time';
     public const string DEFAULT_COUNT = 'best_n';
     public const string DEFAULT_MISSED_WEEK = 'not_counted';
     public const string DEFAULT_SIDES = 'sum_top_equal';
+    public const string DEFAULT_OVERALL = 'none';
 
     /**
      * @param list<LeagueRuleChoice> $tieBreaks in order
      * @param list<LeagueRuleChoice> $awards
+     * @param list<string> $unreadSettings plain settings whose stored value this code does not know (read as the default)
+     * @param array<string, array<string, mixed>> $divisionScoring league division id => the scoring mode's params for it
      *
      * @throws InvalidLeagueRules
      */
@@ -66,6 +90,12 @@ final readonly class LeagueRules
         // The stored document's `v` (missing = 1). A newer one than VERSION (a later deploy wrote it) is read as far as
         // this code understands it - LeagueRulesResolver warns, LeagueRulesValidator refuses to store it.
         public int $version = self::VERSION,
+        public LeagueDivisionsFrom $divisionsFrom = LeagueDivisionsFrom::Team,
+        public LeagueDivisionTables $divisionTables = LeagueDivisionTables::PlayedHere,
+        public array $unreadSettings = [],
+        public array $divisionScoring = [],
+        public LeagueRuleChoice $overall = new LeagueRuleChoice(self::DEFAULT_OVERALL),
+        public LeagueSeasonWord $seasonWord = LeagueSeasonWord::Week,
     ) {
         if ($version < 1) {
             throw new InvalidLeagueRules('v', 'v is a whole number from 1.');
@@ -107,6 +137,34 @@ final readonly class LeagueRules
             throw new InvalidLeagueRules('penaliseFinishedMissing', 'penaliseFinishedMissing is true or false.');
         }
 
+        // Plain settings of divisions: never a refusal on read - an unknown value is the default, and said
+        $unread = [];
+        $divisionsFrom = $data[self::DIVISIONS_FROM] ?? null;
+        $divisionTables = $data[self::DIVISION_TABLES] ?? null;
+        $divisionsFromValue = is_string($divisionsFrom) ? LeagueDivisionsFrom::tryFrom($divisionsFrom) : null;
+        $divisionTablesValue = is_string($divisionTables) ? LeagueDivisionTables::tryFrom($divisionTables) : null;
+
+        if ($divisionsFrom !== null && $divisionsFromValue === null) {
+            $unread[] = self::DIVISIONS_FROM;
+        }
+
+        if ($divisionTables !== null && $divisionTablesValue === null) {
+            $unread[] = self::DIVISION_TABLES;
+        }
+
+        $seasonWord = $data[self::SEASON_WORD] ?? null;
+        $seasonWordValue = is_string($seasonWord) ? LeagueSeasonWord::tryFrom($seasonWord) : null;
+
+        if ($seasonWord !== null && $seasonWordValue === null) {
+            $unread[] = self::SEASON_WORD;
+        }
+
+        $divisionScoring = self::readDivisionScoring($data[self::DIVISION_SCORING] ?? []);
+
+        if ($divisionScoring === null) {
+            $unread[] = self::DIVISION_SCORING;
+        }
+
         return new self(
             scoring: array_key_exists(self::SCORING, $data) ? LeagueRuleChoice::fromArray($data[self::SCORING], self::SCORING) : $defaults->scoring,
             count: array_key_exists(self::COUNT, $data) ? LeagueRuleChoice::fromArray($data[self::COUNT], self::COUNT) : $defaults->count,
@@ -118,15 +176,21 @@ final readonly class LeagueRules
             penaliseFinishedMissing: $penaliseFinishedMissing,
             order: $order === null ? $defaults->order : (is_string($order) ? StandingOrder::tryFrom($order) : null) ?? throw new InvalidLeagueRules('order', 'Unknown value of order.'),
             version: $version,
+            divisionsFrom: $divisionsFromValue ?? $defaults->divisionsFrom,
+            divisionTables: $divisionTablesValue ?? $defaults->divisionTables,
+            unreadSettings: $unread,
+            divisionScoring: $divisionScoring ?? [],
+            overall: array_key_exists(self::OVERALL, $data) ? LeagueRuleChoice::fromArray($data[self::OVERALL], self::OVERALL) : $defaults->overall,
+            seasonWord: $seasonWordValue ?? $defaults->seasonWord,
         );
     }
 
     /**
-     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string}
+     * @return array{v: int, scoring: array{key: string, params: array<string, mixed>}, count: array{key: string, params: array<string, mixed>}, missedWeek: array{key: string, params: array<string, mixed>}, tieBreaks: list<array{key: string, params: array<string, mixed>}>, sides: array{key: string, params: array<string, mixed>}, awards: list<array{key: string, params: array<string, mixed>}>, penaltySecondsPerPiece: int, penaliseFinishedMissing: bool, order: string, divisionsFrom?: string, divisionTables?: string, divisionScoring?: array<string, array<string, mixed>>, overall?: array{key: string, params: array<string, mixed>}, seasonWord?: string}
      */
     public function toArray(): array
     {
-        return [
+        $stored = [
             'v' => $this->version,
             self::SCORING => $this->scoring->toArray(),
             self::COUNT => $this->count->toArray(),
@@ -138,11 +202,120 @@ final readonly class LeagueRules
             'penaliseFinishedMissing' => $this->penaliseFinishedMissing,
             'order' => $this->order->value,
         ];
+
+        // Only what is not the default - a league that sets nothing stores exactly what it did
+        if ($this->divisionsFrom !== LeagueDivisionsFrom::Team) {
+            $stored[self::DIVISIONS_FROM] = $this->divisionsFrom->value;
+        }
+
+        if ($this->divisionTables !== LeagueDivisionTables::PlayedHere) {
+            $stored[self::DIVISION_TABLES] = $this->divisionTables->value;
+        }
+
+        if ($this->divisionScoring !== []) {
+            $stored[self::DIVISION_SCORING] = $this->divisionScoring;
+        }
+
+        if ($this->overall->key !== self::DEFAULT_OVERALL) {
+            $stored[self::OVERALL] = $this->overall->toArray();
+        }
+
+        if ($this->seasonWord !== LeagueSeasonWord::Week) {
+            $stored[self::SEASON_WORD] = $this->seasonWord->value;
+        }
+
+        return $stored;
     }
 
     /**
-     * The same rules with one single-choice family (scoring, count, missedWeek, sides) swapped - LeagueRulesValidator
-     * stores the normalised params, LeagueRulesResolver falls back to a default.
+     * The same rules with the plain settings of divisions swapped (moving-divisions.md Part 1).
+     */
+    public function withDivisionSettings(LeagueDivisionsFrom $divisionsFrom, LeagueDivisionTables $divisionTables): self
+    {
+        return new self(
+            scoring: $this->scoring,
+            count: $this->count,
+            missedWeek: $this->missedWeek,
+            tieBreaks: $this->tieBreaks,
+            sides: $this->sides,
+            awards: $this->awards,
+            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
+            penaliseFinishedMissing: $this->penaliseFinishedMissing,
+            order: $this->order,
+            version: $this->version,
+            divisionsFrom: $divisionsFrom,
+            divisionTables: $divisionTables,
+            divisionScoring: $this->divisionScoring,
+            overall: $this->overall,
+            seasonWord: $this->seasonWord,
+        );
+    }
+
+    /**
+     * The same rules with the scoring params per division swapped (moving-divisions.md Part 2) - empty = every division
+     * scores with the league's params.
+     *
+     * @param array<string, array<string, mixed>> $divisionScoring league division id => params
+     */
+    public function withDivisionScoring(array $divisionScoring): self
+    {
+        return new self(
+            scoring: $this->scoring,
+            count: $this->count,
+            missedWeek: $this->missedWeek,
+            tieBreaks: $this->tieBreaks,
+            sides: $this->sides,
+            awards: $this->awards,
+            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
+            penaliseFinishedMissing: $this->penaliseFinishedMissing,
+            order: $this->order,
+            version: $this->version,
+            divisionsFrom: $this->divisionsFrom,
+            divisionTables: $this->divisionTables,
+            unreadSettings: $this->unreadSettings,
+            divisionScoring: $divisionScoring,
+            overall: $this->overall,
+            seasonWord: $this->seasonWord,
+        );
+    }
+
+    /**
+     * The same rules with another word for one date of the season (moving-divisions.md Part 4).
+     */
+    public function withSeasonWord(LeagueSeasonWord $seasonWord): self
+    {
+        return new self(
+            scoring: $this->scoring,
+            count: $this->count,
+            missedWeek: $this->missedWeek,
+            tieBreaks: $this->tieBreaks,
+            sides: $this->sides,
+            awards: $this->awards,
+            penaltySecondsPerPiece: $this->penaltySecondsPerPiece,
+            penaliseFinishedMissing: $this->penaliseFinishedMissing,
+            order: $this->order,
+            version: $this->version,
+            divisionsFrom: $this->divisionsFrom,
+            divisionTables: $this->divisionTables,
+            unreadSettings: $this->unreadSettings,
+            divisionScoring: $this->divisionScoring,
+            overall: $this->overall,
+            seasonWord: $seasonWord,
+        );
+    }
+
+    /**
+     * Whether a result's division is the one its entry had at the event (moving-divisions.md Part 1).
+     */
+    public function divisionsFromEvent(): bool
+    {
+        return $this->divisionsFrom === LeagueDivisionsFrom::Event;
+    }
+
+    /**
+     * The same rules with one single-choice family (scoring, count, missedWeek, sides, overall) swapped - LeagueRulesValidator
+     * stores the normalised params, LeagueRulesResolver falls back to a default. Another scoring mode clears the params
+     * per division (they are the old mode's).
      */
     public function withChoice(string $family, LeagueRuleChoice $choice): self
     {
@@ -157,6 +330,12 @@ final readonly class LeagueRules
             penaliseFinishedMissing: $this->penaliseFinishedMissing,
             order: $this->order,
             version: $this->version,
+            divisionsFrom: $this->divisionsFrom,
+            divisionTables: $this->divisionTables,
+            unreadSettings: $this->unreadSettings,
+            divisionScoring: $family === self::SCORING && $choice->key !== $this->scoring->key ? [] : $this->divisionScoring,
+            overall: $family === self::OVERALL ? $choice : $this->overall,
+            seasonWord: $this->seasonWord,
         );
     }
 
@@ -178,6 +357,12 @@ final readonly class LeagueRules
             penaliseFinishedMissing: $this->penaliseFinishedMissing,
             order: $this->order,
             version: $this->version,
+            divisionsFrom: $this->divisionsFrom,
+            divisionTables: $this->divisionTables,
+            unreadSettings: $this->unreadSettings,
+            divisionScoring: $this->divisionScoring,
+            overall: $this->overall,
+            seasonWord: $this->seasonWord,
         );
     }
 
@@ -188,6 +373,31 @@ final readonly class LeagueRules
     public function standingRules(): StandingRules
     {
         return new StandingRules($this->penaltySecondsPerPiece, $this->order, StandingMissing::Incomplete, $this->penaliseFinishedMissing);
+    }
+
+    /**
+     * The stored params per division - null for a shape this code cannot read (an object of objects keyed by id).
+     *
+     * @return null|array<string, array<string, mixed>>
+     */
+    private static function readDivisionScoring(mixed $value): null|array
+    {
+        if (!is_array($value) || ($value !== [] && array_is_list($value))) {
+            return null;
+        }
+
+        $read = [];
+
+        foreach ($value as $divisionId => $params) {
+            if (!is_string($divisionId) || !is_array($params) || ($params !== [] && array_is_list($params))) {
+                return null;
+            }
+
+            /** @var array<string, mixed> $params */
+            $read[strtolower($divisionId)] = $params;
+        }
+
+        return $read;
     }
 
     /**

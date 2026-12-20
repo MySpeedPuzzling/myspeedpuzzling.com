@@ -11,12 +11,12 @@ moderators.
 
 | Route | What |
 |-------|------|
-| `GET /admin/puzzle-approvals` (`admin_puzzle_approvals`) | Queue of pending puzzles (all unapproved, newest first), 50 per page. No "approved" tab by design - who approved what lives in `puzzle_moderation_decision` |
+| `GET /admin/puzzle-approvals` (`admin_puzzle_approvals`) | Queue of pending puzzles (all unapproved, newest first), 50 per page (`?page=`; a page past the end shows the last). No "approved" tab by design - who approved what lives in `puzzle_moderation_decision` |
 | `GET/POST /admin/puzzle-approvals/{puzzleId}` (`admin_puzzle_approval_detail`) | One puzzle: its data, similar puzzles in the catalogue, the approve form (posts back here - a refused form comes back with what was typed and the dropped photo, 422) |
 | `POST …/{puzzleId}/merge` (`admin_merge_unapproved_puzzle`) | Files a merge request and opens the merge review (CSRF `merge-puzzle-{id}`) |
 | `GET/POST /admin/puzzles/{puzzleId}/edit` (`admin_edit_puzzle`) | A moderator's direct edit of any puzzle (below) |
 | `GET /admin/puzzles/{puzzleId}/history` (`admin_puzzle_history`) | The puzzle's history: every decision about it, read only (below) |
-| `GET /admin/puzzle-change-requests?source=&tag=` (`admin_puzzle_change_requests`) | The change request queue, filtered by who filed it and by tag (below) |
+| `GET /admin/puzzle-change-requests?tab=&source=&tag=&page=` (`admin_puzzle_change_requests`) | The change request queue, filtered by who filed it and by tag (below), 50 per page of each tab; the merge request list `admin_puzzle_merge_requests?tab=&page=` likewise. Every moderation list pages with the shared `admin/_pagination.html.twig` (Previous / type a page + Go / Next) |
 | `GET /admin/puzzle-change-requests/pictures` (`admin_puzzle_change_request_pictures`) | The picture review: proposed pictures side by side, one decision per card (below) |
 | `POST /admin/puzzle-change-requests/{id}/picture-decision` (`admin_puzzle_change_request_picture_decision`) | Approve / reject one card of the picture review (CSRF `picture_proposal_decision`) |
 | `POST /admin/puzzles/{puzzleId}/history/{decisionId}/restore-image` (`admin_restore_puzzle_image`) | "Restore this picture" on the history (CSRF `restore_puzzle_image`, below) |

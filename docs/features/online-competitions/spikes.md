@@ -1,5 +1,8 @@
 # Online competitions - spikes (Phase 0)
 
+> **History.** Written for our own LiveKit, which carried the live video until 2026-12-20. Since then it is Cloudflare
+> RealtimeKit only: [venue.md](venue.md) §2 and [live-video-operations.md](live-video-operations.md). The measurements of S6 are LiveKit's.
+
 Small experiments that turn the open questions into numbers before the code depends on them (implementation-plan.md §4, Phase 0). Results are written here as they come.
 
 ---

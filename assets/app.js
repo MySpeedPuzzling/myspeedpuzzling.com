@@ -53,6 +53,7 @@ import { installNativeLanguage } from './native_language.js';
 import { installNativePageRefresh } from './native_page_refresh.js';
 import { installNativeUnsavedWork } from './native_unsaved_work.js';
 import { installNativeVisitLimit } from './native_visit_limit.js';
+import { installNativeTabFront } from './native_tab_front.js';
 import { installNativeHorizontalScroll } from './native_horizontal_scroll.js';
 import { installViewerLockRelease } from './viewer_lock.js';
 import { installStaleScrollLockRelease } from './stale_scroll_lock.js';
@@ -64,6 +65,17 @@ import { installPushOpenMarkerCleanup } from './push_open_marker.js';
 import { installChartTooltipDismiss } from './chart_tooltip_dismiss.js';
 
 document.addEventListener('turbo:load', () => leftLiveEntryCleanup());
+// Stopwatch taps the server has not heard of yet (stopped offline, then the app went elsewhere): sent from whatever page
+// is open - one localStorage read, the module only when something waits (stopwatch_sync.js)
+document.addEventListener('turbo:load', () => {
+    try {
+        if (window.localStorage.getItem('stopwatch-outbox') !== null || window.localStorage.getItem('stopwatch-queue') !== null) {
+            import('./stopwatch_sync.js').then(({ stopwatchOutbox }) => stopwatchOutbox().drain());
+        }
+    } catch {
+        // No storage: nothing can be waiting
+    }
+});
 
 // A push's page drops its `?pushed=` marker from the address once loaded (push_open_marker.js)
 installPushOpenMarkerCleanup(document, window);
@@ -152,6 +164,9 @@ if (window.isNativeApp) {
     installNativeUnsavedWork(window);
     // A page the server never answers ends in the shell's "Try again", not in endless loading (native_visit_limit.js)
     installNativeVisitLimit(Turbo, window);
+    // The Android tab shown tells the other tabs' pages they are behind - a scanner there gives the camera back
+    // (native_tab_front.js)
+    installNativeTabFront(document);
 }
 
 // The apps keep one WebView per tab: publish whether this page was rendered signed in (meta `msp-native-auth`, apps

@@ -314,6 +314,7 @@ SELECT
     cr.puzzle_format,
     cr.puzzles_to_solve,
     cr.unboxed,
+    cr.day_known,
     -- The names of its tables (table-labels-and-plates.md): how many, the first and the last - the list is
     -- GET /internal-api/rounds/{id}/table-labels
     CASE WHEN jsonb_typeof(cr.table_labels) = 'array' THEN jsonb_array_length(cr.table_labels) ELSE 0 END AS table_labels_count,

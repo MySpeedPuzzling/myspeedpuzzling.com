@@ -12,7 +12,7 @@
 //   the form's format) - the iOS wheel or calendar sheet, Android's Material dialog. With a mouse the calendar above.
 //   Jan 2026-12-12: native where people tap, our calendar where they click.
 
-import { typedClockTime } from './typed_clock_time.js';
+import { readAsMorning, typedClockTime } from './typed_clock_time.js';
 
 // CLDR weekData `firstDay` (ICU 78 / CLDR 48) for browsers without week info on Intl.Locale (Firefox): the regions
 // whose week starts on Sunday, Saturday or Friday - every other region starts it on Monday
@@ -188,6 +188,9 @@ export function pickerOptions(userOptions, { pageLang, visitorLocale, l10n = {},
             // Today, as flatpickr itself does: another year would rebuild a month switch a time field does not have
             return time === null ? undefined : new Date(new Date().setHours(...time.split(':').map(Number), 0, 0));
         };
+        // What it cannot read is never wiped: flatpickr empties the field, the typed text comes back marked invalid
+        // and goes to the server as typed, which refuses it on the field - an empty time is only one she emptied
+        options.onReady = [...[options.onReady ?? []].flat(), (selected, text, instance) => keepUnreadableTime(instance)];
     }
 
     if (on(options.altInput) && !on(options.noCalendar)) {
@@ -209,6 +212,119 @@ export function pickerOptions(userOptions, { pageLang, visitorLocale, l10n = {},
     }
 
     return options;
+}
+
+/**
+ * A typed time field (`allowInput`, no calendar): the text flatpickr could not read (parseDate() = undefined, so it
+ * empties the field on leaving it) is put back and the field marked `is-invalid` (`aria-invalid`), with the field's
+ * `data-datepicker-unreadable` text in a line after it; a time it reads, or an emptied field, takes the mark away.
+ * The form is never stopped - the server reads the same text (TypedClockTime) and refuses it on the field.
+ * A bare hour read as a morning ("7" = 07:00, readAsMorning()) is said in a line after it with the field's
+ * `data-datepicker-morning` text (%time% = as read, %evening% = 12 hours later) - a heads-up, the value stays.
+ */
+export function keepUnreadableTime(instance) {
+    const input = instance.input;
+    let typed = input.value;
+
+    // (defined below; an emptied field is fine as it is - flatpickr sees no change to make there)
+    let mark = () => {};
+
+    // Typed since the last change: only what was typed is said as a morning, a time picked in the spinner is meant
+    let fresh = false;
+    let saidMorning = null;
+
+    input.addEventListener('input', () => {
+        typed = input.value;
+        fresh = true;
+
+        if (typed.trim() === '') {
+            mark(false);
+        }
+    });
+
+    // Emptied on purpose (the × button, clear()) is empty - flatpickr's own clear(false) inside setDate() is the wipe
+    const clear = instance.clear;
+    instance.clear = (triggerChange, ...rest) => {
+        if (triggerChange !== false) {
+            typed = '';
+        }
+
+        return clear(triggerChange, ...rest);
+    };
+
+    mark = (unreadable) => {
+        input.classList.toggle('is-invalid', unreadable);
+
+        if (unreadable) {
+            input.setAttribute('aria-invalid', 'true');
+        } else {
+            input.removeAttribute('aria-invalid');
+        }
+
+        const text = input.dataset.datepickerUnreadable;
+        let line = input.nextElementSibling?.matches?.('[data-datepicker-unreadable-line]') ? input.nextElementSibling : null;
+
+        if (unreadable && text && line === null) {
+            line = input.ownerDocument.createElement('span');
+            line.className = 'invalid-feedback d-block';
+            line.dataset.datepickerUnreadableLine = '';
+            line.textContent = text;
+            input.after(line);
+        }
+
+        if (line !== null) {
+            line.hidden = !unreadable;
+        }
+    };
+
+    // A page shown again with what could not be read (the server refused it): flatpickr emptied it on setting up
+    const given = (input.getAttribute('value') ?? '').trim();
+
+    if (given !== '' && input.value === '' && typedClockTime(given) === null) {
+        typed = given;
+        input.value = given;
+        mark(true);
+    }
+
+    const morning = (read) => {
+        const text = input.dataset.datepickerMorning;
+        let line = input.parentElement?.querySelector(':scope > [data-datepicker-morning-line]') ?? null;
+
+        if (read !== null && text && line === null) {
+            line = input.ownerDocument.createElement('span');
+            line.className = 'form-text d-block';
+            line.dataset.datepickerMorningLine = '';
+            line.setAttribute('role', 'status');
+            (input.nextElementSibling?.matches?.('[data-datepicker-unreadable-line]') ? input.nextElementSibling : input).after(line);
+        }
+
+        if (line !== null) {
+            const evening = read === null ? '' : `${String(Number(read.slice(0, 2)) + 12).padStart(2, '0')}${read.slice(2)}`;
+            line.textContent = read === null ? '' : text.replace('%time%', read).replace('%evening%', evening);
+            line.hidden = read === null;
+        }
+    };
+
+    instance.config.onChange.push((selected) => {
+        const kept = typed.trim();
+
+        if (selected.length === 0 && kept !== '' && typedClockTime(kept) === null) {
+            input.value = kept;
+            mark(true);
+            morning(null);
+
+            return;
+        }
+
+        if (fresh || input.value !== saidMorning) {
+            saidMorning = fresh && selected.length > 0 && readAsMorning(kept) ? typedClockTime(kept) : null;
+            morning(saidMorning);
+        }
+
+        fresh = false;
+        typed = input.value;
+        mark(false);
+    });
 }
 
 /**

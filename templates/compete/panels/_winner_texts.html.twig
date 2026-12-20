@@ -1,0 +1,19 @@
+{#- The winner's card's own texts (assets/online/winner_panel.js, venue-parts.md §6) - one JSON object, plain texts with
+    |trans, plural ones with browser_translation(). `winner_apple` is the sentence Apple's guideline 5.3 wants on a
+    giveaway in an app - only in the iOS app, empty everywhere else. Checked by tests/CompeteTextsTest.php. -#}
+{{- {
+    winner_title: 'compete.winner.title'|trans,
+    winner_title_chosen: 'compete.winner.title_chosen'|trans,
+    winner_by: 'compete.winner.by'|trans,
+    winner_by_organisers: 'compete.winner.by_organisers'|trans,
+    winner_choose: 'compete.winner.choose'|trans,
+    winner_your_prize: 'compete.winner.your_prize'|trans,
+    winner_prize_gone: 'compete.winner.prize_gone'|trans,
+    winner_waiting: browser_translation('compete.winner.waiting'),
+    winner_saving: 'compete.winner.saving'|trans,
+    winner_offline: 'compete.winner.offline'|trans,
+    winner_refused: 'compete.winner.refused'|trans,
+    winner_refused_gone: 'compete.winner.refused_gone'|trans,
+    winner_preview: 'compete.winner.preview'|trans,
+    winner_apple: is_ios() and is_native_app() ? 'compete.winner.apple'|trans : '',
+}|json_encode|raw -}}

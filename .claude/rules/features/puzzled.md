@@ -25,10 +25,10 @@ the doc and this file when behaviour changes.
 ## Rules that must hold
 
 - **`PuzzledFeature` is the only gate.** Every controller, link, menu row and share link asks it (`isVisibleTo()`,
-  `isMosaicServedTo()`, `isPublicPageOpenTo()`, `isAdmin()`; Twig `puzzled_visible()`) - never a role check or
-  `is_granted` of its own. Refusals are a **404** (`NotFoundHttpException`), never a 403; a guest opening the story goes
-  through the sign-in and back; a viewer kept out (a guest, a player without a solve of the year) gets no trace in the
-  HTML (no URL, no name). A new `puzzled_*` route fails `PuzzledGateTest` until it has its entry in `ROUTES` (guest /
+  `isCommunityStoryFor()`, `isMosaicServedTo()`, `isPublicPageOpenTo()`, `isCommunityCardServed()`, `isAdmin()`; Twig `puzzled_visible()`,
+  `puzzled_community_card_shown()`) - never a role check or `is_granted` of its own. Refusals are a **404**
+  (`NotFoundHttpException`), never a 403; a guest opening the story gets the community's year ending in "sign in to see
+  your own" (Jan 2026-12-19); a guest gets no trace of the own-story entry points (the guest's card is its own). A new `puzzled_*` route fails `PuzzledGateTest` until it has its entry in `ROUTES` (guest /
   player / admin).
 - **Privacy is resolved at read time.** `player_year_recap.payload` / `year_recap_community.payload` hold ids and
   numbers only (raw co-puzzler ids, blocked and private ones included). Only `GetYearRecap` reads a payload - it
@@ -69,7 +69,8 @@ the doc and this file when behaviour changes.
   `isPublicPageOpenTo(PuzzledPublicPage)` = the owner opted in (a private owner also confirmed the warning) AND no
   block between owner and viewer, either way - anybody, guests too.
 - `puzzled_story` `GET /{_locale}/puzzled/2026` (`PuzzledStoryController`): always the signed-in player's own year;
-  a guest → sign-in and back. `?as={code}` = an admin's read-only preview (404 for anybody else before the code
+  a guest → the community's year (`PuzzledStoryPage::renderCommunity()`: `owner` null, `GetYearRecap::forCommunity()`,
+  the community's card, no QR, the invite slide signs in - web `/login?return=`, apps `native_sign_in_required?return=` - and back). `?as={code}` = an admin's read-only preview (404 for anybody else before the code
   is read; "Admin preview" bar, no share buttons, no phone QR). `private, no-store`, `noindex`.
 - `puzzled_public` `GET /{_locale}/puzzled/2026/{code}` (`PuzzledPublicPageController`, code case-insensitive): the
   owner's opt-in public page (doc "The public page") - the same story via `PuzzledStoryPage` (mode `PublicPage`),
@@ -88,12 +89,30 @@ the doc and this file when behaviour changes.
   owner without the confirmation, `PrivateOwnerMustConfirmPuzzledPublicPage`) / 422 bad token, or a 303 without JS.
 - `puzzled_card` `GET /{_locale}/puzzled/2026/card/{story|og}/{light|dark|colour|covers}/{version}.jpg`
   (`PuzzledCardController`), `noindex`; the style is signed.
-- **No solve of the year = no story** (`PuzzledStoryAvailability::isStoryFor()` = the gate AND `HasYearInPuzzles`,
-  memoized per request): `puzzled_visible()` and the story controller (after the gate's 404,
-  own story and `?as=` → Hub) ask it. The community tier is reached by nobody (TODO: remove).
+- `puzzled_community_card` `GET /{_locale}/puzzled/2026/community-card/{story|og}/{light|dark|colour}/{version}.jpg`
+  (`PuzzledCommunityCardController`, Jan 2026-12-19; doc "The community's card"): the share card of a guest and of a
+  year without a solve - **nobody's** (`PuzzledCardFacts::community()`: snapshot totals + podium, no name/code, subject
+  `COMMUNITY_SUBJECT`; `of()` returns it for every Community-tier recap), "Puzzlers around the world"
+  (`puzzled.card.community_head`, `headOf()`) where a name stands, the bare site below; its og draws the podium as
+  plate + square tiles (`drawOgPodium()`), never the players' jigsaw strip. Unsigned (aggregate data):
+  `{version}` = the card version, anything else 404; never "From my puzzles"; gate `isCommunityCardServed()`;
+  `puzzled_community_card_urls(year)` in Twig; `cardUrls.community` hides the public switch. In `DOWNLOAD_ROUTES`.
+  Not to be mixed up with `puzzled_community_card_shown()`: that is the guest's Home entry card ("The guest's card"),
+  this one the share image.
+- **No solve of the year yet = the community tier** (Jan 2026-12-19, for the App Store's in-app event - it had no
+  story before): intro → community → invite ("There's still time: every puzzle you add by 15 January…", "Add a puzzle")
+  → share with the community's card. `PuzzledStoryAvailability::isStoryFor()` = the gate only; `hasYear()` (`HasYearInPuzzles`,
+  memoized) decides the entry card's words (`puzzled_has_year()`), the public page and its switch (404 without a solve).
+  The first solve shows at once: `RecapFreshness` - stale before the freeze once the player added a result of their own
+  after the recap was computed (`GetYearRecapState::hasResultTrackedAfter()`).
 - `puzzled_mosaic` `GET /{_locale}/puzzled/2026/mosaic/{playerId}/{version}.webp` (`PuzzledMosaicController`): the
   colour slide's picture; version = `PuzzledMosaic::versionOf()` (an old one is a 404 even when kept), `private,
   no-store`, `noindex`.
+- **The Home link** `app_home_link` `GET /app/home` (`AppHomeLinkController`, locale-free, one redirect: a player's
+  Hub, an apps guest's welcome page, a web guest the homepage; `private, no-store`, noindex): the in-app event's deep
+  link - a universal link / App Link of tab `home` (`NativeAppLinks::ROUTES`, the Android manifest's `android:path`).
+- **The guest's card** `templates/puzzled/_community_card.html.twig` behind `puzzled_community_card_shown()`: the web
+  homepage and the apps' guest Home (`native/welcome.html.twig`), no ×, the same for every guest (shared cache).
 - Entry points, all behind `puzzled_visible()`: the menu row in `templates/_account_menu_items.html.twig` (web
   dropdown, the apps' "You" page, an older shell's More page), `templates/puzzled/_entry_card.html.twig` on the Hub
   and on the player's OWN profile only (`PuzzledEntryPointsTest`). Web links carry `data-turbo="false"`. The card
@@ -109,7 +128,8 @@ the doc and this file when behaviour changes.
   each a message handled at once in its own transaction (`ComputeYearRecapCommunity`, `ComputePlayerYearRecap` + their
   handlers). A card GET never computes.
 - **`RecapFreshness`** is the one staleness rule: missing or another `RecapFacts::VERSION` → stale (always); 24 h until
-  the **freeze on 8 Jan of the next year, 00:00 UTC**; after it only a recap computed before the freeze is recomputed
+  the **freeze on 16 Jan of the next year, 00:00 UTC** (Puzzled runs through 15 January - Jan 2026-12-19); a
+  player's recap is also stale once they added a result of their own after it was computed; after it only a recap computed before the freeze is recomputed
   (once). **Bump `RecapFacts::VERSION`** with every change of a calculation or a payload's shape.
 - **`YearRecapLocks`**: transaction-scoped advisory locks (never session-level - FrankenPHP workers keep connections);
   handlers ask freshness again after locking; the community compute only tries its lock and readers use an older

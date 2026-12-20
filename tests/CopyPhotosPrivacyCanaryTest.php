@@ -12,11 +12,13 @@ use SpeedPuzzling\Web\Entity\CopyPhoto;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionItemFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OAuth2ClientFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Value\CopyPhotoLimits;
 use SpeedPuzzling\Web\Tests\Puzzled\YearRecapSeeding;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Tests\SharedCollection\SharedCollectionSetup;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
@@ -83,6 +85,33 @@ final class CopyPhotosPrivacyCanaryTest extends WebTestCase
             $browser->request('GET', '/en/your-copy/' . $itemId . '/photos');
             self::assertContains($browser->getResponse()->getStatusCode(), $viewer === null ? [302] : [404]);
             $this->assertCarriesNoPhoto((string) $browser->getResponse()->getContent(), $secrets, 'the section');
+        }
+    }
+
+    /**
+     * "Adding together": a person who may remove any puzzle of the list still gets no photo of a copy
+     */
+    public function testAPersonWhoManagesTheListGetsNoPhoto(): void
+    {
+        $browser = self::createClient();
+        $secrets = $this->ownerWithPhotos();
+
+        foreach (SharedCollectionSetup::whatAManagerGets($browser, self::OTHER, CollectionFixture::COLLECTION_PUBLIC, PuzzleFixture::PUZZLE_500_01, PuzzleFixture::PUZZLE_1000_04) as $where => $content) {
+            $this->assertCarriesNoPhoto($content, $secrets, $where);
+        }
+    }
+
+    /**
+     * An organization's collection (docs/features/collections/organization-collections.md O3): the team manages it and
+     * still gets no photo of the holder's copy
+     */
+    public function testTheTeamOfAnOrganizationsCollectionGetsNoPhoto(): void
+    {
+        $browser = self::createClient();
+        $secrets = $this->ownerWithPhotos();
+
+        foreach (SharedCollectionSetup::whatTheTeamGets($browser, PlayerFixture::PLAYER_WITH_FAVORITES, CollectionFixture::COLLECTION_PUBLIC, OrganizationFixture::ORGANIZATION_RIVERBEND, PuzzleFixture::PUZZLE_500_01) as $where => $content) {
+            $this->assertCarriesNoPhoto($content, $secrets, $where);
         }
     }
 

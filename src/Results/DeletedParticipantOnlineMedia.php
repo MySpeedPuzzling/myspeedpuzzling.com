@@ -7,7 +7,8 @@ namespace SpeedPuzzling\Web\Results;
 /**
  * DeleteOnlineMediaOfParticipantHandler's answer: of the participant's evidence rows found, how many went (object and
  * row), how many failed (the store refused or did not answer - the row stays, the same call tries again) and how many
- * were skipped (a second store that is not configured here - the row stays, with a warning); plus objects under the
+ * were skipped (a store that is not configured here - the second one, the own bucket: the row stays, logged as an error,
+ * and the deletion is not complete); plus objects under the
  * participant's prefixes that had no row any more (an upload that arrived after its row was gone) and were deleted.
  */
 readonly final class DeletedParticipantOnlineMedia

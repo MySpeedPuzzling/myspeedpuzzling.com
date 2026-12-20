@@ -44,7 +44,9 @@ use Doctrine\DBAL\Connection;
  * - A round that uses divisions (shared-puzzles-and-divisions.md D5): every row carries its division and division rank;
  *   `?division=` (id, short label or name) shows one division's entries only, and "N ranked" counts that division (A12).
  *   An unknown value - or any on a round without divisions - shows every entry, exactly as without it. A challenge view
- *   (`?challenge=`) ignores `?division=`: the two are exclusive, each one's links drop the other.
+ *   (`?challenge=`) ignores `?division=`: the two are exclusive, each one's links drop the other. Without `?division=`
+ *   the page shows each division's own ranking (PublishedRoundResults::rankingGroups(), round-results.md "Divisions");
+ *   `?division=all` (unless a division is called that) = every entry in one ranking.
  *
  * One statement for the entries (OfficialEntrantsView; it also tells whether the viewer is linked to any entry of the
  * round, and their name), one more for the viewer's own times in the round - only when a row could offer "Add to my
@@ -52,6 +54,9 @@ use Doctrine\DBAL\Connection;
  */
 readonly final class GetPublishedRoundResults
 {
+    // `?division=all` - every entry of a round with divisions in one ranking
+    public const string ALL_DIVISIONS = 'all';
+
     public function __construct(
         private Connection $database,
         private OfficialEntrantsView $officialEntrantsView,
@@ -123,6 +128,8 @@ SQL;
         // One division (D5) - only on the round's own ranking: a challenge view (W4) ignores `?division=`
         $chosenDivision = $challenge === null ? self::chosenDivision($view->divisions, $division) : null;
         $rankedCount = $view->rankedCount;
+        // `?division=all`: the one ranking of every entry - a round with divisions opens on each division's own otherwise
+        $allTogether = $challenge === null && $chosenDivision === null && $view->divisions !== [] && mb_strtolower(trim((string) $division)) === self::ALL_DIVISIONS;
 
         if ($chosenDivision !== null) {
             $entries = array_values(array_filter(
@@ -181,6 +188,8 @@ SQL;
             linkableTimeIds: $linkableTimeIds,
             divisions: $view->divisions,
             division: $chosenDivision,
+            allTogether: $allTogether,
+            rankedDivisionIds: array_keys(array_filter($view->rankedCountByDivision, static fn (int $count): bool => $count > 0)),
         );
     }
 
@@ -439,10 +448,18 @@ SQL,
      * nobody is linked to with a person of the viewer's name may be - and a pair/team the organiser typed by its name
      * only (no member names to tell whose it is) - never everybody's unlinked row for every visitor.
      *
+     * A pair/team result played with somebody missing or with a substitute (official-results.md "Who played") is
+     * nobody's to add: it does not say which of the people listed played, and the missing one must never get it offered
+     * as their own. Whoever played adds their time themselves.
+     *
      * @param array{has_entry: bool, name: null|string, country: null|string} $viewer
      */
     private static function mayBeViewers(PublishedRoundEntry $entry, array $viewer): bool
     {
+        if ($entry->lineUp !== null) {
+            return false;
+        }
+
         return $entry->isViewers || (
             $viewer['has_entry'] === false
             && $entry->hasLinkedPlayer() === false

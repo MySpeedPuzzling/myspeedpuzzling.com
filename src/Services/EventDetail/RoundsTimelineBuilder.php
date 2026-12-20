@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Results\EventsPage\DateLeaf;
 use SpeedPuzzling\Web\Results\EventsPage\WhenLabel;
 use SpeedPuzzling\Web\Services\EventsPage\EventRowFactory;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\EventOccurrenceStatus;
 use SpeedPuzzling\Web\Value\EventTime;
 use SpeedPuzzling\Web\Value\OccurrenceDates;
@@ -25,8 +26,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The rounds timeline of the edition and one-time event pages (docs/features/events-page/detail-pages.md "Rounds
- * timeline", detail-pages-plan.md 1.3): one row per round in schedule order, past / live / next / later, earlier rounds
- * folded, the links each round offers (results, its analytics studio, add a time, watch its studio live) - and the page's dates, from the same
+ * timeline", detail-pages-plan.md 1.3): one row per round (schedule order; rounds on separate dates show "Coming up"
+ * then "Past" newest first - RoundsTimeline::byDates()), past / live / next / later, earlier rounds folded, the links each round offers (results, its analytics studio, add a time, watch its studio live) - and the page's dates, from the same
  * sessions rule as the events page (OccurrenceDates::sessions()). Pure apart from the URL generator and whether a media
  * server is configured; each rule has a test in RoundsTimelineBuilderTest.
  */
@@ -126,9 +127,10 @@ readonly final class RoundsTimelineBuilder
 
             $timelineRounds[] = new TimelineRound(
                 round: $round,
+                // A day not known yet: its week, never a made-up day (RoundDay)
                 leaf: new DateLeaf(
                     from: $localDay,
-                    to: null,
+                    to: $round->dayKnown ? null : $localDay->modify(sprintf('+%d days', RoundDay::DAYS_OF_WEEK - 1)),
                     tone: $past ? DateLeaf::TONE_MUTED : ($isOnline ? DateLeaf::TONE_ONLINE : DateLeaf::TONE_IN_PERSON),
                 ),
                 status: $status,
@@ -218,7 +220,8 @@ readonly final class RoundsTimelineBuilder
             return new WhenLabel(WhenLabel::LIVE, 0, false);
         }
 
-        if ($status !== RoundStatus::Next) {
+        // "Today", "In 3 days" would name a day nobody knows yet (RoundDay)
+        if ($status !== RoundStatus::Next || $round->dayKnown === false) {
             return null;
         }
 

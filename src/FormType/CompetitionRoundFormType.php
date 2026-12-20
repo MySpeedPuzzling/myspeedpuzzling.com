@@ -79,6 +79,16 @@ final class CompetitionRoundFormType extends AbstractType
                 'input_format' => 'd.m.Y H:i',
                 'constraints' => [new Assert\NotNull(message: 'organizer_form.start_required')],
             ]);
+
+            // A league night whose day is not known yet (RoundDay): the date is its week's first day while this stays
+            // ticked - only such a round asks
+            if ($options['day_unknown'] === true) {
+                $builder->add('dayUnknown', CheckboxType::class, [
+                    'label' => 'competition.round.form.day_unknown',
+                    'help' => 'competition.round.form.day_unknown_help',
+                    'required' => false,
+                ]);
+            }
         }
 
         $builder->add('timezone', TimezoneType::class, [
@@ -253,6 +263,8 @@ final class CompetitionRoundFormType extends AbstractType
             'single_day' => false,
             // false = a saved round of which only the day is known - its time may stay empty
             'start_time_known' => true,
+            // true = a round whose day is not known yet (CompetitionRound::$dayKnown) - the form asks whether it still is not
+            'day_unknown' => false,
             // false = a saved round without a time limit - it may stay empty (CompetitionRoundFormData::$minutesLimitUnknown)
             'minutes_limit_required' => true,
             'timezone_offset_at' => null,

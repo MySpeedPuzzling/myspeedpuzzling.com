@@ -426,7 +426,7 @@ organization_rejected:
         <p>Bohužel vaše organizace <strong>%organizationName%</strong> nebyla schválena.</p>
         <p><strong>Důvod:</strong> %reason%</p>
         <p>Pokud máte dotazy nebo byste to chtěli probrat, kontaktujte nás na <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    button: "Otevřít „Pořádáte“"
+    button: "Otevřít „Správa událostí“"
 
 activity_digest:
     puzzler: "puzzler"
@@ -556,6 +556,10 @@ partner_teamed_up:
     not_right: "Nesedí to? Nechte inzerát, jak je - nic se nezmění, dokud ho sami nezměníte."
 
 borrow_request:
+    club_subject: "{1}%asker% si chce půjčit puzzle od %organization%|[2,4]%asker% si chce půjčit %count% puzzle od %organization%|[0,Inf[%asker% si chce půjčit %count% puzzlí od %organization%"
+    club_title: "{1}%asker% si chce půjčit puzzle od %organization%|[2,4]%asker% si chce půjčit %count% puzzle od %organization%|[0,Inf[%asker% si chce půjčit %count% puzzlí od %organization%"
+    club_intro: "{1}%asker% se ptá, jestli si může půjčit tohle puzzle z kolekce %organization%:|[0,Inf[%asker% se ptá, jestli si může půjčit tato puzzle z kolekce %organization%:"
+    club_how_to_answer: "Tenhle e-mail dostáváš, protože jsi v týmu. Odpověz u každého puzzle – kdo z týmu odpoví první, odpovídá za všechny. Ano otevře chat, kde se domluvíte na předání."
     subject: "{1}%asker% si od vás chce půjčit puzzle|[2,4]%asker% si od vás chce půjčit %count% puzzle|[0,Inf[%asker% si od vás chce půjčit %count% puzzlí"
     preheader: "Odpovězte jedním klepnutím u každého puzzle na MySpeedPuzzling."
     title: "{1}%asker% si od vás chce půjčit puzzle|[2,4]%asker% si od vás chce půjčit %count% puzzle|[0,Inf[%asker% si od vás chce půjčit %count% puzzlí"

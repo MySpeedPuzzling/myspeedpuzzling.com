@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Results;
 use SpeedPuzzling\Web\Results\League\LeagueLink;
 use DateTimeImmutable;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\EventTypes;
 
 /**
@@ -56,9 +57,13 @@ use SpeedPuzzling\Web\Value\EventTypes;
  *     organization_ref_name?: null|string,
  *     organization_ref_short_name?: null|string,
  *     organization_ref_slug?: null|string,
+ *     organization_ref_logo?: null|string,
+ *     effective_logo?: null|string,
+ *     effective_logo_source?: null|string,
  *     organization_ref_public?: bool|string,
  *     has_photos?: bool|string,
  *     has_event_collection?: bool|string,
+ *     has_giveaways?: bool|string,
  * }
  */
 readonly final class CompetitionEvent
@@ -135,6 +140,12 @@ readonly final class CompetitionEvent
         // (docs/features/collections/event-collections.md) - only GetCompetitionEvents::byId(withPhotos: true) reads it, so a
         // page without one runs no statement about it
         public bool $hasEventCollection = false,
+        // A giveaway that drew and is not removed (docs/features/online-competitions/venue-parts.md §6) - only then do the
+        // event page and the round's results page read the giveaways (GetPublicOnlineGiveaways)
+        public bool $hasGiveaways = false,
+        // The logo it shows (EventLogo: its own, else its series', else its publicly visible organization's) - only
+        // GetCompetitionEvents::byId() and search() read it; null there = none at all
+        public null|EventLogo $effectiveLogo = null,
     ) {
         $this->link = $this->appendUtm($link);
         // While the event manages registration on MySpeedPuzzling the external link stays saved but is not shown -
@@ -196,6 +207,8 @@ readonly final class CompetitionEvent
             leagues: LeagueLink::listFromJson($row['public_leagues'] ?? null),
             hasPhotos: self::parseBool($row['has_photos'] ?? false),
             hasEventCollection: self::parseBool($row['has_event_collection'] ?? false),
+            hasGiveaways: self::parseBool($row['has_giveaways'] ?? false),
+            effectiveLogo: EventLogo::fromRow($row['effective_logo'] ?? null, $row['effective_logo_source'] ?? null),
         );
     }
 

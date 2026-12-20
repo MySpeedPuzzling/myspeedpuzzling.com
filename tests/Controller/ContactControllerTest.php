@@ -8,6 +8,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use SpeedPuzzling\Web\Controller\PrivacyPolicyController;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\NativeAppPurchaseCanaryTest;
+use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
+use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use SpeedPuzzling\Web\Value\SupportContact;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -20,6 +22,8 @@ use Twig\Environment;
  */
 final class ContactControllerTest extends WebTestCase
 {
+    use OverridesFeatureFlagEnv;
+
     /** docs/features/feature_flags.md "LEGAL_TEXTS_V2" */
     private const string LEGAL_FLAG = 'LEGAL_TEXTS_V2';
 
@@ -43,6 +47,7 @@ final class ContactControllerTest extends WebTestCase
 
     protected function tearDown(): void
     {
+        $this->restoreFeatureFlagEnv();
         parent::tearDown();
         unset($_ENV[self::LEGAL_FLAG], $_SERVER[self::LEGAL_FLAG]);
     }
@@ -264,6 +269,45 @@ final class ContactControllerTest extends WebTestCase
     }
 
     /**
+     * With the time-lapse switch and the online media's own bucket the policy and the data deletion page name them
+     * (LegalTextParts, venue.md §7): its own consent and time limits, the EU, and what account deletion does
+     */
+    public function testWithTheTimeLapseOnTheLegalTextsNameIt(): void
+    {
+        self::legalDraftsOn();
+
+        foreach (OnlineTimelapseScene::env() as $name => $value) {
+            $this->overrideFeatureFlagEnvValue($name, $value);
+        }
+
+        $browser = self::createClient();
+        $text = $browser->request('GET', '/en/privacy-policy')->filter('.terms-of-service')->text();
+        $this->assertResponseIsSuccessful();
+
+        foreach (
+            [
+            'the storage of the photos and time-lapses of online rounds (Cloudflare R2, in the EU), see sections 15 and 22',
+            'stores and processes the photos and time-lapses of online rounds within the EU',
+            'They are uploaded straight to our storage at Cloudflare (section 13)',
+            'the switch “Make my time-lapse” on the competition page is off until you turn it on',
+            'The only exception is a solve in advance',
+            'For the time-lapse and a solve in advance, your consent (Art. 6(1)(a) GDPR)',
+            '7 days after they were taken; for a solve in advance, 7 days after the end of the round',
+            'for a solve in advance, 30 days after the end of the round',
+            'when you delete your account, we delete their pictures and videos at once',
+            ] as $line
+        ) {
+            self::assertStringContainsString($line, $text);
+        }
+
+        self::assertStringNotContainsString('[[', $text);
+
+        $deletion = $browser->request('GET', '/en/data-deletion')->filter('.terms-of-service')->text();
+        self::assertStringContainsString('your time-lapses from online competitions', $deletion);
+        self::assertStringNotContainsString('[[', $deletion);
+    }
+
+    /**
      * Jan 2026-12-03 (replacing "no minimum age" of 12-02): an account needs the age of digital consent of Art. 8 GDPR
      * in the EU/EEA (15 in the Czech Republic, 13-16 elsewhere) and 13 everywhere else; no hour promise for reports
      */
@@ -287,8 +331,8 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('21. Competitions and events', $text);
         self::assertStringContainsString('22. Online competitions', $text);
         self::assertStringContainsString('23. Other data we process', $text);
-        // The online venue (venue.md §7): live video and files at Cloudflare, nothing recorded, and no promise that only
-        // the organisers can see the puzzle camera; the time-lapse has its own consent and its own time limits
+        // The online venue (venue.md §7): live video at Cloudflare, nothing recorded, and no promise that only the
+        // organisers can see the puzzle camera
         self::assertStringContainsString('The names come from our own servers; the live video runs through Cloudflare (section 13)', $text);
         self::assertStringContainsString('We do not record the live video and do not have Cloudflare record it', $text);
         // Cloudflare gets numbers only, the names come from our own answer, so a private profile counts at once
@@ -300,24 +344,25 @@ final class ContactControllerTest extends WebTestCase
         self::assertStringContainsString('the others see the change within about a minute, without you joining again', $text);
         self::assertStringNotContainsString('the name shown in the room', $text);
         self::assertStringContainsString('the video service cannot technically stop a participant from receiving it', $text);
-        self::assertStringContainsString('For the time-lapse, your consent (Art. 6(1)(a) GDPR)', $text);
-        self::assertStringContainsString('7 days after they were taken', $text);
         // The numbers go a week after the event (myspeedpuzzling:prune-live-video-people), and nothing is promised
         // about what only Cloudflare can delete
         self::assertStringContainsString('Seven days after the end of the event we delete the record of your number at Cloudflare', $text);
         self::assertStringContainsString('we cannot delete that data, and Cloudflare does not say how long it keeps it', $text);
-        // The parts of the venue (venue-parts.md): a solve in advance is the one time-lapse the organisers watch anyway
-        self::assertStringContainsString('for a solve in advance, 7 days after the end of the round', $text);
-        self::assertStringContainsString('for a solve in advance, 30 days after the end of the round', $text);
-        self::assertStringContainsString('The only exception is a solve in advance', $text);
+        // Without the time-lapse switch and the own bucket nothing is said of them (LegalTextPartsTest: every language)
+        self::assertStringNotContainsString('time-lapse', $text);
+        self::assertStringNotContainsString('in advance', $text);
+        self::assertStringNotContainsString('Cloudflare R2', $text);
+        self::assertStringContainsString('They are uploaded straight to our storage (section 13)', $text);
+        self::assertStringContainsString('Unofficial results and the photos sent with them', $text);
+        self::assertStringContainsString('90 days after the time for sending them in has ended', $text);
+        self::assertStringContainsString('a time you sent yourself is shown there as “Hidden Puzzler”', $text);
+        self::assertStringContainsString('If you take part as a guest, nothing is added to a profile', $text);
         self::assertStringContainsString('While the organiser still keeps the puzzle secret, the result waits on your profile hidden', $text);
-        self::assertSame(['msp_venue', 'msp_venue_wait', '_ga', '_ga_*'], $crawler->filter('.terms-of-service code')->each(static fn (Crawler $code): string => $code->text()));
-        // Jan, 2026-12-17: the finish photo follows the player's "Show to others", the files stay in the EU, and deleting
-        // the account deletes the time-lapses
+        self::assertSame(['msp_venue', 'msp_venue_wait', 'msp_unofficial', '_ga', '_ga_*'], $crawler->filter('.terms-of-service code')->each(static fn (Crawler $code): string => $code->text()));
+        // Jan, 2026-12-17: the finish photo follows the player's "Show to others"
         self::assertStringContainsString('if “Show to others” is already on for your new photos, everyone who can see the result sees the photo; if not, only you and the others in the result see it there', $text);
         self::assertStringContainsString('The photo an online competition adds to your result follows the same rule (section 22)', $text);
-        self::assertStringContainsString('Cloudflare stores and processes the photos and time-lapses of online rounds within the EU', $text);
-        self::assertStringContainsString('when you delete your account, we delete their pictures and videos at once', $text);
+        self::assertStringContainsString('If you delete your account, we delete the messages you wrote at once', $text);
         self::assertStringNotContainsString('stay on our own servers', $text);
         // Jan's F7 (2026-12-03): the online photos rest on legitimate interest with the right to object; photos taken
         // before the change keep their consent, which can be withdrawn. Sections 21 and 22 are linked by id

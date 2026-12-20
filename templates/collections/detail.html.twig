@@ -1,11 +1,19 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ collection.name }}{% if logged_user.profile is null or logged_user.profile.playerId != collection.playerId %} - {{ profile_name(player) }}{% endif %}{% endblock %}
+{# An organization's collection names the organization, never who holds it (docs/features/collections/organization-collections.md O13) #}
+
+{% block title %}{{ collection.name }}{% if organization|default(null) is not null %} - {{ organization.name }}{% elseif logged_user.profile is null or logged_user.profile.playerId != collection.playerId %} - {{ profile_name(player) }}{% endif %}{% endblock %}
 
 {% block content %}
+{% set organization = organization|default(null) %}
+{% if organization is null %}
     <twig:PlayerHeader player="{{ player }}" tab="library" />
+{% endif %}
 
-{% set can_select = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and logged_user.profile.activeMembership %}
+{# The holder's own page: never an organization's collection - there the holder is one of the team (O3) #}
+{% set own_collection_page = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and organization is null %}
+{% set is_team = is_team|default(false) %}
+{% set can_select = own_collection_page and logged_user.profile.activeMembership %}
 {# "Add to event…" is free: an owner with an event to add to ticks puzzles without a membership, with that as the only action
    (docs/features/collections/event-collections.md) #}
 {# The owner's Wishlist collection alone (ResolveWishlistAvailability) #}
@@ -19,11 +27,14 @@
      data-collection-selection-count-text-value="{{ browser_translation('collection_selection.selected_count')|json_encode }}"
      data-action="click->collection-selection#cardClick keydown.esc@document->collection-selection#escape turbo:submit-end@document->collection-selection#submitted"
      {% endif %}>
-    {% include '_return_back_button.html.twig' with {fallbackUrl: path('puzzle_library', {playerId: player.playerId}), fallbackTitle: 'collections.back_to_library'|trans} %}
+    {% if organization is not null %}
+        {% include '_return_back_button.html.twig' with {fallbackUrl: path('organization_detail', {slug: organization.slug}), fallbackTitle: organization.name} %}
+    {% else %}
+        {% include '_return_back_button.html.twig' with {fallbackUrl: path('puzzle_library', {playerId: player.playerId}), fallbackTitle: 'collections.back_to_library'|trans} %}
+    {% endif %}
 
     {# The collection the pickers preselect (docs/features/collections/default-collection.md): the owner, a member. The system
        collection page offers "Make default" only while another one is (its badge alone would be noise for players without own collections) #}
-    {% set own_collection_page = logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
     {% set is_default_collection = own_collection_page and logged_user.profile.activeMembership and collection.collectionId is not null and logged_user.profile.defaultCollectionId == collection.collectionId %}
     {% set offer_make_default = own_collection_page and logged_user.profile.activeMembership and not is_default_collection and collection.countsAsOwned and (collection.collectionId is not null or logged_user.profile.defaultCollectionId is not null) %}
 
@@ -34,7 +45,7 @@
                 {% if is_default_collection %}
                     <span class="badge bg-primary rounded-pill fs-xs fw-normal ms-2" data-testid="default-collection-badge">{{ 'collections.default.badge'|trans }}</span>
                 {% endif %}
-                {% if logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
+                {% if own_collection_page %}
                     <a href="{{ collection.collectionId ? path('edit_collection', {collectionId: collection.collectionId, returnTo: 'detail', 'return': path('collection_detail', {collectionId: collection.collectionId}), 'return_title': collection.name}) : path('edit_system_collection', {playerId: player.playerId, 'return': path('system_collection_detail', {playerId: player.playerId}), 'return_title': collection.name}) }}" data-turbo="true" data-turbo-frame="modal-frame" class="fs-sm fw-normal {{ collection.visibility.value == 'private' ? 'text-muted' : 'text-primary' }} ms-2 me-2 text-decoration-underline">
                         {% if collection.visibility.value == 'shared' %}
                             <i class="bi bi-people me-1" aria-hidden="true"></i>{{ 'collection_sharing.visibility_shared'|trans }}
@@ -53,7 +64,10 @@
                 {% endif %}
             </h1>
             <p class="text-muted mb-0 small">
-                {% if logged_user.profile is null or logged_user.profile.playerId != collection.playerId %}
+                {% if organization is not null %}
+                    {{ include('organization_collection/_belongs_to.html.twig', {organization: organization, is_team: is_team}, with_context = false) }}
+                    <span class="text-muted px-2">•</span>
+                {% elseif logged_user.profile is null or logged_user.profile.playerId != collection.playerId %}
                     {{ profile_name(player) }}
                     <span class="text-muted px-2">•</span>
                     {% if shared_with_you|default(false) %}
@@ -88,14 +102,22 @@
                     return_path: collection.collectionId ? path('collection_detail', {collectionId: collection.collectionId}) : path('system_collection_detail', {playerId: player.playerId}),
                 }) }}
             {% endif %}
-            {% if logged_user.profile is not null and logged_user.profile.playerId == collection.playerId and collection.visibility.value == 'public' %}
+            {% if adds_here|default(false) %}
+                <a href="{{ path('shared_collection_add', {collectionId: collection.collectionId}) }}" class="btn btn-sm btn-primary" data-testid="shared-collection-add">
+                    {{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }} {{ 'event_collection.add.title'|trans }}
+                </a>
+            {% endif %}
+            {% if organization is not null %}
+                {{ include('organization_collection/_team_actions.html.twig', {collection: collection, organization: organization, is_team: is_team, asks_club: asks_club|default(false), items: items}, with_context = false) }}
+            {% endif %}
+            {% if own_collection_page and collection.visibility.value == 'public' %}
                 {% if collection.collectionId %}
                     {{ include('_share_button.html.twig', {share_url: url('collection_detail', {collectionId: collection.collectionId}), share_title: collection.name ~ ' – ' ~ profile_name(player)}) }}
                 {% else %}
                     {{ include('_share_button.html.twig', {share_url: url('system_collection_detail', {playerId: player.playerId}), share_title: collection.name ~ ' – ' ~ profile_name(player)}) }}
                 {% endif %}
             {% endif %}
-            {% if logged_user.profile is not null and logged_user.profile.playerId == collection.playerId %}
+            {% if own_collection_page %}
                 {# Puzzle picker deep link: members get this very collection preselected (system
                    collection = sentinel id), everybody else the whole shelf #}
                 <a href="{{ path('puzzle_picker', logged_user.profile.activeMembership ? {collections: [collection.collectionId ?? system_collection_id]} : {source: 'mine'}) }}" class="btn btn-sm btn-outline-primary puzzle-picker-collection-link" rel="nofollow" title="{{ 'puzzle_picker.pick_from_collection'|trans }}">
@@ -202,11 +224,16 @@
                     collection: collection,
                     puzzle_statuses: puzzle_statuses,
                     logged_user: logged_user,
-                    isOwnProfile: logged_user.profile is not null and logged_user.profile.playerId == collection.playerId,
+                    isOwnProfile: own_collection_page,
+                    team_lends: is_team ? organization : null,
+                    asks_club: asks_club|default(false) ? organization : null,
                     viewer_puzzle_statuses: viewer_puzzle_statuses,
                     owner_solved: owner_solved|default(null),
                     practice_times: practice_times|default(null),
-                    owner_name: player_display_name(player.playerName, player.code),
+                    owner_name: organization is null ? player_display_name(player.playerName, player.code) : null,
+                    who_added: who_added|default({}),
+                    adds_here: adds_here|default(false),
+                    removes_any: removes_any|default(false),
                     source_collection_id: collection.collectionId ?? '__system_collection__',
                     currentCollectionId: collection.collectionId ?? '__system_collection__',
                 }) }}

@@ -15,10 +15,18 @@ use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
 readonly final class GetPuzzleChangeRequests
 {
+    /** Requests on one page of the moderators' list; null page = every request */
+    public const int PAGE_SIZE = 50;
+
     public function __construct(
         private Connection $database,
         private ClockInterface $clock,
     ) {
+    }
+
+    private static function offsetOf(null|int $page): int
+    {
+        return $page === null ? 0 : (max(1, $page) - 1) * self::PAGE_SIZE;
     }
 
     /**
@@ -69,25 +77,25 @@ SQL;
     /**
      * @return list<PuzzleChangeRequestOverview>
      */
-    public function allPending(bool $includeSecret = false, null|PuzzleChangeRequestFilter $filter = null): array
+    public function allPending(bool $includeSecret = false, null|PuzzleChangeRequestFilter $filter = null, null|int $page = null): array
     {
-        return $this->byStatus(PuzzleReportStatus::Pending, 'pcr.submitted_at DESC', $includeSecret, $filter);
+        return $this->byStatus(PuzzleReportStatus::Pending, 'pcr.submitted_at DESC', $includeSecret, $filter, limit: $page === null ? null : self::PAGE_SIZE, offset: self::offsetOf($page));
     }
 
     /**
      * @return list<PuzzleChangeRequestOverview>
      */
-    public function allApproved(bool $includeSecret = false, null|PuzzleChangeRequestFilter $filter = null): array
+    public function allApproved(bool $includeSecret = false, null|PuzzleChangeRequestFilter $filter = null, null|int $page = null): array
     {
-        return $this->byStatus(PuzzleReportStatus::Approved, 'pcr.reviewed_at DESC', $includeSecret, $filter);
+        return $this->byStatus(PuzzleReportStatus::Approved, 'pcr.reviewed_at DESC', $includeSecret, $filter, limit: $page === null ? null : self::PAGE_SIZE, offset: self::offsetOf($page));
     }
 
     /**
      * @return list<PuzzleChangeRequestOverview>
      */
-    public function allRejected(bool $includeSecret = false, null|PuzzleChangeRequestFilter $filter = null): array
+    public function allRejected(bool $includeSecret = false, null|PuzzleChangeRequestFilter $filter = null, null|int $page = null): array
     {
-        return $this->byStatus(PuzzleReportStatus::Rejected, 'pcr.reviewed_at DESC', $includeSecret, $filter);
+        return $this->byStatus(PuzzleReportStatus::Rejected, 'pcr.reviewed_at DESC', $includeSecret, $filter, limit: $page === null ? null : self::PAGE_SIZE, offset: self::offsetOf($page));
     }
 
     /**
@@ -95,9 +103,9 @@ SQL;
      *
      * @return list<PuzzleChangeRequestOverview>
      */
-    public function allOutdated(bool $includeSecret = false, null|PuzzleChangeRequestFilter $filter = null): array
+    public function allOutdated(bool $includeSecret = false, null|PuzzleChangeRequestFilter $filter = null, null|int $page = null): array
     {
-        return $this->byStatus(PuzzleReportStatus::Outdated, 'pcr.reviewed_at DESC', $includeSecret, $filter);
+        return $this->byStatus(PuzzleReportStatus::Outdated, 'pcr.reviewed_at DESC', $includeSecret, $filter, limit: $page === null ? null : self::PAGE_SIZE, offset: self::offsetOf($page));
     }
 
     /**
@@ -429,7 +437,7 @@ WHERE pcr.status = :status
     AND {$notSecret}
     {$filterCondition}
     {$imageCondition}
-ORDER BY {$orderBy}
+ORDER BY {$orderBy}, pcr.id
 {$page}
 SQL;
 

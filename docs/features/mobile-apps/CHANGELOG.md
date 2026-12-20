@@ -7,6 +7,74 @@ changelog".
 One entry per change, in the same pull request, marked *(iOS)*, *(Android)* or *(both)*. The newest heading is the version
 both apps are built with (`AppVersionTest` compares it with `ios/project.yml` and `android/app/build.gradle.kts`).
 
+## Planned versions
+
+What goes into which coming version, so every change to `ios/` or `android/` knows where it lands (Jan, 2026-12-19). A pull
+request moves its item from here to the version's lines below when it merges; a new idea for the apps gets its line here first.
+
+- **A January release (no number yet: smaller versions may go out before it; it takes the next free number - Jan, 2026-12-19), on Jan's day for the icon:** the normal icon instead of the Santa hat (both), the system rating
+  prompt after a happy moment (both), the iPhone microphone text naming the lounge and the microphone test (before the
+  Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first)
+- **The next version after 1.3.0 (its builds are sent):** the bundled path configuration knows the pages of a solve recorded
+  in advance - no pull to refresh while the camera films, on the typed name and on the host's check; never a kept copy of
+  the recording page. The server's rules bring it to every installed version already *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §7
+- **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in
+  a row inside the apps
+
+## 1.3.0 - sent 2026-12-19: App Store build 1587, Google Play build 1693 (released automatically when approved)
+
+Merged after the 1.2.1 builds were made (both from `1b8918df0`, 2026-12-17 23:38 Prague). Opened as 1.2.2; 1.3.0 since the
+iPhone gets a new widget (a new native feature = the middle number). Most lines are copies of the server's path
+configuration, which already reaches every installed version.
+
+- The iPhone gets the widget "Puzzlers you follow" (Android has it since 1.1.0): the newest times of the puzzlers the player
+  follows - small 1, medium 2, large 5, the lock screen 1 - from the same answer as My puzzling; a tap opens Home's feed of
+  the followed puzzlers *(iOS)* - [widget.md](widget.md) "Puzzlers I follow on iOS"
+- A tap on "Puzzlers I follow" opens Home itself on its Following chip, without a second Home and a Back over it: a rule of
+  the path configuration, so installed versions get it from the server *(both)* - [widget.md](widget.md) "Puzzlers I follow on iOS"
+- The hosts' Stage page of an online event ("/online-competitions/…/stage") does not reload when pulled down (on air, a
+  camera, a slide deck), and the bundled path configuration knows the address of the stage on the personal link. The
+  server's rules bring both to every installed version; the copy inside the app is in this one *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §3
+- The bundled path configuration knows the address of an online event's giveaways on the personal link (the winner's card).
+  No page looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §6
+- The Notifications bell in the top bar shows a small coral dot without a number when the only new things are times of
+  the puzzlers you follow (the website's bell has it since 2026-12-17); news about you still shows the number *(both)* -
+  [native-chrome.md](native-chrome.md) "Top bar"
+- The bundled path configuration knows the address of the community's "Puzzled 2026" share picture (what a guest and a
+  player without a puzzle of the year share), so it downloads like a player's own card. No page looks different *(both)* -
+  [puzzled-2026.md](../puzzled-2026.md) "The community's card"
+- Android opens https://myspeedpuzzling.com/app/home in the app, on the Home tab (the App Store's in-app event "Puzzled 2026"
+  links there; iPhone takes it from the server's apple-app-site-association, every installed version). The bundled path
+  configuration names its tab *(both)* - [puzzled-2026.md](../puzzled-2026.md) "Who gets a story"
+- The online venue's "Send your time" page ("/play/…/send-your-time") does not reload when pulled down, so a typed time and
+  note stay. The server's rules bring it to every installed version; the copy inside the app is in this one *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §5
+- The online venue's check-in page ("/play/…") does not reload when pulled down, so a typed passcode and name stay. The server's
+  rules bring it to every installed version; the copy inside the app is in this one *(both)* -
+  [venue.md](../online-competitions/venue.md)
+- The bundled path configuration knows the addresses of an online event day's lounge (its voices and its chat). No page
+  looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §4
+- The bundled path configuration knows the addresses of "Add my result to my profile" and of a person's card on an online
+  round's compete page. No page looks different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §1
+- The bundled path configuration knows the address of an online round's messages between puzzlers and hosts. No page looks
+  different *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §2
+- The bundled path configuration knows the address of an online round's time-lapse video ("Your time-lapse is ready" on the
+  compete page). No page looks different *(both)* - [venue.md](../online-competitions/venue.md) §5
+- The bundled path configuration knows the address of an online round's live results. No page looks different *(both)* -
+  [venue-parts.md](../online-competitions/venue-parts.md) §2
+- The bundled path configuration knows the address the names on an online round's cameras come from. No page looks different
+  *(both)* - [venue.md](../online-competitions/venue.md) §2.7
+- Adding puzzles to a collection somebody shared with the player does not reload when pulled down. The server's rules bring it
+  to every installed version; the copy inside the app is in this one *(both)* -
+  [types-and-look.md](../collections/types-and-look.md)
+- The look at a list of points before it is added to a ranking does not reload when pulled down. The server's rules bring it to every
+  installed version; the copy inside the app is in this one *(both)* - [ranking.md](../leagues/ranking.md)
+- The page where a team says which organization a collection belongs to does not reload when pulled down. The server's rules
+  bring it to every installed version; the copy inside the app is in this one *(both)* -
+  [organization-collections.md](../collections/organization-collections.md)
+
 ## 1.2.1 - sent 2026-12-18: App Store build 1493, Google Play build 1595 (both in review, released automatically when approved)
 
 Both apps go out with it together (Jan, 2026-12-17). The iPhone skips 1.2.0: it gets the *(both)* lines of 1.2.0 with this
@@ -30,11 +98,6 @@ version, next to the lines here.
   [types-and-look.md](../collections/types-and-look.md)
 - Adding puzzles to an event and the organiser's settings of its list do not reload when pulled down. The server's rules bring it to every
   installed version; the copy inside the app is in this one *(both)* - [event-collections.md](../collections/event-collections.md)
-- The online venue's check-in page ("/play/…") does not reload when pulled down, so a typed passcode and name stay. The server's
-  rules bring it to every installed version; the copy inside the app is in this one *(both)* -
-  [venue.md](../online-competitions/venue.md)
-- The bundled path configuration knows the address the names on an online round's cameras come from. No page looks different
-  *(both)* - [venue.md](../online-competitions/venue.md) §2.7
 
 ## 1.2.0 - Google Play 2026-12-17 (build 1577)
 

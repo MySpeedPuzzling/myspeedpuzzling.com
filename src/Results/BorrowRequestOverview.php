@@ -21,10 +21,14 @@ final readonly class BorrowRequestOverview
     public function __construct(
         public string $requestId,
         public string $askerId,
-        public string $ownerId,
-        public string $counterpartId,
+        public null|string $ownerId,
+        // A club's ask (docs/features/collections/organization-collections.md O14): its asker sees the organization
+        public null|string $organizationId,
+        public null|string $organizationName,
+        public null|string $organizationSlug,
+        public null|string $counterpartId,
         public null|string $counterpartName,
-        public string $counterpartCode,
+        public null|string $counterpartCode,
         public null|string $counterpartAvatar,
         public bool $counterpartIsPrivate,
         public null|string $note,
@@ -37,7 +41,17 @@ final readonly class BorrowRequestOverview
 
     public function counterpartDisplayName(): string
     {
+        // The asker of a club's ask has the organization on the other side, never a team member
+        if ($this->counterpartCode === null) {
+            return $this->organizationName ?? '';
+        }
+
         return PlayerDisplayName::of($this->counterpartName, $this->counterpartCode);
+    }
+
+    public function isOrganizations(): bool
+    {
+        return $this->organizationId !== null;
     }
 
     public function countWithStatus(BorrowRequestItemStatus ...$statuses): int

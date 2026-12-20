@@ -1,6 +1,6 @@
 /**
  * Push-to-talk into the hall of an online round (docs/features/online-competitions/README.md §5.12 "The moderator
- * console", contract phase-1b.md §8: the host joins the hall with `allowSubscribers: 'all'`) - the pure state, no DOM,
+ * console", contract phase-1b.md §8: the whole hall may hear a host) - the pure state, no DOM,
  * pinned by tests/online-console-harness.mjs. The console (assets/online/console_video.js) turns it into the
  * microphone's mute / unmute and the on-air indicator.
  *

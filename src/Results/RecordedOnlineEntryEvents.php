@@ -9,7 +9,10 @@ namespace SpeedPuzzling\Web\Results;
  * `POST /api/compete/{token}/events`: every acknowledged id (stored now, or stored before - an event sent again), every
  * refused event with its reason (`unknown_type`, `invalid_fields`, `wrong_round`, `not_entered`, `too_many_events`).
  * An event in neither list is sent again by the phone. `activeDeviceChanged`: a `device.ready` handed the entry to
- * another device - the heartbeat's cached lookup (OnlineAccessLight) must be read again.
+ * another device - the heartbeat's cached lookup (OnlineAccessLight) must be read again. `signalEntries`: the round
+ * entries (CompetitionParticipantRound ids - a team's captain row) whose devices in a pairing should hear that the
+ * finish or the roles changed (OnlineEntryLiveSignal, venue.md §4). `boardRounds`: the rounds whose live board a stored
+ * Done, undo, "Keep puzzling" or time-up report moved (OnlineBoardSignal, venue-parts.md §2).
  */
 readonly final class RecordedOnlineEntryEvents
 {
@@ -19,6 +22,10 @@ readonly final class RecordedOnlineEntryEvents
         /** @var list<array{id: null|string, reason: string}> */
         public array $refused,
         public bool $activeDeviceChanged,
+        /** @var list<string> */
+        public array $signalEntries = [],
+        /** @var list<string> */
+        public array $boardRounds = [],
     ) {
     }
 }

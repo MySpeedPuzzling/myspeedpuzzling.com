@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Results\League;
 
+use SpeedPuzzling\Web\Results\League\Ranking\RankingHead;
 use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
+use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use SpeedPuzzling\Web\Value\RoundCategory;
 
 /**
@@ -38,6 +40,10 @@ readonly final class LeaguePublicHead
         public array $draftMemberNames = [],
         // Whether the page has to ask for "Your puzzle" of a signed-in player (LeagueTeamPuzzles) - told to nobody
         public LeaguePlanVisibility $planVisibility = LeaguePlanVisibility::Organisers,
+        // What one date of the season is called (moving-divisions.md Part 4) - the manage pages' tabs and head say it
+        public LeagueSeasonWord $seasonWord = LeagueSeasonWord::Week,
+        // A ranking over time instead of a season (`hasCountedWeek` = it has a public line of points) - null for a season
+        public null|RankingHead $ranking = null,
     ) {
     }
 

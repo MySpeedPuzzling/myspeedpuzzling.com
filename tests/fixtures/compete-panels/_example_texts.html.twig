@@ -1,0 +1,7 @@
+{#- The test-only example panel's own texts (tests/fixtures/compete-panels/example_panel.js): what a part's
+    templates/compete/panels/_<name>_texts.html.twig looks like - one JSON object, plain texts with |trans, plural ones
+    with browser_translation(). Checked by tests/CompeteTextsTest.php. -#}
+{{- {
+    example_waiting: 'compete.screen.waiting'|trans,
+    example_minutes: browser_translation('compete.page.time_limit'),
+}|json_encode|raw -}}

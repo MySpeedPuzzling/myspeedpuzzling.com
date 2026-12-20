@@ -125,7 +125,7 @@ enum RoundPuzzleReveal: string
      * The reveal moment of a round puzzle row as SQL - NULL for a manual reveal (and a stopwatch reveal before its start).
      *
      * $roundAlias must be a real competition_round row (the round of $roundPuzzleAlias): the automatic moment reads its
-     * starts_at and reveal_delay_minutes.
+     * starts_at, day_known (RoundDay) and reveal_delay_minutes.
      */
     public static function sqlRevealAt(string $roundPuzzleAlias, string $roundAlias): string
     {
@@ -134,7 +134,7 @@ enum RoundPuzzleReveal: string
         $stopwatch = self::Stopwatch->value;
 
         return "(CASE {$roundPuzzleAlias}.reveal_mode"
-            . " WHEN '{$automatic}' THEN {$roundAlias}.starts_at + make_interval(mins => {$roundAlias}.reveal_delay_minutes)"
+            . " WHEN '{$automatic}' THEN " . RoundDay::sqlLatestStart($roundAlias) . " + make_interval(mins => {$roundAlias}.reveal_delay_minutes)"
             . " WHEN '{$scheduled}' THEN {$roundPuzzleAlias}.reveal_at"
             . " WHEN '{$stopwatch}' THEN {$roundPuzzleAlias}.reveal_at"
             . ' END)';

@@ -10,7 +10,8 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
 
 /**
  * The season facts box of a public league page (GetLeaguePublicHead, docs/features/leagues/README.md "Public"): the
- * first and last night, the weekday and time when every night shares them, the places, how many teams in how many
+ * first and last night, the weekday and time when the season really is weekly ("Every Saturday from 12:30" - never said of
+ * a fortnightly or monthly one, isWeekly()), the places, how many teams in how many
  * divisions. Read only from the regular nights (not make-ups) of counting weeks whose event is publicly visible - a
  * draft event's night never shows its date, time or place here; a week without such a night is dated by its own
  * `starts_on`.
@@ -18,10 +19,14 @@ use SpeedPuzzling\Web\Value\RoundTimezone;
 readonly final class LeagueSeasonFacts
 {
     public const int PLACES_SHOWN = 3;
+    // "Every …" is said from this many dates on, with at most this many breaks (a holiday), none longer than this many days
+    public const int WEEKLY_DATES_MIN = 3;
+    public const int WEEKLY_BREAKS_MAX = 2;
+    public const int WEEKLY_BREAK_DAYS_MAX = 28;
 
     /**
-     * @param null|int $weekday ISO-8601 (1 = Monday) - only when every night with a known start shares it
-     * @param null|string $time `H:i` in the nights' own zone - only when every night with a known start shares it (and the weekday)
+     * @param null|int $weekday ISO-8601 (1 = Monday) - only when every night shares it and the time, and the dates are weekly
+     * @param null|string $time `H:i` in the nights' own zone - null exactly when $weekday is
      * @param list<string> $places distinct, in the order of the nights, at most PLACES_SHOWN
      */
     public function __construct(
@@ -46,7 +51,7 @@ readonly final class LeagueSeasonFacts
 
     /**
      * @param list<array{id: string, starts_on: null|string}> $weeks the counting weeks, in order
-     * @param list<array{week_id: string, starts_at: string, timezone: null|string, country: null|string, series_country: null|string, time_known: bool, place: null|string}> $nights by start
+     * @param list<array{week_id: string, starts_at: string, timezone: null|string, country: null|string, series_country: null|string, time_known: bool, day_known?: bool, place: null|string}> $nights by start
      */
     public static function fromRows(array $weeks, array $nights, int $teams, int $divisions, int $teamsInTables): self
     {
@@ -55,15 +60,22 @@ readonly final class LeagueSeasonFacts
         $firstNightDayOfWeek = [];
         /** @var array<string, true> $slots weekday|time */
         $slots = [];
+        /** @var array<string, true> $dates Y-m-d of every night, in its own zone */
+        $dates = [];
         $places = [];
+        // A night whose day or time is not known yet: nothing can be said of every night (RoundDay)
+        $startUnknown = false;
 
         foreach ($nights as $night) {
             $zone = new DateTimeZone(RoundTimezone::resolve($night['timezone'], $night['country'], $night['series_country']));
             $local = (new DateTimeImmutable($night['starts_at'], $utc))->setTimezone($zone);
             $firstNightDayOfWeek[strtolower($night['week_id'])] ??= $local->format('Y-m-d');
 
-            if ($night['time_known']) {
+            if (($night['day_known'] ?? true) === false || $night['time_known'] === false) {
+                $startUnknown = true;
+            } else {
                 $slots[$local->format('N|H:i')] = true;
+                $dates[$local->format('Y-m-d')] = true;
             }
 
             $place = trim((string) $night['place']);
@@ -87,7 +99,7 @@ readonly final class LeagueSeasonFacts
         $weekday = null;
         $time = null;
 
-        if (count($slots) === 1) {
+        if (count($slots) === 1 && $startUnknown === false && self::isWeekly(array_map(strval(...), array_keys($dates)))) {
             [$weekdayPart, $time] = explode('|', array_key_first($slots));
             $weekday = (int) $weekdayPart;
         }
@@ -104,5 +116,36 @@ readonly final class LeagueSeasonFacts
             divisions: $divisions,
             teamsInTables: $teamsInTables,
         );
+    }
+
+    /**
+     * Dates 7 days apart, a skipped week here and there aside: at least WEEKLY_DATES_MIN of them, at least two 7-day steps
+     * for every longer one, few and short breaks. Fortnightly, monthly and "the first two Saturdays of a month" are not.
+     *
+     * @param list<string> $dates distinct Y-m-d, all of one weekday
+     */
+    private static function isWeekly(array $dates): bool
+    {
+        if (count($dates) < self::WEEKLY_DATES_MIN) {
+            return false;
+        }
+
+        sort($dates);
+        $utc = new DateTimeZone('UTC');
+        $breaks = [];
+
+        for ($i = 1; $i < count($dates); $i++) {
+            $days = (int) (new DateTimeImmutable($dates[$i - 1], $utc))->diff(new DateTimeImmutable($dates[$i], $utc))->days;
+
+            if ($days !== 7) {
+                $breaks[] = $days;
+            }
+        }
+
+        $weekly = count($dates) - 1 - count($breaks);
+
+        return count($breaks) <= self::WEEKLY_BREAKS_MAX
+            && $weekly >= 2 * count($breaks)
+            && ($breaks === [] || max($breaks) <= self::WEEKLY_BREAK_DAYS_MAX);
     }
 }

@@ -19,15 +19,17 @@ use SpeedPuzzling\Web\Value\StudioInviteStatus;
 /**
  * An invitation to the studio of an online round (docs/features/online-competitions/README.md §5.12 "The studio flow",
  * contract phase-1b.md §4): the host asks a finisher to come on air (InviteToStudio), the participant joins or declines
- * (AnswerStudioInvite), the host thanks them (EndStudioGuest) - or the guest leaves the studio (the LiveKit webhook,
- * RecordStudioGuestPresence).
+ * (AnswerStudioInvite), the host thanks them (EndStudioGuest) - or the guest leaves the studio ("Leave the studio",
+ * LeaveStudio).
  *
  * - One open invitation per participant and round: `invited` (not expired yet) or `joined`.
  * - Unanswered for EXPIRES_AFTER_SECONDS it is expired - checked on read (statusAt()); the stored status says
  *   `expired` only once something wrote it (a new invitation of the participant, an end).
- * - `onAirFrom` is when LiveKit saw the guest in the studio (its webhook), `onAirTo` when they left or were thanked.
+ * - `onAirFrom` is when the guest got their key to the studio (RecordStudioGuestPresence), `onAirTo` when they left or were thanked.
  *
- * Changed only through join(), decline(), end(), expire() and cameOnAir().
+ * - A guest whose pages are all gone is ended too (EndLostStudioGuests), with `connectionLostAt`.
+ *
+ * Changed only through join(), decline(), end(), connectionLost(), expire() and cameOnAir().
  */
 #[Entity]
 class StudioInvite
@@ -50,6 +52,11 @@ class StudioInvite
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $onAirTo = null;
+
+    // Ended because the guest was gone: when a page of theirs was there last - null for every other end
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $connectionLostAt = null;
 
     public function __construct(
         #[Id]
@@ -136,6 +143,19 @@ class StudioInvite
     }
 
     /**
+     * The guest is gone - no page of theirs since $lastSeenAt (StudioGuestPresence): off air since then, and back only with
+     * a new invitation
+     */
+    public function connectionLost(DateTimeImmutable $lastSeenAt): void
+    {
+        if ($this->status === StudioInviteStatus::Joined) {
+            $this->status = StudioInviteStatus::Ended;
+            $this->connectionLostAt = $lastSeenAt;
+            $this->onAirTo = $this->onAirFrom !== null && $this->onAirFrom > $lastSeenAt ? $this->onAirFrom : $lastSeenAt;
+        }
+    }
+
+    /**
      * Written once something comes across an invitation that ran out unanswered (statusAt())
      */
     public function expire(): void
@@ -146,7 +166,7 @@ class StudioInvite
     }
 
     /**
-     * LiveKit saw the guest in the studio - the first time counts (the webhook may come again, a phone may reconnect)
+     * The guest joins the studio - the first time counts (a phone asks for a new key when it reconnects)
      */
     public function cameOnAir(DateTimeImmutable $at): void
     {

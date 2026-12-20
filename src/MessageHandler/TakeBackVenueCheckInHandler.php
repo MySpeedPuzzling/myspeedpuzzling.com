@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\MessageHandler;
 
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
@@ -41,6 +44,7 @@ readonly final class TakeBackVenueCheckInHandler
         private OnlineVenueRepository $venueRepository,
         private PlayerRepository $playerRepository,
         private ParticipantLinks $participantLinks,
+        private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
     }
@@ -69,6 +73,8 @@ readonly final class TakeBackVenueCheckInHandler
 
         if (self::linkCameWithTheCheckIn($participant, $records, $checkedInAt)) {
             $this->participantLinks->unlink($participant, ParticipantLinkAction::Unlinked, $host, $now);
+            // The account's name goes with the link: the event's open online pages read who is who again (after the commit)
+            $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($participant->competition->id->toString()), [new DispatchAfterCurrentBusStamp()]);
         }
 
         foreach ($records as $record) {

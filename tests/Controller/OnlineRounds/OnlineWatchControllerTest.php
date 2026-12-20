@@ -121,7 +121,7 @@ final class OnlineWatchControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.online-watch--obs[data-watch-state="unavailable"]'));
         self::assertCount(0, $crawler->filter('h1'));
 
-        // No media server (LIVEKIT_* empty - production today), the round's video on
+        // No media server (REALTIMEKIT_* empty), the round's video on
         self::ensureKernelShutdown();
         $this->turnLiveVideoOff();
         $browser = self::createClient();

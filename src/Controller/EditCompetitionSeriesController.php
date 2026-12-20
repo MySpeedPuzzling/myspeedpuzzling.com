@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Security\AdminAccessVoter;
 use SpeedPuzzling\Web\Security\CompetitionSeriesEditVoter;
 use SpeedPuzzling\Web\Security\OrganizationEditVoter;
 use SpeedPuzzling\Web\Services\CompetitionUrlField;
+use SpeedPuzzling\Web\Services\EventLogos\EventLogoInheritance;
 use SpeedPuzzling\Web\Services\Organizations\OrganizationSelectChoices;
 use SpeedPuzzling\Web\Services\PhotoStash\FormPhotoStash;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -48,6 +49,7 @@ final class EditCompetitionSeriesController extends AbstractController
         private readonly FormPhotoStash $formPhotoStash,
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly OrganizationSelectChoices $organizationSelectChoices,
+        private readonly EventLogoInheritance $eventLogoInheritance,
     ) {
     }
 
@@ -99,7 +101,11 @@ final class EditCompetitionSeriesController extends AbstractController
             ? $this->organizationSelectChoices->forPlayer($playerId, $this->isGranted(AdminAccessVoter::ADMIN_ACCESS), $currentOrganizationId)
             : [];
 
+        // The logo it shows without its own - its organization's (EventLogo); with its own, "Use … instead"
+        $inheritedLogo = $this->eventLogoInheritance->ofSeries($series);
+
         $form = $this->createForm(CompetitionFormType::class, $formData, [
+            'remove_logo_field' => $series->logo !== null && $inheritedLogo !== null,
             'url_field' => true,
             'series' => true,
             'organization_choices' => $organizationChoices !== [] ? $organizationChoices : null,
@@ -143,6 +149,7 @@ final class EditCompetitionSeriesController extends AbstractController
                         schedule: $data->schedule,
                         eventTypes: EventTypes::of($data->eventTypes),
                         slug: $slug,
+                        removeLogo: $form->has('removeLogo') && $data->removeLogo,
                     ));
 
                     if ($playerId !== null) {
@@ -181,6 +188,7 @@ final class EditCompetitionSeriesController extends AbstractController
             'kept_photos' => $playerId !== null ? $this->formPhotoStash->keep($form, $restoredPhotos, $playerId) : [],
             'series' => $seriesOverview,
             'slug_prefix' => $this->urlField->prefix('competition_series_detail', 'slug'),
+            'inherited_logo' => $inheritedLogo,
         ]);
     }
 }

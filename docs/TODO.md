@@ -4,6 +4,160 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Live video without LiveKit (`docs/features/online-competitions/live-video-operations.md`, 2026-12-20)
+- [ ] The servers (production, sandbox): remove what LiveKit needed - the list is §5 there
+- [ ] One release later, on the servers: `LIVE_VIDEO_PROVIDER` and `LIVEKIT_*`
+- [ ] One release later, in the database: rows written with LiveKit's identities (`p:{participant id}`, 36 characters) in
+      `live_video_voice` and `online_lounge_camera` - nobody can be matched to them; the only column to drop is
+      `live_video_member.name_hash` (below). No table belonged to LiveKit alone
+- [ ] Store declarations that lean on "our own server" for live video (`docs/features/mobile-apps/store/privacy-answers.md`
+      P7, C3, C9) - Jan to look at them again before RealtimeKit is on in production: the sound
+      and picture pass Cloudflare now, and Cloudflare keeps call statistics for 6 months (venue.md §2.7, §2.8)
+
+## Online venue - a solve in advance (`docs/features/online-competitions/venue-parts.md` §7 "As built", 2026-12-20)
+- [ ] Walk one full solve (hours, not minutes) in a browser and in both apps: screen stays on, the charger row, a page closed and opened again, network lost at Done
+- [x] The sandbox's own bucket (R2) has no lifecycle rule that deletes by age, only the default one for unfinished uploads (checked 2026-12-20)
+- [ ] **Before the first recording on production**: its own bucket does not exist yet - it must get no rule that deletes by age either: these pictures are kept from the end of the round, which can be months later
+- [ ] Two devices of one solve: no pairing code as in the live round (the second one opens the same personal link and shows the clock and Done)
+- [ ] A reminder for a recording that was never sent (today: the hosts see "Not sent", the person sees it on their page)
+- [ ] The hosts' list refreshes by reload only
+- [ ] Czech on the competition pages: the older ones say "vy" (`online_rounds`, `online_join`, `online_devices`, `online_venue`, most of `compete`), the newer ones "ty" (`online_advance`, `online_profile`, `online_timelapse`) - Jan picks one form, then one pass over all of them (German is "Sie", French "vous" everywhere there since 2026-12-20)
+- [ ] Who solved a round in advance has only the chat in the lounge while their link is about that round: no microphone (no camera anyway until the round has ended, §7 "The camera") (`LiveVideoKeys::mayBeInTheHall()` asks for an entry of the round). Letting them in means a hall key without an entry - decide with the first organiser who asks
+- [ ] `AdvanceCards` reads fresh with every state of a personal link: the shared-cache helper of #1053 belongs there if it ever shows up in the traces
+
+## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)
+- [ ] lily cron: `myspeedpuzzling:prune-online-slides` daily, production and sandbox
+- [ ] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts
+- [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall, PDF → pictures (pdf.js)
+- [ ] Counts (ready, solving, finished) and the hosts' message form on the Stage tab
+- [ ] "Duplicate" copies the slide deck
+- [ ] Slides move to the venue's own store (R2, `ONLINE_MEDIA_PRIMARY_*`) from the site's bucket - Jan 2026-12-19: later
+- [ ] Failed photo uploads count towards an entry's evidence photo limit (`GetOnlineEntryUsage::media()` counts abandoned rows of the evidence, not of the time-lapse) - walk of #1069
+- [ ] "Live results" switched off: a result a host enters at the desk reaches somebody still solving only with their next state, as the board is not read (`board_panel.js` tellOwnResult()); one taken back again is seen within 20 s (`deskPollMs()`)
+- [ ] The stage's hosts' page has the brand colours' contrast gap too: coral `btn-primary` 2.82:1, Off air (`btn-danger`) 3.53:1, active breadcrumb 3.61:1 (walk of #1069) - part of the decision in "Hosts' page contrast" below
+- [ ] Browser walk: two hosts (computer + phone) and one puzzler, iPhone Safari 27 screen sharing, both apps
+
+## Inherited event logos (`docs/features/organizations/README.md` "Logos", 2026-12-19)
+- [ ] A league in an organization without a series has no logo of its own (its nights show the organization's) - give it one only if an organiser asks (would need a series)
+- [ ] `DraftCanaryTest` covers the page headers, JSON-LD and the add form's picker for a draft organization's logo; the other lists (partner finder, popular strips, displays, API) share `EventLogo::sql()` but have no canary of their own
+
+## Online venue - giveaways (`docs/features/online-competitions/venue-parts.md` §6 "As built: I", 2026-12-19)
+- [ ] Rolling names on the stage when a host draws (part E) - built last by §6
+- [ ] Prize pictures (`online_giveaway_prize` has no picture yet) - built last by §6
+- [ ] Choosing on the round results page (today: the personal link only) - built last by §6
+- [ ] Hosts' page: say under "unofficial too" that a sender who is not on the list is never drawn and how to add them (participants sheet first) - Jan, 2026-12-19
+- [ ] Hosts' page refreshes by reload only - a live refresh (another host's draw) if hosts ask
+- [ ] **Before 24 Feb 2027**: check the Apple 5.3 sentence on the iOS winner's card (`compete.winner.apple`) against the App Review Guidelines - Jan, 2026-12-19
+- [ ] Walk it in a browser and both apps: hosts' page at 390 px, the winner's card (light + dark), the welcome back line
+- [ ] Moderation page: its theme colours reach only 2.8-3.6:1 (walk 3 of #1053) - part of the brand colours decision in the line below
+- [ ] Hosts' page contrast: the mailto links and `btn-primary` reach 2.82:1 with the site's brand colours (browser walk of #1047) - needs a site-wide decision on the brand colours, not a giveaways fix
+
+## Online venue - the result to the profile and player cards (`docs/features/online-competitions/venue-parts.md` §1 "As built: B", 2026-12-18)
+- [ ] `OfficialResultPublished` says "Your result is on your profile" when `online_profile_result` has it (reads it in the notification query)
+- [ ] Online timing settings: "Results appear on profiles right after Done" / "… from <reveal>" beside the puzzle's setting
+- [ ] The switch on the connect / claim pages, and `AddOnlineResultToProfile` right after a later sign-in or claim
+- [ ] A photo that arrives after the add (for a day, unless removed); "Choose another" (other stills, an upload)
+- [ ] Desk results that only clear an official result after publishing, and unfinished desk results, queue no add/follow
+      (`RecordRoundResultsHandler` dispatches `OfficialRoundResultsPublished` for finished results only) - the next
+      publish / trigger catches up
+- [ ] Jan to confirm: with "never answered = on" a camera still goes onto the profile of a proven player who never
+      opened the window, shown to others when their "Show new photos to others" default is on
+- [ ] Badges on the card (`GetBadges`, up to 5); Report / "Hide this person" from a camera or chat (part F)
+- [ ] An event made public after its round: nothing queues the add until the results are published (publishing catches up)
+- [ ] Walk it on real phones: Get ready switch, the window's first try + photo, a card from the board (web, iOS, Android)
+
+## Stopwatch: names, the puzzle, several at once (`docs/features/stopwatch.md`, 2026-12-18)
+
+- [ ] Walk "Which puzzle is this?" inside both apps with the keyboard up (iOS: the app's own bottom sheet; Android: the
+      full-screen dialog, system Back closes it) - walked only in the iOS simulator's Safari and as Android markup in
+      desktop Chrome.
+
+## Online control room for 150 people (`docs/features/organizer-pages.md` "The online pages", reviews of #1038)
+
+- [ ] The live-video console's grid the problems-first way: with live video the control room keeps its card grid in
+  name order (no problems first, no fold) - the CJPA round runs with video, so that is the page its host uses
+- [ ] Copy link / QR code in an opened row ("I lost my link" in the last ten minutes) - needs the personal link in
+  `online_live`, not drawing only
+- [ ] Counts as filters and a search over the people (plan P2): the counts line under "Puzzlers" becomes the filters
+
+## Online venue - the lounge (`docs/features/online-competitions/venue-parts.md` §4 "As built: F1" / "As built: F2", 2026-12-18/19)
+- [x] F2: cameras in the lounge - Everyone, Puzzle wall, Speaker, pages of 16 / 4 tiles, only the shown page received (`venue-lounge-cameras`)
+- [ ] F2 left: the tile's time, "Paused" while iOS holds the camera in the background, the stage tile once Part E exists
+- [ ] F2: in §2.5 watch that 16 small tiles stay on the small layer (measured with 5: venue.md §2.1 "Layers") and the burst of a page turn (4 new per 400 ms)
+- [ ] The first joins of a new event get a burst of 503s from `video-token` while the room is made: create the room ahead of time (with the 300-connection test, §2.5)
+- [ ] `/join?round=` for somebody already in the event shows their old round instead of offering the new one
+- [ ] F2: on iOS Safari and the iOS / Android shells, check that `limitCamera()` (640 × 360 on the clone) leaves the page's own track at its size (`getSettings()`, the evidence's frames)
+- [ ] F2: walk it on two phones + a computer: Camera on/off, host Stop/Allow, block, a later round's secret
+- [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day, or with a round somebody solved in advance (venue-parts.md §7 "The camera")
+- [ ] F2: a phone says "Your camera is on your other device - turn it on or off there" while the laptop still stands on the checklist, which has no such button (walk 5 of #1053)
+- [ ] F2, load test: the host's stage picture flips between 720p and 180p about every 30 s for all viewers, stepped down by Cloudflare itself (`priorityOrdering: asciibetical` allows it) - check it on separate lines (walk 5 of #1053)
+- [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last
+- [ ] Apps: the shells already grant the microphone (iOS `UIController`, Android manifest `RECORD_AUDIO`); iOS's
+      `NSMicrophoneUsageDescription` names only the live studio - add the lounge with the next binary; walk it on phones
+- [ ] Walk it in a browser: 12 voices + hands, host mute heard as silence at once, chat on two phones, report → admins
+- [ ] The participant's messages panel shows a host's reply like a message to everybody - mark it "Reply to you"
+
+## Online venue - unofficial results (`docs/features/online-competitions/venue-parts.md` §5 "As built", 2026-12-18)
+- [x] lily cron: `myspeedpuzzling:prune-unofficial-results` daily 03:58, production and sandbox (since 2026-12-19)
+- [ ] Unofficial results desk at 390 px: the table scrolls sideways, Accept/Refuse sit off-screen; stack the row on phones
+- [ ] Unofficial results pages (send page, desk section, public section): no dark-mode styles yet
+- [ ] "Send your time" on the personal link too (compete page panel) - decided yes, build it with part B
+- [ ] Accepted unofficial results on the board's full list once the round is published (part D's `OnlineBoard`) - decided: later
+- [ ] Walk it in a browser and both apps: the send page (photo picker, 390 px), the desk's Correct form, the results page
+
+## Online venue - the round's screens (`docs/features/online-competitions/venue-parts.md` §2 "As built: screens", 2026-12-18)
+- [x] Get ready: "Add my result to my profile" switch and the window's photo row (part B, `venue-profile`)
+- [x] "Hear the talk": wired to the lounge's voices (part F1, `venue-lounge-voices`: one key, `hearTheTalk()`)
+- [ ] The window after Done: "Join the talk" / "Go to the lounge" row (part F)
+- [ ] iOS `NSMicrophoneUsageDescription`: mention the microphone test and the lounge (today: studio + photo picker only) - next app release
+- [ ] Real phones: the microphone test while the camera films (iOS may mute the camera track while the mic opens), the window's
+  Back on Android and the back swipe in the iOS app, 390 px and desktop in light and dark mode
+- [ ] The board itself still shows the server's rows only - an offline Finished is in the window (context `result()`), not on the board
+
+## Online venue - messages (`docs/features/online-competitions/venue-parts.md` §2 "As built: messages", 2026-12-18)
+- [x] lily cron for `myspeedpuzzling:prune-online-messages` (daily 03:52, production and sandbox, since 2026-12-18)
+- [x] Reply to one person and the Moderation page including `online_rounds/_messages.html.twig` (part F1, `venue-lounge-voices`)
+- [ ] Drop Doctrine's plain `round_id` index of `online_message` (its `(round_id, channel, received_at)` index covers it)
+- [ ] Walk it on real phones: overlay + sound on two devices (camera-only quiet), "Use this time" into review and desk
+
+## Organization collections (`docs/features/collections/organization-collections.md`, 2026-12-18)
+- [ ] A club without a member with a membership can not create its first collection (open question for Jan)
+- [ ] Club loans send no notifications (O18): "lent to you" / "returned" in the organization's name
+- [ ] The selection bar on an organization's collection for the team (Move to… / Remove / Lend to… several at once) -
+      today one puzzle at a time from its card
+- [ ] Scanning into an organization's collection from multiscan (today: the adding page's scanner)
+- [ ] API v1: `organization` on the holder's collections (O19), the team's writes through the API
+- [ ] Lend/borrow history: a club loan's transfers show no owner name - "from <organization>" there too (Borrowed list and export have it)
+
+## Online venue: two devices (`docs/features/online-competitions/venue.md` §4 "As built")
+
+- [ ] The control room's tap column (`GetOnlineLiveParticipants`) through `OnlineFinishRule` - today the last tap not
+  undone or continued by its own id (with two devices the later tap of one finish, or a tap taken back through its partner)
+- [ ] Prune expired `online_pairing_code` rows nobody used (small; a daily prune with the online media one) - never the
+  used ones: they say which devices are paired
+- [ ] Walk it on real phones: two phones, notebook + phone, a pair's two phones, a dead camera phone mid-round, iOS
+  and Android apps (portrait)
+- [ ] Detection `on` with two devices: the suggestion still takes the first tap, not the finish rule's
+- [ ] A let-go camera phone reloaded: for ~3 s, until its first heartbeat names the other device, it shows "Camera on" and
+  Finished and may upload one periodic photo before "Opened on another device" - film and upload nothing before the
+  server said this device holds the entry
+- [ ] A let-go Done phone reloaded no longer names its own saved tap ("Saved: 07:27"): `unpaired` is learned only from
+  the change between two states (`unpairedElsewhere()`), not from a fresh page - the state would need to say it
+- [ ] "Automatic (online)" label (`src/Query/OnlineAutomaticResult.php`): the rule for rows written before 2026-12
+  (entered by the player who turned online timing on, within a minute of the automatic record) also reads a NEW row the
+  organiser confirmed within that minute as automatic - desk, sheet and export say "Automatic (online)" and typing the same
+  value sends again. The result is safe (`decidedByPerson()` reads who entered it); limit the rule to rows before the date
+  automatic writes started leaving `result_entered_by_id` empty (walk of #1003, 2026-12-18)
+
+## Store visibility (`docs/features/activity-analytics.md` "Official store badges", 2026-12-18)
+- [ ] Apps: ask for a rating with the system prompt (iOS `SKStoreReviewController`, Android In-App Review API) after a happy
+      moment - a new personal best or the 5th saved result, never on the first launch; the systems cap how often it shows.
+      Ship with the January release of both apps (normal icon)
+- [ ] App Store keywords: before the next iOS version, compare `ios/fastlane/metadata/*/keywords.txt` with the queries
+      Search Console shows; "puzzle tracker" matters more to Jan than "speed puzzling"
+- [ ] Early January: is the app found by Google for "myspeedpuzzling" (store pages) and by Google Play search for "puzzle tracker" /
+      "speed puzzling"? If not, the Play title is the next lever ("puzzle tracker" first)
+
 ## The online pages (`docs/features/organizer-pages.md` "The online pages", 2026-12-17)
 - [ ] The organizer guide (`templates/organizer_guide.html.twig`): its texts follow the new pages, its pictures of Online
       timing, the settings and the join link (`settings-top.jpg`, `join-card.jpg`…) still show the old ones - take them again
@@ -14,7 +168,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Settings: "Joining closes" stays active while the round is not offered on the join link; the three lines about participants
       would read better as rows
 - [ ] "Needs a look" in Timing accuracy and the review is "to confirm" on Online timing - one name, with the review's pages
-- [ ] The join page's "You're in!": the date line runs out of the card at 375 px
 - [ ] German: the detection help and the expired-page messages of the settings still say "Sie"
 
 ## Event administration (`docs/features/organizer-pages.md`, 2026-12-17)
@@ -22,8 +175,8 @@ that would otherwise be forgotten. Newest section on top.
   really is 12:00 cannot be told from "not known" and stays not known
 - [ ] The public event page counts a round without a time limit as over the moment it starts (`EditionRoundDetail::isOverAt()`)
 - [ ] Registration: "Close now" beside "Open" (today: set the closing time to now)
-- [ ] "You organize": drafts whose day is long over fold with the past ones
-- [ ] "You organize": a search field from about 30 rows
+- [ ] "Manage events": drafts whose day is long over fold with the past ones
+- [ ] "Manage events": a search field from about 30 rows
 - [ ] The delete question of an event, a date or a round that counts in a league does not say that it leaves the league too
 - [ ] An event's Photos page: "Share" and "Choose photos" in the darker coral of the other buttons, 44 px high on a phone
 - [ ] Searchable selects are 48 px high, the fields beside them 46-50 px - the same height
@@ -157,32 +310,47 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Online venue - live video on RealtimeKit (`docs/features/online-competitions/venue.md` §2.6, branch `venue-video`, 2026-12-17)
 
-- [ ] `compete_controller.js` (after venue-devices): on the stopwatch topic's `{type: "online.studio"}` ask the heartbeat at
-  once, so a studio invitation arrives without waiting for the next beat.
 - [ ] Push the hall's voices list to connected pages (`session.setVoices()`) - today a page reads it with its key only.
 - [ ] A ban button in the control room (`online_live_video_ban` exists; `failed` > 0 = say that they may still be in the
   room and offer it again) and a text for a banned participant's page.
 - [ ] Walk the console, the studio and the watch page in a browser against a RealtimeKit test app (only the adapter was). In the
       same walk read every request to `*.realtime.cloudflare.com`: no name, no personal link (venue.md §2.7).
 - [ ] Every new version of `@cloudflare/realtimekit`: check again that its log sender stays off and what its statistics carry
-      (venue.md §2.7; `OnlineRealtimeKitSdkScriptTest` fails until its version is changed on purpose).
-- [ ] **Server step (lily.srv, the orchestrator; before #1006's privacy texts go live):** a daily crontab row for
-  `myspeedpuzzling:prune-live-video-people` (no argument = 7 days, the number the privacy policy gives - change both
-  together; venue.md §2.8), in the form of the other prune rows (e.g. `prune-online-media`), at a free minute between 03:00
-  and 05:00 (taken in this file: 03:29, 03:37, 03:47, 04:56 - check the crontab). Then run it once by hand and read its
-  summary. It does nothing while `REALTIMEKIT_*` is empty, so it may go in before the switch. The messenger consumer needs
-  `REALTIMEKIT_*` too (deleted events).
+      (venue.md §2.7; `OnlineRealtimeKitSdkScriptTest` fails until its version is changed on purpose), and measure
+      the layers again (§2.1 "Layers": our calls inside the SDK; the build stops when they no longer fit).
+- [x] lily.srv: the daily cron of `myspeedpuzzling:prune-live-video-people` runs on production and the sandbox (does nothing
+  while `REALTIMEKIT_*` is empty). With production's keys the messenger consumer needs `REALTIMEKIT_*` too (deleted events, a
+  removal that is tried again: `RetryLiveVideoRemoval`).
+- [ ] The cache pools' Redis connection (`cache.app`, framework config) is given up for good after a longer silence of the
+  cache Redis, like redis-state's was (`LostRedisConnections` covers redis-state and the rate limits): each FrankenPHP
+  worker then runs without its cache until it is restarted. Measured for redis-state on 2026-12-20.
 - [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
       otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18).
-- [ ] `venue-studio`: buttons for "Remove from video" (`online_live_video_ban`) and "Let speak" (`online_live_video_voice`) -
-      today API only; on LiveKit a removed person stays connected until their page reloads (end the LiveKit connection too).
-- [ ] One release after `venue-names` (its deploy + a day, so from about 2026-12-20): stop sending `hidden` with LiveKit keys -
-      `LiveVideoKey::$hidden` / `hiding()`, `OnlinePeople::blockedIdentitiesOf()` and its test. Only pages opened before that
-      deploy read it; every page since asks `people`.
+- [ ] `venue-studio`: buttons for "Remove from video" and "Let speak" in the studio itself - the lounge's Moderation page
+      has them since F1 (`venue-lounge-voices`).
 - [ ] One release after `venue-names`: drop `live_video_member.name_hash` (written with a constant, read by nobody).
-- [ ] Which layer a page of 16 small tiles really gets, from rented servers (§2.1, §2.5).
-- [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` + `LIVE_VIDEO_PROVIDER` only after the §2.5 go and the
-  privacy texts (§7); then `myspeedpuzzling:live-video:roles` once per app.
+- [ ] Production: its own RealtimeKit app, `REALTIMEKIT_*` only with the privacy texts (#1006), then
+  `myspeedpuzzling:live-video:roles` and a check with two devices - `live-video-operations.md` §4 "The switch on
+  production". The sandbox has its app and keys.
+- [ ] A host whose page is gone leaves a guest alone in the studio: the guest reads "Waiting for the host…" and can leave, but
+  nobody ends them while they stay (venue.md §2.6 "A guest who is gone"). End them too, or say it louder?
+
+## Online venue - live results (`docs/features/online-competitions/venue-parts.md` §2 "As built: live results and publishing", 2026-12-18)
+- [ ] RealtimeKit: a camera of the control room appears only once `people` names it - `console_video.js` `roomChanged()`
+      keeps entries with a participant id, and a RealtimeKit number carries none until the answer came. To place it at once: keep unnamed entries by video identity, let `console_grid.js` draw them as
+      "Unnamed camera" tiles after the list (no studio, spotlight or paging by id) and merge each into its participant's
+      tile when `people` names it. Larger than this pull request (the grid, its order and paging are by participant id).
+- [ ] Live results per division (the board ranks the whole round today).
+- [ ] The puzzler's page has no words for a Done held by a wrong phone clock (`OnlineWaitsForHost::CLOCK`): the board shows
+      "waiting for the host", the page keeps "saved" - a text of its own beside `late.waiting` and `waitsForPictures`.
+- [ ] A paired device's "Not complete" after the other device's Done is never recorded by itself (the automatic tap is
+      none), but the board shows that finish "just now" with a place until the pieces or a host decide - the board does
+      not know the pairing (`OnlineDevicePairs`); fold it into `OnlineWaitsForHost` when it does.
+- [ ] `CompetitionRound::fillMinutesLimitFromResult()` gives a limit to a round without one and plans nothing - harmless
+      while online timing needs a limit; plan the safety net there too if that ever changes.
+- [ ] The offline Finished on the board (§2 "Open question for the board panel") - Jan to decide.
+- [ ] Move the "Live results" switch to "Get ready" once that screen is built.
+- [ ] Browser walk of the board on a phone and a computer, both stream states, before merge.
 
 ## Online timing - everybody starts at the same instant (`docs/features/online-competitions/start-precision.md`, 2026-12-16)
 
@@ -298,11 +466,11 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
 ## Apps - Q&A and comments device walk fixes (`docs/features/mobile-apps/keyboard.md` "2026-12-12", phase-5 "As built: the done state on a fresh Home", 2026-12-12)
 
 - [x] Device re-check 2026-12-12 (iOS 27.2 simulator + Android 36 emulator, local dev at e7b46cd06): iOS composers, edit, answer, ask and tip clear the accessory bar (18-39 pt, no spacer left); the done line after answering + Back (both); the bell's Q&A row opens from its text (both); Android keeps the keyboard up after Post with the composer in view
-- [ ] iOS: keep the keyboard up after posting a comment - after Post the streamed comment pushed the composer 31-61 pt under the accessory bar and neither the stream re-check (59872dcd2) nor typing brought it back; the iOS app lets the keyboard close on Post for now (keyboard.md "After Post"). Needs a Web Inspector session on the simulator to see why `keep()` does not scroll
+- [x] iOS: keep the keyboard up after posting a comment - `keep()` counted the iOS pan twice (`visualViewport.offsetTop` on top of boxes already measured from the panned top); fixed 2026-12-19, web only (keyboard.md "After Post")
 - [ ] Next app build (Android): the bell's badge no longer cut by the screen's edge (`ToolbarBadge` toolbar offset) - check on a device
 - [x] iOS: the result detail's web modal scrolled its ✕ off the top while typing - every web modal is sized to what is left above the keyboard (keyboard.md "Sheets above the keyboard", 2026-12-15)
 - [ ] iOS 26: in the New gallery sheet the keyboard bar's ↑ no longer goes from the description to the title (it did before the sheets were sized to the keyboard; keyboard.md "What it costs")
-- [ ] iOS, add form: the puzzle picker's list ends under the keyboard once iOS has panned the page, its last rows cannot be reached (`fit()`, keyboard.md "Seen on the add form") - the add form: browser and simulator walk before and after
+- [ ] iOS, add form: the puzzle picker's list ends under the keyboard once iOS has panned the page, its last rows cannot be reached (`fit()`, keyboard.md "Seen on the add form"; likely the same `offsetTop` cause as the Post fix of 2026-12-19, keyboard.md "After Post") - the add form: browser and simulator walk before and after
 - [ ] iOS, add form: check on a real iPhone that tapping the puzzle field right after picking a brand brings the keyboard (often not in the simulator, also before 2026-12-15)
 - [ ] Autofocus cannot raise the keyboard in either app (platform limit, keyboard.md) - only revisit with a bridge component if players ask
 
@@ -324,8 +492,7 @@ Shown 2026-12-12 evening to 2026-12-15. Production steps (prediction-history.md 
   mode (last numbers stay), dark mode
 - [x] iOS: the player's own numbers - the "My puzzling" widget (1.1.0, widget.md "My puzzling on iOS"; a shared Keychain
   group, no App Group needed)
-- [ ] iOS: "Puzzlers I follow" as a widget (Android has it); the token, the Keychain group and the server (`following[]`,
-  `?show=following`) are ready
+- [x] iOS: "Puzzlers I follow" as a widget (app 1.3.0, widget.md "Puzzlers I follow on iOS")
 - [ ] iOS, first TestFlight build with "My puzzling": both entitlements list the shared Keychain group (widget.md "My
   puzzling on iOS") and the widget shows the numbers on a real iPhone, also after an update over 1.0.0
 - [ ] After a week live: count `me_v1.json` requests and 401s in Loki (a high 401 share = tokens dropped too often)
@@ -612,8 +779,8 @@ every modal and sheet on the site and in the apps and unify:
   cookies); the story as the full-screen modal (close / system Back, no white flash)
 - [ ] Native "share straight to Instagram Stories" button - needs new app builds (2027), would use the existing
   `FACEBOOK_APP_ID`; v1 shares through the system share sheet / the `share` bridge
-- [ ] Share cards, the image reviewer's open notes: a single-cover og upscales one cover (soft), a community card's
-  top line still names the player, a private player's `#CODE` reads like a hashtag
+- [ ] Share cards, the image reviewer's open notes: a single-cover og upscales one cover (soft), a private player's
+  `#CODE` reads like a hashtag (the community card's top line naming the player: fixed 2026-12-19)
 - [ ] The intro's crash loop in the iPhone app (IOS-3, 2026-12-17; doc "The intro's background"): the live blur is gone -
   check after about 70 more iPhone app visitors of the story that none crashed; if some did, the blur was not the reason,
   look at the twelve flying pieces next
@@ -638,10 +805,17 @@ every modal and sheet on the site and in the apps and unify:
   then)
 - [ ] Personality names in cs/de/es/fr are generic masculine (like the site's badge names) - decide whether to use
   gender-neutral wording instead
-- [ ] A year without a solve has no story since 2026-12-09 (`PuzzledStoryAvailability`): the community tier
-  (`PuzzledTier::Community`, the `invite` slide, the community share card and its renderer branches,
-  `puzzled.card.community*` texts) is reached by nobody - remove it with a `RecapFacts::VERSION` /
-  `PuzzledCardRenderer::VERSION` bump
+- [x] The community tier's share card (a year without a solve yet, a guest) - **offered since 2026-12-19** (Jan): nobody's
+  card, "Puzzlers around the world" where a name stood, unsigned route `puzzled_community_card` (doc "The community's
+  card"); the reviewer's note (its top line named the player) fixed with it
+- [x] The community card: an independent blind review of its rendered images (doc "The image quality gate") - round 1
+  failed the og with 3 covers (geometry 2: a plain circle knob on a straight seam), the og got its own podium (plate +
+  square tiles); round 2 PASSED 2026-12-19, every score ≥ 4
+- [ ] Players' own og card with 3 covers has the same circle knob without a neck (`ogMosaic()` → `jigsawMosaic()`), and the
+  Story's numbers panel sits high (height reserved for the unshrunk figure size) - shared code, fixing it changes every
+  player card (`PuzzledCardRenderer::VERSION` bump = every shared card URL 404s); left as is until the cards go after 15 January
+- [ ] After 15 January 2027 (the freeze): decide when the Puzzled cards (Hub, own profile, the guest's card on the
+  homepage and the apps' welcome page) and the menu row go away. **Jan 2026-12-19: they go away after 15 January**
 - [ ] Facts computed and stored but shown by no slide: `themes` (the theme stickers), `brands`, `distinctPuzzles`,
   `firstTries` - add slides or drop them from the payload (with a `RecapFacts::VERSION` bump)
 - [ ] Code comments cite the build plan and prototype, which are not in the repo ("PLAN §6.1 / §6.4 / §7.1",
@@ -664,9 +838,7 @@ every modal and sheet on the site and in the apps and unify:
 
 - [ ] Imported sheet results (`event_imported_result.name`, event results import) still show the sheet's full names on events that shorten names.
 - [ ] League team names typed by organisers are shown as typed (often built from members' last names) - decide whether to offer a hint on the league teams page.
-- [ ] Live video (LiveKit) participant names follow the setting.
 - [ ] JSON surfaces (competitor state, standings JSON, studio) carry the shortened name but not the linked profile's name - add it if a client asks.
-- [ ] **Privacy, older than this feature:** the event page's who's-going list (`GetCompetitionParticipants::getConnectedParticipants()`, `templates/components/CompetitionParticipants.html.twig`) shows a linked private player's profile name and link to everybody - only her numbers are masked, while `docs/features/private-profile-allow-list.md` §2.3 lists "competition participant lists" among what only friends see. Decide with Jan; `ParticipantNamesCanaryTest` exempts that page from its "Jane Smith" check until then.
 
 ## Home feed ordering (`docs/features/home-feed/ranking.md`, 2026-12-09)
 
@@ -914,11 +1086,24 @@ every modal and sheet on the site and in the apps and unify:
       them once in the iOS and Android apps
 
 ## Leagues (`docs/features/leagues/README.md`, `STATUS.md`, delivery 2026-12)
+- [ ] Who played (`README.md` "Who played", 2026-12-18): who exactly was missing is not stored, so a marked pair/team
+      result offers "Add to my profile" to nobody - store the person if players ask for it
+- [ ] Who played: "Puzzles this season" lists a team's time from a night played with a substitute also when the league does
+      not count such nights (it is a puzzle time, not a score) - decide whether it should drop out there too
+- [ ] Who played: the public round page of the event says nothing about the mark (desk, sheet, judge card, export, league
+      tables do) - add a quiet note if organisers ask
 - [ ] "First attempt counts" as a count option (plan Q20): J7 keeps a team's best result of the week, so a make-up re-solve of the week's puzzle can improve it
 - [ ] `LeagueSnapshots::key()` reads one standings generation per member event; a league over dozens of one-night events wants a batched read in `PublicStandingSnapshots`
 - [ ] Batched organiser reads (the organiser view is 5 statements flat today; the teams page 8) once a real season is large
 - [ ] robots + sitemap per division: the sitemap lists a league once any week counts publicly, a division without a counted week is still on the page
 - [ ] Plain participant import of ONE ticketing export (not recognised beyond doubt) keeps today's path, so the whole file (phone, address) sits in `tmp-imports/` for up to 24 h like any upload - decide whether a single export should be refused or reduced to the roster whitelist (review-roster, `RosterUpload::isRoster()`)
+- [ ] Solo leagues say "team" in the organiser's words (2026-12-19 browser walk): the rules texts (every strategy's help
+      and explain, e.g. "Teams with the same result share a place", `league.rules.*`, `league_round.*` twins), the
+      divisions page's `teams_stay` / `in_no_table` / `side_teams_stay`, the Teams page and its refusals. The counts in
+      the head, the leagues list, the divisions page and the delete warning follow the category since
+      (`league_public.facts.<solo|duo|team>`); the rest wants a noun per category (as `missedWeek(…, RoundCategory)`) - a
+      wider change across the twins, not a quick swap
+- [ ] Round leagues (`moving-divisions.md` "As built: P4"): "(as a missed week)" on event pages (`line_up.not_counted_in`) and `LeagueNightName` still say/strip week; the wizard makes week leagues only
 - [ ] Comparing two separate leagues (J12 is sides inside one league); a display/overlay element for a league table; an auto-height embed (postMessage)
 - [ ] Event and series delete warnings do not mention that the event's rounds are in a league (the rows cascade; the league keeps its weeks without those rounds)
 - [ ] Participant import preview: "stays in team \"\"" for a pair or team without a name (`PlanBuilder` `team_kept`, also on main) - name the people instead
@@ -926,6 +1111,11 @@ every modal and sheet on the site and in the apps and unify:
 - [ ] The public league page ends its dates with the last week's first day and does not show the awards night (the wizard stores it as a last week that does not count) - show both
 - [ ] "Puzzles this season" (README "Puzzles per division") is on the page and the fragment only - add it to the embed, the public JSON and API v1
 - [ ] Puzzle plan (`leagues/puzzle-plan.md`): a set takes puzzles of the league's nights only - add any catalogue puzzle right there
+- [ ] Ranking over time: API v1 and the internal API list seasons only - add rankings (lines, people) once somebody asks
+- [ ] Ranking over time (`leagues/ranking.md` "One event from two sources"): two different events of one day with mostly the same people (≥ 2 and ≥ half) both count until the organiser answers - measure on real lists whether this asks too often, and lower or raise the share in `RankingDoubles`
+- [ ] Ranking over time: "It starts at the door" (venue-parts §8) - asking for more than a first name at check-in when the name is on the event's list already belongs to `venue-teams-check-in`
+- [ ] Clearer words (2026-12-18, cr4-d): "To make up a missed night, enter its result in that week's night" was left out of the rules sentences - the make-up words belong to the make-up nights work; say it there next to "A missed week is the first one dropped"
+- [ ] An event per place (`EventLeaguePlacesNotes`): a league built from events without a place on their nights (place NULL = the event is the place) says nothing on its events - name the other events there too
 - [ ] Puzzle plan, "Who sees the plan": the internal API neither reads nor sets it; an open league page shows "Your puzzle" on its next load, not at the night's start by itself; the competitor page (QR tag) does not show it
 - [ ] Roster page copy still names only the three ticketing exports: `league_roster.intro`, `join.not_recognised`,
       `join.no_orders` ("no order numbers") and `whitelist` ("the e-mail from the questionnaire") - mention the
@@ -993,11 +1183,10 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 ## Mobile apps (`docs/features/mobile-apps/README.md`, 2026-12-02)
 
-- [ ] Widget variants (Jan 2026-12-03, after testing the iOS widget on his iPhone: "works perfectly, looks very nice"):
+- [x] Widget variants (Jan 2026-12-03, after testing the iOS widget on his iPhone: "works perfectly, looks very nice"):
       let the player pick what the widget shows - e.g. recent times of the players they follow (favorites) only, next to
       today's community view. Android: done - Puzzlers I follow (2026-12-12) and My puzzling (2026-12-15) are widgets of
-      their own in its picker from 1.1.0 on (`widget.md`). Left: iOS - My puzzling comes in its own pull request for
-      1.1.0, Puzzlers I follow there is not planned yet (the endpoint is ready).
+      their own in its picker from 1.1.0 on (`widget.md`). iOS: My puzzling in 1.1.0, Puzzlers I follow in 1.3.0.
 - [ ] Launch checklist from the production purchase test (2026-12-03, `billing-runbook.md`; all store paths passed:
       Android test + real charge with refund, iOS TestFlight): ~~untick the "MSP closed testers" list in
       Play Console → License testing~~ (done 2026-12-17 after the release, "MSP team" stays for our own free test purchases); delete the three purchase-test accounts on production (Jan's +aliases / company
@@ -1177,7 +1366,7 @@ trial and the one-time offer modal at once. Watch for trial abuse for a month:
 
 - [ ] An early stopwatch start beats the schedule on the event/edition timeline and the round results page
       (`EditionRoundDetail::startedAt()`), not yet on the events agenda (`/en/events` "Live"), the series page and
-      "You organize" - they read the schedule only (`spws-demo-ux-leftovers.md` §8.4).
+      "Manage events" - they read the schedule only (`spws-demo-ux-leftovers.md` §8.4).
       A published round ahead of its schedule is done everywhere "next / current" is decided (§9); those three pages
       have no "next round" and date by the schedule.
 - [ ] Results desk at 375 px: the Pairs/Teams table still scrolls ~20-100 px sideways (the Qualified column and the
@@ -1591,8 +1780,6 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 - [ ] Unread notifications of players not seen for a long time (488k rows, 1,097 players): prune them too?
 - [ ] Index `(player_id, notified_at DESC)` if the heaviest readers' 40 ms (a top-N sort of their rows) still matters
   after the prune
-- [ ] The apps' top bar: a dot without a number for new finishes only (the web's bell has it; `GET /native/unread-counts`
-  already says `newFinishes`, the shells draw numbers alone) - both shells, next app build
 - [ ] A fold counts only the rows that were read (20 in the dropdown, 30 a page): somebody's 25 finishes of one day say
   "20 puzzles" in the dropdown and are split by "Show more" on the page - only if it turns out to matter
 - [ ] A player without a name shows as the bare code (`lxtxpk`) on bell rows and their pushes, the chat header and
@@ -1744,7 +1931,7 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 ## Online competitions - live video on the participant page (stream VP)
 
 - [x] Changing "Live video" / "Participants see each other" / the detection mode on the online timing page reaches a phone only at its next state fetch (start, return to the page, reload) - bump the round's state hash / publish on the stopwatch topic when the settings change. Detection also needs its parts on the page: a page rendered with detection `off` stays button-only until reloaded - tell the participant to reload (before GO) or render the detection parts for every online round. *Done (stream SP, 2026-10-14): a `settingsHash` in the state and the heartbeat + an `online.settings` push after every save - open phones apply video / see each other / the studio / the time's-up measure within a second (README §5.3); the detection mode is fixed from GO until a Reset, a page loaded with it `off` offers "reload to use it" before the start.*
-- [ ] Real phones (`device-test.md` steps 25-37): the host's voice on iOS Safari waits for "Tap here once", the ducking around the beeps, the studio microphone added while the camera is open (earpiece vs speaker), mobile data + strict networks (TURN) once LiveKit runs on a server.
+- [ ] Real phones (`device-test.md` steps 25-37): the host's voice on iOS Safari waits for "Tap here once", the ducking around the beeps, the studio microphone added while the camera is open (earpiece vs speaker), mobile data + strict networks (TURN).
 
 ## Online competitions - hands-up detection on the participant page (stream P2I, README §5.7)
 
@@ -2073,11 +2260,10 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
 - [ ] Canadian Speed Puzzlers follow-up: the event picker while typing - keep the server's date order (live, recent
       past, upcoming) instead of TomSelect's text score, and fix the option row that breaks when the highlighted name
       wraps. Promised to Allison (MSP #270, follow-up F115; its other two points shipped 2026-12-15).
-- [ ] Never refuse a new puzzle whose EAN is already in the database (multiscan quick-add, add form, collection mode):
-      show the existing puzzle(s) and ask 'Is it one of these?', and create the new puzzle with the same EAN once the
-      player confirms it is a different one. Promised to Lior (MSP #282, follow-up F124). **Multiscan done 2026-12-09**
-      ("Not this one?" / "None of these", `docs/features/multiscan/README.md` §6) - the add form and collection mode
-      still refuse.
+- [x] Never refuse a new puzzle whose EAN is already in the database (multiscan quick-add, add form, collection mode):
+      show the existing puzzle(s) and ask, and keep the EAN for a different puzzle. Multiscan 2026-12-09, the add form
+      2026-12-19 (`docs/features/barcode-scanner/shared-barcodes.md`). Promised to Lior (MSP #282, follow-up F124) and
+      Kristof (MSP #718, follow-up F361).
 - [x] Saving the add/edit time form with photos survives slow and dropping mobile connections (background photo upload
       with progress and retry; the photo-upload hardening PR, docs/features/photo-uploads/). Promised to Gal (MSP #300,
       follow-up F129).
@@ -2229,14 +2415,17 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       optional small rooms, host mute/kick/ban, and a switch to hear the conversation or not while still puzzling
       (wanted for an organiser's test events in February 2027). Promised to them (MSP #689, follow-up F334).
 - [ ] Collection types: the types, the form and the Wishlist type (a part of the wishlist for chosen people, with "Ask to
-      borrow") are built, the library page with its own order too. Left: tell the member who asked (MSP #691, follow-up
-      F336), and adding together. Design + delivery record: `docs/features/collections/types-and-look.md`.
+      borrow"), the library page with its own order and adding together are built. Left: tell the member who asked (MSP
+      #691, follow-up F336). Design + delivery record: `docs/features/collections/types-and-look.md`.
 - [ ] Reordering collections in the apps, two things seen on 2026-12-17 and not explained or not fixed:
       - iOS simulator on a very busy computer: 4 handle drags in the first three runs left the row where it was, all 10
         in the last runs landed. Cause unknown (a save that failed would look the same; not reproduced in Chromium with
         a 20x slower CPU). Try it on a real iPhone, with swipe back while the handles are hidden (not walked to the end).
       - Android emulator: the very first drag of a handle at the very top of the page was cancelled once in about 20
         (pull-to-refresh took the touch before the page had answered it). Nothing was saved, the next try worked.
+- [ ] Android app: the confirm before a removal shows the plain WebView dialog (Cancel / OK) - the app ignores
+      `data-native-confirm-button`, so all 24 such confirms lack the named red button iOS shows ("Remove"). Seen in the
+      adding-together walk (#1030, 2026-12-18), older than that. Needs an Android release (`docs/features/mobile-apps/`).
 - [x] Pair/team photos on a profile: a teammate decides themselves whether photos of results another player added show
       on their own profile (today only the tracker's Show to others decides and every registered member's profile shows
       them; the default is Jan's to pick). Promised to Ana-Maria (MSP #694, follow-up F338).
@@ -2245,6 +2434,15 @@ What a reply to a player promised to build. Each has an MSP Mailer follow-up: te
       scope the result page's one. Promised to Ana-Maria (MSP #694, follow-up F339).
 - [ ] "Hide from my profile" (docs/features/result-photos.md): also in the photo viewer's ⋯ menu, and a "Hide all my
       partners' photos" for whoever has many - decide after hearing from the player who asked (MSP #694)
+- [x] Android app: the barcode scanner sometimes freezes on an empty 'Barcode reader' sheet (no camera) - the add form
+      kept the sheet open until the code's lookup answered, and hers never did; docs/features/barcode-scanner/README.md
+      §5.11. Reply to Asma about it is a separate mail (Jan).
+- [ ] Asma's scanner: why did "only a restart" help? (§5.11 - none of her WebView requests reached us until the cold
+      start; inferred a stuck request/network, not proven). Watch for another such report after the fix ships.
+- [x] Android app: a scanner left open in another tab kept the camera running - the tab shown tells the others
+      (docs/features/barcode-scanner/README.md §5.12).
+- [ ] Make Notification settings easier to find on desktop: the cog straight in the bell's dropdown, not only after Show
+      all. Promised to Sarah (MSP #721, follow-up F362).
 
 ## Participants spreadsheet (`docs/features/competitions-management/participants-spreadsheet.md` §13)
 
@@ -3507,7 +3705,7 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
 - [ ] "Add several nights": "Untick all", the button at the top too, and a mark on a night that is in another league
 - [ ] A night named "Make-up night" comes with "make-up" ticked
 - [ ] "Weeks that count" takes 1-60 in a league of 10 weeks: say "The league has 10 weeks"
-- [ ] The breadcrumb says "Your leagues" here and "You organize" elsewhere - one way back
+- [ ] The breadcrumb says "Your leagues" here and "Manage events" elsewhere - one way back
 - [ ] Teams: choose the division of several teams at once
 - [ ] "Who sees the plan" (after PR #991):
   - [ ] The public page says "Your puzzle(s)": a small line under that heading "Only your team sees this."
@@ -3518,3 +3716,10 @@ See `docs/features/competitions-management/shared-puzzles-and-divisions.md` "As 
     "1 thing to check"
   - [ ] "1 player confirmed." names the player and says it can be undone on the participants sheet; the league's name in
     every row only when the event has several leagues
+
+## Results that read right (organiser asks 2026-12-17, package A)
+Doc: `docs/features/competitions-management/results-desk.md` "Didn't finish", `round-results.md` "Divisions".
+- [ ] The participants sheet's result cell still takes pieces *placed* (`480p`, `480/500`) - the Missing reading of the
+  desk and the live entry could come there too.
+- [ ] The desk's "counts as … in the league" is said only where the pieces missing are known exactly - a pick entry
+  without its full choice and a "solve all" round of several puzzles say nothing yet.

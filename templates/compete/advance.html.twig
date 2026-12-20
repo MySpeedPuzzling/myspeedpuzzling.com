@@ -1,0 +1,245 @@
+{% extends 'base.html.twig' %}
+
+{#
+    A solve recorded in advance (docs/features/online-competitions/venue-parts.md §7) - AdvanceRunPageController,
+    assets/controllers/advance_run_controller.js. Every step is rendered, the script shows one (advance_flow.js stepOf()).
+    One document for the whole solve as the compete page: nothing navigates with Turbo, the way back is a plain link shown
+    before the start and after the sending only.
+    The page never shows nor names the puzzle: the person holds its box, the page says "the puzzle you received".
+#}
+
+{% set hide_comparison_launcher = true %}
+{# The address is the key to the page: never sent to the analytics, never in the feedback link #}
+{% set no_analytics = true %}
+{% set back_url = path('compete_page', {token: participant.onlineToken}) %}
+
+{% block title %}{{ 'online_advance.page.title'|trans }} - {{ competition.name }}{% endblock %}
+{% block robots %}
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="turbo-visit-control" content="reload">
+{% endblock %}
+{% block og_title %}{{ competition.name }}{% endblock %}
+{% block canonical %}{% endblock %}
+{% block hreflang %}{% endblock %}
+{% block json_ld %}{% endblock %}
+{% block page_stylesheets %}{{ encore_entry_link_tags('compete') }}{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+
+{% macro camera_buttons() %}
+    <p class="compete-intro"><i class="bi bi-camera-video me-1" aria-hidden="true"></i><span data-advance-field="camera" role="status"></span></p>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-primary" data-advance-show="openCamera" data-action="advance-run#openCamera">{{ 'online_advance.page.camera_on'|trans }}</button>
+        <button type="button" class="btn btn-outline-secondary" data-advance-show="switchCamera" data-action="advance-run#switchCamera" hidden><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ 'compete.checklist.camera_switch'|trans }}</button>
+    </div>
+{% endmacro %}
+
+{# Never chosen for them; it goes with the recording and can be changed here afterwards (advance_run_controller.js) #}
+{% macro first_try() %}
+    <div class="compete-profile__first-try" data-advance-show="firstTry" role="group" aria-label="{{ 'online_profile.first_try'|trans }}" hidden>
+        <span aria-hidden="true">{{ 'online_profile.first_try'|trans }}</span>
+        {% for answer, word in {'true': 'online_profile.answer_yes', 'false': 'online_profile.answer_no'} %}
+            <button type="button" class="btn btn-outline-primary" aria-pressed="false" data-advance-first-try="{{ answer }}" data-action="advance-run#answerFirstTry" data-advance-run-first-try-param="{{ answer }}">{{ word|trans }}</button>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% block full_content %}
+    <div class="compete compete-advance"
+         data-controller="advance-run"
+         data-turbo="false"
+         data-ptr-ignore
+         data-screen="message"
+         data-camera="idle"
+         data-advance-run-urls-value="{{ urls|json_encode|e('html_attr') }}"
+         data-advance-run-texts-value="{{ include('compete/_advance_texts.html.twig')|e('html_attr') }}">
+        <script type="application/json" data-advance-run-target="initialState">{{ state|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
+
+        <noscript><p class="compete-noscript">{{ 'compete.page.no_script'|trans }}</p></noscript>
+
+        <header class="compete-bar">
+            <div class="compete-bar-names">
+                <span class="compete-bar-competition">{{ competition.name }}</span>
+                <span class="compete-bar-round">{{ round.name }}</span>
+            </div>
+            <div class="compete-bar-side">
+                <span class="compete-bar-person">{{ participant.name }}</span>
+                <span class="compete-bar-round">{{ 'online_advance.page.title'|trans }}</span>
+            </div>
+        </header>
+
+        <div class="compete-banners">
+            <div class="compete-banner compete-banner--offline" data-advance-show="offline" role="status" hidden>{{ 'online_advance.page.offline'|trans }}</div>
+            <button type="button" class="compete-banner compete-banner--camera" data-advance-show="cameraAlert" data-action="advance-run#openCamera" hidden>
+                <i class="bi bi-camera-video-off me-2" aria-hidden="true"></i>{{ 'online_advance.page.camera_alert'|trans }}
+            </button>
+            <button type="button" class="compete-banner compete-banner--wake" data-advance-show="filmHere" data-action="advance-run#openCamera" hidden>
+                <i class="bi bi-camera-video me-2" aria-hidden="true"></i>{{ 'online_advance.page.film_here'|trans }}
+            </button>
+            <div class="compete-banner compete-banner--offline" data-advance-show="earlierGone" role="status" hidden>{{ 'online_advance.page.earlier_gone'|trans }}</div>
+            <div class="compete-banner compete-banner--notice" data-advance-run-target="notice" role="status" aria-live="polite" hidden></div>
+        </div>
+
+        <div class="compete-stage">
+            <div class="compete-camera" data-advance-run-target="cameraBox" hidden>
+                <video class="compete-video" data-advance-run-target="video" playsinline muted autoplay disablepictureinpicture></video>
+            </div>
+
+            <div class="compete-main">
+                {# A host gave another try while nothing came from here: said beside the clock, the solve is not lost by it #}
+                <div class="compete-alert compete-advance-still" data-advance-show="stillCounts" role="status" hidden>
+                    <p class="mb-0">{{ 'online_advance.page.another_try_open'|trans }}</p>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-advance-show="startAgain" data-action="advance-run#startAgain" hidden>{{ 'online_advance.page.start_again'|trans }}</button>
+                </div>
+                <div class="compete-screens">
+                    <section class="compete-screen compete-screen--message" data-advance-step="blocked" hidden>
+                        <h1 class="compete-title" tabindex="-1" data-advance-heading>{{ 'online_advance.page.title'|trans }}</h1>
+                        <p data-advance-field="problem"></p>
+                        <p><a class="btn btn-outline-primary web-back" href="{{ back_url }}" data-turbo="false">{{ 'online_advance.page.back'|trans }}</a></p>
+                    </section>
+
+                    <section class="compete-screen compete-screen--checklist" data-advance-step="prepare" hidden>
+                        <h1 class="compete-title" tabindex="-1" data-advance-heading>{{ 'online_advance.page.prepare_title'|trans }}</h1>
+                        <p class="compete-alert" data-advance-show="anotherTry" role="status" hidden>{{ 'online_advance.page.another_try'|trans }} <span data-advance-show="earlierLost" hidden>{{ 'online_advance.page.earlier_lost'|trans }}</span></p>
+                        <p class="mb-0" data-advance-show="backToSolve" hidden><button type="button" class="btn btn-sm btn-outline-secondary" data-action="advance-run#backToSolve">{{ 'online_advance.page.back_to_solve'|trans }}</button></p>
+                        <div data-advance-show="refusedBefore" hidden>
+                            <p class="mb-2">{{ 'online_advance.page.refused_text'|trans }}</p>
+                            <blockquote class="compete-alert mb-0" data-advance-show="reason" data-advance-field="reason" hidden></blockquote>
+                        </div>
+                        <p class="mb-0">{{ 'online_advance.page.prepare_text'|trans({'%round%': round.name}) }}</p>
+                        <ol class="compete-advance-rules">
+                            <li>{{ 'online_advance.page.rule_one_try'|trans }}</li>
+                            <li>{{ 'online_advance.page.rule_clock'|trans }}</li>
+                            <li>{{ 'online_advance.page.rule_camera'|trans }}</li>
+                            <li>{{ 'online_advance.page.rule_secret'|trans }}</li>
+                        </ol>
+                        {% if round.minutesLimit is not null %}
+                            <p class="mb-0">{{ 'online_advance.page.limit'|trans({'%count%': round.minutesLimit}) }}</p>
+                        {% endif %}
+                        {% if team is not null %}
+                            <p class="compete-alert" role="note">{{ 'online_advance.page.team'|trans({'%team%': team.name ?? ''}) }}</p>
+                        {% endif %}
+                        <p class="compete-alert" role="note"><i class="bi bi-plug me-1" aria-hidden="true"></i>{{ 'online_advance.page.charger'|trans }}</p>
+                        {{ _self.camera_buttons() }}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="advance-consent" autocomplete="off" data-advance-run-target="consent" data-action="change->advance-run#consentChanged">
+                            <label class="form-check-label" for="advance-consent">{{ 'online_advance.page.consent'|trans({'%count%': retention_days}) }}
+                                <a href="{{ path('privacy_policy') }}#online-competitions" target="_blank" rel="noopener" data-turbo="false">{{ 'compete.page.consent_privacy'|trans }}</a></label>
+                        </div>
+                        <button type="button" class="btn btn-success btn-lg" data-advance-button="prepare" data-action="advance-run#prepare" disabled>{{ 'online_advance.page.show_code'|trans }}</button>
+                        <p class="mb-0"><a class="compete-advance-back web-back" href="{{ back_url }}" data-turbo="false">{{ 'online_advance.page.back'|trans }}</a></p>
+                    </section>
+
+                    <section class="compete-screen compete-screen--checklist" data-advance-step="box" hidden>
+                        <h1 class="compete-title" tabindex="-1" data-advance-heading>{{ 'online_advance.page.box_title'|trans }}</h1>
+                        <div data-advance-show="codeGood">
+                            <p>{{ 'online_advance.page.box_text'|trans }}</p>
+                            <p class="compete-advance-code compete-mono" data-advance-field="code" aria-live="polite"></p>
+                            {{ _self.camera_buttons() }}
+                            <button type="button" class="btn btn-success btn-lg w-100 mt-3" data-advance-button="photographBox" data-action="advance-run#photographBox" disabled><i class="bi bi-camera me-1" aria-hidden="true"></i>{{ 'online_advance.page.take_picture'|trans }}</button>
+                            <img class="compete-advance-box mt-3" data-advance-run-target="boxPreview" alt="{{ 'online_advance.page.box_picture'|trans }}" hidden>
+                        </div>
+                        <div data-advance-show="codeRanOut" hidden>
+                            <p>{{ 'online_advance.page.code_ran_out'|trans }}</p>
+                            <button type="button" class="btn btn-primary btn-lg" data-action="advance-run#prepare">{{ 'online_advance.page.new_code'|trans }}</button>
+                        </div>
+                    </section>
+
+                    <section class="compete-screen compete-screen--checklist" data-advance-step="ready" hidden>
+                        <h1 class="compete-title" tabindex="-1" data-advance-heading>{{ 'online_advance.page.ready_title'|trans }}</h1>
+                        <img class="compete-advance-box" data-advance-run-target="boxPreview" alt="{{ 'online_advance.page.box_picture'|trans }}" hidden>
+                        <p class="mb-0">{{ 'online_advance.page.ready_text'|trans }}</p>
+                        {{ _self.camera_buttons() }}
+                        {# Only when the consent given before the code never reached the server #}
+                        <div class="form-check" data-advance-show="consentAgain" hidden>
+                            <input class="form-check-input" type="checkbox" id="advance-consent-again" autocomplete="off" data-advance-run-target="consentAgain" data-action="change->advance-run#consentChanged">
+                            <label class="form-check-label" for="advance-consent-again">{{ 'online_advance.page.consent'|trans({'%count%': retention_days}) }}</label>
+                        </div>
+                        <button type="button" class="btn btn-success btn-lg" data-advance-button="start" data-action="advance-run#start" disabled>{{ 'online_advance.page.start'|trans }}</button>
+                        <p class="small mb-0">{{ 'online_advance.page.start_hint'|trans }}</p>
+                    </section>
+
+                    <section class="compete-screen compete-screen--countdown" data-advance-step="countdown" aria-label="{{ 'online_advance.page.countdown'|trans }}" hidden>
+                        <p class="compete-clock-caption">{{ 'online_advance.page.countdown'|trans }}</p>
+                        <div class="compete-countdown" role="timer" tabindex="-1" data-advance-heading data-advance-field="countdown"></div>
+                    </section>
+
+                    <section class="compete-screen compete-screen--running" data-advance-step="running" aria-labelledby="advance-clock" hidden>
+                        <div class="compete-clock compete-clock--running" id="advance-clock" role="timer" tabindex="-1" data-advance-heading data-advance-field="elapsed">00:00:00</div>
+                        <p class="compete-clock-caption" data-advance-field="remaining"></p>
+                        <button type="button" class="compete-finish" data-action="pointerdown->advance-run#finish click->advance-run#finish">
+                            <span class="compete-finish-label">{{ 'online_advance.page.done'|trans }}</span>
+                            <span class="compete-finish-hint">{{ 'compete.finish.button_hint'|trans }}</span>
+                        </button>
+                    </section>
+
+                    <section class="compete-screen compete-screen--finished" data-advance-step="undo" hidden>
+                        <p class="compete-finished-title" tabindex="-1" data-advance-heading><i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i>{{ 'compete.finish.recorded'|trans }}</p>
+                        <div class="compete-advance-result" data-advance-field="result"></div>
+                        <p class="compete-clock-caption">{{ 'online_advance.page.undo_text'|trans }}</p>
+                        <button type="button" class="btn btn-outline-danger btn-lg compete-undo" data-action="advance-run#undo"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i><span data-advance-field="undo"></span></button>
+                    </section>
+
+                    <section class="compete-screen compete-screen--timeup" data-advance-step="pieces" hidden>
+                        <h1 class="compete-timeup-title" tabindex="-1" data-advance-heading><i class="bi bi-alarm me-2" aria-hidden="true"></i>{{ 'compete.timeup.title'|trans }}</h1>
+                        <p class="compete-timeup-stop">{{ 'compete.timeup.stop'|trans }}</p>
+                        <form class="compete-pieces" data-turbo="false" data-action="submit->advance-run#reportPieces" novalidate>
+                            <label class="form-label fw-medium" for="advance-pieces">{{ 'compete.timeup.question_left'|trans }}</label>
+                            <input class="form-control form-control-lg" id="advance-pieces" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" enterkeyhint="done" data-advance-run-target="pieces" aria-describedby="advance-pieces-error">
+                            <p class="compete-pieces-error" id="advance-pieces-error" data-advance-run-target="piecesError" role="alert" hidden></p>
+                            <button type="submit" class="btn btn-primary btn-lg w-100 mt-2">{{ 'online_advance.page.pieces_next'|trans }}</button>
+                        </form>
+                    </section>
+
+                    <section class="compete-screen compete-screen--after" data-advance-step="check" hidden>
+                        <h1 class="compete-title" tabindex="-1" data-advance-heading>{{ 'online_advance.page.check_title'|trans }}</h1>
+                        <div class="compete-advance-result" data-advance-field="result"></div>
+                        {{ _self.first_try() }}
+                        <div>
+                            <label class="form-label" for="advance-note">{{ 'online_advance.page.note'|trans }}</label>
+                            <textarea class="form-control" id="advance-note" rows="3" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\OnlineAdvanceRun::NOTE_MAX_LENGTH') }}" data-advance-run-target="note"></textarea>
+                        </div>
+                        <p class="mb-0" role="status"><i class="bi bi-cloud-arrow-up me-1" aria-hidden="true"></i><span data-advance-field="pictures"></span></p>
+                        <p class="compete-alert" data-advance-show="lost" hidden>{{ 'online_advance.page.pictures_lost'|trans }}</p>
+                        <button type="button" class="btn btn-success btn-lg" data-advance-show="sendAll" data-advance-button="send" data-action="advance-run#send" hidden>{{ 'online_advance.page.send'|trans }}</button>
+                        <div data-advance-show="sending" hidden>
+                            <p>{{ 'online_advance.page.keep_open'|trans }}</p>
+                            <button type="button" class="btn btn-outline-secondary" data-advance-button="send" data-action="advance-run#sendWithout">{{ 'online_advance.page.send_without'|trans }}</button>
+                        </div>
+                    </section>
+
+                    {% for step in ['sent', 'accepted', 'official', 'refused', 'dropped'] %}
+                        <section class="compete-screen compete-screen--after" data-advance-step="{{ step }}" hidden>
+                            <h1 class="compete-title" tabindex="-1" data-advance-heading>{{ ('online_advance.page.' ~ step ~ '_title')|trans }}</h1>
+                            {% if step != 'dropped' %}
+                                <div class="compete-advance-result" data-advance-field="result"></div>
+                            {% endif %}
+                            <p>{{ ('online_advance.page.' ~ step ~ '_text')|trans }}</p>
+                            {% if step == 'sent' %}<p class="compete-alert" data-advance-show="sentLate" hidden>{{ 'online_advance.page.sent_late'|trans }}</p>{% endif %}
+                            {% if step == 'refused' %}
+                                <blockquote class="compete-alert" data-advance-show="reason" data-advance-field="reason" hidden></blockquote>
+                            {% endif %}
+                            <p class="compete-alert" data-advance-show="uploading" role="status" hidden>{{ 'online_advance.page.still_uploading'|trans }} <span data-advance-field="pictures"></span></p>
+                            {% if step in ['sent', 'accepted', 'official'] %}
+                                {{ _self.first_try() }}
+                                {% if step == 'official' %}
+                                    {# On the profile it is changed there - what the result says now (AdvanceRunOnProfile) #}
+                                    <p class="mb-0" data-advance-show="onProfile" hidden><span data-advance-field="onProfile"></span> <a data-advance-result-link href="#" data-turbo="false" hidden>{{ 'online_advance.profile.change'|trans }}</a></p>
+                                {% endif %}
+                                <div data-advance-show="video" hidden>
+                                    <h2 class="h5">{{ 'online_advance.page.video_title'|trans }}</h2>
+                                    <video class="compete-advance-video" data-advance-run-target="playback" controls playsinline preload="metadata"></video>
+                                    <p class="mt-2">
+                                        <a class="btn btn-outline-primary" data-advance-download href="#" data-turbo="false"><i class="bi bi-download me-1" aria-hidden="true"></i>{{ 'online_advance.page.video_download'|trans }}</a>
+                                    </p>
+                                    {% if step != 'official' %}<p class="small">{{ 'online_advance.page.video_secret'|trans }}</p>{% endif %}
+                                </div>
+                            {% endif %}
+                            <p><a class="btn btn-outline-primary web-back" href="{{ back_url }}" data-turbo="false">{{ 'online_advance.page.back'|trans }}</a></p>
+                        </section>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

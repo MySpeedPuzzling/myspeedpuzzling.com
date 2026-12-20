@@ -69,23 +69,5 @@
         </div>
     {% endif %}
 
-    {% if pages > 1 %}
-        <nav class="d-flex justify-content-between align-items-center mt-3" aria-label="Pages">
-            {% if page > 1 %}
-                <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_puzzle_approvals', {page: page - 1}) }}">
-                    <i class="bi bi-chevron-left"></i> Newer
-                </a>
-            {% else %}
-                <span></span>
-            {% endif %}
-            <span class="small text-muted">Page {{ page }} of {{ pages }}</span>
-            {% if page < pages %}
-                <a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_puzzle_approvals', {page: page + 1}) }}">
-                    Older <i class="bi bi-chevron-right"></i>
-                </a>
-            {% else %}
-                <span></span>
-            {% endif %}
-        </nav>
-    {% endif %}
+    {{ include('admin/_pagination.html.twig', {route: 'admin_puzzle_approvals', page: page, pages: pages, previous: 'Newer', next: 'Older'}, with_context = false) }}
 {% endblock %}

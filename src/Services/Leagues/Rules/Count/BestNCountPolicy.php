@@ -12,7 +12,9 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 /**
  * `best_n` (the default, J13/J14): `n` = the best N weeks count (null = all; more than the weeks = all), `dropTiming`
- * = when the others drop (`StandingDropTiming`'s values), `minWeeks` = the fewest weeks played to be ranked (0 = none).
+ * = when the others drop (`StandingDropTiming`'s values), `minWeeks` = the fewest weeks played to be ranked (0 = none),
+ * `substituteNights` = whether a night played with a substitute counts (`counts`, the default) or is left out as a
+ * missed week (`not_counted`).
  * How many count is the event standings' own definition, `CountBest::required()` - never a second copy.
  */
 final readonly class BestNCountPolicy implements LeagueCountPolicy
@@ -21,6 +23,8 @@ final readonly class BestNCountPolicy implements LeagueCountPolicy
     public const string AT_END = StandingDropTiming::AtEnd->value;
     public const string EVERY_WEEK = StandingDropTiming::EveryWeek->value;
     public const int WEEKS_MAX = 60;
+    public const string SUBSTITUTE_COUNTS = 'counts';
+    public const string SUBSTITUTE_NOT_COUNTED = 'not_counted';
 
     public function key(): string
     {
@@ -48,6 +52,7 @@ final readonly class BestNCountPolicy implements LeagueCountPolicy
             LeagueRuleParam::int('n', null, 1, self::WEEKS_MAX, nullable: true),
             LeagueRuleParam::choice('dropTiming', self::AT_END, [self::AT_END, self::EVERY_WEEK]),
             LeagueRuleParam::int('minWeeks', 0, 0, self::WEEKS_MAX),
+            LeagueRuleParam::choice('substituteNights', self::SUBSTITUTE_COUNTS, [self::SUBSTITUTE_COUNTS, self::SUBSTITUTE_NOT_COUNTED]),
         ];
     }
 
@@ -66,7 +71,22 @@ final readonly class BestNCountPolicy implements LeagueCountPolicy
 
         return new TranslatableMessage(
             self::dropTiming($params) === self::EVERY_WEEK ? 'league.rules.count.best_n.explain_every_week' : 'league.rules.count.best_n.explain_at_end',
-            ['%n%' => $n],
+            // %count% picks the plural form ("The best week counts")
+            ['%n%' => $n, '%count%' => $n],
+        );
+    }
+
+    public function explainSeason(array $params, int $counting): TranslatableMessage
+    {
+        $n = self::n($params);
+
+        if ($n === null || $n >= $counting) {
+            return $this->explain($params);
+        }
+
+        return new TranslatableMessage(
+            self::dropTiming($params) === self::EVERY_WEEK ? 'league.rules.count.best_n.explain_every_week_of' : 'league.rules.count.best_n.explain_at_end_of',
+            ['%n%' => $n, '%count%' => $n, '%total%' => $counting],
         );
     }
 
@@ -105,6 +125,11 @@ final readonly class BestNCountPolicy implements LeagueCountPolicy
         $minWeeks = $params['minWeeks'] ?? 0;
 
         return is_int($minWeeks) ? $minWeeks : 0;
+    }
+
+    public function substituteNightCounts(array $params): bool
+    {
+        return ($params['substituteNights'] ?? null) !== self::SUBSTITUTE_NOT_COUNTED;
     }
 
     /**

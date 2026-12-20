@@ -426,7 +426,7 @@ organization_rejected:
         <p>Leider wurde Ihre Organisation <strong>%organizationName%</strong> nicht genehmigt.</p>
         <p><strong>Grund:</strong> %reason%</p>
         <p>Bei Fragen oder wenn Sie dies besprechen möchten, kontaktieren Sie uns unter <a href="mailto:support@myspeedpuzzling.com">support@myspeedpuzzling.com</a>.</p>
-    button: "„Von Ihnen organisiert“ öffnen"
+    button: "„Veranstaltungen verwalten“ öffnen"
 
 activity_digest:
     achievement_teaser: "{1}Du hast einen Erfolg verdient. Werde Mitglied, um herauszufinden, welchen.|[0,Inf[Du hast %count% Erfolge verdient. Werde Mitglied, um herauszufinden, welche."
@@ -556,6 +556,10 @@ partner_teamed_up:
     not_right: "Stimmt nicht? Lass deinen Eintrag, wie er ist - es ändert sich nichts, solange du nichts änderst."
 
 borrow_request:
+    club_subject: "{1}%asker% möchte ein Puzzle von %organization% ausleihen|[0,Inf[%asker% möchte %count% Puzzles von %organization% ausleihen"
+    club_title: "{1}%asker% möchte ein Puzzle von %organization% ausleihen|[0,Inf[%asker% möchte %count% Puzzles von %organization% ausleihen"
+    club_intro: "{1}%asker% hat es in der Sammlung von %organization% gesehen und fragt, ob es ausgeliehen werden kann:|[0,Inf[%asker% hat sie in der Sammlung von %organization% gesehen und fragt, ob sie ausgeliehen werden können:"
+    club_how_to_answer: "Du bekommst diese E-Mail, weil du im Team bist. Antworte pro Puzzle – wer im Team zuerst antwortet, antwortet für alle. Ein Ja öffnet einen Chat für die Übergabe."
     subject: "{1}%asker% möchte ein Puzzle von dir ausleihen|[0,Inf[%asker% möchte %count% Puzzles von dir ausleihen"
     preheader: "Antworte mit einem Tippen pro Puzzle auf MySpeedPuzzling."
     title: "{1}%asker% möchte ein Puzzle von dir ausleihen|[0,Inf[%asker% möchte %count% Puzzles von dir ausleihen"

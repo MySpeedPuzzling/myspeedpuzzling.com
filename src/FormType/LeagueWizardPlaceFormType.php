@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Value\TypedClockTime;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\CollectionType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -44,7 +45,11 @@ final class LeagueWizardPlaceFormType extends AbstractType
         $builder->add('weekday', ChoiceType::class, [
             'label' => 'league_wizard.places.weekday',
             'required' => false,
-            'choices' => array_flip(LeagueWizardWeekdays::names($this->translator->getLocale())),
+            // "The day changes" appended after the weekdays - the guide's words and order stay as they are
+            'choices' => [
+                ...array_flip(LeagueWizardWeekdays::names($this->translator->getLocale())),
+                $this->translator->trans('league_wizard.places.weekday_changes') => LeagueWizardPlaceFormData::DAY_CHANGES,
+            ],
             'choice_translation_domain' => false,
             'placeholder' => 'league_wizard.places.weekday_placeholder',
         ]);
@@ -68,6 +73,15 @@ final class LeagueWizardPlaceFormType extends AbstractType
             'preferred_choices' => LeagueWizardTimezones::ofCountry(is_string($options['country']) ? $options['country'] : null),
             'choice_translation_domain' => false,
             'placeholder' => 'league_wizard.places.timezone_placeholder',
+        ]);
+        // The day of each week of a place whose day changes - rendered in the season strip (_season.html.twig)
+        $builder->add('days', CollectionType::class, [
+            'entry_type' => TextType::class,
+            'allow_add' => true,
+            'allow_delete' => true,
+            'required' => false,
+            'label' => false,
+            'error_bubbling' => false,
         ]);
         $builder->add('side', TextType::class, [
             'label' => 'league_wizard.places.side',

@@ -11,6 +11,7 @@
  */
 
 import { withMissing } from '../../official_results_finished_missing.js';
+import { FIELD as LINE_UP, LINE_UPS, lineUpKey, lineUpOf, playedResult } from '../../official_results_line_up.js';
 import { replacedEntries } from '../../official_results_replace.js';
 import { replaceSummary } from '../../replace_results_dialog.js';
 import { escapeHtml } from '../sheet_grid.js';
@@ -522,6 +523,7 @@ export function roundEntries(model, roundId, pending, texts = null) {
                 serverQualified: place.qualified === true,
                 enteredBy: place.enteredBy,
                 enteredAt: place.enteredAt,
+                enteredAutomatically: place.enteredAutomatically === true,
                 ...division(place.division),
             });
         }
@@ -550,6 +552,7 @@ export function roundEntries(model, roundId, pending, texts = null) {
             serverQualified: team.qualified === true,
             enteredBy: team.enteredBy,
             enteredAt: team.enteredAt,
+            enteredAutomatically: team.enteredAutomatically === true,
             ...division(team.division),
         });
     }
@@ -1015,6 +1018,8 @@ export class RoundResultsCells {
         return {
             piecesPlaced: this.t('result_pieces_placed'),
             piecesPlacedOf: this.t('result_pieces_placed_of'),
+            unfinishedOf: this.t('result_unfinished_of'),
+            unfinishedMissing: this.t('result_unfinished_missing'),
             didNotStart: this.t('result_did_not_start'),
         };
     }
@@ -1176,6 +1181,73 @@ export class RoundResultsCells {
         return { checked, label, marker: this.marker(ref, 'qualified') };
     }
 
+    // ---- Who played (official-results.md "Who played") - a pair's/team's result
+
+    lineUpText(value) {
+        return this.t(`line_up.${lineUpKey(value, this.round()?.category ?? null)}`);
+    }
+
+    /**
+     * The "Who played" cell: the shown choice next to a result somebody played ("Both played" muted - the default),
+     * nothing to choose without one (read only, the reason as its title).
+     */
+    lineUpCell(ref, server, result) {
+        const played = playedResult(this.shown(ref, 'result', result));
+        const value = lineUpOf(this.shown(ref, LINE_UP, server));
+
+        if (!played) {
+            return { text: '', html: '', copy: '', readonly: true, marker: this.marker(ref, LINE_UP), className: 'sheet-col-line-up' };
+        }
+
+        const text = this.lineUpText(value);
+
+        return {
+            text,
+            html: value === null ? `<span class="sheet-muted">${escapeHtml(text)}</span>` : escapeHtml(text),
+            copy: text,
+            marker: this.marker(ref, LINE_UP),
+            className: 'sheet-col-line-up',
+        };
+    }
+
+    /** The "Who played" list: the three choices, the typed text narrowing them */
+    /** The Who played column's width: its longest choice in words plus the list's mark - never under 150 px */
+    lineUpWidth() {
+        const longest = Math.max(...LINE_UPS.map((value) => this.lineUpText(value).length));
+
+        return Math.max(150, Math.round(longest * 7.5 + 48));
+    }
+
+    lineUpSuggest(query) {
+        const typed = query.trim().toLocaleLowerCase();
+        const options = LINE_UPS
+            .map((value) => ({ value: value ?? 'everyone', label: this.lineUpText(value) }))
+            .filter((option) => typed === '' || option.label.toLocaleLowerCase().includes(typed));
+
+        return { options, hint: '' };
+    }
+
+    /** A choice made: the action (after the result the cell needs - the server checks it), `{error}` or null */
+    lineUpCommit(editor, result, input) {
+        if (editor === null || !playedResult(this.shown(editor.ref, 'result', result))) {
+            return { error: this.t('line_up_no_result') };
+        }
+
+        const typed = (input.text ?? '').trim().toLocaleLowerCase();
+        // Typed text: the choice it starts, else the one choice holding it ("subs" = With a substitute)
+        const choices = LINE_UPS.map((value) => ({ value: value ?? 'everyone', label: this.lineUpText(value).toLocaleLowerCase() }));
+        const holding = typed === '' ? [] : choices.filter((option) => option.label.includes(typed));
+        const picked = input.option?.value ?? (holding.find((option) => option.label.startsWith(typed)) ?? (holding.length === 1 ? holding[0] : undefined))?.value;
+
+        if (picked === undefined) {
+            return typed === '' ? null : { error: this.t('line_up_choose') };
+        }
+
+        const value = lineUpOf(picked === 'everyone' ? null : picked);
+
+        return lineUpOf(editor.seen) === value ? null : { action: officialEdit(this.roundId, editor.ref, LINE_UP, lineUpOf(editor.seen), value) };
+    }
+
     holderOf(ref, number) {
         return tableHolder(roundEntries(this.model, this.roundId, this.pending(), this.texts), number, ref);
     }
@@ -1247,7 +1319,7 @@ export class RoundResultsCells {
      * A result typed (or a kind picked): the action, `{error}` (the editor stays with the reason), `{theirs: true}`
      * (the organiser took the other value) or null (nothing to change).
      */
-    resultCommit(editor, serverValue, enteredBy, input) {
+    resultCommit(editor, serverValue, enteredBy, input, automatic = false) {
         if (editor === null) {
             return { error: this.t('result_not_ready') };
         }
@@ -1273,11 +1345,11 @@ export class RoundResultsCells {
         const parsed = parseResultAs(option?.startsWith('kind:') ? option.slice('kind:'.length) : null, input.text, this.parseOptions());
 
         if (option === 'kind:dns') {
-            return this.resultAction(current, { didNotStart: true });
+            return this.resultAction(current, { didNotStart: true }, automatic);
         }
 
         if (option === 'kind:none') {
-            return this.resultAction(current, null);
+            return this.resultAction(current, null, automatic);
         }
 
         if (parsed.kind === 'error') {
@@ -1294,15 +1366,21 @@ export class RoundResultsCells {
             return { error: this.t('result_type_pieces') };
         }
 
-        return this.resultAction(current, value);
+        return this.resultAction(current, value, automatic);
     }
 
-    resultAction(editor, value) {
-        if (sameValue(value, editor.seen)) {
+    /**
+     * `automatic`: the saved result was recorded by online timing itself - the organiser's value goes even when it is the
+     * same, so it becomes theirs and "Keep puzzling" cannot take it back (venue.md §4); a person's stays a no-op.
+     */
+    resultAction(editor, value, automatic = false) {
+        const adopt = automatic && sameValue(value, editor.seen);
+
+        if (sameValue(value, editor.seen) && !adopt) {
             return null;
         }
 
-        return { action: officialEdit(this.roundId, editor.ref, 'result', editor.seen, value) };
+        return { action: officialEdit(this.roundId, editor.ref, 'result', editor.seen, value, undefined, adopt) };
     }
 
     /** Take theirs: the organiser's waiting value (and its problem) goes, the cell shows what was saved. */

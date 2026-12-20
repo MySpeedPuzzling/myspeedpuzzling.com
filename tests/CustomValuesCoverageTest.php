@@ -60,6 +60,7 @@ final class CustomValuesCoverageTest extends TestCase
         'Repository/CopyPhotoRepository.php' => self::NAMES_PREVIOUSLY_OWNED,
         'Repository/CustomFieldRepository.php' => 'Write-side repository: a player\'s own fields (getOwnedBy refuses anybody else\'s).',
         'Repository/SolvingTimeCustomValuesRepository.php' => 'Write-side repository: rows by result and player, for the writer and the clean-ups - never for display.',
+        'Services/OrganizationCollections/OrganizationCollectionHolders.php' => 'Hands an organization\'s collection over (docs/features/collections/organization-collections.md O16): clears the former holder\'s own values on its items (changeCustomValues) so they never reach the new holder - reads none, shows none.',
 
         // The two readers
         'Query/GetCustomFields.php' => 'THE reader of a player\'s fields. Callers pass the signed-in player\'s id (see each caller\'s reason).',
@@ -78,6 +79,7 @@ final class CustomValuesCoverageTest extends TestCase
         'Services/CustomFields/SubmittedValuesChange.php' => 'The one rule of both writers: checks submitted values against the acting player\'s fields and returns what the row holds afterwards - pure, runs no query, shows nothing.',
         'Services/CustomFields/CustomValuesOfRemovedCopy.php' => self::COPY_REMOVED,
         'Services/CustomFields/SubmittedCustomValues.php' => 'Reads the `my_fields[…]` inputs of the current request (their name is CustomFieldsForm::INPUT) - what the signed-in player just typed, never stored values.',
+        'Services/OnlineRounds/OnlineProfileFingerprint.php' => 'Whether an online result on the profile is still as the site added it (venue-parts.md §1 "Untouched"): counts the own-field rows on one result - anybody\'s row = touched by a person. Reads no value, hands nothing out.',
         'Services/CustomFields/CustomFieldLabels.php' => 'Words a field and a value (ready-made names in the page language) - formats what it is given, reads nothing.',
         'Services/CustomFields/CustomFieldRefusalMessage.php' => 'Words a refused add/edit of the player\'s own field - names the entity for its limits only.',
         'Services/Sentry/OwnFieldsSentryScrubber.php' => self::SENTRY,
@@ -130,6 +132,7 @@ final class CustomValuesCoverageTest extends TestCase
         'MessageHandler/AddCustomFieldHandler.php' => self::FIELD_WRITE,
         'MessageHandler/ArchiveCustomFieldHandler.php' => self::FIELD_WRITE,
         'MessageHandler/EditCustomFieldHandler.php' => self::FIELD_WRITE,
+        'MessageHandler/RemovePuzzleFromSharedCollectionHandler.php' => 'Asks only whether the owner\'s item has any value - then nobody else takes the puzzle off (docs/features/collections/types-and-look.md "Adding together"). The refusal says no reason, no value is read out.',
         'MessageHandler/ReorderCustomFieldsHandler.php' => self::FIELD_WRITE,
         'MessageHandler/SetSolvingTimeCustomValuesHandler.php' => 'THE writer of the values on results: the acting player\'s own row of a result they are on (memberPlayerIds), their own fields only.',
         'MessageHandler/SetCollectionItemCustomValuesHandler.php' => 'THE writer of the values on collection items: the acting player\'s own item (anybody else\'s is "not found"), their own fields for collection items only.',

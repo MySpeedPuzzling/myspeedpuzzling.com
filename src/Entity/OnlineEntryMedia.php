@@ -20,7 +20,7 @@ use SpeedPuzzling\Web\Value\OnlineMediaStore;
 
 /**
  * One evidence object of a participant's online entry (docs/features/online-competitions/README.md §5.6, §5.11): a photo
- * or a finish burst the phone uploads straight to object storage through a presigned URL. The row exists before the
+ * or a finish burst - or a chunk of the person's time-lapse pictures (venue.md §5, `timelapse_chunk`) - the phone uploads straight to object storage through a presigned URL. The row exists before the
  * upload (its id is made by the controller before dispatch); `uploadedAtMs` is set when the phone reports the upload
  * (`media.uploaded`, with a burst's manifest of frames), `verifiedBytes` when the server checked the object is there.
  * `store` follows the presigned upload - the second store takes an upload while the primary is down. `abandonedAt`:
@@ -95,6 +95,18 @@ class OnlineEntryMedia
         #[Immutable]
         #[Column(type: UuidType::NAME, nullable: true)]
         public null|UuidInterface $relatedEventId = null,
+        // A time-lapse chunk's run (venue.md §5): the round clock's start it was taken in (epoch ms, runKeyOf() on the
+        // phone) - a Reset starts another run and so another time-lapse; null for evidence
+        #[Immutable]
+        #[Column(type: Types::BIGINT, nullable: true)]
+        public null|int $runStartedAtMs = null,
+        // The try of a solve recorded in advance it belongs to (docs/features/online-competitions/venue-parts.md §7) -
+        // null for everything of the live round. Every reader of an entry's media filters by it
+        // (OnlineEntryMediaReadersTest): such a picture is nobody's business but the hosts' before the round is over
+        #[Immutable]
+        #[ManyToOne]
+        #[JoinColumn(nullable: true, onDelete: 'CASCADE')]
+        public null|OnlineAdvanceRun $advanceRun = null,
     ) {
     }
 

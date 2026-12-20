@@ -5,13 +5,30 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services\MessengerMiddleware;
 
 use Closure;
+use Error;
 use SpeedPuzzling\Web\Events\PuzzleListedForSale;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
+use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
+use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
+use SpeedPuzzling\Web\Message\AllowLoungeCamera;
+use SpeedPuzzling\Web\Message\AskToSpeak;
+use SpeedPuzzling\Web\Message\LowerRaisedHand;
+use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
+use SpeedPuzzling\Web\Message\SendLoungeMessage;
+use SpeedPuzzling\Web\Message\ShowLoungeCamera;
+use SpeedPuzzling\Web\Message\StopLoungeCamera;
+use SpeedPuzzling\Web\Message\TakePersonOutOfVenue;
+use SpeedPuzzling\Web\Message\DeleteOnlineMessage;
+use SpeedPuzzling\Web\Message\ReportOnlineMessage;
+use SpeedPuzzling\Web\Message\AnswerOnlineMessageReport;
+use SpeedPuzzling\Web\Message\SendOnlineReply;
 use SpeedPuzzling\Web\Message\BanFromLiveVideo;
 use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
 use SpeedPuzzling\Web\Message\PruneLiveVideoPeople;
 use SpeedPuzzling\Web\Message\RecordLiveVideoMember;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
+use SpeedPuzzling\Web\Message\RetryLiveVideoRemoval;
+use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Message\SignalOnlinePeopleChanged;
 use SpeedPuzzling\Web\Message\SyncLiveVideoRoles;
 use SpeedPuzzling\Web\Message\RefreshResultInFeed;
@@ -30,42 +47,55 @@ use SpeedPuzzling\Web\Events\PuzzleMergeApproved;
 use SpeedPuzzling\Web\Events\PuzzleMergeReverted;
 use SpeedPuzzling\Web\Events\SeriesEditionsChanged;
 use SpeedPuzzling\Web\Message\AddComparisonSubject;
-use SpeedPuzzling\Web\Message\ApplyWaitingEventLinks;
 use SpeedPuzzling\Web\Message\AddCompetition;
-use SpeedPuzzling\Web\Message\AddCompetitionSeries;
-use SpeedPuzzling\Web\Message\ApproveCompetition;
-use SpeedPuzzling\Web\Message\ApproveCompetitionSeries;
-use SpeedPuzzling\Web\Message\ApproveOrganization;
-use SpeedPuzzling\Web\Message\AssignEventToOrganization;
-use SpeedPuzzling\Web\Message\PublishCompetition;
-use SpeedPuzzling\Web\Message\PublishCompetitionSeries;
-use SpeedPuzzling\Web\Message\LinkSolvingTimesToEvent;
-use SpeedPuzzling\Web\Message\AddImportRows;
+use SpeedPuzzling\Web\Message\AddCompetitionDisplay;
+use SpeedPuzzling\Web\Message\AddCompetitionReferee;
 use SpeedPuzzling\Web\Message\AddCompetitionRound;
+use SpeedPuzzling\Web\Message\AddCompetitionSeries;
+use SpeedPuzzling\Web\Message\AddImportRows;
+use SpeedPuzzling\Web\Message\RecordAdvanceRunEvents;
+use SpeedPuzzling\Web\Message\RegisterAdvanceMedia;
+use SpeedPuzzling\Web\Message\StartAdvanceRun;
+use SpeedPuzzling\Web\Message\SendAdvanceRun;
+use SpeedPuzzling\Web\Message\DecideAdvanceRun;
+use SpeedPuzzling\Web\Message\GiveAnotherAdvanceTry;
+use SpeedPuzzling\Web\Message\DropAdvanceRun;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunLock;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
+use SpeedPuzzling\Web\Message\AddLeagueEntrant;
+use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
+use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
 use SpeedPuzzling\Web\Message\AddPuzzle;
 use SpeedPuzzling\Web\Message\AddPuzzleSolvingTime;
-use SpeedPuzzling\Web\Message\ChangeHiddenResultRelease;
-use SpeedPuzzling\Web\Message\EditHiddenResult;
-use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Message\AddPuzzleToCompetitionRound;
-use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\AddRoundsToLeague;
 use SpeedPuzzling\Web\Message\AddTableRow;
+use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\AnnounceRankingChange;
+use SpeedPuzzling\Web\Message\AnswerAdvanceFirstTry;
+use SpeedPuzzling\Web\Message\AnswerRankingEventPair;
+use SpeedPuzzling\Web\Message\AnswerRankingWho;
 use SpeedPuzzling\Web\Message\ApplyEventResultsTab;
 use SpeedPuzzling\Web\Message\ApplyParticipantImport;
 use SpeedPuzzling\Web\Message\ApplyParticipantSheetChanges;
+use SpeedPuzzling\Web\Message\ApplyWaitingEventLinks;
+use SpeedPuzzling\Web\Message\ApproveCompetition;
+use SpeedPuzzling\Web\Message\ApproveCompetitionSeries;
+use SpeedPuzzling\Web\Message\ApproveOrganization;
 use SpeedPuzzling\Web\Message\ApprovePuzzle;
 use SpeedPuzzling\Web\Message\ApprovePuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\ApprovePuzzleMergeRequest;
-use SpeedPuzzling\Web\Message\RevertPuzzleMergeRequest;
+use SpeedPuzzling\Web\Message\AssignEventToOrganization;
 use SpeedPuzzling\Web\Message\BackfillCompetitionRoundSlugs;
 use SpeedPuzzling\Web\Message\BackfillRoundPuzzleReveals;
 use SpeedPuzzling\Web\Message\BackfillRoundTimezones;
+use SpeedPuzzling\Web\Message\BringBackRankingPerson;
 use SpeedPuzzling\Web\Message\CancelMembershipSubscription;
 use SpeedPuzzling\Web\Message\CancelRoundStart;
 use SpeedPuzzling\Web\Message\ChangeCompetitionDisplayFollow;
-use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
-use SpeedPuzzling\Web\Message\SetRoundSpotlight;
 use SpeedPuzzling\Web\Message\ChangeCompetitionRegistrationSettings;
+use SpeedPuzzling\Web\Message\ChangeHiddenResultRelease;
 use SpeedPuzzling\Web\Message\ChangeRoundPuzzleReveal;
 use SpeedPuzzling\Web\Message\ChangeRoundTableNumbersUsage;
 use SpeedPuzzling\Web\Message\ChangeTimeProposalPuzzles;
@@ -75,64 +105,112 @@ use SpeedPuzzling\Web\Message\ChooseSolvingTimeRound;
 use SpeedPuzzling\Web\Message\ClaimEventResultSlot;
 use SpeedPuzzling\Web\Message\ClearComparisonLineUp;
 use SpeedPuzzling\Web\Message\ConfirmOnlineResult;
-use SpeedPuzzling\Web\Message\CopyRoundPeople;
+use SpeedPuzzling\Web\Message\ConfirmRankingPerson;
+use SpeedPuzzling\Web\Message\ConnectRankingPerson;
 use SpeedPuzzling\Web\Message\ConvertCompetitionToSeries;
+use SpeedPuzzling\Web\Message\CopyRoundPeople;
 use SpeedPuzzling\Web\Message\CreateCompetitionAdvancementStep;
 use SpeedPuzzling\Web\Message\CreateCompetitionStanding;
-use SpeedPuzzling\Web\Message\SetCompetitionDivisions;
-use SpeedPuzzling\Web\Message\SetRoundEntryDivisions;
-use SpeedPuzzling\Web\Value\DivisionInput;
-use SpeedPuzzling\Web\Value\EntryDivisionInput;
+use SpeedPuzzling\Web\Message\CreateLeague;
+use SpeedPuzzling\Web\Message\CreateOnlinePairingCode;
 use SpeedPuzzling\Web\Message\CreateOrganizationFromSeries;
-use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
 use SpeedPuzzling\Web\Message\DeleteCompetitionAdvancementStep;
-use SpeedPuzzling\Web\Message\DeleteCompetitionStanding;
+use SpeedPuzzling\Web\Message\DeleteCompetitionRound;
 use SpeedPuzzling\Web\Message\DeleteCompetitionSeries;
+use SpeedPuzzling\Web\Message\DeleteCompetitionStanding;
+use SpeedPuzzling\Web\Message\DeleteHiddenResult;
+use SpeedPuzzling\Web\Message\DeleteLeague;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DuplicateCompetition;
-use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\EditCompetitionAdvancementStep;
+use SpeedPuzzling\Web\Message\EditCompetitionRound;
 use SpeedPuzzling\Web\Message\EditCompetitionStanding;
+use SpeedPuzzling\Web\Message\EditHiddenResult;
+use SpeedPuzzling\Web\Message\EditLeague;
+use SpeedPuzzling\Web\Message\EditLeagueEntrant;
 use SpeedPuzzling\Web\Message\EditPuzzle;
-use SpeedPuzzling\Web\Message\PublishCompetitionStanding;
-use SpeedPuzzling\Web\Message\UnpublishCompetitionStanding;
 use SpeedPuzzling\Web\Message\EditPuzzleSolvingTime;
+use SpeedPuzzling\Web\Message\EditRanking;
 use SpeedPuzzling\Web\Message\EditUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\EraseParticipantEmails;
-use SpeedPuzzling\Web\Message\RefuseParticipantClaimInvitations;
-use SpeedPuzzling\Web\Message\SendParticipantClaimInvitation;
-use SpeedPuzzling\Web\Message\SendParticipantClaimInvitations;
 use SpeedPuzzling\Web\Message\FinishImport;
 use SpeedPuzzling\Web\Message\FinishSettledImport;
 use SpeedPuzzling\Web\Message\GenerateTableLayout;
 use SpeedPuzzling\Web\Message\GoOnWithImport;
+use SpeedPuzzling\Web\Message\ImportLeagueRoster;
+use SpeedPuzzling\Web\Message\ImportRankingPoints;
 use SpeedPuzzling\Web\Message\JoinCompetition;
 use SpeedPuzzling\Web\Message\KeepDuplicateCopy;
+use SpeedPuzzling\Web\Message\KeepPuzzleOfHiddenResultSecret;
+use SpeedPuzzling\Web\Message\KeepRankingPeopleApart;
 use SpeedPuzzling\Web\Message\KeepRoundPuzzleHiddenEverywhere;
 use SpeedPuzzling\Web\Message\LeaveCompetition;
 use SpeedPuzzling\Web\Message\LinkEanToPuzzle;
+use SpeedPuzzling\Web\Message\LinkLeagueEntry;
+use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
+use SpeedPuzzling\Web\Message\LinkLeaguePartners;
+use SpeedPuzzling\Web\Message\LinkSolvingTimesToEvent;
 use SpeedPuzzling\Web\Message\MarkParticipantPaid;
-use SpeedPuzzling\Web\Message\MoveEventsToSeries;
+use SpeedPuzzling\Web\Message\MergeLeagueEntrants;
+use SpeedPuzzling\Web\Message\MergeRankingPeople;
 use SpeedPuzzling\Web\Message\MoveEventToSeries;
+use SpeedPuzzling\Web\Message\MoveEventsToSeries;
+use SpeedPuzzling\Web\Message\MoveLeagueHome;
 use SpeedPuzzling\Web\Message\MoveRoundToCompetition;
+use SpeedPuzzling\Web\Message\NameRankingPerson;
+use SpeedPuzzling\Web\Message\PlanLeaguePuzzles;
 use SpeedPuzzling\Web\Message\PromoteParticipantFromWaitlist;
 use SpeedPuzzling\Web\Message\ProposeRoundTime;
+use SpeedPuzzling\Web\Message\PublishCompetition;
+use SpeedPuzzling\Web\Message\PublishCompetitionSeries;
+use SpeedPuzzling\Web\Message\PublishCompetitionStanding;
 use SpeedPuzzling\Web\Message\PublishEventIntoSeries;
+use SpeedPuzzling\Web\Message\PublishLeague;
+use SpeedPuzzling\Web\Message\PublishLeagueWizard;
 use SpeedPuzzling\Web\Message\PublishRoundResults;
+use SpeedPuzzling\Web\Message\RecalculateRanking;
+use SpeedPuzzling\Web\Message\RecalculateRankingRound;
 use SpeedPuzzling\Web\Message\ReconcileRoundResults;
-use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
+use SpeedPuzzling\Web\Message\RefuseParticipantClaimInvitations;
 use SpeedPuzzling\Web\Message\RegisterOnlineMedia;
+use SpeedPuzzling\Web\Message\RejectPuzzleChangeRequest;
+use SpeedPuzzling\Web\Message\RemoveLeagueEntrant;
 use SpeedPuzzling\Web\Message\RemovePuzzleFromCompetitionRound;
+use SpeedPuzzling\Web\Message\RemoveRankingImport;
+use SpeedPuzzling\Web\Message\RemoveRankingImportedPoints;
 use SpeedPuzzling\Web\Message\ResetRoundStopwatch;
+use SpeedPuzzling\Web\Message\RestoreLeagueEntrant;
 use SpeedPuzzling\Web\Message\RestorePuzzleImage;
-use SpeedPuzzling\Web\Message\RevealPuzzlesTheStopwatchMissed;
-use SpeedPuzzling\Web\Message\DeleteHiddenResult;
-use SpeedPuzzling\Web\Message\KeepPuzzleOfHiddenResultSecret;
 use SpeedPuzzling\Web\Message\RevealPuzzleOfHiddenResult;
+use SpeedPuzzling\Web\Message\RevealPuzzlesTheStopwatchMissed;
 use SpeedPuzzling\Web\Message\RevealRoundPuzzleNow;
+use SpeedPuzzling\Web\Message\RevertPuzzleMergeRequest;
+use SpeedPuzzling\Web\Message\SaveEventWizardExtras;
+use SpeedPuzzling\Web\Message\SaveHiddenResult;
 use SpeedPuzzling\Web\Message\ScheduleRoundStart;
+use SpeedPuzzling\Web\Message\SendOnlineHostMessage;
+use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
+use SpeedPuzzling\Web\Message\SendParticipantClaimInvitation;
+use SpeedPuzzling\Web\Message\SendParticipantClaimInvitations;
+use SpeedPuzzling\Web\Message\SetCompetitionDivisions;
 use SpeedPuzzling\Web\Message\SetCompetitionRoundPuzzles;
+use SpeedPuzzling\Web\Message\SetLeagueDivisionPuzzles;
+use SpeedPuzzling\Web\Message\SetLeagueDivisionSettings;
+use SpeedPuzzling\Web\Message\SetLeagueDivisions;
+use SpeedPuzzling\Web\Message\SetLeagueEventDivisions;
+use SpeedPuzzling\Web\Message\SetLeagueGroups;
+use SpeedPuzzling\Web\Message\SetLeaguePlanVisibility;
+use SpeedPuzzling\Web\Message\SetLeaguePlannedPuzzles;
+use SpeedPuzzling\Web\Message\SetLeaguePuzzleSets;
+use SpeedPuzzling\Web\Message\SetLeagueWeeks;
+use SpeedPuzzling\Web\Message\SetRoundEntryDivisions;
+use SpeedPuzzling\Web\Message\SetRoundSpotlight;
+use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
+use SpeedPuzzling\Web\Message\SetUpLeagueWizardPuzzles;
+use SpeedPuzzling\Web\Message\ShowRankingImportedNames;
+use SpeedPuzzling\Web\Message\SplitRankingPerson;
+use SpeedPuzzling\Web\Message\StartLeagueWizard;
 use SpeedPuzzling\Web\Message\StartRoundStopwatch;
 use SpeedPuzzling\Web\Message\StartSandboxDemoRoundStopwatch;
 use SpeedPuzzling\Web\Message\StopRoundStopwatch;
@@ -140,69 +218,43 @@ use SpeedPuzzling\Web\Message\SubmitPuzzleChangeRequest;
 use SpeedPuzzling\Web\Message\UndoAutoRemoval;
 use SpeedPuzzling\Web\Message\UndoImportRows;
 use SpeedPuzzling\Web\Message\UndoParticipantCheckIn;
+use SpeedPuzzling\Web\Message\UnlinkLeagueParticipant;
 use SpeedPuzzling\Web\Message\UnmarkParticipantPaid;
 use SpeedPuzzling\Web\Message\UnpublishCompetition;
-use SpeedPuzzling\Web\Message\WithdrawTimeProposal;
+use SpeedPuzzling\Web\Message\UnpublishCompetitionStanding;
+use SpeedPuzzling\Web\Message\UnpublishLeague;
 use SpeedPuzzling\Web\Message\UnpublishRoundResults;
 use SpeedPuzzling\Web\Message\UpdateMembershipSubscription;
 use SpeedPuzzling\Web\Message\UpdateWjpcPlayerId;
+use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
+use SpeedPuzzling\Web\Message\WithdrawTimeProposal;
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
+use SpeedPuzzling\Web\Value\AdvanceDistribution;
+use SpeedPuzzling\Web\Value\AdvancementStepSettings;
 use SpeedPuzzling\Web\Value\BrandCodeList;
 use SpeedPuzzling\Web\Value\ComparisonKind;
-use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
-use SpeedPuzzling\Web\Value\DisplayKind;
 use SpeedPuzzling\Web\Value\CompetitionDisplaysLock;
-use SpeedPuzzling\Web\Message\SaveEventWizardExtras;
-use SpeedPuzzling\Web\Message\AddCompetitionReferee;
-use SpeedPuzzling\Web\Message\AddCompetitionDisplay;
+use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
 use SpeedPuzzling\Web\Value\DataImportUndoScope;
+use SpeedPuzzling\Web\Value\DisplayKind;
+use SpeedPuzzling\Web\Value\DivisionInput;
 use SpeedPuzzling\Web\Value\EanList;
+use SpeedPuzzling\Web\Value\EntryDivisionInput;
+use SpeedPuzzling\Web\Value\League\LeagueDivisionsFrom;
+use SpeedPuzzling\Web\Value\League\LeagueLock;
+use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
+use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingPairAnswer;
+use SpeedPuzzling\Web\Value\League\Ranking\RankingRules;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\ParticipantImportRows;
 use SpeedPuzzling\Web\Value\PuzzleNames;
 use SpeedPuzzling\Web\Value\PuzzleRecordValues;
+use SpeedPuzzling\Web\Value\Roster\RosterTable;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\StandingRules;
-use SpeedPuzzling\Web\Value\AdvancementStepSettings;
-use SpeedPuzzling\Web\Value\AdvanceDistribution;
-use SpeedPuzzling\Web\Message\AddLeagueEntrant;
-use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
-use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
-use SpeedPuzzling\Web\Message\AddRoundsToLeague;
-use SpeedPuzzling\Web\Message\CreateLeague;
-use SpeedPuzzling\Web\Message\DeleteLeague;
-use SpeedPuzzling\Web\Message\EditLeague;
-use SpeedPuzzling\Web\Message\EditLeagueEntrant;
-use SpeedPuzzling\Web\Message\LinkLeagueEntry;
-use SpeedPuzzling\Web\Message\LinkLeagueParticipant;
-use SpeedPuzzling\Web\Message\LinkLeaguePartners;
-use SpeedPuzzling\Web\Message\MergeLeagueEntrants;
-use SpeedPuzzling\Web\Message\MoveLeagueHome;
-use SpeedPuzzling\Web\Message\PlanLeaguePuzzles;
-use SpeedPuzzling\Web\Message\PublishLeague;
-use SpeedPuzzling\Web\Message\RemoveLeagueEntrant;
-use SpeedPuzzling\Web\Message\RestoreLeagueEntrant;
-use SpeedPuzzling\Web\Message\SetLeagueDivisionPuzzles;
-use SpeedPuzzling\Web\Message\SetLeagueDivisions;
-use SpeedPuzzling\Web\Message\SetLeagueGroups;
-use SpeedPuzzling\Web\Message\SetLeaguePlannedPuzzles;
-use SpeedPuzzling\Web\Message\SetLeaguePlanVisibility;
-use SpeedPuzzling\Web\Message\SetLeaguePuzzleSets;
-use SpeedPuzzling\Web\Message\SetLeagueWeeks;
-use SpeedPuzzling\Web\Message\SetUpLeagueWizardPlaces;
-use SpeedPuzzling\Web\Message\SetUpLeagueWizardPuzzles;
-use SpeedPuzzling\Web\Message\StartLeagueWizard;
-use SpeedPuzzling\Web\Message\PublishLeagueWizard;
-use SpeedPuzzling\Web\Message\UnlinkLeagueParticipant;
-use SpeedPuzzling\Web\Message\UnpublishLeague;
-use SpeedPuzzling\Web\Message\UpsertLeagueEntrants;
-use SpeedPuzzling\Web\Message\ImportLeagueRoster;
-use SpeedPuzzling\Web\Value\Roster\RosterTable;
-use SpeedPuzzling\Web\Value\League\LeagueLock;
-use SpeedPuzzling\Web\Value\League\LeaguePlanVisibility;
-use SpeedPuzzling\Web\Value\League\LeagueRules;
-use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SplFileInfo;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -365,6 +417,10 @@ final class SerializedByLockMessagesTest extends TestCase
         self::assertSame($key, (new RefuseParticipantClaimInvitations($competitionId, $participantId))->lockKey());
         // v2 C2: the puzzle choice of a pending proposal - never lands on one a judge decided meanwhile
         self::assertSame($key, (new ChangeTimeProposalPuzzles(strtolower($competitionId), 'proposal', 'player', null))->lockKey());
+        // Publishing waits for an official result write: the online automatic confirmation reads "published" before it
+        // withdraws a result (OnlineAutoConfirmation), so a publish never lands between the read and the write
+        self::assertSame($key, (new PublishRoundResults(strtolower($competitionId), 'round'))->lockKey());
+        self::assertSame($key, (new UnpublishRoundResults($competitionId, 'round'))->lockKey());
     }
 
     /**
@@ -420,6 +476,53 @@ final class SerializedByLockMessagesTest extends TestCase
      * under the event's participants lock - entries are participant data, and a round deleted or moved meanwhile never
      * gets a subset.
      */
+    public function testEveryStageWriteLocksTheEventsStage(): void
+    {
+        // The stage and its slides (venue-parts.md §3): one key per event, never the participants' - a click never waits
+        // behind a results write, and two hosts' clicks take turns (the state number refuses the older one)
+        $competitionId = '018D0004-0000-0000-0000-000000000002';
+        $key = \SpeedPuzzling\Web\Value\StageLock::key($competitionId);
+
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\SetOnlineStage($competitionId, 'hall:x:2026-01-01', 'player', \SpeedPuzzling\Web\Value\StageAct::GoLive, 0))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\RecordOnlineSlides($competitionId, 'player', []))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\ArrangeOnlineSlides($competitionId, 'player', []))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\HoldOnlineSlide($competitionId, 'player', 'slide', true))->lockKey());
+        self::assertSame($key, (new \SpeedPuzzling\Web\Message\RemoveOnlineSlide($competitionId, 'player', 'slide'))->lockKey());
+        self::assertNotSame(CompetitionParticipantsLock::key($competitionId), $key);
+        // The pictures are converted outside any lock and transaction (#1045's shape)
+        self::assertNotContains(SerializedByLock::class, (array) class_implements(\SpeedPuzzling\Web\Message\AddOnlineSlides::class));
+        self::assertContains(\SpeedPuzzling\Web\Services\MessengerMiddleware\HandledOutsideTransaction::class, (array) class_implements(\SpeedPuzzling\Web\Message\AddOnlineSlides::class));
+    }
+
+    /**
+     * A solve recorded in advance (venue-parts.md §7): every batch of events and every picture of a phone takes its run's key
+     * only - the event's key is for the steps that may touch official results. Whoever needs both takes the event's first.
+     */
+    public function testAPhoneRecordingInAdvanceHoldsItsOwnRunAndNotTheEvent(): void
+    {
+        $competitionId = '018D0004-0000-0000-0000-000000000002';
+        $event = CompetitionParticipantsLock::key($competitionId);
+        $run = OnlineAdvanceRunLock::key('018D0004-0000-0000-0000-0000000000AA');
+
+        self::assertSame($run, OnlineAdvanceRunLock::key('018d0004-0000-0000-0000-0000000000aa'));
+        self::assertSame($run, (new RecordAdvanceRunEvents($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', 'device', []))->lockKey());
+        self::assertSame($run, (new RegisterAdvanceMedia('media', $competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', OnlineMediaKind::Button, 1, 1, 'image/jpeg'))->lockKey());
+
+        foreach (
+            [
+            new StartAdvanceRun($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', 'device'),
+            new SendAdvanceRun($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA'),
+            new AnswerAdvanceFirstTry($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', true),
+            new DecideAdvanceRun($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', true, OnlineAdvanceRunStatus::Sent),
+            new GiveAnotherAdvanceTry($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', OnlineAdvanceRunStatus::Refused),
+            new DropAdvanceRun($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', OnlineAdvanceRunStatus::Running),
+            ] as $message
+        ) {
+            self::assertSame($event, $message->lockKey(), $message::class);
+            self::assertSame([$run], $message->moreLockKeys(), $message::class);
+        }
+    }
+
     public function testDivisionWritesLockTheEvent(): void
     {
         $competitionId = '018D0004-0000-0000-0000-000000000002';
@@ -482,6 +585,8 @@ final class SerializedByLockMessagesTest extends TestCase
             new UnpublishLeague($leagueId),
             new DeleteLeague($leagueId),
             new SetLeagueDivisions($leagueId, []),
+            new SetLeagueDivisionSettings($leagueId, LeagueDivisionsFrom::Event),
+            new SetLeagueEventDivisions($leagueId, []),
             new SetLeagueGroups($leagueId, []),
             new SetLeagueDivisionPuzzles($leagueId, []),
             new SetLeaguePuzzleSets($leagueId, []),
@@ -511,6 +616,23 @@ final class SerializedByLockMessagesTest extends TestCase
             // The puzzle plan's nights: the league's key first, each night's event besides
             new AddLeaguePlanPuzzlesToNights($leagueId, [], null),
             new PublishLeagueWizard(new PublishLeague($leagueId), []),
+            // A ranking over time (docs/features/leagues/ranking.md)
+            new AnswerRankingWho($leagueId, []),
+            new ConfirmRankingPerson($leagueId, 'person'),
+            new ConnectRankingPerson($leagueId, 'person', 'CODE'),
+            new EditRanking($leagueId, 'Ranking', null, new RankingRules(), []),
+            new ImportRankingPoints($leagueId, 'import', false, 'points.csv', [], false, null),
+            new MergeRankingPeople($leagueId, 'kept', 'merged'),
+            new NameRankingPerson($leagueId, 'person', null),
+            new RecalculateRanking($leagueId),
+            new RecalculateRankingRound($leagueId, 'round'),
+            new RemoveRankingImport($leagueId, 'import'),
+            new RemoveRankingImportedPoints($leagueId, 'person'),
+            new ShowRankingImportedNames($leagueId, 'import', true),
+            new AnswerRankingEventPair($leagueId, 'pair', RankingPairAnswer::Both),
+            new KeepRankingPeopleApart($leagueId, 'person', 'other'),
+            new BringBackRankingPerson($leagueId, 'taken-out'),
+            new SplitRankingPerson($leagueId, 'person', []),
         ];
 
         self::assertSame('league:' . strtolower($leagueId), $key);
@@ -640,13 +762,41 @@ final class SerializedByLockMessagesTest extends TestCase
      * Messages whose handler touches the participant model and that deliberately do not take the event's lock.
      */
     private const array NOT_LOCKED = [
+        RecordAdvanceRunEvents::class => 'a phone recording in advance (venue-parts.md 7): reads the participant to check the run is theirs, writes only online_advance_event and its own online_entry_media under the run\'s key - never a participant, entry, team or official result; a decided run refuses it, and the decision holds the event\'s key and the run\'s',
+        RegisterAdvanceMedia::class => 'a picture of a solve recorded in advance (venue-parts.md 7): reads the participant to check the run is theirs, writes one online_entry_media under the run\'s key - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\AddOnlineResultToProfile::class => 'the online result to the profile (venue-parts.md §1): handled outside a transaction, reads the entry and its participants and dispatches the add/hidden-save/edit/delete messages of the player\'s own results plus RecordOnlineProfileResult - never writes a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\RecordOnlineProfileResult::class => 'writes only the online_profile_result row of an entry (what went to the profile) - never a participant, entry, team or official result',
+        AnnounceRankingChange::class => 'a ranking over time (leagues/ranking.md): after the commit, only tells the league\'s open pages and forgets its cached answers - reads no participant row, writes nothing',
+        EditRanking::class => 'a ranking over time: counts its rounds again under LeagueLock - reads entries and participants of published rounds, writes only league_ranking_* rows, never a participant, entry or result',
+        RecalculateRanking::class => 'a ranking over time: reads entries and participants of published rounds under LeagueLock and writes only league_ranking_* rows - never a participant, entry or result',
+        RecalculateRankingRound::class => 'a ranking over time: one round\'s lines - reads its entries and participants under LeagueLock, writes only league_ranking_* rows',
         BanFromLiveVideo::class => 'live video (venue.md 2.6): reads a participant only to check it belongs to the event, writes one live_video_ban row - never a participant, entry, team or official result',
         RecordLiveVideoMember::class => 'live video (venue.md 2.3): reads a participant only to link their number of the day to them, writes one live_video_member row - never a participant, entry, team or official result',
+        SignalAdvanceRunMoved::class => 'a solve recorded in advance began or ended (venue-parts.md 7): reads in which events the people of the run are and forgets their shared answer, tells the pages only where a lounge shows their camera - nothing is written',
         SignalOnlinePeopleChanged::class => 'online people (venue-parts.md 0): reads the rounds around now a player is in and tells their pages to read the names again - nothing is written',
+        RetryLiveVideoRemoval::class => 'live video: RemoveFromLiveVideo once more for one person it failed for - never a participant, entry, team or official result',
         RemoveFromLiveVideo::class => 'live video: deletes the stored video participants (live_video_member) of some people at the video provider - never a participant, entry, team or official result',
         PruneLiveVideoPeople::class => 'live video (venue.md 2.8): deletes people of ended events at the video provider and forgets their rooms (live_video_room, live_video_member) - never a participant, entry, team or official result',
         DeleteLiveVideoPeopleOfDeletedEvent::class => 'live video (venue.md 2.8): only calls the video provider with the meeting ids it was given, the event is already gone - nothing is written here',
         SyncLiveVideoRoles::class => 'live video: creates or updates the provider\'s roles (presets) of the video app - no event is touched',
+        SendOnlineHostMessage::class => 'a host\'s message to everybody in a round (venue-parts.md 2): reads the round only to check it has online timing, writes one online_message row under the round\'s own message lock (its seq) - never a participant, entry, team or result',
+        \SpeedPuzzling\Web\Message\SetOnlineStage::class => 'a host\'s click on the stage (venue-parts.md §3): reads the event\'s rounds only to find the day and whether they started, writes online_stage under the event\'s StageLock - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\AddOnlineSlides::class => 'new slides (venue-parts.md §3): converts and stores the pictures outside any lock and transaction, then RecordOnlineSlides writes online_slide under StageLock - never a participant, entry, team or official result',
+        \SpeedPuzzling\Web\Message\PruneOnlineSlides::class => 'the daily retention of the stage (venue-parts.md §3): reads the rounds\' ends to find events over for good, deletes online_stage / online_slide rows and their files - never a participant, entry, team or official result',
+        AllowLiveVideoVoice::class => 'a voice in a live video room (venue-parts.md §4 "Lounge"): reads the participant only to keep their presence, writes live_video_voice / online_raised_hand / the log under the lounge\'s own LoungeLock - never a participant, entry, team or official result',
+        StopLiveVideoVoice::class => 'a voice taken off (venue-parts.md §4): reads the participant only to find their voice, deletes live_video_voice under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        AskToSpeak::class => 'the lounge\'s "Microphone" / "Raise hand" (venue-parts.md §4): reads the participant and the round only to check they may be in, writes live_video_voice / online_raised_hand under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        LowerRaisedHand::class => 'a host lowers a hand in the lounge: reads the participant only to log it, deletes one online_raised_hand under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        ChangeOnlineLounge::class => 'a host\'s switch of the lounge (chat pace, Hands only, mute everyone, close): reads the event\'s rounds only to find the day, writes online_lounge / live_video_voice / the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        SendLoungeMessage::class => 'a line in the lounge chat: reads the participant and the round only to check they may write, writes one online_message under the lounge\'s LoungeLock (its scope_seq) - never a participant, entry, team or official result',
+        ShowLoungeCamera::class => 'the lounge\'s "Camera" (venue-parts.md §4 "As built: F2"): reads the participant and the round only to check they may be in, writes one online_lounge_camera under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        StopLoungeCamera::class => 'a host stops a camera in the lounge (F2): reads the participant only to find their camera, writes online_lounge_camera and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        AllowLoungeCamera::class => 'a host allows a stopped camera again (F2): reads the participant only to log it, deletes one online_lounge_camera under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        TakePersonOutOfVenue::class => 'a host takes a person out of the lounge: reads the person\'s participant rows to find them in every room, deletes their voices and hands and may write a live_video_ban, under the lounge\'s LoungeLock - never a participant, entry, team or official result (their round is never touched)',
+        DeleteOnlineMessage::class => 'deletes one lounge chat line (soft, online_message.deleted_at): reads the writer\'s participant only to check it is their own - never a participant, entry, team or official result; deleting twice changes nothing',
+        ReportOnlineMessage::class => 'a report of a lounge chat line: reads the reporter\'s participant only to check it is somebody else\'s line, writes one online_message_report (unique per message and reporter) - never a participant, entry, team or official result',
+        AnswerOnlineMessageReport::class => 'a host\'s answer to a report (delete / keep / remove): reads the writer\'s participant only to return it, writes online_message_report / online_message - the removal itself is TakePersonOutOfVenue under the lounge\'s lock; never a participant, entry, team or official result',
+        SendOnlineReply::class => 'a host\'s reply to one participant\'s message (venue-parts.md §2): reads the participant only to address it, writes one online_message under the round\'s own message lock (its seq) - never a participant, entry, team or official result',
         SendOnlineJoinLinkEmail::class => 'the join link e-mail (join-link.md D7): after the commit, only reads the participant, the round and the link to mail them - never writes a participant, entry or result',
         RecordResultInFeed::class => 'Home feed: reads a result (and its round) and writes one feed_event row - never a participant, entry or official result (docs/features/home-feed/phase-2-feed.md)',
         RefreshResultInFeed::class => 'Home feed: reads an edited result and updates its feed_event row - never a participant, entry or official result',
@@ -676,9 +826,8 @@ final class SerializedByLockMessagesTest extends TestCase
         DeleteCompetitionSeries::class => 'deletes whole editions with everything they hold - several events in one message (one lock key per message), and nothing of theirs is meant to stay',
         DeletePlayer::class => 'account deletion only clears the player link on the rows of every event the player was in - an unbounded set of events; no spot, entry or result changes',
         OfficialRoundResultsPublished::class => 'the notification after a publish - reads only; for an unboxed round the site-wide picture hide of its secret puzzles is re-synced (SecretPuzzleHides takes its own row locks) - entries and results are not touched',
-        PublishRoundResults::class => 'shows the recorded results on the public page - writes only the round\'s published state, nothing recorded changes',
-        UnpublishRoundResults::class => 'takes the results off the public page - writes only the round\'s published state, nothing recorded changes',
         RecordOnlineEntryEvents::class => 'a participant\'s phone\'s events on their own online entry (online_entry*) - reads the round entry, never writes entries, teams or official results',
+        CreateOnlinePairingCode::class => 'a pairing code row for the participant\'s personal link (online_pairing_code, venue.md §4) - reads the participant, never writes participants, entries, teams or official results',
         RegisterOnlineMedia::class => 'an evidence row on the participant\'s own online entry (online_entry*) - reads the round entry, never writes entries, teams or official results',
         CheckOnlineRoundFinishPhotos::class => 'sends a round\'s finish photos to the completeness check (Phase 3) - reads the round, writes nothing but queued messages; the checks write online_media_check only',
         ScheduleRoundStart::class => 'the round\'s stopwatch only - a start ahead (the countdown)',
@@ -764,7 +913,14 @@ final class SerializedByLockMessagesTest extends TestCase
 
         assert($message instanceof SerializedByLock);
 
-        if ($message->lockKey() !== CompetitionParticipantsLock::key($competitionId)) {
+        try {
+            $key = $message->lockKey();
+        } catch (Error) {
+            // The key needs more than the event (e.g. the lounge's LoungeLock::key($this->scope))
+            return 'locks under a key built from more than $this->competitionId';
+        }
+
+        if ($key !== CompetitionParticipantsLock::key($competitionId)) {
             return 'locks under another key than CompetitionParticipantsLock::key($this->competitionId)';
         }
 

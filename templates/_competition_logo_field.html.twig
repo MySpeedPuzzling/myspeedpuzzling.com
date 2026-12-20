@@ -5,23 +5,63 @@
 
     Required: field - form.logo, current_logo - the stored logo's path or null (the add form), kept_photo - the logo
               kept from a refused submit or null
+    Optional: place_note - a line under the field ("For Old Mill only" on one place's event of a league)
+              inherited - InheritedLogo (EventLogoInheritance): what it shows without its own (its series' or its
+              organization's logo, docs/features/organizations/README.md "Logos"). Without an own logo it is shown with
+              "Uses the logo of …" and the upload stays ("Upload a different logo"); with one, remove_field offers it back
+              remove_field - form.removeLogo ("Use the logo of … instead" = drop the own logo), only with an own logo;
+              ticked, the own logo dims and remove_help replaces "Leave empty to keep…" (CSS :has, .logo-field in
+              app.scss) - a new file chosen as well wins (the handlers: an upload before the removal)
+              remove_help - that line (default: the event's "Saving removes this event's own logo…")
+              inherited_line - false: without an own logo the inherited picture without its "Uses the logo of …" line
+              (the settings row says it)
+              label - false: no label (the card's title says it)
+    The field's help (which files work, LogoUpload) stands in the drop area under "Drag and drop", read before a file is
+    chosen; while the field shows an error it is left out - the error says the same.
 #}
-<div class="mb-3">
-    {{ form_label(field) }}
+{%- set inherited = inherited|default(null) -%}
+{#- never |default: a checkbox's FormView counts as empty (no children) -#}
+{%- set remove_field = remove_field is defined ? remove_field : null -%}
+{%- set inherited_line = inherited_line is not defined or inherited_line -%}
+<div class="mb-3 logo-field">
+    {% if label is not defined or label %}{{ form_label(field) }}{% endif %}
     {% if current_logo is not null and kept_photo is null %}
         <div class="mb-2">
-            <img style="max-height: 84px;" src="{{ current_logo|thumbnail('puzzle_small') }}" alt="{{ 'competition.form.logo_current'|trans }}" class="img-fluid rounded border">
+            <img style="max-height: 84px;" src="{{ current_logo|thumbnail('puzzle_small') }}" alt="{{ 'competition.form.logo_current'|trans }}" class="img-fluid rounded border logo-field-current">
         </div>
+        {% if remove_field is not null and inherited is not null %}
+            <div class="form-check d-flex align-items-center gap-2 mb-2 ps-0" data-logo-use-inherited>
+                {#- the input alone: the form theme would wrap it in another indented .form-check -#}
+                <input type="checkbox" id="{{ remove_field.vars.id }}" name="{{ remove_field.vars.full_name }}" value="1" class="form-check-input flex-shrink-0 mt-0 ms-0"{{ remove_field.vars.checked ? ' checked' }}>
+                {%- do remove_field.setRendered -%}
+                <label class="form-check-label d-flex align-items-center gap-2" for="{{ remove_field.vars.id }}">
+                    <img src="{{ inherited.logo.path|thumbnail('puzzle_small') }}" alt="" width="28" height="28" class="rounded border flex-shrink-0 bg-white" style="width: 28px; height: 28px; object-fit: contain;" loading="lazy">
+                    <span>{{ 'competition.form.logo_use_inherited'|trans({'%name%': inherited.fromName}) }}</span>
+                </label>
+            </div>
+        {% endif %}
+    {% elseif current_logo is null and kept_photo is null and inherited is not null %}
+        <div class="d-flex align-items-center gap-2 mb-2" data-logo-inherited>
+            <img style="max-height: 56px; max-width: 112px;" src="{{ inherited.logo.path|thumbnail('puzzle_small') }}" alt="" class="img-fluid rounded border">
+            {% if inherited_line %}<span class="form-text mt-0">{{ 'competition.form.logo_inherited'|trans({'%name%': inherited.fromName}) }}</span>{% endif %}
+        </div>
+        <div class="small fw-semibold mb-1">{{ 'competition.form.logo_upload_other'|trans }}</div>
     {% endif %}
+    {% if remove_field is not null and not remove_field.rendered %}{% do remove_field.setRendered %}{% endif %}
     {# The "still here" note goes with "Remove" or another file - then the help below holds again #}
     {{ include('photo_stash/_photo_drop_area.html.twig', {
         field: field,
         stash_field: 'logo',
         kept_photo: kept_photo,
         kept_message: current_logo is not null ? 'competition.form.logo_replaces_current' : 'photo_stash.kept_logo',
+        hint: field.vars.errors|length == 0 and field.vars.help ? field.vars.help|trans(field.vars.help_translation_parameters, field.vars.translation_domain) : null,
+        hint_id: field.vars.id ~ '_help',
     }, with_context = false) }}
     {% if current_logo is not null %}
-        <div class="form-text">{{ 'competition.form.logo_keep_help'|trans }}</div>
+        <div class="form-text logo-field-keep">{{ 'competition.form.logo_keep_help'|trans }}</div>
+        {% if remove_field is not null and inherited is not null %}
+            <div class="form-text logo-field-remove" data-logo-remove-help>{{ remove_help|default('competition.form.logo_remove_help'|trans) }}</div>
+        {% endif %}
     {% endif %}
-    {{ form_help(field) }}
+    {% if place_note|default %}<div class="form-text" data-event-league-place-only>{{ place_note }}</div>{% endif %}
 </div>

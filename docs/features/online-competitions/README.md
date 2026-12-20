@@ -34,7 +34,7 @@ Fine-tuning is out of scope: the goal is a real-life flow that works end to end 
 7. **Results go through the existing official-results path** (`RecordRoundResults`: seconds, or pieces placed at time-up), so the round results page and "Add to my profile" work unchanged.
 8. **Load is tiny because the phones compute:** ~0.1 HTTP request/s and one SSE stream per participant. 100 participants ≈ 10 req/s - nothing for lily. 1,000 works with small changes; 10,000 needs a tuned / separate Mercure and a load test through Traefik (§6).
 9. **Media streams straight from the phone to S3** (presigned URLs - no bytes through PHP or on any server disk), with a self-hosted second store (Garage / SeaweedFS) for when Hetzner Object Storage is down and the phone itself as the buffer; timing never depends on storage (§5.11).
-10. **Our own "Google Meet", self-hosted: LiveKit (Apache-2.0).** Every phone publishes its puzzle camera to a hall room. Moderators watch a live grid where a finish jumps to the top; the host's voice reaches everyone. A separate **studio room** is where the host brings finishers on air; spectators - possibly thousands - watch it on MSP (WebRTC, HLS at scale) or on YouTube. Participants may see each other per competition (in small groups at scale). 100 participants fit one media node (§5.12).
+10. **Our own "Google Meet"** - first planned self-hosted, since 2026-12-17 Cloudflare RealtimeKit ([venue.md](venue.md) §2). Every phone publishes its puzzle camera to a hall room. Moderators watch a live grid where a finish jumps to the top; the host's voice reaches everyone. A separate **studio room** is where the host brings finishers on air; spectators - possibly thousands - watch it on MSP (WebRTC, HLS at scale) or on YouTube. Participants may see each other per competition (in small groups at scale). (§5.12)
 11. **Open source only:** every component is open source and self-hosted; Hetzner (servers + Object Storage) is the only thing paid - and already is.
 12. **Before building detection, record real solves** (15-20 videos, several phones and set-ups) and build a bench - the same recipe as the barcode scanner research. The core flow (links, countdown, stopwatch, button, evidence, review) can be built in parallel and already runs a real online event with a button.
 
@@ -98,7 +98,7 @@ Verified in the code on 2026-10-13.
 | JS unit tests | node scenario harness (`tests/live-results-harness.mjs` + `LiveResultsScriptsTest`) | clock sync, round state and finish detector become pure modules tested the same way |
 | Permissions | `COMPETITION_EDIT` (clock control), `COMPETITION_RESULTS_ENTRY` (results) via `GetCompetitionPermissions` | none |
 | Native apps | Turbo Native iOS/Android shells (`window.nativePlatform`); the barcode scanner already uses the camera inside them | untested for a 90-minute camera session - prototype targets the browser |
-| Live video | nothing - Mercure carries data only | a self-hosted SFU (LiveKit, §5.12); its access tokens are plain JWTs, and `lcobucci/jwt` 5.6 / `firebase/php-jwt` 7.1 are already installed |
+| Live video | nothing - Mercure carries data only | Cloudflare RealtimeKit (§5.12, venue.md §2) |
 
 ---
 
@@ -284,6 +284,7 @@ One page, its screens driven by the round state:
 | `finish.button` / `finish.button.undone` | tap / "I tapped by mistake" within 10 s | fallback + delta |
 | `camera.lost` / `camera.back`, `page.hidden` / `page.visible`, `network.offline` / `online` (logged afterwards) | as they happen | flags for the review |
 | `page.reloaded` (stream RP) | a page (re)opened while the round runs, on a device that was ready - a reload, a tab the browser brought back, the link opened again; once the clock is synced (or after 10 s), stamped with the load's moment; `goneMs` = how long the page before it was gone (the last alive mark on the device: every heartbeat, hidden, `pagehide`), null when unknown. Never in a practice, a preview or on a second screen | the review's flag "Page reloaded" and its line in the timeline ("Page reloaded - gone for 00:00:02.3"); it is also the return of that device's `page.hidden` (the old page went hidden as it went) |
+| `device.unpaired` | "Use only this device" of two paired devices ([venue.md](venue.md) §4) | ends the pairing up to its moment; a line in the timeline |
 | `timeup.pieces` | participant reports pieces left / placed | unfinished result |
 
 **Outbox.** Events go into IndexedDB first and are sent in batches, retried until acknowledged (`official_results_outbox.js` pattern: one sending tab, backoff, `beforeunload` warning while anything is unsent). A finish recorded offline keeps its exact time; the server marks it "arrived late" and the review sees by how much.
@@ -450,7 +451,7 @@ AsyncAws (already our S3 client) has `presign()` for any request.
 
 The review never blocks on storage: a missing photo shows as "pending" (with the phone's last report) and the result waits or is flagged. One that never arrives is marked abandoned (`online_entry_media.abandoned_at`) and shown as "never arrived": at once when the phone's next presign names it as the upload it gave up (`previousFailure.mediaId` - a store failure, a refused URL), else by the daily prune (`myspeedpuzzling:prune-online-media`, `MarkAbandonedOnlineMedia`: nothing in its store 30 minutes after its 5-minute URL was made; an object that is there stays pending - its report may still come, and a late report wins over the mark). Abandoned rows no longer count as pending for the phone's cap.
 
-The video server's recorder (LiveKit Egress, §5.12) follows the same idea out of the box: it uploads straight to S3 and has a `backup` storage that takes the rest of an output after the first failed upload. And if Hetzner Object Storage itself should ever go, a Garage cluster across two or three of our own servers can replace it - same S3 API.
+If Hetzner Object Storage itself should ever go, a Garage cluster across two or three of our own servers can replace it - same S3 API.
 
 **Security:** private buckets, CORS allowing `PUT` from the site's origin only, one key per URL, no list rights, rate-limited presigning per token, the HEAD check before use.
 
@@ -463,42 +464,20 @@ The video server's recorder (LiveKit Egress, §5.12) follows the same idea out o
 
 ### 5.12 Live video: moderators, participants and the studio
 
-Jan's additions (2026-10-13): **see the participants** - the moderators / commentators at least, ideally the participants each other ("our own Google Meet"); and the **studio**, where the host invites finishers to talk on air. All open source and self-hosted.
+Jan's additions (2026-10-13): **see the participants** - the moderators / commentators at least, ideally the participants each other ("our own Google Meet"); and the **studio**, where the host invites finishers to talk on air.
 
 Video does not change the timing design - the clock, the detection on the phone, the photos and the review stay as they are. Video is a second layer next to it: watching, talking, broadcasting.
 
-**Choice: LiveKit, self-hosted** (server, client SDKs and recorder all Apache-2.0). It is an SFU: it forwards video and never re-encodes it, so its cost is bandwidth and packets, not decoding. It brings:
-
-- **Video quality per viewer:** simulcast (the phone sends 180p / 360p / 720p versions), dynacast (versions nobody watches are paused on the phone) and adaptive stream (each viewer gets the version that fits its tile).
-- **Connectivity:** a built-in TURN server for strict networks.
-- **Studio building blocks:** permission changes on the server while connected - the "invite on stage" pattern - and permissions enforced per track.
-- **Integration:** webhooks; a recorder (Egress) that writes to S3; a load tester (`lk load-test`).
-
-MSP mints the access tokens itself (plain JWTs, the JWT libraries are installed); the server API is JSON over HTTP. Alternatives in §11.
-
-**Not paid** (verified 2026-10-13 on GitHub): the server, the recorder (`livekit/egress`), the JS client and the protocol are Apache-2.0 and actively developed; the CLI's licence file is the Apache-2.0 text too. Self-hosting needs no account and no licence key. **LiveKit Cloud** is the company's paid hosting of the *same* open-source server. Only these are Cloud-only, and the design uses none of them:
-- the hosted multi-region mesh;
-- the dashboard / analytics;
-- agent hosting and AI inference, and telephony;
-- Krisp "enhanced" noise cancellation (WebRTC's built-in noise suppression is enough);
-- a few server calls such as `MoveParticipant` - the studio flow instead leaves the hall and joins the studio with a new token.
-
-Multi-node self-hosting over Redis is in the open-source server. The open-core risk (new features landing Cloud-only) is bounded: released Apache-2.0 code stays usable and forkable, versions are pinned, and the timing never depends on video - replacing the SFU (§11) would mean rewriting only the media layer.
+**Choice: Cloudflare RealtimeKit** (Jan, 2026-12-17; the only one since 2026-12-20) - how it is built, measured and limited: [venue.md](venue.md) §2, what a server needs: [live-video-operations.md](live-video-operations.md). The first choice was a self-hosted LiveKit (§11); the rooms, roles and flows below come from that time and hold with RealtimeKit except where they say otherwise.
 
 **Rooms and roles:**
 
 | Room | Who publishes | Who watches |
 |---|---|---|
-| **Hall** `round-{roundId}` | every participant's phone: the puzzle camera, video only; the host: voice (announcements, push-to-talk) | moderators: every puzzle camera; participants: the host - and each other only if the competition turns it on |
-| **Studio** `studio-{roundId}` | host(s): camera + mic; invited finishers: mic + their puzzle camera (the finished puzzle) or a laptop webcam | spectators (watch page on MSP, HLS at scale, YouTube / Twitch), participants |
+| **Hall** (one per event day) | every participant's phone: the puzzle camera, video only; the host: voice (announcements, push-to-talk) | moderators: every puzzle camera; participants: the host - and each other only if the competition turns it on |
+| **Studio** (one per round) | host(s): camera + mic; invited finishers: mic + their puzzle camera (the finished puzzle) or a laptop webcam | spectators (watch page on MSP, HLS at scale, YouTube / Twitch), participants |
 
-**Who may do what is in the tokens MSP mints:**
-
-- **participants** may publish the camera only - the microphone only after a studio invite (`canPublishSources`);
-- **moderators** may subscribe to everything and publish mic / camera / screen;
-- **spectators** may only subscribe, and only to the studio.
-
-Publishers also restrict who may subscribe to their camera (moderators only, or everybody when the competition lets participants see each other); the SFU enforces that. **Must-have: moderators see everyone. Participants seeing each other is a per-competition setting** (Jan: not a must-have, a matter of configuration).
+**Who may do what is the role of the key MSP gives** (`LiveVideoRoles`: `puzzler`, `host`, hidden `viewer`): participants may publish their camera and microphone, hosts also a screen, spectators nothing. A role never changes while somebody is connected; which voices are heard and which cameras are shown is decided by our server's answers and applied by our pages (venue.md §2.2). **Must-have: moderators see everyone. Participants seeing each other is a per-competition setting** (Jan: not a must-have, a matter of configuration).
 
 **The moderator console** (the control room of §4, now with video):
 
@@ -510,57 +489,27 @@ Publishers also restrict who may subscribe to their camera (moderators only, or 
 **The studio flow:**
 
 1. A finish (candidate or tap) appears in the console; the host clicks "Invite to the studio".
-2. MSP records the invite and tells the finisher's devices (a data message to that participant in the hall, or the private Mercure topic): "The studio would like to talk to you - Join / Not now".
+2. MSP records the invite and tells the finisher's devices (the heartbeat's answer and a Mercure hint): "The studio would like to talk to you - Join / Not now".
 3. **Join** → MSP mints a studio guest token → the phone leaves the hall (one video encoder per phone; their round is over), joins the studio, publishes mic + camera → "On air". Echo cancellation is built into WebRTC; headphones are recommended.
-4. **"Thank you"** → MSP revokes the guest's publish permission (`UpdateParticipant`; their tracks are unpublished) → back to watching.
+4. **"Thank you"** → MSP deletes the guest's participant in the studio (out at once, the key refused afterwards) → back to watching.
 
 **Spoilers are fine** (Jan, 2026-10-13): in today's Meet calls everybody sees everybody. No protection in the prototype; a per-competition setting later if an organiser asks for one.
 
-**Spectators - possibly thousands, on MSP or on YouTube** (Jan: this becomes a self-hosted Meet + Twitch hybrid, and that means more servers at scale):
+**Spectators - possibly thousands, on MSP or on YouTube** (Jan: this becomes a Meet + Twitch hybrid):
 
-- **Hundreds:** the **watch page** on MSP subscribes to the studio room over WebRTC - under a second of delay. LiveKit's own livestream benchmark (1 publisher → 3,000 viewers) needs a 16-vCPU machine and ~4 Gbit/s out, more than one 1 Gbit/s server has.
-- **Thousands on MSP:** the recorder renders the studio once and writes **HLS** (low-latency HLS where the player supports it; a few seconds of delay) to object storage or to our own nginx edge servers; the watch page plays it with hls.js (Apache-2.0) and switches from WebRTC to HLS as the audience grows. Delivery bandwidth scales with servers, not with code.
-- **YouTube / Twitch:** the same render pushed over RTMP by the recorder, or the host's own **OBS** (GPL) capturing the watch page. The platform then does the distribution for free (not open source, but nothing is paid).
+- **Hundreds:** the **watch page** on MSP joins the studio as a hidden viewer - under a second of delay, up to `ONLINE_WATCH_MAX_SPECTATORS`.
+- **Thousands:** YouTube / Twitch through the host's own **OBS** capturing the watch page ([obs-youtube.md](obs-youtube.md)). HLS on MSP is not built.
 
-**Recording** (optional, off in the prototype):
-
-- The recorder can save every puzzle camera without re-encoding (track egress) **straight to S3**, with its built-in backup storage (§5.11). About 1 Mbit/s per camera → ~45 GB per hour for 100 participants.
-- Useful for disputes, highlight clips and training data.
-- The phones' photos stay the evidence of record: full resolution, independent of the video's adaptive bitrate.
+**Recording:** none. The phones' photos are the evidence of record: full resolution, independent of the video's adaptive bitrate.
 
 **On the phone:**
 
 - One camera stream feeds three consumers: the video encoder (in hardware), the detector worker and the photo grabber.
-- Thanks to dynacast the phone uploads only the small layer (~150 kbit/s) while somebody watches it in the grid, and nothing while nobody does.
+- The camera goes out in two layers; each viewer asks for the one that fits its tile (venue.md §2.1 "Layers").
 - Camera + encoder + detector for 90 minutes is the heat test (spikes S3, S6).
 - Watching others or the studio belongs on a second device (a laptop); the phone stays the camera.
 
-**Infrastructure:**
-
-- WebRTC media needs UDP: one multiplexed UDP port (or a range), TCP 7881 as the fallback, and TURN for strict networks - TURN/UDP 3478, TURN/TLS on 443 through Traefik's TLS passthrough by hostname (lily's UDP 443 already serves HTTP/3).
-- Signalling (`wss://live.myspeedpuzzling.com`) goes through Traefik like any HTTP service.
-- lily's firewall opens only 22, 80/443 TCP, 443 UDP and 51820 UDP today → changes in the lily.srv repo.
-- **Trial on lily** (Jan, 2026-10-13); **a dedicated Hetzner media server once it grows** (unmetered 1 Gbit/s; video is a different traffic class from the website, and lily is shared by ~25 apps). App, database and Mercure stay on lily.
-- LiveKit and its recorder need Redis (a separate instance, not the cache).
-
-**Capacity (100 participants):**
-
-| Traffic | Into the media server | Out of it |
-|---|---|---|
-| Puzzle cameras watched in the moderators' grid (180p, only watched tiles are sent) | ~4 Mbit/s per page of 25 tiles | the same per moderator |
-| Spotlight at 720p | +1.5 Mbit/s | +1.5 Mbit/s per watcher |
-| Host's voice to the hall | ~50 kbit/s | ~5 Mbit/s |
-| Participants see each other (16 tiles at 180p each) | ~15 Mbit/s (every phone's small layer on) | ~240 Mbit/s |
-| Studio to 300 spectators (~1.5-2 Mbit/s each) | ~3 Mbit/s | ~0.5 Gbit/s |
-
-For comparison, LiveKit's reference meeting - 150 people all sending and watching 720p, on a 16-vCPU machine (lily: 8 cores / 16 threads) - runs at 85 % CPU, ~400 Mbit/s in and ~750 Mbit/s out. Our default pattern (many small publishers, few watchers) is far lighter.
-
-**At 1,000 participants:**
-
-- puzzle cameras to moderators are still fine (only watched tiles flow);
-- "everyone sees everyone" is not - participants see each other in **pods** (virtual tables of 16-25, one room each);
-- rooms spread over several media servers (multi-node via Redis is in the open-source server);
-- big audiences go through HLS or OBS.
+**Infrastructure:** none of ours - media, TURN and signalling run at Cloudflare. Hosts and ports a hall's network has to let through, settings and crons: [live-video-operations.md](live-video-operations.md). What one person sends and receives at 150 cameras: venue-parts.md §4 "Layers and bandwidth", venue.md §2.1.
 
 ---
 
@@ -597,10 +546,10 @@ For comparison, LiveKit's reference meeting - 150 people all sending and watchin
   - Mercure: memory (10-25 KB per connection → 100-250 MB) and the Traefik → hub ephemeral-port ceiling (~28k streams per hub container) - h2c between Traefik and the hub, or a second hub;
   - the participant API on its own replicas (like `api`), so a competition can't slow the website;
   - a load test through the real Traefik path (Mercure's Gatling scenario + a k6 script for heartbeats and uploads) - already the documented precondition in `live-activity-feed.md` §6.1.
-- **Beyond, or high availability - open source only:** stateless app replicas on a second server. Mercure's multi-node mode is paid (Enterprise / Cloud), so instead: one open-source hub per competition, or an open-source broker that scales out over Redis (e.g. Centrifugo). Or the video server's own room metadata (LiveKit multi-node is open source) carries the state push. Because a start tolerates seconds of delay, even a cached state file polled every 2-3 s could replace SSE for the waiting phase.
+- **Beyond, or high availability - open source only:** stateless app replicas on a second server. Mercure's multi-node mode is paid (Enterprise / Cloud), so instead: one open-source hub per competition, or an open-source broker that scales out over Redis (e.g. Centrifugo). Because a start tolerates seconds of delay, even a cached state file polled every 2-3 s could replace SSE for the waiting phase.
 - **Video** has its own numbers and its own server: §5.12.
 
-**Rate limits of the participant API** (per client IP 6,000 - 150 phones of one hall before the start send 3,000 -, per link 300, per link for event batches and for presigned uploads 60 each - all per minute, sliding window, `config/services.php`) count with `RedisSlidingWindowLimiterFactory`: one atomic Lua call per request on the cache Redis, so the count holds when requests arrive at the same moment. Measured 2026-10-13 (P1F; 320 processes consuming one key at once, limit 300, 3 rounds, Redis 7.2 on the Docker host): Symfony's limiter without a lock accepted **320 of 320** (it counts in PHP, two requests read the same count); with a lock on Redis (`RedisStore` cannot block, so `Lock` retries every ~100 ms) 300, but the waiting requests took **0.9-1.8 s at p50, up to 2.8 s**, each holding a PHP worker - and a crashed holder would leave its lock for 300 s; the Lua counter **exactly 300**, at 0.12 ms p50 / 0.51 ms p99 per request without contention (Symfony's limiter without a lock 0.07 / 0.52 ms, with the lock 0.39 / 8.1 ms). A Redis that does not answer lets requests through (logged) - the limiter never takes the API down.
+**Rate limits of the participant API** (heartbeats: per link 300, nothing per address - 150 phones of one hall send 3,000 a minute before the start, 1,800 while a round runs without a live stream, 600 with one; everything else, and a heartbeat of a link not looked up in the last 6 h: per client IP 6,000 and per link 300; per link for event batches and for presigned uploads 60 each - all per minute, sliding window, `config/services.php`) count with `RedisSlidingWindowLimiterFactory`: one atomic Lua call per request on the cache Redis, so the count holds when requests arrive at the same moment. Measured 2026-10-13 (P1F; 320 processes consuming one key at once, limit 300, 3 rounds, Redis 7.2 on the Docker host): Symfony's limiter without a lock accepted **320 of 320** (it counts in PHP, two requests read the same count); with a lock on Redis (`RedisStore` cannot block, so `Lock` retries every ~100 ms) 300, but the waiting requests took **0.9-1.8 s at p50, up to 2.8 s**, each holding a PHP worker - and a crashed holder would leave its lock for 300 s; the Lua counter **exactly 300**, at 0.12 ms p50 / 0.51 ms p99 per request without contention (Symfony's limiter without a lock 0.07 / 0.52 ms, with the lock 0.39 / 8.1 ms). A Redis that does not answer lets requests through (logged) - the limiter never takes the API down.
 
 **What never grows with participants: video processing.** There is none on the server. This is the design choice that makes the whole thing scale - the phones bring their own compute.
 
@@ -632,6 +581,7 @@ For community events this is a stronger position than today's: every result carr
 - **Legal basis since December 2026 (Jan's F7, 2026-12-03): legitimate interest** (Art. 6(1)(f) - a fair competition, disputes about times) with the right to object, for rounds from 4 December 2026; photos taken before it stay under the consent given then (withdrawable). The welcome step is an information screen with "I understand" - still a gate before taking part. Nothing renamed: the phone's event `consent.given` (`OnlineEventType::ConsentGiven`, the review timeline's "Confirmed the photo notice") and its localStorage flag mean "information acknowledged" for rounds after the deploy; the localStorage key became `msp-compete-consent-v2:` so a returning participant confirms the new screen once. The withdrawal endpoint of #541 serves objections too (its 409 field name stays consent-based). Texts: privacy policy V2 section 22, `compete.page.consent_*`.
 - Who sees them: the participant (their own), the competition's organisers/maintainers, admins. Served through a controller with a permission check (or short-lived presigned GET URLs), never through the public image proxy.
 - Retention (proposal): periodic snapshots deleted 30 days after the round's results are published; candidate/button/end photos kept 12 months (disputes, records); kept longer only with explicit consent for improving the detection.
+- Time-lapse pictures (`timelapse_chunk`, venue.md §5): 7 days after they were taken (`PruneOnlineMediaHandler::TIMELAPSE_RETENTION_DAYS`), their own consent ("Make my time-lapse").
 - **Withdrawing the consent** (built 2026-12-03, [`media-consent-withdrawal.md`](./media-consent-withdrawal.md)): on a request to support, an admin (Claude through the internal API) records the withdrawal on the entry - the phone's next photo is refused - and deletes every photo and burst of it.
 - No external processors: open source only, everything runs on our own servers (§5.8, §5.12) - the consent text names no third party besides our hosting.
 - **Live video:**
@@ -658,7 +608,7 @@ For community events this is a stronger position than today's: every result carr
 
 Millisecond moments are stored as `bigint` epoch ms: Doctrine's `datetime_immutable` writes `Y-m-d H:i:s` on PostgreSQL and drops the fraction.
 
-**Messages:** `StartRoundStopwatch` + countdown (or a sibling message), `CancelRoundStopwatchCountdown`, `GenerateOnlineTokens`, `RegenerateOnlineToken`, `RecordOnlineEntryEvents` (batch, idempotent by client id), `StoreOnlineEntryPhoto`, `CheckOnlineFinishPhoto` (async, advisory), `InviteToStudio` / `AnswerStudioInvite` / `EndStudioGuest` (the last one calls LiveKit's `UpdateParticipant`), existing `ConnectCompetitionParticipant`, existing `RecordRoundResults`.
+**Messages:** `StartRoundStopwatch` + countdown (or a sibling message), `CancelRoundStopwatchCountdown`, `GenerateOnlineTokens`, `RegenerateOnlineToken`, `RecordOnlineEntryEvents` (batch, idempotent by client id), `StoreOnlineEntryPhoto`, `CheckOnlineFinishPhoto` (async, advisory), `InviteToStudio` / `AnswerStudioInvite` / `EndStudioGuest` (the last one deletes the guest's participant in the studio), existing `ConnectCompetitionParticipant`, existing `RecordRoundResults`.
 
 **Endpoints:**
 
@@ -669,7 +619,6 @@ Millisecond moments are stored as `bigint` epoch ms: Doctrine's `datetime_immuta
 | participant (token) - video | `POST /api/compete/{token}/video-token` (hall token; a studio guest token after a joined invite), `POST /api/compete/{token}/studio-invites/{id}` (join / decline) |
 | organiser | links page (+ CSV, QR sheet), control room page + `live.json` (Redis presence + finishes), "Start in 10 s" / cancel / end, review page (+ official-results API), moderator video token, studio invite / thank-you |
 | spectators | watch page (studio, subscribe-only token) |
-| LiveKit → MSP | `POST /-/livekit-webhook` (signed; joins, leaves, tracks, recordings) |
 
 ---
 
@@ -696,7 +645,7 @@ Millisecond moments are stored as `bigint` epoch ms: Doctrine's `datetime_immuta
 - **S3 - endurance.** A throwaway page running camera + detector + wake lock for 90 minutes on 3-4 phones: frame rate over time, battery, heat, tab survival, behaviour on a phone call, a notification, a screen lock.
 - **S4 - clock.** Five phones on Wi-Fi / 4G / 5G running the countdown side by side, filmed at 240 fps; offsets and RTTs logged.
 - **S5 - load + storage.** 1,000, then 5,000 simulated participants (SSE + heartbeats + presigned uploads) through the real Traefik path at a quiet hour (Tuesday/Wednesday 05-07 Prague time); presigned PUT + CORS on Hetzner and the candidate secondary store; a failover drill with the primary blocked.
-- **S6 - video.** LiveKit on a test box with TURN through Traefik; `lk load-test` with 100 (then 300) publishing participants + moderators + 300 spectators; three real phones publishing while running the detector for 90 minutes; a studio invite round trip; connectivity from a strict network (TURN/TLS).
+- **S6 - video** (done with LiveKit, before RealtimeKit). LiveKit on a test box with TURN through Traefik; `lk load-test` with 100 (then 300) publishing participants + moderators + 300 spectators; three real phones publishing while running the detector for 90 minutes; a studio invite round trip; connectivity from a strict network (TURN/TLS).
 
 ---
 
@@ -706,8 +655,9 @@ Millisecond moments are stored as `bigint` epoch ms: Doctrine's `datetime_immuta
 |---|---|
 | **Judging by watching live video** (today's Zoom model) | nobody watches 100 streams; live video is in the design (§5.12) for moderating, commentary and the studio - the time and the evidence stay automated |
 | **Jitsi Meet** (Apache-2.0, a complete self-hosted "Google Meet") | the quickest way to *a* meeting, but built around its own app (XMPP, iframe embedding): the puzzle camera, detection, stopwatch and studio flow would fight it; recording runs a browser per recording |
-| **mediasoup / Galène / Janus / Pion** (open-source SFUs and libraries) | more control, much more to build (signalling, simulcast handling, TURN, recording); LiveKit has it all in one open-source package |
-| **Zoom / Google Meet / LiveKit Cloud / hosted vision APIs** | paid or closed - out by the open-source rule |
+| **mediasoup / Galène / Janus / Pion** (open-source SFUs and libraries) | more control, much more to build (signalling, simulcast handling, TURN, recording) |
+| **LiveKit, self-hosted** (Apache-2.0) | built and proven first (spikes S6), live on our server from 2026-11-17, never used by an event; replaced by Cloudflare RealtimeKit (Jan, 2026-12-17) and removed 2026-12-20 - no media server, TURN and firewall of our own to run for 150 cameras |
+| **Zoom / Google Meet / hosted vision APIs** | paid or closed - out by the open-source rule (Cloudflare for video and the venue's files is Jan's exception, 2026-12-17) |
 | **Detection on the server** from streamed video | doesn't scale (§5.7, §6); the phones have the compute |
 | **A tick every second over Mercure** | every lost or late message becomes a visible jump; the phones can compute the time themselves |
 | **WebSockets** | traffic is one-way; Mercure is deployed |
@@ -723,7 +673,7 @@ Millisecond moments are stored as `bigint` epoch ms: Doctrine's `datetime_immuta
 |---|---|---|
 | **0 - Spikes** (§10) | footage, bench, endurance, clock, load + storage, video | choosing the detection and completeness approach with data |
 | **1 - Remote stopwatch** | personal links + QR + connect; participant page (checklist, camera preview, clock sync, countdown, stopwatch, Finished + undo, time's up + pieces placed); countdown + cancel on the round stopwatch, publish after commit, ms on the wire; control room (presence, thumbnails, finishes); evidence photos straight to S3 with the second store and the phone buffer (§5.11); review → `RecordRoundResults`; feature flag; all 6 locales | a real online event with button + photo evidence - already better than self-timing |
-| **1B - Live room + studio** (parallel to 1) | LiveKit + Redis + TURN (lily for the trial, a dedicated media server for real events); hall room with the puzzle cameras; moderator grid + spotlight + push-to-talk; studio room with invites; spectator watch page; optional: participants see each other, recording to S3 | an event that looks and feels like today's Meet calls - on our own platform |
+| **1B - Live room + studio** (parallel to 1) | the live video (first LiveKit, now RealtimeKit); hall room with the puzzle cameras; moderator grid + spotlight + push-to-talk; studio room with invites; spectator watch page; optional: participants see each other | an event that looks and feels like today's Meet calls - on our own platform |
 | **2 - Hands-up detection** | MediaPipe in a worker, set-up test, candidates + photos, `off` / `shadow` / `on` modes, delta report; candidates jump to the top of the moderator grid | the automated finish |
 | **3 - Completeness check** | the bench winner as an advisory verdict in the review queue; dataset collection | fewer reviewer minutes per participant |
 | **4 - Scale & polish** | Mercure tuning / sharding, media servers + pods, HLS for big audiences, multipart video segments, second-screen device, practice mode polish, video segments around the finish, spectator board, pairs/teams | thousands of participants |

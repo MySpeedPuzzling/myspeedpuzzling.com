@@ -36,8 +36,10 @@ final class PuzzleApprovalsController extends AbstractController
     #[IsGranted(PuzzleModerationVoter::PUZZLE_MODERATION_ACCESS)]
     public function __invoke(Request $request): Response
     {
-        $page = max(1, $request->query->getInt('page', 1));
         $pendingCount = $this->getPuzzleApprovals->countPending();
+        $pages = max(1, (int) ceil($pendingCount / GetPuzzleApprovals::PAGE_SIZE));
+        // A page past the end (typed, or the queue got shorter) shows the last one
+        $page = min($pages, max(1, $request->query->getInt('page', 1)));
         $pending = $this->getPuzzleApprovals->pending($page);
         // Passed to the team ("Not sure") stay listed, marked, at the end of the page (docs/features/moderation-escalation.md)
         $escalations = $this->getModerationEscalations->latestFor(EscalationSubject::PuzzleApproval, array_map(static fn ($puzzle): string => $puzzle->puzzleId, $pending));
@@ -51,7 +53,7 @@ final class PuzzleApprovalsController extends AbstractController
 
         return $this->render('admin/puzzle_approvals.html.twig', [
             'page' => $page,
-            'pages' => max(1, (int) ceil($pendingCount / GetPuzzleApprovals::PAGE_SIZE)),
+            'pages' => $pages,
             'pending_count' => $pendingCount,
             'pending' => $pending,
             'escalations' => $escalations,

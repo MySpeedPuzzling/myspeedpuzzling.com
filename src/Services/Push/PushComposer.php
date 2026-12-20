@@ -48,7 +48,8 @@ final readonly class PushComposer
         // "New community photos at …" stays in the app's list: no push in v1 (docs/features/galleries.md §4.8, Q 9) -
         // every Notification records NotificationCreated, and no composition is how a type says "no push"
         // "<Kate> found your answer helpful" too - a thank-you is no reason to buzz a phone (phase-5-puzzle-qa.md)
-        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful) {
+        // A recording to check too: a secret of the hosts stays off a lock screen (venue-parts.md §7)
+        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleAnswerHelpful) {
             return null;
         }
 
@@ -154,6 +155,15 @@ final readonly class PushComposer
                 $this->trans('official_results.notification.published', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
                 $this->officialResultsPath($n) ?? $notifications,
             ],
+            NotificationType::OnlineTimelapseReady => [
+                $this->trans('online_timelapse.notification.ready', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $n->roundId !== null ? $this->path('online_timelapse_of_round', ['roundId' => $n->roundId]) : $notifications,
+            ],
+            NotificationType::UnofficialResultAccepted,
+            NotificationType::UnofficialResultRefused => [
+                $this->trans('unofficial_results.notification.' . ($type === NotificationType::UnofficialResultAccepted ? 'accepted' : 'refused'), ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $n->roundId !== null ? $this->path('unofficial_result_of_round', ['roundId' => $n->roundId]) : $notifications,
+            ],
             NotificationType::PartnerRequest => [
                 $this->trans('partner_finder.notification.text_' . ($n->partnerRequestKind->value ?? 'pair'), ['%player%' => $actor, '%event%' => $n->partnerCompetitionName ?? '']),
                 $this->partnerFinderUrls->forSlugs($n->partnerCompetitionSlug, $n->partnerSeriesSlug) ?? $notifications,
@@ -167,7 +177,10 @@ final readonly class PushComposer
             NotificationType::BorrowRequestAnswered,
             NotificationType::BorrowRequestExpired => [
                 match ($type) {
-                    NotificationType::BorrowRequested => $this->trans('borrow_request.notification.requested', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal]),
+                    // An organization's ask (organization-collections.md O13): its team reads which organization was asked
+                    NotificationType::BorrowRequested => $n->borrowOrganizationName !== null
+                        ? $this->trans('borrow_request.notification.requested_club', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal, '%organization%' => $n->borrowOrganizationName])
+                        : $this->trans('borrow_request.notification.requested', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal]),
                     NotificationType::BorrowRequestAnswered => $this->trans('borrow_request.notification.answered', ['%player%' => $actor, '%count%' => $n->borrowItemsYes, '%total%' => $n->borrowItemsTotal]),
                     default => $this->trans('borrow_request.notification.expired', ['%player%' => $actor, '%count%' => $n->borrowItemsTotal]),
                 },
@@ -266,6 +279,14 @@ final readonly class PushComposer
                 $this->path('my_profile', ['_fragment' => 'hidden-results']),
             ],
             // Never pushed (forNotification() answers null first) - the text the list shows, should that ever change
+            NotificationType::AdvanceRecordingSent => [
+                $this->trans('online_advance.notification.sent', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $n->roundId !== null ? $this->path('online_advance_runs', ['roundId' => $n->roundId]) : $notifications,
+            ],
+            NotificationType::AdvanceSolveAsked => [
+                $this->trans('online_advance.notification.asked', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $n->roundId !== null ? $this->path('online_advance_runs', ['roundId' => $n->roundId]) : $notifications,
+            ],
             NotificationType::EventCommunityPhotosAdded => [
                 $this->trans('event_photos.notification.added', ['%event%' => $n->participantLinkCompetitionName ?? '']),
                 $n->participantLinkCompetitionId !== null

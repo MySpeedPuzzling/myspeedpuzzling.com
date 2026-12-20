@@ -11,6 +11,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\HiddenUntilRound;
 use SpeedPuzzling\Web\Value\CountryCode;
+use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\HiddenUntil;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
@@ -61,6 +62,9 @@ readonly final class GetHiddenUntilRounds
         $zone = RoundTimezone::sqlResolve('cr.timezone', 'c.location_country_code', 'cs.location_country_code');
         $onlyRound = $roundId !== null ? 'AND cr.id = :roundId' : '';
         $limit = self::LIMIT;
+        // The logo it shows (EventLogo: own, series', a publicly visible organization's)
+        $logo = EventLogo::sql('c', 'cs', 'logo_o');
+        $logoOrganization = EventLogo::sqlJoinOrganization('logo_o', 'c', 'cs');
 
         $query = <<<SQL
 SELECT
@@ -71,7 +75,7 @@ SELECT
     c.shortcut AS competition_shortcut,
     cs.name AS series_name,
     cs.shortcut AS series_shortcut,
-    COALESCE(c.logo, cs.logo) AS logo,
+    {$logo} AS logo,
     c.location,
     c.location_country_code,
     c.is_online,
@@ -81,9 +85,12 @@ SELECT
 FROM competition_round cr
 INNER JOIN competition c ON c.id = cr.competition_id
 LEFT JOIN competition_series cs ON cs.id = c.series_id
+{$logoOrganization}
 WHERE cr.starts_at > :earliest
     AND cr.starts_at <= :latest
     AND cr.start_time_known = true
+    -- Its day not known yet (RoundDay): no start to wait for
+    AND cr.day_known = true
     AND ({$public} OR c.id::text IN (:editable))
     {$onlyRound}
 ORDER BY cr.starts_at, c.name, cr.name, cr.id

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Api\V1;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
 use ApiPlatform\OpenApi\Model\Operation as OpenApiOperation;
+use Symfony\Component\Serializer\Attribute\Context;
 
 #[ApiResource(
     shortName: 'LeagueDetail',
@@ -57,6 +58,9 @@ final class LeagueDetailResponse
         array $tables,
         array $sideTables,
         array $awards,
+        // The table across the divisions (moving-divisions.md Part 3) - left out when the league has none
+        #[Context(normalizationContext: ['skip_null_values' => true])]
+        public null|LeagueOverallResponse $overall = null,
     ) {
         $this->weeks = $weeks;
         $this->tables = $tables;

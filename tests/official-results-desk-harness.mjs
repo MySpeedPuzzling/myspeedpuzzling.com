@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { bestOfEachCountry, overallForRound, prefillFromStep, qualificationDiff, seatAdvanced, topN } from '../assets/official_results_qualification.js';
 import { PendingChanges, keepMineInEditor, openEditor, saveEditor, savedMeanwhile } from '../assets/official_results_pending_changes.js';
 import { formatDeskMoment } from '../assets/official_results_desk_moment.js';
+import { heldRefs, missingAtPublish } from '../assets/official_results_desk_publish.js';
 
 const cases = JSON.parse(readFileSync(0, 'utf8'));
 
@@ -20,7 +21,7 @@ function runPending(steps) {
     for (const step of steps) {
         switch (step.op) {
             case 'set':
-                pending.set(step.ref, step.field, step.to, step.server, step.group ?? null);
+                pending.set(step.ref, step.field, step.to, step.server, step.group ?? null, step.adopt === true);
                 break;
             case 'take': {
                 const taken = pending.take(newId, step.limit ?? 500);
@@ -59,7 +60,7 @@ function runPending(steps) {
                 editor = keepMineInEditor(pending, editor, step.server);
                 break;
             case 'saveEditor':
-                saveEditor(pending, editor, step.to);
+                saveEditor(pending, step.adopt === true ? { ...editor, adopt: true } : editor, step.to);
                 editor = null;
                 break;
             case 'snapshot':
@@ -126,6 +127,11 @@ process.stdout.write(JSON.stringify(cases.map((testCase) => {
             return runPending(testCase.steps);
         case 'formatDeskMoment':
             return formatDeskMoment(testCase.iso, { now: new Date(testCase.now), zone: testCase.zone, locale: testCase.locale, roundStartsAt: testCase.roundStartsAt ?? null });
+        case 'missingAtPublish': {
+            const { missing, held, unchecked } = missingAtPublish(testCase.entries, heldRefs(testCase.held), heldRefs(testCase.unchecked));
+
+            return { missing: missing.map((entry) => entry.ref), held, unchecked: unchecked.map((entry) => entry.ref) };
+        }
         case 'suite':
             return suites.get(testCase.name);
         default:

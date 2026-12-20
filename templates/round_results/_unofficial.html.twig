@@ -1,0 +1,47 @@
+{#- Unofficial results (docs/features/online-competitions/venue-parts.md §5 "Who sees what"): times sent afterwards by
+    people who were not at the live round, accepted by a host - apart from the official results, under them, never
+    ranked with them (no place). Only what the page builder read (page.unofficialResults: a published round with any
+    accepted one); nothing at all - no byte - otherwise. A private player the viewer may not see: no link, no id - the
+    organiser's name on a host's row (as the official results), "Hidden Puzzler" on a row the player sent. -#}
+{%- if page.unofficialResults is not empty -%}
+<section class="mt-4 mb-3" aria-labelledby="unofficial-results-heading" data-unofficial-results>
+    <h2 class="h5 mb-1" id="unofficial-results-heading"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'unofficial_results.public.heading'|trans }}</h2>
+    <p class="small text-muted mb-2">{{ 'unofficial_results.public.explanation'|trans }}</p>
+    <div class="custom-table-wrapper lb-wrapper mb-2">
+        <table class="table custom-table lb-table mb-0">
+            <caption class="visually-hidden">{{ 'unofficial_results.public.caption'|trans({'%round%': round.name}) }}</caption>
+            <thead>
+            <tr>
+                <th scope="col">{{ ('round_results.official.entrant.' ~ round.category.value)|trans }}</th>
+                <th scope="col" class="text-end">{{ 'round_results.column_result'|trans }}</th>
+            </tr>
+            </thead>
+            <tbody>
+            {%- for result in page.unofficialResults %}
+            <tr class="{{ result.isViewers ? 'table-active-player' }}" data-unofficial-result>
+                <td class="lb-solver">
+                    {%- if result.masked and (result.names|first) is empty -%}
+                        <span class="player-name-item small text-muted">{{ 'secret_puzzler_name'|trans }}</span> <i class="bi bi-incognito text-muted" aria-hidden="true"></i>
+                    {%- elseif result.masked -%}
+                        <span class="player-name-item">{{ result.names|first }}</span>
+                    {%- elseif result.playerId is not null and result.playerCode is not null -%}
+                        <a class="player-name-item" href="{{ path('player_profile', {playerId: result.playerId}) }}">{{ player_display_name(result.playerName, result.playerCode) }}</a>
+                        {%- if result.playerCountry is not null %} <small class="shadow-custom fi fi-{{ result.playerCountry }}"></small>{% endif -%}
+                    {%- else -%}
+                        <span class="player-name-item">{{ result.names|first }}</span>
+                    {%- endif -%}
+                    {%- for partner in result.partners() -%}
+                        <br><span class="player-name-item small">{{ partner }}</span>
+                    {%- endfor -%}
+                </td>
+                <td class="text-end lb-time">
+                    <span class="lb-time-value">{%- if result.seconds is not null -%}{{ result.seconds|puzzlingTime }}{%- else -%}{{ 'official_results.result.pieces_placed'|trans({'%placed%': result.piecesPlaced}) }}{%- endif -%}</span>
+                    {%- if result.missingPieces is not null -%}<span class="d-block small text-muted fw-normal text-nowrap">{{ 'finished_missing.missing_short'|trans({'%count%': result.missingPieces}) }}</span>{%- endif -%}
+                </td>
+            </tr>
+            {%- endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{%- endif -%}

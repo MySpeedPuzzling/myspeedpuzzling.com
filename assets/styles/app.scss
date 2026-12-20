@@ -111,6 +111,7 @@
 @import "moderation";
 @import "names-editor";
 @import "optional-rows";
+@import "shared-code";
 
 // Official results: the organiser's results desk (docs/features/competitions-management/results-desk.md)
 @import "results-desk";
@@ -135,6 +136,7 @@
 
 // Public league page and its embed (docs/features/leagues/README.md "Public")
 @import "league";
+@import "league-ranking";
 @import "league-puzzle-plan";
 
 // The league wizard (docs/features/competitions-management/creation-wizard.md "A league")
@@ -685,9 +687,37 @@ td.rank {
     line-height: 110%;
 }
 
-.competition-option-logo {
-    max-width: 48px;
-    max-height: 48px;
+// A fixed 48 px slot: tall and wide logos keep the names in one line (a row without a logo keeps its empty .icon)
+.competition-option .icon {
+    flex: none;
+}
+
+.competition-option .competition-option-logo {
+    width: 48px;
+    height: 48px;
+    max-width: none;
+    object-fit: contain;
+}
+
+// The logo field (_competition_logo_field.html.twig): "Use the logo of … instead" ticked dims the own logo and says that
+// saving removes it
+.logo-field-remove {
+    display: none;
+}
+
+.logo-field:has([data-logo-use-inherited] input:checked) {
+    .logo-field-current {
+        opacity: .35;
+        filter: grayscale(1);
+    }
+
+    .logo-field-keep {
+        display: none;
+    }
+
+    .logo-field-remove {
+        display: block;
+    }
 }
 
 .competition-optgroup-logo {

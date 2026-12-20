@@ -32,6 +32,7 @@ use SpeedPuzzling\Web\Services\MercureNotifier;
 use SpeedPuzzling\Web\Value\ConversationStatus;
 use SpeedPuzzling\Web\Value\NotificationType;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -52,6 +53,7 @@ readonly final class StartConversationHandler
         private MessageBusInterface $messageBus,
         private LoggerInterface $logger,
         private ClockInterface $clock,
+        private CollectionAccess $collectionAccess,
     ) {
     }
 
@@ -109,10 +111,12 @@ readonly final class StartConversationHandler
         if ($message->borrowRequestId !== null) {
             $borrowRequest = $this->borrowRequestRepository->get($message->borrowRequestId);
 
-            if (
-                $borrowRequest->owner->id->equals($initiator->id) === false
-                || $borrowRequest->asker->id->equals($recipient->id) === false
-            ) {
+            // A club's ask: any member of its team answers (organization-collections.md O14)
+            $answersIt = $borrowRequest->organization !== null
+                ? $this->collectionAccess->isTeamNow($borrowRequest->organization->id->toString(), $initiator->id->toString())
+                : $borrowRequest->owner?->id->equals($initiator->id) === true;
+
+            if ($answersIt === false || $borrowRequest->asker->id->equals($recipient->id) === false) {
                 throw new BorrowRequestNotFound();
             }
 

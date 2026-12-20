@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Results\League\LeagueWeekLimit;
 use SpeedPuzzling\Web\Results\StandingRoundScore;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\StandingCalculator;
 use SpeedPuzzling\Web\Value\League\LeagueRules;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\StandingEntryInput;
 use SpeedPuzzling\Web\Value\StandingRoundInput;
@@ -25,6 +26,8 @@ use Symfony\Component\Translation\TranslatableMessage;
  */
 readonly final class LeagueRulesInWords
 {
+    public const string MIN_WEEKS = 'league.rules.together.min_weeks';
+
     public function __construct(
         private LeagueRulesResolver $leagueRulesResolver,
     ) {
@@ -50,33 +53,80 @@ readonly final class LeagueRulesInWords
         $name = static fn (LeagueResolvedRule $rule): TranslatableMessage => new TranslatableMessage($rule->rule->nameKey());
 
         return [
-            LeagueRules::SCORING => [$name($resolved->scoring)],
-            LeagueRules::COUNT => [$weeks > 0 ? $resolved->count->rule->summary($resolved->count->params, $weeks) : $resolved->count->rule->explain($resolved->count->params)],
+            LeagueRules::SCORING => [$name($resolved->scoring), ...$resolved->scoresPerDivision() ? [new TranslatableMessage('league_manage.rules.division_scoring.now')] : []],
+            LeagueRules::COUNT => [$weeks > 0 ? $resolved->count->rule->summary($resolved->count->params, $weeks) : $resolved->count->rule->explain($resolved->count->params), ...self::substitute($resolved)],
             LeagueRules::MISSED_WEEK => [$name($resolved->missedWeek)],
             LeagueRules::SIDES => [$name($resolved->sides)],
             LeagueRules::TIE_BREAKS => array_map($name, $resolved->tieBreaks),
             LeagueRules::AWARDS => array_map($name, $resolved->awards),
+            LeagueRules::OVERALL => $resolved->overall !== null ? [$name($resolved->overall)] : [],
         ];
     }
 
     /**
      * @param int $weeks the weeks of the league that count (0 = none yet)
+     * @param RoundCategory $category who plays - "a pair that missed a week", never "anyone" for a pair
+     * @param array<string, string> $divisionNames the league's divisions, id => name, in their order - with points per
+     *     division a line for each ("Gold: Points by place: …")
      *
      * @return list<TranslatableMessage> what decides the places
      */
-    public function together(LeagueRules $rules, int $weeks, bool $withSides = false): array
+    public function together(LeagueRules $rules, int $weeks, RoundCategory $category, bool $withSides = false, array $divisionNames = []): array
     {
-        $resolved = $this->leagueRulesResolver->resolve($rules);
+        $resolved = $this->leagueRulesResolver->resolve($rules, $divisionNames !== [] ? array_map(strval(...), array_keys($divisionNames)) : null);
         $explain = static fn (LeagueResolvedRule $rule): TranslatableMessage => $rule->rule->explain($rule->params);
 
         return [
-            $explain($resolved->scoring),
+            ...self::scoring($resolved, $divisionNames),
             self::count($resolved, $weeks),
-            ...self::missedWeek($resolved, $weeks),
+            ...self::missedWeek($resolved, $weeks, $category),
+            ...self::substitute($resolved),
+            ...self::divisions($resolved, $category),
             ...array_map($explain, $resolved->tieBreaks),
             ...$withSides ? [$explain($resolved->sides)] : [],
+            ...self::overall($resolved, $divisionNames),
             ...self::unfinished($resolved),
         ];
+    }
+
+    /**
+     * The table across the divisions (moving-divisions.md Part 3) - its name and which weeks count there; nothing when
+     * the league has none, or fewer than 2 divisions (no table is made then).
+     *
+     * @param array<string, string> $divisionNames id => name (empty = not known here: said when the rule is on)
+     *
+     * @return list<TranslatableMessage> none or one
+     */
+    public static function overall(LeagueResolvedRules $rules, array $divisionNames = []): array
+    {
+        if ($rules->overall === null || !$rules->hasOverall() || ($divisionNames !== [] && count($divisionNames) < 2)) {
+            return [];
+        }
+
+        return [$rules->overall->rule->explain($rules->overall->params)];
+    }
+
+    /**
+     * How a week is scored - with points per division (moving-divisions.md Part 2) one line for each division, named.
+     *
+     * @param array<string, string> $divisionNames id => name
+     *
+     * @return non-empty-list<TranslatableMessage>
+     */
+    public static function scoring(LeagueResolvedRules $rules, array $divisionNames): array
+    {
+        if ($rules->scoresPerDivision() === false || $divisionNames === []) {
+            return [$rules->scoring->rule->explain($rules->scoring->params)];
+        }
+
+        $lines = [];
+
+        foreach ($divisionNames as $divisionId => $name) {
+            $scoring = $rules->scoringFor((string) $divisionId);
+            $lines[] = new TranslatableMessage('league.rules.together.division_scoring', ['%division%' => $name, '%rule%' => $scoring->rule->explain($scoring->params)]);
+        }
+
+        return $lines;
     }
 
     /**
@@ -86,19 +136,24 @@ readonly final class LeagueRulesInWords
     {
         $count = $rules->count;
 
-        return $weeks > 0 && self::needed($rules, $weeks) >= $weeks && self::needed($rules, League::MAX_WEEKS) < League::MAX_WEEKS
+        if ($weeks === 0) {
+            return $count->rule->explain($count->params);
+        }
+
+        return self::needed($rules, $weeks) >= $weeks && self::needed($rules, League::MAX_WEEKS) < League::MAX_WEEKS
             ? $count->rule->summary($count->params, $weeks)
-            : $count->rule->explain($count->params);
+            : $count->rule->explainSeason($count->params, $weeks);
     }
 
     /**
-     * What missing a week does, and having fewer weeks than count. The words fit players, pairs and teams alike.
+     * What missing a week does, and having fewer weeks than count - who did it named by the league's category (a pair,
+     * a team, anyone of the players).
      *
      * @param int $weeks the weeks that count (0 = none yet)
      *
      * @return non-empty-list<TranslatableMessage>
      */
-    public static function missedWeek(LeagueResolvedRules $rules, int $weeks): array
+    public static function missedWeek(LeagueResolvedRules $rules, int $weeks, RoundCategory $category): array
     {
         $weeks = $weeks > 0 ? $weeks : League::MAX_WEEKS;
         $needed = self::needed($rules, $weeks);
@@ -116,11 +171,11 @@ readonly final class LeagueRulesInWords
         // No value at all, and only complete teams have a place: the weeks that count are the weeks a team needs
         if ($value === null && $mode->rule->ranksOnlyComplete($mode->params)) {
             if ($everyWeek) {
-                return [new TranslatableMessage('league.rules.together.no_place')];
+                return [new TranslatableMessage('league.rules.together.no_place.' . $category->value)];
             }
 
             $untilTheEnd = $rules->count->rule->required($weeks - 1, $weeks, $rules->count->params) === $weeks - 1;
-            return [$aside, new TranslatableMessage('league.rules.together.' . ($untilTheEnd ? 'weeks_needed_until_end' : 'weeks_needed'), ['%count%' => max($needed, $minWeeks)])];
+            return [$aside, new TranslatableMessage('league.rules.together.' . ($untilTheEnd ? 'weeks_needed_until_end.' . $category->value : 'weeks_needed'), ['%count%' => max($needed, $minWeeks)])];
         }
 
         $lines = match (true) {
@@ -132,10 +187,44 @@ readonly final class LeagueRulesInWords
         };
 
         if ($minWeeks > 1) {
-            $lines[] = new TranslatableMessage('league.rules.together.min_weeks', ['%count%' => $minWeeks]);
+            $lines[] = new TranslatableMessage(self::MIN_WEEKS, ['%count%' => $minWeeks]);
         }
 
         return $lines;
+    }
+
+    /**
+     * A night played with a substitute, when the league does not count it (README "Who played") - nothing when it counts
+     * like any other night (the default: nothing to say). Asked from the count policy, never a key.
+     *
+     * @return list<TranslatableMessage> at most one
+     */
+    public static function substitute(LeagueResolvedRules $rules): array
+    {
+        $count = $rules->count;
+
+        return $count->rule->substituteNightCounts($count->params)
+            ? []
+            : [new TranslatableMessage('league.rules.together.substitute_not_counted')];
+    }
+
+    /**
+     * Divisions from the event (docs/features/leagues/moving-divisions.md Part 1): a night counts in the division it was
+     * played in, and what each division's table shows (`divisionTables`) - nothing when divisions come from the team (the
+     * default: nothing to say).
+     *
+     * @return list<TranslatableMessage> none or two
+     */
+    public static function divisions(LeagueResolvedRules $rules, RoundCategory $category): array
+    {
+        if ($rules->divisionsFromEvent() === false) {
+            return [];
+        }
+
+        return [
+            new TranslatableMessage('league.rules.together.divisions_from_event.' . $category->value),
+            new TranslatableMessage('league.rules.together.division_tables.' . $rules->divisionTables->value . '.' . $category->value),
+        ];
     }
 
     /**

@@ -103,6 +103,15 @@ final readonly class NameTagQrCode
         });
     }
 
+    /**
+     * The same <svg>, never cached - for a URL that carries something short-lived and secret (a pairing code after `#`,
+     * docs/features/online-competitions/venue.md §4)
+     */
+    public static function svgNotKept(string $url): string
+    {
+        return self::draw($url);
+    }
+
     private static function draw(string $url): string
     {
         $writer = new Writer(new ImageRenderer(new RendererStyle(self::SIZE, self::MARGIN), new SvgImageBackEnd()));

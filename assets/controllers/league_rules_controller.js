@@ -40,10 +40,14 @@ export default class extends Controller {
         this.request?.abort();
         this.request = new AbortController();
 
+        // The rules in words need the fields, never a chosen logo file (the settings' logo row): it would go up on every ask
+        const body = new FormData(this.element);
+        [...body.entries()].filter(([, value]) => value instanceof File).forEach(([name]) => body.delete(name));
+
         try {
             const response = await fetch(this.element.action, {
                 method: 'POST',
-                body: new FormData(this.element),
+                body,
                 headers: { 'X-League-Rules-In-Words': '1', Accept: 'application/json' },
                 signal: this.request.signal,
             });

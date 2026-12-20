@@ -243,6 +243,27 @@ class Organization
     /**
      * Its creator or one of its maintainers
      */
+    /**
+     * Its team: the creator first, then the maintainers by id - the order a collection's holder is chosen in when its
+     * holder leaves (docs/features/collections/organization-collections.md O15).
+     *
+     * @return list<Player>
+     */
+    public function teamMembers(): array
+    {
+        $maintainers = $this->maintainers->toArray();
+        usort($maintainers, static fn (Player $a, Player $b): int => strcmp($a->id->toString(), $b->id->toString()));
+        $team = [];
+
+        foreach ([$this->addedByPlayer, ...$maintainers] as $member) {
+            if ($member !== null && isset($team[$member->id->toString()]) === false) {
+                $team[$member->id->toString()] = $member;
+            }
+        }
+
+        return array_values($team);
+    }
+
     public function isOnTeam(Player $player): bool
     {
         if ($this->addedByPlayer !== null && $this->addedByPlayer->id->equals($player->id)) {

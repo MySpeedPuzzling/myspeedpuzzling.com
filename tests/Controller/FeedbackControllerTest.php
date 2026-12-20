@@ -31,6 +31,17 @@ final class FeedbackControllerTest extends WebTestCase
         self::assertStringContainsString('Just words', (string) $email->getHtmlBody());
         self::assertSame([], $email->getAttachments());
         self::assertCount(1, $email->getReplyTo(), 'A reply goes to the player only');
+        self::assertStringContainsString('<b>Platform:</b> Web<br>', (string) $email->getHtmlBody());
+    }
+
+    public function testFeedbackFromAnAppNamesTheAppAndItsVersion(): void
+    {
+        $browser = $this->signedInBrowser();
+        $browser->setServerParameter('HTTP_USER_AGENT', 'Mozilla/5.0 (iPhone) MySpeedPuzzling iOS/1.2.1; build/1600; Hotwire Native iOS; bridge-components: [button]');
+
+        $this->sendFeedback($browser, 'From the phone');
+
+        self::assertStringContainsString('<b>Platform:</b> iOS App 1.2.1 (1600)<br>', (string) $this->feedbackEmail()->getHtmlBody());
     }
 
     public function testABackgroundUploadedScreenshotIsAttachedWithoutItsExif(): void

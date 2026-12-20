@@ -12,12 +12,19 @@ use SpeedPuzzling\Web\Message\DeleteOnlineReferenceImage;
 use SpeedPuzzling\Web\Message\DeleteCompetitionDisplayImages;
 use SpeedPuzzling\Web\Message\DeleteEventPhotoFiles;
 use SpeedPuzzling\Web\Message\DeleteLiveVideoPeopleOfDeletedEvent;
+use SpeedPuzzling\Web\Message\RetryLiveVideoRemoval;
 use SpeedPuzzling\Web\Message\DeleteCopyPhotoObjects;
 use SpeedPuzzling\Web\Message\DeleteHiddenResultObjects;
 use SpeedPuzzling\Web\Message\ReleaseHiddenResultWhenDue;
 use SpeedPuzzling\Web\Message\DeletePageSectionImages;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
+use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
+use SpeedPuzzling\Web\Message\PlanOnlineTimelapseRender;
+use SpeedPuzzling\Web\Message\PlanOnlineTimelapsesOfRound;
+use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
+use SpeedPuzzling\Web\Message\RenderOnlineTimelapse;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
+use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\AwardXpForSolvingTime;
 use SpeedPuzzling\Web\Message\AwardSantaClaus;
 use SpeedPuzzling\Web\Message\BackfillFeedEvents;
@@ -45,6 +52,8 @@ use SpeedPuzzling\Web\Message\ReadImportFile;
 use SpeedPuzzling\Web\Message\RecalculateBadgesForPlayer;
 use SpeedPuzzling\Web\Message\RecalculateDerivedMetricsForPuzzle;
 use SpeedPuzzling\Web\Message\RecalculateKarma;
+use SpeedPuzzling\Web\Message\RecalculateRanking;
+use SpeedPuzzling\Web\Message\RecalculateRankingRound;
 use SpeedPuzzling\Web\Message\RecalculateXpChainForSolve;
 use SpeedPuzzling\Web\Message\RecalculateXpForPlayer;
 use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
@@ -65,6 +74,7 @@ use SpeedPuzzling\Web\Message\WarmAnalyticsStudioPredictions;
 use Symfony\Component\Mailer\Messenger\SendEmailMessage;
 use SpeedPuzzling\Web\Message\SendCompetitionJoinInviteEmail;
 use SpeedPuzzling\Web\Message\SendOnlineJoinLinkEmail;
+use SpeedPuzzling\Web\Message\SyncRevenue;
 
 return App::config([
     'framework' => [
@@ -88,6 +98,8 @@ return App::config([
                         // doctrine_transaction for every message but a HandledOutsideTransaction one (its handler
                         // waits for a slow external call - its write is a message of its own)
                         'SpeedPuzzling\Web\Services\MessengerMiddleware\TransactionMiddleware',
+                        // Innermost: a season's change never reaches a ranking over time and the other way round
+                        'SpeedPuzzling\Web\Services\MessengerMiddleware\LeagueKindMiddleware',
                     ],
                 ],
             ],
@@ -134,6 +146,20 @@ return App::config([
                         'max_retries' => 0,
                     ],
                 ],
+                // The time-lapse worker's own queue (venue.md §5 "As built: G, pull request 2"): ffmpeg renders a run's
+                // video for seconds to a minute, so it never waits in front of `async` and never runs inside a web or
+                // `async` container - its own consumer (lily.srv `timelapse-consumer`, `messenger:consume timelapse`). No
+                // retries: a failure is recorded on the video row (RecordOnlineTimelapseRenderFailed), a dead worker's
+                // claim goes stale and the next trigger takes it again (OnlineTimelapseVideo::MAX_ATTEMPTS)
+                // redeliver_timeout: a message a dead worker held goes to another after 65 minutes - after the claim went
+                // stale (OnlineTimelapseVideo::STALE_AFTER_SECONDS, 60 min = twice an attempt's worst case), so the claim
+                // is retaken; a living attempt is never doubled. What no redelivery takes again: the daily prune
+                'timelapse' => [
+                    'dsn' => '%env(MESSENGER_TRANSPORT_DSN)%?auto_setup=false&queue_name=timelapse&redeliver_timeout=3900',
+                    'retry_strategy' => [
+                        'max_retries' => 0,
+                    ],
+                ],
                 'content_digest_emails' => [
                     'dsn' => '%env(MESSENGER_TRANSPORT_DSN)%?auto_setup=false&queue_name=content_digest_emails',
                     'retry_strategy' => [
@@ -167,6 +193,8 @@ return App::config([
                 RemoveNewsletterSubscriberFromListmonk::class => 'async',
                 // Amazon SES events: the endpoint answers SNS at once (docs/features/mass-mailing/README.md)
                 ProcessSesEvent::class => 'async',
+                // The revenue ledger: a webhook only queues it, Stripe is read in the worker (docs/features/revenue.md)
+                SyncRevenue::class => 'async',
                 // Object storage calls after an account deletion - never in the way of the deletion
                 DeletePlayerStoredFiles::class => 'async',
                 DeleteObsoletePuzzleImage::class => 'async',
@@ -176,6 +204,8 @@ return App::config([
                 DeleteEventPhotoFiles::class => 'async',
                 // The people of a deleted event's live video rooms: RealtimeKit's API after the commit (venue.md §2.8)
                 DeleteLiveVideoPeopleOfDeletedEvent::class => 'async',
+                // Taken out of a live video room while RealtimeKit did not answer: tried again (venue.md §2.6)
+                RetryLiveVideoRemoval::class => 'async',
                 // A removed photo of a player's copy: its objects after the commit, unless still referenced
                 DeleteCopyPhotoObjects::class => 'async',
                 // Hidden results (docs/features/hidden-results.md §5): the precise release, delayed until its moment
@@ -191,6 +221,10 @@ return App::config([
                 RecalculateXpForPlayer::class => 'async',
                 // Karma after a moderation decision - never in the way of the decision (docs/features/karma.md)
                 RecalculateKarma::class => 'async',
+                // A ranking over time follows the official results (docs/features/leagues/ranking.md) - never in the request
+                // that published or corrected them
+                RecalculateRanking::class => 'async',
+                RecalculateRankingRound::class => 'async',
                 AwardXpForSolvingTime::class => 'async',
                 RecalculateXpChainForSolve::class => 'async',
                 CompensateXpForDeletedSolve::class => 'async',
@@ -207,7 +241,18 @@ return App::config([
                 // delayed past the tap's undo window (DelayStamp - the Doctrine transport keeps it in `available_at`), and
                 // the round-end safety net delayed to the round's end; each handled under the participants lock
                 AutoConfirmOnlineFinish::class => 'async',
+                PlanOnlineTimelapseRender::class => 'async',
+                PlanOnlineTimelapsesOfRound::class => 'async',
+                RenderOnlineTimelapse::class => 'timelapse',
                 AutoConfirmOnlineRound::class => 'async',
+                // An online result on its way to the profile (venue-parts.md §1): after the commit of the confirmation,
+                // outside a transaction - it reads the finish photo from the store; a refusal never fails the confirmation
+                AddOnlineResultToProfile::class => 'async',
+                // A venue round's publishing by itself (venue-parts.md §2 "Publishing"): delayed from the round's end and
+                // asked again every 2 minutes until it publishes - under the participants lock
+                PublishOnlineRoundWhenDone::class => 'async',
+                // Solves recorded in advance become official a little after the round's end (venue-parts.md §7) - delayed
+                ReleaseAdvanceRuns::class => 'async',
                 // One Stripe call after a failed payment (docs/features/stripe.md "Cards") - never in the Stripe webhook's
                 // request; a Stripe error is tried again by the transport
                 EnableSavingPaymentMethodOnSubscription::class => 'async',

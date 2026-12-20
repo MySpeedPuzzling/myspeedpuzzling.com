@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import { keepDelta, keptFieldOf, keyboardOverlap, sheetDelta, sheetOfField } from '../native_keyboard_keep.js';
+import { keepDelta, keptFieldOf, keyboardOverlap, sheetDelta, sheetOfField, visibleClientTop } from '../native_keyboard_keep.js';
 
 /**
  * The apps only (base.html.twig renders it for an app's user agent): a Tom Select picker - the add form's brand and
@@ -65,7 +65,7 @@ export default class extends Controller {
         // A posted comment: the field keeps the focus (result_comments_controller.js) and the stream puts the comment
         // above it - no focus, input or resize tells about the composer moving down, so look again
         this.onSubmitEnd = () => {
-            if (this.keeps(document.activeElement)) this.scheduleKeep();
+            this.afterPost();
         };
         // The stream's comment lands after submit-end (Turbo renders it on a later frame, a slow answer later still):
         // look again once each stream action is in (device re-walk 2026-12-12 - the composer stayed 25 pt under the bar)
@@ -75,7 +75,7 @@ export default class extends Controller {
             const render = event.detail.render;
             event.detail.render = async (streamElement) => {
                 await render(streamElement);
-                if (this.keeps(document.activeElement)) this.scheduleKeep();
+                this.afterPost();
             };
         };
 
@@ -108,6 +108,13 @@ export default class extends Controller {
         this.revealTimers = [];
         this.releaseRoom();
         this.markKeyboard(false);
+    }
+
+    // The page's composer is scrolled by `keep`; one in a web modal (the result detail is a modal in the iOS app) by its
+    // sheet - `reveal` - or the new comment pushes it under the keyboard while the field keeps the focus (PR #1076 review)
+    afterPost() {
+        if (this.keeps(document.activeElement)) this.scheduleKeep();
+        if (this.keepValue && sheetOfField(document.activeElement) !== null) this.scheduleReveal();
     }
 
     keeps(element) {
@@ -194,7 +201,7 @@ export default class extends Controller {
             const overlap = this.overlap();
             if (overlap === 0) return;
 
-            const visibleTop = this.viewport.offsetTop;
+            const visibleTop = visibleClientTop(this.viewport, window.scrollY);
             const delta = keepDelta(
                 kept.field.getBoundingClientRect(),
                 kept.submit ? kept.submit.getBoundingClientRect() : null,
@@ -274,6 +281,18 @@ export default class extends Controller {
             const visibleTop = sheetRect ? sheetRect.top : (this.viewport ? this.viewport.offsetTop : 0);
             const visibleBottom = sheetRect ? sheetRect.bottom : visibleTop + (this.viewport ? this.viewport.height : window.innerHeight);
             const margin = 8;
+
+            // A bar docked on the keyboard (_native-app.scss `[data-native-keyboard-dock]`): nothing to scroll, the list
+            // opens upwards and gets the room up to the top of what is left. Measured from the bar's end, which sits on
+            // the keyboard - no client coordinates, which mean another thing once iOS has panned the page
+            const dock = this.keyboardUp() && this.viewport ? wrapper.closest('[data-native-keyboard-dock]') : null;
+            if (dock) {
+                const below = dock.getBoundingClientRect().bottom - dropdown.getBoundingClientRect().bottom;
+                const up = Math.floor(this.viewport.height - below - margin);
+                content.style.maxHeight = up >= 120 ? `${Math.min(up, 480)}px` : '';
+
+                return;
+            }
 
             const wrapperRect = wrapper.getBoundingClientRect();
             const wanted = Math.min(content.scrollHeight, 320);

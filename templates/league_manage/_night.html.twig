@@ -5,10 +5,10 @@
     enter its times), quiet (nothing to do there now), keep_work (a quiet
     night's button stays on a phone too: the page has no "Edit" to hold it), back (return, return_title), is_main (the ONE solid button of the
     page), not_saved, waiting_in_table (its teams show as waiting), plain (a list to look things up: quiet buttons, no
-    puzzles).
+    puzzles), set_day_url (where its date field is - a night whose day is not known yet asks for it there, quietly).
 #}
 {% set plain = plain|default(false) %}
-{% if fact %}{{ include('organizer/_day.html.twig', {day: fact.day, today: fact.today}, with_context: false) }}{% endif %}
+{% if fact %}{{ include('organizer/_day.html.twig', {day: fact.day, today: fact.today, week: not fact.dayKnown}, with_context: false) }}{% endif %}
 
 <div class="mng-row-main">
     <div class="mng-row-title">{{ title }}
@@ -42,6 +42,8 @@
                 {% endif -%}
             </li>
         {% endif %}
+        {# Its day is not known yet: setting it is the next thing to do, after the facts (docs/features/leagues/README.md "A night whose day is not known yet") #}
+        {% if fact and not fact.dayKnown and fact.mayEdit and set_day_url|default(null) %}<li class="mng-fact-action"><a href="{{ set_day_url }}" class="mng-quiet" data-action="organizer-landing#show" data-league-set-day="{{ fact.roundId }}"><i class="bi bi-calendar-plus" aria-hidden="true"></i> {{ 'league_manage.weeks.set_day'|trans }}<span class="visually-hidden">: {{ full_name }}</span></a></li>{% endif %}
         {% if waiting_in_table|default(false) %}<li data-league-warning="waiting_for_night"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {{ 'league_manage.overview.waiting_in_table'|trans }}</li>{% endif %}
         {% if quiet and not keep_work|default(false) %}<li class="mng-below-lg">{{ ('league_manage.night.state.' ~ fact.state.value)|trans }}</li>{% endif %}
     </ul>

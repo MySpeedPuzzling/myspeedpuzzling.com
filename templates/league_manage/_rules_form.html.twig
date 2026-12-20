@@ -4,12 +4,21 @@
     names a strategy, so a new strategy class shows up without a change. The fields of a strategy show only while it is
     chosen (CSS :has(), no script - without :has() they all show). The families most leagues never touch stand under "More
     options". Variables: rules (the form view of LeagueRulesFormType), now (family => what is chosen, in words -
-    LeagueRulesInWords::choices()), together (what they mean, list of texts), unfinished
-    (LeagueRulesInWords::unfinishedPuzzle(), or null), with_sides (the league has sides).
+    LeagueRulesInWords::choices()), season_word (the league's word for a date, stored), together (what they mean, list of texts), unfinished
+    (LeagueRulesInWords::unfinishedPuzzle(), or null), with_sides (the league has sides), notes (family => a line under the
+    family's choice - _edit_row.html.twig's `note`, optional: which weeks "count" counts), points_lists (strategy key =>
+    {list, later}: a scoring mode with points by place - its list gets the points editor, league_points_controller.js).
+
+    Points per division (moving-divisions.md Part 2, from 2 divisions): "Same points for every division / Each division
+    has its own" (`scoring.perDivision`) over the strategies; inside each strategy's fields the league's
+    (`data-division-scoring="same"`) and every division's (`data-division-scoring="own"`) - CSS :has() shows the ones that
+    apply, without :has() all show and the switch decides what is saved.
 #}
-{% set single_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::SINGLE') %}
+{# The overall table is in the form only from 2 divisions (LeagueRuleFamilies::FROM_TWO_DIVISIONS) #}
+{% set single_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::SINGLE')|filter(family => rules[family] is defined) %}
 {% set list_families = constant('SpeedPuzzling\\Web\\Services\\Leagues\\LeagueRuleFamilies::LISTS') %}
 {% set now = now|default({}) %}
+{% set notes = notes|default({}) %}
 
 <style>
     {% for family in single_families %}
@@ -18,6 +27,9 @@
         {% endfor %}
     {% endfor %}
     [data-rule-item]:not(:has(input[name$="[on]"]:checked)) [data-rule-item-params] { display: none; }
+    [data-rule-family]:has([data-division-scoring-switch] input[value="own"]:checked) [data-division-scoring="same"] { display: none; }
+    [data-rule-family]:not(:has([data-division-scoring-switch] input[value="own"]:checked)) [data-division-scoring="own"] { display: none; }
+    [data-rule-family]:has([data-rule-no-params] > .mng-option-label input:checked) [data-division-scoring-switch] { display: none; }
 </style>
 
 {# The form's own radio or tick without the theme's label - the card is its label #}
@@ -25,34 +37,63 @@
     <input type="{{ type }}" class="form-check-input{{ field.vars.valid ? '' : ' is-invalid' }}" id="{{ field.vars.id }}" name="{{ field.vars.full_name }}" value="{{ field.vars.value }}"{{ field.vars.checked ? ' checked' }}{{ field.vars.disabled ? ' disabled' }}>
 {%- endmacro %}
 
-{% macro single(rules, family, now) %}
+{% macro single(rules, family, now, note, points_lists, season_word) %}
     {% set family_form = rules[family] %}
     {% embed 'organizer/_edit_row.html.twig' with {
         id: 'rule-' ~ family,
-        title: ('league_manage.rules.family.' ~ family)|trans,
-        value: (now[family] ?? [])|map(text => text|trans)|join(', '),
+        title: ('league_manage.rules.family.' ~ family)|league_trans,
+        value: (now[family] ?? [])|map(text => text|league_trans)|join(', '),
         open: family_form.vars.submitted and not family_form.vars.valid,
         family_form: family_form,
         family: family,
+        note: note,
+        points_lists: points_lists,
+        season_word: season_word,
     } only %}
         {% block panel %}
             {% import 'league_manage/_rules_form.html.twig' as rules_form %}
-            <fieldset data-rule-family="{{ family }}">
+            {% set by_division = family_form.divisions is defined ? family_form.divisions : null %}
+            {% set with_points = family_form.key|filter(choice => points_lists[choice.vars.value] is defined) is not empty %}
+            <fieldset data-rule-family="{{ family }}"{% if with_points %} data-controller="league-points"
+                data-league-points-place-value="{{ 'league_manage.rules.points_editor.place'|trans }}"
+                data-league-points-later-value="{{ 'league_manage.rules.points_editor.later'|trans }}"
+                data-league-points-add-value="{{ 'league_manage.rules.points_editor.add'|trans }}"
+                data-league-points-paste-value="{{ 'league_manage.rules.points_editor.paste'|trans }}"
+                data-league-points-box-value="{{ 'league_manage.rules.points_editor.box'|trans }}"
+                data-league-points-points-value="{{ 'league_manage.rules.points_editor.points'|trans }}"
+                data-league-points-short-value="{{ {zero: 'league_manage.rules.points_editor.later_short.zero'|trans, last: 'league_manage.rules.points_editor.later_short.last'|trans}|json_encode }}"{% endif %}>
                 <legend class="visually-hidden">{{ title }}</legend>
-                <p class="mng-panel-help">{{ ('league_manage.rules.family_help.' ~ family)|trans }}</p>
+                <p class="mng-panel-help">{{ ('league_manage.rules.family_help.' ~ family)|league_trans }}</p>
                 {{ form_errors(family_form.key) }}
+                {% if family_form.perDivision is defined %}
+                    <div class="mng-division-scoring" data-division-scoring-switch>{{ form_row(family_form.perDivision, {row_attr: {class: 'mb-3'}}) }}</div>
+                {% endif %}
                 <div class="mng-options">
                     {% for choice in family_form.key %}
-                        {% set params = family_form.params[choice.vars.value] %}
+                        {% set key = choice.vars.value %}
+                        {% set params = family_form.params[key] %}
+                        {% set points = points_lists[key] ?? null %}
                         {# The only way there is: nothing to choose, its fields stand alone #}
-                        <div class="mng-option{{ family_form.key|length == 1 ? ' mng-option--only' }}" data-rule-choice="{{ choice.vars.value }}">
+                        <div class="mng-option{{ family_form.key|length == 1 ? ' mng-option--only' }}" data-rule-choice="{{ key }}"{{ params.children is empty ? ' data-rule-no-params' }}>
                             <label class="mng-option-label">
                                 {{ rules_form.tick(choice, 'radio') }}{% do choice.setRendered %}
-                                <span><span class="mng-option-title">{{ choice.vars.label|trans }}</span><span class="mng-option-text">{{ choice.vars.attr['data-rule-help']|trans }}</span></span>
+                                <span><span class="mng-option-title">{{ choice.vars.label|league_trans }}</span><span class="mng-option-text">{{ choice.vars.attr['data-rule-help']|league_trans }}</span></span>
                             </label>
                             {% if params.children is not empty %}
-                                <div class="mng-option-more" data-rule-params="{{ choice.vars.value }}">
-                                    {% for field in params %}{{ form_row(field, {row_attr: {class: 'mb-2', 'data-rule-param': field.vars.name}}) }}{% endfor %}
+                                <div class="mng-option-more" data-rule-params="{{ key }}"{% if points %} data-league-points-target="block" data-points-list="{{ points.list }}" data-points-later="{{ points.later }}"{% endif %}>
+                                    <div data-division-scoring="same">
+                                        {% for field in params %}{{ form_row(field, {row_attr: {class: 'mb-2', 'data-rule-param': field.vars.name, 'data-points-scope': 'same'}}) }}{% endfor %}
+                                    </div>
+                                    {% if by_division %}
+                                        <div data-division-scoring="own">
+                                            {% for division in by_division %}
+                                                <fieldset class="mng-division-params" data-points-division="{{ division.vars.name }}" data-points-label="{{ division.vars.label }}">
+                                                    <legend class="mng-division-params-title">{{ division.vars.label }}</legend>
+                                                    {% for field in division[key] %}{{ form_row(field, {row_attr: {class: 'mb-2', 'data-rule-param': field.vars.name, 'data-points-scope': division.vars.name}}) }}{% endfor %}
+                                                </fieldset>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
                                 </div>
                             {% endif %}
                             {% do params.setRendered %}
@@ -61,33 +102,35 @@
                 </div>
                 {% do family_form.key.setRendered %}
                 {% do family_form.params.setRendered %}
+                {% if by_division %}{% do by_division.setRendered %}{% endif %}
             </fieldset>
         {% endblock %}
     {% endembed %}
 {% endmacro %}
 
-{% macro list(rules, family, now) %}
+{% macro list(rules, family, now, season_word) %}
     {% set family_form = rules[family] %}
     {% embed 'organizer/_edit_row.html.twig' with {
         id: 'rule-' ~ family,
-        title: ('league_manage.rules.family.' ~ family)|trans,
-        value: (now[family] ?? [])|map(text => text|trans)|join(', ') ?: ('league_manage.rules.nothing.' ~ family)|trans,
+        title: ('league_manage.rules.family.' ~ family)|league_trans,
+        value: (now[family] ?? [])|map(text => text|league_trans)|join(', ') ?: ('league_manage.rules.nothing.' ~ family)|trans,
         open: family_form.vars.submitted and not family_form.vars.valid,
         family_form: family_form,
         family: family,
+        season_word: season_word,
     } only %}
         {% block panel %}
             {% import 'league_manage/_rules_form.html.twig' as rules_form %}
             <fieldset data-rule-family="{{ family }}">
                 <legend class="visually-hidden">{{ title }}</legend>
-                <p class="mng-panel-help">{{ ('league_manage.rules.family_help.' ~ family)|trans }}</p>
+                <p class="mng-panel-help">{{ ('league_manage.rules.family_help.' ~ family)|league_trans }}</p>
                 {{ form_errors(family_form) }}
                 <div class="mng-options">
                     {% for item in family_form %}
                         <div class="mng-option" data-rule-item="{{ item.vars.name }}">
                             <label class="mng-option-label">
                                 {{ rules_form.tick(item.on, 'checkbox') }}
-                                <span><span class="mng-option-title">{{ item.on.vars.label|trans }}</span><span class="mng-option-text">{{ item.on.vars.help|trans }}</span></span>
+                                <span><span class="mng-option-title">{{ item.on.vars.label|league_trans }}</span><span class="mng-option-text">{{ item.on.vars.help|league_trans }}</span></span>
                             </label>
                             {{ form_errors(item.on) }}
                             {% if item.position is defined or item.params.children is not empty %}
@@ -116,14 +159,33 @@
     {% if together|default([]) is not empty %}
         <div class="mng-together">
             <strong>{{ 'league_manage.rules.together'|trans }}</strong>
-            <ul data-league-rules-target="words" aria-live="polite" data-league-rules-together>{% for line in together %}<li>{{ line|trans }}</li>{% endfor %}</ul>
+            <ul data-league-rules-target="words" aria-live="polite" data-league-rules-together>{% for line in together %}<li>{{ line|league_trans }}</li>{% endfor %}</ul>
         </div>
     {% endif %}
     <ul class="mng-list">
-        {% for family in single_families|filter(family => family not in rare) %}{{ _self.single(rules, family, now) }}{% endfor %}
+        {# What the league calls one date of its season (moving-divisions.md Part 4) - a closed choice, the texts follow it #}
+        {% if rules.seasonWord is defined %}
+            {% embed 'organizer/_edit_row.html.twig' with {
+                id: 'rule-seasonWord',
+                title: 'league_manage.rules.season_word.label'|trans,
+                value: ('league_manage.rules.season_word.' ~ (rules.seasonWord.vars.data ?? season_word).value)|trans,
+                open: rules.vars.submitted and not rules.seasonWord.vars.valid,
+                attr: 'data-league-season-word',
+                rules: rules,
+            } only %}
+                {% block panel %}
+                    <fieldset>
+                        <legend class="visually-hidden">{{ title }}</legend>
+                        <p class="form-text mt-0">{{ 'league_manage.rules.season_word.help'|trans }}</p>
+                        {{ form_row(rules.seasonWord, {label: false, row_attr: {class: 'mb-0'}}) }}
+                    </fieldset>
+                {% endblock %}
+            {% endembed %}
+        {% endif %}
+        {% for family in single_families|filter(family => family not in rare) %}{{ _self.single(rules, family, now, notes[family] ?? null, points_lists|default({}), season_word) }}{% endfor %}
     </ul>
     <details class="mng-line-fold mng-line-fold--more" id="rules-more"{{ rare_refused ? ' open' }}>
-        <summary><span class="mng-row-title">{{ 'league_manage.rules.more'|trans }}</span><span class="mng-card-sub">{{ rare|merge(list_families)|map(family => ('league_manage.rules.family.' ~ family)|trans)|merge(['league_manage.rules.round_score'|trans])|join(', ') }}</span></summary>
+        <summary><span class="mng-row-title">{{ 'league_manage.rules.more'|trans }}</span><span class="mng-card-sub">{{ rare|merge(list_families)|map(family => ('league_manage.rules.family.' ~ family)|league_trans)|merge(['league_manage.rules.round_score'|trans])|join(', ') }}</span></summary>
         <ul class="mng-list">
             {% embed 'organizer/_edit_row.html.twig' with {
                 id: 'rule-unfinished',
@@ -142,8 +204,8 @@
                     </fieldset>
                 {% endblock %}
             {% endembed %}
-            {% for family in rare %}{{ _self.single(rules, family, now) }}{% endfor %}
-            {% for family in list_families %}{{ _self.list(rules, family, now) }}{% endfor %}
+            {% for family in rare %}{{ _self.single(rules, family, now, notes[family] ?? null, points_lists|default({}), season_word) }}{% endfor %}
+            {% for family in list_families %}{{ _self.list(rules, family, now, season_word) }}{% endfor %}
         </ul>
     </details>
 </div>

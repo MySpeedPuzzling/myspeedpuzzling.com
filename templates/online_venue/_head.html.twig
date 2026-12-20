@@ -6,3 +6,4 @@
     <p class="online-join-eyebrow">{{ 'online_venue.eyebrow'|trans }}</p>
     <h1 data-venue-title>{{ venue.organization.isPubliclyVisible ? venue.organization.name : 'online_venue.title_plain'|trans }}</h1>
 </header>
+{{ include('online_venue/_send_time_link.html.twig') }}

@@ -1,0 +1,77 @@
+{% extends 'base.html.twig' %}
+
+{#
+    The lounge's moderation page for the hosts (OnlineModerationController, docs/features/online-competitions/
+    venue-parts.md §4 "Moderation"): the messages box of a round of the day (the control room's partial, its own live
+    script), then the lounge's lists (_lists.html.twig) - live through online_messages_host_controller.js pointed at
+    online_moderation_list and LoungeSignal::hostsTopic(): swapped after 3 s without a touch, the host's answers sent from
+    here as JSON. Without the script every form is a plain one (303 back here). Names are the organiser's; every typed
+    text is escaped (HtmlEscapingCanaryTest). Variables: competition, view (LoungeModerationView::of() or null), topic.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ 'online_moderation.title'|trans }} - {{ competition.name }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_rounds') }}{% endblock %}
+
+{% block content %}
+    {{ include('_breadcrumb.html.twig', {items: [
+        {label: 'events.title'|trans, url: path('events')},
+        {label: competition.name, url: path('manage_competition', {competitionId: competition.id})},
+        {label: 'online_moderation.title'|trans},
+    ]}) }}
+    {{ include('_return_back_button.html.twig', {fallbackUrl: path('manage_competition', {competitionId: competition.id}), fallbackTitle: competition.name}) }}
+
+    <div class="mng pb-4" data-online-moderation>
+        {% embed 'organizer/_header.html.twig' with {
+            title: 'online_moderation.title'|trans,
+            pill: view is null ? null : (view.venue.open ? {label: 'online_moderation.open'|trans, tone: 'live'} : {label: 'online_moderation.closed'|trans, tone: 'plain'}),
+            facts: [competition.name],
+        } %}{% endembed %}
+        {{ include('online_giveaways/_moderation_link.html.twig', {competition_id: competition.id}) }}
+        {# The day's stage (part E, venue-parts.md §3) #}
+        <p class="small mb-3"><a href="{{ path('online_stage', {competitionId: competition.id}) }}" data-online-stage-moderation-link><i class="bi bi-easel me-1" aria-hidden="true"></i>{{ 'online_stage.title'|trans }}</a></p>
+
+        {% if view is null %}
+            <div class="mng-notice mb-3">
+                <div class="mng-notice-main"><p class="mng-notice-text mb-0">{{ 'online_moderation.no_rounds'|trans }}</p></div>
+            </div>
+        {% else %}
+            {% set timezone = view.round.displayTimezone %}
+            {% if view.days|length > 1 %}
+                <nav class="mb-3" aria-label="{{ 'online_moderation.days'|trans }}">
+                    <ul class="nav nav-pills">
+                        {% for scope, day in view.days %}
+                            <li class="nav-item">
+                                <a class="nav-link{{ scope == view.day.scope ? ' active' }}" {% if scope == view.day.scope %}aria-current="page"{% endif %} href="{{ path('online_moderation', {competitionId: competition.id, day: scope}) }}">{{ day.opensAt|date('j. n.', timezone) }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </nav>
+            {% endif %}
+
+            {% if view.day.rounds|length > 1 %}
+                <p class="small mb-2">{{ 'online_moderation.messages_of'|trans }}
+                    {% for dayRound in view.day.rounds %}
+                        {% if dayRound.id.toString == view.round.id.toString %}<strong>{{ dayRound.name }}</strong>{% else %}<a href="{{ path('online_moderation', {competitionId: competition.id, day: view.day.scope, round: dayRound.id}) }}">{{ dayRound.name }}</a>{% endif %}{{ not loop.last ? ' · ' }}
+                    {% endfor %}
+                </p>
+            {% endif %}
+            {{ include('online_rounds/_messages.html.twig', {round: view.round, messages: view.messages, timezone: timezone}) }}
+
+            <div id="online-moderation-live"
+                 data-controller="online-messages-host"
+                 data-online-messages-host-url-value="{{ path('online_moderation_list', {competitionId: competition.id, day: view.day.scope, round: view.round.id}) }}"
+                 data-online-messages-host-topic-value="{{ topic }}"
+                 data-online-messages-host-hub-value="{{ mercure_public_url }}"
+                 data-online-messages-host-failed-value="{{ 'online_moderation.flash.expired'|trans }}"
+                 data-action="submit->online-messages-host#answer">
+                <p class="small mb-2" role="status" aria-live="polite" data-online-messages-host-target="said"></p>
+                <div data-online-messages-host-target="list">{{ include('online_moderation/_lists.html.twig') }}</div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

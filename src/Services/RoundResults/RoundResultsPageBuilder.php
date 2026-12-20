@@ -11,11 +11,13 @@ use SpeedPuzzling\Web\Query\GetEditionRounds;
 use SpeedPuzzling\Web\Query\GetPublishedRoundResults;
 use SpeedPuzzling\Web\Query\GetRoundPuzzlesHeldElsewhere;
 use SpeedPuzzling\Web\Query\GetRoundResults;
+use SpeedPuzzling\Web\Query\GetUnofficialRoundResults;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
 use SpeedPuzzling\Web\Results\CompetitionEvent;
 use SpeedPuzzling\Web\Results\EditionRoundDetail;
 use SpeedPuzzling\Web\Results\EditionRoundPuzzle;
 use SpeedPuzzling\Web\Results\EventDetail\RoundResultsPreview;
+use SpeedPuzzling\Web\Results\PublishedDivisionRanking;
 use SpeedPuzzling\Web\Results\RoundResultsPage;
 use SpeedPuzzling\Web\Services\ResolveDifficultyTiers;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -41,6 +43,7 @@ readonly final class RoundResultsPageBuilder
         private SecretPuzzleRefusalMessage $secretPuzzleRefusalMessage,
         private GetRoundPuzzlesHeldElsewhere $getRoundPuzzlesHeldElsewhere,
         private GetPublishedRoundResults $getPublishedRoundResults,
+        private GetUnofficialRoundResults $getUnofficialRoundResults,
     ) {
     }
 
@@ -160,6 +163,9 @@ readonly final class RoundResultsPageBuilder
             // Queried only for a published round - any other round page runs exactly what it ran before
             officialResults: $round->resultsPublished ? $this->getPublishedRoundResults->forRound($round, $viewer?->playerId, $challenge, $division) : null,
             relayResults: $relayResults,
+            unofficialResults: $round->resultsPublished && $round->hasUnofficialResults
+                ? $this->getUnofficialRoundResults->publicOfRound($round->id, $viewer?->playerId)
+                : [],
         );
     }
 
@@ -192,6 +198,8 @@ readonly final class RoundResultsPageBuilder
                     puzzle: $firstPuzzle,
                     officialEntries: array_slice($official->entries, 0, RoundResultsPreview::SHOWN),
                     eventName: $eventName,
+                    // A round with divisions: the top 3 of each division, as the round page opens on each one's ranking
+                    officialRankings: $official->bySections() ? PublishedDivisionRanking::topOf($official->rankingGroups(), RoundResultsPreview::SHOWN) : [],
                 );
             }
         }

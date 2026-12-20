@@ -48,6 +48,10 @@ auth:
     password_required: "Saisissez un mot de passe."
     password_too_short: "Utilisez au moins {{ limit }} caractères."
     current_password_required: "Saisissez votre mot de passe actuel."
+# The logo upload of events, series and organizations (Value\LogoUpload)
+logo_upload:
+    wrong_type: "Ce fichier ne peut pas servir d'image. Choisissez une image JPG, PNG, GIF ou WebP."
+    too_big: "L'image est trop lourde ({{ size }} {{ suffix }}). Choisissez-en une de {{ limit }} {{ suffix }} maximum."
 league_wizard:
     category_required: "Choisissez qui joue."
     country_required: "Choisissez le pays."

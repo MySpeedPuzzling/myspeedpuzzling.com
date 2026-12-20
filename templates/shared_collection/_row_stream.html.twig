@@ -1,0 +1,11 @@
+{# The answer to Add or Remove: the one button, the count, and why not when it was refused. Variables: collection_id, puzzle_id, on_list (null|PuzzleOnSharedCollection), added_count, refusal, search #}
+{% if refusal %}
+{{ include('_toast_stream.html.twig', {message: refusal, type: 'warning'}) }}
+{% else %}
+<turbo-stream action="replace" target="shared-puzzle-{{ collection_id }}-{{ puzzle_id }}">
+    <template>{{ include('shared_collection/_action.html.twig', {collection_id: collection_id, puzzle_id: puzzle_id, on_list: on_list is not null, mine: on_list is not null and on_list.addedByViewer, search: search, focus: true}, with_context: false) }}</template>
+</turbo-stream>
+<turbo-stream action="update" target="shared-puzzles-mine">
+    <template>{{ 'event_collection.add.mine'|trans({'%count%': added_count}) }}</template>
+</turbo-stream>
+{% endif %}

@@ -75,6 +75,8 @@ export default class extends Controller {
         if (element) {
             event.preventDefault();
             this.reveal(element, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
+            // A date asked for ("Set the day") opens its calendar at once - on a phone the device's own picker
+            element.querySelector('.date-picker')?._flatpickr?.open();
         }
     }
 

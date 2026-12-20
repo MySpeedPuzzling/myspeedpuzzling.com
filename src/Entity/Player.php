@@ -32,6 +32,7 @@ use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\EmailNotificationFrequency;
 use SpeedPuzzling\Web\Value\FeatureRequestEmails;
 use SpeedPuzzling\Web\Value\LeaderboardChartView;
+use SpeedPuzzling\Web\Value\LineUpKind;
 use SpeedPuzzling\Web\Value\BirthYear;
 use SpeedPuzzling\Web\Value\ClientDevice;
 use SpeedPuzzling\Web\Value\MyDataColumns;
@@ -306,6 +307,17 @@ class Player
     #[ManyToOne]
     #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
     public null|PuzzlingTeam $estimatesLineUpTeam = null;
+
+    // The tab the puzzle page's estimate card opens on (docs/features/pair-team-predictions/README.md "Which tab opens");
+    // null = never chosen
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::STRING, length: 8, nullable: true, enumType: LineUpKind::class)]
+    public null|LineUpKind $estimateCardTab = null;
+
+    // When it was chosen: a link that asks for a tab gives way to a choice made after it (EstimateCardRequest::isOver())
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $estimateCardTabChosenAt = null;
 
     /**
      * The columns the player switched off in "My data", per tab (Value\MyDataColumns, docs/features/my-data.md);
@@ -802,7 +814,7 @@ class Player
      */
     public function changeDefaultCollection(null|Collection $collection): void
     {
-        if (OwnedCollectionItem::in($collection?->type) === false) {
+        if (OwnedCollectionItem::in($collection?->type, $collection?->organization !== null) === false) {
             throw new CollectionCanNotBeDefault();
         }
 
@@ -825,9 +837,21 @@ class Player
         $this->collectionDisplayMode = $mode;
     }
 
-    public function changeEstimatesLineUp(null|PuzzlingTeam $team): void
+    /**
+     * The puzzle page's card follows the latest choice: Solo chosen here is its Solo tab, a pair/team is the tab of that
+     * line-up (read from it, so a removed or blocked one counts as not chosen)
+     */
+    public function changeEstimatesLineUp(null|PuzzlingTeam $team, DateTimeImmutable $now): void
     {
         $this->estimatesLineUpTeam = $team;
+        $this->estimateCardTab = $team === null ? LineUpKind::Solo : null;
+        $this->estimateCardTabChosenAt = $now;
+    }
+
+    public function changeEstimateCardTab(LineUpKind $tab, DateTimeImmutable $now): void
+    {
+        $this->estimateCardTab = $tab;
+        $this->estimateCardTabChosenAt = $now;
     }
 
     public function changeLeaderboardChartView(LeaderboardChartView $view): void

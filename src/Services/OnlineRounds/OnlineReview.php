@@ -128,7 +128,7 @@ readonly final class OnlineReview
         $detection = $onlineRound->detectionMode;
         // Every mark of the entry - the assessment never suggests a marked raise; the page gets those it shows
         $gaps = $onlineEntryId === null ? [] : $this->getOnlineMomentVerdicts->gapsOfEntry($onlineEntryId);
-        [$entry, $assessment] = self::entry($row, $events, $clock, $asOfMs, $piecesTotal, $detection, $gaps);
+        [$entry, $assessment] = self::entry($round, $row, $events, $clock, $asOfMs, $piecesTotal, $detection, $gaps);
         $hiddenCandidates = $detection === OnlineDetectionMode::Shadow
             ? array_fill_keys(array_map(static fn (OnlineReviewCandidate $candidate): string => strtolower($candidate->eventId), $assessment->candidates), true)
             : [];
@@ -240,6 +240,9 @@ readonly final class OnlineReview
             detectionErrorMs: null,
             check: $entry->check,
             autoConfirmedAtMs: $entry->autoConfirmedAtMs,
+            notes: $entry->notes,
+            late: $entry->late,
+            waitsForHost: $entry->waitsForHost,
         );
     }
 
@@ -259,9 +262,32 @@ readonly final class OnlineReview
 
         $events = $row['online_entry_id'] === null ? [] : $this->getOnlineReviewData->events($roundId, $row['online_entry_id']);
         $gaps = $row['online_entry_id'] === null ? [] : $this->getOnlineMomentVerdicts->gapsOfEntry($row['online_entry_id']);
-        [$entry] = self::entry($row, $events, RoundClock::fromRound($round, $now), RoundClock::milliseconds($now), $round->singlePuzzlePiecesCount(), $detection, $gaps);
+        [$entry] = self::entry($round, $row, $events, RoundClock::fromRound($round, $now), RoundClock::milliseconds($now), $round->singlePuzzlePiecesCount(), $detection, $gaps);
 
         return self::forReviewer($entry, $detection);
+    }
+
+    /**
+     * One participant's row with its assessment (the automatic confirmation reads the finish rule from it) - null when they
+     * are not entered in the round (or not going)
+     *
+     * @return null|array{entry: OnlineReviewEntry, assessment: OnlineReviewAssessment}
+     */
+    public function assessedRow(CompetitionRound $round, string $participantId, OnlineDetectionMode $detection = OnlineDetectionMode::Off): null|array
+    {
+        $now = $this->clock->now();
+        $roundId = $round->id->toString();
+        $row = $this->getOnlineReviewData->entries($roundId, $participantId, self::teams($round))[0] ?? null;
+
+        if ($row === null) {
+            return null;
+        }
+
+        $events = $row['online_entry_id'] === null ? [] : $this->getOnlineReviewData->events($roundId, $row['online_entry_id']);
+        $gaps = $row['online_entry_id'] === null ? [] : $this->getOnlineMomentVerdicts->gapsOfEntry($row['online_entry_id']);
+        [$entry, $assessment] = self::entry($round, $row, $events, RoundClock::fromRound($round, $now), RoundClock::milliseconds($now), $round->singlePuzzlePiecesCount(), $detection, $gaps);
+
+        return ['entry' => $entry, 'assessment' => $assessment];
     }
 
     /**
@@ -296,7 +322,7 @@ readonly final class OnlineReview
         foreach ($rows as $row) {
             $events = $row['online_entry_id'] === null ? [] : ($eventsByEntry[$row['online_entry_id']] ?? []);
             $entryGaps = $row['online_entry_id'] === null ? [] : ($gaps[$row['online_entry_id']] ?? []);
-            [$entry, $assessment] = self::entry($row, $events, $clock, $nowMs, $piecesTotal, $detection, $entryGaps);
+            [$entry, $assessment] = self::entry($round, $row, $events, $clock, $nowMs, $piecesTotal, $detection, $entryGaps);
             $assessed[] = ['entry' => $entry, 'assessment' => $assessment, 'events' => $events, 'activeDeviceId' => $row['active_device_id']];
         }
 
@@ -326,9 +352,9 @@ readonly final class OnlineReview
      * @param list<string> $gaps the event ids of the entry's moments marked as a gap
      * @return array{OnlineReviewEntry, OnlineReviewAssessment}
      */
-    private static function entry(array $row, array $events, RoundClock $clock, int $nowMs, null|int $piecesTotal, OnlineDetectionMode $detection, array $gaps = []): array
+    private static function entry(CompetitionRound $round, array $row, array $events, RoundClock $clock, int $nowMs, null|int $piecesTotal, OnlineDetectionMode $detection, array $gaps = []): array
     {
-        $assessment = OnlineReviewAssessment::of(
+        $assess = static fn (array $row): OnlineReviewAssessment => OnlineReviewAssessment::of(
             clock: $clock,
             nowMs: $nowMs,
             confirmed: $row['review_status'] === OnlineReviewStatus::Confirmed->value,
@@ -340,7 +366,35 @@ readonly final class OnlineReview
             storedFlags: $row['flags'],
             detection: $detection,
             gaps: $gaps,
+            pairedDevices: $row['paired_devices'],
+            cameraRound: $row['camera_round'],
+            automatic: $row['automatic'],
         );
+        $official = RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']);
+        $assessment = $assess($row);
+        $rule = $assessment->finishRule;
+        // Another finish after a host removed the confirmed result: nothing is decided about this one
+        $afterRemoval = $rule !== null && OnlineReviewAssessment::isFinishAfterRemoval(
+            $official,
+            $row['review_status'] === OnlineReviewStatus::Confirmed->value,
+            $round->areResultsPublished(),
+            $row['result_entered_by_person'],
+            $row['result_entered_at'],
+            $rule->finish->momentMs ?? ($row['reported_pieces'] === null ? null : $clock->endsAtMs ?? $nowMs),
+            OnlineReviewAssessment::arrivalOf($rule, $events),
+        );
+
+        if ($afterRemoval) {
+            $row = [
+                ...$row,
+                'review_status' => OnlineReviewStatus::Pending->value,
+                'confirmed_moment_ms' => null,
+                'confirmed_source' => null,
+                'reviewed_at_ms' => null,
+                'auto_confirmed_at_ms' => null,
+            ];
+            $assessment = $assess($row);
+        }
 
         return [new OnlineReviewEntry(
             participantId: $row['participant_id'],
@@ -350,7 +404,7 @@ readonly final class OnlineReview
             country: $row['country'],
             status: $assessment->status,
             suggestion: $assessment->suggestion,
-            official: RoundEntryResult::fromColumns($row['result_seconds'], $row['result_pieces_placed'], $row['result_did_not_start']),
+            official: $official,
             confirmedMomentMs: $row['confirmed_moment_ms'],
             // Where the confirmed moment came from - an unfinished confirmation has no moment, so no source to show (it is
             // stored as `reviewer`, the one who decided - shown as "a frame picked in the review" it read wrong)
@@ -363,6 +417,12 @@ readonly final class OnlineReview
             candidates: count($assessment->candidates),
             detectionErrorMs: $assessment->detectionErrorMs,
             autoConfirmedAtMs: $row['auto_confirmed_at_ms'],
+            notes: $assessment->notes,
+            late: $assessment->late,
+            waitsForHost: ($afterRemoval || $assessment->late !== null || $assessment->picturesMissing)
+                && $assessment->status !== OnlineReviewAssessment::STATUS_CONFIRMED
+                && $official->isNone(),
+            afterRemoval: $afterRemoval,
         ), $assessment];
     }
 

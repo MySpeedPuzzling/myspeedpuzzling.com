@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Api;
 use ApiPlatform\Metadata\ResourceClassResolverInterface;
 use ReflectionClass;
 use ReflectionProperty;
+use Symfony\Component\Serializer\Attribute\Context;
 use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareInterface;
 use Symfony\Component\Serializer\Normalizer\NormalizerAwareTrait;
@@ -24,7 +25,9 @@ use Symfony\Contracts\Service\ResetInterface;
  * one there would rename the JSON of everything else in the application. So the
  * nested DTOs are normalized here: public properties in declaration order, names
  * through the same converter, values through the serializer again (lists, deeper
- * DTOs), nulls kept (the API's null-means-not-entitled contract).
+ * DTOs), nulls kept (the API's null-means-not-entitled contract) - except a property marked
+ * `#[Context(normalizationContext: ['skip_null_values' => true])]`: an additive field that only some objects have
+ * (a league's points per division, a cell's division) is left out when null, so the others answer as before.
  */
 final class ApiDtoNormalizer implements NormalizerInterface, NormalizerAwareInterface, ResetInterface
 {
@@ -35,6 +38,9 @@ final class ApiDtoNormalizer implements NormalizerInterface, NormalizerAwareInte
     /** @var array<class-string, list<ReflectionProperty>> */
     private array $properties = [];
 
+    /** @var array<string, bool> class::property => left out when null */
+    private array $omittedWhenNull = [];
+
     public function __construct(
         private readonly NameConverterInterface $nameConverter,
         private readonly ResourceClassResolverInterface $resourceClassResolver,
@@ -44,6 +50,7 @@ final class ApiDtoNormalizer implements NormalizerInterface, NormalizerAwareInte
     public function reset(): void
     {
         $this->properties = [];
+        $this->omittedWhenNull = [];
     }
 
     /**
@@ -59,6 +66,10 @@ final class ApiDtoNormalizer implements NormalizerInterface, NormalizerAwareInte
 
         foreach ($this->publicProperties($data::class) as $property) {
             $value = $property->getValue($data);
+
+            if ($value === null && $this->omittedWhenNull($property)) {
+                continue;
+            }
 
             if (is_object($value) || is_array($value)) {
                 $value = $this->normalizer->normalize($value, $format, $context);
@@ -86,6 +97,14 @@ final class ApiDtoNormalizer implements NormalizerInterface, NormalizerAwareInte
     public function getSupportedTypes(null|string $format): array
     {
         return ['object' => false];
+    }
+
+    private function omittedWhenNull(ReflectionProperty $property): bool
+    {
+        return $this->omittedWhenNull[$property->class . '::' . $property->name] ??= array_any(
+            $property->getAttributes(Context::class),
+            static fn (\ReflectionAttribute $attribute): bool => ($attribute->newInstance()->normalizationContext['skip_null_values'] ?? false) === true,
+        );
     }
 
     /**

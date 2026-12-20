@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests;
 
+use SpeedPuzzling\Web\Value\League\Ranking\RankingImportedLine;
+use SpeedPuzzling\Web\Tests\Services\Leagues\Ranking\WithRankingData;
 use SpeedPuzzling\Web\Tests\OnlineCompetitions\PairsAndTeams\OnlineTeamSeeding;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use Doctrine\DBAL\Connection;
@@ -11,6 +13,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\CreateGallery;
 use SpeedPuzzling\Web\Message\StartConversation;
+use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Message\AskToBorrowPuzzles;
 use SpeedPuzzling\Web\Services\NewsletterTokenSigner;
 use SpeedPuzzling\Web\Services\PopularPuzzles;
 use SpeedPuzzling\Web\Message\EnableOnlineJoin;
@@ -28,6 +33,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
+use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
+use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
 
 /**
  * Text a person typed must never reach a page or an e-mail as markup. The risky spot is a translation printed with
@@ -40,6 +47,8 @@ use Twig\Environment;
  */
 final class HtmlEscapingCanaryTest extends WebTestCase
 {
+    use WithRankingData;
+
     use PopularPuzzlesSeeding;
     use OnlineTeamSeeding;
     use OverridesFeatureFlagEnv;
@@ -543,6 +552,66 @@ final class HtmlEscapingCanaryTest extends WebTestCase
     }
 
     /**
+     * Messages of an online round (venue-parts.md §2): a name and a text typed by a puzzler and a host's message, in the
+     * control room's box and its list part - on the puzzler's phone the panel sets them with textContent
+     * (tests/online-messages-panel-harness.mjs)
+     */
+    public function testOnlineRoundMessagesForTheHosts(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE competition_participant SET name = :name WHERE id = :id', ['name' => 'Arthur ' . self::PAYLOAD, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        $connection->executeStatement(
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at, seq)
+             VALUES (gen_uuid_v7(), :competition, :round, 'to_hosts', 'text', :participant, NULL, :text, " . TestClock::SQL_NOW . ", NULL),
+                    (gen_uuid_v7(), :competition, :round, 'to_all', 'text', NULL, NULL, :text, " . TestClock::SQL_NOW . ', 1)',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'text' => 'Help ' . self::PAYLOAD],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        foreach (['/control' => 'control room', '/messages' => 'messages list'] as $page => $surface) {
+            $browser->request('GET', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . $page);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('Arthur ', $content, 'No message listed - no canary: ' . $surface);
+            $this->assertEscaped($content, $surface);
+        }
+    }
+
+    /**
+     * The lounge's moderation page (venue-parts.md §4): a chat line and a report typed by a puzzler, their name, a host's
+     * line - on the puzzler's phone the lounge panel sets them with textContent (tests/online-lounge-panel-harness.mjs)
+     */
+    public function testTheLoungesModerationPage(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement('UPDATE competition_participant SET name = :name WHERE id = :id', ['name' => 'Arthur ' . self::PAYLOAD, 'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $line = Uuid::uuid7()->toString();
+        $connection->executeStatement(
+            "INSERT INTO online_message (id, competition_id, round_id, channel, kind, participant_id, author_id, text, received_at, seq, scope, scope_seq)
+             VALUES (:line, :competition, :round, 'lounge', 'text', :participant, NULL, :text, " . TestClock::SQL_NOW . ", NULL, :scope, 1),
+                    (gen_uuid_v7(), :competition, :round, 'lounge', 'text', NULL, :host, :text, " . TestClock::SQL_NOW . ', NULL, :scope, 2)',
+            ['line' => $line, 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'host' => PlayerFixture::PLAYER_ADMIN, 'text' => 'Rude ' . self::PAYLOAD, 'scope' => $scope],
+        );
+        $connection->executeStatement(
+            'INSERT INTO online_message_report (id, message_id, reporter_id, text, reported_at) VALUES (gen_uuid_v7(), :line, :reporter, :text, ' . TestClock::SQL_NOW . ')',
+            ['line' => $line, 'reporter' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'text' => 'Rude ' . self::PAYLOAD],
+        );
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        foreach (['' => 'moderation page', '/list' => 'moderation lists'] as $part => $surface) {
+            $browser->request('GET', '/en/online-competitions/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . '/moderation' . $part);
+            self::assertResponseIsSuccessful($surface);
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('Rude ', $content, 'No line listed - no canary: ' . $surface);
+            $this->assertEscaped($content, $surface);
+        }
+    }
+
+    /**
      * The join link's pages (join-link.md §3.4): the event's and the round's names on the form, the joiner's and their
      * partner's and team's names on "You're in"
      */
@@ -605,6 +674,65 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $browser->request('GET', '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance');
         self::assertResponseIsSuccessful();
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'online venue attendance');
+    }
+
+    /**
+     * Unofficial results (venue-parts.md §5): the names a guest typed on the round's results page and on the results
+     * desk (with the note), the event's and round's names on "Send your time" and the sender's own list
+     */
+    public function testUnofficialResults(): void
+    {
+        $browser = self::createClient(server: ['HTTPS' => 'on', 'HTTP_ORIGIN' => 'https://localhost']);
+        $connection = self::getContainer()->get(Connection::class);
+        OnlineVenueScene::build($connection, self::getContainer()->get(MessageBusInterface::class));
+        UnofficialResultsScene::ended($connection);
+        $connection->executeStatement('UPDATE competition_round SET name = :name WHERE id = :id', ['name' => 'Round ' . self::PAYLOAD, 'id' => OnlineVenueScene::SOLO]);
+        UnofficialResultsScene::seed($connection, ['Zoe ' . self::PAYLOAD], note: 'Note ' . self::PAYLOAD);
+
+        $browser->request('GET', '/en/events/online-test-cup/results/online-round');
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'unofficial results on the round page');
+
+        $browser->request('GET', '/en/play/' . OnlineVenueScene::SLUG . '/send-your-time');
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'send your time');
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', '/en/manage-round-results/' . OnlineVenueScene::SOLO);
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'unofficial results on the results desk');
+    }
+
+    /**
+     * The team's bell row of an ask to borrow from its organization's collection ("… from {organization}",
+     * docs/features/collections/organization-collections.md O13): the organization's name inside a |raw translation
+     */
+    public function testBellRowOfAnAskToTheOrganization(): void
+    {
+        $browser = self::createClient();
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(
+            'UPDATE organization SET name = :name WHERE id = :id',
+            ['name' => 'Riverbend ' . self::PAYLOAD, 'id' => OrganizationFixture::ORGANIZATION_RIVERBEND],
+        );
+        $connection->executeStatement(
+            'UPDATE collection SET organization_id = :org WHERE id = :id',
+            ['org' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'id' => CollectionFixture::COLLECTION_STRIPE_TREFL],
+        );
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new AskToBorrowPuzzles(
+            sendId: Uuid::uuid7()->toString(),
+            askerId: PlayerFixture::PLAYER_REGULAR,
+            puzzlesByOwner: [],
+            puzzlesByOrganization: [OrganizationFixture::ORGANIZATION_RIVERBEND => [PuzzleFixture::PUZZLE_1000_04]],
+        ));
+
+        // PLAYER_WITH_FAVORITES is on Riverbend's team
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $browser->request('GET', '/en/notifications');
+        self::assertResponseIsSuccessful();
+        $content = (string) $browser->getResponse()->getContent();
+        $this->assertEscaped($content, 'ask to an organization');
+        self::assertStringContainsString('from Riverbend ' . self::ESCAPED, $content, 'The ask does not name the organization - no canary.');
     }
 
     public function testOrganizationNameOnTheEventsPage(): void
@@ -878,5 +1006,63 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         self::assertIsString($value);
 
         return $value;
+    }
+
+    /**
+     * A ranking over time (leagues/ranking.md): names, events and notes typed or imported, its own name and description -
+     * on the public page, the opened lines, the embed and the organiser's pages (one event from two sources, who is who).
+     */
+    public function testARankingOverTime(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $data = $this->rankingData();
+        // The same event published here as well: asked about on the points page, a candidate of its own on "Who is who?"
+        $data->event(self::PAYLOAD, '2026-03-07 10:00:00', [self::PAYLOAD . ' A' => ['seconds' => 1800, 'country' => 'cz']]);
+        $ranking = $data->ranking(name: self::PAYLOAD);
+        $data->database->executeStatement('UPDATE league SET description = :text WHERE id = :id', ['text' => self::PAYLOAD, 'id' => $ranking]);
+        $line = static fn (string $name, string $event, string $day, null|string $country): RankingImportedLine => new RankingImportedLine($name, $event, $day, 500, place: 1, fieldSize: 3, note: self::PAYLOAD, country: $country);
+        $data->import($ranking, [$line(self::PAYLOAD . ' A', self::PAYLOAD, '2026-03-07', 'cz'), $line(self::PAYLOAD . ' A', self::PAYLOAD . ' 2', '2026-06-07', 'pl')]);
+        $page = $data->published($ranking);
+        $crawler = $browser->request('GET', $page);
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'A ranking');
+        $lines = (string) $crawler->filter('turbo-frame')->attr('src');
+        $person = $data->database->fetchOne('SELECT id FROM league_ranking_person WHERE league_id = :id LIMIT 1', ['id' => $ranking]);
+        self::assertGreaterThan(0, $data->database->fetchOne('SELECT COUNT(*) FROM league_ranking_event_pair WHERE league_id = :id', ['id' => $ranking]), 'No canary: no event twice');
+        self::assertIsString($person);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $manage = '/en/manage-ranking/' . $ranking;
+
+        foreach ([$lines, '/embed/league/' . $ranking, $manage, $manage . '/settings', $manage . '/people', $manage . '/people?merge=' . $person, $manage . '/people/' . $person, $manage . '/who-is-who', $manage . '/points'] as $url) {
+            $browser->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            $this->assertEscaped((string) $browser->getResponse()->getContent(), $url);
+        }
+    }
+
+    /**
+     * Giveaways (venue-parts.md §6): a title, a prize and a winner's name typed by people - on the public list, the hosts'
+     * page and the venue's card - always as text
+     */
+    public function testOnlineGiveaways(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $participant = OnlineGiveawaysScene::person($database, 'Zoe ' . self::PAYLOAD);
+        OnlineGiveawaysScene::seed($database, participantId: $participant, title: 'Giveaway ' . self::PAYLOAD, prize: 'Prize ' . self::PAYLOAD);
+
+        foreach ([OnlineGiveawaysScene::EVENT_PAGE, OnlineGiveawaysScene::RESULTS_PAGE] as $page) {
+            $browser->request('GET', $page);
+            self::assertResponseIsSuccessful();
+            $html = (string) $browser->getResponse()->getContent();
+            $this->assertEscaped($html, $page);
+            self::assertStringContainsString('Giveaway ' . self::ESCAPED, $html);
+            self::assertStringContainsString('Prize ' . self::ESCAPED, $html);
+        }
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $browser->request('GET', OnlineGiveawaysScene::HOSTS_PAGE);
+        self::assertResponseIsSuccessful();
+        $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the hosts\' giveaways page');
     }
 }

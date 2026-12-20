@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\OnlineStage;
+
+use Doctrine\DBAL\Connection;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Services\AnnouncementModals\ResolveAnnouncementModal;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
+
+/**
+ * The Studio's Stage tab and its endpoints (venue-parts.md §3): the event's organisers and admins only; every click
+ * carries the number of the state it was made on and a refusal answers the stage as it is now; slides are pictures
+ * checked before they are stored.
+ */
+final class OnlineStageEndpointsTest extends WebTestCase
+{
+    private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+    private const string BASE = '/en/online-competitions/' . self::COMPETITION . '/stage';
+    private const string ORGANISER = PlayerFixture::PLAYER_WITH_STRIPE;
+    private const array UPLOAD_HEADERS = ['HTTP_X_CSRF_TOKEN' => 'csrf-token', 'HTTP_ACCEPT' => 'application/json', 'HTTP_ORIGIN' => 'http://localhost', 'HTTP_REFERER' => 'http://localhost/'];
+    private const string DAY = 'hall:' . self::COMPETITION . ':2026-10-14';
+
+    public function testOnlyTheEventsOrganisers(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+
+        foreach ([PlayerFixture::PLAYER_REGULAR, self::ORGANISER] as $player) {
+            TestingLogin::asPlayer($browser, $player);
+            $browser->request('GET', self::BASE);
+            self::assertResponseStatusCodeSame(403, $player);
+            $browser->request('GET', self::BASE . '/state');
+            self::assertResponseStatusCodeSame(403, $player);
+            $this->post($browser, ['act' => 'go_live', 'day' => self::DAY, 'version' => 0]);
+            self::assertResponseStatusCodeSame(403, $player);
+            $browser->request('POST', self::BASE . '/slides', ['slideId' => Uuid::uuid7()->toString()], ['file' => $this->picture()], self::UPLOAD_HEADERS);
+            self::assertResponseStatusCodeSame(403, $player);
+        }
+
+        self::assertSame([0, 0], [$this->connection($browser)->fetchOne('SELECT COUNT(*) FROM online_stage'), $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM online_slide')]);
+
+        $this->connection($browser)->insert('competition_maintainer', ['competition_id' => self::COMPETITION, 'player_id' => self::ORGANISER]);
+        self::ensureKernelShutdown();
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, self::ORGANISER);
+        $crawler = $browser->request('GET', self::BASE);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('no-store', (string) $browser->getResponse()->headers->get('Cache-Control'));
+        // Stage first, Public broadcast the second tab
+        self::assertSame(['stage', 'broadcast'], $crawler->filter('[data-online-stage-tab]')->each(static fn ($tab): string => (string) $tab->attr('data-online-stage-tab')));
+        self::assertSame('page', $crawler->filter('[data-online-stage-tab="stage"]')->attr('aria-current'));
+        // A live page: no announcement modal over it
+        self::assertContains('online_stage', ResolveAnnouncementModal::QUIET_ROUTES);
+    }
+
+    public function testAHostRunsTheStageAndAnOlderClickIsRefused(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', self::BASE . '/state');
+        self::assertResponseIsSuccessful();
+        $state = $this->json($browser);
+        self::assertSame(self::DAY, $state['day'] ?? null);
+        self::assertSame(0, $state['version'] ?? null);
+
+        $this->post($browser, ['act' => 'join', 'day' => self::DAY, 'version' => 0]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->json($browser)['version'] ?? null);
+        $this->post($browser, ['act' => 'go_live', 'day' => self::DAY, 'version' => 1]);
+        self::assertTrue($this->json($browser)['live'] ?? null);
+
+        // A click made on the first state: refused, with the stage as it is now
+        $this->post($browser, ['act' => 'scene', 'scene' => 'break', 'day' => self::DAY, 'version' => 1]);
+        self::assertResponseStatusCodeSame(409);
+        $refused = $this->json($browser);
+        self::assertSame('outdated', $refused['error'] ?? null);
+        self::assertSame(2, $refused['version'] ?? null);
+        self::assertNotSame('', $refused['message'] ?? '');
+
+        // A click without the header's token changes nothing
+        $browser->request('POST', self::BASE . '/act', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode(['act' => 'off_air', 'day' => self::DAY, 'version' => 2], JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(403);
+        self::assertTrue((bool) $this->connection($browser)->fetchOne('SELECT live FROM online_stage'));
+
+        // Not a day of this event
+        $this->post($browser, ['act' => 'off_air', 'day' => 'hall:' . self::COMPETITION . ':2026-10-20', 'version' => 2]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('unknown_day', $this->json($browser)['error'] ?? null);
+    }
+
+    public function testSlidesArePicturesOnly(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+        $slideId = Uuid::uuid7()->toString();
+
+        $text = tempnam(sys_get_temp_dir(), 'slide_');
+        file_put_contents($text, 'not a picture at all');
+        $browser->request('POST', self::BASE . '/slides', ['slideId' => Uuid::uuid7()->toString()], ['file' => new UploadedFile($text, 'slide.jpg', 'image/jpeg', null, true)], self::UPLOAD_HEADERS);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('slide_unreadable', $this->json($browser)['error'] ?? null);
+
+        // Over the pixel cap (8000 x 8000 = 64 Mpx, a few hundred bytes): refused by its header, never decoded
+        $huge = tempnam(sys_get_temp_dir(), 'slide_') . '.png';
+        file_put_contents($huge, self::hugePng(8000));
+        $browser->request('POST', self::BASE . '/slides', ['slideId' => Uuid::uuid7()->toString()], ['file' => new UploadedFile($huge, 'huge.png', 'image/png', null, true)], self::UPLOAD_HEADERS);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('slide_too_many_pixels', $this->json($browser)['error'] ?? null);
+        self::assertSame('That picture has too many pixels. The limit is 60 megapixels - make it smaller (1920 × 1080 is enough) and add it again.', $this->json($browser)['message'] ?? null);
+        self::assertSame(0, $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM online_slide'));
+
+        $browser->request('POST', self::BASE . '/slides', ['slideId' => $slideId], ['file' => $this->picture()], array_diff_key(self::UPLOAD_HEADERS, ['HTTP_X_CSRF_TOKEN' => true]));
+        self::assertResponseStatusCodeSame(403, 'the upload carries the header token too');
+        self::assertSame('invalid_csrf_token', $this->json($browser)['error'] ?? null);
+
+        $browser->request('POST', self::BASE . '/slides', ['slideId' => $slideId], ['file' => $this->picture()], self::UPLOAD_HEADERS);
+        self::assertResponseIsSuccessful();
+        $browser->request('GET', self::BASE . '/state');
+        $slides = $this->json($browser)['slides'] ?? null;
+        self::assertIsArray($slides);
+        self::assertCount(1, $slides);
+        self::assertIsArray($slides[0]);
+        self::assertSame($slideId, $slides[0]['id'] ?? null);
+        self::assertSame([64, 36], [$slides[0]['width'] ?? null, $slides[0]['height'] ?? null]);
+
+        // "Not before the start" is one slide and the wanted state - never a list (a stale order cannot un-hold it)
+        $this->post($browser, ['act' => 'hold', 'day' => self::DAY, 'slideId' => $slideId, 'held' => true]);
+        self::assertResponseIsSuccessful();
+        $slides = $this->json($browser)['slides'] ?? null;
+        self::assertIsArray($slides);
+        self::assertIsArray($slides[0]);
+        self::assertTrue($slides[0]['notBeforeStart'] ?? null);
+        $this->post($browser, ['act' => 'arrange', 'day' => self::DAY, 'order' => [$slideId], 'heldBack' => []]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->connection($browser)->fetchOne('SELECT COUNT(*) FROM online_slide WHERE not_before_start'));
+        $this->post($browser, ['act' => 'hold', 'day' => self::DAY, 'slideId' => $slideId]);
+        self::assertResponseStatusCodeSame(422, 'a hold says which state it wants');
+    }
+
+    private function roundInAnHour(KernelBrowser $browser): void
+    {
+        $this->connection($browser)->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 13:00:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    private function post(KernelBrowser $browser, array $body): void
+    {
+        $browser->request('POST', self::BASE . '/act', server: [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_ORIGIN' => 'http://localhost',
+            'HTTP_REFERER' => 'http://localhost/',
+            'HTTP_X_CSRF_TOKEN' => 'csrf-token',
+        ], content: json_encode($body, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function json(KernelBrowser $browser): array
+    {
+        $answer = json_decode((string) $browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($answer);
+
+        /** @var array<string, mixed> $answer */
+        return $answer;
+    }
+
+    private function connection(KernelBrowser $browser): Connection
+    {
+        return $browser->getContainer()->get(Connection::class);
+    }
+
+    private function picture(): UploadedFile
+    {
+        $path = tempnam(sys_get_temp_dir(), 'slide_') . '.jpg';
+        $image = imagecreatetruecolor(64, 36);
+        assert($image !== false);
+        imagejpeg($image, $path);
+
+        return new UploadedFile($path, 'slide.jpg', 'image/jpeg', null, true);
+    }
+
+    /**
+     * A real PNG of $side x $side black-and-white pixels - tiny, since every row is the same
+     */
+    private static function hugePng(int $side): string
+    {
+        $chunk = static fn (string $type, string $data): string => pack('N', strlen($data)) . $type . $data . pack('N', crc32($type . $data));
+        $row = "\0" . str_repeat("\0", intdiv($side + 7, 8));
+
+        return "\x89PNG\r\n\x1a\n"
+            . $chunk('IHDR', pack('NNCCCCC', $side, $side, 1, 0, 0, 0, 0))
+            . $chunk('IDAT', (string) gzcompress(str_repeat($row, $side), 9))
+            . $chunk('IEND', '');
+    }
+}

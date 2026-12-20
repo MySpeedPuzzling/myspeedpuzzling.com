@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results;
 
 use SpeedPuzzling\Web\Value\OfficialEntryProfileState;
+use SpeedPuzzling\Web\Value\RoundEntryLineUp;
 use SpeedPuzzling\Web\Value\RoundEntryPuzzles;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -48,6 +49,9 @@ readonly final class PublishedRoundEntry
         // rank only) and its rank within it, computed with the overall rank before hidden rows were dropped (A13)
         public null|RoundDivision $division = null,
         public null|int $divisionRank = null,
+        // Who played a pair's/team's result (official-results.md "Who played") - null = everyone. Not shown on the round
+        // page; a league reads it, and an entry with one offers nobody "Add to my profile" (it does not say who played)
+        public null|RoundEntryLineUp $lineUp = null,
     ) {
     }
 
@@ -81,6 +85,7 @@ readonly final class PublishedRoundEntry
             missingPieces: $this->missingPieces,
             division: $this->division,
             divisionRank: $this->divisionRank,
+            lineUp: $this->lineUp,
         );
     }
 
@@ -106,6 +111,7 @@ readonly final class PublishedRoundEntry
             missingPieces: $this->missingPieces,
             division: $this->division,
             divisionRank: $this->divisionRank,
+            lineUp: $this->lineUp,
         );
     }
 

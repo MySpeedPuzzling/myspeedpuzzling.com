@@ -3,6 +3,8 @@
 {% block title %}Store subscriptions{% endblock %}
 
 {% block content %}
+    {{ include('admin/revenue/_nav.html.twig') }}
+
     <h1 class="h3 mb-1">
         Store subscriptions
         {% if test_purchases %}{{ include('admin/store_subscriptions/_test_badge.html.twig') }}{% endif %}
@@ -11,7 +13,7 @@
         {% if test_purchases %}
             Purchases made in a test app (App Review, TestFlight, Google license testers), and real-card purchases marked as a test by hand on their page. None of them is counted with the real ones.
         {% else %}
-            Memberships bought inside the apps: <i class="bi bi-apple"></i> App Store (iPhone) and <i class="bi bi-android2"></i> Google Play (Android). One row per purchase; test purchases are kept apart. Dates are UTC.
+            Memberships bought inside the apps: <i class="bi bi-apple"></i> App Store (iPhone) and <i class="bi bi-android2"></i> Google Play (Android). One row per purchase, newest purchase first; test purchases are kept apart. Dates are UTC.
         {% endif %}
     </p>
 
@@ -49,6 +51,30 @@
         {% endfor %}
     </div>
 
+    <div class="card shadow-sm mb-3" data-testid="store-subscription-chart">
+        <div class="card-body p-3">
+            <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+                <h2 class="h6 mb-0">New {{ test_purchases ? 'test purchases' : 'subscriptions' }} per day, last 30 days</h2>
+                <span class="fs-sm" data-new-in-period>
+                    <span class="fw-semibold" style="color: {{ plan_colors.yearly }}"><i class="bi bi-calendar-check-fill me-1"></i>{{ new_in_period.yearly }} yearly</span>
+                    <span class="text-muted mx-1">·</span>
+                    <span class="fw-semibold" style="color: #1d4f91"><i class="bi bi-calendar me-1"></i>{{ new_in_period.monthly }} monthly</span>
+                    {% if new_in_period.other > 0 %}<span class="text-muted mx-1">·</span><span class="text-muted">{{ new_in_period.other }} other</span>{% endif %}
+                </span>
+            </div>
+            <div style="height: 240px">{{ render_chart(new_chart) }}</div>
+            <p class="fs-xs text-muted mb-0 mt-2">A purchase counts on the UTC day its row was created (a free trial too). A Google plan change or resubscribe that replaced an older purchase is not counted again.</p>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-3" data-testid="store-subscription-total-chart">
+        <div class="card-body p-3">
+            <h2 class="h6 mb-2">All {{ test_purchases ? 'test purchases' : 'purchases' }} so far</h2>
+            <div style="height: 180px">{{ render_chart(total_chart) }}</div>
+            <p class="fs-xs text-muted mb-0 mt-2">Running total of the purchases above, the ones before the 30 days included. Ended ones stay counted: this is how many ever bought, not how many pay now.</p>
+        </div>
+    </div>
+
     <div class="d-flex flex-wrap gap-2 mb-3">
         <a class="btn btn-sm {{ not needs_attention and not test_purchases ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions') }}">Real purchases</a>
         <a class="btn btn-sm {{ needs_attention ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_store_subscriptions', test_purchases ? {attention: 1, tests: 1} : {attention: 1}) }}" data-testid="store-subscription-attention">Needs a look ({{ tiles.attention.total }})</a>
@@ -77,9 +103,12 @@
                                     <span class="fw-semibold text-muted fst-italic">No player</span>
                                 {% endif %}
                                 {% if row.environment == 'sandbox' or row.marked_as_test_at %}{{ include('admin/store_subscriptions/_test_badge.html.twig', {marked_at: row.marked_as_test_at}) }}{% endif %}
-                                <span class="fs-sm text-muted">
-                                    · {{ row.plan_name }}{% if row.discount_percent %} −{{ row.discount_percent }} %{% endif %}
-                                </span>
+                                {{ include('admin/store_subscriptions/_plan_badge.html.twig', {plan_key: row.plan_key, plan_name: row.plan_name}) }}
+                                {% if row.discount_percent %}<span class="fs-sm text-muted">−{{ row.discount_percent }} %</span>{% endif %}
+                                <span class="fs-sm text-muted" title="{{ row.created_at|date('j M Y, H:i', 'UTC') }} UTC" data-purchased>· bought {{ row.created_at|date('j M Y, H:i', 'UTC') }}</span>
+                                {% if row.player_registered_at %}
+                                    <span class="fs-sm text-muted" title="{{ row.player_registered_at|date('j M Y, H:i', 'UTC') }} UTC" data-registered>· registered {{ row.player_registered_at|date('j M Y', 'UTC') }} ({{ row.player_registered_at|ago(null, 'en') }}) via {{ include('admin/_registered_from.html.twig', {registered_from: row.player_registered_from}) }}</span>
+                                {% endif %}
                             </div>
                             <div class="d-flex flex-wrap align-items-center gap-1 fs-sm mt-1">
                                 {{ include('admin/store_subscriptions/_status_badge.html.twig', {status: row.status}) }}

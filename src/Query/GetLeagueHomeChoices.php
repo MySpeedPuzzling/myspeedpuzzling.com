@@ -42,13 +42,13 @@ readonly final class GetLeagueHomeChoices
             return [];
         }
 
-        /** @var list<array{kind: string, id: string, name: string, is_draft: bool}> $rows */
+        /** @var list<array{kind: string, id: string, name: string, is_draft: bool, logo: null|string}> $rows */
         $rows = $this->database->fetchAllAssociative(<<<SQL
-SELECT 'series' AS kind, cs.id::text AS id, cs.name, cs.is_draft
+SELECT 'series' AS kind, cs.id::text AS id, cs.name, cs.is_draft, NULLIF(cs.logo, '') AS logo
 FROM competition_series cs
 WHERE cs.id::text IN (:seriesIds) AND (cs.rejected_at IS NULL OR cs.id::text = :currentSeriesId)
 UNION ALL
-SELECT 'organization', o.id::text, o.name, o.is_draft
+SELECT 'organization', o.id::text, o.name, o.is_draft, NULLIF(o.logo, '')
 FROM organization o
 WHERE o.id::text IN (:organizationIds) AND (o.rejected_at IS NULL OR o.id::text = :currentOrganizationId)
 ORDER BY 1 DESC, 3, 2
@@ -62,6 +62,6 @@ SQL, [
             'organizationIds' => ArrayParameterType::STRING,
         ]);
 
-        return array_map(static fn (array $row): LeagueHomeChoice => new LeagueHomeChoice($row['kind'], $row['id'], $row['name'], $row['is_draft']), $rows);
+        return array_map(static fn (array $row): LeagueHomeChoice => new LeagueHomeChoice($row['kind'], $row['id'], $row['name'], $row['is_draft'], $row['logo']), $rows);
     }
 }

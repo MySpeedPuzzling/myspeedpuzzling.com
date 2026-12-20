@@ -1,0 +1,22 @@
+{#
+    "Shared with you" in a puzzle's "Add to collection" window: other people's collections the viewer may add to, below
+    their own and apart from them - never preselected, one tap each, no comment (that is the owner's word). Variables:
+    collections (list<AddableSharedCollection>), puzzle_id, divided (something stands above).
+#}
+{% if collections is not empty %}
+    <section class="{{ divided|default(true) ? 'border-top mt-3 pt-3' }}" aria-labelledby="add-to-shared-title" data-testid="add-to-shared-collections">
+        <h6 class="mb-1" id="add-to-shared-title"><i class="bi bi-people me-2" aria-hidden="true"></i>{{ 'collection_sharing.with_you.title'|trans }}</h6>
+        <ul class="list-unstyled mb-0">
+            {% for collection in collections %}
+                <li class="ec-row px-0">
+                    {{ include('collections/_look_tile.html.twig', {look: collection.look, size: 'sm'}, with_context: false) }}
+                    <span class="ec-row-text">
+                        <span class="d-block text-truncate" id="shared-puzzle-name-{{ collection.collectionId }}-{{ puzzle_id|lower }}">{{ collection.collectionName }}</span>
+                        <span class="d-block text-truncate fs-sm text-muted">{{ player_display_name(collection.ownerName, collection.ownerCode) }}</span>
+                    </span>
+                    {{ include('shared_collection/_action.html.twig', {collection_id: collection.collectionId, puzzle_id: puzzle_id|lower, on_list: collection.hasPuzzle, mine: collection.addedByViewer}, with_context: false) }}
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}

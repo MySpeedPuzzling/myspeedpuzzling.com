@@ -189,6 +189,45 @@ final class RoundResultsInternalApiTest extends WebTestCase
         self::assertNull(self::entriesByParticipant(self::map($answer['round']))[LeagueFixture::PARTICIPANT_B_QUICK_1]['missingPieces']);
     }
 
+    public function testWhoPlayedIsSentWithThePairsResultAndKeptWhenLeftOut(): void
+    {
+        $browser = self::createClient();
+        // Official-results.md "Who played": Quick Corners played week 1 with a substitute
+        $answer = self::callInternalApi($browser, 'PUT', self::path(), ['results' => [
+            ['participantId' => LeagueFixture::PARTICIPANT_B_QUICK_1, 'finished' => true, 'seconds' => 3400, 'lineUp' => 'substitute'],
+            ['participantId' => LeagueFixture::PARTICIPANT_B_BLUE_1, 'finished' => true, 'seconds' => 3650, 'lineUp' => 'one_missing'],
+        ]]);
+        self::assertResponseIsSuccessful((string) json_encode($answer));
+        $entries = self::entriesByParticipant(self::map($answer['round']));
+        self::assertSame(['substitute', 'one_missing', 'everyone'], [
+            $entries[LeagueFixture::PARTICIPANT_B_QUICK_1]['lineUp'],
+            $entries[LeagueFixture::PARTICIPANT_B_BLUE_1]['lineUp'],
+            $entries[LeagueFixture::PARTICIPANT_B_KEEPERS_1]['lineUp'],
+        ]);
+
+        // Left out: kept, also with a corrected time; "everyone" takes the mark away
+        $answer = self::callInternalApi($browser, 'PUT', self::path(), ['results' => [
+            ['participantId' => LeagueFixture::PARTICIPANT_B_QUICK_1, 'finished' => true, 'seconds' => 3350],
+            ['participantId' => LeagueFixture::PARTICIPANT_B_BLUE_1, 'finished' => true, 'seconds' => 3650, 'lineUp' => 'everyone'],
+        ]]);
+        self::assertResponseIsSuccessful((string) json_encode($answer));
+        $entries = self::entriesByParticipant(self::map($answer['round']));
+        self::assertSame(['substitute', 3350], [$entries[LeagueFixture::PARTICIPANT_B_QUICK_1]['lineUp'], $entries[LeagueFixture::PARTICIPANT_B_QUICK_1]['seconds']]);
+        self::assertSame('everyone', $entries[LeagueFixture::PARTICIPANT_B_BLUE_1]['lineUp']);
+
+        // Shape: an unknown value, or with a result nobody played
+        foreach (
+            [
+            ['participantId' => LeagueFixture::PARTICIPANT_B_BLUE_1, 'finished' => true, 'seconds' => 3650, 'lineUp' => 'two_missing'],
+            ['participantId' => LeagueFixture::PARTICIPANT_B_BLUE_1, 'absent' => true, 'lineUp' => 'substitute'],
+            ] as $item
+        ) {
+            $answer = self::callInternalApi($browser, 'PUT', self::path(), ['results' => [$item]]);
+            self::assertResponseStatusCodeSame(400, (string) json_encode($answer));
+            self::assertArrayHasKey('results[0].lineUp', self::map($answer['errors']));
+        }
+    }
+
     public function testShapeProblemsAre400AndNothingIsWritten(): void
     {
         $browser = self::createClient();

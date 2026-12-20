@@ -17,10 +17,15 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  * - directory(): who is going (CompetitionParticipantGoing: nobody of the waitlist, not for the hosts either - a waitlisted
  *   person has no personal link and no entry, so no camera; one statement) and the hosts who ever entered one of its video rooms (a
  *   second one), each with the number they carry in a RealtimeKit room (`p:{random}` per event day, `h:{random}`).
+ *   Never sent: `ahead` (the rounds they solve or solved in advance, the same account's in other events too, with the
+ *   rounds' clocks), `filmingUntilMs` (they are recording such a solve now) and `recordedRoundStartedAt` (when the last
+ *   round started that they had recorded, its result official or not) - for AdvanceCamera and LoungeAccess
+ *   (venue-parts.md §7).
  * - relationsOf(): whom a player blocks and which private players let them see their profile - of the player a personal
  *   link belongs to, never of the request's session, so neither HiddenPlayers nor PrivateProfileAccess itself.
  *
- * @phpstan-type OnlinePersonRow array{id: string, name: string, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>, rounds: list<string>}
+ * @phpstan-type OnlineAheadRow array{round: string, name: string, event: null|string, status: string, started: bool, code_made_at: int, planned_at: null|int, stopwatch: null|string, stopwatch_started_at: null|int, stopwatch_stopped_at: null|int, minutes: null|int}
+ * @phpstan-type OnlinePersonRow array{id: string, name: string, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>, rounds: list<string>, ahead: list<OnlineAheadRow>, filmingUntilMs: null|int, recordedRoundStartedAt: null|int}
  * @phpstan-type OnlineHostRow array{publicId: string, playerId: string, playerCode: string, playerName: null|string, isPrivate: bool}
  * @phpstan-type OnlineDirectory array{people: list<OnlinePersonRow>, hosts: list<OnlineHostRow>}
  */
@@ -41,10 +46,13 @@ readonly final class GetOnlinePeople
     {
         $isPublic = PrivateProfileAccess::sqlPublicByOwnSetting('player');
         $going = CompetitionParticipantGoing::sql('cp');
+        $solvers = OnlineAdvanceSolvers::sql("run.status <> 'dropped' AND (person.competition_id = :competitionId OR person.player_id IN (SELECT player_id FROM competition_participant WHERE competition_id = :competitionId))");
+        $ahead = self::aheadSql('cp');
 
-        /** @var list<array{id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string, rounds: null|string}> $rows */
+        /** @var list<array{id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string, rounds: null|string, ahead: null|string, filming_until_ms: null|int, recorded_round_started_at: null|int}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
+WITH solver AS MATERIALIZED ({$solvers})
 SELECT
     cp.id,
     cp.name,
@@ -73,7 +81,15 @@ SELECT
         SELECT json_agg(entry.round_id ORDER BY entry.round_id)
         FROM competition_participant_round entry
         WHERE entry.participant_id = cp.id
-    ) AS rounds
+    ) AS rounds,
+    {$ahead} AS ahead,
+    (SELECT MAX(solver.filming_until_ms) FROM solver WHERE solver.participant_id = cp.id OR solver.player_id = cp.player_id) AS filming_until_ms,
+    (
+        SELECT MAX(EXTRACT(EPOCH FROM recorded_round.stopwatch_started_at)::bigint)
+        FROM solver
+        INNER JOIN competition_round recorded_round ON recorded_round.id = solver.round_id
+        WHERE solver.started AND (solver.participant_id = cp.id OR solver.player_id = cp.player_id)
+    ) AS recorded_round_started_at
 FROM competition_participant cp
 LEFT JOIN player ON player.id = cp.player_id
 WHERE cp.competition_id = :competitionId AND {$going}
@@ -108,6 +124,9 @@ SQL,
                 'numbers' => self::map($row['numbers']),
                 'teams' => self::map($row['teams']),
                 'rounds' => array_values(self::map($row['rounds'])),
+                'ahead' => self::ahead($row['ahead']),
+                'filmingUntilMs' => $row['filming_until_ms'],
+                'recordedRoundStartedAt' => $row['recorded_round_started_at'],
             ], $rows),
             'hosts' => array_map(static fn (array $row): array => [
                 'publicId' => $row['public_id'],
@@ -120,21 +139,71 @@ SQL,
     }
 
     /**
-     * Whom the player blocks (the blocker never sees the blocked - docs/features/player-blocklist.md, one direction) and
-     * the private players whose allow list has them (PrivateProfileAccess::sqlRevealedIdsOf(): a block either way wins)
+     * The `ahead` of one participant as the database has it now - for a write (directory() is read through a cache)
      *
-     * @return array{blocked: list<string>, revealed: list<string>}
+     * @return list<OnlineAheadRow>
+     */
+    public function aheadOf(string $participantId): array
+    {
+        $solvers = OnlineAdvanceSolvers::sql("run.status <> 'dropped' AND (person.id = :participantId OR person.player_id = (SELECT player_id FROM competition_participant WHERE id = :participantId))");
+        $ahead = self::aheadSql('cp');
+        $json = $this->database->fetchOne(
+            <<<SQL
+WITH solver AS MATERIALIZED ({$solvers})
+SELECT {$ahead} FROM competition_participant cp WHERE cp.id = :participantId
+SQL,
+            ['participantId' => $participantId],
+        );
+
+        return self::ahead(is_string($json) ? $json : null);
+    }
+
+    /**
+     * The runs that may still say something: of the solvers' (none dropped), those not made official yet. A round of another event is named with its event; `planned_at` and the clock in seconds, UTC
+     */
+    private static function aheadSql(string $participant): string
+    {
+        return <<<SQL
+(
+    SELECT json_agg(json_build_object(
+        'round', ahead_round.id,
+        'name', ahead_round.name,
+        'event', CASE WHEN solver.competition_id <> {$participant}.competition_id THEN ahead_event.name END,
+        'status', solver.status,
+        'started', solver.started,
+        'code_made_at', EXTRACT(EPOCH FROM solver.code_made_at)::bigint,
+        'planned_at', EXTRACT(EPOCH FROM ahead_round.starts_at)::bigint,
+        'stopwatch', ahead_round.stopwatch_status,
+        'stopwatch_started_at', EXTRACT(EPOCH FROM ahead_round.stopwatch_started_at)::bigint,
+        'stopwatch_stopped_at', EXTRACT(EPOCH FROM ahead_round.stopwatch_stopped_at)::bigint,
+        'minutes', ahead_round.minutes_limit
+    ) ORDER BY ahead_round.starts_at, ahead_round.id)
+    FROM solver
+    INNER JOIN competition_round ahead_round ON ahead_round.id = solver.round_id
+    INNER JOIN competition ahead_event ON ahead_event.id = ahead_round.competition_id
+    WHERE NOT solver.released AND (solver.participant_id = {$participant}.id OR solver.player_id = {$participant}.player_id)
+)
+SQL;
+    }
+
+    /**
+     * Whom the player blocks (the blocker never sees the blocked - docs/features/player-blocklist.md, one direction) and
+     * the private players whose allow list has them (PrivateProfileAccess::sqlRevealedIdsOf(): a block either way wins),
+     * and the players they follow (`player.favorite_players` - the heart on a name, venue-parts.md §1)
+     *
+     * @return array{blocked: list<string>, revealed: list<string>, following: list<string>}
      */
     public function relationsOf(string $playerId): array
     {
         $revealed = PrivateProfileAccess::sqlRevealedIdsOf('viewer');
 
-        /** @var false|array{blocked: null|string, revealed: null|string} $row */
+        /** @var false|array{blocked: null|string, revealed: null|string, following: null|string} $row */
         $row = $this->database->fetchAssociative(
             <<<SQL
 SELECT
     (SELECT json_agg(user_block.blocked_id) FROM user_block WHERE user_block.blocker_id = viewer.id) AS blocked,
-    {$revealed} AS revealed
+    {$revealed} AS revealed,
+    viewer.favorite_players::text AS following
 FROM player viewer
 WHERE viewer.id = :playerId
 SQL,
@@ -142,10 +211,31 @@ SQL,
         );
 
         if ($row === false) {
-            return ['blocked' => [], 'revealed' => []];
+            return ['blocked' => [], 'revealed' => [], 'following' => []];
         }
 
-        return ['blocked' => array_values(self::map($row['blocked'])), 'revealed' => array_values(self::map($row['revealed']))];
+        return [
+            'blocked' => array_values(self::map($row['blocked'])),
+            'revealed' => array_values(self::map($row['revealed'])),
+            'following' => array_values(self::map($row['following'])),
+        ];
+    }
+
+    /**
+     * The players who blocked this one (the other direction of relationsOf()'s `blocked`) - who must not see a
+     * lounge camera of theirs (LoungeVenue::forViewer())
+     *
+     * @return list<string>
+     */
+    public function blockersOf(string $playerId): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->database->fetchFirstColumn(
+            'SELECT blocker_id FROM user_block WHERE blocked_id = :playerId',
+            ['playerId' => $playerId],
+        );
+
+        return array_map(strtolower(...), $ids);
     }
 
     /**
@@ -245,6 +335,17 @@ SQL,
         );
 
         return array_map(strtolower(...), $ids);
+    }
+
+    /**
+     * @return list<OnlineAheadRow>
+     */
+    private static function ahead(null|string $json): array
+    {
+        /** @var list<OnlineAheadRow> $rows */
+        $rows = $json === null ? [] : json_decode($json, associative: true, flags: JSON_THROW_ON_ERROR);
+
+        return $rows;
     }
 
     /**

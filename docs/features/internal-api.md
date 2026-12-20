@@ -598,6 +598,10 @@ spreadsheet; a league reads them like the desk's (`GET /internal-api/leagues/{id
   `{…, "finished": false, "piecesPlaced": n}` (did not finish - the model stores pieces placed = the puzzle's pieces −
   `missingPieces`; the score takes the round's time limit, so give the round a `minutesLimit`), `{…, "absent": true}`
   (did not start - the desk's no-show) or `{…, "clear": true}` (no result again).
+- **Who played** (official-results.md "Who played"): a pair/team time or unfinished result may carry `"lineUp":
+  "everyone" | "one_missing" | "substitute"` - left out = kept as the entry has it (a time corrected keeps it), not with
+  `absent`/`clear` (400), on a solo entry `422 line_up_not_team`. Every pair/team entry of an answer carries `lineUp`
+  (null on a person).
 - **Puzzles:** a `pick` round with `puzzlesToSolve` 1 (each entry picks one of the round's puzzles) needs `puzzleId`
   (one of the round's puzzles) on a time / unfinished - recorded as the entry's per-puzzle record like the live entry
   does (`[{roundPuzzleId, done, atSeconds = the time | piecesPlaced}]`); that is the `puzzleId` of the league cell. A
@@ -607,14 +611,14 @@ spreadsheet; a league reads them like the desk's (`GET /internal-api/leagues/{id
   not sent - the same body again answers `"changed": []`.
 - **All or nothing:** every item is checked first (`422 results_refused`, `problems` [{`index`, `code`, `message`}]:
   `not_in_round`, `entry_listed_twice`, `puzzle_required`, `unknown_puzzle`, `puzzle_choice_not_used`,
-  `several_puzzles_to_solve`, `pieces_unknown`, `invalid_missing_pieces`, `invalid_pieces_placed`), then the set is
+  `several_puzzles_to_solve`, `pieces_unknown`, `invalid_missing_pieces`, `invalid_pieces_placed`, `line_up_not_team`), then the set is
   dispatched as a dry run (any refusal of the write path = `422` with its reason, a value changed by somebody else =
   `409 changed_meanwhile`), then for real. A change made between the dry run and the write answers `409
   changed_meanwhile` with `changed` - read again and send what still differs. Shape problems are `400` (`errors`).
 - **Answers:** `GET` / publish / unpublish = the round `{"roundId", "competitionId", "name", "category",
   "minutesLimit", "puzzleFormat", "puzzlesToSolve", "published", "publishedAt", "puzzles": [{puzzleId, roundPuzzleId,
   name, piecesCount}], "entries": [{entry, kind, name, participantIds, members [{participantId, name}], status
-  (none | finished | unfinished | did_not_start), seconds, piecesPlaced, missingPieces, puzzleId, result, puzzles,
+  (none | finished | unfinished | did_not_start), seconds, piecesPlaced, missingPieces, lineUp, puzzleId, result, puzzles,
   rank, enteredAt}]}`; `PUT` = `{"changed": [entry refs], "round": …}`. Publish tells the players with a finished
   result once per round (as the desk); the desk's "also reveal the puzzles the stopwatch missed" is not offered.
   Every write is audit-logged.
@@ -648,7 +652,8 @@ update, like the pages.
 | `POST` | `/internal-api/leagues/{leagueId}/publish`, `…/unpublish` | Publish / Unpublish | the league |
 | `GET` | `/internal-api/league-rules` | the rules form | `{"families": [{family, list, default, strategies: [{key, name, help, params: [{name, label, type, default, nullable, min?, max?, maxItems?, nonIncreasing?, choices?}]}]}]}` |
 | `GET` | `/internal-api/leagues/{leagueId}/{divisions,groups,weeks,entrants,links,entry-links}` | the pages' lists | that list |
-| `PUT` | `…/divisions` | the divisions page (`SetLeagueDivisions`) | `divisions` [{id?, name}] - the whole list, an `id` keeps one; `confirmClearing` → `{divisions, unlinkedParticipantIds}` |
+| `PUT` | `…/divisions` | the divisions page (`SetLeagueDivisions`) | `divisions` [{id?, name, shortName?}] - the whole list, an `id` keeps one; `shortName` (≤ 12) left out = kept, null/"" = none; `confirmClearing` → `{divisions, unlinkedParticipantIds}` |
+| `GET` / `PUT` | `…/event-divisions` | the divisions page, "Divisions of your events" (`SetLeagueEventDivisions`, moving-divisions.md Part 1) | - / `divisions` {"<event division id>": "<league division id>" \| null} (the ones not named keep their mapping) → `{leagueId, eventDivisions: [{competitionId, competitionName, eventDivisionId, name, shortName, leagueDivisionId}]}`; `unknown` for an event division of no event of the league's nights. The settings `divisionsFrom` (`team` / `event`) and `divisionTables` (`played_here` / `now_here` / `now_all`) are plain fields of `rules` (PATCH; always in the answer); switching to `event` is 409 `teams_in_several_divisions` + `participantIds` while somebody is a team of two divisions (linked, by ticket or by the same MSP player). `divisionScoring` (moving-divisions.md Part 2) = `{"<league division id>": {<the scoring mode's params>}}`, in the answer only when set, sent whole on PATCH (another scoring mode clears it unless sent; an unknown param = 422 `unknown_rule_param` with `family: divisionScoring` + `division`, an unknown division = 422 on `divisionScoring.<id>`). A standings cell carries `divisionId` only when played in another division. `seasonWord` (moving-divisions.md Part 4) = `week` / `round`, a plain field of `rules` (PATCH; in the answer only when `round`, another value = 422 `invalid_rule` on `seasonWord`) |
 | `PUT` | `…/groups` | the sides page (`SetLeagueGroups`) | `groups` [{id?, name}] - the whole list |
 | `PUT` | `…/weeks` | the weeks page (`SetLeagueWeeks`) | `weeks` [{id?, name?, startsOn?, counts?, rounds: [{roundId, divisionId?, makeUp?, place?, sideId?}]}], `expectedVersion` (`weeksVersion` of the last read); a night leaving out `place` / `sideId` keeps them (matched by round + division - a night moved to another division without them loses them), `null` clears; a place never holds `|` or a line break (`invalid_characters`) |
 | `POST` | `…/rounds` | "Add rounds" (`AddRoundsToLeague`) | `rounds` [{roundId, divisionId?, makeUp?, weekId?, place?, sideId?}] - no week = by puzzle (an earlier week's = its make-up; the same puzzles in three or more weeks = no make-ups), then by date → the weeks |
@@ -1379,7 +1384,7 @@ their own messages (`SetCompetitionRoundPuzzles`, `SetCompetitionPuzzles`, `AddA
 | `POST` | `/internal-api/competitions/{competitionId}/approve` | Approve a pending competition | `204` |
 | `PUT` | `/internal-api/competitions/{competitionId}/puzzles` | Set the competition's own ("Competition puzzles") puzzles | `200` competition |
 | `POST` | `/internal-api/competitions/{competitionId}/rounds` | Add a round (optionally with its `puzzleIds`) | `201` round |
-| `PATCH` | `/internal-api/rounds/{roundId}` | Change only the round fields sent | `200` round |
+| `PATCH` | `/internal-api/rounds/{roundId}` | Change only the round fields sent (`dayKnown`: false = played on one of the 7 days from `startsAt`, with `startsAt` only) | `200` round (`dayKnown`) |
 | `DELETE` | `/internal-api/rounds/{roundId}` | Delete a round nobody has a result in | `204` |
 | `PUT` | `/internal-api/rounds/{roundId}/puzzles` | Set the round's puzzles | `200` round |
 | `POST` | `/internal-api/rounds/{roundId}/move` | Move the round to another event or edition - see [Organizations, series and drafts](#organizations-series-and-drafts) | `200` round |

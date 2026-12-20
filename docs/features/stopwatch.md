@@ -1,0 +1,105 @@
+# Stopwatch: names, the puzzle, several puzzles at once
+
+The player's own stopwatch (`/stopwatch`, `/puzzle-stopwatch/{puzzleId}`, `templates/stopwatch.html.twig`,
+`stopwatch_controller.js`). Competition rounds have their own stopwatch (`round_stopwatch`), not this one.
+
+## Decisions (Jan, 2026-12-18)
+
+Many puzzlers work on several puzzles side by side and leave a stopwatch stopped for days. Before this, the rename
+pencil was hidden in a corner (8 of ~2,900 stopped stopwatches had a name) and a puzzle could only be attached at the
+start (from the puzzle's page) or at Finish.
+
+- **Every stopwatch has a title**: its own name, else its puzzle's name, else "Stopwatch · <day it started>". A tap on
+  the title renames it (Enter saves, Escape cancels; empty = back to the puzzle's name or the day).
+- **Which puzzle**: picked, changed or taken off any time before the time is saved - running or stopped, never
+  finished (`Stopwatch::assignPuzzle()`, `AssignStopwatchPuzzle`, `POST /api/stopwatch/{id}/puzzle`
+  `{"puzzleId": "…" | null}`; only the owner, a secret puzzle only for its organisers like at Start). Finish already takes
+  the puzzle into the add form. A puzzle not in the database is not made here: the player names the stopwatch and adds
+  the puzzle at Finish, as before.
+- **While running the screen stays compact**: the time first, the members' rank and milestone bar; "Which puzzle?" is one
+  small link under the title. After Stop, a quiet accent line "Which puzzle is this? ›" under the title - no pop-up.
+  A bigger redesign of the running screen comes later.
+- **Nothing moves under the thumb** (review item 01, Jan 2026-12-18): the block above the clock is always there and
+  always 4rem (`.stopwatch-header`) - before Start it shows the title the stopwatch will have (no pencil: `is-fresh`)
+  or the puzzle's picture and name (the puzzle page's own banner is gone); Start, Stop, Continue and renaming change
+  only what is inside it. The rename field is exactly as tall as the title line. Walked: card top and Start / Stop /
+  "Add time" at the same pixel in every state, on a puzzle's page too. The second line keeps its height whatever it
+  holds; "· Change" never shortens - only the puzzle's words do (item 05).
+- **The picker** is the site's puzzle search (name, brand code, EAN; a scanner's digits + Enter pick the one
+  result), the results in the dialog right under the field (item 04): a phone's web a tall sheet
+  (`stopwatch-sheet-sm-down`, 12px of the page above it, the site's `data-modal-sheet` look) so the first results fit
+  above the keyboard (walked in the iOS simulator's Safari with the on-screen keyboard: field at the top, results under
+  it, above the keyboard, no pan; about three results show before the list scrolls - Tom Select's 200px list); the iOS
+  app its own bottom sheet (`_native-app.scss` sizes modals above the keyboard - no class of ours over it); the Android
+  app Material's full-screen dialog (× then the title, system Back closes it through `native_overlay_controller.js`); a
+  desktop the centred dialog. **Not walked inside the apps yet** (`docs/TODO.md`) - `stopwatch_puzzle_search_controller.js` on `puzzle_search_autocomplete`. After a pick the page reloads
+  itself (Turbo replace) so the picture, rank and milestones are there; a running stopwatch goes on from the server's laps.
+- **Not in the database yet? Name the stopwatch** (under the search): the stopwatch goes on without a puzzle, called by
+  the player's own name, and the puzzle is added in the save form. One tap closes the picker and opens the name field
+  (`nameInstead()`: Bootstrap drops its focus trap at `hide()`, the picker was opened from code so no button takes the
+  focus back, and the focus inside the tap raises the iOS keyboard).
+- **The shelf** ("Your other stopwatches"): every other stopwatch not saved yet - picture (the placeholder for a puzzle
+  without one, a piece for no puzzle), title (2 lines), time on its own line, "Running" as a green dot + dark green
+  word or when last worked on; round 44px **Continue** in one tap, or **Stop** on a running row (item 02: stops at the
+  tap, offline too, through the same path as the dialog - `_pauseRowAt()`); a grey trash "Delete “X”" (red only in its
+  question); every row button named after its stopwatch. "+ New stopwatch" is the list's last row; running first, then by last activity (`GetStopwatch::allForPlayer()`).
+  Untouched for 30 days folds under "Older (N)". "New stopwatch" (`?new=1`) shows a fresh stopwatch even while another
+  runs; so does another puzzle's Start (`/puzzle-stopwatch/{id}` redirects only to a stopwatch running for that puzzle).
+- **Another stopwatch running**: Start, Continue (button, Space/Enter or a shelf row) asks "“X” is still running" and
+  names what goes on ("Stop it at this moment and continue “Y”" / "… start the new one") - *Stop and continue* (or
+  *Stop and start*) / *Keep both running* (*Keep them all running*) / Cancel - **only** when another one runs. Each paused stopwatch saves what
+  it showed at the answer's tap (below).
+
+## Precise and offline (Jan, 2026-12-18: "critical is reliability")
+
+The rule: **the moment of the tap is the time**, and the screen never waits for the network.
+
+- Every Start / Stop / Continue reads the clock as its first statement and changes the screen at once
+  (`stopwatch_controller.js`). Start used to wait for the server's answer before counting (a visible lag; offline it
+  did nothing): the page now makes the stopwatch's id itself (UUIDv7) and counts from the tap, offline too.
+- **The outbox** (`assets/stopwatch_sync.js`, localStorage `stopwatch-outbox`): every tap is stored first, then sent;
+  one at a time, in order; removed only when the server answered with our JSON (a redirect to sign-in is never "sent");
+  a failure keeps it first with everything after it and tries again after 1, 2, 5, 10, 30, 60 s (60 s from then on),
+  at once when the phone is back online, shown again, or on "Try now"; a request has 15 s. A 4xx is dropped (the
+  stopwatch is gone) and the page says one change was not taken. Any page sends what waits (`app.js`, only when the
+  key exists). The old queue (`stopwatch-queue`, which lost every tap after a failed one and cleared itself before
+  sending) moves in once.
+- **Sent twice changes nothing**: Start carries its id (same owner = no-op, another player's = 409); Stop and
+  Continue carry `lap` (the laps at the tap) and the server skips one whose lap is gone (`StopStopwatchHandler`,
+  `ResumeStopwatchHandler`). Stop carries what it showed (`shownTotalMs`), Start / Continue when they were tapped
+  (`tappedMsAgo`, counted when sent, a day at most) - a tap sent an hour later saves the tap's moment. The server
+  counts back from when it handles the request, so a Start / Continue is stored late by the request's own travel time
+  (tens of ms; the walk on a slow local server: 4-6 s). Nothing the player sees moves: this phone goes on from its
+  anchor, and the Stop stores the total that was shown, so the saved time is exact; only another device would show a
+  running stopwatch that much behind until it is stopped.
+- **No jump on a reload**: the page keeps what it showed per stopwatch (`stopwatch-anchors`); loaded again with the
+  same laps and status on the server it goes on from exactly that (not from the server's moment moved by the page's own
+  delay); taps still waiting are applied on top (`applyPending`, the server's lap rule). A page rendered just before
+  this phone's last tap reached the server (a row's Continue opens the page while its tap is on the way - found in the
+  walk: the page said "paused" while the server ran) is exactly one tap behind the anchor: the anchor wins for 30 s
+  (`isOneTapAhead`); another device's change never looks like that. Picking the puzzle reloads the
+  page without the digits moving; a row's Continue opens that stopwatch already running from the tap.
+- **"X is still running"**: the answer's tap is the moment - the other stops and this one starts at the same instant,
+  read when the button is tapped (not when the dialog has faded). Without another stopwatch running nothing is asked
+  and the tap's path is the same as before. A row is paused with what it showed at that instant (its laps from the
+  page + the phone's clock), never "when the server hears of it". A running row counts on once a second (its own
+  timer, apart from the main clock's frames).
+- **The status line** under the buttons: nothing while taps go through (shown only after 1.5 s or a failure - no
+  blip), "You're offline… saved on this device" (the apps say "phone"), "Not sent yet - next try in N s · Try now", "Saved" for 2.5 s once a
+  delayed tap went through (`_savedUntil`: the outbox tells twice at the end of a send). Screen readers hear each
+  change once from a hidden live region (`syncAnnounce`): "Not sent yet.", then "Saved" - never the countdown or each
+  retry. "Try now" is a pill with a 44px tap area; the line is `$gray-700`, "Saved" dark green (item 07). "Completed! Add time" sends what waits first (the add form reads the server's time); offline it says
+  the time is safe and needs the connection. A row's Continue and the puzzle picker need the server: offline they say so.
+- Also closed: Stop / Continue / rename of somebody else's stopwatch (only reset checked the owner) answer 404.
+- Not done: a reload while offline shows the site's offline page (the stopwatch page is not kept offline by the service
+  worker) - the taps are safe in the outbox and sent when the page is opened again online.
+
+## Pins
+
+`StopwatchTest` (assign while running/stopped, refused when finished), `ApiStopwatchControllersTest` (assign, take off,
+somebody else's = 404, invalid id = 400), `GetStopwatchTest` (picture/brand/first start, last activity),
+`StopwatchControllerTest::testTitlePuzzleRowAndShelf` / `testNewStopwatchWhileAnotherRuns` (steady block, row Stop and
+labels, the live region, web "device" / app "phone", sheet on the web / full-screen dialog in the Android app), `StopwatchSyncScriptTest`
+(node harness `tests/stopwatch-sync-harness.mjs`: order after a flaky reconnect, nothing lost, redirect never sent,
+backoff, timeout, duplicates, reload without a jump, a page one tap behind, the switch at the answer), `ApiStopwatchControllersTest` (Start
+with the page's id twice = one stopwatch, 409 for another player, a lost Stop/Continue sent again skipped, owner checks).

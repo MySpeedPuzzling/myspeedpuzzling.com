@@ -34,6 +34,7 @@ final class CopyPhotosCoverageTest extends TestCase
         'Entity/CopyPhoto.php' => 'The entity: one photo of one copy, of one player.',
         'Repository/CopyPhotoRepository.php' => 'Write-side repository: get / getOnItemOf (somebody else\'s photo is "not found"), save, delete, the rows of given items for the writers - never for display.',
         'Value/CopyPhotoLimits.php' => 'The limits and the storage prefix themselves.',
+        'Services/OrganizationCollections/OrganizationCollectionHolders.php' => 'Hand-over of an organization\'s collection (organization-collections.md O16): deletes the former holder\'s copy photos of its items through the repository and queues their objects for deletion - reads no path for display.',
         'Entity/ListingPhoto.php' => 'A listing photo may be one of the seller\'s copy photos (S5): names the entity as its own relation, reads no path.',
 
         // THE reader and THE URLs
@@ -52,6 +53,7 @@ final class CopyPhotosCoverageTest extends TestCase
         'MessageHandler/CaptionCopyPhotoHandler.php' => self::WRITE,
         'Services/CopyPhotos/CopyPhotoStorage.php' => 'Writes the owner\'s photo and its thumbnail under CopyPhotoLimits::directoryOf(owner) - returns the keys to the handler, never a URL.',
         'Services/CollectionItemRows.php' => self::ROWS,
+        'MessageHandler/RemovePuzzleFromSharedCollectionHandler.php' => 'Asks only whether the owner\'s item has a photo - then nobody else takes the puzzle off; the refusal says no reason, no key leaves the handler.',
 
         // The clean-ups
         'MessageHandler/PruneCopyPhotosHandler.php' => self::LIFECYCLE,

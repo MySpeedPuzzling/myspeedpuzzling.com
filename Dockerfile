@@ -18,8 +18,9 @@ FROM scratch AS composer-cache
 # for Caddy. A stage of its own on a pinned Node image, its only inputs the script and the licence text: the registry
 # cache keeps it until a pin changes, while the app stage rebuilds with every daily base image (brotli 11 over the
 # ~53 MB takes ~90 s of CPU)
-# From Docker's copy of the official images (same digest), so that a release needs no Docker Hub
-FROM public.ecr.aws/docker/library/node:24.21.0-trixie-slim AS online-detector
+# From our copy of the official image (repo MySpeedPuzzling/Docker, mirrors.yml), so that a release needs neither Docker
+# Hub nor Amazon's public registry
+FROM ghcr.io/myspeedpuzzling/node:24.21.0-trixie-slim@sha256:173f125896c3b47ddf056734c7ea789d04595a6a08769a8f78e0df642781fb66 AS online-detector
 COPY bin/fetch-online-detector.mjs /src/bin/
 COPY .docker/online-detector/LICENSE-Apache-2.0.txt /src/.docker/online-detector/
 RUN node /src/bin/fetch-online-detector.mjs --precompress /online-detector
@@ -38,6 +39,16 @@ RUN rm -f $PHP_INI_DIR/conf.d/docker-php-ext-xdebug.ini $PHP_INI_DIR/conf.d/dock
 # Never ship a PHP older than the fix for CVE-2026-109618 / CVE-2026-109619 (unauthenticated RCE, the second one
 # through state surviving between requests of one worker - our mode). A stale base image fails the build here.
 RUN php -r 'if (version_compare(PHP_VERSION, "8.5.12", "<")) { fwrite(STDERR, "PHP " . PHP_VERSION . " < 8.5.12\n"); exit(1); }'
+
+# ffmpeg for the time-lapse worker (docs/features/online-competitions/venue.md §5 "As built: G, pull request 2" -
+# `messenger:consume timelapse`, OnlineTimelapseRenderer): Debian's own package (libx264, libass), updated with the base's
+# daily rebuild, no Docker Hub. Adds a ~300 MB layer (uncompressed, measured 2026-12-18); every container of the image
+# carries it, only the time-lapse worker runs it.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/* \
+    && ffmpeg -hide_banner -filters 2>/dev/null | grep -q ' ass ' \
+    && ffmpeg -hide_banner -encoders 2>/dev/null | grep -q libx264
 
 COPY .docker/on-startup.sh /docker-entrypoint.d/
 

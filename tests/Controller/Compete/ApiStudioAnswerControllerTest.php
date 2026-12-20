@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal;
+use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -70,6 +71,45 @@ final class ApiStudioAnswerControllerTest extends WebTestCase
         // Changing the mind afterwards is not
         $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'decline');
         self::assertRefused($this->browser, 409, 'invite_not_open');
+    }
+
+    /**
+     * "Leave the studio" is stored: the state a reload reads says `ended` (never back on air), the host may invite again,
+     * and the same request repeated late ends nothing of the new invitation
+     */
+    public function testLeavingIsStoredAndTheGuestMayBeInvitedAgain(): void
+    {
+        self::turnRoundVideoOn($this->connection());
+        $inviteId = $this->invite(self::OLIVIA);
+
+        $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'leave');
+        self::assertRefused($this->browser, 409, 'invite_not_open');
+        self::assertSame('invited', $this->statusOf($inviteId));
+
+        $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'join');
+        self::assertSame('joined', $this->stateStudio()['status'] ?? null);
+        $this->joinTheStudio();
+
+        $this->answer(OnlineRoundsFixture::TOKEN_ANONYMOUS, $inviteId, 'leave');
+        self::assertRefused($this->browser, 404, 'invite_not_found');
+        self::assertSame('joined', $this->statusOf($inviteId));
+
+        $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'leave');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['inviteId' => $inviteId, 'status' => 'ended'], self::json($this->browser)['studio']);
+        self::assertNotNull($this->connection()->fetchOne('SELECT on_air_to FROM studio_invite WHERE id = :id', ['id' => $inviteId]));
+        self::assertSame(['inviteId' => $inviteId, 'status' => 'ended'], $this->stateStudio());
+        self::assertSame(1, $this->removedFromTheStudio(), 'taken out of the studio at RealtimeKit too');
+
+        $again = $this->invite(self::OLIVIA);
+        $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $again, 'join');
+        self::assertResponseIsSuccessful();
+        $this->joinTheStudio();
+
+        $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'leave');
+        self::assertResponseIsSuccessful();
+        self::assertSame('joined', $this->statusOf($again));
+        self::assertSame(1, $this->removedFromTheStudio(), 'the late repeat removes nobody');
     }
 
     public function testDeclining(): void
@@ -139,11 +179,64 @@ final class ApiStudioAnswerControllerTest extends WebTestCase
         $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'join');
 
         self::assertRefused($this->browser, 409, 'video_unavailable');
+        $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'decline');
+        self::assertRefused($this->browser, 409, 'video_unavailable');
+        self::assertSame('invited', $this->statusOf($inviteId));
+    }
+
+    public function testLeavingIsPossibleWithoutAMediaServerAndOnceTheRoundsVideoWasTurnedOff(): void
+    {
+        self::turnRoundVideoOn($this->connection());
+        $inviteId = $this->invite(self::OLIVIA);
+        $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'join');
+        self::assertResponseIsSuccessful();
+        $this->connection()->update('online_round', ['video_enabled' => false], ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO], ['video_enabled' => 'boolean']);
+        self::ensureKernelShutdown();
+        $this->turnLiveVideoOff();
+        $this->browser = self::createClient();
+
+        $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'leave');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['inviteId' => $inviteId, 'status' => 'ended'], self::json($this->browser)['studio']);
+        self::assertSame('ended', $this->statusOf($inviteId));
     }
 
     private function answer(string $token, string $inviteId, string $answer): void
     {
         self::postJson($this->browser, self::api($token, 'studio-invites/' . $inviteId), ['answer' => $answer]);
+    }
+
+    /**
+     * What a reload reads: the state's `studio`
+     *
+     * @return array<mixed>
+     */
+    private function stateStudio(): array
+    {
+        $this->browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'state'));
+        self::assertResponseIsSuccessful();
+        $studio = self::json($this->browser)['studio'] ?? null;
+        self::assertIsArray($studio);
+
+        return $studio;
+    }
+
+    /**
+     * Their phone asks for its key to the studio
+     */
+    private function joinTheStudio(): void
+    {
+        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'video-token'), ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'studio']);
+        self::assertResponseIsSuccessful();
+    }
+
+    private function removedFromTheStudio(): int
+    {
+        return count(array_filter(
+            RealtimeKitHttpMock::requests(),
+            static fn (array $request): bool => $request['method'] === 'DELETE',
+        ));
     }
 
     private function invite(string $participantId): string

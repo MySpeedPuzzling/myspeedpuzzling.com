@@ -19,6 +19,8 @@ use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\DomCrawler\Field\FileFormField;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 
 /**
  * The league path of the event wizard (docs/features/competitions-management/creation-wizard.md "A league"): the
@@ -76,7 +78,7 @@ final class LeagueWizardTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/en/new-event');
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('#event-wizard-kind-league'));
-        self::assertStringContainsString('The same players or teams come back every week', $crawler->filter('label[for="event-wizard-kind-league"]')->text());
+        self::assertStringContainsString('The same players or teams take part on several dates', $crawler->filter('label[for="event-wizard-kind-league"]')->text());
         self::assertCount(0, $crawler->filter('input[name="kind"][checked]'));
 
         $this->browser->request('GET', '/en/new-event?kind=league&organization=' . OrganizationFixture::ORGANIZATION_RIVERBEND);
@@ -355,9 +357,10 @@ final class LeagueWizardTest extends WebTestCase
         // 5 of 6 nights count, 10 seconds per missing piece, two sides: every rule chosen is said
         self::assertSame([
             'Lowest total time wins',
-            'Best 5 weeks count - the others are set aside at the end of the season',
-            'A missed week is the first one set aside',
-            'During the season, whoever missed a week has no place yet; at the end, 5 weeks played are enough',
+            // With the season's total, and who missed a week named by the league's category
+            'The best 5 of 6 weeks count - the others are dropped at the end of the season',
+            'Missed weeks are dropped before played ones',
+            'During the season, a team that missed a week is not ranked yet. At the end, 5 weeks played are enough to be ranked',
             'Each side counts as many best teams as the smaller side has',
             'Not finished in time: the time limit plus 10 seconds for each missing piece',
         ], $crawler->filter('[data-league-wizard-rules] li')->each(static fn (Crawler $line): string => trim($line->text())));
@@ -409,6 +412,64 @@ final class LeagueWizardTest extends WebTestCase
             'SELECT DISTINCT cr.name FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN competition_round cr ON cr.id = lwr.round_id WHERE lw.league_id = :id ORDER BY cr.name',
             ['id' => $leagueId],
         ));
+
+        // "How many of the 2 nights count?" says which they are - the places play on two weekdays, so by their weeks
+        $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/scoring');
+        // (each date kept on one line: a no-break space in it)
+        self::assertSame("Your 2 nights are in the weeks of 2\u{a0}Nov, 9\u{a0}Nov", $crawler->filter('[data-league-wizard-counting-nights]')->text());
+        $crawler = $this->browser->request('GET', '/en/manage-league/' . $leagueId . '/settings');
+        // The settings say it in the wizard's sentence
+        self::assertStringContainsString("Your 2 nights are in the weeks of 2\u{a0}Nov, 9\u{a0}Nov", $crawler->filter('#rule-count')->text());
+
+        // Each place's event says it is one place of the league; a third place at another organiser's event is counted,
+        // never named (EventLeaguePlacesNotes)
+        $hall = $this->eventId('Elm Park League - Elm Park Hall');
+        $cafe = $this->eventId('Elm Park League - Elm Park Cafe');
+        $otherEvent = Uuid::uuid7()->toString();
+        $otherRound = Uuid::uuid7()->toString();
+        $this->database->executeStatement(
+            "INSERT INTO competition (id, name, location, location_country_code, date_from, date_to, is_online, is_draft, approved_at, created_at)
+             VALUES (:id, 'Hidden Cove Night', 'Hidden Cove', 'gb', '2026-11-04', '2026-11-04', false, true, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ')',
+            ['id' => $otherEvent],
+        );
+        $this->database->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, category, slug) VALUES (:id, :event, 'Hidden Cove Night', 60, '2026-11-04 19:00', 'team', 'hidden-cove-night')",
+            ['id' => $otherRound, 'event' => $otherEvent],
+        );
+        $this->database->executeStatement(
+            "INSERT INTO league_week_round (id, week_id, round_id, league_division_id, make_up, place) SELECT gen_uuid_v7(), lw.id, :round, NULL, false, 'Hidden Cove' FROM league_week lw WHERE lw.league_id = :league AND lw.position = 1",
+            ['round' => $otherRound, 'league' => $leagueId],
+        );
+
+        foreach (['/en/manage-event/', '/en/edit-event/'] as $page) {
+            $crawler = $this->browser->request('GET', $page . $hall);
+            self::assertResponseIsSuccessful();
+            $note = $crawler->filter('[data-event-league-places]');
+            self::assertCount(1, $note, $page);
+            self::assertStringContainsString('These are the Elm Park Hall nights of Elm Park League.', $note->text());
+            self::assertSame(['Elm Park Cafe' => '/en/manage-event/' . $cafe], array_column($note->filter('[data-event-league-places-others] a')->each(static fn (Crawler $link): array => [$link->text(), (string) $link->attr('href')]), 1, 0));
+            self::assertStringContainsString('Elm Park Cafe · 1 more place you don\'t manage', $note->filter('[data-event-league-places-others]')->text());
+            self::assertStringContainsString('The location, registration link and logo here are for Elm Park Hall only.', $note->text());
+            self::assertSame('/en/manage-league/' . $leagueId, $note->filter('[data-event-league-places-league]')->attr('href'));
+            self::assertStringNotContainsString('Hidden Cove', (string) $this->browser->getResponse()->getContent());
+        }
+
+        // The Details form says it again under the fields that are this place's alone
+        self::assertSame(
+            ['For Elm Park Hall only', 'For Elm Park Hall only', 'For Elm Park Hall only'],
+            $crawler->filter('[data-event-league-place-only]')->each(static fn (Crawler $line): string => $line->text()),
+        );
+        self::assertCount(1, $crawler->filter('#event-basics [data-event-league-place-only]'), 'the logo');
+        self::assertCount(1, $crawler->filter('#event-links [data-event-league-place-only]'), 'the registration link');
+
+        // Only places the viewer does not manage left: said in one sentence, nobody named
+        $this->database->executeStatement(
+            'DELETE FROM league_week_round WHERE round_id IN (SELECT id FROM competition_round WHERE competition_id = :event)',
+            ['event' => $cafe],
+        );
+        $note = $this->browser->request('GET', '/en/manage-event/' . $hall)->filter('[data-event-league-places-others]');
+        self::assertSame("The league's other place is an event you don't manage.", $note->text());
+        self::assertCount(0, $note->filter('a'));
     }
 
     public function testACountryWithSeveralTimeZonesAsksForThePlacesZone(): void
@@ -593,6 +654,11 @@ final class LeagueWizardTest extends WebTestCase
         ]));
         self::assertResponseRedirects('/en/league-wizard/' . $leagueId . '/scoring');
         $this->assertShape($leagueId, events: 1, rounds: 4, weeks: 4);
+        // The season starts on a Monday, the place plays on Thursdays: "How many of the 4 nights count?" names the nights
+        $crawler = $this->browser->request('GET', '/en/league-wizard/' . $leagueId . '/scoring');
+        self::assertSame("Your 4 nights: 5\u{a0}Nov, 12\u{a0}Nov, 19\u{a0}Nov, 26\u{a0}Nov", $crawler->filter('[data-league-wizard-counting-nights]')->text());
+        // The league's only event is the whole league - nothing to say on its page
+        self::assertCount(0, $this->browser->request('GET', '/en/manage-event/' . $this->eventId('Riverbend Thursday Solo'))->filter('[data-event-league-places]'));
         // A one-time event of the organization, named as the league, at the place; Thursday of each week
         $event = $this->database->fetchAssociative(
             "SELECT c.name, c.location, c.organization_id::text AS organization_id, c.is_draft, c.series_id FROM competition c WHERE c.id = (SELECT cr.competition_id FROM league_week_round lwr JOIN league_week lw ON lw.id = lwr.week_id JOIN competition_round cr ON cr.id = lwr.round_id WHERE lw.league_id = :id LIMIT 1)",
@@ -784,7 +850,7 @@ SQL, ['player' => self::ORGANISER]);
         self::assertResponseIsSuccessful();
         self::assertSame('/en/league-wizard/' . $leagueId, $crawler->filter('[data-league-wizard-continue]')->attr('href'));
 
-        // "Continue setting up" of the league's draft series ("You organize", its own page) goes on with the league - never
+        // "Continue setting up" of the league's draft series ("Manage events", its own page) goes on with the league - never
         // with the series' dates, whose nights would not be the league's
         $series = $this->database->fetchAssociative('SELECT cs.id::text AS id, cs.slug FROM competition_series cs JOIN league l ON l.series_id = cs.id WHERE l.id = :id', ['id' => $leagueId]);
         self::assertIsArray($series);
@@ -828,6 +894,87 @@ SQL, ['player' => self::ORGANISER]);
         $this->browser->request('POST', '/en/league-wizard/' . LeagueFixture::LEAGUE_RIVERBEND . '/places', ['x' => 'y']);
         self::assertResponseStatusCodeSame(403);
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM league_week WHERE league_id = :id', ['id' => LeagueFixture::LEAGUE_RIVERBEND]));
+    }
+
+    /**
+     * The league's logo is stored on its new series (docs/features/leagues/README.md "Logo")
+     */
+    public function testANewLeaguesLogoGoesOnItsSeries(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', '/en/league-wizard');
+        self::assertCount(1, $crawler->filter('[data-league-wizard-logo] input[type=file]'));
+
+        $form = $crawler->filter('form[data-league-wizard-basics]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $form[$name . '[name]'] = 'Willow Bend League';
+        $form[$name . '[category]'] = RoundCategory::Solo->value;
+        $home = $form[$name . '[home]'];
+        self::assertInstanceOf(ChoiceFormField::class, $home);
+        $home->select('new');
+        $path = sys_get_temp_dir() . '/' . uniqid('league-logo-', true) . '.png';
+        $image = imagecreatetruecolor(120, 120);
+        assert($image !== false);
+        imagepng($image, $path);
+        $logo = $form[$name . '[logo]'];
+        self::assertInstanceOf(FileFormField::class, $logo);
+        $logo->upload($path);
+        $this->browser->submit($form);
+        @unlink($path);
+
+        self::assertResponseStatusCodeSame(303);
+        $seriesId = $this->database->fetchOne('SELECT series_id::text FROM league WHERE id = :id', ['id' => $this->leagueId('Willow Bend League')]);
+        self::assertIsString($seriesId);
+        $stored = $this->database->fetchOne('SELECT logo FROM competition_series WHERE id = :id', ['id' => $seriesId]);
+        self::assertIsString($stored);
+        self::assertStringStartsWith('competitions/' . $seriesId . '-', $stored);
+    }
+
+    /**
+     * An existing series as the new league's home: the logo chosen becomes that series' logo
+     */
+    public function testALogoChosenForAnExistingSeriesReplacesItsLogo(): void
+    {
+        TestingLogin::asPlayer($this->browser, self::ORGANISER);
+        $crawler = $this->browser->request('GET', '/en/league-wizard');
+        $form = $crawler->filter('form[data-league-wizard-basics]')->form();
+        $name = $form->getFormNode()->getAttribute('name');
+        $series = $crawler->filter('[data-league-wizard-home] input[name$="[home]"][value^="series:"]')->first()->attr('value');
+        self::assertNotNull($series);
+        $seriesId = substr($series, strlen('series:'));
+
+        // The card names the series and shows the logo it has - a chosen file replaces it
+        $this->database->executeStatement("UPDATE competition_series SET logo = 'competitions/aspen-row-logo.png' WHERE id = :id", ['id' => $seriesId]);
+        $seriesName = $this->database->fetchOne('SELECT name FROM competition_series WHERE id = :id', ['id' => $seriesId]);
+        self::assertIsString($seriesName);
+        $crawler = $this->browser->request('GET', '/en/league-wizard');
+        $card = $crawler->filter('[data-league-wizard-logo-series="' . $seriesId . '"]');
+        self::assertCount(1, $card);
+        self::assertStringContainsString('This is the logo of ' . $seriesName, $card->text());
+        self::assertStringContainsString('A file you choose replaces it.', $card->text());
+        self::assertStringContainsString('aspen-row-logo.png', (string) $card->filter('img')->attr('src'));
+        $form = $crawler->filter('form[data-league-wizard-basics]')->form();
+
+        $form[$name . '[name]'] = 'Aspen Row League';
+        $form[$name . '[category]'] = RoundCategory::Solo->value;
+        $home = $form[$name . '[home]'];
+        self::assertInstanceOf(ChoiceFormField::class, $home);
+        $home->select($series);
+        $path = sys_get_temp_dir() . '/' . uniqid('league-logo-', true) . '.png';
+        $image = imagecreatetruecolor(120, 120);
+        assert($image !== false);
+        imagepng($image, $path);
+        $logo = $form[$name . '[logo]'];
+        self::assertInstanceOf(FileFormField::class, $logo);
+        $logo->upload($path);
+        $this->browser->submit($form);
+        @unlink($path);
+
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame($seriesId, $this->database->fetchOne('SELECT series_id::text FROM league WHERE id = :id', ['id' => $this->leagueId('Aspen Row League')]));
+        $stored = $this->database->fetchOne('SELECT logo FROM competition_series WHERE id = :id', ['id' => $seriesId]);
+        self::assertIsString($stored);
+        self::assertStringStartsWith('competitions/' . $seriesId . '-', $stored);
     }
 
     public function testWrongAnswersAreRefusedBeforeAnythingIsWritten(): void
@@ -880,6 +1027,14 @@ SQL, ['player' => self::ORGANISER]);
     private function leagueId(string $name): string
     {
         $id = $this->database->fetchOne('SELECT id::text FROM league WHERE name = :name', ['name' => $name]);
+        self::assertIsString($id);
+
+        return $id;
+    }
+
+    private function eventId(string $name): string
+    {
+        $id = $this->database->fetchOne('SELECT id::text FROM competition WHERE name = :name', ['name' => $name]);
         self::assertIsString($id);
 
         return $id;

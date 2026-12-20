@@ -19,7 +19,7 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
     /**
      * @param null|Presence $presence
      * @param list<string> $flags
-     * @param null|array{deviceId: null|string, lastSeenMs: null|int} $otherDevice
+     * @param null|array{deviceId: null|string, lastSeenMs: null|int, paired?: true} $otherDevice
      */
     public function __construct(
         public string $participantId,
@@ -43,12 +43,24 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
         public null|string $photoMediaId,
         public null|int $photoTakenMs,
         public null|string $photoUrl,
-        // Another device beat on the same link (kept apart from the holder's presence) - its id and when it was seen
+        // Another device beat on the same link (kept apart from the holder's presence) - its id and when it was seen;
+        // `paired`, only then: the two were paired with a code (venue.md §4) - nothing unusual
         public null|array $otherDevice = null,
         public null|string $candidateEventId = null,
         public null|int $candidateMomentMs = null,
         public null|int $candidateReceivedAtMs = null,
         public int $candidates = 0,
+        // How late the Done (else the pieces) came that now waits for a host (OnlineLateReport, venue.md §4) - null: it
+        // came in time, somebody decided, or the round does not confirm by itself
+        public null|int $waitsLateMs = null,
+        // ... or has no pictures around it in a camera round (OnlineFinishPictures)
+        public bool $waitsForPictures = false,
+        // Confirmed, and a host removed the official result since
+        public bool $resultRemoved = false,
+        // ... and they finished again after it (OnlineReviewAssessment::isFinishAfterRemoval()) - a host decides
+        public bool $waitsAfterRemoval = false,
+        // The round solved in advance (venue-parts.md §7): `solving` as long as that clock runs, else `solved`
+        public null|string $ahead = null,
     ) {
     }
 
@@ -90,6 +102,12 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
                 'takenMs' => $this->photoTakenMs,
                 'url' => $this->photoUrl,
             ],
+            // Only then - every other row keeps its keys
+            ...($this->waitsLateMs === null ? [] : ['waitsLateMs' => $this->waitsLateMs]),
+            ...($this->waitsForPictures ? ['waitsForPictures' => true] : []),
+            ...($this->resultRemoved ? ['resultRemoved' => true] : []),
+            ...($this->waitsAfterRemoval ? ['waitsAfterRemoval' => true] : []),
+            ...($this->ahead === null ? [] : ['ahead' => $this->ahead]),
         ];
     }
 }

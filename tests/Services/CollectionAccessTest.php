@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestingViewer;
@@ -44,9 +45,9 @@ final class CollectionAccessTest extends KernelTestCase
 
     public function testPublicIsForEverybodyAndAnythingElseNeedsASignedInViewer(): void
     {
-        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Public));
-        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared));
-        self::assertFalse($this->access->canView(self::OWNER, null, CollectionVisibility::Private));
+        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Public, null, true));
+        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared, null, true));
+        self::assertFalse($this->access->canView(self::OWNER, null, CollectionVisibility::Private, null, true));
         self::assertFalse($this->access->hasShownSharedCollection());
     }
 
@@ -54,8 +55,8 @@ final class CollectionAccessTest extends KernelTestCase
     {
         $this->signIn(self::OWNER);
 
-        self::assertTrue($this->access->canView(strtoupper(self::OWNER), self::COLLECTION, CollectionVisibility::Private));
-        self::assertTrue($this->access->canView(self::OWNER, null, CollectionVisibility::Shared));
+        self::assertTrue($this->access->canView(strtoupper(self::OWNER), self::COLLECTION, CollectionVisibility::Private, null, true));
+        self::assertTrue($this->access->canView(self::OWNER, null, CollectionVisibility::Shared, null, true));
         self::assertFalse($this->access->hasShownSharedCollection());
     }
 
@@ -63,27 +64,27 @@ final class CollectionAccessTest extends KernelTestCase
     {
         $this->signIn(self::CHOSEN);
 
-        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared));
-        self::assertTrue($this->access->canView(self::OWNER, null, CollectionVisibility::Shared));
+        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared, null, true));
+        self::assertTrue($this->access->canView(self::OWNER, null, CollectionVisibility::Shared, null, true));
         self::assertTrue($this->access->hasShownSharedCollection());
 
         // The row outlives a switch to private - it grants nothing then
-        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Private));
+        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Private, null, true));
         self::getContainer()->get(Connection::class)->executeStatement("UPDATE collection SET visibility = 'private' WHERE id = :id", ['id' => self::COLLECTION]);
         $this->access->reset();
         // ...even when a caller passes a stale "shared" - the set is built from what is stored
-        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared));
-        self::assertTrue($this->access->canView(self::OWNER, null, CollectionVisibility::Shared));
+        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared, null, true));
+        self::assertTrue($this->access->canView(self::OWNER, null, CollectionVisibility::Shared, null, true));
         // Another collection of the same owner is not shared with them
-        self::assertFalse($this->access->canView(self::OWNER, CollectionFixture::COLLECTION_PUBLIC, CollectionVisibility::Shared));
+        self::assertFalse($this->access->canView(self::OWNER, CollectionFixture::COLLECTION_PUBLIC, CollectionVisibility::Shared, null, true));
     }
 
     public function testAStrangerIsNeverLetIn(): void
     {
         $this->signIn(PlayerFixture::PLAYER_ADMIN);
 
-        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared));
-        self::assertFalse($this->access->canView(self::OWNER, null, CollectionVisibility::Shared));
+        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared, null, true));
+        self::assertFalse($this->access->canView(self::OWNER, null, CollectionVisibility::Shared, null, true));
         self::assertFalse($this->access->hasShownSharedCollection());
     }
 
@@ -92,15 +93,15 @@ final class CollectionAccessTest extends KernelTestCase
         $this->signIn(self::CHOSEN);
         $database = self::getContainer()->get(Connection::class);
 
-        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared));
+        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared, null, true));
         $database->executeStatement('DELETE FROM collection_viewer WHERE viewer_id = :viewer', ['viewer' => self::CHOSEN]);
 
         // Memoised for the request...
-        self::assertTrue($this->access->canView(self::OWNER, null, CollectionVisibility::Shared));
+        self::assertTrue($this->access->canView(self::OWNER, null, CollectionVisibility::Shared, null, true));
 
         // ...and forgotten by the reset between requests
         $this->access->reset();
-        self::assertFalse($this->access->canView(self::OWNER, null, CollectionVisibility::Shared));
+        self::assertFalse($this->access->canView(self::OWNER, null, CollectionVisibility::Shared, null, true));
     }
 
     /**
@@ -110,7 +111,7 @@ final class CollectionAccessTest extends KernelTestCase
     public function testResetForgetsTheViewerAndTheFlag(): void
     {
         $this->signIn(self::CHOSEN);
-        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared));
+        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared, null, true));
         self::assertTrue($this->access->hasShownSharedCollection());
 
         TestingViewer::signOut(self::getContainer());
@@ -118,7 +119,7 @@ final class CollectionAccessTest extends KernelTestCase
 
         self::assertNull($this->access->viewerId());
         self::assertFalse($this->access->hasShownSharedCollection());
-        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared));
+        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared, null, true));
     }
 
     public function testItIsRegisteredForTheResetBetweenRequests(): void
@@ -142,15 +143,15 @@ final class CollectionAccessTest extends KernelTestCase
             );
 
             $this->signIn(self::CHOSEN);
-            self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared));
-            self::assertFalse($this->access->canView(self::OWNER, null, CollectionVisibility::Shared));
+            self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared, null, true));
+            self::assertFalse($this->access->canView(self::OWNER, null, CollectionVisibility::Shared, null, true));
 
             $database->executeStatement('DELETE FROM user_block WHERE id = :id', ['id' => $blockId]);
         }
 
         // Unblocking brings the choice back - a block never deletes it
         $this->signIn(self::CHOSEN);
-        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared));
+        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared, null, true));
     }
 
     public function testAPrivateOwnerLetsInOnlyViewersOnTheProfileAllowList(): void
@@ -159,7 +160,7 @@ final class CollectionAccessTest extends KernelTestCase
         $database->executeStatement('UPDATE player SET is_private = true WHERE id = :id', ['id' => self::OWNER]);
 
         $this->signIn(self::CHOSEN);
-        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared));
+        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared, null, true));
 
         $database->executeStatement(
             'INSERT INTO private_profile_viewer (id, owner_id, viewer_id, added_at) VALUES (:id, :owner, :viewer, ' . TestClock::SQL_NOW . ')',
@@ -167,7 +168,29 @@ final class CollectionAccessTest extends KernelTestCase
         );
 
         $this->signIn(self::CHOSEN);
-        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared));
+        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Shared, null, true));
+    }
+
+    /**
+     * An organization's collection (docs/features/collections/organization-collections.md O12): its team always sees
+     * it, anybody else only while the organization is publicly visible - then the collection's own visibility decides
+     */
+    public function testAnOrganizationsCollectionFollowsTheOrganizationAndItsTeamAlwaysSeesIt(): void
+    {
+        $organization = OrganizationFixture::ORGANIZATION_RIVERBEND;
+
+        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Public, $organization, true));
+        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Public, $organization, false));
+        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Private, $organization, true));
+
+        // PLAYER_WITH_FAVORITES maintains the organization
+        $this->signIn(self::CHOSEN);
+        self::assertTrue($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Private, $organization, false));
+        self::assertTrue($this->access->canAdd(self::OWNER, self::COLLECTION, CollectionVisibility::Private, $organization));
+
+        $this->signIn(PlayerFixture::PLAYER_REGULAR);
+        self::assertFalse($this->access->canView(self::OWNER, self::COLLECTION, CollectionVisibility::Private, $organization, true));
+        self::assertFalse($this->access->canAdd(self::OWNER, self::COLLECTION, CollectionVisibility::Public, $organization));
     }
 
     private function signIn(string $playerId): void

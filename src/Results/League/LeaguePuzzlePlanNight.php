@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Results\League;
 
 use DateTimeImmutable;
+use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
@@ -28,6 +29,8 @@ final readonly class LeaguePuzzlePlanNight
         public DateTimeImmutable $startsAt,
         public string $timezone,
         public bool $timeKnown,
+        // false = played on one of the 7 days from $startsAt, which one is not known yet (RoundDay): "Week of …"
+        public bool $dayKnown,
         public bool $started,
         public bool $recorded,
         public bool $mayEdit,
@@ -44,6 +47,14 @@ final readonly class LeaguePuzzlePlanNight
     public function localStart(): DateTimeImmutable
     {
         return RoundTimezone::toLocal($this->startsAt, $this->timezone);
+    }
+
+    /**
+     * The start clock-driven things read (RoundDay)
+     */
+    public function latestStartsAt(): DateTimeImmutable
+    {
+        return RoundDay::latestStart($this->startsAt, $this->dayKnown);
     }
 
     /**

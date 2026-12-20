@@ -9,8 +9,10 @@ use SpeedPuzzling\Web\Entity\StudioInvite;
 use SpeedPuzzling\Web\Exceptions\StudioInviteNotFound;
 use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
 use SpeedPuzzling\Web\Message\AnswerStudioInvite;
+use SpeedPuzzling\Web\Message\LeaveStudio;
+use SpeedPuzzling\Web\Results\EndedStudioGuest;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
-use SpeedPuzzling\Web\Services\LiveKit\StudioLiveUpdates;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioLiveUpdates;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Value\CanonicalUuid;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
@@ -28,9 +30,13 @@ use Symfony\Component\Routing\Attribute\Route;
  * (OnlineParticipantApi); refusals: `video_unavailable` 409 (no media server, or the round's video turned off before
  * a join), `invite_not_found` 404 (unknown, or another participant's), `invite_not_open` / `invite_expired` 409,
  * `invalid_fields` 422. Once committed, the heartbeat's signal of the invitation goes (StudioLiveUpdates::answered()).
+ * `"leave"` = "Leave the studio" (LeaveStudio): `ended` - then the guest is taken out of the studio on every device.
+ * Always possible: without a media server it is stored all the same.
  */
 final class ApiStudioAnswerController extends AbstractController
 {
+    private const string LEAVE = 'leave';
+
     public function __construct(
         private readonly OnlineParticipantApi $api,
         private readonly LiveVideoSettings $liveVideoSettings,
@@ -49,10 +55,6 @@ final class ApiStudioAnswerController extends AbstractController
             return $refusal;
         }
 
-        if ($this->liveVideoSettings->isAvailable() === false) {
-            return $this->api->error('video_unavailable', JsonResponse::HTTP_CONFLICT);
-        }
-
         $access = $this->api->access($token);
 
         if ($access instanceof JsonResponse) {
@@ -65,10 +67,17 @@ final class ApiStudioAnswerController extends AbstractController
             return $body;
         }
 
-        $answer = is_string($body['answer'] ?? null) ? StudioInviteAnswer::tryFrom($body['answer']) : null;
+        $given = $body['answer'] ?? null;
+        $leaves = $given === self::LEAVE;
+        $answer = is_string($given) ? StudioInviteAnswer::tryFrom($given) : null;
 
-        if ($answer === null) {
+        if ($answer === null && $leaves === false) {
             return $this->api->error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // Leaving never depends on the video: nobody stays "on air" for the hosts because the server has no keys now
+        if ($leaves === false && $this->liveVideoSettings->isAvailable() === false) {
+            return $this->api->error('video_unavailable', JsonResponse::HTTP_CONFLICT);
         }
 
         if (CanonicalUuid::isValid($inviteId) === false) {
@@ -76,21 +85,36 @@ final class ApiStudioAnswerController extends AbstractController
         }
 
         try {
-            $envelope = $this->messageBus->dispatch(new AnswerStudioInvite(
-                inviteId: strtolower($inviteId),
-                participantId: $access->participant->id->toString(),
-                answer: $answer,
-            ));
+            $envelope = $this->messageBus->dispatch($answer === null
+                ? new LeaveStudio(
+                    inviteId: strtolower($inviteId),
+                    participantId: $access->participant->id->toString(),
+                )
+                : new AnswerStudioInvite(
+                    inviteId: strtolower($inviteId),
+                    participantId: $access->participant->id->toString(),
+                    answer: $answer,
+                ));
         } catch (StudioInviteNotFound) {
             return $this->api->error('invite_not_found', JsonResponse::HTTP_NOT_FOUND);
         } catch (StudioInviteRefused $refused) {
             return $this->api->error($refused->reason, JsonResponse::HTTP_CONFLICT);
         }
 
-        $invite = $envelope->last(HandledStamp::class)?->getResult();
-        assert($invite instanceof StudioInvite);
+        $result = $envelope->last(HandledStamp::class)?->getResult();
 
-        $this->studioLiveUpdates->answered($invite);
+        if ($result instanceof EndedStudioGuest) {
+            $invite = $result->invite;
+
+            // A repeat ended nothing: its guest may be back on air with another invitation
+            if ($result->wasOnAir) {
+                $this->studioLiveUpdates->ended($invite);
+            }
+        } else {
+            assert($result instanceof StudioInvite);
+            $invite = $result;
+            $this->studioLiveUpdates->answered($invite);
+        }
 
         return $this->api->json([
             'studio' => [

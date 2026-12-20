@@ -17,12 +17,15 @@ use SpeedPuzzling\Web\Message\AddPuzzleToCollection;
 use SpeedPuzzling\Web\Message\CreateCollection;
 use SpeedPuzzling\Web\Controller\MyData\MyDataPuzzleRowController;
 use SpeedPuzzling\Web\Query\GetCollectionItems;
+use SpeedPuzzling\Web\Query\GetCollectionsSharedWithViewer;
 use SpeedPuzzling\Web\Query\GetPlayerCollections;
 use SpeedPuzzling\Web\Query\GetPuzzleOverview;
 use SpeedPuzzling\Web\Query\GetUserPuzzleStatuses;
 use SpeedPuzzling\Web\Query\GetWishListItems;
 use SpeedPuzzling\Web\Repository\CollectionItemRepository;
+use SpeedPuzzling\Web\Results\AddableSharedCollection;
 use SpeedPuzzling\Web\Results\CollectionOverview;
+use SpeedPuzzling\Web\Services\CollectionAccess;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\CollectionOrder;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -49,6 +52,8 @@ final class AddPuzzleToCollectionController extends AbstractController
         readonly private GetWishListItems $getWishListItems,
         readonly private SecretPuzzleAccess $secretPuzzleAccess,
         readonly private GetCollectionItems $getCollectionItems,
+        readonly private GetCollectionsSharedWithViewer $getCollectionsSharedWithViewer,
+        readonly private CollectionAccess $collectionAccess,
     ) {
     }
 
@@ -239,6 +244,8 @@ final class AddPuzzleToCollectionController extends AbstractController
             'collection_choices' => $collectionChoices,
             'puzzle_id' => $puzzleId,
             'context' => $request->query->getString('context', 'detail'),
+            // Other people's collections they may add to: apart from the form, so never a choice of their own picker
+            'shared_collections' => $this->sharedCollectionsFor($loggedPlayer->playerId, $puzzleId),
         ];
 
         // Turbo Frame request - return frame content only
@@ -248,6 +255,20 @@ final class AddPuzzleToCollectionController extends AbstractController
 
         // Non-Turbo request: return full page for progressive enhancement
         return $this->render('collections/add.html.twig', $templateParams);
+    }
+
+    /**
+     * @return list<AddableSharedCollection>
+     */
+    private function sharedCollectionsFor(string $playerId, string $puzzleId): array
+    {
+        $collections = $this->getCollectionsSharedWithViewer->addableFor($playerId, $puzzleId);
+
+        if ($collections !== []) {
+            $this->collectionAccess->noteSharedCollectionShown();
+        }
+
+        return $collections;
     }
 
     /**

@@ -17,6 +17,8 @@ final readonly class LeagueWizardNight
         public int $week,
         public DateTimeImmutable $day,
         public DateTimeImmutable $startsAt,
+        // false = a place whose day changes, no day picked for this week: $day is the week's first day (RoundDay)
+        public bool $dayKnown = true,
     ) {
     }
 }

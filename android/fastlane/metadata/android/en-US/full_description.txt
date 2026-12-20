@@ -1,9 +1,9 @@
-MySpeedPuzzling is a jigsaw puzzle tracker for everyone who loves puzzles, with or without a timer. Track every puzzle you solve, see how much faster you get, beat your personal best and compare your times with more than 12,000 puzzlers around the world. It also keeps your puzzle library in order: every puzzle you own, your wishlist and the puzzles you lend, sell or swap. You will find more than 600,000 recorded solve times on more than 45,000 puzzles here.
+MySpeedPuzzling is a jigsaw puzzle tracker for everyone who loves puzzles, from relaxed evenings to speed puzzling against the clock. Track every puzzle you solve, see how much faster you get, beat your personal best and compare your times with more than 13,000 puzzlers around the world. It also keeps your puzzle library in order: every puzzle you own, your wishlist and the puzzles you lend, sell or swap. You will find more than 610,000 recorded solve times on more than 49,000 puzzles here.
 
 Track and time every puzzle
 • Built-in stopwatch, or add a time you measured yourself
 • Solo, in pairs or as a team
-• Add a photo of the finished puzzle
+• Add a photo of the finished puzzle and share your result as a picture
 • Mark your first attempts and watch yourself getting faster
 
 See your progress
@@ -30,7 +30,7 @@ Leaderboards on every puzzle
 • Collect achievements from Bronze to Diamond and show them on your profile
 
 A puzzle database with real solve times
-• More than 45,000 jigsaw puzzles from more than 1,900 brands
+• More than 49,000 jigsaw puzzles from more than 1,900 brands
 • Real community times on each puzzle, so you know how long it takes before you open the box
 • Search by name, brand, piece count or barcode number
 • Missing a puzzle? Add it for everyone
@@ -42,7 +42,7 @@ Events and competitions
 
 Your profile and your people
 • Your profile with every time you have logged, and galleries of your finished puzzles
-• Follow other puzzlers, see their latest solves, applaud and comment
+• Follow other puzzlers, see their latest times in a home screen widget, applaud and comment
 • Ask about a puzzle and get answers from people who solved it
 
 Membership

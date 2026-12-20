@@ -26,7 +26,11 @@ readonly final class PublishRoundResultsHandler
     /**
      * @throws CompetitionRoundNotFound
      */
-    public function __invoke(PublishRoundResults $message): void
+    /**
+     * @return list<string> the entries whose results were released with it (solved in advance) - for the live updates after
+     *         the commit
+     */
+    public function __invoke(PublishRoundResults $message): array
     {
         $round = $this->roundRepository->get($message->roundId);
 
@@ -35,7 +39,7 @@ readonly final class PublishRoundResultsHandler
         }
 
         // Solves recorded in advance are results of an ended round: in before it is published (venue-parts.md §7)
-        $this->advanceRunRelease->release($round);
+        $released = $this->advanceRunRelease->release($round);
 
         // The first publish of an unboxed round lets its pictures out (world-series-rules.md §7): its secret puzzles'
         // site-wide hide follows - under the round's lock, read again after it. Every other round runs what it ran before.
@@ -45,9 +49,11 @@ readonly final class PublishRoundResultsHandler
             $round->publishResults($this->clock->now());
             $this->secretPuzzleHides->resyncByIds($secretPuzzleIds);
 
-            return;
+            return $released;
         }
 
         $round->publishResults($this->clock->now());
+
+        return $released;
     }
 }

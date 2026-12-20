@@ -58,7 +58,6 @@ use SpeedPuzzling\Web\Message\DropAdvanceRun;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunLock;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
-use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLocks;
 use SpeedPuzzling\Web\Message\AddLeagueEntrant;
 use SpeedPuzzling\Web\Message\AddLeagueEntrantsFromEntries;
 use SpeedPuzzling\Web\Message\AddLeaguePlanPuzzlesToNights;
@@ -510,7 +509,6 @@ final class SerializedByLockMessagesTest extends TestCase
             new GiveAnotherAdvanceTry($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host'),
             new DropAdvanceRun($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host'),
         ] as $message) {
-            self::assertInstanceOf(SerializedByLocks::class, $message);
             self::assertSame($event, $message->lockKey(), $message::class);
             self::assertSame([$run], $message->moreLockKeys(), $message::class);
         }

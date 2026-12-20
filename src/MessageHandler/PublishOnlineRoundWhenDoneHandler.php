@@ -15,6 +15,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
  * A venue round publishes its official results by itself (docs/features/online-competitions/venue-parts.md §2
@@ -82,9 +83,9 @@ readonly final class PublishOnlineRoundWhenDoneHandler
 
         // Read before the publish lets them out (world-series-rules.md §7), as PublishRoundResultsController does
         $picturesCameOut = $round->keepsPicturesUnboxed();
-        $this->messageBus->dispatch(new PublishRoundResults($round->competition->id->toString(), $round->id->toString()));
+        $released = $this->messageBus->dispatch(new PublishRoundResults($round->competition->id->toString(), $round->id->toString()))->last(HandledStamp::class)?->getResult();
 
-        return new OnlineRoundPublishedByItself($round->id->toString(), $picturesCameOut);
+        return new OnlineRoundPublishedByItself($round->id->toString(), $picturesCameOut, array_values(array_filter(is_array($released) ? $released : [], is_string(...))));
     }
 
     /**

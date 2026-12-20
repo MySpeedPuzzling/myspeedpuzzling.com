@@ -8,17 +8,18 @@ use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Exceptions\OnlineResultRefused;
 use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\MessageHandler\RecordRoundResultsHandler;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
-use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineResultConfirmation;
 use SpeedPuzzling\Web\Value\OnlineAdvanceReleaseProblem;
-use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineResultPhotoChoice;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
@@ -38,7 +39,8 @@ readonly final class AdvanceRunRelease
 {
     public function __construct(
         private OnlineAdvanceRunRepository $runRepository,
-        private OnlineEntryMediaRepository $mediaRepository,
+        private CompetitionParticipantRoundRepository $participantRoundRepository,
+        private AdvanceRunEvidence $advanceRunEvidence,
         private RecordRoundResultsHandler $recordRoundResultsHandler,
         private MessageBusInterface $messageBus,
         private LoggerInterface $logger,
@@ -69,6 +71,11 @@ readonly final class AdvanceRunRelease
         $changed = [];
 
         foreach ($this->runRepository->heldOfRound($round->id->toString()) as $run) {
+            // Read before another release that went first had committed (a host's click beside the planned message)
+            if ($this->runRepository->getToChange($round->id->toString(), $run->id->toString())->isHeld() === false) {
+                continue;
+            }
+
             foreach ($this->releaseOne($round, $run, $now) as $ref) {
                 $changed[] = $ref;
             }
@@ -92,7 +99,7 @@ readonly final class AdvanceRunRelease
             $officialEntry = null;
         }
 
-        if ($officialEntry === null || $actor === null || $entry->participant->isDeleted()) {
+        if ($officialEntry === null || $actor === null || $this->isNobodyLeft($officialEntry, $entry)) {
             return $this->failed($run, OnlineAdvanceReleaseProblem::Refused, 'no entry or nobody to act');
         }
 
@@ -150,11 +157,27 @@ readonly final class AdvanceRunRelease
             return;
         }
 
-        foreach ($this->mediaRepository->ofAdvanceRun($run->id->toString()) as $media) {
-            if ($media->verifiedBytes !== null && ($media->kind === OnlineMediaKind::Button || $media->kind === OnlineMediaKind::End)) {
-                $run->onlineEntry->chooseResultPhoto($media, OnlineResultPhotoChoice::Auto);
-            }
+        $finish = $this->advanceRunEvidence->finishPicture($run);
+
+        if ($finish !== null) {
+            $run->onlineEntry->chooseResultPhoto($finish, OnlineResultPhotoChoice::Auto);
         }
+    }
+
+    /**
+     * The solver is gone from the event (a deleted account too, whose own runs are dropped before) - of a pair/team only
+     * when nobody is left: the entry stands on the captain's row, the result is everybody's
+     */
+    private function isNobodyLeft(CompetitionParticipantRound|CompetitionTeam $officialEntry, CompetitionParticipantRound $entry): bool
+    {
+        if ($officialEntry instanceof CompetitionParticipantRound) {
+            return $entry->participant->isDeleted();
+        }
+
+        return array_all(
+            $this->participantRoundRepository->findByTeam($officialEntry),
+            static fn (CompetitionParticipantRound $member): bool => $member->participant->isDeleted(),
+        );
     }
 
     /**

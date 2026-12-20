@@ -1758,7 +1758,9 @@ seen on the same page; a signed-in player also gets a notification.
   action), the venue's stateless CSRF id. 303 to `?sent=1`, a refusal = 422. The browser keeps `msp_unofficial` (venue
   paths, 60 days, redacted like the venue's cookies); "What you sent" lists this browser's / account's rows of the
   organisation's public events with their status and "Change" while not accepted. The venue's pages link it
-  (`_send_time_link.html.twig` in `_head`) only while a round takes one. Native: a form route (no pull-to-refresh).
+  (`_send_time_link.html.twig` in `_head`) only while a round takes one - the check-in form as a small grey link under
+  the form (`send_link_below` / `send_link_quiet`, 2026-12-21: the coloured link above the form read as the way in).
+  Native: a form route (no pull-to-refresh).
 - **Public**: `round_results/_unofficial.html.twig` after the official ranking and before the time-lapses - "Unofficial
   results", no place column, sorted by time then pieces; only accepted rows of a **published** round; nothing at all (no
   statement: `GetEditionRounds` carries `has_unofficial_results`) otherwise. `GetUnofficialRoundResults::publicOfRound()`:

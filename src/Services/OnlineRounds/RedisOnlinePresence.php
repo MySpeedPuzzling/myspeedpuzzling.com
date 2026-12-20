@@ -71,8 +71,8 @@ local function sign()
     end
     if not alive or now > alive then signs.alive = ARGV[2] end
 end
+-- of a moment on record, so never before signs.since
 local function isGone(from)
-    from = math.max(from, tonumber(signs.since))
     local after = from + gone
     for _, outage in ipairs(signs.outages) do
         if tonumber(outage[2]) > from and tonumber(outage[1]) < after then after = tonumber(outage[2]) + gone end

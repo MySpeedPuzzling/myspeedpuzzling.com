@@ -30,6 +30,9 @@ use Symfony\Component\Routing\Attribute\Route;
  *   the round's `clock` itself (the stopwatch push's fields: a phone whose live stream delivers nothing counts down
  *   from this answer, start-precision.md), and `takenOverBy` = the device holding the entry when it is another one (the last to send `device.ready`).
  *
+ * A page that still shows another round than its link is about (its `roundId`) also gets `calledAtMs` - when the hosts last
+ * called everybody to this one (NextRoundTaps::calledAt()), or null.
+ *
  * While live video is available (LiveVideoSettings) the answer also carries `studioInviteId` - the participant's
  * invitation to the studio that waits for their answer, or null (contract phase-1b.md §4): the way the
  * invitation reaches the phone. It comes from redis-state (StudioInviteSignal), never from Postgres; without a media server the
@@ -120,6 +123,14 @@ final class ApiHeartbeatController extends AbstractController
             'takenOverBy' => $takenOverBy,
             'clock' => $hashes['clock'] ?? null,
         ];
+
+        // The page is still with another round than its link: when the hosts called everybody to this one, it must not wait
+        // for whatever its person is in the middle of (README §5.4 "After a round")
+        $saysRound = $body['roundId'] ?? null;
+
+        if ($access->roundId !== null && is_string($saysRound) && strtolower($saysRound) !== $access->roundId) {
+            $answer['calledAtMs'] = $this->nextRoundTaps->calledAt($access->roundId);
+        }
 
         if ($this->liveVideoSettings->isAvailable()) {
             $answer['studioInviteId'] = $access->roundId === null || $access->entryId === null

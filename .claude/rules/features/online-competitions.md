@@ -128,8 +128,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   paired devices are one unit for `takeover`, a paired device's hidden/offline is left out while another paired one films,
   `several_taps` counts finishes, new `earlier_tap_elsewhere` + `no_camera` (holds the automatic result; a Done button
   cannot be ready before another device films - `cameraMissing()`). The camera moving between paired devices = a calm
-  note (`OnlineReviewNote`), never a flag. Private signal topic `/online-entry/{entryId}` only while paired (the
-  characterisation test pins one device's topics) + a 15 s poll. A paired camera device keeps 60 s of frames (16 MB cap)
+  note (`OnlineReviewNote`), never a flag. Private signal topic `/online-entry/{key}` while paired or in a team (key
+  = team id; a partner's phone follows: `followsTeam()`) + a 15 s poll. A paired camera device keeps 60 s of frames (16 MB cap)
   and takes the other device's Done photo/burst from them; button/burst of a Done accepted 10 min after confirmation.
   Pairing code (`online_pairing_code`, hash only, 6 chars, 10 min, once, locked row, `/pair`, limits `online_pair_ip`
   20/10 min + `online_pair_site`, failed codes only, redacted by `OnlineTokenRedactor`). Controls device asks video as `screen`

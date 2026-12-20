@@ -38,7 +38,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * and writes it to the cache after this is read again), so the old device learns it was taken over on its next beat and
  * the new one is never told to give way. A pair's/team's members share one online entry (join-link.md §3.3): the first
  * phone's batch claims the captaincy first (OnlineTeamCaptainClaim), and a takeover clears every member's cached lookup.
- * An entry whose devices compete in a pairing (venue.md §4) is signalled to its other devices once committed
+ * An entry whose devices compete in a pairing, or of a pair/team (venue.md §4), is signalled to its other devices once committed
  * (OnlineEntryLiveSignal).
  */
 final class ApiEventsController extends AbstractController

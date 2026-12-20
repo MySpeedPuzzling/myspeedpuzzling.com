@@ -51,6 +51,11 @@ final class InMemoryNextRoundTaps implements NextRoundTaps
         return $moments === [] ? null : max($moments);
     }
 
+    public function calledAt(string $nextRoundId): null|int
+    {
+        return self::$broken ? null : self::$moments['round:' . strtolower($nextRoundId)] ?? null;
+    }
+
     public function stays(string $participantId, string $nextRoundId, string $roundId, int $nowMs): void
     {
         self::failWhenBroken();

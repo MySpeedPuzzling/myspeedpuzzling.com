@@ -71,6 +71,7 @@ import {
     SCREENS,
     screenFor,
     startBanner,
+    startsInText,
     shortClock,
     TAKEOVER_GRACE_MS,
     takeoverVerdict,
@@ -248,6 +249,7 @@ const scenarios = {
         for (const screen of ['welcome', 'checklist']) {
             assert.equal(startBanner(screen, deriveView(state(), START - 9_000)), null, 'no start yet');
             assert.equal(startBanner(screen, deriveView(scheduled, START - 9_000)), 'countdown');
+            assert.equal(startsInText(deriveView(scheduled, START - 7_400).countdownMs, '%seconds% s'), '8 s', 'rounded up: zero is the start');
             assert.equal(startBanner(screen, deriveView(scheduled, START + MINUTE)), 'live');
             assert.equal(startBanner(screen, deriveView(scheduled, START + 61 * MINUTE)), null, 'over');
         }
@@ -294,6 +296,36 @@ const scenarios = {
         assert.equal(at({ team }), 'finished');
         assert.equal(at({ team, entry: { taps: 0 } }), 'welcome', 'they still puzzle: how it works comes first');
         assert.equal(at({}), 'welcome', 'a new phone of one person: as ever');
+    },
+
+    async 'the phone of a partner whose place the pair\'s other phone took: solving there, then the pair\'s result'() {
+        const team = { id: 'team-1', name: 'Corners', members: [{ name: 'Nora' }, { name: 'Arthur' }], everyoneHasLink: true };
+        const tap = { eventId: 'e1', deviceId: 'phone-b', momentMs: START + 10 * MINUTE, receivedAtMs: START + 10 * MINUTE, undone: false, continued: false, takenBackAtMs: null };
+        const at = ({ taps = [], ended = false, withTeam = true, ...input }) => {
+            const own = { ...state({ startedAtMs: START, stoppedAtMs: ended ? START + 20 * MINUTE : null, entry: { runTaps: taps } }), team: withTeam ? team : null };
+
+            return screenFor({
+                state: own,
+                view: deriveView(own, START + (ended ? 21 : 12) * MINUTE),
+                consent: true,
+                progress: progress({ ready: true }),
+                finish: pageFinish(own, progress({ ready: true }), 'phone-a'),
+                ...input,
+            });
+        };
+
+        for (const replaced of [{ takenOver: true }, { secondScreen: true }, { secondScreen: true, takenOver: true }]) {
+            const solving = replaced.secondScreen ? 'second_screen' : 'taken_over';
+            assert.equal(at(replaced), solving);
+            assert.equal(at({ ...replaced, taps: [tap] }), 'finished');
+            assert.equal(at({ ...replaced, taps: [{ ...tap, undone: true }] }), solving, 'taken back');
+            assert.equal(at({ ...replaced, taps: [tap], ended: true }), 'after');
+            // One person's second device, as ever
+            assert.equal(at({ ...replaced, taps: [tap], withTeam: false }), solving);
+        }
+
+        assert.equal(at({ secondScreen: true, ended: true }), 'after', 'over without a finish: never the pieces question of the phone that competes');
+        assert.equal(at({ secondScreen: true, ended: true, withTeam: false }), 'second_screen');
     },
 
     async 'not in the round: what somebody who checked in with a partner waits for, and how it ended'() {

@@ -3,4 +3,7 @@
 <p class="compete-alert compete-alert--live" data-compete-show="liveBanner" role="status" hidden>
     {{ 'compete.checklist.live_banner'|trans }} <strong class="compete-mono" data-compete-field="elapsed">00:00:00</strong>
 </p>
-<p class="compete-alert compete-alert--live" data-compete-show="countdownBanner" role="status" hidden>{{ 'compete.checklist.countdown_banner'|trans }}</p>
+{# Said once by a screen reader: the sentence is the status, the seconds beside it only count #}
+<p class="compete-alert compete-alert--live" data-compete-show="countdownBanner" hidden>
+    <span role="status">{{ 'compete.checklist.countdown_banner'|trans }}</span> <strong class="compete-mono text-nowrap" role="timer" aria-live="off" data-compete-field="startsIn"></strong>
+</p>

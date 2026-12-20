@@ -70,6 +70,7 @@ export default class extends Controller {
         csrfToken: String,
         texts: Object,
         replaceTexts: Object,
+        onlineTiming: Boolean,
         countries: Object,
         locale: String,
     };
@@ -286,6 +287,18 @@ export default class extends Controller {
     /** The round's `puzzleFormat` when it is a `pick` round (each entrant solves K of its N puzzles), else null. */
     pickFormat() {
         return pickFormat(this.round);
+    }
+
+    /**
+     * A round with online timing whose clock is over: the control room takes no more times, whoever has none did not finish -
+     * the same rule as the page's (`online_over`)
+     */
+    nobodyEntersTheRest() {
+        const { status, startedAt } = this.round.stopwatch ?? {};
+        const limit = this.round.minutesLimit;
+
+        return this.onlineTimingValue && (status === 'stopped'
+            || (typeof startedAt === 'string' && Number.isFinite(limit) && Date.parse(startedAt) + limit * 60_000 <= Date.now()));
     }
 
     updateRound(overview) {
@@ -1168,16 +1181,18 @@ export default class extends Controller {
         const published = this.round.resultsPublished === true;
         this.allIn = allIn;
 
-        // The one solid button: times missing = enter them, also after publishing; all in = publish
+        // The one solid button: times missing = enter them, also after publishing; all in, or nobody enters the rest = publish
+        const publishFirst = allIn || (!published && this.nobodyEntersTheRest());
+
         if (this.hasPublishButtonTarget) {
-            this.publishButtonTarget.classList.toggle('btn-primary', allIn);
-            this.publishButtonTarget.classList.toggle('btn-outline-primary', !allIn);
+            this.publishButtonTarget.classList.toggle('btn-primary', publishFirst);
+            this.publishButtonTarget.classList.toggle('btn-outline-primary', !publishFirst);
         }
 
         if (this.hasEnterLinkTarget) {
             this.enterLinkTarget.hidden = (published && allIn) || this.waitsForAdvance();
-            this.enterLinkTarget.classList.toggle('btn-primary', !allIn);
-            this.enterLinkTarget.classList.toggle('btn-outline-secondary', allIn);
+            this.enterLinkTarget.classList.toggle('btn-primary', !publishFirst);
+            this.enterLinkTarget.classList.toggle('btn-outline-secondary', publishFirst);
         }
 
         if (this.hasAdvanceButtonTarget) {
@@ -2986,10 +3001,12 @@ export default class extends Controller {
         this.publishModalTitleTarget.textContent = this.t(this.publishAction === 'publish' ? 'publish_title' : 'unpublish_title', { round: this.round.name ?? '' });
         this.publishModalBodyTarget.innerHTML = lines.join('');
         this.publishConfirmTarget.textContent = this.t(this.publishAction === 'unpublish' ? 'unpublish_confirm' : (missingSome ? 'publish_confirm_missing' : 'publish_confirm'), { done: ranked.length - withoutResult - held, total: ranked.length });
-        this.publishConfirmTarget.className = `btn ${this.publishAction === 'unpublish' ? 'btn-outline-danger' : (missingSome ? 'btn-outline-primary' : 'btn-primary')}`;
+        this.publishConfirmTarget.className = `btn ${this.publishAction === 'unpublish' ? 'btn-outline-danger' : (missingSome && !this.nobodyEntersTheRest() ? 'btn-outline-primary' : 'btn-primary')}`;
 
         if (this.hasPublishEnterTarget) {
             this.publishEnterTarget.hidden = !missingSome || missing.length === 0;
+            this.publishEnterTarget.classList.toggle('btn-primary', !this.nobodyEntersTheRest());
+            this.publishEnterTarget.classList.toggle('btn-outline-secondary', this.nobodyEntersTheRest());
         }
         this.publishConfirmTarget.disabled = false;
         this.revealOffer = null;

@@ -44,14 +44,47 @@ application.register('results-desk', ResultsDeskController);
 await application.start();
 await new Promise((resolve) => setTimeout(resolve, 20));
 
+// What the two ways on look like: the solid one is the one to take
+const solid = (root, names) => names.filter((name) => {
+    const element = root?.querySelector(`[data-results-desk-target~="${name}"]`);
+
+    return element && !element.hidden && element.classList.contains('btn-primary');
+});
+const onPage = ['publishButton', 'enterLink'];
+const inQuestion = ['publishConfirm', 'publishEnter'];
+
 const desk = window.document.querySelector('[data-controller~="results-desk"]');
 const controller = application.getControllerForElementAndIdentifier(desk, 'results-desk');
+const initial = { ...controller?.round };
 desk.querySelector('[data-publish-action="publish"]').click();
 const question = desk.querySelector('[data-results-desk-target~="publishModal"]');
+const solidAtFirst = { page: solid(desk, onPage), question: solid(desk, inQuestion) };
+// The same round's last change arrives live while its clock runs, and after the end
+const live = (stopwatch, more = {}) => {
+    controller.onMercure({ detail: { type: 'official_results.round', roundId: controller.round.id, round: { id: controller.round.id, stopwatch, ...more } } });
+    const page = solid(desk, onPage);
+    desk.querySelector('[data-publish-action="publish"]').click();
+
+    return { page, question: solid(desk, inQuestion) };
+};
+const startedAt = new Date(Date.now() - 60_000).toISOString();
+const longAgo = new Date(Date.now() - 30 * 86_400_000).toISOString();
+const buttons = controller === null ? null : {
+    first: solidAtFirst,
+    running: live({ status: 'running', startedAt, stoppedAt: null }),
+    stopped: live({ status: 'stopped', startedAt, stoppedAt: startedAt }),
+    published: { page: live({ status: 'stopped', startedAt, stoppedAt: startedAt }, { resultsPublished: true }).page, question: [] },
+    timeUp: live({ status: 'running', startedAt: longAgo, stoppedAt: null }, { resultsPublished: false }),
+    reset: live({ status: null, startedAt: null, stoppedAt: null }),
+};
+controller?.updateRound(initial);
+controller?.render();
+desk.querySelector('[data-publish-action="publish"]').click();
 const text = (element) => element?.textContent.replace(/\s+/g, ' ').trim() ?? null;
 
 process.stdout.write(JSON.stringify({
     errors,
+    buttons,
     rows: desk.querySelectorAll('[data-results-desk-target~="tbody"] tr').length,
     refs: [...(controller?.entries.keys() ?? [])],
     asked: question?.dataset.shown === 'yes',

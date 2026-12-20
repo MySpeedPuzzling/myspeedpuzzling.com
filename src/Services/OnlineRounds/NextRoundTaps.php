@@ -46,6 +46,14 @@ interface NextRoundTaps
     public function lastOf(string $participantId, string $nextRoundId): null|int;
 
     /**
+     * Everybody's moment alone: the hosts did something for that round (recordForEverybody()) - a page that waits because
+     * somebody is in the middle of something goes there without waiting. Never throws.
+     *
+     * @return null|int epoch ms, the server's clock
+     */
+    public function calledAt(string $nextRoundId): null|int;
+
+    /**
      * The person's open page stays with $roundId while $nextRoundId is next for them (every heartbeat of such a page)
      */
     public function stays(string $participantId, string $nextRoundId, string $roundId, int $nowMs): void;

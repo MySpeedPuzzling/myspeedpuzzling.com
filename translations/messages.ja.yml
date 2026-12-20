@@ -12583,6 +12583,8 @@ online_rounds:
             withdrawn: "招待を取り消しました"
             error:
                 already_invited: "すでに招待済みです。回答を待っています。"
+                still_solving: "まだパズル中です - 完了のあとで招待してください。"
+                taken_out: "ホストがラウンジから外しました - 招待できません。"
                 not_entered: "このラウンドに出場していないため、招待できません。"
                 solved_ahead: "事前に組み立てるラウンドがあるため、そのラウンドが終わるまでスタジオには招待できません。"
                 participant_not_found: "このイベントの参加者ではなくなりました。"

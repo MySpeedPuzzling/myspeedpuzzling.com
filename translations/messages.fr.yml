@@ -12587,6 +12587,8 @@ online_rounds:
             withdrawn: "Invitation retirée"
             error:
                 already_invited: "Déjà invité(e) – en attente de la réponse."
+                still_solving: "Puzzle encore – invitez cette personne après son Terminé."
+                taken_out: "Retiré(e) du salon par un hôte – impossible d'inviter."
                 not_entered: "Pas inscrit(e) dans cette manche – ne peut pas être invité(e)."
                 solved_ahead: "Fait une manche à l'avance – ne peut pas être au studio avant la fin de cette manche."
                 participant_not_found: "Ne participe plus à l'événement."

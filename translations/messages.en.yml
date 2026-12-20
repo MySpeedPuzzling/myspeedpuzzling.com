@@ -12838,6 +12838,8 @@ online_rounds:
             withdrawn: "Invitation withdrawn"
             error:
                 already_invited: "Already invited - waiting for the answer."
+                still_solving: "Still solving - invite them after their Done."
+                taken_out: "Taken out of the venue by a host - cannot be invited."
                 not_entered: "Not entered in this round - cannot be invited."
                 solved_ahead: "Solves a round in advance - cannot be in the studio until that round is over."
                 participant_not_found: "No longer a participant of the event."

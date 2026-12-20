@@ -352,7 +352,7 @@ export function studioRefusal(answer) {
 
     const code = typeof answer?.data?.error === 'string' ? answer.data.error : '';
 
-    return ['already_invited', 'not_entered', 'solved_ahead', 'participant_not_found', 'video_unavailable', 'invite_not_found', 'round_not_online'].includes(code)
+    return ['already_invited', 'not_entered', 'solved_ahead', 'still_solving', 'taken_out', 'participant_not_found', 'video_unavailable', 'invite_not_found', 'round_not_online'].includes(code)
         ? code
         : 'failed';
 }

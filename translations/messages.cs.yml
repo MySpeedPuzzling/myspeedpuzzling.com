@@ -12591,6 +12591,8 @@ online_rounds:
             withdrawn: "Pozvání zrušeno"
             error:
                 already_invited: "Už pozváno - čeká se na odpověď."
+                still_solving: "Ještě skládá - pozvi ho až po jeho Hotovo."
+                taken_out: "Pořadatel ho vyvedl ze salonku - pozvat ho nejde."
                 not_entered: "Účastník není zařazen do tohoto kola - nelze ho pozvat."
                 solved_ahead: "Skládá nějaké kolo předem - do studia může, až to kolo skončí."
                 participant_not_found: "Už není účastníkem události."

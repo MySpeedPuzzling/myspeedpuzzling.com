@@ -12592,6 +12592,8 @@ online_rounds:
             withdrawn: "Einladung zurückgezogen"
             error:
                 already_invited: "Bereits eingeladen – die Antwort steht noch aus."
+                still_solving: "Puzzelt noch – lade die Person nach ihrem Fertig ein."
+                taken_out: "Von einem Gastgeber aus der Lounge genommen – kann nicht eingeladen werden."
                 not_entered: "In dieser Runde nicht eingetragen – kann nicht eingeladen werden."
                 solved_ahead: "Puzzelt eine Runde im Voraus – kann erst ins Studio, wenn diese Runde vorbei ist."
                 participant_not_found: "Nicht mehr Teilnehmer der Veranstaltung."

@@ -370,6 +370,7 @@ final class OnlineVenueHostPagesTest extends WebTestCase
                     self::assertCount($isTeam ? 1 : 0, $card->filter('a[href^="' . $settings . '"]'));
                 }
 
+                self::assertStringNotContainsString('Once the event is published', $crawler->text(), 'it is published');
                 self::assertSame($open ? 'done' : 'todo', $this->browser->request('GET', $overview)->filter($places[$overview])->attr('data-get-ready-state'));
             }
         }

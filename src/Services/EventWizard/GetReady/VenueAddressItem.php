@@ -45,7 +45,12 @@ readonly final class VenueAddressItem implements GetReadyItem
             route: $isTeam ? 'online_venue_settings' : null,
             routeParameters: ['organizationId' => $venue->organizationId],
             linkKey: $venue->isOpen ? 'event_wizard.get_ready.link.manage' : 'online_venue.settings.open_now',
-            noteKey: $venue->isOpen ? 'event_wizard.get_ready.venue_open' : 'event_wizard.get_ready.venue_closed',
+            noteKey: match (true) {
+                $venue->isOpen === false => 'event_wizard.get_ready.venue_closed',
+                // A draft is nowhere in the venue (GetVenueEvents)
+                $facts->isDraft => 'event_wizard.get_ready.venue_open_draft',
+                default => 'event_wizard.get_ready.venue_open',
+            },
             noteParameters: ['%hours%' => GetVenueEvents::OPENS_BEFORE_HOURS],
             copyRoute: 'online_venue_page',
             copyRouteParameters: ['slug' => $venue->slug],

@@ -96,10 +96,13 @@ final class OnlineStageActController extends AbstractController
         $date = StageDays::dateOf($day)->format('Y-m-d');
 
         if ($act === 'beat' || $act === 'left') {
+            // The page's own id: one host's two pages are two fields (StagePresence)
+            $device = is_string($body['device'] ?? null) ? strtolower($body['device']) : '';
+
             if ($act === 'beat') {
-                $this->stagePresence->beat($competitionId, $date, $playerId, ($body['camera'] ?? false) === true, ($body['screen'] ?? false) === true, RoundClock::milliseconds($this->clock->now()));
+                $this->stagePresence->beat($competitionId, $date, $playerId, ($body['camera'] ?? false) === true, ($body['screen'] ?? false) === true, RoundClock::milliseconds($this->clock->now()), $device);
             } else {
-                $this->stagePresence->left($competitionId, $date, $playerId, RoundClock::milliseconds($this->clock->now()));
+                $this->stagePresence->left($competitionId, $date, $playerId, RoundClock::milliseconds($this->clock->now()), $device);
             }
 
             $this->signal->beat($day);

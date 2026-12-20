@@ -37,6 +37,28 @@ const POLL_MS = 5000;
 // A read on a connection that broke never ends by itself, and no poll starts before it
 const READ_FAILS_AFTER_MS = 2 * POLL_MS;
 const BEAT_MS = 10_000;
+const DEVICE_KEY = 'msp:stage:device';
+
+/**
+ * This page's own id for the stage's presence (StagePresence): one per browser tab, kept across a reload - a host's
+ * laptop and phone are two pages, never one field overwritten by turns
+ */
+function pageDevice() {
+    try {
+        const kept = window.sessionStorage.getItem(DEVICE_KEY);
+
+        if (kept !== null && /^[a-z0-9-]{1,64}$/.test(kept)) {
+            return kept;
+        }
+
+        const made = uuidv7();
+        window.sessionStorage.setItem(DEVICE_KEY, made);
+
+        return made;
+    } catch (e) {
+        return uuidv7();
+    }
+}
 
 export default class extends Controller {
     static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'join', 'leave', 'mute', 'camera', 'share', 'stopShare', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking', 'guests', 'guestsEmpty'];
@@ -60,6 +82,7 @@ export default class extends Controller {
         this.busy = false;
         this.previewTiles = new Map();
         this.lastBeat = null;
+        this.device = pageDevice();
         this.publisher = new HostPublisher({
             media: navigator.mediaDevices ?? null,
             session: () => this.session,
@@ -202,7 +225,7 @@ export default class extends Controller {
 
         this.lastBeat = { camera, screen };
 
-        return this.post({ act: 'beat', camera, screen });
+        return this.post({ act: 'beat', camera, screen, device: this.device });
     }
 
     left() {
@@ -211,7 +234,7 @@ export default class extends Controller {
         }
 
         this.lastBeat = null;
-        const body = JSON.stringify({ day: this.dayValue, act: 'left' });
+        const body = JSON.stringify({ day: this.dayValue, act: 'left', device: this.device });
 
         // Beacons can not carry the CSRF header: a plain keepalive fetch
         try {

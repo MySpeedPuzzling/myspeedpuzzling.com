@@ -55,6 +55,29 @@ final class StagePresenceTest extends TestCase
         self::assertSame([], $presence->presentOn(self::EVENT, self::DAY, $end + 4 + StagePresence::GONE_AFTER_MS));
     }
 
+    /**
+     * One host, two pages (a laptop with the camera, a phone without): each page keeps its own field, so their beats
+     * never overwrite each other - the host stays "with a camera" while any of their pages has one (no flapping speaker,
+     * no signal to every phone at each beat), and leaving one page keeps the other
+     */
+    public function testOneHostOnTwoDevicesIsOneSteadyPresence(): void
+    {
+        $presence = new StagePresence(new InMemoryOnlinePresence(), new NullLogger());
+
+        for ($at = 0; $at <= 60_000; $at += StagePresence::BEAT_MS) {
+            $presence->beat(self::EVENT, self::DAY, self::ANNA, true, false, 1_000 + $at, 'laptop-1');
+            $presence->beat(self::EVENT, self::DAY, self::ANNA, false, true, 1_500 + $at, 'phone-2');
+            self::assertSame([strtolower(self::ANNA) => ['seenMs' => 1_500 + $at, 'camera' => true, 'screen' => true]], $presence->presentOn(self::EVENT, self::DAY, 1_600 + $at));
+        }
+
+        $presence->left(self::EVENT, self::DAY, self::ANNA, 70_000, 'laptop-1');
+        self::assertSame([strtolower(self::ANNA) => ['seenMs' => 61_500, 'camera' => false, 'screen' => true]], $presence->presentOn(self::EVENT, self::DAY, 70_001), 'the phone is still there');
+
+        // An old page sends no device: its own field, as before
+        $presence->beat(self::EVENT, self::DAY, self::BEN, true, false, 70_002);
+        self::assertSame([strtolower(self::ANNA), self::BEN], array_keys($presence->presentOn(self::EVENT, self::DAY, 70_003)));
+    }
+
     public function testInRedisEveryBeatRenewsTheDayAndTwoHostsKeepTheirOwnField(): void
     {
         $dsn = $_SERVER['REDIS_STATE_DSN'] ?? $_ENV['REDIS_STATE_DSN'] ?? 'redis://redis-state:6379';

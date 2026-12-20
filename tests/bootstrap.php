@@ -19,6 +19,21 @@ set_exception_handler([new ErrorHandler(), 'handleException']);
 $_ENV['APP_ENV'] = 'test';
 (new Dotenv())->loadEnv(__DIR__ . '/../.env');
 
+// What follows replaces the database it is pointed at. Run without the test environment's DATABASE_URL (a plain
+// `bin/worktree run vendor/bin/phpunit` instead of `bin/worktree phpunit`) that was the development database: replaced
+// on 2026-12-09, and on 2026-12-20 saved only by other connections. An exit code, not an exception: the handler above
+// prints an uncaught exception and the process still ends with 0.
+$testDatabaseName = parseDatabaseUrl()['dbname'];
+
+if (preg_match('/_test(_|$)/', $testDatabaseName) !== 1) {
+    fwrite(STDERR, sprintf(
+        "\nThe tests replace their database, and DATABASE_URL points at \"%s\", which is not a test database (its name has no \"_test\"). Nothing was touched.\nIn a worktree run `bin/worktree phpunit <file>` or `bin/worktree test`.\n",
+        $testDatabaseName,
+    ));
+
+    exit(1);
+}
+
 $cacheFilePath = __DIR__ . '/.database.cache';
 $currentDatabaseHash = TestingDatabaseCaching::calculateDirectoriesHash(
     __DIR__ . '/../migrations',

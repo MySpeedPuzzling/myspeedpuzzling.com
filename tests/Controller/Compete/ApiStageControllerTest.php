@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\SetOnlineStage;
+use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
@@ -250,9 +251,9 @@ final class ApiStageControllerTest extends WebTestCase
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
 
         $answer = $this->read();
-        $invite = $answer['me']['invite'] ?? null;
+        $invite = self::at($answer, 'me', 'invite');
         self::assertIsString($invite, 'the invitation reaches the page with the stage');
-        self::assertSame([], $answer['stage']['guests'] ?? null, 'asked is not on the stage yet');
+        self::assertSame([], self::at($answer, 'stage', 'guests'), 'asked is not on the stage yet');
 
         $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => $invite, 'answer' => 'join']);
         self::assertResponseIsSuccessful();
@@ -260,13 +261,13 @@ final class ApiStageControllerTest extends WebTestCase
         self::assertTrue($this->signalledTheStage(), 'every page reads the stage again');
 
         $answer = $this->read();
-        self::assertNull($answer['me']['invite'] ?? null, 'answered: the invitation is gone');
-        self::assertSame([OnlineRoundsFixture::PARTICIPANT_CONNECTED], $answer['stage']['guests'] ?? null);
-        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'video' => 'p:stageguest01']], $answer['stage']['spotlight'] ?? null, 'on air: in the spotlight, no player id');
+        self::assertNull(self::at($answer, 'me', 'invite'), 'answered: the invitation is gone');
+        self::assertSame([OnlineRoundsFixture::PARTICIPANT_CONNECTED], self::at($answer, 'stage', 'guests'));
+        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'video' => 'p:stageguest01']], self::at($answer, 'stage', 'spotlight'), 'on air: in the spotlight, no player id');
         self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, (string) $this->browser->getResponse()->getContent());
 
         // Whoever blocked the guest (here: the guest's own player, the only link at hand) sees nothing of them
-        $competition = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRepository::class)->get(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        $competition = self::getContainer()->get(CompetitionRepository::class)->get(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
         $forBlocker = self::getContainer()->get(OnlineStageView::class)->forViewer($day, $competition, [PlayerFixture::PLAYER_REGULAR]);
         self::assertNotNull($forBlocker);
         self::assertSame([], $forBlocker['spotlight']);
@@ -275,7 +276,7 @@ final class ApiStageControllerTest extends WebTestCase
 
         $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => '', 'answer' => 'leave']);
         self::assertResponseIsSuccessful();
-        self::assertSame([], $this->read()['stage']['guests'] ?? null);
+        self::assertSame([], self::at($this->read(), 'stage', 'guests'));
     }
 
     private function refused(): null|string
@@ -373,6 +374,16 @@ final class ApiStageControllerTest extends WebTestCase
         // The next request reads the event again, as a new one would
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+    }
+
+    /**
+     * @param array<string, mixed> $answer
+     */
+    private static function at(array $answer, string $part, string $key): mixed
+    {
+        $inner = $answer[$part] ?? null;
+
+        return is_array($inner) ? ($inner[$key] ?? null) : null;
     }
 
     /**

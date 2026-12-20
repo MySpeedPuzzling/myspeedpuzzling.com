@@ -81,7 +81,7 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
         self::assertTrue($context->heldForEnd);
     }
 
-    public function testThePiecesAnswerLetsThePageMoveOn(): void
+    public function testThePiecesAnswerEndsTheHold(): void
     {
         $this->startOnlineRound(1200);
         $roundTwo = $this->roundTwo();
@@ -96,8 +96,7 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
 
         $context = $this->access();
 
-        self::assertSame($roundTwo->id->toString(), $context->round?->id->toString());
-        self::assertFalse($context->heldForEnd);
+        self::assertStaysFor($roundTwo, $context);
         self::assertArrayNotHasKey('heldForEnd', $this->state($context)['round'] ?? []);
     }
 
@@ -109,7 +108,7 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
         $this->finishTap($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), $startMs + 600_000);
         $this->endOnlineRound(5);
 
-        self::assertSame($roundTwo->id->toString(), $this->access()->round?->id->toString());
+        self::assertStaysFor($roundTwo, $this->access());
     }
 
     public function testATapTakenBackOrFollowedByKeepPuzzlingStillOwesTheEnd(): void
@@ -151,7 +150,7 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
         self::assertTrue($context->heldForEnd);
     }
 
-    public function testAResultTheOrganiserEnteredLetsThePageMoveOn(): void
+    public function testAResultTheOrganiserEnteredEndsTheHold(): void
     {
         $this->startOnlineRound(1200);
         $roundTwo = $this->roundTwo();
@@ -172,7 +171,7 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
         ));
         $this->entityManager()->clear();
 
-        self::assertSame($roundTwo->id->toString(), $this->access()->round?->id->toString());
+        self::assertStaysFor($roundTwo, $this->access());
     }
 
     public function testTheCountdownOfTheirNextRoundAlwaysWins(): void
@@ -218,14 +217,14 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
         self::assertFalse($context->heldForEnd);
     }
 
-    public function testThePageMovesOnOnceTheHoldTimePassed(): void
+    public function testTheHoldEndsOnceItsTimePassed(): void
     {
         $this->startOnlineRound(3000);
         $roundTwo = $this->roundTwo();
         $this->enter($roundTwo);
         $this->endOnlineRound(OnlineAccess::END_HOLD_SECONDS + 5);
 
-        self::assertSame($roundTwo->id->toString(), $this->access()->round?->id->toString());
+        self::assertStaysFor($roundTwo, $this->access());
     }
 
     public function testAnOverlappingRoundThatEndedLaterDoesNotHideTheParticipantsOwnEnd(): void
@@ -278,6 +277,17 @@ final class OnlineRoundEndHoldTest extends KernelTestCase
 
         self::assertSame(self::ROUND_1, $light->roundId);
         self::assertSame(OnlineRoundsFixture::ENTRY_CONNECTED, $light->entryId);
+    }
+
+    /**
+     * Nothing is asked any more - the page stays with the round that ended and says what comes next until they go on
+     * (OnlineAfterARoundTest)
+     */
+    private static function assertStaysFor(CompetitionRound $next, OnlineAccessContext $context): void
+    {
+        self::assertSame(self::ROUND_1, $context->round?->id->toString());
+        self::assertFalse($context->heldForEnd);
+        self::assertSame($next->id->toString(), $context->nextRound?->id->toString());
     }
 
     /**

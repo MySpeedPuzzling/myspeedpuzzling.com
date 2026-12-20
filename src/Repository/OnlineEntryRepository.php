@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntry;
@@ -50,6 +51,39 @@ readonly final class OnlineEntryRepository
             ->getOneOrNullResult();
 
         return $onlineEntry;
+    }
+
+    /**
+     * When the phones of these round entries (CompetitionParticipantRound ids) said "I'm ready" - only those that did
+     *
+     * @param list<string> $entryIds
+     * @return array<string, DateTimeImmutable> by round entry id (lowercase)
+     */
+    public function readyAtOfEntries(array $entryIds): array
+    {
+        $entryIds = array_values(array_filter($entryIds, Uuid::isValid(...)));
+
+        if ($entryIds === []) {
+            return [];
+        }
+
+        /** @var list<array{entryId: string, readyAt: DateTimeImmutable}> $rows */
+        $rows = $this->entityManager->createQueryBuilder()
+            ->select('IDENTITY(online_entry.entry) AS entryId', 'online_entry.readyAt AS readyAt')
+            ->from(OnlineEntry::class, 'online_entry')
+            ->where('online_entry.entry IN (:entryIds)')
+            ->andWhere('online_entry.readyAt IS NOT NULL')
+            ->setParameter('entryIds', $entryIds)
+            ->getQuery()
+            ->getResult();
+
+        $readyAt = [];
+
+        foreach ($rows as $row) {
+            $readyAt[strtolower($row['entryId'])] = $row['readyAt'];
+        }
+
+        return $readyAt;
     }
 
     /**

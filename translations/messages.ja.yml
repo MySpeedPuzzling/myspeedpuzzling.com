@@ -11332,6 +11332,19 @@ compete:
         history_title: "主催者から"
         chars_left: "残り %count% 文字"
         more: "ほか %count% 件"
+    next_round:
+        title: "次は%round%"
+        today: "今日%time%に始まります。"
+        day: "%date% %time%に始まります。"
+        soon: "まもなく始まります。"
+        help: "急がなくて大丈夫です。結果やラウンジをゆっくりお楽しみください。時間になると、このページが自動で準備画面に切り替わります。"
+        button: "%round%の準備をする"
+        failed: "うまくいきませんでした。少ししてからもう一度お試しください。"
+    earlier_rounds:
+        title: "これまでのラウンド"
+        no_result: "結果なし"
+        timelapse: "タイムラプス"
+        results: "ラウンドの結果"
     lounge:
         title: "ラウンジ"
         retry: "もう一度"
@@ -11360,6 +11373,7 @@ compete:
         video_down: "ビデオに接続できません - 音声は今はオフ、チャットは使えます。"
         video_mic_refused: "マイクを開けませんでした。このページで許可してから、もう一度お試しください。"
         video_away: "音声はパズルをしている端末で使えます - チャットはここでも使えます。"
+        video_setting_up: "音声とカメラは、この端末で次のラウンドの準備ができると戻ります。チャットは今すぐ使えます。"
         open_chat: "チャットを開く"
         chat_empty: "まだ何もありません - あいさつしましょう。"
         refused_still_solving: "完成するとラウンジが開きます。"

@@ -1,0 +1,24 @@
+{#- "Your earlier rounds" (assets/online/earlier_rounds_panel.js, README §5.4 "After a round") - one JSON object, checked by
+    tests/CompeteTextsTest.php. A row holds the time-lapse video's own panel, so its words go along while it is offered. -#}
+{%- set texts = {
+    earlier_rounds_title: 'compete.earlier_rounds.title'|trans,
+    earlier_rounds_place: 'compete.result.place'|trans,
+    earlier_rounds_no_result: 'compete.earlier_rounds.no_result'|trans,
+    earlier_rounds_timelapse: 'compete.earlier_rounds.timelapse'|trans,
+    earlier_rounds_results: 'compete.earlier_rounds.results'|trans,
+    board_pieces: browser_translation('compete.board.pieces'),
+    board_waiting: 'compete.board.waiting'|trans,
+} -%}
+{%- if timelapse_offered|default(false) -%}
+    {%- set texts = texts|merge({
+        timelapse_video_rendering: 'online_timelapse.video.rendering'|trans,
+        timelapse_video_rendering_help: 'online_timelapse.video.rendering_help'|trans,
+        timelapse_video_ready: 'online_timelapse.video.ready'|trans,
+        timelapse_video_failed: 'online_timelapse.video.failed'|trans,
+        timelapse_video_download: 'online_timelapse.video.download'|trans,
+        timelapse_video_share: 'online_timelapse.video.share'|trans,
+        timelapse_video_share_help: 'online_timelapse.video.share_help'|trans,
+        timelapse_video_share_failed: 'online_timelapse.video.share_failed'|trans,
+    }) -%}
+{%- endif -%}
+{{- texts|json_encode|raw -}}

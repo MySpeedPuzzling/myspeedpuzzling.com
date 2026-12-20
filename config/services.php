@@ -809,6 +809,8 @@ return static function (ContainerConfigurator $configurator): void {
     $services->set(RedisOnlinePresence::class)
         ->arg('$redis', service('api_usage.redis'));
     $services->alias(OnlinePresence::class, RedisOnlinePresence::class);
+    // "Get ready for …" tapped on the page of a round that is over (OnlineAccess) - redis-state too
+    $services->alias(\SpeedPuzzling\Web\Services\OnlineRounds\NextRoundTaps::class, \SpeedPuzzling\Web\Services\OnlineRounds\RedisNextRoundTaps::class);
 
     // Competitor heartbeats (competition toolkit reliability hardening T2): redis-state too, never Postgres -
     // config/services_test.php keeps the in-process double

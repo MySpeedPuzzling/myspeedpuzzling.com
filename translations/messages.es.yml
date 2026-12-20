@@ -11341,6 +11341,19 @@ compete:
         history_title: "De los organizadores"
         chars_left: "Queda 1 carácter|Quedan %count% caracteres"
         more: "+1 más|+%count% más"
+    next_round:
+        title: "A continuación: %round%"
+        today: "Empieza hoy a las %time%."
+        day: "Empieza el %date% a las %time%."
+        soon: "Empieza pronto."
+        help: "Sin prisa: quédate con los resultados y en la sala. Esta página te prepara a tiempo por sí sola."
+        button: "Prepararme: %round%"
+        failed: "No ha funcionado. Inténtalo de nuevo en un momento."
+    earlier_rounds:
+        title: "Tus rondas anteriores"
+        no_result: "Sin resultado"
+        timelapse: "Timelapse"
+        results: "Resultados de la ronda"
     lounge:
         title: "Sala"
         retry: "Reintentar"
@@ -11369,6 +11382,7 @@ compete:
         video_down: "No se puede conectar con el vídeo - las voces están apagadas por ahora, el chat funciona."
         video_mic_refused: "No se pudo abrir tu micrófono. Permítelo para esta página e inténtalo de nuevo."
         video_away: "Las voces funcionan en el dispositivo con el que haces el puzzle - el chat también aquí."
+        video_setting_up: "Las voces y las cámaras vuelven cuando este dispositivo esté preparado para tu próxima ronda. El chat ya funciona."
         open_chat: "Abrir el chat"
         chat_empty: "Aún no hay nada escrito - saluda."
         refused_still_solving: "La sala se abre para ti en cuanto termines."

@@ -3441,6 +3441,112 @@ html:has(.compete) body {
     }
 }
 
+// After a round (README §5.4): what comes next, above the result that stays - next_round_panel.js
+[data-compete-panel='next_round'] {
+    order: -1;
+}
+
+.compete-next-round,
+.compete-earlier {
+    width: calc(100% - 2rem);
+    max-width: 38rem;
+    margin: 1rem auto;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: var(--compete-surface);
+    box-shadow: 0 0.125rem 0.75rem rgba(43, 52, 69, 0.12);
+}
+
+.compete-next-round {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+
+    > div {
+        flex: 1 1 16rem;
+        min-width: 0;
+    }
+}
+
+.compete-next-round__title,
+.compete-earlier__title {
+    margin: 0 0 0.25rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.compete-next-round__start {
+    margin: 0;
+    font-weight: 600;
+}
+
+.compete-next-round__help {
+    margin: 0.25rem 0 0;
+    color: var(--compete-muted);
+    font-size: 0.875rem;
+}
+
+.compete-next-round__go {
+    flex: 0 1 auto;
+    min-height: 2.75rem;
+    white-space: normal;
+}
+
+// The rounds before: a row each, opened on its time-lapse - earlier_rounds_panel.js
+.compete-earlier__round + .compete-earlier__round {
+    border-top: 1px solid var(--compete-border);
+}
+
+.compete-earlier__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+        display: none;
+    }
+
+    &::after {
+        width: 0.5rem;
+        height: 0.5rem;
+        margin: 0 0.25rem 0.25rem auto;
+        border: solid var(--compete-muted);
+        border-width: 0 0.125rem 0.125rem 0;
+        content: '';
+        transform: rotate(45deg);
+    }
+
+    [open] > &::after {
+        margin-bottom: -0.25rem;
+        transform: rotate(-135deg);
+    }
+}
+
+.compete-earlier__name {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.compete-earlier__result {
+    font-variant-numeric: tabular-nums;
+}
+
+.compete-earlier__inside {
+    color: var(--compete-muted);
+    font-size: 0.875rem;
+}
+
+.compete-earlier__round > .btn {
+    margin: 0.25rem 0 0.75rem;
+}
+
 // Solved in advance: the panel's own words stand where "You are not entered" would (advance_panel.js)
 .compete[data-solved-in-advance='1'] [data-compete-screen='not_entered'] {
     display: none;

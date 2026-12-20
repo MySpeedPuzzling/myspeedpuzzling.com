@@ -11340,6 +11340,19 @@ compete:
         history_title: "Od pořadatelů"
         chars_left: "{1}Zbývá 1 znak|[2,4]Zbývají %count% znaky|[0,Inf[Zbývá %count% znaků"
         more: "{1}+1 další|[2,4]+%count% další|[0,Inf[+%count% dalších"
+    next_round:
+        title: "Další na řadě: %round%"
+        today: "Začíná dnes v %time%."
+        day: "Začíná: %date% v %time%."
+        soon: "Začíná za chvíli."
+        help: "Není kam spěchat - zůstaň u výsledků a v salonku. Tahle stránka tě na další kolo připraví včas sama."
+        button: "Připravit se: %round%"
+        failed: "To nevyšlo. Zkus to za chvíli."
+    earlier_rounds:
+        title: "Tvoje předchozí kola"
+        no_result: "Bez výsledku"
+        timelapse: "Časosběr"
+        results: "Výsledky kola"
     lounge:
         title: "Salonek"
         retry: "Zkusit znovu"
@@ -11368,6 +11381,7 @@ compete:
         video_down: "Video není dostupné - hlasy jsou zatím vypnuté, chat funguje."
         video_mic_refused: "Mikrofon se nepodařilo zapnout. Povol ho pro tuhle stránku a zkus to znovu."
         video_away: "Hlasy fungují na zařízení, se kterým skládáš - chat funguje i tady."
+        video_setting_up: "Hlasy a kamery se vrátí, až bude tohle zařízení připravené na tvoje další kolo. Chat funguje už teď."
         open_chat: "Otevřít chat"
         chat_empty: "Zatím tu nic není - pozdrav ostatní."
         refused_still_solving: "Salonek se ti otevře, jakmile dokončíš."

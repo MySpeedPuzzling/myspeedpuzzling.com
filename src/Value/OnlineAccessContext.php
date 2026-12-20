@@ -43,6 +43,12 @@ final readonly class OnlineAccessContext
         public array $onlineRoundIds = [],
         // They solved the round in advance (venue-parts.md §7): no entry of the live round, the page says why
         public bool $solvedInAdvance = false,
+        // The page stays with a round of theirs that is over (OnlineAccess::roundToStayOn()): what comes next for them, until
+        // they go on or - at the latest - until this moment
+        public null|CompetitionRound $nextRound = null,
+        public null|int $staysUntilMs = null,
+        // Another round of the event is over: their own result and time-lapse of it stay in reach (OnlineEarlierRounds)
+        public bool $earlierRoundEnded = false,
     ) {
     }
 }

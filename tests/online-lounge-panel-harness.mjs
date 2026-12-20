@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import {
+    loungeApplies,
     CAMERA_TOLD_KEY,
     changeReadDelayMs,
     cameraView,
@@ -406,10 +407,31 @@ const scenarios = {
     'the module registers the lounge panel on the screens after one\'s own round': () => {
         const lounge = registeredPanels().list().find((panel) => panel.name === 'lounge');
         assert.ok(lounge);
-        assert.deepEqual([...lounge.screens].sort(), ['after', 'finished', 'not_entered', 'timeup', 'waiting']);
+        assert.deepEqual([...lounge.screens].sort(), ['after', 'checklist', 'finished', 'not_entered', 'timeup', 'waiting', 'welcome']);
         const talk = registeredPanels().list().find((panel) => panel.name === 'lounge_talk');
         assert.ok(talk, 'and "Hear the talk" while solving');
         assert.deepEqual([...talk.screens], ['running']);
+    },
+
+    'beside "Get ready" the lounge stands only between two rounds, and says that voices come once the device is set up': async () => {
+        const waiting = { round: { id: 'r2', startedAtMs: null, minutesLimit: 60 } };
+
+        for (const screen of ['welcome', 'checklist']) {
+            assert.equal(loungeApplies(screen, waiting), false, 'before the first round');
+            assert.equal(loungeApplies(screen, { ...waiting, earlierRounds: true }), true, screen);
+            assert.equal(loungeApplies(screen, { round: { ...waiting.round, startedAtMs: 1_000 }, earlierRounds: true }), false, 'the next one counts down, runs or is over');
+        }
+
+        assert.equal(loungeApplies('after', waiting), true, 'elsewhere as ever');
+        assert.equal(loungeApplies('welcome', null), false);
+
+        const { panel, element, video } = await mounted();
+        video.loungeStatus = () => ({ inHall: false });
+        const says = (text) => element.findAll((node) => node.textContent === text).length > 0;
+        panel.update({ earlierRounds: true }, { screen: 'welcome' });
+        assert.ok(says('lounge_video_setting_up'));
+        panel.update({}, { screen: 'after' });
+        assert.ok(says('lounge_video_away'));
     },
 
     'the voice row follows the server: refused, speaking, in line, hands only, free': () => {

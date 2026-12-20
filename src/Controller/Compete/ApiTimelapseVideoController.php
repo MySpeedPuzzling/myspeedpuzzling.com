@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 use SpeedPuzzling\Web\Exceptions\OnlineTimelapseVideoNotFound;
 use SpeedPuzzling\Web\Message\ShareOnlineTimelapseVideo;
 use SpeedPuzzling\Web\Query\GetOnlineTimelapseVideos;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEarlierRounds;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseViewer;
@@ -23,7 +24,8 @@ use Symfony\Component\Routing\Attribute\Route;
  * `timelapse_video_panel.js`) - the personal link is the owner, so a guest watches and downloads here too.
  * GET → `{video: null}` or `{video: {status: rendering|ready|failed, watchUrl, downloadUrl, shared, pageUrl,
  * durationMs}}` (links presigned for this answer, `private, no-store`); POST `{shared: bool}` → the same. `timelapse_off`
- * 404 while the time-lapse is not offered.
+ * 404 while the time-lapse is not offered. `?round=<id>`: of another round of the event the person was in ("Your earlier
+ * rounds", earlier_rounds_panel.js) - their own entry there by the same rules, anything else is `{video: null}`.
  */
 final class ApiTimelapseVideoController extends AbstractController
 {
@@ -33,6 +35,7 @@ final class ApiTimelapseVideoController extends AbstractController
         private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
         private readonly GetOnlineTimelapseVideos $getOnlineTimelapseVideos,
         private readonly OnlineTimelapseViewer $onlineTimelapseViewer,
+        private readonly OnlineEarlierRounds $onlineEarlierRounds,
     ) {
     }
 
@@ -55,7 +58,10 @@ final class ApiTimelapseVideoController extends AbstractController
             return $access;
         }
 
-        $entryId = $access->entry?->id->toString();
+        $roundId = $request->query->getString('round');
+        $entryId = $roundId === '' || strtolower($roundId) === $access->round?->id->toString()
+            ? $access->entry?->id->toString()
+            : $this->onlineEarlierRounds->entryIdIn($access, $roundId);
         $video = $entryId === null ? null : $this->getOnlineTimelapseVideos->ofEntry($entryId);
 
         // The video of the person's own entry only (a team's is its captain's - their link)

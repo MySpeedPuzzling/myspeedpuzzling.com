@@ -406,4 +406,35 @@ await scenario('the hosts\' moderation list (rows without data-venue marks): a r
     return null;
 });
 
+await scenario('a tap the moved list ignored is told to the host, and the words go with the next tap or by themselves', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('../assets/controllers/online_venue_live_controller.js', import.meta.url), 'utf8');
+    const method = /\n    (ignoreFresh\(event\) \{[\s\S]*?\n    \})\n/.exec(source);
+    if (method === null) return 'the controller has no ignoreFresh()';
+
+    // The controller's own method, no DOM and no Stimulus here
+    const timers = [];
+    const { ignoreFresh } = new Function('swallowFreshTap', 'CHANGED_MS', 'setTimeout', 'clearTimeout', `return { ${method[1]} }`)(
+        swallowFreshTap, 4000, (run) => timers.push(run), (id) => { if (id) timers[id - 1] = () => {}; },
+    );
+    let fresh = true;
+    const page = {
+        controls: { isFresh: () => fresh }, changedValue: 'The list has just changed',
+        hasSaidTarget: true, saidTarget: { textContent: 'Gus is in.' }, hasChangedTarget: true, changedTarget: { hidden: true },
+    };
+    const button = { closest: () => button };
+    const tap = () => ignoreFresh.call(page, { target: button, detail: 1, preventDefault() {}, stopImmediatePropagation() {} });
+
+    tap();
+    if (page.changedTarget.hidden || page.saidTarget.textContent !== page.changedValue) return 'an ignored tap said nothing';
+    timers.at(-1)();
+    if (!page.changedTarget.hidden) return 'the words never go';
+    tap();
+    fresh = false;
+    tap();
+    if (!page.changedTarget.hidden) return 'the words stayed over a tap that worked';
+
+    return null;
+});
+
 process.stdout.write(JSON.stringify(results));

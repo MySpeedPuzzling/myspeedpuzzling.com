@@ -14,7 +14,8 @@ use Symfony\Component\Process\Process;
  * the stream, a hidden page waits, an answer that moves on stops everything, a swapped list keeps the host's ticks, and
  * nothing moves under a host's finger: the list waits until it is left alone, a button that appeared or moved a moment ago
  * takes no tap - in the hosts' moderation and messages lists too, where a button that stood still through a redraw
- * keeps taking clicks (formControlKeyOf) and a swallowed tap is told to the page. Every scenario must report "ok".
+ * keeps taking clicks (formControlKeyOf) and a swallowed tap is told to the page,
+ * and to the host. Every scenario must report "ok".
  */
 final class OnlineVenueLiveScriptTest extends TestCase
 {
@@ -30,7 +31,7 @@ final class OnlineVenueLiveScriptTest extends TestCase
         /** @var array<string, string> $results */
         $results = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 
-        self::assertCount(16, $results);
+        self::assertCount(17, $results);
 
         foreach ($results as $scenario => $result) {
             self::assertSame('ok', $result, $scenario);

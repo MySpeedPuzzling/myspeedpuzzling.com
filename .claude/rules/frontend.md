@@ -28,7 +28,7 @@ address to nobody. Two independent halves:
 - **Google Analytics hears only addresses we built** (`assets/analytics_address.js`): site + path + the parameters in
   `MEASURED_PARAMETERS` (campaign and ad-click marks), everything else is dropped. `analytics_controller.js` tells each page
   view itself (`send_page_view: false`, one per `turbo:load` at a new address) and gives the same to whatever GA sends later
-  (`gtag('set')`); a referrer of ours is only the site. GA's enhanced measurement reads addresses by itself and wins over
+  (`gtag('set')`, the first one before `config`, or the site search event carries the raw address); a referrer of ours is only the site. GA's enhanced measurement reads addresses by itself and wins over
   `set`, so `keepAddressesOut()` stands before `dataLayer`: its history events are dropped, the address of a sent form or
   a clicked link is cut. **Never hand GA `location.href`, a path or a link of your own**; `gtag('event', …)` needs none.
   A filter that changes the address is no page view.

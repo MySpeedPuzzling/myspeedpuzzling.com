@@ -32,6 +32,7 @@ final class AnalyticsScriptTest extends TestCase
 
         self::assertSame([
             'the first page, after a touch' => [
+                $hit('view_search_results', '/en/events?utm_source=qr_code&gclid=Click1', 'Events', 'https://search.test/results'),
                 $hit('page_view', '/en/events?utm_source=qr_code&gclid=Click1', 'Events', 'https://search.test/results'),
             ],
             'a Turbo visit' => [

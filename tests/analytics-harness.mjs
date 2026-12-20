@@ -23,7 +23,7 @@ registerHooks({
 const SITE = 'https://example.test';
 const ID = 'G-TESTING';
 const dom = new JSDOM('<!DOCTYPE html><html><head><title>Events</title></head><body></body></html>', {
-    url: `${SITE}/en/events?utm_source=qr_code&country=cz&gclid=Click1&code=S3cret#list`,
+    url: `${SITE}/en/events?utm_source=qr_code&country=cz&gclid=Click1&code=S3cret&q=anna#list`,
     referrer: 'https://search.test/results?q=puzzles',
 });
 const { window } = dom;
@@ -58,7 +58,11 @@ function loadTag() {
         switch (entry.event ?? entry[0]) {
             case 'set': Object.assign(set, entry[1]); break;
             case 'event': send(entry[1], entry[2]); break;
-            case 'config': entry[2]?.send_page_view === false || send('page_view', entry[2]); break;
+            case 'config':
+                // Site search, at once and once - only a `set` that came before is known by then
+                new URL(window.location.href).searchParams.has('q') && send('view_search_results');
+                entry[2]?.send_page_view === false || send('page_view', entry[2]);
+                break;
             case 'gtm.historyChange-v2': send('page_view', { page_location: entry['gtm.newUrl'], page_referrer: entry['gtm.oldUrl'] }); break;
             case 'gtm.formSubmit': send('form_submit', { form_destination: entry['gtm.elementUrl'] }); break;
             case 'gtm.linkClick': send('click', { link_url: entry['gtm.elementUrl'] }); break;

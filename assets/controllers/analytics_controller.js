@@ -103,6 +103,8 @@ export default class extends Controller {
 
         // Initialize gtag
         window.gtag = function () { window.dataLayer.push(arguments); };
+        // Before `config`: Google's site search event (an address with ?q=) is sent while that one is read
+        window.gtag('set', this.page());
         window.gtag('js', new Date());
         window.gtag('config', this.trackingIdValue, { send_page_view: false });
         this.pageView();
@@ -118,15 +120,20 @@ export default class extends Controller {
         // On the window, not in this module: an error page makes Turbo run the scripts a second time
         if (!window.gaLoaded || window.gaToldAddress === address) return;
 
-        const { origin } = window.location;
-        const page = {
-            page_location: reportedAddress(address),
-            page_title: document.title,
-            page_referrer: window.gaToldAddress === undefined ? reportedReferrer(document.referrer, origin) : `${origin}/`,
-        };
+        const page = this.page();
 
         window.gaToldAddress = address;
         window.gtag('set', page);
         window.gtag('event', 'page_view', page);
+    }
+
+    page() {
+        const { href, origin } = window.location;
+
+        return {
+            page_location: reportedAddress(href),
+            page_title: document.title,
+            page_referrer: window.gaToldAddress === undefined ? reportedReferrer(document.referrer, origin) : `${origin}/`,
+        };
     }
 }

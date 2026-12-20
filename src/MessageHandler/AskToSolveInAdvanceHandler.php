@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Repository\OnlineAdvancePermissionRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRecordingNotifications;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
@@ -34,6 +35,7 @@ readonly final class AskToSolveInAdvanceHandler
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private GetCompetitionParticipants $getCompetitionParticipants,
         private PlayerRepository $playerRepository,
+        private AdvanceRecordingNotifications $notifications,
         private LoggerInterface $logger,
         private ClockInterface $clock,
     ) {
@@ -101,6 +103,7 @@ readonly final class AskToSolveInAdvanceHandler
             waitToken: $message->waitToken,
             createdAt: $now,
         ));
+        $this->notifications->asked($round, $player?->id->toString(), $now);
 
         return null;
     }

@@ -101,7 +101,7 @@
                         <p class="compete-alert" role="note"><i class="bi bi-plug me-1" aria-hidden="true"></i>{{ 'online_advance.page.charger'|trans }}</p>
                         {{ _self.camera_buttons() }}
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" id="advance-consent" data-advance-run-target="consent" data-action="change->advance-run#consentChanged">
+                            <input class="form-check-input" type="checkbox" id="advance-consent" autocomplete="off" data-advance-run-target="consent" data-action="change->advance-run#consentChanged">
                             <label class="form-check-label" for="advance-consent">{{ 'online_advance.page.consent'|trans({'%count%': retention_days}) }}
                                 <a href="{{ path('privacy_policy') }}#online-competitions" target="_blank" rel="noopener" data-turbo="false">{{ 'compete.page.consent_privacy'|trans }}</a></label>
                         </div>
@@ -135,11 +135,11 @@
 
                     <section class="compete-screen compete-screen--countdown" data-advance-step="countdown" aria-label="{{ 'online_advance.page.countdown'|trans }}" hidden>
                         <p class="compete-clock-caption">{{ 'online_advance.page.countdown'|trans }}</p>
-                        <div class="compete-countdown" role="timer" data-advance-field="countdown"></div>
+                        <div class="compete-countdown" role="timer" tabindex="-1" data-advance-heading data-advance-field="countdown"></div>
                     </section>
 
                     <section class="compete-screen compete-screen--running" data-advance-step="running" aria-labelledby="advance-clock" hidden>
-                        <div class="compete-clock compete-clock--running" id="advance-clock" role="timer" data-advance-field="elapsed">00:00:00</div>
+                        <div class="compete-clock compete-clock--running" id="advance-clock" role="timer" tabindex="-1" data-advance-heading data-advance-field="elapsed">00:00:00</div>
                         <p class="compete-clock-caption" data-advance-field="remaining"></p>
                         <button type="button" class="compete-finish" data-action="pointerdown->advance-run#finish click->advance-run#finish">
                             <span class="compete-finish-label">{{ 'online_advance.page.done'|trans }}</span>

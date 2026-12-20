@@ -3311,6 +3311,16 @@ html:has(.compete) body {
     --cz-btn-active-color: #10151d;
     --cz-btn-disabled-color: #10151d;
     font-weight: 600;
+
+    // Not possible yet: no green at all, in both schemes - a paler green still looked like a button to tap
+    &:disabled {
+        --cz-btn-disabled-color: var(--compete-muted);
+        --cz-btn-disabled-bg: var(--compete-surface);
+        --cz-btn-disabled-border-color: var(--compete-muted);
+        --cz-btn-disabled-opacity: 1;
+        border-style: dashed;
+        box-shadow: none;
+    }
 }
 
 // The solve itself: nothing but the picture, the clock and Done

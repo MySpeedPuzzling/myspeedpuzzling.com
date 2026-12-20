@@ -50,7 +50,7 @@ function panelOn(cards, options = {}) {
         mount.setAttribute('data-compete-advance-cards-url', '/api/compete/x/advance');
     }
 
-    const panel = createAdvancePanel({ fetch: async () => ({ ok: false, status: 500 }), page: null, ...options });
+    const panel = createAdvancePanel({ fetch: async () => ({ ok: false, status: 500 }), page: null, every: () => 1, stop: () => {}, ...options });
     panel.mount(mount, { t: (key, params = {}) => `${key}${params.round ? `:${params.round}` : ''}` });
 
     return { panel, mount, page };
@@ -296,6 +296,62 @@ const scenarios = {
         assert.equal(page.attributes['data-solved-in-advance'], '1');
         panel.unmount();
         assert.equal(page.attributes['data-solved-in-advance'], undefined);
+    },
+
+    async 'the cards never contradict each other: "solved already" only beside a recording that still counts'() {
+        const solvedBeside = (status, extra = {}) => {
+            const { panel, mount } = panelOn([{ round: 'r1', name: 'Round 1', status, url: '/en/compete/x/advance/r1', ...extra }]);
+            panel.update({ solvedInAdvance: true, round: { id: 'r1' } });
+
+            return mount.children.some((box) => box.children[0].textContent === 'advance_solved_title');
+        };
+
+        for (const status of ['sent', 'accepted']) {
+            assert.equal(solvedBeside(status), true, status);
+        }
+
+        // "You can solve it", "your clock runs", "was not accepted", "is official" - the card alone
+        for (const status of ['open', 'going', 'refused', 'official', 'dropped']) {
+            assert.equal(solvedBeside(status), false, status);
+        }
+
+        // A card of another round says nothing of this one
+        const { panel, mount } = panelOn([{ round: 'r2', name: 'Round 2', status: 'open', url: '/x' }, { round: 'r1', name: 'Round 1', status: 'sent', url: '/y' }]);
+        panel.update({ solvedInAdvance: true, round: { id: 'r1' } });
+        assert.equal(mount.children.length, 3);
+        panel.update({ round: { id: 'r2' } });
+        assert.equal(mount.children.length, 2);
+    },
+
+    async 'a recording sent from another device: an open page reads again by itself, only while something may move'() {
+        const card = { round: 'r1', name: 'Round 1', url: '/x', status: 'going' };
+        const answers = ['going', 'sent', 'official'].map((status) => ({ ok: true, status: 200, json: async () => ({ cards: [{ ...card, status }] }) }));
+        const timers = new Map();
+        const page = { document: { visibilityState: 'visible' }, addEventListener() {}, removeEventListener() {} };
+        let asked = 0;
+        const { panel, mount } = panelOn([card], {
+            fetch: async () => { asked += 1; return answers.shift(); },
+            page,
+            every: (task, ms) => { timers.set(ms, task); return ms; },
+            stop: (timer) => timers.delete(timer),
+        });
+        panel.update({ round: { id: 'r1' } });
+        await settled();
+        const [beat] = timers.values();
+        page.document.visibilityState = 'hidden';
+        beat();
+        assert.equal(asked, 1, 'a hidden page asks nothing');
+        page.document.visibilityState = 'visible';
+        beat();
+        await settled();
+        assert.equal(mount.children[0].children[1].textContent, 'advance_sent');
+        beat();
+        await settled();
+        assert.equal(mount.children[0].children[1].textContent, 'advance_official');
+        beat();
+        assert.equal(asked, 3, 'nothing more to come');
+        panel.unmount();
+        assert.equal(timers.size, 0);
     },
 
     async 'the result that counts is the one the server says, and only a time is drawn as a clock'() {

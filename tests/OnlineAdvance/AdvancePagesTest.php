@@ -170,6 +170,100 @@ final class AdvancePagesTest extends WebTestCase
         self::assertSame('sent', $cards[0]['status']);
     }
 
+    /**
+     * Ready with the box and the code, and the round begins: they read why, not "that did not work"
+     */
+    public function testAStartAfterTheRoundHasBegunSaysWhy(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->prepare();
+        $this->scene->roundRan(1);
+        self::forgetCachedAccess($this->browser);
+
+        self::postJson($this->browser, $this->advanceApi('start'), ['deviceId' => AdvanceRunScene::DEVICE, 'runId' => $run->id->toString()]);
+        self::assertResponseStatusCodeSame(409);
+        self::assertSame('round_started', self::json($this->browser)['error']);
+
+        $this->get($this->advancePage());
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('"problem":"round_started"', $this->body());
+        $this->get('/api/compete/' . AdvanceRunScene::TOKEN . '/advance-cards/en');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * Another try stands open only as long as it can be taken
+     */
+    public function testAnotherTryIsOpenUntilTheRoundStarts(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->refuse($this->scene->sent());
+        $status = function (): mixed {
+            $this->get('/api/compete/' . AdvanceRunScene::TOKEN . '/advance-cards/en');
+            $cards = self::json($this->browser)['cards'];
+            self::assertIsArray($cards);
+            self::assertIsArray($cards[0]);
+            self::assertSame(AdvanceRunScene::ROUND, $cards[0]['round']);
+
+            return $cards[0]['status'];
+        };
+        self::assertSame('refused', $status());
+
+        self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\GiveAnotherAdvanceTry(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $run->id->toString(), AdvanceRunScene::HOST, $run->status));
+        self::assertSame('open', $status());
+        $this->scene->roundRan(1);
+        self::assertSame('refused', $status());
+    }
+
+    /**
+     * Nobody to wait for, and no alarm about a page never opened (control_rows.js)
+     */
+    public function testTheControlRoomKnowsWhoSolvedInAdvance(): void
+    {
+        $this->scene->allow();
+        $this->scene->sent();
+        $this->scene->running(OnlineRoundsFixture::PARTICIPANT_CONNECTED);
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        $page = $this->get('/en/online-rounds/' . AdvanceRunScene::ROUND . '/control');
+        $state = json_decode($page->filter('[data-online-control-target="initialState"]')->text(normalizeWhitespace: false), true);
+        self::assertIsArray($state);
+        self::assertIsArray($state['participants']);
+        $ahead = [];
+
+        foreach ($state['participants'] as $participant) {
+            self::assertIsArray($participant);
+            self::assertIsString($participant['participantId']);
+            $ahead[$participant['participantId']] = $participant['ahead'] ?? null;
+        }
+
+        self::assertSame(
+            [AdvanceRunScene::PERSON => 'solved', OnlineRoundsFixture::PARTICIPANT_CONNECTED => 'solving'],
+            array_intersect_key(array_filter($ahead), [AdvanceRunScene::PERSON => true, OnlineRoundsFixture::PARTICIPANT_CONNECTED => true]),
+        );
+        self::assertCount(2, array_filter($ahead), 'everybody else as ever');
+    }
+
+    /**
+     * Who waits longest is whoever sent it first, however early another began
+     */
+    public function testTheListToCheckIsInTheOrderOfTheSending(): void
+    {
+        $this->scene->allow();
+        $early = $this->scene->running();
+        $this->scene->sent(60, OnlineRoundsFixture::PARTICIPANT_CONNECTED);
+        $this->scene->done($early, 1800);
+        $this->scene->pass(15);
+        $this->scene->send($early);
+
+        self::assertSame(
+            [OnlineRoundsFixture::PARTICIPANT_CONNECTED, AdvanceRunScene::PERSON],
+            array_map(
+                static fn (array $row): string => $row['run']->onlineEntry->entry->participant->id->toString(),
+                self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHosts::class)->lists(AdvanceRunScene::ROUND)['to_check'],
+            ),
+        );
+    }
+
     public function testTheApiTakesNothingThatIsNotOnes(): void
     {
         $this->scene->allow();
@@ -423,6 +517,11 @@ final class AdvancePagesTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
 
         TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        // Told by the bell, once whatever the number of names, and without any of them
+        $bell = $this->get('/en/notifications')->filter('[data-testid="advance-asked-notification"]');
+        self::assertCount(1, $bell);
+        self::assertStringContainsString('asks to solve', $bell->text());
+        self::assertStringNotContainsString('Arthur', $bell->text());
         $list = $this->get(self::RUNS);
         self::assertCount(4, $list->filter('[data-advance-request]'));
         self::assertStringContainsString('Nora <i>Notoken</i>', $list->filter('[data-advance-requests]')->text());
@@ -508,6 +607,8 @@ final class AdvancePagesTest extends WebTestCase
         $desk = $this->get('/en/manage-round-results/' . AdvanceRunScene::ROUND);
         self::assertResponseIsSuccessful();
         self::assertSame('1', $desk->filter('[data-advance-held]')->attr('data-advance-held'));
+        // The question before publishing does not call them missing (missingAtPublish())
+        self::assertMatchesRegularExpression('/^\["participant_round:[0-9a-f-]{36}"\]$/', (string) $desk->filter('[data-advance-held]')->attr('data-advance-held-entries'));
         self::assertStringContainsString('1 result comes in after the end.', $desk->filter('[data-advance-held]')->text());
         self::assertCount(0, $this->get(self::RUNS)->filter('[data-advance-release]'), 'the round has not been yet');
     }

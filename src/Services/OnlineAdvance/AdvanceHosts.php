@@ -91,8 +91,8 @@ final readonly class AdvanceHosts
             ];
         }
 
-        // Who waits longest is checked first
-        $lists[self::TO_CHECK] = array_reverse($lists[self::TO_CHECK]);
+        // Who waits longest is checked first - since the sending, however early they solved it
+        usort($lists[self::TO_CHECK], static fn (array $a, array $b): int => [$a['run']->sentAt, $a['run']->id->toString()] <=> [$b['run']->sentAt, $b['run']->id->toString()]);
 
         return $lists;
     }

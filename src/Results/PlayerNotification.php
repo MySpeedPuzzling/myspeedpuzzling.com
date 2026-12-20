@@ -503,6 +503,14 @@ readonly final class PlayerNotification
         return $this->notificationType === NotificationType::AdvanceRecordingSent && $this->roundId !== null;
     }
 
+    /**
+     * Somebody asked at the private address to solve a round in advance (venue-parts.md §7) - organisers only
+     */
+    public function isAdvanceSolveAskedNotification(): bool
+    {
+        return $this->notificationType === NotificationType::AdvanceSolveAsked && $this->roundId !== null;
+    }
+
     public function isOnlineTimelapseReadyNotification(): bool
     {
         return $this->notificationType === NotificationType::OnlineTimelapseReady && $this->roundId !== null;

@@ -12004,6 +12004,7 @@ online_rounds:
             ready: "準備完了：%of%人中%count%人"
             finished: "完成：%of%人中%count%人"
             offline: "オフライン：%count%人"
+            ahead: "事前に完了：%count%人"
         row:
             late: "遅れて届いた"
             no_pictures: "写真なし"
@@ -12021,6 +12022,8 @@ online_rounds:
             other_device: "別の端末"
             ready: "準備完了"
             solving: "挑戦中"
+            solved_ahead: "事前に完了"
+            solving_ahead: "事前の挑戦がまだ続いています"
             done: "完成またはピース数報告済み：%count%人"
         title: "コントロールルーム"
         intro: "ここでラウンドを開始し、全員のスマートフォンを見守ります：誰が準備完了か、誰がオンラインか、誰のカメラが動いているか、誰が完成したか。"
@@ -24862,7 +24865,9 @@ online_stage:
 online_advance:
     notification:
         sent: "%competition%の%round%を事前に組んだ人がいます。録画を確認してください。"
+        asked: "%competition%の%round%を事前に組みたいという申し込みがあります。入力された名前を確認してください。"
     held: "{1}終了後に%count%件の結果が加わります。|[0,Inf[終了後に%count%件の結果が加わります。"
+    held_publish: "{1}ラウンド終了後、さらに%count%件の結果が自動で加わります。|[0,Inf[ラウンド終了後、さらに%count%件の結果が自動で加わります。"
     access:
         off: "なし"
         chosen: "自分が選んだ人"

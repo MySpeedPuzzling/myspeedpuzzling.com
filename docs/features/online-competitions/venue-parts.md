@@ -1902,8 +1902,8 @@ stands above only when it was made. A decision carries the status the host saw (
 - Refusing after the round has started leaves the person with nothing (no live solve, no other try): the page says so above
   the refuse form.
 - Accept with another time or pieces; another try (also after a refusal); "let them solve it live" only without a Done.
-- **Told by the bell**: `AdvanceRecordingSent` to every organiser of the event, one while unread per round, no name in it, never
-  a push.
+- **Told by the bell**: `AdvanceRecordingSent` (a recording was sent) and `AdvanceSolveAsked` (a name waits) to every organiser of the
+  event, one of each while unread per round, no name in it, never a push.
 - Release: `OnlineRoundEndSafetyNet` queues `ReleaseAdvanceRuns` 2 minutes after the end of the running clock
   (an "End now" by mistake can still be reset; publishing by itself comes at 5), `PublishRoundResults` releases first when a
   host publishes earlier, an accept after the end asks for it at once. An official result already standing is never overwritten:
@@ -1945,23 +1945,57 @@ while the clock runs and after Send (the card says each, its link stays Czech), 
 (no asking while the clock ticks, one more per tap). Not walked: a real camera, iPhone, Android,
 a solve of an hour, the network lost at Done, the time-lapse video (no ffmpeg there).
 
-**The lounge** (§4). The event's people directory carries, on the server only, the rounds somebody solved in advance, until when
-they are filming and whether their lounge camera is on (`GetOnlinePeople::directory()`, `OnlineAdvanceSolvers`):
+**The camera** (decided by Jan, 2026-12-20, after the first live walk). Whoever has an advance run for a round that has not
+ended - prepared, running, sent, accepted, refused, left behind - **shows no camera to anybody but the hosts** until that round
+has ended by its clock: not in the lounge, on the strip, the Puzzle wall, in the studio or on the stage. The rule hangs on that
+person alone, never on who looks, so nobody can compare two screens. One service answers it for every place
+(`AdvanceCamera`, from the `ahead` of the event's people directory, `GetOnlinePeople`):
+- A code nobody used counts for the 30 minutes it can be used, then nothing is on their table. Dropped or released by hand:
+  nothing to wait for. Runs of the same account in other events count too, there only until a week after the plan of a round
+  that never ran.
+- **They never believe they are seen**: the camera button is refused with "You have solved <round> in advance. Your camera stays
+  off in the lounge until that round is over." (`solved_ahead`), and the pages of a round with video say the same. A lounge
+  camera already on is turned off when the run is prepared (`SignalAdvanceRunMoved`), and comes back only by their own tap.
+  Others see what they see of anybody without a camera.
+- The hosts' evidence camera of a live round is no part of it: hosts see it as ever.
+- What differs for others: in a round where everybody sees each other, such a person is not on the strip's list at all, while
+  one who switched their own camera off is. It tells "no camera to show", not why.
+
+**The lounge** (§4). The directory carries, on the server only, the rounds somebody solved in advance and until when they are
+filming:
 - **Filming now = solving**: no camera, voice or message of theirs in any lounge, also not in another event's of the same
   account, and the whole pair or team with them (`LoungeAccess::isFilmingInAdvance()`). A run left behind ends with its own clock.
 - **Who solved the round in advance is not solving it** on the day: the lounge is open to them while the others solve, as to
-  anybody of the event who is not in that round. Their link has no entry of it, so they have the chat but no camera, no
-  microphone and no hall (`not_in_room`) as long as the link is about that round; with another round of theirs they have them.
-- Their camera stays hidden from whoever still has that puzzle before them, as for a round of the day already shown
-  (`LoungeVenue::solvedAheadOf()`).
-- **Nobody is told why.** `SignalAdvanceRunMoved` (start, send, drop, a deleted account) has the directory of every event of theirs read again; the open pages hear of it only
-  when a lounge camera of theirs is on, because it goes or comes back before everybody's eyes anyway. What others are sent of
-  somebody without a camera is the same with and without a recording (the strip of the round, the wall). With one, a camera
-  during a round they are entered in shows that they are not solving it: their own choice on the day. And before that round two
-  people comparing their lounges could tell: the camera is there for who is not in the round and missing for who is. Chosen
-  over showing that table to somebody who still has the puzzle before them.
+  anybody of the event who is not in that round. Their link has no entry of it, so they have the chat but no microphone and
+  no hall (`not_in_room`) as long as the link is about that round; the page says so ("chat only here").
+- **Nobody is told why.** `SignalAdvanceRunMoved` (prepare, start, send, drop, a deleted account) has the directory of every event of
+  theirs read again; open pages of others hear of it only when a lounge camera of theirs goes off, as with any other.
 - A yes that enters somebody into the round tells board, people and lounge (`SignalOnlineEventPeopleChanged`); a release reaches
   the board through `OfficialResultsLiveUpdates`, as every other result.
+
+**After the live walk** (2026-12-20; its findings 1 - 11):
+- **Nobody is taken out of a solve that is going on.** "Give another try" and "Let them solve it live" are refused while the run
+  is Running, on the server under the run's lock and on the page ("They are solving right now"). Such a run is the host's again
+  15 minutes after its limit, or when nothing has come from it for 30 minutes (`AdvanceRunGoing`), with a question that says
+  what is lost. Both carry the status the host saw.
+- **One result text** for the person's page, the hosts' list and the check (`AdvanceRunResult`): a correction to pieces replaces the
+  time everywhere. Words are set in the size of words, only a clock in the size of a clock.
+- **Pictures over a reload**: a bundle has 10 pictures, and the unfinished one is kept in the device's store after every picture
+  (`timelapse.js` `growing`, `media_outbox.js`); it is closed when the page goes (hidden, `pagehide`). The next page sends what is left.
+  Measured with a reload, a closed page and Back 45 s into the solve: before, 9 of about 23 pictures arrived and the first 45 s
+  were one hole; now all of them, with no gap longer than the usual 3 s. The quota is 1,000 bundles and 400 retries a run.
+- **The cards** say one thing about a round: the box "You have solved this round already" stands only beside a card that says
+  sent or accepted. Another try is "open" only while the round waits. While something may still move the page reads the cards
+  again every 30 s.
+- **A start after the round has begun** says so (409 `round_started`, and on the page), instead of "that did not work":
+  `AdvanceSolving::isKnownTo()` - whoever the hosts let solve it. No card leads there any more.
+- **The consent box** is empty before every try, also when the browser would restore it.
+- **The hosts**: the list "to check" goes by the moment of sending. A solve still going on is compared with the time that has
+  passed (a minute is left for pictures on their way), and pictures of two devices count once per moment, so "74 of about 47"
+  cannot happen. The control room shows "Solved in advance" or "Solving in advance" instead of "Offline", counted apart
+  (`GetOnlineLiveParticipants` `ahead`). The question before publishing says "N results come in after the round has ended" and does not
+  call them missing (`official_results_desk_publish.js`).
+- Not a fault: the person's page never shows the puzzle (see "The secret").
 
 **Not shared caches**: everything of part J itself is read fresh. `AdvanceCards` (the card on the personal link) would be the
 place for `SharedAnswers`, if its reads ever show up.

@@ -11,8 +11,10 @@ use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Value\OnlineAdvanceOutcome;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineFinishRule;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
+use SpeedPuzzling\Web\Value\RoundClock;
 
 /**
  * The pictures of a run of a solve recorded in advance, and what a host must look at before accepting it
@@ -31,6 +33,10 @@ readonly final class AdvanceRunEvidence
     private const int NEEDS_A_LOOK_MS = 30_000;
     // Holes too small to list, but too many: fewer pictures than this share of what the run's length makes
     private const float ENOUGH_PICTURES = 0.9;
+    // Two devices filming at once take a picture each: what comes sooner than this share of the pace is the same moment again
+    private const float ANOTHER_MOMENT = 0.8;
+    // A solve that goes on: a picture needs this long to arrive (a chunk is 10 pictures, then its upload)
+    private const int ON_ITS_WAY_MS = 60_000;
     // As for a live round's automatic result (OnlineFinishPictures): a picture this close before the finish
     private const int NEAR_FINISH_MS = 90_000;
     // Reported by the phone and not yet found in the store: VerifyOnlineMedia tries for about 40 minutes (the `async`
@@ -93,9 +99,10 @@ readonly final class AdvanceRunEvidence
         }
 
         $finish = self::finishPictureOf($outcome, $all);
-        $moments = self::moments($run, $chunks, $outcome);
-        $gaps = $this->gaps($run, $moments, $outcome);
-        $pictures = ['arrived' => count($moments), 'expected' => self::expected($run, $outcome)];
+        $until = $this->filmedUntil($run, $outcome);
+        $moments = self::moments($run, $chunks, $until);
+        $gaps = self::gaps($run, $moments, $until);
+        $pictures = self::pictures($run, $moments, $until);
         $looks = [];
 
         if ($box === null) {
@@ -152,29 +159,60 @@ readonly final class AdvanceRunEvidence
     }
 
     /**
-     * How many pictures the solve makes at the pace its phone was given
+     * Until when pictures can be missed: Done, else the end of the time - and of a solve that goes on only what has had the
+     * time to arrive, so nobody is told of a hole that lies in the future
      */
-    private static function expected(OnlineAdvanceRun $run, OnlineAdvanceOutcome $outcome): int
+    private function filmedUntil(OnlineAdvanceRun $run, OnlineAdvanceOutcome $outcome): null|int
     {
         if ($run->startedAtMs === null || $run->endsAtMs === null) {
-            return 0;
+            return null;
         }
 
-        return intdiv(
-            max(0, ($outcome->finish->momentMs ?? $run->endsAtMs) - $run->startedAtMs),
-            self::frameEveryMs(intdiv($run->endsAtMs - $run->startedAtMs, 60_000)),
-        );
+        if ($outcome->finish !== null) {
+            return $outcome->finish->momentMs;
+        }
+
+        return $run->status === OnlineAdvanceRunStatus::Running
+            ? max($run->startedAtMs, min($run->endsAtMs, RoundClock::milliseconds($this->clock->now()) - self::ON_ITS_WAY_MS))
+            : $run->endsAtMs;
     }
 
     /**
-     * When the arrived pictures of the solve were taken, in order - from the start to Done (or the end of the time)
+     * How many pictures the solve makes at the pace its phone was given, and how many of those moments arrived - from
+     * whichever device
+     *
+     * @param list<int> $moments
+     * @return array{arrived: int, expected: int}
+     */
+    private static function pictures(OnlineAdvanceRun $run, array $moments, null|int $until): array
+    {
+        if ($run->startedAtMs === null || $run->endsAtMs === null || $until === null) {
+            return ['arrived' => 0, 'expected' => 0];
+        }
+
+        $everyMs = self::frameEveryMs(intdiv($run->endsAtMs - $run->startedAtMs, 60_000));
+        $expected = intdiv(max(0, $until - $run->startedAtMs), $everyMs);
+        $arrived = 0;
+        $last = null;
+
+        foreach ($moments as $moment) {
+            if ($last === null || $moment - $last >= $everyMs * self::ANOTHER_MOMENT) {
+                $arrived++;
+                $last = $moment;
+            }
+        }
+
+        return ['arrived' => min($arrived, $expected), 'expected' => $expected];
+    }
+
+    /**
+     * When the arrived pictures of the solve were taken, in order
      *
      * @param list<OnlineEntryMedia> $chunks
      * @return list<int>
      */
-    private static function moments(OnlineAdvanceRun $run, array $chunks, OnlineAdvanceOutcome $outcome): array
+    private static function moments(OnlineAdvanceRun $run, array $chunks, null|int $until): array
     {
-        $until = $outcome->finish->momentMs ?? $run->endsAtMs;
         $moments = [];
 
         foreach ($chunks as $chunk) {
@@ -197,16 +235,16 @@ readonly final class AdvanceRunEvidence
      * @return list<array{fromMs: int, toMs: int}> the stretches of the solve nothing was filmed in - also before the first
      *         picture and between the last one and Done
      */
-    private function gaps(OnlineAdvanceRun $run, array $moments, OnlineAdvanceOutcome $outcome): array
+    private static function gaps(OnlineAdvanceRun $run, array $moments, null|int $until): array
     {
-        if ($run->startedAtMs === null || $run->endsAtMs === null) {
+        if ($run->startedAtMs === null || $until === null) {
             return [];
         }
 
         $gaps = [];
         $last = $run->startedAtMs;
 
-        foreach ([...$moments, $outcome->finish->momentMs ?? $run->endsAtMs] as $moment) {
+        foreach ([...$moments, $until] as $moment) {
             if ($moment - $last > self::HOLE_MS) {
                 $gaps[] = ['fromMs' => $last, 'toMs' => $moment];
             }

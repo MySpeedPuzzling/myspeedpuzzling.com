@@ -106,6 +106,37 @@ final class AdvanceRunEvidenceTest extends KernelTestCase
         self::assertSame(['arrived' => 93, 'expected' => 100], $evidence['pictures']);
     }
 
+    /**
+     * Looked at while the solve goes on: what is still to come is missing nowhere, what never came is
+     */
+    public function testASolveStillGoingIsComparedWithTheTimeThatHasPassed(): void
+    {
+        $run = $this->scene->running();
+        $evidence = fn (): array => self::getContainer()->get(AdvanceRunEvidence::class)->of($this->fresh($run));
+        self::assertSame([], $evidence()['looks']);
+        self::assertSame([], $evidence()['gaps']);
+
+        // 90 seconds on the clock, the pictures of the first minute are here, the next ones on their way
+        $this->scene->pass(30);
+        self::assertSame(['arrived' => 10, 'expected' => 10], $evidence()['pictures']);
+        self::assertSame([], $evidence()['looks']);
+
+        $this->scene->pass(600);
+        self::assertSame([[58, 630]], $this->gaps($run), 'nothing came for ten minutes');
+        self::assertContains('gaps', $evidence()['looks']);
+    }
+
+    public function testTwoDevicesMakeNoMorePicturesThanThereAreMoments(): void
+    {
+        $run = $this->scene->filmed(seconds: 300);
+        $this->scene->picture($run, OnlineMediaKind::TimelapseChunk, manifest: array_map(
+            static fn (int $number): array => ['offset' => $number * 100, 'length' => 100, 'captureMs' => (int) $run->startedAtMs + $number * 3000 + 1400],
+            range(0, 59),
+        ));
+
+        self::assertSame(['arrived' => 100, 'expected' => 100], self::getContainer()->get(AdvanceRunEvidence::class)->of($this->fresh($run))['pictures']);
+    }
+
     public function testAHoleOfHalfAMinuteNeedsALookAtTheEndToo(): void
     {
         $run = $this->scene->filmed(seconds: 300, holes: [[267, 400]]);

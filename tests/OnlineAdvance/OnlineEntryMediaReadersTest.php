@@ -50,7 +50,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
     private const array ENTRIES = [
         'Query/GetOnlineAdvanceRounds.php::concerning' => self::ADVANCE,
         'Query/GetOnlineAdvanceRounds.php::hasRuns' => self::ADVANCE,
-        'Query/GetOnlineAdvanceRounds.php::held' => self::ADVANCE,
+        'Query/GetOnlineAdvanceRounds.php::heldEntries' => self::ADVANCE,
         'Query/GetOnlineAdvanceRounds.php::startedEntries' => self::ADVANCE,
         'Repository/OnlineAdvanceRunRepository.php::ofParticipants' => self::ADVANCE,
         'Repository/OnlineAdvanceRunRepository.php::ofRound' => self::ADVANCE,
@@ -128,6 +128,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Query/GetOnlineAdvanceRounds.php' => self::OWN,
         'Query/GetOnlinePeople.php' => 'directory(): `advance` and `filmingUntilMs` stay on the server (LoungeAccess, LoungeVenue). What others are sent changes only with a camera that is on in the lounge (AdvanceRunInLoungeTest).',
         'Query/OnlineAdvanceSolvers.php' => 'The SQL of the two above.',
+        'Query/GetOnlineLiveParticipants.php' => 'The hosts\' control room says "Solved in advance" instead of "Offline" (`ahead`, behind ONLINE_ROUNDS_MANAGE); its pictures and results leave the run out (AdvanceRunSecrecyTest: the only difference there).',
         'Query/GetOnlineTimelapseVideos.php' => self::OFFICIAL,
         'Query/GetParticipantOnlineMedia.php' => self::OFFICIAL,
         'Query/LiveOnlineEntry.php' => self::OFFICIAL,

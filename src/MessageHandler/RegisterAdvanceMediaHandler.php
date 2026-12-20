@@ -78,8 +78,8 @@ readonly final class RegisterAdvanceMediaHandler
         $bytes = $usage['bytes'] - ($replaces && $timelapse ? $superseded->declaredBytes : 0);
 
         if (
-            $counted >= ($timelapse ? OnlineEntryQuota::MAX_TIMELAPSE_CHUNKS_PER_ENTRY : OnlineEntryQuota::MAX_MEDIA_PER_ENTRY)
-            || ($timelapse && $usage['abandoned'] >= OnlineEntryQuota::MAX_TIMELAPSE_RETRIES_PER_ENTRY)
+            $counted >= ($timelapse ? OnlineEntryQuota::MAX_ADVANCE_CHUNKS_PER_RUN : OnlineEntryQuota::MAX_MEDIA_PER_ENTRY)
+            || ($timelapse && $usage['abandoned'] >= OnlineEntryQuota::MAX_ADVANCE_CHUNK_RETRIES_PER_RUN)
             || $bytes + $message->bytes > ($timelapse ? OnlineEntryQuota::MAX_TIMELAPSE_BYTES_PER_ENTRY : OnlineEntryQuota::MAX_MEDIA_BYTES_PER_ENTRY)
         ) {
             throw new OnlineMediaQuotaExceeded();

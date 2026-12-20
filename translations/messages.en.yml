@@ -12259,6 +12259,7 @@ online_rounds:
             ready: "Ready: %count% of %of%"
             finished: "Finished: %count% of %of%"
             offline: "Offline: %count%"
+            ahead: "Solved in advance: %count%"
         row:
             late: "Came late"
             no_pictures: "No pictures"
@@ -12276,6 +12277,8 @@ online_rounds:
             other_device: "Other device"
             ready: "Ready"
             solving: "Puzzling"
+            solved_ahead: "Solved in advance"
+            solving_ahead: "Still solving in advance"
             done: "Finished or sent their pieces: %count%"
         title: "Control room"
         intro: "Start the round here and watch everybody's phone: who is ready, who is online, whose camera works and who has finished."
@@ -25159,7 +25162,9 @@ online_stage:
 online_advance:
     notification:
         sent: "Somebody solved %round% (%competition%) in advance. Check the recording."
+        asked: "Somebody asks to solve %round% (%competition%) in advance. Check the name they gave."
     held: "{1}%count% result comes in after the end.|[0,Inf[%count% results come in after the end."
+    held_publish: "{1}%count% more result comes in by itself once the round has ended.|[0,Inf[%count% more results come in by themselves once the round has ended."
     access:
         off: "Nobody"
         chosen: "The people I choose"

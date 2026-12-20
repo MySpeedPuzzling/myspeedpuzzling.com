@@ -36,7 +36,7 @@ final class PushComposerTest extends KernelTestCase
     public static function typesAndLocales(): iterable
     {
         foreach (NotificationType::cases() as $type) {
-            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent) {
+            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked) {
                 // In-app only (testARecordingToCheckIsNeverPushed, testEventCommunityPhotosAreNeverPushed, testAHelpfulMarkIsNeverPushed)
                 continue;
             }
@@ -194,6 +194,7 @@ final class PushComposerTest extends KernelTestCase
         self::bootKernel();
 
         self::assertNull(self::getContainer()->get(PushComposer::class)->forNotification(self::notification(NotificationType::AdvanceRecordingSent), self::ID, 'en'));
+        self::assertNull(self::getContainer()->get(PushComposer::class)->forNotification(self::notification(NotificationType::AdvanceSolveAsked), self::ID, 'en'));
     }
 
     /**

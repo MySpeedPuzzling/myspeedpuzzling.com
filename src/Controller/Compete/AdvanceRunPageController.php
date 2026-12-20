@@ -64,7 +64,7 @@ final class AdvanceRunPageController extends AbstractController
             $access === null
             || $onlineRound === null
             || $onlineRound->round->competition->id->equals($access->competition->id) === false
-            || $this->advanceSolving->isOpenFor($onlineRound, $access->participant) === false
+            || $this->advanceSolving->isKnownTo($onlineRound, $access->participant) === false
         ) {
             return self::private($this->render('compete/not_found.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
         }

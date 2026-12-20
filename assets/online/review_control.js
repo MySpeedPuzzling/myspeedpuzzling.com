@@ -101,18 +101,22 @@ export function participantView(participant, { serverNowMs, startedAtMs = null, 
     const finishMs = tapMs === null ? detectedMs : (detectedMs === null ? tapMs : Math.max(tapMs, detectedMs));
     const finished = finishMs !== null;
     const finishSource = !finished ? null : (finishMs === tapMs ? 'button' : 'detection');
+    // Solved the round in advance (venue-parts.md §7) - or that clock still runs: nobody to wait for on the day, so nothing
+    // about a page or a phone is said, least of all in red
+    const ahead = ['solving', 'solved'].includes(participant?.ahead) ? participant.ahead : null;
     const elapsed = (moment) => (moment !== null && Number.isFinite(startedAtMs) && moment >= startedAtMs ? moment - startedAtMs : null);
     const finishElapsedMs = elapsed(finishMs);
 
     return {
-        readiness,
-        online,
+        ahead,
+        readiness: ahead === null ? readiness : 'ahead',
+        online: ahead === null ? online : null,
         lastSeenAgoMs,
-        camera,
-        hidden: online === true && presence?.visible === false,
-        clockQuality,
+        camera: ahead === null ? camera : 'unknown',
+        hidden: ahead === null && online === true && presence?.visible === false,
+        clockQuality: ahead === null ? clockQuality : 'unknown',
         clockErrorMs: rttMs === null ? null : Math.round(rttMs / 2),
-        otherDevice,
+        otherDevice: ahead === null && otherDevice,
         // Paired with a code (venue.md §4): one puzzler with two devices, nothing to look at
         otherDevicePaired: otherDevice && participant?.otherDevice?.paired === true,
         finished,
@@ -121,7 +125,7 @@ export function participantView(participant, { serverNowMs, startedAtMs = null, 
         finishElapsedMs,
         detectedElapsedMs: elapsed(detectedMs),
         tapElapsedMs: elapsed(tapMs),
-        detector: detectorStatus(participant, detection),
+        detector: ahead === null ? detectorStatus(participant, detection) : null,
         finishAfterEnd: finished && Number.isFinite(endedAtMs) && finishMs > endedAtMs,
         reported: participant?.reported ?? null,
         confirmed: participant?.review === 'confirmed',
@@ -136,10 +140,18 @@ export function participantView(participant, { serverNowMs, startedAtMs = null, 
  * @param {Array<ReturnType<typeof participantView>>} views
  */
 export function countsOf(views) {
-    const counts = { entered: 0, seen: 0, ready: 0, online: 0, cameraOff: 0, finished: 0, reported: 0 };
+    const counts = { entered: 0, seen: 0, ready: 0, online: 0, cameraOff: 0, finished: 0, reported: 0, ahead: 0 };
 
     for (const view of Array.isArray(views) ? views : []) {
         counts.entered += 1;
+
+        if ((view.ahead ?? null) !== null) {
+            // Counted apart: nobody to wait for, and no Done of this round
+            counts.ahead += 1;
+
+            continue;
+        }
+
         counts.seen += view.readiness !== 'not_seen' ? 1 : 0;
         counts.ready += view.readiness === 'ready' ? 1 : 0;
         counts.online += view.online === true ? 1 : 0;
@@ -172,9 +184,9 @@ export function startReach(rows) {
 export function matchesFilter(view, filter) {
     switch (filter) {
         case 'not_ready':
-            return view.readiness !== 'ready' && !view.finished;
+            return (view.ahead ?? null) === null && view.readiness !== 'ready' && !view.finished;
         case 'offline':
-            return view.online !== true;
+            return (view.ahead ?? null) === null && view.online !== true;
         case 'finished':
             return view.finished;
         default:

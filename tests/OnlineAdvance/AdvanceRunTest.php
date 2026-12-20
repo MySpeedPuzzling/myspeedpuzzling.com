@@ -534,11 +534,11 @@ final class AdvanceRunTest extends KernelTestCase
         $everyMs = AdvanceRunEvidence::frameEveryMs(null);
         $minutes = self::number(OnlineAdvanceRun::NO_LIMIT_MINUTES);
         $frames = self::number((int) ceil($minutes * 60_000 / $everyMs));
-        $chunks = self::number((int) ceil($frames / 20));
+        $chunks = self::number((int) ceil($frames / 10));
 
         self::assertLessThanOrEqual(4_000, $frames);
         // A host's reload or a camera gone for a moment makes chunks shorter: twice as many still fit
-        self::assertLessThan(OnlineEntryQuota::MAX_TIMELAPSE_CHUNKS_PER_ENTRY, 2 * $chunks);
+        self::assertLessThan(OnlineEntryQuota::MAX_ADVANCE_CHUNKS_PER_RUN, 2 * $chunks);
         self::assertLessThan(OnlineEntryQuota::MAX_TIMELAPSE_BYTES_PER_ENTRY, self::number($frames * 200 * 1024));
         // An event for every chunk and photo, a camera and a page that come and go every minute
         self::assertLessThan(OnlineEntryQuota::MAX_EVENTS_PER_ENTRY, 2 * $chunks + 4 * $minutes);

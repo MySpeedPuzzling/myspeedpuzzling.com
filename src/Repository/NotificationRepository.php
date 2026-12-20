@@ -155,9 +155,10 @@ readonly final class NotificationRepository
     }
 
     /**
-     * The organiser has not read yet that a recording of the round waits (AdvanceRecordingSent) - one line per round
+     * The organiser has an unread line of this type about the round already (AdvanceRecordingSent, AdvanceSolveAsked) - one
+     * line per round
      */
-    public function hasUnreadAdvanceRecordingSent(string $playerId, string $roundId): bool
+    public function hasUnreadOfRound(string $playerId, string $roundId, NotificationType $type): bool
     {
         $count = $this->entityManager->createQueryBuilder()
             ->select('COUNT(n.id)')
@@ -167,7 +168,7 @@ readonly final class NotificationRepository
             ->andWhere('n.readAt IS NULL')
             ->andWhere('n.targetCompetitionRound = :round')
             ->setParameter('player', $playerId)
-            ->setParameter('type', NotificationType::AdvanceRecordingSent)
+            ->setParameter('type', $type)
             ->setParameter('round', $roundId)
             ->getQuery()
             ->getSingleScalarResult();

@@ -130,9 +130,14 @@ final class AdvanceRunSecrecyTest extends WebTestCase
         $without = $this->walk($participantId, $everything);
         self::assertSame(array_keys($with), array_keys($without));
         $different = [];
+        // The hosts' control room says it instead of "Offline" - that one word, and nothing else of it (the rest is compared)
+        $controlRoom = ['online_control_room.en as a host', 'online_live.en as a host'];
+        $mark = $status === OnlineAdvanceRunStatus::Running ? ',"ahead":"solving"' : ',"ahead":"solved"';
 
         foreach ($with as $page => $body) {
-            if ($body !== $without[$page]) {
+            self::assertSame(in_array($page, $controlRoom, true) ? 1 : 0, substr_count($body, $mark), $page);
+
+            if (str_replace($mark, '', $body) !== $without[$page]) {
                 $different[] = $page;
             }
         }

@@ -48,7 +48,7 @@ final readonly class AdvanceRunApi
         if (
             $onlineRound === null
             || $onlineRound->round->competition->id->equals($access->competition->id) === false
-            || $this->advanceSolving->isOpenFor($onlineRound, $access->participant) === false
+            || $this->advanceSolving->isKnownTo($onlineRound, $access->participant) === false
         ) {
             return $this->api->error('unknown_round', JsonResponse::HTTP_NOT_FOUND);
         }

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineAdvance;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -21,11 +23,12 @@ final readonly class AdvanceCards
         private OnlineRoundRepository $onlineRoundRepository,
         private AdvanceSolving $advanceSolving,
         private UrlGeneratorInterface $urlGenerator,
+        private ClockInterface $clock,
     ) {
     }
 
     /**
-     * @return list<array{name: string, status: string, url: string}> status: open / going / sent / accepted / official / refused / dropped
+     * @return list<array{round: string, name: string, status: string, url: string}> status: open / going / sent / accepted / official / refused / dropped
      */
     public function of(CompetitionParticipant $participant, string $token): array
     {
@@ -39,10 +42,14 @@ final readonly class AdvanceCards
             }
 
             $run = $this->advanceSolving->runOf($roundId, $participant);
+            // Another try is one to take only as long as the round waits
+            $mayStart = $run === null || $run->status === OnlineAdvanceRunStatus::Prepared
+                || ($run->anotherTryAt !== null && RoundClock::fromRound($onlineRound->round, $this->clock->now())->isWaiting());
             $cards[] = [
+                'round' => $roundId,
                 'name' => $onlineRound->round->name,
                 'status' => match (true) {
-                    $run === null, $run->anotherTryAt !== null, $run->status === OnlineAdvanceRunStatus::Prepared => 'open',
+                    $mayStart => 'open',
                     $run->status === OnlineAdvanceRunStatus::Running => 'going',
                     $run->releasedAt !== null => 'official',
                     default => $run->status->value,

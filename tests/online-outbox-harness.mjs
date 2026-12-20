@@ -20,6 +20,7 @@ import {
     BURST_CONTENT_TYPE,
     createMediaMemoryStorage,
     createMediaStorage,
+    GROWING_MS,
     MAX_AGE_MS,
     MAX_PRESIGNS_IN_A_ROW,
     MEDIA_DATABASE,
@@ -1505,6 +1506,77 @@ const scenarios = {
         await w.advance(60_000);
         assert.equal(shots, FRAMES_PER_CHUNK + 2);
         assert.equal(w.timers.length, 0);
+    },
+
+    async 'timelapse: an unfinished chunk is handed over after every picture under one id; a page that goes away sends it, the next one has another id'() {
+        const w = world();
+        const handed = [];
+        let shots = 0;
+        let ids = 0;
+        const capture = new TimelapseCapture({
+            grab: async () => ({ blob: photo(`f${++shots}`), captureMs: w.clock.now }),
+            enqueue: async (item) => handed.push(item),
+            schedule: w.schedule,
+            cancel: w.cancel,
+            framesPerChunk: 3,
+            growing: () => `chunk-${++ids}`,
+        });
+        const seen = () => handed.map((item) => `${item.id}:${item.manifest.length}${item.growing ? '+' : ''}`);
+
+        capture.update({ capturing: true, consent: true, roundId: ROUND, runStartedAtMs: START });
+        await settle();
+
+        for (let beat = 0; beat < 3; beat++) {
+            await w.advance(TIMELAPSE_EVERY_MS);
+            await settle();
+        }
+
+        assert.deepEqual(seen(), ['chunk-1:1+', 'chunk-1:2+', 'chunk-1:3', 'chunk-2:1+']);
+
+        // In the very same task: a page that goes away runs no other one
+        capture.flush();
+        assert.equal(seen().at(-1), 'chunk-2:1');
+        capture.flush();
+        assert.equal(handed.length, 5, 'nothing twice');
+        await w.advance(TIMELAPSE_EVERY_MS);
+        await settle();
+        assert.equal(seen().at(-1), 'chunk-3:1+', 'the page was only hidden: the pictures go on');
+        capture.flush();
+        capture.close();
+        assert.equal(seen().at(-1), 'chunk-3:1');
+    },
+
+    async 'timelapse outbox: a chunk that still grows is kept, not sent; the page that opens the outbox after it sends what there is, once'() {
+        const storage = createMediaMemoryStorage();
+        const { w, api, outbox } = mediaSetup({ storage, autoFlush: true });
+        const picture = (more) => outbox.enqueue({ kind: 'timelapse_chunk', takenMs: START, runStartedAtMs: START, roundId: ROUND, id: 'grows', ...more });
+
+        assert.equal((await picture({ blob: photo('1', 50), growing: true })).persisted, true);
+        await picture({ blob: photo('2', 90), growing: true });
+        await outbox.flush();
+        await w.advance(GROWING_MS * 2);
+        assert.equal(api.presigns.length, 0, 'never by the page that still adds to it');
+        assert.equal(outbox.timelapsePendingCount(), 0);
+        assert.deepEqual((await storage.getAll()).map((item) => item.bytes), [90], 'the newest only');
+
+        // The same page finishes it: sent at once, once
+        await picture({ blob: photo('3', 120) });
+        await outbox.flush();
+        await settle();
+        assert.equal(api.presigns.length, 1);
+        assert.equal(api.reports.length, 1);
+        assert.equal((await storage.getAll()).length, 0);
+
+        // Another page, closed for ever while its chunk grew
+        await outbox.enqueue({ kind: 'timelapse_chunk', blob: photo('4', 70), takenMs: START + 60_000, runStartedAtMs: START, roundId: ROUND, id: 'left', growing: true });
+        outbox.close();
+        const next = mediaSetup({ storage, w, autoFlush: true });
+        await next.outbox.flush();
+        assert.equal(next.api.presigns.length, 0, 'perhaps that page still lives');
+        await w.advance(GROWING_MS + 1);
+        await settle();
+        assert.equal(next.api.reports.length, 1);
+        assert.equal((await storage.getAll()).length, 0);
     },
 
     async 'timelapse: a slow phone skips a beat instead of piling pictures up; a failing grab is swallowed'() {

@@ -145,8 +145,9 @@ final class ResultsDeskController extends AbstractController
                 'mercure' => $this->subscription->forRound($roundId),
             ],
             'countries' => $countries,
-            // Solved in advance and held until the round has ended (venue-parts.md §7): the number only, for the hosts only
-            'advance_held' => $this->isGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId) ? $this->getOnlineAdvanceRounds->held($roundId) : 0,
+            // Solved in advance and held until the round has ended (venue-parts.md §7), for the hosts only: how many, and that
+            // the question before publishing does not call them missing
+            'advance_held' => $this->isGranted(OnlineRoundsVoter::ONLINE_ROUNDS_MANAGE, $competitionId) ? $this->getOnlineAdvanceRounds->heldEntries($roundId) : [],
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
 

@@ -12012,6 +12012,7 @@ online_rounds:
             ready: "Připraveno: %count% z %of%"
             finished: "Dokončilo: %count% z %of%"
             offline: "Offline: %count%"
+            ahead: "Složeno předem: %count%"
         row:
             late: "Přišlo pozdě"
             no_pictures: "Bez fotek"
@@ -12029,6 +12030,8 @@ online_rounds:
             other_device: "Jiné zařízení"
             ready: "Připraveno"
             solving: "Skládá"
+            solved_ahead: "Složeno předem"
+            solving_ahead: "Ještě skládá předem"
             done: "Dokončili nebo nahlásili dílky: %count%"
         title: "Velín"
         intro: "Tady spustíte kolo a sledujete telefony všech účastníků: kdo je připravený, kdo je online, komu funguje kamera a kdo už dokončil."
@@ -24898,7 +24901,9 @@ online_stage:
 online_advance:
     notification:
         sent: "Někdo složil kolo %round% (%competition%) předem. Zkontroluj záznam."
+        asked: "Někdo chce složit kolo %round% (%competition%) předem. Zkontroluj jméno, které uvedl."
     held: "{1}%count% výsledek přibude po konci.|[2,4]%count% výsledky přibudou po konci.|[0,Inf[%count% výsledků přibude po konci."
+    held_publish: "{1}%count% další výsledek přibude sám po konci kola.|[2,4]%count% další výsledky přibudou samy po konci kola.|[0,Inf[%count% dalších výsledků přibude samo po konci kola."
     access:
         off: "Nikdo"
         chosen: "Lidé, které vyberu"

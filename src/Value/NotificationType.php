@@ -61,6 +61,9 @@ enum NotificationType: string
     // organiser of the event, one while unread per round, in-app only (no push), naming nobody - no actor. Target = the round
     case AdvanceRecordingSent = 'AdvanceRecordingSent';
 
+    // Somebody asked at a round's private address to solve it in advance (same place, the same rules): a host answers
+    case AdvanceSolveAsked = 'AdvanceSolveAsked';
+
     // "I'd like to puzzle with you" on the player's partner finder listing (PartnerRequest), actor = the sender
     case PartnerRequest = 'PartnerRequest';
 

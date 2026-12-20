@@ -89,6 +89,10 @@ export const UPLOAD_MIN_BYTES_PER_SECOND = 32 * 1024;
 // Refusals listed for the page (refusedItems()) - the newest; status() counts them all
 export const REFUSED_LISTED = 50;
 
+// A chunk that still grows (enqueue's `growing`) is left alone this long after its newest picture: longer, and the page
+// that took it is gone - whoever opens this outbox next sends it
+export const GROWING_MS = 15_000;
+
 // Headers a browser sets itself - never copied from the presigned ones (Content-Length comes from the blob)
 const FORBIDDEN_HEADERS = ['content-length', 'host', 'connection', 'keep-alive', 'transfer-encoding', 'expect', 'date', 'origin', 'referer'];
 
@@ -357,6 +361,8 @@ export class MediaOutbox {
         // Chunks dropped because the time-lapse is off for this person now (dropTimelapse()): never written, loaded or
         // uploaded again, whatever was in flight
         this.goneTimelapse = new Set();
+        // Chunks this page still adds pictures to: in the store (another page finds them there), not among the work
+        this.growing = new Set();
         // dropTimelapse() swept the stored chunks since the last chunk came - the next call has nothing to read
         this.timelapseCleared = false;
         // The time-lapse lane's own pause (a chunk's trouble never pauses the evidence)
@@ -394,7 +400,7 @@ export class MediaOutbox {
 
             if (stored !== null) {
                 // Refused ones an older page kept are no work - prune() drops them
-                const mine = stored.filter((item) => (this.scope === null || item.scope === this.scope) && item.state !== 'refused' && !this.goneTimelapse.has(item.id));
+                const mine = stored.filter((item) => (this.scope === null || item.scope === this.scope) && item.state !== 'refused' && !this.goneTimelapse.has(item.id) && !this.growing.has(item.id));
                 const ids = new Set(mine.map((item) => item.id));
                 this.items = [...mine, ...[...this.unpersisted.values()].filter((item) => !ids.has(item.id))]
                     .sort((a, b) => a.seq - b.seq);
@@ -420,9 +426,11 @@ export class MediaOutbox {
      * @param {string|null} [media.roundId]
      * @param {number} [media.delayMs]          not before this long (spreads the uploads at the end of a round)
      * @param {number|null} [media.runStartedAtMs]  a time-lapse chunk's run (the round clock's start)
+     * @param {string|null} [media.id]          a chunk that grew: the same id every time
+     * @param {boolean} [media.growing]         more of this chunk follows - only kept on the device for now
      * @returns {Promise<{id: string, persisted: boolean, dropped: boolean}>}
      */
-    async enqueue({ kind, blob, takenMs, eventId = null, priority = null, manifest = null, contentType = null, roundId = null, delayMs = 0, runStartedAtMs = null }) {
+    async enqueue({ kind, blob, takenMs, eventId = null, priority = null, manifest = null, contentType = null, roundId = null, delayMs = 0, runStartedAtMs = null, id = null, growing = false }) {
         if (!MEDIA_KINDS.includes(kind)) {
             throw new TypeError(`Unknown media kind ${kind}`);
         }
@@ -444,7 +452,7 @@ export class MediaOutbox {
         const level = timelapse ? TIMELAPSE : (priority === CRITICAL || priority === PERIODIC ? priority : (kind === 'periodic' ? PERIODIC : CRITICAL));
         const now = this.now();
         const item = {
-            id: this.newId(),
+            id: id ?? this.newId(),
             scope: this.scope,
             seq: this.nextSeq(),
             createdAt: now,
@@ -474,6 +482,14 @@ export class MediaOutbox {
             lastFailure: null,
         };
 
+        if (growing) {
+            this.growing.add(item.id);
+            item.nextAttemptAt = now + GROWING_MS;
+
+            return { id: item.id, persisted: await this.serial(() => (this.growing.has(item.id) ? this.tryPut(item) : false)), dropped: false };
+        }
+
+        this.growing.delete(item.id);
         this.writing.add(item.id);
 
         if (timelapse) {

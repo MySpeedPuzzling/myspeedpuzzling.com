@@ -166,6 +166,7 @@
              publish_public: ('results_desk.publish.public.' ~ overview.category)|trans,
              publish_missing: browser_translation('results_desk.publish.missing.' ~ overview.category),
              publish_missing_later: 'results_desk.publish.missing_later'|trans,
+             publish_held: browser_translation('online_advance.held_publish'),
              publish_no_puzzle: browser_translation('results_desk.publish.no_puzzle.' ~ overview.category),
              puzzle_missing: 'results_desk.puzzle_missing'|trans,
              count_without_puzzle: browser_translation('results_desk.counts.without_puzzle'),
@@ -293,8 +294,8 @@
                     {% if round.publicUrl is not null %}<a href="{{ round.publicUrl }}" class="btn btn-outline-secondary" target="_blank" rel="noopener" data-public-link data-published="true" {{ is_published ? '' : 'hidden' }}>{{ 'results_desk.publication.public_page'|trans }}<i class="bi bi-box-arrow-up-right ms-1" aria-hidden="true"></i></a>{% endif %}
             </div>
         </section>
-        {% if advance_held > 0 %}
-            <p class="mng-section-help mb-3" data-advance-held="{{ advance_held }}"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_advance.held'|trans({'%count%': advance_held}) }} <a href="{{ path('online_advance_runs', {roundId: round.id}) }}">{{ 'online_advance.hosts.title'|trans }}</a></p>
+        {% if advance_held is not empty %}
+            <p class="mng-section-help mb-3" data-advance-held="{{ advance_held|length }}" data-advance-held-entries="{{ advance_held|json_encode|e('html_attr') }}"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_advance.held'|trans({'%count%': advance_held|length}) }} <a href="{{ path('online_advance_runs', {roundId: round.id}) }}">{{ 'online_advance.hosts.title'|trans }}</a></p>
         {% endif %}
 
         {% if round.usesStopwatchReveal %}

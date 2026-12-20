@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use SpeedPuzzling\Web\Value\RoundEntryRef;
 
 /**
  * The rounds a participant may solve in advance, and the counts the rules need (docs/features/online-competitions/
@@ -125,21 +126,36 @@ SQL,
      */
     public function held(string $roundId): int
     {
+        return count($this->heldEntries($roundId));
+    }
+
+    /**
+     * Whose those are (RoundEntryRef) - hosts only
+     *
+     * @return list<string>
+     */
+    public function heldEntries(string $roundId): array
+    {
         if (!Uuid::isValid($roundId)) {
-            return 0;
+            return [];
         }
 
-        $count = $this->database->fetchOne(
+        /** @var list<array{row_id: string, team_id: null|string}> $rows */
+        $rows = $this->database->fetchAllAssociative(
             <<<SQL
-SELECT COUNT(*)
+SELECT cpr.id AS row_id, cpr.team_id
 FROM online_advance_run run
 INNER JOIN online_entry oe ON oe.id = run.online_entry_id
 INNER JOIN competition_participant_round cpr ON cpr.id = oe.entry_id
 WHERE cpr.round_id = :round AND run.status = :accepted AND run.released_at IS NULL
+ORDER BY run.id
 SQL,
             ['round' => strtolower($roundId), 'accepted' => OnlineAdvanceRunStatus::Accepted->value],
         );
 
-        return is_numeric($count) ? (int) $count : 0;
+        return array_map(
+            static fn (array $row): string => ($row['team_id'] === null ? RoundEntryRef::participantRound($row['row_id']) : RoundEntryRef::team($row['team_id']))->toString(),
+            $rows,
+        );
     }
 }

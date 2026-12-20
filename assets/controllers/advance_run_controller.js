@@ -21,7 +21,7 @@ import { buildEvent, clockText, countdownText, deviceIdFrom, fill, memoryStorage
 import { createBeforeUnloadHandler, openEventOutbox, uuidv7 } from '../online/event_outbox.js';
 import { FrameGrabber } from '../online/frame_grabber.js';
 import { openMediaOutbox } from '../online/media_outbox.js';
-import { TimelapseCapture } from '../online/timelapse.js';
+import { FRAMES_PER_ADVANCE_CHUNK, TimelapseCapture } from '../online/timelapse.js';
 import { ScreenWakeLock } from '../online/wake_lock.js';
 import { chooseTranslation } from '../translation_choice.js';
 
@@ -72,6 +72,8 @@ export default class extends Controller {
             grab: () => this.grabber.timelapse(),
             enqueue: (item) => this.media?.enqueue(item) ?? Promise.resolve(),
             everyMs: this.state.frameEveryMs,
+            framesPerChunk: FRAMES_PER_ADVANCE_CHUNK,
+            growing: () => uuidv7(),
         });
         this.wakeLock = new ScreenWakeLock({ onChange: () => this.paint() }).attach();
         this.beeps = new Beeps();
@@ -93,6 +95,8 @@ export default class extends Controller {
         window.clearInterval(this.timer);
         window.clearInterval(this.poll);
         this.unlisten();
+        // Back inside the apps and the browser's own: the pictures not sent yet stay on the device
+        this.timelapse.flush();
         this.timelapse.close();
         this.camera.stop();
         this.wakeLock.detach();
@@ -534,7 +538,9 @@ export default class extends Controller {
                 this.record(hidden ? 'page.hidden' : 'page.visible', {});
             }
 
-            if (!hidden) {
+            if (hidden) {
+                this.timelapse.flush();
+            } else {
                 this.clock.check();
                 this.refresh();
 
@@ -553,6 +559,8 @@ export default class extends Controller {
             this.record('network.offline', {});
             this.paint();
         };
+        // A reload, a closed page - also where it is asked first ("Leave this page?")
+        this.onLeaving = () => this.timelapse.flush();
         this.onBeforeUnload = createBeforeUnloadHandler(() => ['countdown', 'running', 'undo', 'pieces', 'check'].includes(this.step)
             || picturesLeft({ media: this.media, events: this.events }).waiting > 0);
         // After a reload nobody has tapped yet, and a browser that denied the lock may grant it to a tap
@@ -565,6 +573,8 @@ export default class extends Controller {
         this.element.addEventListener('pointerup', this.onTap);
         window.addEventListener('online', this.onOnline);
         window.addEventListener('offline', this.onOffline);
+        window.addEventListener('beforeunload', this.onLeaving);
+        window.addEventListener('pagehide', this.onLeaving);
         window.addEventListener('beforeunload', this.onBeforeUnload);
     }
 
@@ -573,6 +583,8 @@ export default class extends Controller {
         document.removeEventListener('visibilitychange', this.onVisibility);
         window.removeEventListener('online', this.onOnline);
         window.removeEventListener('offline', this.onOffline);
+        window.removeEventListener('beforeunload', this.onLeaving);
+        window.removeEventListener('pagehide', this.onLeaving);
         window.removeEventListener('beforeunload', this.onBeforeUnload);
     }
 
@@ -613,6 +625,11 @@ export default class extends Controller {
 
             this.element.dataset.screen = { prepare: 'checklist', box: 'checklist', ready: 'checklist', countdown: 'countdown', running: 'running' }[step] ?? 'message';
             this.element.dataset.step = step;
+
+            // Agreed to before every try, never ticked from the one before
+            if (step === 'prepare' && this.hasConsentTarget) {
+                this.consentTarget.checked = false;
+            }
 
             if (!first) {
                 window.scrollTo(0, 0);

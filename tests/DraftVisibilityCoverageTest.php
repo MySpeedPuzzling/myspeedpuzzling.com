@@ -69,6 +69,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetCompetitionPermissions.php' => self::ORGANISER,
         'Query/GetCompetitionOrganisers.php' => self::ORGANISER . ' Who organises one event, to tell them people wait for them (participant-linking.md D16) - no event is shown; claims (and so requests) are taken only on a publicly visible event.',
         'Query/GetExpiredOnlineSlides.php' => self::WRITE . ' The stage\'s slides of events over for 30 days (venue-parts.md §3), for the daily prune - a draft\'s too; nothing is shown.',
+        'Query/GetOnlinePeople.php' => self::OWN . ' The people directory names the event of a round its person solves in advance elsewhere (venue-parts.md §7 "The camera") - told to that person alone, who holds that event\'s personal link.',
         'Query/GetOnlineGiveawayPool.php' => self::ORGANISER . ' Who a giveaway may draw (venue-parts.md §6): reads the event, its series and organisation only to leave the hosts out - for the hosts\' page and the draw under COMPETITION_EDIT; no event is shown.',
         'Query/GetCompetitionReferees.php' => self::ORGANISER . ' Reads only the country of the event (and its series) of a referee\'s last result, for the round\'s time zone (judge-speed J1).',
         'Query/GetCompetitionRoundsForManagement.php' => self::ORGANISER,

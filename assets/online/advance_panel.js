@@ -5,8 +5,9 @@
  *
  * The cards come with the page (`data-compete-advance-cards`), for whoever may only: without them this panel draws
  * nothing, asks nothing and the page has no word of it. With them they are read again when the page opens and when it comes
- * back (Back from the recording - also a page the browser or the app kept as it was): what was open is sent meanwhile. Never on the screens of the round itself. Typed text (round names) only as
- * textContent. No DOM at import (tests/online-advance-harness.mjs).
+ * back (Back from the recording - also a page the browser or the app kept as it was), and every half a minute while one of
+ * them may still move: what was open is sent meanwhile, perhaps from another device. Never on the screens of the round
+ * itself. Typed text (round names) only as textContent. No DOM at import (tests/online-advance-harness.mjs).
  */
 
 import { register } from './panels.js';
@@ -14,6 +15,9 @@ import { register } from './panels.js';
 export const SCREENS = Object.freeze(['welcome', 'checklist', 'waiting', 'after', 'no_round', 'not_entered']);
 export const CARDS_ATTRIBUTE = 'data-compete-advance-cards';
 export const CARDS_URL_ATTRIBUTE = 'data-compete-advance-cards-url';
+// Something may come of it without this page being told (sent from another device, checked, made official)
+const MOVING = ['going', 'sent', 'accepted'];
+export const READ_AGAIN_MS = 30000;
 const STATUSES = ['open', 'going', 'sent', 'accepted', 'official', 'refused', 'dropped'];
 
 /**
@@ -46,13 +50,15 @@ export async function readCards(url, request) {
     }
 }
 
-export function createAdvancePanel({ fetch: request = (...args) => globalThis.fetch(...args), page = globalThis.window ?? null } = {}) {
+export function createAdvancePanel({ fetch: request = (...args) => globalThis.fetch(...args), page = globalThis.window ?? null, every = (task, ms) => setInterval(task, ms), stop = (timer) => clearInterval(timer) } = {}) {
     let element = null;
     let context = null;
     let cards = [];
     let drawn = null;
     let url = null;
     let reading = 0;
+    let timer = null;
+    let roundId = null;
 
     const root = () => element?.closest?.('.compete') ?? null;
 
@@ -80,8 +86,11 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
         const doc = element.ownerDocument;
         const nodes = [];
 
-        // Somebody whose clock still runs has not solved it yet: the card says so
-        if (solved && !cards.some((card) => card.status === 'going')) {
+        // One thing said of a round: its own card knows what has become of the recording (the clock runs, refused, another
+        // try, official) - the box stands only for "sent" and "accepted", or where no card is of the round
+        const own = cards.find((card) => card.round === roundId);
+
+        if (solved && (own === undefined ? !cards.some((card) => card.status === 'going') : ['sent', 'accepted'].includes(own.status))) {
             const box = doc.createElement('section');
             box.className = 'compete-advance-card';
             box.append(part(doc, 'h1', 'compete-title', context.t('advance_solved_title')), part(doc, 'p', '', context.t('advance_solved_text')));
@@ -137,8 +146,14 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
             context = panelContext;
             cards = cardsOf(element.getAttribute(CARDS_ATTRIBUTE));
             drawn = null;
+            roundId = null;
             url = cards.length > 0 ? element.getAttribute(CARDS_URL_ATTRIBUTE) : null;
             page?.addEventListener('pageshow', onPageShow);
+            timer = url === null ? null : every(() => {
+                if (drawn !== null && page?.document?.visibilityState !== 'hidden' && cards.some((card) => MOVING.includes(card.status))) {
+                    read();
+                }
+            }, READ_AGAIN_MS);
             read();
         },
 
@@ -151,9 +166,13 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
             // Without the cards the page has no words for it either
             const solved = cards.length > 0 && state?.solvedInAdvance === true;
 
-            if (drawn === solved) {
+            const round = state?.round?.id ?? null;
+
+            if (drawn === solved && round === roundId) {
                 return;
             }
+
+            roundId = round;
 
             drawn = solved;
             draw(solved);
@@ -167,6 +186,12 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
 
         unmount() {
             page?.removeEventListener('pageshow', onPageShow);
+
+            if (timer !== null) {
+                stop(timer);
+                timer = null;
+            }
+
             root()?.removeAttribute('data-solved-in-advance');
             element?.replaceChildren();
             element = null;

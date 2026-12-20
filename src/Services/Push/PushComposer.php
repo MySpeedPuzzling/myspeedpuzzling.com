@@ -49,7 +49,7 @@ final readonly class PushComposer
         // every Notification records NotificationCreated, and no composition is how a type says "no push"
         // "<Kate> found your answer helpful" too - a thank-you is no reason to buzz a phone (phase-5-puzzle-qa.md)
         // A recording to check too: a secret of the hosts stays off a lock screen (venue-parts.md §7)
-        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::PuzzleAnswerHelpful) {
+        if ($type === null || $type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked || $type === NotificationType::PuzzleAnswerHelpful) {
             return null;
         }
 
@@ -281,6 +281,10 @@ final readonly class PushComposer
             // Never pushed (forNotification() answers null first) - the text the list shows, should that ever change
             NotificationType::AdvanceRecordingSent => [
                 $this->trans('online_advance.notification.sent', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
+                $n->roundId !== null ? $this->path('online_advance_runs', ['roundId' => $n->roundId]) : $notifications,
+            ],
+            NotificationType::AdvanceSolveAsked => [
+                $this->trans('online_advance.notification.asked', ['%round%' => $n->roundName ?? '', '%competition%' => $n->roundCompetitionName ?? '']),
                 $n->roundId !== null ? $this->path('online_advance_runs', ['roundId' => $n->roundId]) : $notifications,
             ],
             NotificationType::EventCommunityPhotosAdded => [

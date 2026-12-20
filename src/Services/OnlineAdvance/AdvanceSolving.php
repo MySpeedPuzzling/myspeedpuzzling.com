@@ -90,6 +90,16 @@ readonly final class AdvanceSolving
     }
 
     /**
+     * Their page and its requests answer: open for them, or only too late - whoever the hosts let solve it reads that the round
+     * has begun (problem()), not that nothing is there. No card leads here any more (AdvanceCards).
+     */
+    public function isKnownTo(OnlineRound $onlineRound, CompetitionParticipant $participant): bool
+    {
+        return $this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $onlineRound->round->id->toString()) !== null
+            && ($this->isAllowed($onlineRound, $participant) || $this->isOpenFor($onlineRound, $participant));
+    }
+
+    /**
      * The official result is the person's own one, written by a released recording - a host's correction is none, whether made
      * when it was accepted or later
      */

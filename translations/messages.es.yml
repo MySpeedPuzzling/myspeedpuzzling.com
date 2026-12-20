@@ -12013,6 +12013,7 @@ online_rounds:
             ready: "Listos: %count% de %of%"
             finished: "Terminados: %count% de %of%"
             offline: "Sin conexión: %count%"
+            ahead: "Hechos por adelantado: %count%"
         row:
             late: "Llegó tarde"
             no_pictures: "Sin fotos"
@@ -12030,6 +12031,8 @@ online_rounds:
             other_device: "Otro dispositivo"
             ready: "Listo"
             solving: "Montando"
+            solved_ahead: "Hecho por adelantado"
+            solving_ahead: "Aún lo hace por adelantado"
             done: "Terminaron o indicaron sus piezas: %count%"
         title: "Sala de control"
         intro: "Inicia aquí la ronda y sigue el móvil de cada participante: quién está listo, quién está en línea, a quién le funciona la cámara y quién ha terminado."
@@ -24901,7 +24904,9 @@ online_stage:
 online_advance:
     notification:
         sent: "Alguien ha hecho %round% (%competition%) por adelantado. Revisa la grabación."
+        asked: "Alguien pide hacer %round% (%competition%) por adelantado. Revisa el nombre que ha dado."
     held: "{1}%count% resultado llega después del final.|[0,Inf[%count% resultados llegan después del final."
+    held_publish: "{1}%count% resultado más llega por sí solo cuando termine la ronda.|[0,Inf[%count% resultados más llegan por sí solos cuando termine la ronda."
     access:
         off: "Nadie"
         chosen: "Las personas que yo elija"

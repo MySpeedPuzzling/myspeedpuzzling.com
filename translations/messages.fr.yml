@@ -12008,6 +12008,7 @@ online_rounds:
             ready: "Prêts : %count% sur %of%"
             finished: "Ont terminé : %count% sur %of%"
             offline: "Hors ligne : %count%"
+            ahead: "Faits à l'avance : %count%"
         row:
             late: "Arrivé en retard"
             no_pictures: "Sans photos"
@@ -12025,6 +12026,8 @@ online_rounds:
             other_device: "Autre appareil"
             ready: "Prêt"
             solving: "En cours"
+            solved_ahead: "Fait à l'avance"
+            solving_ahead: "Encore en cours, à l'avance"
             done: "Ont terminé ou déclaré leurs pièces : %count%"
         title: "Salle de contrôle"
         intro: "Lancez la manche ici et suivez le téléphone de chacun : qui est prêt, qui est en ligne, quelle caméra fonctionne et qui a terminé."
@@ -24894,7 +24897,9 @@ online_stage:
 online_advance:
     notification:
         sent: "Quelqu'un a fait %round% (%competition%) à l'avance. Vérifiez l'enregistrement."
+        asked: "Quelqu'un demande à faire %round% (%competition%) à l'avance. Vérifiez le nom indiqué."
     held: "{1}%count% résultat arrive après la fin.|[0,Inf[%count% résultats arrivent après la fin."
+    held_publish: "{1}%count% résultat de plus arrive tout seul une fois la manche terminée.|[0,Inf[%count% résultats de plus arrivent tout seuls une fois la manche terminée."
     access:
         off: "Personne"
         chosen: "Les personnes que je choisis"

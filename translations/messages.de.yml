@@ -12013,6 +12013,7 @@ online_rounds:
             ready: "Bereit: %count% von %of%"
             finished: "Fertig: %count% von %of%"
             offline: "Offline: %count%"
+            ahead: "Im Voraus gepuzzelt: %count%"
         row:
             late: "Kam zu spät"
             no_pictures: "Keine Bilder"
@@ -12030,6 +12031,8 @@ online_rounds:
             other_device: "Anderes Gerät"
             ready: "Bereit"
             solving: "Puzzelt"
+            solved_ahead: "Im Voraus gepuzzelt"
+            solving_ahead: "Puzzelt noch im Voraus"
             done: "Fertig oder Teile gemeldet: %count%"
         title: "Kontrollraum"
         intro: "Starten Sie hier die Runde und behalten Sie alle Handys im Blick: wer bereit ist, wer online ist, wessen Kamera funktioniert und wer fertig ist."
@@ -24898,7 +24901,9 @@ online_stage:
 online_advance:
     notification:
         sent: "Jemand hat %round% (%competition%) im Voraus gepuzzelt. Prüfen Sie die Aufnahme."
+        asked: "Jemand möchte %round% (%competition%) im Voraus puzzeln. Prüfen Sie den angegebenen Namen."
     held: "{1}%count% Ergebnis kommt nach dem Ende dazu.|[0,Inf[%count% Ergebnisse kommen nach dem Ende dazu."
+    held_publish: "{1}%count% weiteres Ergebnis kommt nach dem Ende der Runde von selbst dazu.|[0,Inf[%count% weitere Ergebnisse kommen nach dem Ende der Runde von selbst dazu."
     access:
         off: "Niemand"
         chosen: "Leute, die ich auswähle"

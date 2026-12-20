@@ -1686,7 +1686,9 @@ chat", no microphone, its chat read by the other 0.8 s. A lounge camera that sit
 Open; the table's other people see it after ~9 s (F2's camera rule). **Sound, measured by `getStats()`**: the table's room
 connected 2.5-3.6 s after Open / Join ("Moving to Table 1 · …" meanwhile); the table microphone sends 0.5 s after its tap,
 the other seated page receives it 1.6 s after the tap (~12 kbit/s); a page in the hall and the host's page (not visiting)
-receive 0 bytes. "Start in 10 s" for a seated person's round: the other seated page stops receiving them 1.4-4.2 s after
+receive 0 bytes. A table of three (after the `people` fix below): the one seated first hears a newcomer 2.6 s after
+the newcomer's tap, a third person hears an open microphone 2.1 s after their own join, both others hear the third 0.5-2.1 s
+after their tap; a lounge camera turned on at the table reaches the table's others after ~8 s (F2's camera rule, in TODO). "Start in 10 s" for a seated person's round: the other seated page stops receiving them 1.4-4.2 s after
 the press (before GO), their seat leaves the list within 2.5-4.6 s, and they send nothing afterwards.
 Fixed after the walk: own acts read at once, a close says nothing by itself, "closing" only during the countdown;
 **`people` gives the others at the viewer's own table their video id** (`OnlinePeople::loungeMetBy()` - without it the

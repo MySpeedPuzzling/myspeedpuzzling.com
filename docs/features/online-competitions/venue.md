@@ -94,16 +94,51 @@ Second round of tests the same day (branch `venue-video`, 4 people at most, abou
 | Question | Answer |
 |---|---|
 | Does a role's `max_video_streams` limit `MANUAL`? | **No.** With `max_video_streams` 1 (phone and desktop) a host subscribed to two cameras and got both in full size. The value only sizes the SDK's own grid modes |
-| May a page ask for the small layer of one camera? | **No public option, and not settled.** The SDK has a hint: `participant.registerVideoElement(video)` asks for the small layer when the element is more than 1.2 times smaller than the received picture and for the larger one below 0.8. But on our (overloaded) computer the server switched between the layers every 10-20 s by itself, **with or without** the hint and whatever the element's size - its own bandwidth guess. Every new subscription also starts on the top layer. To measure in §2.5 from rented servers. Meanwhile our pages publish two layers (`overrides.simulcastConfig.encodings`: 320 × 180 and the full picture, at most 1.5 Mbit/s) and give the hint through a hidden element sized to the wanted layer (a visible tile of another size makes the hint flip back and forth) |
+| May a page ask for the small layer of one camera? | **No public option; we ask through the SDK's own request since 2026-12-19** - see "Layers" below. The SDK's hint (`participant.registerVideoElement(video)`) does not hold: it asks with `priorityOrdering: asciibetical`, so the server climbs back to the large layer by itself |
 | Does a voice stop after `unsubscribe([peer], ['audio', 'screenshareAudio'])`? | **Yes, but 14 s later**: the sound kept arriving and playing for 14 s, then the track ended and `audioEnabled` went false. Cameras: 10 s. So the page silences a voice itself at once (element muted), the unsubscribe only saves the data |
 | Does the key refresh take `expires_on`? | **Yes**: `POST …/participants/{id}/token {expires_on}` gave a key ending exactly then; without it 100 days. Creating the participant takes `token: {expires_on}` too. An expired key is refused at join (`ERR0004`, "expired"). **A connected page stays in after its key expires, but cannot reconnect** - so the key covers the whole round, and the page asks for a new key when a reconnect fails |
-| Do peer ids change on reconnect? | **Yes, always**: a reload, and also a lost and regained connection of the same page (new peer id, `peerIdBeforeReconnect` empty). After a reload the old peer stays listed for about 10 s beside the new one, same `customParticipantId`. Subscriptions follow `customParticipantId` and are made again on `participantJoined`; on a short connection loss the SDK kept the subscription by itself |
+| Do peer ids change on reconnect? | **Yes, always**: a reload, and also a lost and regained connection of the same page (new peer id; after a lost connection `peerIdBeforeReconnect` named the one before, on both sides - measured again 2026-12-20, SDK 2.2.0, it was empty in the first measurement, so nothing may rely on it). After a reload the old peer stays listed for about 10 s beside the new one, same `customParticipantId`. Subscriptions follow `customParticipantId` and are made again on `participantJoined`; on a short connection loss the SDK kept the subscription by itself |
 | Does the page know who films or speaks without subscribing? | **Yes**, `participant.producers` (`kind`, `screenShare`, `pause`) is filled for every peer; a muted microphone or a stopped camera shows `pause: true`. The documented `videoEnabled` / `audioEnabled` stay false until subscribed |
 | Is a hidden viewer hidden? | Yes: puzzlers and hosts do not see a `hidden_participant` peer at all; it sees everybody. Its `enableVideo()` did nothing (role without camera) |
 | Microphone on and off (push to talk) | `enableAudio(clone)` 130 ms the first time, then 1-2 ms; `disableAudio()` with our own track keeps our microphone live |
 | Another camera while publishing | `enableVideo(newClone)` while one is on is ignored; `disableVideo()` + `enableVideo(newClone)` takes 2 ms, the watcher keeps the subscription |
 | Screen share of our own picture | `enableScreenShare()` calls `navigator.mediaDevices.getDisplayMedia`; handing it our own track worked |
+| Is a page's own id the one the others see it under? | **Yes** (measured 2026-12-20, three headless pages, SDK 2.2.0): `meeting.self.id` = the peer's `id` in everybody else's `participants.joined`, from `init()` on. After a reconnect it is another one, a UUID too, and **the page learns it at `self` `roomJoined`** (the others listed it 0.2 s before that, after the first join 1 s before). Earlier it may not be read: while the SDK tried to come back, `self.id` ran through three ids that never joined. A signalling loss of 4 s: back after 8 s; a short cut: after 0.7 s; the camera went out again by itself both times - in the stage's walk (2026-12-19) it did not and nobody saw it again, so a page that published joins anew instead (`REJOIN_NEEDED`, venue-parts.md §3) |
+| Have two devices of one participant different ids? | **Yes** (measured 2026-12-20): two keys of one participant, both in the room at once, two ids, the same `customParticipantId` and `userId`, both cameras seen |
+| Has every remote camera a producer's id? | **Yes** (measured 2026-12-20, the viewer looked every 50 ms for 26 s): 16 of 16 camera entries, right after joining, after camera off and on, and after both reconnects; a peer that just joined is listed with an empty `producers` first (0.2 s after a reconnect, else until its page turns the camera on). **It does not change**: off and on and over a reconnect the camera kept the id it had, so a different id never tells that a camera is a new one - the connection does, or having seen it off. The lounge shows no camera without an id and says so once in the console |
+| Can the server take out one of a person's two devices? | **Not with the kick - read from the API reference, not measured**: `POST …/active-session/kick` takes participant ids only and removes "every connection of each participant". `DELETE …/participants/{id}/token` takes back one key and leaves the others valid, but "removes the participant from the active session" - whether a second device stays in is not documented |
 | Delete the participant while connected | The page is out at once (`roomLeft` `kicked`), its key refused afterwards (404). A REST kick of a participant that is not connected does nothing |
+
+### Layers (measured 2026-12-19 on the real service, SDK 2.2.0)
+
+6 cameras of a noisy 720p picture, one viewer with a spotlight and 5 small tiles:
+
+| | Before (the SDK's way) | After |
+|---|---|---|
+| Upload, lounge camera 640 × 360 | 1435-1553 kbit/s + small layer 160 × 90 (~150) | **445-450 kbit/s** + small layer 320 × 180 (~150) |
+| Upload, round's camera 1280 × 720 | ~1500 kbit/s + 320 × 180 (~150) | **890-911 kbit/s** + 320 × 180 (~150) |
+| Small tiles | flipped between 160 × 90 and the full picture, 643-760 kbit/s on 3 of 5 | 320 × 180 all the time, ~150 kbit/s each |
+| Spotlight | 160 × 90 in 14 of 31 samples | 640 × 360 in 21 of 31, else 320 × 180 (two spells of ~10 s in the first minute, then steady), never 160 × 90 |
+| Another tile becomes the spotlight | 160 × 90 in 6 of 11 samples, the old one small after 6.4 s | large after ~0.26 s (11 of 11 samples), the old one small after ~0.26 s |
+
+- **Why**: the SDK asks for every camera with `preferredRid: f` (no layer of ours has that name) and
+  `priorityOrdering: asciibetical` = "the server may pick by its own bandwidth guess". `none` = "keep what I asked for".
+- **What we do** (`assets/online/realtimekit_layers.js`): a small tile (asked height ≤ 180 px) asks for `q` with `none`,
+  the spotlight for `h` with `asciibetical` - on a thin line it steps down to 320 × 180 instead of freezing and taking the
+  voices' bandwidth. A camera nobody gave a size (console, studio, watch page) is asked for as the SDK does.
+- **Bitrate**: the SDK has a bitrate per layer only for the whole meeting (`overrides.simulcastConfig.encodings`), so the
+  running sender gets its own through `RTCRtpSender.setParameters()` (`cameraLayers()`): `q` 180 px / 150 kbit/s, `h` by
+  what the camera is for - the lounge 450 kbit/s, a participant's puzzle camera in the hall 900 kbit/s (`joinRoom()`'s
+  `puzzleCamera`: up to 150 of them), **a host's and the studio's (it may be broadcast) 2.5 Mbit/s at 1080p, 1.5 Mbit/s at
+  720p**, 900 kbit/s below. The last two are limits set in code, not measured on the service yet.
+- **Subscribing again**: `unsubscribe` keeps the subscription 10-15 s, so off and on gives the same (broken) one back.
+  `publication.resubscribe()` closes it first: a new picture after 1.7 s.
+- **How we get in**: none of this is public, so the build puts four calls into the SDK
+  (`assets/build/realtimekit-navigator-loader.js` `withOurCalls()`). **An SDK changed at any of these places stops the
+  build**; `OnlineRealtimeKitSdkScriptTest` runs the real one with them. Measure again after every SDK update.
+- **Licence**: the SDK is Apache-2.0, which asks a modified file to say so (4b). The same loader puts one `@license` comment
+  on its first line ("modified by MySpeedPuzzling…"); the minifier keeps it with the SDK's own notices in the chunk's
+  `.LICENSE.txt`.
 
 The SDK adds at most 35 tracks in one go and continues by itself. **Not measured yet:** a real iPhone and Android, more
 than 4 people.
@@ -179,7 +214,7 @@ month (December) together; read the used minutes from the provider's report.
 1. **Round**, 15 minutes: 150 puzzle cameras, 150 second devices, 5 hosts each watching pages of 16.
 2. **Lounge**, 10 minutes: 150 people watching 16 cameras each, 12 voices, people coming and going.
 
-Also watch which layer a page of 16 small tiles really receives (§2.1: not settled) and the burst when a page turns (every new subscription starts on the top layer).
+Also watch that 16 small tiles stay on the small layer (§2.1 "Layers": measured with 5) and the burst when a page turns.
 
 **Yes** when everybody joins within 60 s, 99 % stay connected, a page of 16 cameras fills within 5 s, 20 people can drop
 and rejoin, and the server's list of people stays right. Otherwise: the cameras move to Cloudflare's Realtime SFU, which has
@@ -255,7 +290,7 @@ frames, a voice allowed then muted at once, the camera following a reload to the
 - voices play through the page's `AudioContext` with a gain each when the page hands one over
   (`roomOptions.webAudioMix`, as LiveKit's adapter takes it): iOS ignores an element's volume. The element stays
   attached and muted. Measured: 0.71 at full, 0.14 at volume 0.2, 0 when muted or taken off the list;
-- the puzzle camera goes out in two layers (320 × 180 and full); the layer hint is a hidden element of the asked size;
+- the puzzle camera goes out in two layers (320 × 180 and full), each subscription asks for its own (§2.1 "Layers");
 - `roomLeft: disconnected` = `reconnecting`, given up after 20 s (the page asks for a new key); deleted = LiveKit's
   `PARTICIPANT_REMOVED`; there is no `DUPLICATE_IDENTITY` (two tabs of one moderator both stay); `setSubscribers()` and
   `onData()` do nothing.
@@ -296,7 +331,7 @@ column (blue-green). LiveKit, our own server, keeps its identities (`p:{particip
 
 | Read | For | Who is in it |
 |---|---|---|
-| `GET /api/compete/{token}/people` | the holder of the personal link (its player, never the session's) | whom the page may meet (2026-12-18): themselves, their own pair or team, the guests who went on air in the round's studio, whoever a host let speak in the hall and - only while the round's "Participants see each other" is on - the participants of the rounds they are entered in. Of those, nobody that player blocked, with the rest of their pair or team in the round, never the viewer's own line-up. `self`: the link's participant |
+| `GET /api/compete/{token}/people` | the holder of the personal link (its player, never the session's) | whom the page may meet (2026-12-18): themselves, their own pair or team, the guests who went on air in the round's studio, whoever a host let speak in the hall, whoever shows a camera in the lounge that the viewer may see (F2, venue-parts.md §4) and - only while the round's "Participants see each other" is on - the participants of the rounds they are entered in. Of those, nobody that player blocked, with the rest of their pair or team in the round, never the viewer's own line-up. `self`: the link's participant |
 | `GET /en/online-rounds/{roundId}/people.json` | hosts | everybody, by the organiser's names |
 | `GET /en/online-rounds/{roundId}/watch/people` | the public watch page | the guests of this round's studio, as a signed-out visitor may see them |
 
@@ -1203,7 +1238,7 @@ not change the key controllers. New texts go under a top-level key of the branch
 
 - [ ] 300 connections, round and lounge (§2.5) - by the orchestrator, not a branch
 - [x] Does a role's `max_video_streams` limit what `MANUAL` may load (pages of 16)? - no limit (§2.1)
-- [ ] May a page ask for the small layer? - only a hint by element size; the server switched layers by itself in our runs - measure in §2.5
+- [x] May a page ask for the small layer? - yes, through the SDK's own request (§2.1 "Layers"); 16 tiles still to watch in §2.5
 - [x] Does a voice really stop after `unsubscribe` (shown for cameras only)? - after 14 s; the page mutes it itself (§2.1)
 - [ ] Real iPhone and Android: own camera track, heat, battery, lost pictures, the app in the background
 - [ ] R2 upload with a real key

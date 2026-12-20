@@ -8,8 +8,6 @@ use SpeedPuzzling\Web\Value\LoungeDay;
 use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
-use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
-use SpeedPuzzling\Web\Query\GetRoundsWithOnlineTiming;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineLoungeRepository;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
@@ -23,7 +21,6 @@ use SpeedPuzzling\Web\Value\RoundClock;
 final readonly class LoungeDays
 {
     public function __construct(
-        private GetRoundsWithOnlineTiming $getRoundsWithOnlineTiming,
         private CompetitionRoundRepository $competitionRoundRepository,
         private OnlineLoungeRepository $onlineLoungeRepository,
         private ClockInterface $clock,
@@ -41,24 +38,21 @@ final readonly class LoungeDays
     }
 
     /**
-     * Every lounge day of the event, by scope, the earliest first
+     * Every lounge day of the event, by scope, the earliest first - two statements, however many rounds and days
+     * (LoungeVenueQueryCountTest)
      *
      * @return array<string, LoungeDay>
      */
     public function allOf(string $competitionId): array
     {
         $byScope = [];
+        $eventRounds = $this->competitionRoundRepository->withOnlineTimingOf($competitionId);
 
-        foreach ($this->getRoundsWithOnlineTiming->ofCompetition($competitionId) as $roundId) {
-            try {
-                $round = $this->competitionRoundRepository->get($roundId);
-            } catch (CompetitionRoundNotFound) {
-                continue;
-            }
-
+        foreach ($eventRounds as $round) {
             $byScope[LiveVideoScope::hall($round)->value][] = $round;
         }
 
+        $lounges = $this->onlineLoungeRepository->ofScopes(array_keys($byScope));
         $now = $this->clock->now();
         $days = [];
 
@@ -79,7 +73,8 @@ final readonly class LoungeDays
                 rounds: $rounds,
                 opensAt: $opensAt,
                 lastEndsAt: $lastEndsAt,
-                lounge: $this->onlineLoungeRepository->ofScope($scope),
+                lounge: $lounges[$scope] ?? null,
+                eventRounds: $eventRounds,
             );
         }
 

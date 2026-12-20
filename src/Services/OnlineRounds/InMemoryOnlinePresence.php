@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
+use SpeedPuzzling\Web\Value\OnlineVideoConnection;
+
 /**
  * Presence kept in the process - the test environment's OnlinePresence (config/services_test.php), and every
  * environment's until the redis-state implementation is bound.
@@ -22,6 +24,15 @@ final class InMemoryOnlinePresence implements OnlinePresence
 
     /** @var array<string, array<string, array<string, int>>> round id => participant id => device id => its last beat */
     private array $devices = [];
+
+    /** @var array<string, array<string, array<string, array{sinceMs: int, lastMs: int, connection: null|string}>>> competition id => participant id => device id */
+    private array $people = [];
+
+    /** @var array<string, array{sinceMs: int, reportedAtMs: int}> "competition participant device" => of its connection */
+    private array $connections = [];
+
+    /** How many reads of people were asked (one per call, whatever it asks for) - what a test counts round trips by */
+    public int $peopleReads = 0;
 
     public function beat(string $roundId, string $participantId, array $data, int $nowMs, bool $holdsEntry = true): void
     {
@@ -50,5 +61,39 @@ final class InMemoryOnlinePresence implements OnlinePresence
     public function lastSeenOfDevices(string $roundId, string $participantId): array
     {
         return $this->devices[strtolower($roundId)][strtolower($participantId)] ?? [];
+    }
+
+    public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null): void
+    {
+        $devices = $this->people[strtolower($competitionId)][strtolower($participantId)] ?? [];
+        $before = $devices[$deviceId] ?? null;
+        $devices[$deviceId] = [
+            'sinceMs' => $before !== null && $nowMs - $before['lastMs'] <= self::GONE_AFTER_MS ? $before['sinceMs'] : $nowMs,
+            'lastMs' => $nowMs,
+            'connection' => $before['connection'] ?? null,
+        ];
+        $key = strtolower($competitionId . ' ' . $participantId) . ' ' . $deviceId;
+        $known = $devices[$deviceId]['connection'] === null ? null : ($this->connections[$key] ?? null);
+
+        if (
+            $connection !== null
+            && ($known === null
+                || $devices[$deviceId]['connection'] === $connection->id
+                || min($connection->sinceMs, $nowMs) >= $known['sinceMs']
+                || $nowMs - $known['reportedAtMs'] > self::GONE_AFTER_MS)
+        ) {
+            $devices[$deviceId]['connection'] = $connection->id;
+            $this->connections[$key] = ['sinceMs' => min($connection->sinceMs, $nowMs), 'reportedAtMs' => $nowMs];
+        }
+
+        uasort($devices, static fn (array $a, array $b): int => $b['lastMs'] <=> $a['lastMs']);
+        $this->people[strtolower($competitionId)][strtolower($participantId)] = array_slice($devices, 0, self::MAX_DEVICES, true);
+    }
+
+    public function devicesOfPeople(string $competitionId, array $participantIds): array
+    {
+        $this->peopleReads++;
+
+        return array_intersect_key($this->people[strtolower($competitionId)] ?? [], array_flip(array_map(strtolower(...), $participantIds)));
     }
 }

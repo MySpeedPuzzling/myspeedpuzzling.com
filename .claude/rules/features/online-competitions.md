@@ -245,8 +245,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   `paced_reader.js` (spread, ≥ 3 s apart, 20 s without a stream, a failed read again 3/6/12… ≤ 20 s) and reads again in
   `resumed()` (page shown / online again).
 - **Live results and publishing by itself** (venue-parts.md §2 "As built: live results and publishing"): `GET
-  /api/compete/{token}/board` = `OnlineBoard` (ids only, never a name or puzzle; one answer per round, Redis 2 s with a
-  generation; states official / just_now / waiting / unfinished; `OnlineWaitsForHost` is the one waits-for-host rule).
+  /api/compete/{token}/board` = `OnlineBoard` (ids only, never a name or puzzle; one answer per round, Redis 2 s - every
+  answer shared by an event's pages goes through `SharedAnswers`, read its rule first; states official / just_now / waiting / unfinished; `OnlineWaitsForHost` is the one waits-for-host rule).
   Names = `people`, which also lists the link's round with `video: null, boardOnly: true` - never meet anybody by that.
   Every write that moves the board sends `online.board` after the commit (`OnlineBoardSignal`: events controller,
   `OfficialResultsLiveUpdates`, the sheet). Panel `board_panel.js` (switch on the board, `localStorage`, default on).
@@ -268,6 +268,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   non-modal `<dialog>`, refused = no Send box), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
   Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; buttons matched across a redraw by
   `formControlKeyOf()`), take out / ban by person (`TakePersonOutOfVenue`).
+- **Lounge F2: cameras** (venue-parts.md §4 "As built: F2"): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (read rule, `stillSolvingAmong()`, scheduled ≤ 60 s counts);
+  the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, as the connection its heartbeat reports (unknown = not shown), Off kept on the server; LiveKit SFU-enforced, RealtimeKit page-enforced.
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
   `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the
   countdown via `startBeepsHere()`), panels `settings` (Get ready + lobby, never on a camera-only device - context

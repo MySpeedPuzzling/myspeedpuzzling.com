@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\CompetitionNotFound;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\RegistrationNotOpen;
 use SpeedPuzzling\Web\Message\JoinCompetition;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\CountCompetitionRegistrations;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Query\IsCompetitionPubliclyVisible;
@@ -24,6 +25,8 @@ use SpeedPuzzling\Web\Value\RegistrationAvailability;
 use SpeedPuzzling\Web\Value\RegistrationEmail;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 /**
  * "I'm going" (docs/features/competitions-management/participants.md). On an event that manages registration
@@ -48,6 +51,7 @@ readonly final class JoinCompetitionHandler
         private CompetitionRegistrationMailer $registrationMailer,
         private CompetitionSelfJoin $competitionSelfJoin,
         private ParticipantClaims $participantClaims,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -101,6 +105,12 @@ readonly final class JoinCompetitionHandler
         }
 
         $this->competitionSelfJoin->handOwnLink($participant);
+
+        // Going again with the places they had: back in their rounds, one of which may run - the open online pages read it
+        // again. A new row is in no round yet: nobody's page shows anything of it
+        if ($this->competitionSelfJoin->isEntered($participant->id->toString())) {
+            $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
+        }
 
         return null;
     }

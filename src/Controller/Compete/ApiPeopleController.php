@@ -13,7 +13,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Who is who in the event, for the holder of this link (docs/features/online-competitions/venue-parts.md §0, §1; what it
- * says of whom: OnlinePeople) - `{serverNowMs, people: [{id, name, country, avatar, video, following, card}], hosts: [{video, name}]}`. The
+ * says of whom: OnlinePeople) - `{serverNowMs, people: [{id, name, country, avatar, video, following, card}], hosts: [{video, name}], ageMs}`
+ * (`ageMs`: how old the cached rows behind it are - the strip counts it as of then, people.js vouchesForCamera()). The
  * personal link is the access right, as for the video key (OnlineParticipantApi): no session, the answer is the link's
  * participant's own and never stored by anybody (`private, no-store`).
  *
@@ -43,6 +44,10 @@ final class ApiPeopleController extends AbstractController
             return $access;
         }
 
-        return $this->api->json($this->onlinePeople->forParticipant($access));
+        $answer = $this->onlinePeople->forParticipant($access);
+        $answer['ageMs'] = max(0, $this->api->nowMs() - $answer['asOfMs']);
+        unset($answer['asOfMs']);
+
+        return $this->api->json($answer);
     }
 }

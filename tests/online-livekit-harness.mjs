@@ -12,6 +12,7 @@ import {
     joinRoom,
     keepTrackRunning,
     mayBeHeard,
+    mayBeSeen,
     parseIdentity,
     participantsOf,
     samePermissions,
@@ -371,6 +372,36 @@ const scenarios = {
         await session.leave();
     },
 
+    async 'setCameras() (F2): a camera the lounge does not list is reported as none and let go at once; null = nothing filtered'() {
+        assert.equal(mayBeSeen('p:' + OTHER_PARTICIPANT, null), true, 'every page but the lounge');
+        assert.equal(mayBeSeen('p:' + OTHER_PARTICIPANT, ['h:*']), false);
+        assert.equal(mayBeSeen('m:' + PLAYER, ['h:*']), true);
+        const { session, room } = await joined();
+        const reports = [];
+        session.onParticipants((list) => reports.push(list));
+        room.join('p:' + OTHER_PARTICIPANT, ['camera']);
+        const cameraOf = () => reports.at(-1).find((entry) => entry.identity === 'p:' + OTHER_PARTICIPANT)?.camera ?? null;
+        assert.notEqual(cameraOf(), null, 'not filtered before setCameras()');
+        const publication = [...room.remoteParticipants.get('p:' + OTHER_PARTICIPANT).trackPublications.values()][0];
+        const asked = [];
+        publication.isDesired = true;
+        publication.setSubscribed = (value) => {
+            asked.push(value);
+            publication.isDesired = value;
+        };
+
+        session.setCameras(['h:*']);
+        assert.equal(cameraOf(), null, 'reported again at once, without the camera');
+        assert.deepEqual(asked, [false], 'and not received any more');
+
+        session.setCameras(['h:*', 'p:' + OTHER_PARTICIPANT]);
+        assert.notEqual(cameraOf(), null, 'shown again');
+        session.setCameras(null);
+        assert.notEqual(cameraOf(), null);
+        assert.deepEqual(asked, [false]);
+        await session.leave();
+    },
+
     async 'live_session.js: our server says who is who in a LiveKit room too - who is missing there is nowhere, a host keeps the token\'s name'() {
         const client = fakeClient();
         const key = keyOptions({ provider: 'livekit', url: 'wss://livekit.test', token: 't', identity: 'p:' + PARTICIPANT, room: 'round-1' });
@@ -474,6 +505,22 @@ const scenarios = {
         assert.deepEqual(trackPermissions('moderators', []), { allParticipantsAllowed: false, participantTrackPermissions: [] });
         assert.deepEqual(trackPermissions('nobody', room), { allParticipantsAllowed: false, participantTrackPermissions: [] });
         assert.deepEqual(trackPermissions(undefined, room), { allParticipantsAllowed: false, participantTrackPermissions: [] });
+
+        // A camera shown to the lounge (F2): the round's setting and the server's viewers - nobody else in the room
+        assert.deepEqual(trackPermissions({ also: ['p:' + OTHER_PARTICIPANT, '', 'p:' + OTHER_PARTICIPANT], to: 'moderators' }, room), {
+            allParticipantsAllowed: false,
+            participantTrackPermissions: [
+                { participantIdentity: 'm:' + PLAYER, allowAll: true },
+                { participantIdentity: 'm:' + OTHER_PLAYER, allowAll: true },
+                { participantIdentity: 'p:' + OTHER_PARTICIPANT, allowAll: true },
+            ].sort((a, b) => a.participantIdentity.localeCompare(b.participantIdentity)),
+        });
+        assert.equal(trackPermissions({ also: [], to: 'moderators' }, room).participantTrackPermissions.some((entry) => entry.participantIdentity.startsWith('p:')), false);
+        assert.equal(trackPermissions({ also: ['p:' + OTHER_PARTICIPANT], to: 'all' }, room).allParticipantsAllowed, true, 'the round lets everybody: everybody');
+        // Speaking and shown: the room hears the microphone, only the viewers get the camera
+        const speaking = trackPermissions({ voice: { also: ['p:' + OTHER_PARTICIPANT], to: 'moderators' } }, room, 'TR_mic');
+        assert.deepEqual(speaking.participantTrackPermissions.find((entry) => entry.participantIdentity === 'p:' + OTHER_PARTICIPANT), { participantIdentity: 'p:' + OTHER_PARTICIPANT, allowAll: true });
+        assert.deepEqual(speaking.participantTrackPermissions.find((entry) => entry.participantIdentity === 's:abc'), { participantIdentity: 's:abc', allowAll: false, allowedTrackSids: ['TR_mic'] });
 
         assert.equal(samePermissions(trackPermissions('moderators', room), trackPermissions('moderators', [...room].reverse())), true);
         assert.equal(samePermissions(trackPermissions('moderators', room), null), false);

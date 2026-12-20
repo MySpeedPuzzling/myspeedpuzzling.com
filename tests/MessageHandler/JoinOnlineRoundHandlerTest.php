@@ -132,6 +132,8 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
     public function testAJoinTellsTheLiveBoardsAndThePeopleOfTheEvent(): void
     {
         $token = $this->enableJoin();
+        // Pages are open for a round around now
+        $this->database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 13:00:00' WHERE id = :id", ['id' => self::SOLO]);
         $this->resetHub();
 
         $this->join(new JoinOnlineRound(
@@ -148,6 +150,8 @@ final class JoinOnlineRoundHandlerTest extends KernelTestCase
         ));
 
         self::assertContains(['type' => 'online.board', 'roundId' => self::SOLO], $this->liveSignals('online.board'));
+        // Solving now when the round runs: the lounge reads it again too - told once
+        self::assertSame([['type' => 'online.venue', 'roundId' => self::SOLO]], $this->liveSignals('online.venue'));
     }
 
     public function testASignedInPlayerJoinsAsThemselves(): void

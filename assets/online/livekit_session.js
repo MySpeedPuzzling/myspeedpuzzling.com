@@ -18,6 +18,9 @@
  *   every moderator, else identities). A participant's microphone not on it is reported as none, so the page neither
  *   subscribes to it nor plays it - the same contract as realtimekit_session.js. It starts as the key's `voices`
  *   (joinRoom's `voices`; the studio's is `*`), without them hosts only (`h:*`) - as RealtimeKit's adapter does.
+ * - setCameras(list | null): whose camera may be seen (the lounge's `seen` + its Puzzle wall, venue-parts.md §4 "As built:
+ *   F2"; the same list form as setVoices()). A participant's camera not on it is reported as none and unsubscribed at
+ *   once, so no page draws it. null (the default, every page but the lounge) = not filtered.
  * - onConnectionState(fn) → off: fn({state, reason}) - LiveKit's ConnectionState, the reason of a disconnect.
  * - attach(publication, element) → detach: a track into a <video> / <audio> - also one not subscribed yet (it is
  *   attached once it is). With adaptiveStream the element's size picks the simulcast layer it gets.
@@ -100,12 +103,35 @@ export function isModerator(identity) {
  * - 'moderators' → the moderators among `identities` (the room's participants now);
  * - a list of identities → exactly those; anything else → nobody;
  * - `{voice: <one of the above>}` → those every track, everybody else in the room only the microphone `voiceSid` (a
- *   lounge speaker: the hall hears them and sees no more than before); without a published microphone the inner one.
+ *   lounge speaker: the hall hears them and sees no more than before); without a published microphone the inner one;
+ * - `{also: [identities], to: <one of the above>}` → the inner one, and those identities every track too (a camera shown
+ *   to the lounge, F2: the server's `me.cameraViewers` - never 'all').
+ * LiveKit's server API has no per-track permission of a publisher (UpdateParticipant sets only canSubscribe for all of a
+ * participant's subscriptions), so the publishing page sets it and the SFU enforces it.
  * Sorted and unique, so two settings compare as equal (samePermissions()).
  *
  * @returns {{allParticipantsAllowed: boolean, participantTrackPermissions: Array<{participantIdentity: string, allowAll: boolean, allowedTrackSids?: string[]}>}}
  */
 export function trackPermissions(allow, identities = [], voiceSid = null) {
+    // `{also: [identities], to: <setting>}` (a camera shown to the lounge, F2): the setting's, and those every track too
+    if (allow !== null && typeof allow === 'object' && !Array.isArray(allow) && Array.isArray(allow.also)) {
+        const inner = trackPermissions(allow.to, identities);
+
+        if (inner.allParticipantsAllowed) {
+            return inner;
+        }
+
+        const listed = new Set([
+            ...inner.participantTrackPermissions.map((entry) => entry.participantIdentity),
+            ...allow.also.filter((identity) => typeof identity === 'string' && identity !== ''),
+        ]);
+
+        return {
+            allParticipantsAllowed: false,
+            participantTrackPermissions: [...listed].sort().map((identity) => ({ participantIdentity: identity, allowAll: true })),
+        };
+    }
+
     if (allow !== null && typeof allow === 'object' && !Array.isArray(allow)) {
         const inner = trackPermissions(allow.voice, identities);
 
@@ -262,6 +288,14 @@ export function mayBeHeard(identity, voices) {
 }
 
 /**
+ * Whether the server's cameras list lets this identity's camera be seen (setCameras()): null = not filtered, else the
+ * rule of mayBeHeard()
+ */
+export function mayBeSeen(identity, cameras) {
+    return mayBeHeard(identity, cameras);
+}
+
+/**
  * @param {object} options
  * @param {string} options.url                      the token's `url` (LIVEKIT_PUBLIC_URL)
  * @param {string} options.token                    the token's `token`
@@ -308,6 +342,8 @@ export async function joinRoom({
     let left = false;
     // null: nobody filtered (setVoices() never called)
     let voices = Array.isArray(initialVoices) ? [...initialVoices] : [];
+    // null: no camera filtered (setCameras() - the lounge's)
+    let cameras = null;
     const reports = new Set();
 
     const on = (event, listener) => {
@@ -474,12 +510,36 @@ export async function joinRoom({
             reports.forEach((report) => report());
         },
 
+        setCameras(list) {
+            cameras = Array.isArray(list) ? [...list] : null;
+
+            // A camera taken off the list is not received any more - at once, not with the page's next sync
+            for (const participant of room.remoteParticipants?.values?.() ?? []) {
+                if (mayBeSeen(participant.identity, cameras)) {
+                    continue;
+                }
+
+                for (const publication of participant.trackPublications?.values?.() ?? []) {
+                    if (publication.source === sourceOf(SOURCE_CAMERA) && publication.isDesired === true) {
+                        try {
+                            publication.setSubscribed(false);
+                        } catch (e) {
+                            // Gone meanwhile
+                        }
+                    }
+                }
+            }
+
+            reports.forEach((report) => report());
+        },
+
         onParticipants(fn) {
             const report = () => fn(participantsOf(room, {
                 camera: sourceOf(SOURCE_CAMERA),
                 microphone: sourceOf(SOURCE_MICROPHONE),
                 screen: sourceOf(SOURCE_SCREEN_SHARE),
-            }).map((entry) => (entry.microphone && !mayBeHeard(entry.identity, voices) ? { ...entry, microphone: null } : entry)));
+            }).map((entry) => (entry.microphone && !mayBeHeard(entry.identity, voices) ? { ...entry, microphone: null } : entry))
+                .map((entry) => (entry.camera && !mayBeSeen(entry.identity, cameras) ? { ...entry, camera: null } : entry)));
             reports.add(report);
             const offs = [
                 RoomEvent.ParticipantConnected,

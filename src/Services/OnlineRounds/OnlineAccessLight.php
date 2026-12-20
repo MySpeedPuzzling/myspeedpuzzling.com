@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
+use Closure;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
-use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
@@ -26,21 +26,20 @@ use Symfony\Contracts\Cache\ItemInterface;
  * The heartbeat's view of a personal link (`POST /api/compete/{token}/heartbeat`) - what OnlineAccess knows, reduced
  * to ids and kept in the shared cache (`cache.app`), so a phone beating every 3 s before the start and every 15 s
  * after it costs no statement:
- * - per token, for TTL_SECONDS under `online_access_light.<hash of the token>` (the cache logs its keys, hashOf()): the participant, their competition, their current
- *   round, their entry in it and its active device. A new link deletes the old token's key once RegenerateOnlineToken
+ * - per token, for TTL_SECONDS under CACHE_KEY_PREFIX + the hash of the token (the cache logs its keys, hashOf()): the participant, their competition, their current
+ *   round, their entry in it and its active device. A new link forgets the old token's lookup once RegenerateOnlineToken
  *   is committed (forget(), from online_link_regenerate - contract §6: this class holds the one definition of the key);
- *   a `device.ready` that hands the entry to another device deletes it too (ApiEventsController) - the old device
+ *   a `device.ready` that hands the entry to another device forgets it too (ApiEventsController) - the old device
  *   learns it was taken over on its next beat. A round of the event that started, was scheduled, stopped or reset
- *   makes every link of the event read again (roundClockChanged(), an event generation like the link's below): the page
+ *   makes every link of the event read again (roundClockChanged(), the event's generation below): the page
  *   may be about that round now, and a phone must hear of its start from its next beat even when the push got lost.
- *   A state read with another round deletes it as well (roundIs(), ApiStateController) - the next beat counts for that
+ *   A state read with another round forgets it as well (roundIs(), ApiStateController) - the next beat counts for that
  *   round. Anything else (a round that becomes the current one by itself, a removed participant) shows within TTL_SECONDS - for a page held on a round's open end (OnlineAccess::roundWithOpenEnd())
  *   within HELD_FOR_END_TTL_SECONDS: the countdown of their next round must reach it in time.
- * - per token, for GENERATION_TTL_SECONDS after a forget(): the link's cache generation (a random id). A lookup stores
- *   the generation it read before asking the database, and one stored under another generation is read again: a
- *   heartbeat that read the link while another device's `device.ready` was committing writes its (old) answer only
- *   after forget() deleted the key - without the generation that stale answer would stay for TTL_SECONDS and the newly
- *   claiming device would be told to give way. Costs one cache read per heartbeat, never a statement.
+ * - the link's and the event's generation (SharedAnswers) after a forget() or a changed clock: a heartbeat that read the link
+ *   while another device's `device.ready` was committing stores its (old) answer only after the forget - without them it
+ *   would stay for TTL_SECONDS and the newly claiming device would be told to give way. Costs two cache reads per
+ *   heartbeat, never a statement.
  * - per round, for ROUND_HASH_TTL_SECONDS: the round clock's state hash (RoundClock::stateHash()) and the hash of its
  *   online timing settings the phones use (OnlineParticipantSettings::hash()), shared by every phone of the round - the
  *   heartbeat's hint to fetch the state again is at most that much late, and the round's rows are read once per that
@@ -58,7 +57,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  */
 final readonly class OnlineAccessLight
 {
-    public const string CACHE_KEY_PREFIX = 'online_access_light.';
+    // v2: kept as SharedAnswers does - never read a lookup of the release before
+    public const string CACHE_KEY_PREFIX = 'online_access_light.v2.';
     public const int TTL_SECONDS = 60;
     // A link whose page is held on a round's open end - read again this often (a few statements, only in that window)
     public const int HELD_FOR_END_TTL_SECONDS = 5;
@@ -69,16 +69,16 @@ final readonly class OnlineAccessLight
     // A token a lookup found nothing for: answered without the database for a few seconds (every endpoint)
     public const string UNKNOWN_KEY_PREFIX = 'online_access_unknown.';
     public const int UNKNOWN_TTL_SECONDS = 10;
-    // The link's cache generation after a forget(): outlives every lookup read before it (TTL_SECONDS)
+    // The link's generation, after a forget() (SharedAnswers)
     public const string GENERATION_KEY_PREFIX = 'online_access_light_generation.';
-    public const int GENERATION_TTL_SECONDS = 2 * self::TTL_SECONDS;
 
-    // The event's cache generation after a clock of one of its rounds changed (roundClockChanged())
+    // The event's generation after a clock of one of its rounds changed (roundClockChanged())
     public const string EVENT_GENERATION_KEY_PREFIX = 'online_access_light_event.';
 
     public function __construct(
         private CacheInterface $cache,
-        // Cleared before a second read: only the heartbeat reads through this class - stateless, nothing to keep or save
+        private SharedAnswers $sharedAnswers,
+        // Cleared before every read: only the heartbeat reads through this class - stateless, nothing to keep or save
         private EntityManagerInterface $entityManager,
         private OnlineAccess $onlineAccess,
         private OnlineEntryRepository $onlineEntryRepository,
@@ -98,23 +98,13 @@ final readonly class OnlineAccessLight
             throw new OnlineLinkNotFound();
         }
 
-        // Read before the database is asked - a lookup is never newer than the generation it carries
-        $generation = $this->generation(self::generationKey($token));
-
         try {
-            $context = OnlineAccessLightContext::fromArray($this->cache->get(self::cacheKey($token), $this->compute($token, $generation)));
-
-            // Read before the link is read again - the lookup is never newer than the generation it carries
-            $eventGeneration = $context === null ? null : $this->generation(self::EVENT_GENERATION_KEY_PREFIX . $context->competitionId);
-
-            if ($context === null || $context->generation !== $generation || $context->eventGeneration !== $eventGeneration) {
-                // Written by another version of this code, or read before the link was last forgotten or a round of the
-                // event last started, stopped or was reset - read again
-                $this->cache->delete(self::cacheKey($token));
-                // The first read may have left the rows in the entity manager - a second one would get the same objects
-                $this->entityManager->clear();
-                $context = OnlineAccessLightContext::fromArray($this->cache->get(self::cacheKey($token), $this->compute($token, $generation, $eventGeneration)));
-            }
+            $context = $this->lookup($token, fn (array $generationKeys): mixed => $this->sharedAnswers->get(
+                self::cacheKey($token),
+                self::TTL_SECONDS,
+                $generationKeys,
+                fn (null|ItemInterface $item): array => $this->compute($token, $item),
+            ));
         } catch (OnlineLinkNotFound $exception) {
             $this->rememberUnknown($token);
 
@@ -122,6 +112,28 @@ final readonly class OnlineAccessLight
         }
 
         return $context ?? throw new OnlineLinkNotFound();
+    }
+
+    /**
+     * The link's lookup by its two generations (SharedAnswers): the link's own - and the event's, known only once the link
+     * says which event it is of. While that one exists (a clock of the event changed lately), the first answer says
+     * no more than the event, and the link is asked for again by both.
+     *
+     * @param Closure(list<string>): mixed $ask by the keys of these generations
+     */
+    private function lookup(string $token, Closure $ask): null|OnlineAccessLightContext
+    {
+        $context = OnlineAccessLightContext::fromArray($ask([self::generationKey($token)]));
+
+        if ($context === null) {
+            return null;
+        }
+
+        $eventKey = self::EVENT_GENERATION_KEY_PREFIX . strtolower($context->competitionId);
+
+        return $this->sharedAnswers->generation($eventKey) === null
+            ? $context
+            : OnlineAccessLightContext::fromArray($ask([self::generationKey($token), $eventKey]));
     }
 
     /**
@@ -156,8 +168,8 @@ final readonly class OnlineAccessLight
     }
 
     /**
-     * The next heartbeat of this link reads everything again - and no lookup read before now is used any more, even one
-     * written to the cache after this (a new generation). Called once the change is committed.
+     * The next heartbeat of this link reads everything again - no lookup read before now is used any more, even one stored
+     * after this (SharedAnswers). Called once the change is committed.
      */
     public function forget(string $token): void
     {
@@ -165,8 +177,7 @@ final readonly class OnlineAccessLight
             return;
         }
 
-        $this->newGeneration(self::generationKey($token));
-        $this->cache->delete(self::cacheKey($token));
+        $this->sharedAnswers->changed(self::generationKey($token));
     }
 
     /**
@@ -177,18 +188,7 @@ final readonly class OnlineAccessLight
     public function roundClockChanged(string $roundId, string $competitionId): void
     {
         $this->forgetRound($roundId);
-        $this->newGeneration(self::EVENT_GENERATION_KEY_PREFIX . strtolower($competitionId));
-    }
-
-    private function newGeneration(string $key): void
-    {
-        $generation = Uuid::uuid7()->toString();
-        $this->cache->delete($key);
-        $this->cache->get($key, static function (ItemInterface $item) use ($generation): string {
-            $item->expiresAfter(self::GENERATION_TTL_SECONDS);
-
-            return $generation;
-        });
+        $this->sharedAnswers->changed(self::EVENT_GENERATION_KEY_PREFIX . strtolower($competitionId));
     }
 
     /**
@@ -199,33 +199,11 @@ final readonly class OnlineAccessLight
      */
     public function roundIs(string $token, null|string $roundId): void
     {
-        /** @var mixed $cached the shared cache - a peek: nothing is stored on a miss */
-        $cached = $this->cache->get(self::cacheKey($token), static function (ItemInterface $item, bool &$save): mixed {
-            $save = false;
-
-            return null;
-        });
-        $context = OnlineAccessLightContext::fromArray($cached);
+        $context = $this->lookup($token, fn (array $generationKeys): mixed => $this->sharedAnswers->peek(self::cacheKey($token), $generationKeys));
 
         if ($context !== null && $context->roundId !== $roundId) {
             $this->forget($token);
         }
-    }
-
-    /**
-     * A link's or an event's cache generation - null when nothing was forgotten lately (a peek: nothing is stored on a
-     * miss)
-     */
-    private function generation(string $key): null|string
-    {
-        /** @var mixed $generation the shared cache - whatever is there */
-        $generation = $this->cache->get($key, static function (ItemInterface $item, bool &$save): mixed {
-            $save = false;
-
-            return null;
-        });
-
-        return is_string($generation) ? $generation : null;
     }
 
     public static function cacheKey(string $token): string
@@ -387,53 +365,48 @@ final readonly class OnlineAccessLight
     }
 
     /**
-     * @return callable(ItemInterface): array<string, null|string>
+     * @return array<string, null|string>
      */
-    private function compute(string $token, null|string $generation, null|string $eventGeneration = null): callable
+    private function compute(string $token, null|ItemInterface $item): array
     {
-        return function (ItemInterface $item) use ($token, $generation, $eventGeneration): array {
-            $item->expiresAfter(self::TTL_SECONDS);
+        // Unknown and removed links throw - nothing is cached for them, only that they are unknown (forToken())
+        if ($this->isUnknown($token)) {
+            throw new OnlineLinkNotFound();
+        }
 
-            // Unknown and removed links throw - nothing is cached for them, only that they are unknown (forToken())
-            if ($this->isUnknown($token)) {
-                throw new OnlineLinkNotFound();
-            }
+        // Never from what this request read before (a lookup a moment ago): the answer is kept as of now (SharedAnswers)
+        $this->entityManager->clear();
+        // Before the round is read (computeHashes())
+        $asOf = $this->clock->now();
+        $access = $this->onlineAccess->forToken($token);
 
-            // Before the round is read (computeHashes())
-            $asOf = $this->clock->now();
-            $access = $this->onlineAccess->forToken($token);
+        // A page held on a round's open end (OnlineAccess::roundWithOpenEnd()) moves on as soon as the end is answered
+        // or the countdown of their next round begins - its heartbeat must not wait TTL_SECONDS to name the next round
+        if ($access->heldForEnd) {
+            $item?->expiresAfter(self::HELD_FOR_END_TTL_SECONDS);
+        }
 
-            // A page held on a round's open end (OnlineAccess::roundWithOpenEnd()) moves on as soon as the end is answered
-            // or the countdown of their next round begins - its heartbeat must not wait TTL_SECONDS to name the next round
-            if ($access->heldForEnd) {
-                $item->expiresAfter(self::HELD_FOR_END_TTL_SECONDS);
-            }
+        $onlineEntry = $access->entry === null ? null : $this->onlineEntryRepository->ofEntry($access->entry->id->toString());
 
-            $onlineEntry = $access->entry === null ? null : $this->onlineEntryRepository->ofEntry($access->entry->id->toString());
+        // The round's hashes from the rows just read - the heartbeat asking for them next costs no statement
+        if ($access->round !== null && $access->onlineRound !== null) {
+            $round = $access->round;
+            $onlineRound = $access->onlineRound;
+            $this->cache->get(self::roundHashKey($round->id->toString()), function (ItemInterface $item) use ($round, $onlineRound, $asOf): array {
+                $item->expiresAfter(self::ROUND_HASH_TTL_SECONDS);
 
-            // The round's hashes from the rows just read - the heartbeat asking for them next costs no statement
-            if ($access->round !== null && $access->onlineRound !== null) {
-                $round = $access->round;
-                $onlineRound = $access->onlineRound;
-                $this->cache->get(self::roundHashKey($round->id->toString()), function (ItemInterface $item) use ($round, $onlineRound, $asOf): array {
-                    $item->expiresAfter(self::ROUND_HASH_TTL_SECONDS);
+                return $this->hashes($round, $onlineRound, $asOf);
+            });
+        }
 
-                    return $this->hashes($round, $onlineRound, $asOf);
-                });
-            }
-
-            return (new OnlineAccessLightContext(
-                participantId: $access->participant->id->toString(),
-                competitionId: $access->competition->id->toString(),
-                roundId: $access->round?->id->toString(),
-                entryId: $access->entry?->id->toString(),
-                activeDeviceId: $onlineEntry?->activeDeviceId,
-                generation: $generation,
-                // Not known before the first lookup: one read while the event has a generation is read once more
-                eventGeneration: $eventGeneration,
-                // One control-room row per pair/team (join-link.md §3.3) - whichever member's phone beats
-                presenceKey: $access->team?->id->toString(),
-            ))->toArray();
-        };
+        return (new OnlineAccessLightContext(
+            participantId: $access->participant->id->toString(),
+            competitionId: $access->competition->id->toString(),
+            roundId: $access->round?->id->toString(),
+            entryId: $access->entry?->id->toString(),
+            activeDeviceId: $onlineEntry?->activeDeviceId,
+            // One control-room row per pair/team (join-link.md §3.3) - whichever member's phone beats
+            presenceKey: $access->team?->id->toString(),
+        ))->toArray();
     }
 }

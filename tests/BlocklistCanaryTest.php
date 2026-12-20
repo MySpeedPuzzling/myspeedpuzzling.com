@@ -313,7 +313,7 @@ final class BlocklistCanaryTest extends WebTestCase
             "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
             ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BYSTANDER, 'blocked' => self::BLOCKED],
         );
-        self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
 
         // The organiser (an admin) blocked the writer: listed by the event's name, nothing of the profile
         TestingLogin::asPlayer($browser, self::BYSTANDER);
@@ -349,7 +349,7 @@ final class BlocklistCanaryTest extends WebTestCase
         $forget = static function (): void {
             self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
             self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
-            self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         };
         $read = static function (string $endpoint) use ($browser): string {
             $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
@@ -378,8 +378,59 @@ final class BlocklistCanaryTest extends WebTestCase
      * The lounge's chat (venue-parts.md §4, `/api/compete/{token}/lounge`): the lines carry participant ids only, a line
      * of somebody whose player the link's player blocked is left out on the server, and `people` names nobody blocked -
      * so neither their words nor their name reach the blocker (tests/online-lounge-panel-harness.mjs draws no line without
-     * a name). Their open voice is left out of the blocker's `venue` (voices and `heard`), so it is not heard either. The hosts' moderation page is organiser tooling: the writer is listed by the event's name only.
+     * a name). Their open voice is left out of the blocker's `venue` (voices and `heard`), so it is not heard either, and their
+     * lounge camera (`cameras`, `seen` - F2), so it is not seen. The hosts' moderation page is organiser tooling: the writer is listed by the event's name only.
      */
+    /**
+     * A lounge camera (F2) makes its person known to a viewer (`people`) and listed in the venue answer only without a
+     * block between them - either way: whom the viewer blocked, and who blocked the viewer (a live camera is a person's own
+     * room). Nora is not in the viewer's round, so nothing else makes her known.
+     */
+    public function testALoungeCameraNeverCrossesABlockEitherWay(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $nora = OnlineRoundsFixture::PARTICIPANT_WITHOUT_TOKEN;
+        $database->executeStatement('UPDATE competition_participant SET player_id = :blocker WHERE id = :id', ['blocker' => self::BLOCKER, 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $database->executeStatement('UPDATE competition_participant SET player_id = :blocked WHERE id = :id', ['blocked' => self::BLOCKED, 'id' => $nora]);
+        $database->executeStatement("UPDATE online_round SET camera_mode = 'required', video_enabled = true WHERE round_id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $database->executeStatement("UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id", ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $round = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $database->executeStatement(
+            "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at)
+             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, " . TestClock::SQL_NOW . ')',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $scope, 'participant' => $nora, 'identity' => 'p:' . $nora],
+        );
+        $read = static function (string $endpoint) use ($browser, $scope): string {
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($scope);
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+            $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
+            self::assertResponseIsSuccessful($endpoint);
+
+            return (string) $browser->getResponse()->getContent();
+        };
+
+        self::assertStringContainsString('"id":"' . $nora . '"', $read('people'), 'Her lounge camera does not make her known - no canary.');
+        self::assertStringContainsString('"cameras":[{"kind":"participant","id":"' . $nora . '"', $read('venue'), 'Her camera is not listed - no canary.');
+
+        // The viewer blocked her
+        $this->block();
+        self::assertStringNotContainsString($nora, $read('people'), 'Whom the viewer blocked is met by a lounge camera.');
+        self::assertStringNotContainsString($nora, $read('venue'), 'Whom the viewer blocked is listed in the lounge.');
+
+        // She blocked the viewer
+        $database->executeStatement('DELETE FROM user_block WHERE blocker_id = :blocker AND blocked_id = :blocked', ['blocker' => self::BLOCKER, 'blocked' => self::BLOCKED]);
+        self::assertStringContainsString($nora, $read('people'), 'The block lifted - no canary.');
+        $database->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => self::BLOCKED, 'blocked' => self::BLOCKER],
+        );
+        self::assertStringNotContainsString($nora, $read('people'), 'Who blocked the viewer is met by her lounge camera.');
+        self::assertStringNotContainsString($nora, $read('venue'), 'Who blocked the viewer shows the viewer her camera.');
+    }
+
     public function testTheLoungeChatLeavesTheBlockedPlayerOut(): void
     {
         $browser = self::createClient();
@@ -397,7 +448,7 @@ final class BlocklistCanaryTest extends WebTestCase
         );
         $forget = static function (): void {
             self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
-            self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         };
         $read = static function (string $endpoint) use ($browser): string {
             $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/' . $endpoint);
@@ -415,9 +466,19 @@ final class BlocklistCanaryTest extends WebTestCase
             OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,
         ));
 
+        // ... and shows his camera to the lounge (F2)
+        $database->executeStatement(
+            "INSERT INTO online_lounge_camera (id, competition_id, scope, participant_id, custom_participant_id, shown_at)
+             VALUES (gen_uuid_v7(), :competition, :scope, :participant, :identity, " . TestClock::SQL_NOW . ')',
+            ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'scope' => $scope, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'identity' => 'p:' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS],
+        );
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($scope);
+
         $forget();
         self::assertStringContainsString('Words of the blocked one', $read('lounge'), 'The line is not read before the block - no canary.');
-        self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $read('venue'), 'The voice is not heard before the block - no canary.');
+        $before = $read('venue');
+        self::assertStringContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $before, 'The voice is not heard before the block - no canary.');
+        self::assertStringContainsString('"cameras":[{"kind":"participant","id":"' . OnlineRoundsFixture::PARTICIPANT_ANONYMOUS . '"', $before, 'The camera is not seen before the block - no canary.');
 
         $this->block();
         $forget();
@@ -427,7 +488,8 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $chat);
         $people = $read('people');
         self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $people, 'The blocked writer is named for the chat.');
-        // Not heard either: neither in the voices nor in `heard`, so the blocker's page never subscribes to the microphone
+        // Not heard either: neither in the voices nor in `heard`, so the blocker's page never subscribes to the microphone -
+        // nor seen: neither in `cameras` nor in `seen` (F2), so it never receives the camera
         $venue = $read('venue');
         self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $venue, 'The blocked one is heard by the blocker.');
 

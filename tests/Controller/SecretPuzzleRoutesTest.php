@@ -650,7 +650,7 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         );
         $forget = static function () use ($container): void {
             $cache = $container->get(\Symfony\Contracts\Cache\CacheInterface::class);
-            $cache->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+            $container->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
             $cache->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::roundHashKey(OnlineRoundsFixture::ROUND_ONLINE_SOLO));
         };
         $forget();

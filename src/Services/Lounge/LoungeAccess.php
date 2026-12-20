@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\RoundClock;
 
@@ -26,15 +27,164 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *   People of the event who are not in the running round get in; a round that ended lets everybody in.
  *
  * `fresh` (a handler under the lounge's lock) reads the board past its 2 s cache.
+ *
+ * **The rule holds when the lounge is read, not only when something is written** (stillSolvingAmong()): a camera turned
+ * on while its person still waited for their round is left out of the lounge from the moment that round's start is
+ * near (SOLVING_BEFORE_START_MS before a scheduled start - "Start in 10 s" at once) - their puzzle will be on it at GO.
+ * nextChangeAt() says when the answer of that rule changes by the clock alone (no write, no signal), so a page reads then.
  */
 final readonly class LoungeAccess
 {
+    // A scheduled start this near counts as running for the cameras of its entrants (stillSolvingAmong()): every "Start in
+    // N s" at once, a start at a moment from this long before it (ScheduledStartKind::Moment may be hours ahead)
+    public const int SOLVING_BEFORE_START_MS = 60_000;
+    // A round of another day without a time limit, its clock never stopped: its entrants count as solving this long
+    public const int UNSTOPPED_COUNTS_MS = 24 * 3_600_000;
+
     public function __construct(
         private LoungeDays $loungeDays,
         private OnlineBoard $onlineBoard,
         private LiveVideoBanRepository $liveVideoBanRepository,
+        private OnlinePeopleDirectory $onlinePeopleDirectory,
         private ClockInterface $clock,
     ) {
+    }
+
+    /**
+     * Of these participants, who is still solving now - isStillSolving() for many at once, over every online round of the
+     * event, whatever its day (a round at 23:30 and one at 00:30 are two lounge days), whose clock runs or whose scheduled
+     * start is at most SOLVING_BEFORE_START_MS away (not only the round a link is about): entered there (the event's
+     * directory) and not on its live board. One board read per such round, nothing
+     * without one. Somebody the directory does not know is not counted here (the viewers' filter leaves their camera out
+     * anyway - LoungeVenue::withoutSecrets()).
+     *
+     * @param list<string> $participantIds
+     * @return array<string, true> participant id (lowercase) => still solving
+     */
+    public function stillSolvingAmong(LoungeDay $day, array $participantIds): array
+    {
+        return array_map(static fn (array $rounds): true => true, $this->solvingRoundsAmong($day, $participantIds));
+    }
+
+    /**
+     * The same with the rounds they are solving (lowercase ids) - the strip of a round keeps those solving that very round
+     *
+     * @param list<string> $participantIds
+     * @return array<string, non-empty-list<string>> participant id (lowercase) => round ids
+     */
+    public function solvingRoundsAmong(LoungeDay $day, array $participantIds): array
+    {
+        if ($participantIds === []) {
+            return [];
+        }
+
+        $running = $this->solvingRoundsOf($day);
+
+        if ($running === []) {
+            return [];
+        }
+
+        $roundsOf = [];
+
+        foreach ($this->onlinePeopleDirectory->of($day->competitionId)['people'] as $row) {
+            $roundsOf[$row['id']] = $row['rounds'];
+        }
+
+        $solving = [];
+
+        foreach ($running as $roundId) {
+            $done = [];
+
+            foreach ($this->onlineBoard->of($roundId)['rows'] ?? [] as $row) {
+                foreach ($row['ids'] as $id) {
+                    $done[$id] = true;
+                }
+            }
+
+            foreach ($participantIds as $participantId) {
+                $participantId = strtolower($participantId);
+
+                if (!isset($done[$participantId]) && in_array($roundId, $roundsOf[$participantId] ?? [], true)) {
+                    $solving[$participantId][] = $roundId;
+                }
+            }
+        }
+
+        return $solving;
+    }
+
+    /**
+     * As of when solvingRoundsAmong() knows who is done (epoch ms): the oldest board it looks at - null when no round runs
+     */
+    public function boardsAsOfMs(LoungeDay $day): null|int
+    {
+        $asOf = [];
+
+        foreach ($this->solvingRoundsOf($day) as $roundId) {
+            $asOf[] = $this->onlineBoard->of($roundId)['asOfMs'] ?? null;
+        }
+
+        $asOf = array_filter($asOf, is_int(...));
+
+        return $asOf === [] ? null : min($asOf);
+    }
+
+    /**
+     * The event's online rounds whose entrants count as solving now (by id, lowercase): the clock runs, or its scheduled
+     * start is at most SOLVING_BEFORE_START_MS away. A round of another day without a time limit whose clock nobody stopped
+     * counts for UNSTOPPED_COUNTS_MS only - else whoever did not finish it would be "solving" on every later day.
+     *
+     * @return list<string>
+     */
+    public function solvingRoundsOf(LoungeDay $day): array
+    {
+        $nowMs = RoundClock::milliseconds($this->clock->now());
+        $rounds = [];
+
+        foreach ($day->eventRounds as $round) {
+            $clock = RoundClock::fromRound($round, $this->clock->now());
+
+            if (
+                ($clock->status === RoundClock::RUNNING && (
+                    $clock->endsAtMs !== null
+                    || $clock->startedAtMs === null
+                    || $nowMs - $clock->startedAtMs < self::UNSTOPPED_COUNTS_MS
+                    || in_array($round, $day->rounds, true)
+                ))
+                || ($clock->status === RoundClock::SCHEDULED && $clock->startedAtMs !== null && $clock->startedAtMs - $nowMs <= self::SOLVING_BEFORE_START_MS)
+            ) {
+                $rounds[] = strtolower($round->id->toString());
+            }
+        }
+
+        return $rounds;
+    }
+
+    /**
+     * The next moment (epoch ms) at which who may be in the lounge changes by the clock alone - no write and no signal
+     * marks it: the lounge opens or closes, a scheduled start comes SOLVING_BEFORE_START_MS near, a running round's time
+     * runs out. Null: none ahead. A start itself is none (its entrants count as solving already before it).
+     */
+    public function nextChangeAt(LoungeDay $day): null|int
+    {
+        $nowMs = RoundClock::milliseconds($this->clock->now());
+        $moments = [RoundClock::milliseconds($day->opensAt), RoundClock::milliseconds($day->closesAt())];
+
+        foreach ($day->eventRounds as $round) {
+            $clock = RoundClock::fromRound($round, $this->clock->now());
+
+            if ($clock->status === RoundClock::SCHEDULED && $clock->startedAtMs !== null) {
+                $moments[] = $clock->startedAtMs - self::SOLVING_BEFORE_START_MS;
+            }
+
+            if ($clock->status === RoundClock::RUNNING && $clock->endsAtMs !== null) {
+                $moments[] = $clock->endsAtMs;
+            }
+        }
+
+        $ahead = array_filter($moments, static fn (int $moment): bool => $moment > $nowMs);
+
+        return $ahead === [] ? null : min($ahead);
     }
 
     /**

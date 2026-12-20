@@ -89,6 +89,18 @@ final class ApiHeartbeatController extends AbstractController
             }
         }
 
+        // The person is here, whatever round their page is about now - also one they are not entered in: what the lounge holds
+        // for them stays (LiveVideoVoices::pagesAreGone()) - a camera only while the device that turned it on beats, and as
+        // the connection that device reports here (LoungeCameraDevices::connectionsOf())
+        try {
+            $this->onlinePresence->seen($access->competitionId, $access->participantId, $heartbeat->deviceId, $this->api->nowMs(), $heartbeat->connection);
+        } catch (\Throwable $e) {
+            $this->logger->warning('Recording that somebody\'s page is open failed', [
+                'competition_id' => $access->competitionId,
+                'exception' => $e,
+            ]);
+        }
+
         $takenOverBy = $access->activeDeviceId !== null && $access->activeDeviceId !== $heartbeat->deviceId
             ? $access->activeDeviceId
             : null;

@@ -98,8 +98,7 @@ final class OnlineTeamPuzzleAtGoTest extends WebTestCase
         $cache = self::getContainer()->get(CacheInterface::class);
 
         foreach ($team['members'] as $member) {
-            $cache->delete(OnlineAccessLight::cacheKey($member['token']));
-            $cache->delete(OnlineAccessLight::generationKey($member['token']));
+            self::getContainer()->get(OnlineAccessLight::class)->forget($member['token']);
             $cache->delete(OnlineAccessLight::unknownKey($member['token']));
         }
     }

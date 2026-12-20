@@ -80,8 +80,7 @@ trait CompeteApiRequests
         $cache = $browser->getContainer()->get(CacheInterface::class);
 
         foreach ([OnlineRoundsFixture::TOKEN_CONNECTED, OnlineRoundsFixture::TOKEN_ANONYMOUS, ...$tokens] as $token) {
-            $cache->delete(OnlineAccessLight::cacheKey($token));
-            $cache->delete(OnlineAccessLight::generationKey($token));
+            $browser->getContainer()->get(OnlineAccessLight::class)->forget($token);
             $cache->delete(OnlineAccessLight::unknownKey($token));
         }
 

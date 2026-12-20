@@ -20,7 +20,6 @@ import {
     hallPlan,
     loadStripHidden,
     GUEST_GONE_MS,
-    INVITE_SCREENS,
     loadStudioLost,
     loadStudioMuted,
     saveStripHidden,
@@ -449,9 +448,12 @@ export class CompeteVideoPage {
         }
     }
 
-    /** Never while they solve; the next round's start ends a line they had before their eyes */
-    lostShown(screen) {
-        const solving = !INVITE_SCREENS.includes(screen);
+    /**
+     * On every screen but a solver's clock (a second screen: the round's own); the next round's start ends a line they had
+     * before their eyes
+     */
+    lostShown({ screen, view }) {
+        const solving = ['countdown', 'running'].includes(screen === 'second_screen' ? view?.screen : screen);
 
         if (this.lost.shown && solving) {
             this.closeLost();
@@ -506,7 +508,7 @@ export class CompeteVideoPage {
         this.disabled('inviteDecline', invite.busy);
         shown('videoInviteElsewhere', invite.elsewhere);
         shown('videoStudioBack', invite.back);
-        shown('videoStudioLost', this.lostShown(input.screen));
+        shown('videoStudioLost', this.lostShown(input));
 
         // On air
         const names = snapshot.studioNames

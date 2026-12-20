@@ -57,6 +57,7 @@ final class SystemClockCoverageTest extends TestCase
         'ConsoleCommands/SnapshotPlayerInsightsConsoleCommand.php' => [['microtime('], self::DURATION],
         'ConsoleCommands/VerifyProgressionConsoleCommand.php' => [['microtime('], self::DURATION],
         'ConsoleCommands/XpBackfillConsoleCommand.php' => [['microtime('], self::DURATION],
+        'Services/RestingRedis.php' => [['hrtime('], self::DURATION],
         'EventSubscriber/ApiUsageSubscriber.php' => [['hrtime('], self::DURATION],
         'MessageHandler/EvaluateGroupPredictionsHandler.php' => [['microtime('], self::DURATION],
         'MessageHandler/ProcessImportBatchHandler.php' => [['hrtime('], self::DURATION],

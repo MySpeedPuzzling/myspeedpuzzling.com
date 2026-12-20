@@ -1758,6 +1758,10 @@ const scenarios = {
         assert.equal(solving.see('countdown'), false);
         assert.equal(solving.see('finished'), false);
 
+        // Another phone: the screens before the round's own are the first they see
+        assert.equal(open(memoryStorage(), { screen: 'welcome' }).see(), true);
+        assert.equal(open(memoryStorage(), { screen: 'second_screen' }).see(), false, 'the round runs beside it');
+
         // An invitation that ended otherwise leaves no line
         const thanked = videoPage();
         thanked.page.stateStudio({ inviteId: INVITE, status: 'ended', connectionLostAtMs: null });

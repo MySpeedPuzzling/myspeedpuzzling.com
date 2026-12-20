@@ -77,6 +77,49 @@ final class ApiTableVideoTokenControllerTest extends WebTestCase
     }
 
     /**
+     * The lazy tidy runs inside whichever phone's venue read comes first: it only queues the RealtimeKit calls
+     * (RemoveFromLoungeTables on `async`) - none is made in the read, however many people leave
+     */
+    public function testATidyInAVenueReadOnlyQueuesTheRoomRemovals(): void
+    {
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), self::ROUND, OnlineRoundsFixture::PARTICIPANT_CONNECTED, $this->tableId));
+        $this->ask();
+        self::assertResponseIsSuccessful();
+        // Nobody's page beats any more: both seats are stale, the tidy is due
+        $clock = $this->clock();
+        self::assertInstanceOf(\Symfony\Component\Clock\MockClock::class, $clock);
+        $clock->modify('+70 seconds');
+        $async = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(\Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport::class, $async);
+        $async->reset();
+        $requestsBefore = count(\SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::requests());
+
+        $this->forgetEverything();
+        $this->browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'venue'));
+        self::assertResponseIsSuccessful();
+
+        self::assertCount($requestsBefore, \SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::requests(), 'no RealtimeKit call in a phone\'s read');
+        $queued = [];
+
+        foreach ($async->getSent() as $envelope) {
+            if ($envelope->getMessage() instanceof \SpeedPuzzling\Web\Message\RemoveFromLoungeTables) {
+                $queued[] = $envelope->getMessage();
+            }
+        }
+
+        self::assertCount(1, $queued, 'the removals are queued');
+        self::assertSame([$this->tableId], array_keys($queued[0]->participantsByTable + array_flip($queued[0]->closedTables)));
+
+        // ... and the worker makes them: the member of the table's room is deleted at RealtimeKit
+        self::getContainer()->get(\SpeedPuzzling\Web\MessageHandler\RemoveFromLoungeTablesHandler::class)($queued[0]);
+        $deletes = array_filter(
+            array_slice(\SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock::requests(), $requestsBefore),
+            static fn (array $request): bool => $request['method'] === 'DELETE',
+        );
+        self::assertNotEmpty($deletes, 'the worker deletes the table\'s member');
+    }
+
+    /**
      * Who solved the running round in advance may be in the lounge but not in its video (the hall's `me.video` false,
      * a voice refused) - nor at a table's; whoever solves it now does not sit there at all
      */
@@ -131,6 +174,11 @@ final class ApiTableVideoTokenControllerTest extends WebTestCase
         self::getContainer()->get(LoungeVenue::class)->forget($this->scope());
         self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
         self::getContainer()->get(EntityManagerInterface::class)->clear();
+    }
+
+    private function clock(): \Psr\Clock\ClockInterface
+    {
+        return self::getContainer()->get(\Psr\Clock\ClockInterface::class);
     }
 
     private function scope(): string

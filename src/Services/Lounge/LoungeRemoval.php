@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Lounge;
 
-use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Message\RemoveFromLoungeTables;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
@@ -33,8 +33,9 @@ final readonly class LoungeRemoval
 
     /**
      * Out of tables' video rooms (F3), after the commit that took them away: whoever left (a key of theirs would be a
-     * silent way back in), a host who left (`h:…`), everybody of a table that closed. A RealtimeKit call per member - a
-     * failure is tried again (RetryLiveVideoRemoval) and never fails the write before.
+     * silent way back in), a host who left (`h:…`), everybody of a table that closed. Only queued here
+     * (RemoveFromLoungeTables on `async`): this runs inside a page's venue read (the lazy tidy) and a write's answer, and
+     * a RealtimeKit call per member must never wait there. Never fails the read or the write before.
      *
      * @param array<string, list<string>> $participantsByTable table id => participant ids
      * @param list<string> $closedTables
@@ -42,30 +43,14 @@ final readonly class LoungeRemoval
      */
     public function fromTables(string $competitionId, array $participantsByTable, array $closedTables = [], array $hostsByTable = []): void
     {
-        if ($this->liveVideoSettings->isAvailable() === false) {
+        if ($this->liveVideoSettings->isAvailable() === false || ($participantsByTable === [] && $closedTables === [] && $hostsByTable === [])) {
             return;
         }
 
-        $removals = [];
-
-        foreach ($participantsByTable as $tableId => $participantIds) {
-            $removals[] = new RemoveFromLiveVideo(competitionId: $competitionId, participantIds: $participantIds, scope: LiveVideoScope::table((string) $tableId)->value);
-        }
-
-        foreach ($hostsByTable as $tableId => $identities) {
-            $removals[] = new RemoveFromLiveVideo(competitionId: $competitionId, participantIds: [], scope: LiveVideoScope::table((string) $tableId)->value, hostIdentities: $identities);
-        }
-
-        foreach ($closedTables as $tableId) {
-            $removals[] = new RemoveFromLiveVideo(competitionId: $competitionId, participantIds: [], scope: LiveVideoScope::table($tableId)->value, everybody: true);
-        }
-
-        foreach ($removals as $removal) {
-            try {
-                $this->messageBus->dispatch($removal);
-            } catch (\Throwable $exception) {
-                $this->logger->warning('Could not take somebody out of a lounge table\'s video room', ['exception' => $exception]);
-            }
+        try {
+            $this->messageBus->dispatch(new RemoveFromLoungeTables($competitionId, $participantsByTable, $closedTables, $hostsByTable));
+        } catch (\Throwable $exception) {
+            $this->logger->warning('Could not queue taking somebody out of a lounge table\'s video room', ['exception' => $exception]);
         }
     }
 

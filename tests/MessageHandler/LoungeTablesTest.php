@@ -331,6 +331,9 @@ final class LoungeTablesTest extends KernelTestCase
         $this->dispatch(new BanFromLiveVideo(Uuid::uuid7()->toString(), self::COMPETITION, self::OLIVIA, self::HOST, null));
 
         self::assertSame(0, $this->rows('online_table_seat'));
+        // The ban's controller signals the venue (LoungeSignal::venueChanged()): the shared answer is built again
+        $this->entityManager->clear();
+        $this->venueService()->forget($this->scope);
         self::assertNull($this->venueService()->tableOf($this->day(), self::OLIVIA, [], null, null), 'not at the table any more');
         self::assertSame([], array_values(array_filter($this->venueTables(), static fn (array $ref): bool => $ref['id'] === $table && $ref['seats'] !== [])));
     }

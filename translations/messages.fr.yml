@@ -24010,6 +24010,7 @@ online_venue:
         has_account: "A un compte MySpeedPuzzling"
         used: "déjà entré"
         opened_link: "a déjà ouvert son lien"
+        account_asked: "choisi par son compte, qui n'a pas encore répondu"
         turned_away: "refusé auparavant"
         number: "n° %number%"
         round_table: "%round% (table %table%)"

@@ -24014,6 +24014,7 @@ online_venue:
         has_account: "Hat ein MySpeedPuzzling-Konto"
         used: "schon eingecheckt"
         opened_link: "hat den eigenen Link schon geöffnet"
+        account_asked: "über das Konto ausgewählt, das noch nicht geantwortet hat"
         turned_away: "vorher nicht hineingelassen"
         number: "Nr. %number%"
         round_table: "%round% (Tisch %table%)"

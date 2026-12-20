@@ -14,10 +14,11 @@ use SpeedPuzzling\Web\Value\VenueCheckInStatus;
  * online-competitions/venue.md §3) - every participant not removed, with what decides whether a name alone may let
  * somebody in: linked to an account, already used (checked in, the link confirmed, an online entry, a check-in taken
  * back or declined before), going. What "used" comes from is told apart for the hosts only: they came (`arrived`), or a
- * host turned them away before (`turnedAway`). Organiser names only, no player identity - never shown to the guest. One
+ * host turned them away before (`turnedAway`). `invited`: somebody picked an account for this place and it has not answered
+ * (CompetitionJoinInvite) - the place is that account's, never a typed name's. Organiser names only, no player identity - never shown to the guest. One
  * statement.
  *
- * @phpstan-type VenuePerson array{id: string, name: string, linked: bool, used: bool, going: bool, arrived: bool, turnedAway: bool}
+ * @phpstan-type VenuePerson array{id: string, name: string, linked: bool, used: bool, going: bool, arrived: bool, turnedAway: bool, invited: bool}
  */
 readonly final class GetVenueNameCandidates
 {
@@ -70,6 +71,12 @@ SELECT
         )
         OR {$replaced}
     ) AS used,
+    EXISTS (
+        SELECT 1
+        FROM competition_join_invite invite
+        INNER JOIN competition_participant_round place ON place.id = invite.participant_round_id
+        WHERE place.participant_id = cp.id AND invite.answered_at IS NULL
+    ) AS invited,
     cp.registration_status IS DISTINCT FROM '{$waitlisted}' AS going
 FROM competition_participant cp
 WHERE cp.competition_id = :competitionId
@@ -82,7 +89,7 @@ SQL,
         $candidates = [];
 
         foreach ($rows as $row) {
-            /** @var array{id: string, name: string, linked: bool, used: bool, going: bool, arrived: bool, turned_away: bool} $row */
+            /** @var array{id: string, name: string, linked: bool, used: bool, going: bool, arrived: bool, turned_away: bool, invited: bool} $row */
             $candidates[] = [
                 'id' => strtolower($row['id']),
                 'name' => $row['name'],
@@ -91,6 +98,7 @@ SQL,
                 'going' => (bool) $row['going'],
                 'arrived' => (bool) $row['arrived'],
                 'turnedAway' => (bool) $row['turned_away'],
+                'invited' => (bool) $row['invited'],
             ];
         }
 

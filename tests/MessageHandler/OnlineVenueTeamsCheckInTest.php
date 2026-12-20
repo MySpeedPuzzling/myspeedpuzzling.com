@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Message\ClaimOnlineTeamCaptain;
 use SpeedPuzzling\Web\Message\ConfirmVenuePartners;
 use SpeedPuzzling\Web\Message\DisableOnlineJoin;
 use SpeedPuzzling\Web\Message\TakeBackVenueCheckIn;
+use SpeedPuzzling\Web\Query\GetVenueNameCandidates;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
@@ -604,6 +605,41 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         // The account he picked: both gave their word
         $this->send(self::teams([$pairs => [$bob]], null), playerId: PlayerFixture::PLAYER_WITH_FAVORITES);
         self::assertEqualsCanonicalizing([$michael, $picking->participantId], $this->membersOf($this->teamOf($michael, $pairs)));
+    }
+
+    /**
+     * The picked account plays meanwhile as a name - and until it answered, nobody who types that name walks into the place
+     * kept for it: not at the door, not as somebody's partner
+     */
+    public function testThePlaceKeptForAPickedAccountIsNotOpenedByItsName(): void
+    {
+        $pairs = $this->pairRound();
+        $more = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'More pairs', startsInMinutes: 300);
+        OnlineVenueScene::coPuzzlers($this->database, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES);
+        $picking = $this->send(new VenueTeam($pairs, [new OnlineJoinMember('whatever', PlayerFixture::PLAYER_WITH_FAVORITES)]), playerId: PlayerFixture::PLAYER_WITH_STRIPE);
+        self::assertTrue($picking->isIn());
+        $michael = $this->database->fetchOne('SELECT place.participant_id FROM competition_join_invite invite INNER JOIN competition_participant_round place ON place.id = invite.participant_round_id WHERE place.round_id = :round', ['round' => $pairs]);
+        self::assertIsString($michael);
+        $before = $this->snapshot();
+
+        $stranger = $this->checkIn('Michael Johnson', [$pairs => ['Sarah Williams']]);
+
+        self::assertFalse($stranger->isIn(), 'A host decides, as for every name of an account');
+        self::assertSame($before, $this->snapshot());
+        self::assertNull($this->participant($michael)['checked_in_at']);
+        $candidates = array_column(self::getContainer()->get(GetVenueNameCandidates::class)->ofCompetition(OnlineVenueScene::COMPETITION), null, 'id');
+        self::assertTrue($candidates[$michael]['invited'] ?? false, 'and reads why');
+        $nora = $this->checkIn('Nora Notoken', [$more => ['Michael Johnson']]);
+        self::assertSame([$more], $this->toConfirm($nora->checkInId));
+
+        // The host knows him
+        self::assertSame($michael, $this->answer($stranger->checkInId, $michael)->participantId);
+
+        // The account said no: what is left is a name like any other
+        $this->takeBack($michael);
+        $this->database->executeStatement('DELETE FROM online_check_in_request WHERE participant_id = :id', ['id' => $michael]);
+        $this->database->executeStatement("UPDATE competition_join_invite SET answer = 'declined', answered_at = " . TestClock::SQL_NOW);
+        self::assertTrue($this->checkIn('Michael Johnson')->isIn());
     }
 
     /**

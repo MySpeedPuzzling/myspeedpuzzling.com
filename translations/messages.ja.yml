@@ -23978,6 +23978,7 @@ online_venue:
         has_account: "MySpeedPuzzlingのアカウントあり"
         used: "入場済み"
         opened_link: "リンクをすでに開いています"
+        account_asked: "アカウントで選ばれ、まだ返事がありません"
         turned_away: "以前に入場を断られています"
         number: "番号 %number%"
         round_table: "%round% (テーブル%table%)"

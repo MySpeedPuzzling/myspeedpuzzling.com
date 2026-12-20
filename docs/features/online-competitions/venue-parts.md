@@ -2105,7 +2105,8 @@ The writer reads the online entries once more and makes no team with two of them
 
 - **Never by a name alone.** Somebody who came is in a pair only by their own word, by a host's or by their own invitation.
   "Their own word" = their own check-in, or their own signed-in one, named this person for this round and no host closed it
-  since. Whom they picked from their co-puzzlers is that account only, never somebody who types the same name. An account holder counts the same way: they signed in and said it themselves.
+  since. Whom they picked from their co-puzzlers is that account only, never somebody who types the same name: neither to make the pair, nor to
+  take the place kept for the account until it answered (`VenueNameCandidate::$invited`, `testThePlaceKeptForAPickedAccountIsNotOpenedByItsName`). An account holder counts the same way: they signed in and said it themselves.
 - **The captain.** Joining never takes the captain's seat. `ClaimOnlineTeamCaptain` gives it to whoever's phone starts first.
 - **What the door gives away.** An unclear own name waits, a clear one is in: as in part A. With a partner there is one
   difference more, and it is accepted: "you are in with Ben" at once or "with Ben - the organiser will confirm". It tells

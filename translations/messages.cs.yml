@@ -24014,6 +24014,7 @@ online_venue:
         has_account: "Má účet na MySpeedPuzzling"
         used: "už vstoupil"
         opened_link: "už otevřel/a svůj odkaz"
+        account_asked: "vybrán/a podle účtu, který zatím neodpověděl"
         turned_away: "dříve nepuštěn/a dovnitř"
         number: "č. %number%"
         round_table: "%round% (stůl %table%)"

@@ -28,6 +28,8 @@ readonly final class VenueNameCandidate
         public bool $arrived = false,
         // A check-in as them was taken back or declined before
         public bool $turnedAway = false,
+        // A co-puzzler picked an account for this place, and it has not answered yet
+        public bool $invited = false,
     ) {
     }
 
@@ -36,15 +38,16 @@ readonly final class VenueNameCandidate
      */
     public static function of(array $person): self
     {
-        return new self($person['id'], $person['name'], $person['linked'], $person['used'], $person['going'], $person['arrived'], $person['turnedAway']);
+        return new self($person['id'], $person['name'], $person['linked'], $person['used'], $person['going'], $person['arrived'], $person['turnedAway'], $person['invited']);
     }
 
     /**
-     * The one case a typed name lets somebody in at once (venue.md §3): not linked, not used, going
+     * The one case a typed name lets somebody in at once (venue.md §3): not linked, not kept for an invited account, not used,
+     * going
      */
     public function isFree(): bool
     {
-        return $this->linked === false && $this->used === false && $this->going;
+        return $this->linked === false && $this->invited === false && $this->used === false && $this->going;
     }
 
     /**
@@ -68,6 +71,7 @@ readonly final class VenueNameCandidate
                 $candidate->used,
                 $candidate->arrived,
                 $candidate->turnedAway,
+                $candidate->invited,
                 $known?->country?->name,
                 $known?->externalId,
                 $known?->replacedBy,

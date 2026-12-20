@@ -466,6 +466,17 @@
     font-weight: 700;
 }
 
+// Somebody came under a name whose account says the place is theirs: $danger itself is too light for a small text on white
+.online-venue-account-asks {
+    color: shade-color($danger, 35%);
+
+    a {
+        color: inherit;
+        font-weight: 600;
+        text-decoration: underline;
+    }
+}
+
 .online-venue-partners {
     padding-top: 0.5rem;
     border-top: 1px solid var(--#{$prefix}border-color);

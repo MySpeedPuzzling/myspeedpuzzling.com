@@ -209,7 +209,7 @@
                                     {% if row.checkedInAt and not row.isReplaced %}<div class="small text-muted">{{ organizer_moment(row.checkedInAt, event_timezone) }}</div>{% endif %}
                                     {% if row.replacedBy %}<div class="small" data-venue-replaced-by>{{ (row.rounds ? 'online_venue.attendance.replaced_by_partly' : 'online_venue.attendance.replaced_by')|trans({'%name%': row.replacedBy, '%rounds%': row.rounds}) }}</div>{% endif %}
                                     {% if row.cameWith %}<div class="small" data-venue-came-with>{{ 'online_venue.attendance.teams.came_with'|trans({'%name%': row.cameWith}) }}</div>{% endif %}
-                                    {% if row.accountAsks %}<div class="small text-danger" data-venue-account-asks>{{ 'online_venue.attendance.teams.account_asks'|trans({'%name%': row.name}) }} <a href="{{ path('participants_sheet', {competitionId: competition.id}) }}" data-turbo="false">{{ 'online_venue.attendance.teams.account_asks_decide'|trans }}</a></div>{% endif %}
+                                    {% if row.accountAsks %}<div class="small online-venue-account-asks" data-venue-account-asks>{{ 'online_venue.attendance.teams.account_asks'|trans({'%name%': row.name}) }} <a href="{{ path('participants_sheet', {competitionId: competition.id}) }}" data-turbo="false">{{ 'online_venue.attendance.teams.account_asks_decide'|trans }}</a></div>{% endif %}
                                     {% if row.insteadOf %}<div class="small" data-venue-instead-of>{{ 'online_venue.attendance.instead_of'|trans({'%name%': row.insteadOf}) }}</div>{% endif %}
                                 </div>
                                 {% if group.take_back and row.checkedInAt %}

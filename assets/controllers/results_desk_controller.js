@@ -2931,15 +2931,21 @@ export default class extends Controller {
     openPublish(event) {
         this.publishAction = event.currentTarget.dataset.publishAction === 'unpublish' ? 'unpublish' : 'publish';
         const ranked = this.rankedEntries();
-        const { missing, held } = missingAtPublish(ranked, heldRefs(this.element.querySelector('[data-advance-held-entries]')?.dataset.advanceHeldEntries));
-        const withoutResult = missing.length;
+        const uncheckedLine = this.element.querySelector('[data-advance-unchecked-entries]');
+        const { missing, held, unchecked } = missingAtPublish(ranked, heldRefs(this.element.querySelector('[data-advance-held-entries]')?.dataset.advanceHeldEntries), heldRefs(uncheckedLine?.dataset.advanceUncheckedEntries));
+        const withoutResult = missing.length + unchecked.length;
         const unsaved = this.pending.counts().total;
         const lines = [];
 
         if (this.publishAction === 'publish') {
             // Who is missing comes first: the one thing that may still be done before everybody sees it
-            if (withoutResult > 0) {
-                lines.push(`<div class="results-desk-missing" data-publish-missing><strong>${escapeHtml(this.tc('publish_missing', withoutResult, { total: ranked.length, names: this.namesOf(missing) }))}</strong> ${escapeHtml(this.t('publish_missing_later'))}</div>`);
+            if (missing.length > 0) {
+                lines.push(`<div class="results-desk-missing" data-publish-missing><strong>${escapeHtml(this.tc('publish_missing', missing.length, { total: ranked.length, names: this.namesOf(missing) }))}</strong> ${escapeHtml(this.t('publish_missing_later'))}</div>`);
+            }
+
+            // Solved in advance and sent: there is a time, nobody has looked at it yet
+            if (unchecked.length > 0) {
+                lines.push(`<div class="results-desk-missing" data-publish-unchecked><strong>${escapeHtml(this.tc('publish_unchecked', unchecked.length, { names: this.namesOf(unchecked) }))}</strong> <a href="${escapeHtml(uncheckedLine.dataset.advanceUncheckedUrl)}">${escapeHtml(uncheckedLine.textContent.trim())}</a></div>`);
             }
 
             if (held > 0) {
@@ -2983,7 +2989,7 @@ export default class extends Controller {
         this.publishConfirmTarget.className = `btn ${this.publishAction === 'unpublish' ? 'btn-outline-danger' : (missingSome ? 'btn-outline-primary' : 'btn-primary')}`;
 
         if (this.hasPublishEnterTarget) {
-            this.publishEnterTarget.hidden = !missingSome;
+            this.publishEnterTarget.hidden = !missingSome || missing.length === 0;
         }
         this.publishConfirmTarget.disabled = false;
         this.revealOffer = null;

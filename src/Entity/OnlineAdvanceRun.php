@@ -82,6 +82,12 @@ class OnlineAdvanceRun
     #[Column(length: self::NOTE_MAX_LENGTH, nullable: true)]
     public null|string $note = null;
 
+    // "Was this your first try?" - their own answer, never assumed. Kept here until the result is official, so that nothing
+    // of it stands on the round's entry before (AdvanceRunRelease)
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(nullable: true)]
+    public null|bool $firstTry = null;
+
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[ManyToOne]
     #[JoinColumn(nullable: true, onDelete: 'SET NULL')]
@@ -209,6 +215,12 @@ class OnlineAdvanceRun
         $this->reportedPieces = $pieces;
         $this->reportedMeasure = $measure;
         $this->note = $note;
+    }
+
+    public function answerFirstTry(bool $firstTry): void
+    {
+        $this->expect(in_array($this->status, [OnlineAdvanceRunStatus::Sent, OnlineAdvanceRunStatus::Accepted], true));
+        $this->firstTry = $firstTry;
     }
 
     /**

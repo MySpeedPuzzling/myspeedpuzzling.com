@@ -267,7 +267,12 @@ const scenarios = {
     async 'what the device remembers: kept per run, a broken store is nothing'() {
         const store = storage();
         writeProgress(store, 'r1', { taps: [tap('t1', 5)], pieces: { count: 3, measure: 'left' }, endPhoto: true });
-        assert.deepEqual(readProgress(store, 'r1'), { taps: [tap('t1', 5)], pieces: { count: 3, measure: 'left' }, endPhoto: true, consent: false });
+        assert.deepEqual(readProgress(store, 'r1'), { taps: [tap('t1', 5)], pieces: { count: 3, measure: 'left' }, endPhoto: true, consent: false, firstTry: null });
+        // "First try?" as they answered it - a No is an answer too, and nothing else is one
+        for (const [kept, read] of [[true, true], [false, false], ['yes', null]]) {
+            writeProgress(store, 'r5', { ...emptyProgress(), firstTry: kept });
+            assert.equal(readProgress(store, 'r5').firstTry, read);
+        }
         assert.deepEqual(readProgress(store, 'r2'), emptyProgress());
         store.setItem('msp-advance:r3', '{"taps":[{"id":1},null],"pieces":{"count":"x"}}');
         assert.deepEqual(readProgress(store, 'r3'), emptyProgress());

@@ -22,7 +22,7 @@ export const CAMERA_STEPS = Object.freeze(['prepare', 'box', 'ready', 'countdown
  * What the device remembers of a run: its taps and the pieces it reported
  */
 export function emptyProgress() {
-    return { taps: [], pieces: null, endPhoto: false, consent: false };
+    return { taps: [], pieces: null, endPhoto: false, consent: false, firstTry: null };
 }
 
 export function readProgress(storage, runId) {
@@ -38,6 +38,7 @@ export function readProgress(storage, runId) {
             pieces: Number.isInteger(stored.pieces?.count) ? { count: stored.pieces.count, measure: stored.pieces.measure === 'placed' ? 'placed' : 'left' } : null,
             endPhoto: stored.endPhoto === true,
             consent: stored.consent === true,
+            firstTry: typeof stored.firstTry === 'boolean' ? stored.firstTry : null,
         };
     } catch (e) {
         return emptyProgress();

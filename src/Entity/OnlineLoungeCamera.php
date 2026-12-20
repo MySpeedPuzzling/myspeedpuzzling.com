@@ -88,6 +88,17 @@ class OnlineLoungeCamera
     }
 
     /**
+     * Off because they solve a round in advance (AdvanceCamera) - it stays off like their own "off", but they did not tap:
+     * no device is kept, so once that round has ended their page says that the camera can be turned on again (ApiVenueController
+     * `me.cameraAgain`)
+     */
+    public function takenOff(DateTimeImmutable $at): void
+    {
+        $this->turnedOffAt = $at;
+        $this->presenceKey = null;
+    }
+
+    /**
      * A host's "Allow camera" after their stop: the person may show it again - turned off until they do (an Allow never
      * switches anybody's camera on)
      */

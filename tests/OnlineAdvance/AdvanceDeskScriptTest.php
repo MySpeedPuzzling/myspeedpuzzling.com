@@ -62,6 +62,29 @@ final class AdvanceDeskScriptTest extends WebTestCase
         self::assertSame($before['refs'], $after['refs']);
     }
 
+    /**
+     * Sent, and nobody has looked at it: "not checked yet", with the way to the recording - never "no time yet"
+     */
+    public function testARecordingNobodyCheckedIsNamedAsSuch(): void
+    {
+        $before = $this->desk();
+        self::assertNull($before['unchecked']);
+
+        $run = $this->scene->sent();
+        $desk = $this->desk();
+        self::assertStringNotContainsString('Arthur Anonymous', (string) $desk['missing']);
+        self::assertNull($desk['held']);
+        self::assertSame('1 recording is not checked yet: Arthur Anonymous. Solved in advance', $desk['unchecked']);
+        self::assertSame('/en/online-rounds/' . AdvanceRunScene::ROUND . '/advance', $desk['checkAt']);
+        self::assertSame($before['confirm'], $desk['confirm'], 'without a result all the same');
+
+        // Refused: there is no time
+        $this->scene->refuse($run);
+        $desk = $this->desk();
+        self::assertNull($desk['unchecked']);
+        self::assertStringContainsString('Arthur Anonymous', (string) $desk['missing']);
+    }
+
     public function testAPairIsKnownByItsOwnRow(): void
     {
         $database = self::getContainer()->get(Connection::class);
@@ -79,7 +102,7 @@ final class AdvanceDeskScriptTest extends WebTestCase
     }
 
     /**
-     * @return array{errors: list<string>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string}
+     * @return array{errors: list<string>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string, unchecked: null|string, checkAt: null|string, confirm: null|string}
      */
     private function desk(): array
     {
@@ -92,7 +115,7 @@ final class AdvanceDeskScriptTest extends WebTestCase
         $process = new Process([$node, __DIR__ . '/../results-desk-page-harness.mjs'], input: (string) $this->browser->getResponse()->getContent());
         $process->mustRun();
 
-        /** @var array{errors: list<string>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string} $facts */
+        /** @var array{errors: list<string>, rows: int, refs: list<string>, asked: bool, heldEntriesInside: bool, held: null|string, missing: null|string, unchecked: null|string, checkAt: null|string, confirm: null|string} $facts */
         $facts = json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame([], $facts['errors']);
         self::assertTrue($facts['asked']);

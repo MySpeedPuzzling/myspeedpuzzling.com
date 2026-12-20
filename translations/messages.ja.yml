@@ -11392,6 +11392,7 @@ compete:
         camera_stopped: "主催者がラウンジであなたのカメラをオフにしました。"
         camera_solved_ahead: "「%round%」を事前に完成させています。そのラウンドが終わるまで、ラウンジであなたのカメラはオフのままです。"
         camera_as_it_was: "カメラはそのままラウンジでオンになっています。完成したパズルが映っています。いつでもオフにできます。"
+        camera_again: "事前に完成させたラウンドが終わりました。カメラをもう一度オンにできます。"
         refused_camera_stopped: "主催者があなたのカメラをオフにしました。今日はラウンジでオフのままです。"
         refused_solved_ahead: "事前に組み立てるラウンドがあるため、そのラウンドが終わるまでラウンジのカメラはオフのままです。"
         refused_hands_only: "主催者が一人ずつ順番に入れています。まず手を挙げてください。"
@@ -24940,6 +24941,7 @@ online_advance:
         asked: "%competition%の%round%を事前に組みたいという申し込みがあります。入力された名前を確認してください。"
     held: "{1}終了後に%count%件の結果が加わります。|[0,Inf[終了後に%count%件の結果が加わります。"
     held_publish: "{1}ラウンド終了後、さらに%count%件の結果が自動で加わります。|[0,Inf[ラウンド終了後、さらに%count%件の結果が自動で加わります。"
+    unchecked_publish: "{1}まだ確認されていない録画が%count%件あります：%names%|[0,Inf[まだ確認されていない録画が%count%件あります：%names%"
     held_problem: "事前に組み立て済みですが、まだ結果に入っていません："
     access:
         off: "なし"
@@ -25139,6 +25141,14 @@ online_advance:
         official: "公式"
         refused: "承認しなかったもの"
         dropped: "無効"
+    # What the result on the profile says once a recorded solve is there (AdvanceRunOnProfile)
+    profile:
+        first: "プロフィールでは、この結果は初めての挑戦として記録されています。"
+        not_first: "プロフィールでは、この結果は初めての挑戦として記録されていません。"
+        taken: "プロフィールでは、この結果は初めての挑戦として記録されていません。このパズルの初めての挑戦はすでに記録されています。"
+        gone: "この結果はもうプロフィールにありません。"
+        teammates: "ペアまたはチームの結果は、ほかのメンバーのプロフィールに追加されました。初めての挑戦かどうかは、そちらで変更できます。"
+        change: "結果を開いて変更する"
     release:
         button: "公式にする"
         question: "ラウンドは行われませんでしたか？"

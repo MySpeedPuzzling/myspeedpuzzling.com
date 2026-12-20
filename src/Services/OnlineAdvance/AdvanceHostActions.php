@@ -57,12 +57,12 @@ final readonly class AdvanceHostActions
     /**
      * @param array<string, string|int> $params
      */
-    public function say(string $type, string $key, array $params = [], null|string $landing = null): void
+    public function say(string $type, string $key, array $params = [], null|string $landing = null, string $group = 'flash'): void
     {
         $session = $this->requestStack->getSession();
 
         if ($session instanceof FlashBagAwareSessionInterface) {
-            $session->getFlashBag()->add($type, $this->translator->trans('online_advance.flash.' . $key, $params));
+            $session->getFlashBag()->add($type, $this->translator->trans('online_advance.' . $group . '.' . $key, $params));
 
             if ($landing !== null) {
                 // Turbo loses the "#" of a redirect

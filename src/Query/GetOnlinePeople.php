@@ -18,13 +18,14 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  *   person has no personal link and no entry, so no camera; one statement) and the hosts who ever entered one of its video rooms (a
  *   second one), each with the number they carry in a RealtimeKit room (`p:{random}` per event day, `h:{random}`).
  *   Never sent: `ahead` (the rounds they solve or solved in advance, the same account's in other events too, with the
- *   rounds' clocks) and `filmingUntilMs` (they are recording such a solve now) - for AdvanceCamera and LoungeAccess
+ *   rounds' clocks), `filmingUntilMs` (they are recording such a solve now) and `recordedRoundStartedAt` (when the last
+ *   round started that they had recorded, its result official or not) - for AdvanceCamera and LoungeAccess
  *   (venue-parts.md §7).
  * - relationsOf(): whom a player blocks and which private players let them see their profile - of the player a personal
  *   link belongs to, never of the request's session, so neither HiddenPlayers nor PrivateProfileAccess itself.
  *
  * @phpstan-type OnlineAheadRow array{round: string, name: string, event: null|string, status: string, started: bool, code_made_at: int, planned_at: null|int, stopwatch: null|string, stopwatch_started_at: null|int, stopwatch_stopped_at: null|int, minutes: null|int}
- * @phpstan-type OnlinePersonRow array{id: string, name: string, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>, rounds: list<string>, ahead: list<OnlineAheadRow>, filmingUntilMs: null|int}
+ * @phpstan-type OnlinePersonRow array{id: string, name: string, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>, rounds: list<string>, ahead: list<OnlineAheadRow>, filmingUntilMs: null|int, recordedRoundStartedAt: null|int}
  * @phpstan-type OnlineHostRow array{publicId: string, playerId: string, playerCode: string, playerName: null|string, isPrivate: bool}
  * @phpstan-type OnlineDirectory array{people: list<OnlinePersonRow>, hosts: list<OnlineHostRow>}
  */
@@ -45,10 +46,10 @@ readonly final class GetOnlinePeople
     {
         $isPublic = PrivateProfileAccess::sqlPublicByOwnSetting('player');
         $going = CompetitionParticipantGoing::sql('cp');
-        $solvers = self::solversSql('person.competition_id = :competitionId OR person.player_id IN (SELECT player_id FROM competition_participant WHERE competition_id = :competitionId)');
+        $solvers = OnlineAdvanceSolvers::sql("run.status <> 'dropped' AND (person.competition_id = :competitionId OR person.player_id IN (SELECT player_id FROM competition_participant WHERE competition_id = :competitionId))");
         $ahead = self::aheadSql('cp');
 
-        /** @var list<array{id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string, rounds: null|string, ahead: null|string, filming_until_ms: null|int}> $rows */
+        /** @var list<array{id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string, rounds: null|string, ahead: null|string, filming_until_ms: null|int, recorded_round_started_at: null|int}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
 WITH solver AS MATERIALIZED ({$solvers})
@@ -82,7 +83,13 @@ SELECT
         WHERE entry.participant_id = cp.id
     ) AS rounds,
     {$ahead} AS ahead,
-    (SELECT MAX(solver.filming_until_ms) FROM solver WHERE solver.participant_id = cp.id OR solver.player_id = cp.player_id) AS filming_until_ms
+    (SELECT MAX(solver.filming_until_ms) FROM solver WHERE solver.participant_id = cp.id OR solver.player_id = cp.player_id) AS filming_until_ms,
+    (
+        SELECT MAX(EXTRACT(EPOCH FROM recorded_round.stopwatch_started_at)::bigint)
+        FROM solver
+        INNER JOIN competition_round recorded_round ON recorded_round.id = solver.round_id
+        WHERE solver.started AND (solver.participant_id = cp.id OR solver.player_id = cp.player_id)
+    ) AS recorded_round_started_at
 FROM competition_participant cp
 LEFT JOIN player ON player.id = cp.player_id
 WHERE cp.competition_id = :competitionId AND {$going}
@@ -119,6 +126,7 @@ SQL,
                 'rounds' => array_values(self::map($row['rounds'])),
                 'ahead' => self::ahead($row['ahead']),
                 'filmingUntilMs' => $row['filming_until_ms'],
+                'recordedRoundStartedAt' => $row['recorded_round_started_at'],
             ], $rows),
             'hosts' => array_map(static fn (array $row): array => [
                 'publicId' => $row['public_id'],
@@ -137,7 +145,7 @@ SQL,
      */
     public function aheadOf(string $participantId): array
     {
-        $solvers = self::solversSql('person.id = :participantId OR person.player_id = (SELECT player_id FROM competition_participant WHERE id = :participantId)');
+        $solvers = OnlineAdvanceSolvers::sql("run.status <> 'dropped' AND (person.id = :participantId OR person.player_id = (SELECT player_id FROM competition_participant WHERE id = :participantId))");
         $ahead = self::aheadSql('cp');
         $json = $this->database->fetchOne(
             <<<SQL
@@ -151,15 +159,7 @@ SQL,
     }
 
     /**
-     * The runs that may still say something (GetOnlinePeople `ahead`): not dropped, not made official yet
-     */
-    private static function solversSql(string $people): string
-    {
-        return OnlineAdvanceSolvers::sql("run.status <> 'dropped' AND run.released_at IS NULL AND ({$people})");
-    }
-
-    /**
-     * A round of another event is named with its event; `planned_at` and the clock in seconds, UTC
+     * The runs that may still say something: of the solvers' (none dropped), those not made official yet. A round of another event is named with its event; `planned_at` and the clock in seconds, UTC
      */
     private static function aheadSql(string $participant): string
     {
@@ -181,7 +181,7 @@ SQL,
     FROM solver
     INNER JOIN competition_round ahead_round ON ahead_round.id = solver.round_id
     INNER JOIN competition ahead_event ON ahead_event.id = ahead_round.competition_id
-    WHERE solver.participant_id = {$participant}.id OR solver.player_id = {$participant}.player_id
+    WHERE NOT solver.released AND (solver.participant_id = {$participant}.id OR solver.player_id = {$participant}.player_id)
 )
 SQL;
     }

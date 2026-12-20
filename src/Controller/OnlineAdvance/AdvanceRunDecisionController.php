@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\OnlineAdvance;
 
+use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Message\DecideAdvanceRun;
@@ -13,6 +14,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHostActions;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,6 +33,7 @@ final class AdvanceRunDecisionController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly CompetitionParticipantRepository $participantRepository,
         private readonly OnlineAccessLight $onlineAccessLight,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -87,7 +90,14 @@ final class AdvanceRunDecisionController extends AbstractController
         }
 
         if (in_array($decision, ['accept', 'refuse', 'another', 'drop'], true)) {
-            $this->actions->say('success', $decision, landing: 'advance-run-' . strtolower($runId));
+            $landing = 'advance-run-' . strtolower($runId);
+
+            // The round is over: the release follows at once (the words of the question before it)
+            if ($decision === 'accept' && RoundClock::fromRound($round, $this->clock->now())->hasEnded()) {
+                $this->actions->say('success', 'accepted_ended', landing: $landing, group: 'decide');
+            } else {
+                $this->actions->say('success', $decision, landing: $landing);
+            }
         }
 
         return $this->redirectToRoute('online_advance_runs', ['roundId' => $roundId], Response::HTTP_SEE_OTHER);

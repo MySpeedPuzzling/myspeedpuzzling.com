@@ -47,6 +47,8 @@ final readonly class LoungeAccess
     public const int UNSTOPPED_COUNTS_MS = 24 * 3_600_000;
     // Beside the round ids of solvingRoundsAmong(): no round of the day, so no strip keeps them
     private const string FILMING_IN_ADVANCE = 'advance';
+    // A round that started so long before the lounge opened still counts as one of its day (recordedRoundOfToday())
+    private const int SAME_DAY_BEFORE_OPENING_SECONDS = 12 * 3600;
 
     public function __construct(
         private LoungeDays $loungeDays,
@@ -166,6 +168,17 @@ final readonly class LoungeAccess
         $person = $this->personOf($participant);
 
         return $person === null ? null : $this->advanceCamera->staysOffFor($person);
+    }
+
+    /**
+     * Had this person recorded a round of this lounge's day in advance (in another event too, its result official or not)?
+     * Their camera was off until it was over: nothing but their own tap turns it on again
+     */
+    public function recordedRoundOfToday(LoungeDay $day, CompetitionParticipant $participant): bool
+    {
+        $startedAt = $this->personOf($participant)['recordedRoundStartedAt'] ?? null;
+
+        return $startedAt !== null && $startedAt >= $day->opensAt->getTimestamp() - self::SAME_DAY_BEFORE_OPENING_SECONDS;
     }
 
     /**

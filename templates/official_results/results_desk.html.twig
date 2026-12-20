@@ -167,6 +167,7 @@
              publish_missing: browser_translation('results_desk.publish.missing.' ~ overview.category),
              publish_missing_later: 'results_desk.publish.missing_later'|trans,
              publish_held: browser_translation('online_advance.held_publish'),
+             publish_unchecked: browser_translation('online_advance.unchecked_publish'),
              publish_no_puzzle: browser_translation('results_desk.publish.no_puzzle.' ~ overview.category),
              puzzle_missing: 'results_desk.puzzle_missing'|trans,
              count_without_puzzle: browser_translation('results_desk.counts.without_puzzle'),
@@ -296,6 +297,11 @@
         </section>
         {% if advance_held is not empty %}
             <p class="mng-section-help mb-3" data-advance-held="{{ advance_held|length }}" data-advance-held-entries="{{ advance_held|json_encode|e('html_attr') }}"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_advance.held'|trans({'%count%': advance_held|length}) }} <a href="{{ path('online_advance_runs', {roundId: round.id}) }}">{{ 'online_advance.hosts.title'|trans }}</a></p>
+        {% endif %}
+
+        {% if advance_unchecked is not empty %}
+            {# For the question before publishing (results_desk_controller.js openPublish()) #}
+            <p hidden data-advance-held-unchecked data-advance-unchecked-entries="{{ advance_unchecked|json_encode|e('html_attr') }}" data-advance-unchecked-url="{{ path('online_advance_runs', {roundId: round.id}) }}">{{ 'online_advance.hosts.title'|trans }}</p>
         {% endif %}
 
         {% if advance_problems is not empty %}

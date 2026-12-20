@@ -1676,6 +1676,12 @@ html:has(.compete) body {
     margin: 0.4rem 0 0;
     color: var(--compete-muted);
     font-size: 0.8125rem;
+
+    // Below the cameras, not among them: the page's own side margin
+    .compete-strip + & {
+        width: calc(100% - 2rem);
+        margin-inline: 1rem;
+    }
 }
 
 // A second screen: the clock, the host, the way to the studio
@@ -3176,6 +3182,15 @@ html:has(.compete) body {
     box-shadow: 0 -6px 20px rgba(17, 21, 29, 0.35);
 }
 
+// ... and a short notice of the page's own, e.g. that the camera is on as it was - under a host's word
+.compete:has(.compete-window[open]) .compete-banner--notice {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1079;
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.6rem);
+    box-shadow: 0 -6px 20px rgba(17, 21, 29, 0.35);
+}
+
 .compete:has(.compete-messages__notice:not([hidden])) .compete-window[open] {
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10rem);
 }
@@ -3237,8 +3252,21 @@ html:has(.compete) body {
     margin-top: 0.75rem;
 }
 
+.compete-profile__first-try[hidden] {
+    display: none;
+}
+
 .compete-profile__first-try > span {
     flex: 1 1 100%;
+}
+
+.compete-advance .compete-profile__first-try {
+    margin-top: 0;
+
+    .btn {
+        min-width: 4.5rem;
+        min-height: 2.75rem;
+    }
 }
 
 .compete-profile__photo {
@@ -3345,6 +3373,20 @@ html:has(.compete) body {
     gap: 0.5rem;
     margin: 0;
     padding-inline-start: 1.25rem;
+}
+
+// Why a tap did nothing is said in view: the button tapped may be a screen below the top
+.compete-advance .compete-banners:has(.compete-banner--notice:not([hidden])) {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+// A plain link with the height of a finger
+.compete-advance-back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
 }
 
 // Copied by hand onto a paper: as big as the phone allows

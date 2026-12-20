@@ -11647,6 +11647,7 @@ compete:
         camera_stopped: "A host turned your camera off for the lounge."
         camera_solved_ahead: "You have solved %round% in advance. Your camera stays off in the lounge until that round is over."
         camera_as_it_was: "Your camera stays on in the lounge as it was - it shows your finished puzzle. Turn it off any time."
+        camera_again: "The round you solved in advance is over. Your camera can be turned on again."
         refused_camera_stopped: "A host turned your camera off - it stays off in the lounge today."
         refused_solved_ahead: "You solve a round in advance, so your camera stays off in the lounge until that round is over."
         refused_hands_only: "The hosts let people in one by one - raise your hand first."
@@ -25237,6 +25238,7 @@ online_advance:
         asked: "Somebody asks to solve %round% (%competition%) in advance. Check the name they gave."
     held: "{1}%count% result comes in after the end.|[0,Inf[%count% results come in after the end."
     held_publish: "{1}%count% more result comes in by itself once the round has ended.|[0,Inf[%count% more results come in by themselves once the round has ended."
+    unchecked_publish: "{1}%count% recording is not checked yet: %names%.|[0,Inf[%count% recordings are not checked yet: %names%."
     held_problem: "Solved in advance, but not in the results yet:"
     access:
         off: "Nobody"
@@ -25436,6 +25438,14 @@ online_advance:
         official: "Official"
         refused: "Not accepted"
         dropped: "Does not count"
+    # What the result on the profile says once a recorded solve is there (AdvanceRunOnProfile)
+    profile:
+        first: "On your profile this result is marked as your first try."
+        not_first: "On your profile this result is not marked as your first try."
+        taken: "On your profile this result is not marked as your first try: a first try of this puzzle was already recorded."
+        gone: "This result is not on your profile any more."
+        teammates: "The result of your pair or team went to a teammate's profile. The first try can be changed there."
+        change: "Open the result to change it"
     release:
         button: "Make them official"
         question: "Did the round not take place?"

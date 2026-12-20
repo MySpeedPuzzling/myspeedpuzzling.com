@@ -32,6 +32,8 @@ const MAX_WAITING_BYTES = 600 * 1024 * 1024;
 const TICK_MS = 100;
 // Another device's Done, a host's answer, the video: asked for calmly
 const POLL_MS = 15000;
+// The result goes to the profile within seconds of being official - or not for now (an event that is not public yet)
+const PROFILE_WAIT_MS = 5 * 60 * 1000;
 
 /** Every step, whatever the one before did - a page that goes away never keeps the camera for one that failed */
 function letGo(steps) {
@@ -61,6 +63,8 @@ export default class extends Controller {
         this.deviceId = deviceIdFrom(this.storage, () => uuidv7());
         this.progress = emptyProgress();
         this.runId = null;
+        // When this page first saw the run's result official
+        this.officialSince = null;
         // Runs that no longer count, whose pictures were taken off this device
         this.cleared = new Set();
         this.opening = Promise.resolve();
@@ -347,7 +351,23 @@ export default class extends Controller {
         await this.ask(() => this.api.send({
             runId: this.runId,
             note: this.hasNoteTarget ? this.noteTarget.value : null,
+            firstTry: this.progress.firstTry,
         }));
+    }
+
+    /**
+     * "Was this your first try?": kept on the device until it goes with the recording, then changed on the server
+     */
+    answerFirstTry({ params }) {
+        if (this.state.run?.status === 'running') {
+            this.progress.firstTry = params.firstTry;
+            this.keep();
+            this.paint();
+
+            return;
+        }
+
+        this.ask(() => this.api.firstTry({ runId: this.runId, firstTry: params.firstTry }));
     }
 
     // ---- the state
@@ -373,6 +393,17 @@ export default class extends Controller {
                 await this.take(answer.data);
             } else if (answer.data?.state) {
                 await this.take({ ...answer.data.state });
+
+                // The server does not have it, whatever this device remembers: asked for right here, ticked by nobody but them
+                if (answer.data.error === 'no_consent') {
+                    this.progress.consent = false;
+                    this.keep();
+
+                    if (this.hasConsentAgainTarget) {
+                        this.consentAgainTarget.checked = false;
+                    }
+                }
+
                 // "replaced" has its own lasting line
                 this.earlierGone = this.earlierGone || answer.data.error === 'replaced';
                 this.notice(answer.data.error === 'replaced' ? null : answer.data.error);
@@ -406,9 +437,17 @@ export default class extends Controller {
     }
 
     polled() {
-        if (document.visibilityState === 'visible' && this.state.run !== null && !this.busy && !['official', 'blocked'].includes(this.step)) {
+        if (document.visibilityState === 'visible' && this.state.run !== null && !this.busy && this.step !== 'blocked' && (this.step !== 'official' || this.waitsForProfile())) {
             this.refresh();
         }
+    }
+
+    /**
+     * Official, and the result still on its way to the profile: the question goes once it is there. Not asked for ever - after
+     * a few minutes only when the page is shown again (onVisibility)
+     */
+    waitsForProfile() {
+        return this.state.asksFirstTry === true && !this.state.run?.onProfile && this.officialSince !== null && Date.now() - this.officialSince < PROFILE_WAIT_MS;
     }
 
     /**
@@ -421,6 +460,7 @@ export default class extends Controller {
 
         if (runId !== this.runId) {
             this.runId = runId;
+            this.officialSince = null;
             this.again = false;
             this.hideBoxPicture();
             this.progress = runId === null ? emptyProgress() : readProgress(this.storage, runId);
@@ -825,6 +865,11 @@ export default class extends Controller {
         this.show('backToSolve', step === 'prepare' && this.again);
         this.show('earlierLost', step === 'prepare' && run?.status === 'running');
         this.show('stillCounts', ['running', 'undo', 'pieces', 'check'].includes(step) && run.anotherTry === true);
+
+        if (step === 'official') {
+            this.officialSince ??= Date.now();
+        }
+
         this.show('startAgain', ['running', 'pieces', 'check'].includes(step) && run.anotherTry === true && !this.state.problem);
         this.show('sentLate', step === 'sent' && run.anotherTry === true);
         this.show('earlierGone', this.earlierGone);
@@ -835,6 +880,8 @@ export default class extends Controller {
         this.enable('photographBox', live && !this.boxBusy && !this.busy && this.media !== null);
         this.enable('start', live && !this.busy && (!askAgain || this.agreedAgain()));
         this.enable('send', !this.busy);
+        this.onProfile(step === 'official' ? run.onProfile ?? null : null);
+        this.firstTry(this.state.asksFirstTry === true && !run?.onProfile && ['check', 'sent', 'accepted', 'official'].includes(step));
         this.video(run?.video ?? null);
     }
 
@@ -848,6 +895,32 @@ export default class extends Controller {
         const key = { live: 'camera_live', opening: 'camera_opening', denied: 'camera_denied', unavailable: 'camera_unavailable', busy: 'camera_busy' }[this.camera.status];
 
         return this.t(key ?? 'camera_idle');
+    }
+
+    /**
+     * The result is on the profile: no question any more, but what the result says now and the way to it
+     */
+    onProfile(state) {
+        this.show('onProfile', state !== null);
+        this.field('onProfile', state === null ? '' : this.t(`profile_${state.says}`));
+
+        for (const link of this.element.querySelectorAll('[data-advance-result-link]')) {
+            link.hidden = typeof state?.url !== 'string';
+            link.href = state?.url ?? '#';
+        }
+    }
+
+    firstTry(asked) {
+        this.show('firstTry', asked);
+        const answer = this.state.run?.status === 'running' ? this.progress.firstTry : this.state.run?.firstTry ?? null;
+
+        for (const button of this.element.querySelectorAll('[data-advance-first-try]')) {
+            const chosen = answer !== null && String(answer) === button.dataset.advanceFirstTry;
+            button.setAttribute('aria-pressed', String(chosen));
+            button.classList.toggle('btn-primary', chosen);
+            button.classList.toggle('btn-outline-primary', !chosen);
+            button.disabled = this.busy;
+        }
     }
 
     video(video) {

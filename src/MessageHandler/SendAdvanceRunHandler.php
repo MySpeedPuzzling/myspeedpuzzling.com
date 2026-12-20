@@ -96,6 +96,10 @@ readonly final class SendAdvanceRunHandler
             now: $now,
         );
 
+        if ($message->firstTry !== null) {
+            $run->answerFirstTry($message->firstTry);
+        }
+
         $this->notifications->sent($run, $now);
         // Whether they are filming is read again - after the commit
         $this->messageBus->dispatch(new SignalAdvanceRunMoved($run->id->toString()), [new DispatchAfterCurrentBusStamp()]);

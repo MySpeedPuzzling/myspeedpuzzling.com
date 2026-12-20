@@ -682,6 +682,74 @@ final class AdvancePagesTest extends WebTestCase
         self::assertResponseRedirects('/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED);
     }
 
+    /**
+     * "Was this your first try?" on the page of the solve: asked of a player with an account only, never answered for them,
+     * kept with the recording and changed on the same page
+     */
+    public function testTheFirstTryIsAskedOnTheirOwnPage(): void
+    {
+        $api = static fn (string $endpoint, string $token = OnlineRoundsFixture::TOKEN_CONNECTED): string => self::api($token, 'advance/' . AdvanceRunScene::ROUND . ($endpoint === '' ? '' : '/' . $endpoint));
+        $this->scene->allow();
+        $this->get($api('', AdvanceRunScene::TOKEN));
+        self::assertFalse(self::json($this->browser)['asksFirstTry'] ?? null, 'a name without an account has no profile');
+        $this->get($api(''));
+        self::assertTrue(self::json($this->browser)['asksFirstTry'] ?? null);
+
+        $run = $this->scene->running(OnlineRoundsFixture::PARTICIPANT_CONNECTED);
+        $this->scene->done($run, participantId: OnlineRoundsFixture::PARTICIPANT_CONNECTED);
+        $this->scene->pass(15);
+        $body = ['deviceId' => AdvanceRunScene::DEVICE, 'runId' => $run->id->toString()];
+        self::postJson($this->browser, $api('send'), [...$body, 'note' => '', 'firstTry' => 'yes']);
+        self::assertResponseStatusCodeSame(422);
+        // A page of before knows nothing of the question
+        self::postJson($this->browser, $api('send'), [...$body, 'note' => '']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['sent', null], [$this->state()['status'], $this->state()['firstTry']]);
+
+        foreach ([true, false] as $answer) {
+            self::postJson($this->browser, $api('first-try'), [...$body, 'firstTry' => $answer]);
+            self::assertResponseIsSuccessful();
+            self::assertSame(['sent', $answer], [$this->state()['status'], $this->state()['firstTry']]);
+        }
+
+        self::postJson($this->browser, $api('first-try'), $body);
+        self::assertResponseStatusCodeSame(422);
+        self::postJson($this->browser, $api('first-try', AdvanceRunScene::TOKEN), [...$body, 'firstTry' => true]);
+        self::assertResponseStatusCodeSame(403);
+
+        // The person said their results stay off the profile
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_participant SET online_result_to_profile = false WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        self::forgetCachedAccess($this->browser);
+        $this->get($api(''));
+        self::assertFalse(self::json($this->browser)['asksFirstTry'] ?? null);
+
+        // Not a word of it for the hosts
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE online_advance_run SET first_try = true');
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+
+        foreach ([self::RUNS, self::RUNS . '/' . $run->id->toString(), '/en/online-rounds/' . AdvanceRunScene::ROUND . '/live.json', '/en/online-rounds/' . AdvanceRunScene::ROUND . '/review'] as $hosts) {
+            $this->get($hosts);
+            self::assertResponseIsSuccessful($hosts);
+            self::assertDoesNotMatchRegularExpression('/first[ _-]?try/i', $this->body(), $hosts);
+        }
+    }
+
+    public function testAnAcceptAfterTheEndSaysThatItBecomesOfficialNow(): void
+    {
+        $this->scene->allow();
+        $sent = [5 => $this->scene->sent(), 61 => $this->scene->sent(participantId: OnlineRoundsFixture::PARTICIPANT_CONNECTED)];
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+
+        foreach ([5 => 'It becomes official after the round has ended.', 61 => 'It becomes official in a moment.'] as $minutes => $said) {
+            $run = $sent[$minutes];
+            $this->scene->roundRan($minutes);
+            $page = $this->get(self::RUNS . '/' . $run->id->toString());
+            $this->browser->submit($page->filter('[data-advance-accept]')->form(), ['looked' => '1']);
+            $this->browser->followRedirect();
+            self::assertStringContainsString('Accepted. ' . $said, $this->body());
+        }
+    }
+
     public function testTheDeskAndTheListSayHowManyResultsWait(): void
     {
         $this->scene->allow();

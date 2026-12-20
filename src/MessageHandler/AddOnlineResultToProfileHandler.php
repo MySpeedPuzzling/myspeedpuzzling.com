@@ -134,6 +134,9 @@ readonly final class AddOnlineResultToProfileHandler
 
     private const string ID_NAMESPACE = 'b4a1f3a2-7d0e-5a8c-9a51-6f2f0e6d1c33';
 
+    /** The result went without the first try the person said it was (OnlineProfileResult::$reason) */
+    public const string FIRST_TRY_TAKEN = 'first_try_taken';
+
     /**
      * What the hidden save refuses for now, not for good - the reason recorded meanwhile (the window says "on its way")
      */
@@ -550,7 +553,7 @@ readonly final class AddOnlineResultToProfileHandler
                 if (self::refusalOf($exception) instanceof FirstTryAlreadyTaken && $firstTry) {
                     $this->freshEntityManager();
                     $firstTry = false;
-                    $reason = 'first_try_taken';
+                    $reason = self::FIRST_TRY_TAKEN;
                     $this->dispatchAdd($addMessage(false), $pending !== null, $revealsAt, $round, $playerId, $puzzleId, $photosPublic);
                 } else {
                     throw $exception;

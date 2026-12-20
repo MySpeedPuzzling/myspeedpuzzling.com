@@ -434,6 +434,23 @@ final class AdvancePagesTest extends WebTestCase
         }
     }
 
+    /**
+     * Silent for half an hour and replaced: nobody is "solving right now" there, though its clock has time left
+     */
+    public function testARunLeftBehindAndReplacedDoesNotCount(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->running();
+        $this->scene->pass(31 * 60);
+        self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\GiveAnotherAdvanceTry(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $run->id->toString(), AdvanceRunScene::HOST, $run->status));
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        $page = $this->get(self::RUNS);
+        self::assertSame(['dropped'], $page->filter('[data-advance-list]')->extract(['data-advance-list']));
+        self::assertCount(1, $page->filter('[data-advance-list="dropped"] [data-advance-run]'));
+        $this->get(self::RUNS . '/' . $run->id->toString());
+        self::assertResponseIsSuccessful();
+    }
+
     public function testARunThatWasNeverSentIsListedAndDropped(): void
     {
         $this->scene->allow();

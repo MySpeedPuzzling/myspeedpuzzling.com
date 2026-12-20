@@ -1946,20 +1946,31 @@ while the clock runs and after Send (the card says each, its link stays Czech), 
 a solve of an hour, the network lost at Done, the time-lapse video (no ffmpeg there).
 
 **The camera** (decided by Jan, 2026-12-20, after the first live walk). Whoever has an advance run for a round that has not
-ended - prepared, running, sent, accepted, refused, left behind - **shows no camera to anybody but the hosts** until that round
-has ended by its clock: not in the lounge, on the strip, the Puzzle wall, in the studio or on the stage. The rule hangs on that
+ended - prepared, running, sent, accepted, refused, left behind - **shows no camera in the venue** until that round has ended by
+its clock: not in the lounge, on the strip, the Puzzle wall, in the studio or on the stage. The lounge's answer is shared, so the
+hosts do not see it there either; what they see is the camera of a live round, in the control room. The rule hangs on that
 person alone, never on who looks, so nobody can compare two screens. One service answers it for every place
 (`AdvanceCamera`, from the `ahead` of the event's people directory, `GetOnlinePeople`):
 - A code nobody used counts for the 30 minutes it can be used, then nothing is on their table. Dropped or released by hand:
   nothing to wait for. Runs of the same account in other events count too, there only until a week after the plan of a round
   that never ran.
 - **They never believe they are seen**: the camera button is refused with "You have solved <round> in advance. Your camera stays
-  off in the lounge until that round is over." (`solved_ahead`), and the pages of a round with video say the same. A lounge
-  camera already on is turned off when the run is prepared (`SignalAdvanceRunMoved`), and comes back only by their own tap.
-  Others see what they see of anybody without a camera.
+  off in the lounge until that round is over." (`solved_ahead`), and the pages of a round with video say the same.
+- **A camera that is on goes off for good** and comes back only by their own tap (`SignalAdvanceRunMoved` with `cameraGoes`, an open
+  studio invitation too): when the run is prepared, and through `AdvanceCameraOff::inEvent()` whenever somebody comes under the rule
+  later - they join a pair or team that has a run, their name is linked to an account that has one, the round is Reset after its
+  end or gets a longer limit. Every way into a line-up sends `SignalOnlineEventPeopleChanged`, whose handler calls it, so a new
+  way needs that signal and nothing else (`OnlineRoundEntrantsSignalTest`). A switch-off that fails is tried again on the queue and
+  ends among the failed messages.
+- **Others see somebody whose camera is off**, the same for every viewer: they stay on the strip's list and on the Puzzle wall, and
+  the answer has no video id for them. One exception: while their voice is open in the lounge the page needs the id to play and name
+  it, so it is there with `cameraConnection: null` - no connection of theirs is a camera. `LoungeCameraViewers` gives nobody.
 - The hosts' evidence camera of a live round is no part of it: hosts see it as ever.
-- What differs for others: in a round where everybody sees each other, such a person is not on the strip's list at all, while
-  one who switched their own camera off is. It tells "no camera to show", not why.
+- A host who shares the control room on screen shows who solved ahead: it says "Solved in advance" beside the name.
+
+**What stays on the device.** Pictures and events wait there until the server has them. Then, and as soon as a run no longer
+counts (dropped, or another one was begun - the state's `goneRuns`), everything of that run leaves the device, also when the page is
+opened only later (`advance_store.js`, `forget()` of both outboxes). Another try only given erases nothing.
 
 **The lounge** (§4). The directory carries, on the server only, the rounds somebody solved in advance and until when they are
 filming:

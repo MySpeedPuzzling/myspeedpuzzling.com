@@ -198,6 +198,8 @@ export class EventOutbox {
         this.flushRequested = false;
         this.timer = null;
         this.closed = false;
+        // forget(): what was still in flight is not stored again
+        this.forgotten = false;
 
         // null | 'unknown_link' - nothing is sent until retryNow()
         this.blocked = null;
@@ -268,6 +270,10 @@ export class EventOutbox {
 
         if (known !== undefined || this.writing.has(event.id)) {
             return { id: event.id, persisted: known !== undefined && !this.unpersisted.has(event.id), duplicate: true };
+        }
+
+        if (this.forgotten) {
+            return { id: event.id, persisted: false, duplicate: false };
         }
 
         const item = {
@@ -407,6 +413,16 @@ export class EventOutbox {
     }
 
     /**
+     * Everything of this scope leaves the device, the refused too, and nothing of it is stored again - this outbox is
+     * closed with it. Without `evenUnsent` only when nothing waits: read from the store, another page may have added.
+     *
+     * @returns {Promise<boolean>} false: something still waits, nothing was touched
+     */
+    forget({ evenUnsent = false } = {}) {
+        return forgetScope(this, evenUnsent);
+    }
+
+    /**
      * Events not acknowledged yet (being stored, waiting, being sent) - refused ones are not counted.
      */
     pendingCount() {
@@ -475,6 +491,10 @@ export class EventOutbox {
     }
 
     async write(item) {
+        if (this.forgotten) {
+            return;
+        }
+
         try {
             await this.storage.put(item);
             this.unpersisted.delete(item.id);
@@ -717,6 +737,60 @@ export class EventOutbox {
             this.flush();
         }, Math.max(0, at - now));
     }
+}
+
+/**
+ * forget() of an outbox - the photos' one (media_outbox.js) has the same shape
+ *
+ * @param {object} outbox
+ * @param {boolean} evenUnsent
+ * @returns {Promise<boolean>}
+ */
+export function forgetScope(outbox, evenUnsent) {
+    // Without a scope it would be everybody's who used this device
+    if (outbox.scope === null) {
+        return Promise.resolve(false);
+    }
+
+    const close = () => {
+        outbox.close();
+        outbox.forgotten = true;
+    };
+
+    if (evenUnsent) {
+        close();
+    }
+
+    return outbox.serial(async () => {
+        let stored;
+
+        try {
+            stored = await outbox.storage.getAll();
+        } catch (e) {
+            outbox.storageFailed = true;
+
+            return false;
+        }
+
+        const own = stored.filter((item) => item.scope === outbox.scope);
+        const waits = [...own, ...outbox.items].some((item) => item.state === 'pending') || outbox.unpersisted.size > 0 || outbox.writing.size > 0;
+
+        if (!evenUnsent && waits) {
+            return false;
+        }
+
+        close();
+        const ids = new Set([...own, ...outbox.items].map((item) => item.id));
+
+        for (const id of ids) {
+            await outbox.erase(id);
+        }
+
+        outbox.unpersisted.clear();
+        outbox.changed();
+
+        return true;
+    });
 }
 
 /**

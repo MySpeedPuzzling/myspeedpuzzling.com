@@ -51,6 +51,14 @@ export function writeProgress(storage, runId, progress) {
     }
 }
 
+export function eraseProgress(storage, runId) {
+    try {
+        storage?.removeItem(`msp-advance:${runId}`);
+    } catch (e) {
+        // As above
+    }
+}
+
 /**
  * The Done that counts: this device's own taps know more than the server may (an undo on its way, no network); a device
  * that tapped nothing takes the server's. `lastMs` = from when the undo window is counted.

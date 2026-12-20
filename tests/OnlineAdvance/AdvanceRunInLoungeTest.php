@@ -7,6 +7,24 @@ namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
+use Psr\Log\NullLogger;
+use PHPUnit\Framework\Attributes\DataProvider;
+use SpeedPuzzling\Web\Controller\Compete\ApiVenueController;
+use SpeedPuzzling\Web\Message\AnswerCompetitionJoinInvite;
+use SpeedPuzzling\Web\Message\ClaimParticipantByToken;
+use SpeedPuzzling\Web\Message\ConnectCompetitionParticipant;
+use SpeedPuzzling\Web\Message\EditCompetitionRound;
+use SpeedPuzzling\Web\Message\RecordRoundResults;
+use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
+use SpeedPuzzling\Web\MessageHandler\SignalAdvanceRunMovedHandler;
+use SpeedPuzzling\Web\Query\GetEventsOfAdvanceRun;
+use SpeedPuzzling\Web\Services\LiveKit\StudioLiveUpdates;
+use SpeedPuzzling\Web\Services\RoundResultChangesParser;
+use SpeedPuzzling\Web\Tests\MessageHandler\ParticipantsSheet\SheetChangeSets;
+use SpeedPuzzling\Web\Value\RoundResultField;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Messenger\Envelope;
+use Symfony\Component\Messenger\Transport\InMemory\InMemoryTransport;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\LoungeRefused;
@@ -22,6 +40,7 @@ use SpeedPuzzling\Web\Message\InviteToStudio;
 use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
 use SpeedPuzzling\Web\Message\ShowLoungeCamera;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
+use SpeedPuzzling\Web\Services\Lounge\LoungeCameraViewers;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
@@ -61,6 +80,7 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
 {
     use BuildsAdvanceRunScene;
     use OverridesFeatureFlagEnv;
+    use SheetChangeSets;
 
     private const string EVENT = AdvanceRunScene::COMPETITION;
     private const string LATER = AdvanceRunScene::ROUND;
@@ -170,8 +190,9 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     }
 
     /**
-     * What another page is sent about them is what it is sent about somebody who turned their camera off - but for `strip`,
-     * without which their evidence camera of a live round would be on others' strips
+     * What another page is sent about them is what it is sent about somebody who turned their camera off, also on the strip
+     * and the Puzzle wall: with no other round that day, one missing there would say why. Only the video id is not there - as of
+     * anybody who has not been in the hall yet - so their evidence camera of a live round finds no name and no place
      */
     public function testOthersAreSentNoReason(): void
     {
@@ -180,12 +201,12 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
             $this->cameras();
             $olivia = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
             $people = array_column(self::getContainer()->get(OnlinePeople::class)->forParticipant($olivia)['people'], null, 'id');
-            $strip = $people[self::ARTHUR]['strip'] ?? false;
-            unset($people[self::ARTHUR]['strip']);
+            $video = $people[self::ARTHUR]['video'];
+            unset($people[self::ARTHUR]['video']);
             $venue = self::getContainer()->get(LoungeVenue::class)->forViewer($this->day(), [], self::OLIVIA, $olivia->round);
             unset($venue['builtAtMs']);
 
-            return [$strip, $people, $venue];
+            return [$video, $people, $venue];
         };
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new HideLoungeCamera(self::EVENT, $this->day()->scope, self::ARTHUR));
         $this->scene->pass(4);
@@ -194,7 +215,8 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         $this->scene->pass(4);
         $ahead = $sent();
 
-        self::assertSame([true, false], [$tapped[0], $ahead[0]]);
+        self::assertSame(['p:' . self::ARTHUR, null], [$tapped[0], $ahead[0]]);
+        self::assertTrue($ahead[1][self::ARTHUR]['strip'] ?? null);
         self::assertSame($tapped[1], $ahead[1]);
         self::assertSame($tapped[2], $ahead[2]);
     }
@@ -251,12 +273,53 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         $this->database->executeStatement("UPDATE online_round SET camera_mode = 'required'");
         $this->database->executeStatement("UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = :at WHERE id = :round", ['at' => self::getContainer()->get(ClockInterface::class)->now()->modify('-5 minutes')->format('Y-m-d H:i:s'), 'round' => self::MORNING]);
         $this->database->executeStatement("INSERT INTO online_entry (id, entry_id, active_device_id, review_status, first_seen_at) SELECT gen_uuid_v7(), id, :device, 'pending', :at FROM competition_participant_round WHERE participant_id = :arthur AND round_id = :round", ['at' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'device' => 'arthurs-phone', 'arthur' => self::ARTHUR, 'round' => self::MORNING]);
-        self::assertSame(['strip' => true, 'wall' => true, 'studio' => true, 'organiser' => true, 'hostsOnly' => null], $this->placesShowingArthur());
+        self::assertSame(['drawn' => true, 'studio' => true, 'organiser' => true, 'hostsOnly' => null], $this->placesShowingArthur());
 
         $this->scene->sent();
 
-        self::assertSame(['strip' => false, 'wall' => false, 'studio' => false, 'organiser' => true, 'hostsOnly' => $this->nameOf(self::LATER)], $this->placesShowingArthur());
+        self::assertSame(['drawn' => false, 'studio' => false, 'organiser' => true, 'hostsOnly' => $this->nameOf(self::LATER)], $this->placesShowingArthur());
         self::assertNotContains(self::ARTHUR, $this->cameras(self::OLIVIA));
+    }
+
+    /**
+     * Their voice in the lounge is heard and named as anybody's: the page plays a voice by its id - with it goes that no
+     * connection of theirs is their camera, so whatever camera is under that id is not shown
+     */
+    public function testTheirVoiceIsHeardWithoutACameraBesideIt(): void
+    {
+        $this->database->executeStatement('UPDATE online_round SET video_enabled = true, participants_see_each_other = true WHERE round_id = :round', ['round' => self::MORNING]);
+        $this->scene->sent();
+        $this->database->executeStatement(
+            "INSERT INTO live_video_voice (id, competition_id, scope, participant_id, custom_participant_id, allowed_at) VALUES (gen_uuid_v7(), :event, :scope, :arthur, :identity, :at)",
+            ['event' => self::EVENT, 'scope' => $this->day()->scope, 'arthur' => self::ARTHUR, 'identity' => 'p:' . self::ARTHUR, 'at' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s')],
+        );
+        $olivia = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+        $arthur = array_column(self::getContainer()->get(OnlinePeople::class)->forParticipant($olivia)['people'], null, 'id')[self::ARTHUR];
+
+        self::assertSame('p:' . self::ARTHUR, $arthur['video']);
+        self::assertArrayHasKey('cameraConnection', $arthur);
+        self::assertNull($arthur['cameraConnection']);
+        self::assertTrue($arthur['strip'] ?? null);
+    }
+
+    /**
+     * LiveKit: whom the page of the camera's person lets receive it - nobody (the venue does not even ask: no camera is on)
+     */
+    public function testNobodyMayReceiveACameraThatStaysOff(): void
+    {
+        $viewers = function (): array {
+            $arthur = self::getContainer()->get(OnlineAccess::class)->forToken(AdvanceRunScene::TOKEN);
+
+            return self::getContainer()->get(LoungeCameraViewers::class)->of($this->day(), $arthur, []);
+        };
+        $before = $viewers();
+        self::assertNotSame([], $before);
+        $this->scene->sent();
+        self::assertSame([], $viewers());
+        $this->scene->roundRan(61);
+        $this->morningIsOver();
+        $this->clockChanged();
+        self::assertNotSame([], $viewers());
     }
 
     public function testAPairIsFilmingTogether(): void
@@ -392,7 +455,7 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     }
 
     /**
-     * @return array{strip: bool, wall: bool, studio: bool, organiser: bool, hostsOnly: null|string}
+     * @return array{drawn: bool, studio: bool, organiser: bool, hostsOnly: null|string}
      */
     private function placesShowingArthur(): array
     {
@@ -403,9 +466,16 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         self::assertSame(self::MORNING, $olivia->round?->id->toString());
         $people = $container->get(OnlinePeople::class);
         $seen = array_column($people->forParticipant($olivia)['people'], null, 'id');
-        self::assertTrue($seen[self::NORA]['strip'] ?? false);
         $wall = array_column($container->get(LoungeWall::class)->forViewer($olivia, []), 'id');
-        self::assertContains(self::NORA, $wall);
+
+        // On both lists at any time - nobody can tell by one who is missing; without a video id the page has nothing to draw
+        foreach ([self::NORA, self::ARTHUR] as $participantId) {
+            self::assertTrue($seen[$participantId]['strip'] ?? false);
+            self::assertContains($participantId, $wall);
+        }
+
+        $drawn = $seen[self::ARTHUR]['video'] !== null;
+        self::assertNotNull($seen[self::NORA]['video']);
         $organiser = array_column($people->forOrganiser($olivia->round)['people'], 'video', 'id');
 
         try {
@@ -418,8 +488,7 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         }
 
         return [
-            'strip' => $seen[self::ARTHUR]['strip'] ?? false,
-            'wall' => in_array(self::ARTHUR, $wall, true),
+            'drawn' => $drawn,
             'studio' => $studio,
             'organiser' => ($organiser[self::ARTHUR] ?? null) !== null,
             'hostsOnly' => $people->forParticipant($container->get(OnlineAccess::class)->forToken(AdvanceRunScene::TOKEN))['cameraHostsOnly'],
@@ -440,16 +509,351 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     public function testAGuestOnAirGoesOffTheAir(): void
     {
         $this->database->executeStatement('UPDATE online_round SET video_enabled = true, studio_enabled = true WHERE round_id = :round', ['round' => self::MORNING]);
-        $bus = self::getContainer()->get(MessageBusInterface::class);
-        $bus->dispatch(new InviteToStudio(self::EVENT, self::MORNING, self::ARTHUR, AdvanceRunScene::HOST));
-        $invite = $this->database->fetchOne('SELECT id FROM studio_invite');
-        self::assertIsString($invite);
-        $bus->dispatch(new AnswerStudioInvite($invite, self::ARTHUR, StudioInviteAnswer::Join));
-        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->onAir(self::ARTHUR);
 
         $this->scene->prepare();
 
         self::assertSame('ended', $this->database->fetchOne('SELECT status FROM studio_invite'));
+    }
+
+    /**
+     * The round has ended, their camera is on again by their own tap, they are on air - and a host starts the round anew: the
+     * camera is switched off for good, not only hidden until the next end
+     */
+    public function testAfterAResetOfTheEndedRoundOnlyTheirTapBringsTheCameraBack(): void
+    {
+        $this->database->executeStatement('UPDATE online_round SET video_enabled = true, studio_enabled = true WHERE round_id = :round', ['round' => self::MORNING]);
+        $this->scene->sent();
+        $this->scene->roundRan(61);
+        $this->clockChanged();
+        self::assertNull($this->refusalOfCamera(self::ARTHUR));
+        self::assertContains(self::ARTHUR, $this->cameras());
+        $invite = $this->onAir(self::ARTHUR);
+
+        // Olivia is in that round: solving it now
+        $this->scene->roundRan(1);
+        $this->clockChanged();
+        self::assertSame([self::NORA], $this->cameras());
+        self::assertSame('ended', $this->database->fetchOne('SELECT status FROM studio_invite WHERE id = :id', ['id' => $invite]));
+
+        $this->scene->roundRan(61);
+        $this->clockChanged();
+        $this->assertTheCameraStaysOffAfterTheEnd(self::ARTHUR);
+        // Their own tap
+        self::assertNull($this->refusalOfCamera(self::ARTHUR));
+        self::assertContains(self::ARTHUR, $this->cameras());
+    }
+
+    /**
+     * ... as with a longer time limit saved after the end: the round runs again
+     */
+    public function testALongerTimeLimitAfterTheEndSwitchesTheCameraOff(): void
+    {
+        $this->scene->sent();
+        $this->scene->roundRan(61);
+        $this->clockChanged();
+        self::assertNull($this->refusalOfCamera(self::ARTHUR));
+        $round = self::getContainer()->get(EntityManagerInterface::class)->find(CompetitionRound::class, self::LATER);
+        self::assertNotNull($round);
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EditCompetitionRound(
+            roundId: self::LATER,
+            competitionId: self::EVENT,
+            name: $round->name,
+            minutesLimit: 120,
+            startsAt: $round->startsAt,
+            timezone: $round->displayTimezone(),
+            badgeBackgroundColor: null,
+            badgeTextColor: null,
+            category: $round->category,
+        ));
+
+        self::assertTrue($this->isSwitchedOff(self::ARTHUR));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function waysIntoALineUp(): iterable
+    {
+        yield 'a host puts them into the pair in the participants sheet' => ['sheet'];
+        yield 'a host types the pair in at the results desk' => ['desk'];
+    }
+
+    /**
+     * Nora comes into a pair that has a recording, her camera on: the puzzle of that round may be on her table too
+     */
+    #[DataProvider('waysIntoALineUp')]
+    public function testWhoComesIntoALineUpWithARecordingIsSwitchedOff(string $way): void
+    {
+        $team = null;
+
+        if ($way === 'sheet') {
+            $this->roundOfPairs();
+            $team = $this->pairOf(self::ARTHUR);
+            $this->scene->sent();
+        } else {
+            // Recorded alone, then the round is made one of pairs
+            $this->scene->sent();
+            $this->roundOfPairs();
+            $this->enter(self::NORA, self::LATER);
+        }
+
+        self::assertSame([self::NORA, self::OLIVIA], $this->cameras());
+
+        if ($team !== null) {
+            $applied = $this->applySheetChanges([self::sheetGroup(self::placeChange(self::NORA, self::LATER, 'out', 'team:' . $team))], competitionId: self::EVENT);
+            self::assertSame(['applied'], self::groupStatuses($applied));
+        } else {
+            self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(self::EVENT, self::LATER, AdvanceRunScene::HOST, RoundResultChangesParser::parse([[
+                'clientChangeId' => Uuid::uuid7()->toString(),
+                'newEntry' => ['clientEntryId' => Uuid::uuid7()->toString(), 'kind' => 'team', 'name' => 'Two Corners', 'members' => [['participantId' => self::ARTHUR], ['participantId' => self::NORA]]],
+                'field' => RoundResultField::TableNumber->value,
+                'from' => null,
+                'to' => 12,
+            ]])));
+        }
+
+        self::assertTrue($this->isSwitchedOff(self::NORA));
+        self::assertSame([self::OLIVIA], $this->cameras());
+        $this->scene->roundRan(61);
+        $this->clockChanged();
+        $this->assertTheCameraStaysOffAfterTheEnd(self::NORA);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function waysToAnAccount(): iterable
+    {
+        yield 'an invitation into the pair accepted' => ['invitation'];
+        yield 'the claim link of the pair\'s member' => ['claim link'];
+        yield 'the personal link of the pair\'s member, signed in' => ['personal link'];
+    }
+
+    /**
+     * The pair's second one is only a name until their account says "that is me" - and that account sits in the lounge of
+     * another event with the camera on
+     */
+    #[DataProvider('waysToAnAccount')]
+    public function testAnAccountThatComesIntoALineUpWithARecordingIsSwitchedOffElsewhereToo(string $way): void
+    {
+        $player = PlayerFixture::PLAYER_WITH_FAVORITES;
+        [$other, $round] = $this->anotherEventToday();
+        $there = Uuid::uuid7()->toString();
+        $this->database->executeStatement("INSERT INTO competition_participant (id, name, competition_id, player_id, source) VALUES (:id, 'Mia Elsewhere', :event, :player, 'imported')", ['id' => $there, 'event' => $other, 'player' => $player]);
+        $this->cameraOn($there, $other, $round);
+        $this->roundOfPairs();
+        $team = $this->pairOf(self::ARTHUR);
+        $member = Uuid::uuid7()->toString();
+        $entry = Uuid::uuid7()->toString();
+        $token = OnlineToken::generate();
+        $this->database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => self::EVENT]);
+        $this->database->executeStatement("INSERT INTO competition_participant (id, name, competition_id, source, claim_token) VALUES (:id, 'Mia', :event, 'join_link', :token)", ['id' => $member, 'event' => self::EVENT, 'token' => $token]);
+        $this->database->executeStatement('INSERT INTO competition_participant_round (id, participant_id, round_id, team_id) VALUES (:id, :participant, :round, :team)', ['id' => $entry, 'participant' => $member, 'round' => self::LATER, 'team' => $team]);
+        $invite = Uuid::uuid7()->toString();
+        $this->database->executeStatement('INSERT INTO competition_join_invite (id, participant_round_id, invited_player_id, created_at) VALUES (:id, :entry, :player, :at)', ['id' => $invite, 'entry' => $entry, 'player' => $player, 'at' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s')]);
+        $this->scene->sent();
+        self::assertFalse($this->isSwitchedOff($there));
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(match ($way) {
+            'invitation' => new AnswerCompetitionJoinInvite(self::EVENT, $invite, $player, true),
+            'claim link' => new ClaimParticipantByToken(self::EVENT, $token, $player),
+            default => new ConnectCompetitionParticipant(self::EVENT, $player, $member),
+        });
+
+        self::assertTrue($this->isSwitchedOff($there));
+    }
+
+    /**
+     * Long after the round: nobody's camera goes off because somebody is put into a pair
+     */
+    public function testARecordingOfAnEndedRoundSwitchesNobodyOff(): void
+    {
+        $this->roundOfPairs();
+        $team = $this->pairOf(self::ARTHUR);
+        $this->scene->sent();
+        $this->scene->roundRan(61);
+        $this->clockChanged();
+
+        $this->applySheetChanges([self::sheetGroup(self::placeChange(self::NORA, self::LATER, 'out', 'team:' . $team))], competitionId: self::EVENT);
+
+        self::assertFalse($this->isSwitchedOff(self::NORA));
+        self::assertContains(self::NORA, $this->cameras());
+    }
+
+    /**
+     * One camera cannot be switched off now: the others are - and it is tried again on the queue, where it fails for
+     * everybody to see instead of in a line of a log
+     */
+    public function testACameraThatCouldNotBeSwitchedOffIsTriedAgain(): void
+    {
+        $this->roundOfPairs();
+        $team = $this->pairOf(self::ARTHUR);
+        $this->enter(self::NORA, self::LATER);
+        $this->database->executeStatement('UPDATE competition_participant_round SET team_id = :team WHERE participant_id = :nora AND round_id = :round', ['team' => $team, 'nora' => self::NORA, 'round' => self::LATER]);
+        $run = $this->scene->sent();
+        $this->database->executeStatement('UPDATE online_lounge_camera SET turned_off_at = NULL');
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $transport = self::getContainer()->get('messenger.transport.async');
+        self::assertInstanceOf(InMemoryTransport::class, $transport);
+        $transport->reset();
+
+        $this->handlerFailingFor(self::ARTHUR)(new SignalAdvanceRunMoved($run->id->toString(), cameraGoes: true));
+
+        self::assertSame([false, true], [$this->isSwitchedOff(self::ARTHUR), $this->isSwitchedOff(self::NORA)]);
+        $again = array_values(array_filter(array_map(static fn (Envelope $envelope): object => $envelope->getMessage(), $transport->getSent()), static fn (object $message): bool => $message instanceof SignalAdvanceRunMoved));
+        self::assertCount(1, $again);
+
+        // On the queue: the failure is Messenger's, with its retries and the failed queue
+        try {
+            $this->handlerFailingFor(self::ARTHUR)($again[0]);
+            self::fail('A failure on the queue must not be swallowed.');
+        } catch (\RuntimeException $failed) {
+            self::assertSame('The lounge is busy.', $failed->getMessage());
+        }
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch($again[0], [new ReceivedStamp('async')]);
+        self::assertTrue($this->isSwitchedOff(self::ARTHUR));
+
+        // Tried again only after the round's end: the camera they turned on since is theirs
+        $this->scene->roundRan(61);
+        $this->clockChanged();
+        self::assertNull($this->refusalOfCamera(self::ARTHUR));
+        self::getContainer()->get(MessageBusInterface::class)->dispatch($again[0], [new ReceivedStamp('async')]);
+        self::assertFalse($this->isSwitchedOff(self::ARTHUR));
+    }
+
+    private function handlerFailingFor(string $participantId): SignalAdvanceRunMovedHandler
+    {
+        $container = self::getContainer();
+        $bus = new class ($container->get(MessageBusInterface::class), $participantId) implements MessageBusInterface {
+            public function __construct(private readonly MessageBusInterface $bus, private readonly string $participantId)
+            {
+            }
+
+            public function dispatch(object $message, array $stamps = []): Envelope
+            {
+                if ($message instanceof HideLoungeCamera && $message->participantId === $this->participantId) {
+                    throw new \RuntimeException('The lounge is busy.');
+                }
+
+                return $this->bus->dispatch($message, $stamps);
+            }
+        };
+
+        return new SignalAdvanceRunMovedHandler(
+            $container->get(OnlinePeopleDirectory::class),
+            $container->get(GetEventsOfAdvanceRun::class),
+            $container->get(AdvanceCamera::class),
+            $container->get(LoungeDays::class),
+            $container->get(StudioLiveUpdates::class),
+            $bus,
+            $container->get(ClockInterface::class),
+            new NullLogger(),
+        );
+    }
+
+    private function roundOfPairs(): void
+    {
+        $this->database->executeStatement("UPDATE competition_round SET category = 'duo', team_size = 2 WHERE id = :round", ['round' => self::LATER]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+    }
+
+    private function pairOf(string $participantId): string
+    {
+        $team = Uuid::uuid7()->toString();
+        $this->database->executeStatement('INSERT INTO competition_team (id, round_id, name) VALUES (:id, :round, :name)', ['id' => $team, 'round' => self::LATER, 'name' => 'Two Corners']);
+        $this->database->executeStatement('UPDATE competition_participant_round SET team_id = :team WHERE round_id = :round AND participant_id = :participant', ['team' => $team, 'round' => self::LATER, 'participant' => $participantId]);
+        $this->database->executeStatement('UPDATE competition_team SET online_captain_round_id = (SELECT id FROM competition_participant_round WHERE round_id = :round AND participant_id = :participant) WHERE id = :team', ['team' => $team, 'round' => self::LATER, 'participant' => $participantId]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        return $team;
+    }
+
+    /**
+     * @return array{string, string} event and round
+     */
+    private function anotherEventToday(): array
+    {
+        $round = $this->database->fetchAssociative("SELECT id, competition_id FROM competition_round WHERE competition_id <> :id AND category = 'solo' ORDER BY id LIMIT 1", ['id' => self::EVENT]);
+        self::assertIsArray($round);
+        self::assertIsString($round['id']);
+        self::assertIsString($round['competition_id']);
+        $this->database->executeStatement('UPDATE competition SET is_online = true WHERE id = :id', ['id' => $round['competition_id']]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EnableOnlineRound($round['competition_id'], $round['id'], AdvanceRunScene::HOST));
+        $this->database->executeStatement('UPDATE competition_round SET starts_at = :now, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL, stopwatch_status = NULL WHERE id = :id', ['now' => self::getContainer()->get(ClockInterface::class)->now()->format('Y-m-d H:i:s'), 'id' => $round['id']]);
+
+        return [strtolower($round['competition_id']), $round['id']];
+    }
+
+    /**
+     * As the controllers of the stopwatch do after their write
+     */
+    private function clockChanged(): void
+    {
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(RoundStopwatchLiveUpdates::class)->stopwatchChanged(self::LATER);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+    }
+
+    private function morningIsOver(): void
+    {
+        $this->database->executeStatement("UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = :from, stopwatch_stopped_at = :to WHERE id = :round", ['from' => self::getContainer()->get(ClockInterface::class)->now()->modify('-30 minutes')->format('Y-m-d H:i:s'), 'to' => self::getContainer()->get(ClockInterface::class)->now()->modify('-1 minute')->format('Y-m-d H:i:s'), 'round' => self::MORNING]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+    }
+
+    private function isSwitchedOff(string $participantId): bool
+    {
+        return $this->database->fetchOne('SELECT turned_off_at IS NOT NULL FROM online_lounge_camera WHERE participant_id = :id', ['id' => $participantId]) === true;
+    }
+
+    private function onAir(string $participantId): string
+    {
+        $bus = self::getContainer()->get(MessageBusInterface::class);
+        $bus->dispatch(new InviteToStudio(self::EVENT, self::MORNING, $participantId, AdvanceRunScene::HOST));
+        $invite = $this->database->fetchOne('SELECT id FROM studio_invite');
+        self::assertIsString($invite);
+        $bus->dispatch(new AnswerStudioInvite($invite, $participantId, StudioInviteAnswer::Join));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        return $invite;
+    }
+
+    /**
+     * The round has ended: off for everybody, and their own page does not turn it on by itself ("Camera as it was") - it
+     * would for somebody who never switched it off
+     */
+    private function assertTheCameraStaysOffAfterTheEnd(string $participantId): void
+    {
+        self::assertNotContains($participantId, $this->cameras());
+        $token = OnlineToken::generate();
+        $this->database->executeStatement('UPDATE competition_participant SET online_token = :token WHERE id = :id', ['token' => $token, 'id' => $participantId]);
+        // Whichever round their link is about
+        $this->morningIsOver();
+        // A page that told no device: only their own "off" stands in the way
+        $this->database->executeStatement('UPDATE online_lounge_camera SET presence_key = NULL WHERE participant_id = :id', ['id' => $participantId]);
+        self::assertSame(['off', false], $this->cameraOnTheirPage($token));
+        $row = $this->database->fetchAssociative('SELECT * FROM online_lounge_camera WHERE participant_id = :id', ['id' => $participantId]);
+        self::assertIsArray($row);
+        $this->database->executeStatement('DELETE FROM online_lounge_camera WHERE participant_id = :id', ['id' => $participantId]);
+        self::assertSame(['off', true], $this->cameraOnTheirPage($token), 'no test otherwise');
+        $this->database->insert('online_lounge_camera', [...$row, 'presence_key' => 'laptop-' . $participantId]);
+    }
+
+    /**
+     * @return array{mixed, mixed}
+     */
+    private function cameraOnTheirPage(string $token): array
+    {
+        self::getContainer()->get(LoungeVenue::class)->forget($this->day()->scope);
+        $response = self::getContainer()->get(ApiVenueController::class)->__invoke(Request::create('/'), $token);
+        $answer = json_decode((string) $response->getContent(), true);
+        self::assertIsArray($answer);
+        self::assertIsArray($answer['me'] ?? null, (string) $response->getContent());
+
+        return [$answer['me']['camera'], $answer['me']['cameraAsItWas']];
     }
 
     private function enter(string $participantId, string $roundId): void

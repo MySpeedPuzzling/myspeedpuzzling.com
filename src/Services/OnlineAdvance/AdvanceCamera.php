@@ -5,11 +5,8 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineAdvance;
 
 use DateTimeImmutable;
-use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
-use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
-use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Clock\ClockInterface;
@@ -18,7 +15,11 @@ use Symfony\Component\Clock\ClockInterface;
  * The one rule about the camera of somebody who solves a round in advance (docs/features/online-competitions/
  * venue-parts.md §7 "The camera"): from "Show my code" until that round has ended by its clock **nobody but the hosts sees
  * it** - in no lounge, on no strip, no Puzzle wall, no studio and no stage. It hangs on that person alone, never on who
- * looks, so two viewers have nothing to compare. Every place that lists cameras asks here.
+ * looks, so two viewers have nothing to compare. Every place that lists cameras asks here - and shows the person as it shows
+ * anybody whose camera is off: a list they are missing from would say what nobody is to know.
+ *
+ * The rule is one of reading. A camera that is on when somebody comes under it is switched off for good by AdvanceCameraOff,
+ * so it never comes back by itself.
  *
  * - a code nobody used counts for as long as it can be used (half an hour), then nothing is on their table;
  * - sent, accepted, refused and left behind count alike - the puzzle was on it;
@@ -36,7 +37,6 @@ final readonly class AdvanceCamera
 
     public function __construct(
         private GetOnlinePeople $getOnlinePeople,
-        private LiveVideoSettings $liveVideoSettings,
         private ClockInterface $clock,
     ) {
     }
@@ -57,18 +57,6 @@ final readonly class AdvanceCamera
     public function staysOffNowFor(string $participantId): null|string
     {
         return $this->roundOf($this->getOnlinePeople->aheadOf($participantId));
-    }
-
-    /**
-     * Has a list of whose camera may be watched in the round's hall to leave this person out? Without a number of the day
-     * (RealtimeKit) no camera there can be theirs: they stay on it like everybody who is not there yet
-     *
-     * @param OnlinePersonRow $person
-     */
-    public function isLeftOutOf(CompetitionRound $round, array $person): bool
-    {
-        return $this->staysOffFor($person) !== null
-            && ($this->liveVideoSettings->isRealtimeKit() === false || isset($person['numbers'][LiveVideoScope::day($round)]));
     }
 
     /**

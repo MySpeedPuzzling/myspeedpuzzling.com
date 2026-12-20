@@ -42,7 +42,8 @@ final readonly class AdvanceRunState
     public function of(OnlineRound $onlineRound, CompetitionParticipant $participant): array
     {
         $round = $onlineRound->round;
-        $run = $this->advanceSolving->runOf($round->id->toString(), $participant);
+        $runs = $this->advanceSolving->runsOf($round->id->toString(), $participant);
+        $run = $runs[0] ?? null;
 
         return [
             'round' => [
@@ -56,7 +57,28 @@ final readonly class AdvanceRunState
             'from' => $onlineRound->advanceFrom?->format('Y-m-d'),
             'frameEveryMs' => AdvanceRunEvidence::frameEveryMs($round->minutesLimit),
             'run' => $run === null ? null : $this->run($run),
+            'goneRuns' => self::gone($runs),
         ];
+    }
+
+    /**
+     * The runs that count no more and never will again - dropped, or another one was begun after them: the device takes their
+     * pictures off (assets/online/advance_store.js). Another try only given is no reason yet: nothing has been begun.
+     *
+     * @param list<OnlineAdvanceRun> $runs the newest first
+     * @return list<string>
+     */
+    private static function gone(array $runs): array
+    {
+        $gone = [];
+
+        foreach ($runs as $index => $run) {
+            if ($index > 0 || $run->status === OnlineAdvanceRunStatus::Dropped) {
+                $gone[] = $run->id->toString();
+            }
+        }
+
+        return $gone;
     }
 
     /**

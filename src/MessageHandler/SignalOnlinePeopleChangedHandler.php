@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCameraOff;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoardSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
@@ -41,6 +42,7 @@ readonly final class SignalOnlinePeopleChangedHandler
         private LoungeDays $loungeDays,
         private LoungeSignal $loungeSignal,
         private OnlineAccessLight $onlineAccessLight,
+        private AdvanceCameraOff $advanceCameraOff,
     ) {
     }
 
@@ -99,6 +101,14 @@ readonly final class SignalOnlinePeopleChangedHandler
             }
         } catch (\Throwable $e) {
             $this->logger->warning('The pages of an online event were not told that its participants changed', ['exception' => $e]);
+        }
+
+        if ($message->camerasToo) {
+            try {
+                $this->advanceCameraOff->inEvent($message->competitionId);
+            } catch (\Throwable $e) {
+                $this->logger->error('A solve in advance: nobody looked whose camera must go off after a change of the event', ['competition_id' => $message->competitionId, 'exception' => $e]);
+            }
         }
     }
 

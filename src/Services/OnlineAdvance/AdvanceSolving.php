@@ -65,9 +65,17 @@ readonly final class AdvanceSolving
      */
     public function runOf(string $roundId, CompetitionParticipant $participant): null|OnlineAdvanceRun
     {
+        return $this->runsOf($roundId, $participant)[0] ?? null;
+    }
+
+    /**
+     * @return list<OnlineAdvanceRun> all of the entry's, the newest first
+     */
+    public function runsOf(string $roundId, CompetitionParticipant $participant): array
+    {
         $onlineEntry = $this->onlineEntryOf($roundId, $participant);
 
-        return $onlineEntry === null ? null : $this->runRepository->latestOf($onlineEntry->id->toString());
+        return $onlineEntry === null ? [] : $this->runRepository->ofOnlineEntry($onlineEntry->id->toString());
     }
 
     /**

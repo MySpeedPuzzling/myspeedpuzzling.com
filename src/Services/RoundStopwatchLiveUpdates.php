@@ -11,6 +11,7 @@ use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Query\GetRoundStopwatchState;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\RoundStopwatchState;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCameraOff;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use Symfony\Component\Mercure\HubInterface;
@@ -43,6 +44,7 @@ final readonly class RoundStopwatchLiveUpdates
         private LoungeSignal $loungeSignal,
         private GetEventsOfAdvanceRun $getEventsOfAdvanceRun,
         private OnlinePeopleDirectory $onlinePeopleDirectory,
+        private AdvanceCameraOff $advanceCameraOff,
     ) {
     }
 
@@ -88,6 +90,9 @@ final readonly class RoundStopwatchLiveUpdates
             foreach ($this->getEventsOfAdvanceRun->ofRound($round->id->toString()) as $competitionId) {
                 $this->onlinePeopleDirectory->forget($competitionId);
             }
+
+            // A round that had ended runs or waits again: a camera turned on since the end goes off for good
+            $this->advanceCameraOff->inEvent($round->competition->id->toString());
 
             $day = $this->loungeDays->ofRound($round);
 

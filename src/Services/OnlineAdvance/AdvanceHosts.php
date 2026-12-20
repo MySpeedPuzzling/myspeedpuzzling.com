@@ -99,6 +99,11 @@ final readonly class AdvanceHosts
 
     public function listOf(OnlineAdvanceRun $run): string
     {
+        // Left behind on the clock and replaced: nobody solves it any more, whatever its time says
+        if ($run->status === OnlineAdvanceRunStatus::Running && $run->anotherTryAt !== null) {
+            return self::DROPPED;
+        }
+
         return match ($run->status) {
             OnlineAdvanceRunStatus::Sent => self::TO_CHECK,
             OnlineAdvanceRunStatus::Accepted => $run->releasedAt === null ? self::ACCEPTED : self::OFFICIAL,

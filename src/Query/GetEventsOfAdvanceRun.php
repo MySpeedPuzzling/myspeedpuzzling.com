@@ -85,19 +85,50 @@ SQL,
     /**
      * Their invitations to a studio that wait for an answer or are on air
      *
-     * @return list<string>
+     * @return array<string, string> invite id => participant id
      */
     public function studioInvitesOpen(string $runId): array
     {
         $people = self::peopleSql('run.id = :run');
 
-        /** @var list<string> $invites */
-        $invites = $this->database->fetchFirstColumn(
-            "SELECT invite.id FROM ({$people}) person INNER JOIN studio_invite invite ON invite.participant_id = person.id WHERE invite.status IN ('invited', 'joined') ORDER BY invite.id",
+        /** @var array<string, string> $invites */
+        $invites = $this->database->fetchAllKeyValue(
+            "SELECT invite.id, person.id AS participant_id FROM ({$people}) person INNER JOIN studio_invite invite ON invite.participant_id = person.id WHERE invite.status IN ('invited', 'joined') ORDER BY invite.id",
             ['run' => $runId],
         );
 
         return $invites;
+    }
+
+    /**
+     * Who has a camera on in a lounge, or an open invitation to a studio, and solves with a run that may keep their camera off
+     * (AdvanceCamera decides) - a run of the event, or one in another event of somebody who is in this one
+     *
+     * @return list<array{run_id: string, participant_id: string}>
+     */
+    public function peopleSeenOfEvent(string $competitionId): array
+    {
+        $solvers = OnlineAdvanceSolvers::sql("run.status <> 'dropped' AND run.released_at IS NULL");
+
+        /** @var list<array{run_id: string, participant_id: string}> $people */
+        $people = $this->database->fetchAllAssociative(
+            <<<SQL
+WITH solver AS ({$solvers})
+SELECT DISTINCT solver.run_id, person.id AS participant_id
+FROM solver
+INNER JOIN competition_round round ON round.id = solver.round_id
+INNER JOIN competition_participant person ON person.id = solver.participant_id OR person.player_id = solver.player_id
+WHERE (round.competition_id = :competition OR person.competition_id = :competition)
+    AND (
+        EXISTS (SELECT 1 FROM online_lounge_camera camera WHERE camera.participant_id = person.id AND camera.turned_off_at IS NULL AND camera.stopped_at IS NULL)
+        OR EXISTS (SELECT 1 FROM studio_invite invite WHERE invite.participant_id = person.id AND invite.status IN ('invited', 'joined'))
+    )
+ORDER BY solver.run_id, person.id
+SQL,
+            ['competition' => $competitionId],
+        );
+
+        return $people;
     }
 
     private static function peopleSql(string $runs): string

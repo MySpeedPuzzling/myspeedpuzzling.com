@@ -1432,6 +1432,27 @@ const scenarios = {
         assert.equal(noWall.element.find((node) => node.getAttribute?.('data-lounge-tab') === 'wall').hidden, true);
     },
 
+    'the Puzzle wall: somebody who solved ahead (no video id in the answer) is drawn exactly as somebody whose camera is off': async () => {
+        const draw = async ({ ref, cameras }) => {
+            const setup = await mounted({ venues: [venue({ wall: [cameraRef(1), ref] })], names: { [ID(1)]: 'Ann', [ID(2)]: 'Bob' }, video: fakeVideo({ cameras: [roomCamera(1), ...cameras] }) });
+            setup.element.find((node) => node.getAttribute?.('data-lounge-tab') === 'wall').click();
+
+            return {
+                tiles: setup.video.lastPlan().tiles.map((tile) => tile.identity),
+                tab: setup.element.find((node) => node.getAttribute?.('data-lounge-tab') === 'wall').hidden,
+                names: setup.element.findAll(byClass('compete-lounge__tile-name')).map((node) => node.textContent),
+                empty: setup.element.find(byClass('compete-lounge__tiles-empty')).hidden,
+                missed: setup.people.missed.length,
+            };
+        };
+        const cameraOff = await draw({ ref: cameraRef(2), cameras: [] });
+        const { video: _, ...unnamed } = cameraRef(2);
+        assert.deepEqual(await draw({ ref: unnamed, cameras: [] }), cameraOff);
+        // Their camera goes out all the same (an old page): the room has it under a number nobody is told
+        assert.deepEqual(await draw({ ref: unnamed, cameras: [{ identity: '7731', kind: 'participant', id: null, name: '', country: null, avatar: null }] }), cameraOff);
+        assert.deepEqual(cameraOff.tiles, [`v-${ID(1)}`]);
+    },
+
     'tiles (F2) pure parts: pages, the session\'s list, flags, typed sources': () => {
         assert.deepEqual(pageOf([1, 2, 3, 4, 5], 7, 4), { items: [5], page: 1, pages: 2 });
         assert.deepEqual(pageOf([], 0, 4), { items: [], page: 0, pages: 1 });

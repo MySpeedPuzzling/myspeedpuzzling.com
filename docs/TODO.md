@@ -11,7 +11,6 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Two devices of one solve: no pairing code as in the live round (the second one opens the same personal link and shows the clock and Done)
 - [ ] A reminder for a recording that was never sent (today: the hosts see "Not sent", the person sees it on their page)
 - [ ] The hosts' list refreshes by reload only
-- [ ] A live round Reset after its end, or somebody joining a pair that has a recording, while their lounge camera is on: the rule hides it at once, but nothing turns the camera off, so it would come back by itself when the round ends (edge case, seen while building `AdvanceCamera`)
 - [ ] Who solved a round in advance has only the chat in the lounge while their link is about that round: no microphone (no camera anyway until the round has ended, §7 "The camera") (`LiveVideoKeys::mayBeInTheHall()` asks for an entry of the round). Letting them in means a hall key without an entry - decide with the first organiser who asks
 - [ ] `AdvanceCards` reads fresh with every state of a personal link: the shared-cache helper of #1053 belongs there if it ever shows up in the traces
 

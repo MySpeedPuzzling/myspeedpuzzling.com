@@ -14,6 +14,7 @@ import {
     UNDO_WINDOW_MS,
     writeProgress,
 } from '../online/advance_flow.js';
+import { forgetRun, forgetSentRun, scopeOf } from '../online/advance_store.js';
 import { Beeps } from '../online/beeps.js';
 import { Camera } from '../online/camera.js';
 import { createClock, fetchServerTime } from '../online/clock_sync.js';
@@ -48,6 +49,8 @@ export default class extends Controller {
         this.deviceId = deviceIdFrom(this.storage, () => uuidv7());
         this.progress = emptyProgress();
         this.runId = null;
+        // Runs that no longer count, whose pictures were taken off this device
+        this.cleared = new Set();
         this.opening = Promise.resolve();
         // The last question that changes something: an older read arriving after it is not shown
         this.asked = 0;
@@ -87,6 +90,7 @@ export default class extends Controller {
             }
 
             this.paint();
+            this.clearSent();
         });
     }
 
@@ -319,6 +323,7 @@ export default class extends Controller {
         this.state = state;
         await this.runChanged();
         this.paint();
+        this.clearSent();
     }
 
     polled() {
@@ -333,13 +338,66 @@ export default class extends Controller {
     runChanged() {
         const runId = this.state.run?.id ?? null;
 
+        this.clearGone();
+
         if (runId !== this.runId) {
             this.runId = runId;
+            this.hideBoxPicture();
             this.progress = runId === null ? emptyProgress() : readProgress(this.storage, runId);
             this.opening = this.openOutboxes(runId).catch(() => {});
         }
 
         return this.opening;
+    }
+
+    /**
+     * The server says which runs of theirs no longer count (dropped, or another one was begun): their pictures have no reason
+     * to stay on the device - only these, the runs of others who used it are none of this page's
+     */
+    clearGone() {
+        for (const runId of this.state.goneRuns ?? []) {
+            if (this.cleared.has(runId)) {
+                continue;
+            }
+
+            this.cleared.add(runId);
+
+            if (runId === this.runId) {
+                // Still open here: closed by it, so that nothing on its way is put back
+                this.events?.forget({ evenUnsent: true });
+                this.media?.forget({ evenUnsent: true });
+            }
+
+            forgetRun({
+                runId,
+                storage: this.storage,
+                open: [
+                    (scope) => openEventOutbox({ scope, autoFlush: false, send: async () => ({ kind: 'offline' }) }),
+                    (scope) => openMediaOutbox({ scope, autoFlush: false, presign: async () => ({ kind: 'offline' }), reportUploaded: async () => {} }),
+                ],
+            });
+        }
+    }
+
+    /**
+     * Sent, and every picture with the server: nothing stays on the device
+     */
+    async clearSent() {
+        await this.opening;
+
+        if (this.media === null || this.events === null || this.clearing === true || this.cleared.has(this.runId) || !['sent', 'accepted', 'official', 'refused'].includes(this.step)
+            || picturesLeft({ media: this.media, events: this.events }).waiting > 0) {
+            return;
+        }
+
+        const runId = this.runId;
+        this.clearing = true;
+
+        if (await forgetSentRun({ runId, storage: this.storage, media: this.media, events: this.events })) {
+            this.cleared.add(runId);
+        }
+
+        this.clearing = false;
     }
 
     async openOutboxes(runId) {
@@ -352,7 +410,7 @@ export default class extends Controller {
             return;
         }
 
-        const scope = `advance:${runId}`;
+        const scope = scopeOf(runId);
         const roundId = this.state.round.id;
         const events = await openEventOutbox({
             scope,
@@ -405,8 +463,9 @@ export default class extends Controller {
 
         const stamp = this.clock.stamp();
         const event = buildEvent(type, stamp, { id: uuidv7(stamp.clientMs), roundId: this.state.round.id, data });
+        const runId = this.runId;
         // A tap before the device's store is open waits for it - its moment is taken already
-        this.opening.then(() => this.events?.enqueue(event));
+        this.opening.then(() => (runId === this.runId ? this.events?.enqueue(event) : undefined));
 
         return event;
     }
@@ -420,10 +479,12 @@ export default class extends Controller {
     }
 
     async photo(kind, eventId = null) {
+        const runId = this.runId;
+
         try {
             const shot = await this.grabber.still();
 
-            if (shot !== null && this.media !== null) {
+            if (shot !== null && this.media !== null && runId === this.runId) {
                 await this.media.enqueue({ kind, blob: shot.blob, takenMs: Math.round(shot.captureMs), eventId, roundId: this.state.round.id });
             }
         } catch (e) {
@@ -715,6 +776,21 @@ export default class extends Controller {
         for (const image of this.boxPreviewTargets) {
             image.src = this.boxUrl;
             image.hidden = false;
+        }
+    }
+
+    /**
+     * Another run has a box picture of its own
+     */
+    hideBoxPicture() {
+        if (this.boxUrl) {
+            URL.revokeObjectURL(this.boxUrl);
+            this.boxUrl = null;
+        }
+
+        for (const image of this.boxPreviewTargets) {
+            image.removeAttribute('src');
+            image.hidden = true;
         }
     }
 

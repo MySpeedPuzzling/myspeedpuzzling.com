@@ -48,6 +48,7 @@ import {
     BUSY_BACKOFF_MS,
     createNamedIndexedDbStorage,
     createTabLock,
+    forgetScope,
     LOCK_RETRY_MS,
     MAX_RETRY_AFTER_MS,
     OFFLINE_BACKOFF_MS,
@@ -363,6 +364,8 @@ export class MediaOutbox {
         this.goneTimelapse = new Set();
         // Chunks this page still adds pictures to: in the store (another page finds them there), not among the work
         this.growing = new Set();
+        // forget(): what was still in flight is not stored again
+        this.forgotten = false;
         // dropTimelapse() swept the stored chunks since the last chunk came - the next call has nothing to read
         this.timelapseCleared = false;
         // The time-lapse lane's own pause (a chunk's trouble never pauses the evidence)
@@ -437,6 +440,10 @@ export class MediaOutbox {
 
         if (blob === null || typeof blob !== 'object' || !Number.isFinite(blob.size) || !Number.isFinite(takenMs)) {
             throw new TypeError('A media item needs its blob and when it was taken');
+        }
+
+        if (this.forgotten) {
+            return { id, persisted: false, dropped: true };
         }
 
         const timelapse = kind === TIMELAPSE_KIND;
@@ -683,6 +690,20 @@ export class MediaOutbox {
     }
 
     /**
+     * Everything of this scope leaves the device, the refused too, and nothing of it is stored again - this outbox is
+     * closed with it. Without `evenUnsent` only when nothing waits (a chunk that still grows waits as well).
+     *
+     * @returns {Promise<boolean>} false: something still waits, nothing was touched
+     */
+    forget({ evenUnsent = false } = {}) {
+        if (evenUnsent) {
+            this.preemptTimelapse();
+        }
+
+        return forgetScope(this, evenUnsent);
+    }
+
+    /**
      * Evidence not reported yet (being stored, waiting, uploading) - refused ones and time-lapse chunks are not counted
      * (a chunk is no evidence: nobody is told to wait for it, nor warned on leaving the page).
      */
@@ -839,6 +860,10 @@ export class MediaOutbox {
     }
 
     async write(item) {
+        if (this.forgotten) {
+            return;
+        }
+
         // A chunk dropped while its presign or upload was in flight is never stored again
         if (this.goneTimelapse.has(item.id)) {
             return;
@@ -1117,7 +1142,7 @@ export class MediaOutbox {
         }
 
         // Dropped meanwhile (dropTimelapse()): no upload, no report
-        if (this.goneTimelapse.has(item.id)) {
+        if (this.forgotten || this.goneTimelapse.has(item.id)) {
             return true;
         }
 
@@ -1129,7 +1154,7 @@ export class MediaOutbox {
             }
         }
 
-        if (this.goneTimelapse.has(item.id)) {
+        if (this.forgotten || this.goneTimelapse.has(item.id)) {
             return true;
         }
 

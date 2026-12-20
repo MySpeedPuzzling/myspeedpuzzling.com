@@ -310,5 +310,5 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   from the round's end. What a host must look at is the server's list (`AdvanceRunEvidence`), never the phone's. Phone writes lock
   the run only, everything else the event first, then the run (`OnlineAdvanceRunLock`). A new live reader asks for runs only where
   `advanceEverAllowed`. Lounge: filming one = solving, in every event; solved = not solving (`LoungeAccess`). **Their camera is
-  shown to nobody but the hosts until that round has ended, whoever looks** - a new place that lists cameras asks
-  `AdvanceCamera`. Nobody is taken out of a running solve (`AdvanceRunGoing`); its result is said by `AdvanceRunResult`.
+  off in the venue until that round has ended, whoever looks; others see somebody whose camera is off** - a new place that lists
+  cameras asks `AdvanceCamera`, a new way into a line-up sends `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`). Nobody is taken out of a running solve (`AdvanceRunGoing`); its result is said by `AdvanceRunResult`.

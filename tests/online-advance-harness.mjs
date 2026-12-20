@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { codeRanOut, emptyProgress, filmsHere, finishOf, mayPrepare, picturesLeft, readProgress, secondsOf, stepOf, STEPS, writeProgress } from '../assets/online/advance_flow.js';
 import * as flow from '../assets/online/advance_flow.js';
 import { frameAt, framesOf } from '../assets/online/advance_frames.js';
+import { forgetRun, forgetSentRun } from '../assets/online/advance_store.js';
 import { cardsOf, createAdvancePanel } from '../assets/online/advance_panel.js';
 import { ScreenWakeLock } from '../assets/online/wake_lock.js';
 
@@ -22,7 +23,7 @@ const progress = (...taps) => ({ ...emptyProgress(), taps });
 function storage() {
     const kept = new Map();
 
-    return { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+    return { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: (key) => kept.delete(key) };
 }
 
 // Just enough of a document for the panel's cards
@@ -238,6 +239,32 @@ const scenarios = {
         assert.deepEqual(readProgress(store, 'r4'), emptyProgress());
         assert.deepEqual(readProgress(null, 'r1'), emptyProgress());
         writeProgress({ setItem() { throw new Error('full'); } }, 'r1', emptyProgress());
+    },
+
+    async 'the device keeps nothing of a run that no longer counts, nor of one that is with the server'() {
+        const kept = storage();
+        writeProgress(kept, 'r1', progress(tap('t1', T0)));
+        writeProgress(kept, 'r2', progress(tap('t2', T0)));
+        const asked = [];
+        const store = (name, answer = true) => ({ forget: async (options = {}) => { asked.push([name, options.evenUnsent === true]); return answer; } });
+
+        // Dropped or replaced: both stores of that run alone, sent or not - one that does not open stops nothing
+        await forgetRun({ runId: 'r1', storage: kept, open: [
+            async (scope) => store(`events ${scope}`),
+            async () => { throw new Error('no store'); },
+            async (scope) => store(`media ${scope}`),
+        ] });
+        assert.deepEqual(asked, [['events advance:r1', true], ['media advance:r1', true]]);
+        assert.deepEqual(readProgress(kept, 'r1'), emptyProgress());
+        assert.equal(readProgress(kept, 'r2').taps.length, 1);
+
+        // Sent: only once nothing waits - what the page remembers goes last
+        assert.equal(await forgetSentRun({ runId: 'r2', storage: kept, media: store('media', false), events: store('events') }), false);
+        assert.equal(await forgetSentRun({ runId: 'r2', storage: kept, media: store('media'), events: store('events', false) }), false);
+        assert.equal(readProgress(kept, 'r2').taps.length, 1);
+        assert.equal(await forgetSentRun({ runId: 'r2', storage: kept, media: store('media'), events: store('events') }), true);
+        assert.deepEqual(readProgress(kept, 'r2'), emptyProgress());
+        assert.ok(asked.slice(2).every(([, evenUnsent]) => evenUnsent === false));
     },
 
     async 'one device films: the one that started, or the one the person said'() {

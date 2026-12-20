@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunEvidence;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunState;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
@@ -148,6 +149,25 @@ final class AdvanceRunTest extends KernelTestCase
         self::assertSame(OnlineAdvanceRefused::CHANGED_MEANWHILE, $this->refusal(fn () => $this->dispatch(new GiveAnotherAdvanceTry(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $second->id->toString(), AdvanceRunScene::HOST, $second->status))));
         // The first one, followed by another, is never accepted
         self::assertSame(OnlineAdvanceRefused::NOT_DECIDABLE, $this->refusal(fn () => $this->scene->accept($run)));
+    }
+
+    /**
+     * What the device may take off itself (assets/online/advance_store.js): never a run that may still count
+     */
+    public function testThePageIsToldWhichRunsCountNoMore(): void
+    {
+        $this->scene->allow();
+        self::assertSame([], $this->state()['goneRuns']);
+        $first = $this->scene->running();
+        $this->scene->pass(31 * 60);
+        $this->dispatch(new GiveAnotherAdvanceTry(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $first->id->toString(), AdvanceRunScene::HOST, $first->status));
+        self::assertSame([], $this->state()['goneRuns'], 'another try given, none begun');
+
+        $second = $this->scene->running();
+        self::assertSame([$first->id->toString()], $this->state()['goneRuns']);
+        $this->scene->pass(31 * 60);
+        $this->dispatch(new DropAdvanceRun(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $second->id->toString(), AdvanceRunScene::HOST, $second->status));
+        self::assertSame([$second->id->toString(), $first->id->toString()], $this->state()['goneRuns']);
     }
 
     /**
@@ -675,6 +695,14 @@ final class AdvanceRunTest extends KernelTestCase
     private static function number(int $number): int
     {
         return $number;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function state(): array
+    {
+        return self::getContainer()->get(AdvanceRunState::class)->of($this->onlineRound(), self::getContainer()->get(CompetitionParticipantRepository::class)->get(AdvanceRunScene::PERSON));
     }
 
     private function prune(): void

@@ -39,6 +39,7 @@ use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantImportRows;
 use SpeedPuzzling\Web\Value\RoundResultField;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Finder\Finder;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
@@ -212,6 +213,32 @@ final class OnlineRoundEntrantsSignalTest extends KernelTestCase
         $this->applySheetChanges([self::sheetGroup(self::placeChange(self::NORA, self::ROUND, 'out', 'in'))], competitionId: self::EVENT);
 
         self::assertSame([[], []], [$this->signals('online.people'), $this->signals('online.venue')]);
+    }
+
+    /**
+     * A new way into a round or a pair: it has to send the signal - a lounge camera goes off by it (above), also for good
+     * when the pair has a solve recorded in advance (AdvanceCameraOff)
+     */
+    public function testWhateverPutsSomebodyIntoARoundOrALineUpSendsTheSignal(): void
+    {
+        $found = [];
+
+        foreach (new Finder()->files()->in(__DIR__ . '/../../src')->name('*.php')->contains('/new CompetitionParticipantRound\\(|->assignToTeam\\(|ParticipantImportApplier \\$/') as $file) {
+            $name = $file->getFilenameWithoutExtension();
+
+            // Writes for the handlers that use it (on the list by its name)
+            if ($name === 'ParticipantImportApplier') {
+                continue;
+            }
+
+            // One handler calls the importer, and sends the signal for it
+            $sender = $name === 'CompetitionParticipantImporter' ? __DIR__ . '/../../src/MessageHandler/ImportCompetitionParticipantsHandler.php' : $file->getPathname();
+            $found[] = $name;
+            self::assertStringContainsString('new SignalOnlineEventPeopleChanged(', (string) file_get_contents($sender), $name . ' puts people into a round without SignalOnlineEventPeopleChanged.');
+        }
+
+        self::assertContains('JoinOnlineRoundHandler', $found);
+        self::assertGreaterThanOrEqual(6, count($found));
     }
 
     private function prepare(string $way): void

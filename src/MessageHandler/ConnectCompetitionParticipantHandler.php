@@ -10,13 +10,16 @@ use SpeedPuzzling\Web\Exceptions\CompetitionParticipantAlreadyConnectedToDiffere
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\PlayerNotFound;
 use SpeedPuzzling\Web\Message\ConnectCompetitionParticipant;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
-use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Value\ParticipantLinkAction;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class ConnectCompetitionParticipantHandler
@@ -28,6 +31,7 @@ readonly final class ConnectCompetitionParticipantHandler
         private ClockInterface $clock,
         private GetCompetitionParticipants $getCompetitionParticipants,
         private ParticipantLinks $participantLinks,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -82,5 +86,7 @@ readonly final class ConnectCompetitionParticipantHandler
 
         // 2. Make new connection - already theirs keeps its moment (ParticipantLinks::link())
         $this->participantLinks->link($participant, $player, ParticipantLinkMethod::OnlineLink, $player, $now);
+        // Their name may be another now, and their account one of a pair with a solve recorded in advance (AdvanceCameraOff)
+        $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($participant->competition->id->toString()), [new DispatchAfterCurrentBusStamp()]);
     }
 }

@@ -24057,6 +24057,7 @@ online_venue:
     attendance:
         title: "Příchody"
         what: "Kdo přišel, kdo chybí a kdo čeká na vás"
+        waiting_now: "{0}U příchodu nikdo nečeká|{1}U příchodu čeká 1 člověk|[2,4]U příchodu čekají %count% lidé|[5,Inf[U příchodu čeká %count% lidí"
         not_sent: "Možná to neprošlo. Podívejte se na seznam a zkuste to znovu."
         no_venue: "Pořadatel této soutěže nemá online místo. Příchody z tabulky účastníků se tu ukazují také."
         waiting: "Čekají na odpověď (%count%)"

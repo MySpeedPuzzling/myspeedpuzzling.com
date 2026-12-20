@@ -280,6 +280,53 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         self::assertCount(1, $menu->filter('a[href="' . $attendance . '"]'));
     }
 
+    /**
+     * "1 person is waiting at check-in" on the control room and the event's Overview: rendered with the page, asked again on
+     * the Check-ins page's signal
+     */
+    public function testHostsAreToldThatSomebodyWaitsAtCheckIn(): void
+    {
+        // The event's own creator: the organisation comes only with the scene
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_ADMIN);
+        $attendance = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/attendance';
+        $waiting = '/en/online-competitions/' . OnlineVenueScene::COMPETITION . '/waiting-at-check-in';
+        $control = '/en/online-rounds/' . OnlineVenueScene::SOLO . '/control';
+        $overview = '/en/manage-event/' . OnlineVenueScene::COMPETITION;
+
+        // Without a venue neither page has the line, and there is nothing to ask for
+        self::assertCount(0, $this->browser->request('GET', $control)->filter('[data-venue-waiting-now], [data-controller~="online-venue-waiting"]'));
+        $this->browser->request('GET', $waiting);
+        self::assertResponseStatusCodeSame(404);
+
+        $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $topic = '/online-venue/attendance/' . OnlineVenueScene::COMPETITION;
+
+        foreach (['Nobody is waiting at check-in', '1 person is waiting at check-in', '2 people are waiting at check-in'] as $count => $said) {
+            foreach ([$control => 'a[data-online-tool="check-ins"]', $overview => '[data-venue-today] .mng-row'] as $page => $line) {
+                $crawler = $this->browser->request('GET', $page);
+                self::assertResponseIsSuccessful();
+                self::assertStringContainsString($said, $crawler->filter($line)->text(), $page);
+                self::assertSame([(string) $count], $crawler->filter('[data-online-venue-waiting-target="text"] [data-venue-waiting-now]')->extract(['data-venue-waiting-now']));
+                self::assertSame($count > 0 ? 1 : 0, $crawler->filter('[data-venue-waiting-now].is-waiting')->count());
+                self::assertSame([[$waiting, $topic]], $crawler->filter('[data-controller~="online-venue-waiting"]')->extract(['data-online-venue-waiting-url-value', 'data-online-venue-waiting-topic-value']));
+                self::assertSame($attendance, $crawler->filter($page === $control ? $line : '[data-venue-today] a')->attr('href'));
+            }
+
+            $this->browser->request('GET', $waiting);
+            self::assertResponseIsSuccessful();
+            self::assertSame($said, strip_tags(trim((string) $this->browser->getResponse()->getContent())));
+            self::assertTrue($this->browser->getResponse()->headers->hasCacheControlDirective('no-store'));
+
+            $this->messageBus->dispatch(new CheckInToVenue(Uuid::uuid7()->toString(), $venueId, OnlineVenueScene::COMPETITION, OnlineVenueScene::PASSCODE, null, 'Stand-in ' . $count, 'Arthur Anonymous', OnlineToken::generate()));
+        }
+
+        // A host of another event, and a guest of this one, hears nothing
+        TestingLogin::asPlayer($this->browser, PlayerFixture::PLAYER_REGULAR);
+        $this->browser->request('GET', $waiting);
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testAHostPicksTheRoundsASubstituteTakesOver(): void
     {
         $venueId = OnlineVenueScene::build($this->database, $this->messageBus);

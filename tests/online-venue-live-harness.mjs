@@ -2,7 +2,7 @@
 // online-competitions/venue.md §3) with a fake clock, fake timers and a fake stream - prints {scenario: "ok"|reason}.
 import { formControlKeyOf, FreshControls, HeldList, restoreState, restoreTicks, stateOf, swallowFreshTap, ticksOf, VenueLive, SIGNAL_TYPE } from '../assets/online_venue_live.js';
 
-function world({ visible = true, movesOnAt = Infinity } = {}) {
+function world({ visible = true, movesOnAt = Infinity, pollMs = 5000 } = {}) {
     const timers = [];
     let now = 0;
     let stream = null;
@@ -12,7 +12,7 @@ function world({ visible = true, movesOnAt = Infinity } = {}) {
     const live = new VenueLive({
         hubUrl: 'https://hub.example/.well-known/mercure',
         topic: '/online-venue/check-in/x',
-        pollMs: 5000,
+        pollMs,
         ask: async () => {
             asks += 1;
 
@@ -85,6 +85,20 @@ await scenario('a signal asks within the jitter, nothing else does', async () =>
     w.stream.options.onMessage({ type: SIGNAL_TYPE });
     await w.advance(1000);
     return w.asks === 1 ? null : `asked ${w.asks} times after a signal`;
+});
+
+await scenario('without a poll only the stream asks, once when it opens and on each signal', async () => {
+    const w = world({ pollMs: null });
+    w.live.start();
+    if (w.stream.options.refreshOnFirstOpen !== true) return 'a signal sent before the stream was open is never noticed';
+    await w.advance(3600000);
+    if (w.asks !== 0) return `asked ${w.asks} times by itself`;
+    w.stream.options.onMessage({ type: SIGNAL_TYPE });
+    await w.advance(2000);
+    if (w.asks !== 1) return `asked ${w.asks} times after a signal`;
+    const polled = world();
+    polled.live.start();
+    return polled.stream.options.refreshOnFirstOpen === false ? null : 'a polled page asks on the first open too';
 });
 
 await scenario('polling asks behind the stream', async () => {

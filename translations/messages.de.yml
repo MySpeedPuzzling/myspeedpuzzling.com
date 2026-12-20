@@ -24057,6 +24057,7 @@ online_venue:
     attendance:
         title: "Check-ins"
         what: "Wer da ist, wer fehlt und wer auf Sie wartet"
+        waiting_now: "{0}Niemand wartet beim Einchecken|{1}1 Person wartet beim Einchecken|]1,Inf[%count% Personen warten beim Einchecken"
         not_sent: "Das ist vielleicht nicht angekommen. Sehen Sie in der Liste nach und versuchen Sie es noch einmal."
         no_venue: "Der Veranstalter dieses Wettbewerbs hat keinen Online-Treffpunkt. Check-ins aus der Teilnehmertabelle erscheinen hier auch."
         waiting: "Warten auf eine Antwort (%count%)"

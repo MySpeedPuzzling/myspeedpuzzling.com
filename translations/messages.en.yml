@@ -24318,6 +24318,7 @@ online_venue:
     attendance:
         title: "Check-ins"
         what: "Who arrived, who is missing and who waits for you"
+        waiting_now: "{0}Nobody is waiting at check-in|{1}1 person is waiting at check-in|]1,Inf[%count% people are waiting at check-in"
         not_sent: "That may not have arrived. Check the list and try again."
         no_venue: "This competition's organiser has no online venue. Check-ins from the participants sheet show here too."
         waiting: "Waiting for an answer (%count%)"

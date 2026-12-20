@@ -24053,6 +24053,7 @@ online_venue:
     attendance:
         title: "Entrées"
         what: "Qui est arrivé, qui manque et qui vous attend"
+        waiting_now: "{0}Personne n'attend à l'entrée|{1}1 personne attend à l'entrée|]1,Inf[%count% personnes attendent à l'entrée"
         not_sent: "Cela n'est peut-être pas passé. Regardez la liste et réessayez."
         no_venue: "L'organisateur de cette compétition n'a pas de salle en ligne. Les entrées de la feuille des participants s'affichent aussi ici."
         waiting: "En attente d'une réponse (%count%)"

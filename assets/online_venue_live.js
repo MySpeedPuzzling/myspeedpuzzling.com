@@ -26,7 +26,7 @@ export class VenueLive {
      * @param {object} options
      * @param {string} options.hubUrl                    '' = no stream, polling only
      * @param {string} options.topic
-     * @param {number} options.pollMs
+     * @param {number|null} options.pollMs               null = the stream alone, with one ask once it is open
      * @param {function(): Promise<boolean>} options.ask  asks once; true = the page moved on (stop)
      * @param {function(): boolean} [options.isVisible]
      * @param {function(function(), number): *} [options.schedule]
@@ -80,6 +80,8 @@ export class VenueLive {
                 },
                 schedule: this.scheduleFn,
                 cancel: this.cancelFn,
+                // Nothing behind the stream would notice what was sent before it was open
+                refreshOnFirstOpen: this.pollMs === null,
             });
             this.events.start();
         }
@@ -161,7 +163,7 @@ export class VenueLive {
     }
 
     schedulePoll() {
-        if (this.stopped) {
+        if (this.stopped || this.pollMs === null) {
             return;
         }
 

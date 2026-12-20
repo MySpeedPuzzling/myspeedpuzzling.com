@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Controller\AbstractRoundStopwatchController;
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotFound;
 use SpeedPuzzling\Web\Query\GetOnlineHostMessages;
+use SpeedPuzzling\Web\Query\GetVenueCheckInsWaiting;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
@@ -50,6 +51,7 @@ final class OnlineControlRoomController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly SecretRevealPreview $secretRevealPreview,
         private readonly GetOnlineHostMessages $getOnlineHostMessages,
+        private readonly GetVenueCheckInsWaiting $getVenueCheckInsWaiting,
     ) {
     }
 
@@ -100,6 +102,8 @@ final class OnlineControlRoomController extends AbstractController
             'video_console' => $this->liveVideoSettings->isAvailable() && $onlineRound->videoEnabled,
             // The puzzlers' messages to the hosts and the hosts' to everybody (venue-parts.md §2, _messages.html.twig)
             'messages' => $this->getOnlineHostMessages->ofRound($roundId, RoundClock::fromRound($round, $now)->startedAtMs),
+            // Who waits at the organisation's check-in (venue.md §3) - null without a venue
+            'check_ins_waiting' => $this->getVenueCheckInsWaiting->ofCompetition($competitionId),
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');
         // The video's SDK calls another company: it gets our host, never the address of the page (venue.md §2.7)

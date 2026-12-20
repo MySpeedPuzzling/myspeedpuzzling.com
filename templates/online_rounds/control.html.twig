@@ -15,7 +15,8 @@
     Variables: competition, round (CompetitionRound), online_round, state (OnlineLiveState), timezone, csrf_token_id,
     start_at_value, start_at_min, video_console, stopwatch_reveal + stopwatch_reveal_hash (the round's puzzles waiting
     for the stopwatch start - "Reveal the puzzles" next to the start, only when there are any), messages
-    (GetOnlineHostMessages::ofRound() - the messages box, venue-parts.md §2)
+    (GetOnlineHostMessages::ofRound() - the messages box, venue-parts.md §2), check_ins_waiting (people waiting at the
+    venue's check-in, null without a venue)
 #}
 
 {% set competition_id = competition.id.toString %}
@@ -140,7 +141,7 @@
             <div class="alert mt-3 mb-0 py-2" role="status" aria-live="polite" data-online-control-target="notice" hidden></div>
 
             {# What a host reaches for while the round runs: the big clock for a screen, somebody's lost link, the hall's message #}
-            <ul class="online-control-ways">
+            <ul class="online-control-ways">{{ check_ins_waiting is not null ? include('online_rounds/_control_check_ins.html.twig', {competition_id: competition_id, count: check_ins_waiting}, with_context: false) }}
                 <li><a href="{{ path('round_stopwatch', {roundId: round_id}) }}" class="mng-quiet" data-online-tool="projector" target="_blank" rel="noopener"><i class="bi bi-display me-1" aria-hidden="true"></i>{{ 'competition.stopwatch.screen'|trans }}</a></li>
                 <li><a href="{{ path('online_links', {competitionId: competition_id}) }}#online-links-title" class="mng-quiet" data-online-tool="links"><i class="bi bi-link-45deg me-1" aria-hidden="true"></i>{{ 'online_rounds.links.list_title'|trans }}</a></li>
                 {% if is_granted('COMPETITION_TOOLKIT_MANAGE', competition_id) %}<li><a href="{{ path('competition_display_control', {competitionId: competition_id}|merge(here)) }}" class="mng-quiet" data-online-tool="message"><i class="bi bi-chat-square-text me-1" aria-hidden="true"></i>{{ 'online_rounds.control.message'|trans }}</a></li>{% endif %}

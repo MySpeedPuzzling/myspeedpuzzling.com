@@ -50,6 +50,7 @@ final class DraftVisibilityCoverageTest extends TestCase
         'Query/GetBracketRounds.php' => self::PAGE_GATED . ' The public bracket (BracketPageBuilder, competition toolkit A9) checks IsCompetitionPubliclyVisible first.',
         'Query/GetCompetitionParticipants.php' => 'Joins the competition of the participants it already lists only for its name setting (participant-names-privacy.md); the event page and the join page gate visibility before asking.',
         'Query/GetEventDeletionFacts.php' => self::ORGANISER . ' What deleting each of the organiser\'s own events takes with it, in counts - the ids come from pages behind COMPETITION_EDIT.',
+        'Query/GetVenueCheckInsWaiting.php' => self::ORGANISER . ' How many people wait at one event\'s check-in, on the control room and behind OnlineVenueWaitingController - both under ONLINE_ROUNDS_MANAGE.',
         'Query/GetEventSetupFacts.php' => self::ORGANISER . ' One event\'s settings in counts on its own organiser pages.',
         'Query/GetParticipantNamesSettings.php' => 'Organiser tooling: the "Names in public results" page of one event (COMPETITION_EDIT), drafts included.',
         'Query/GetPublicParticipantNames.php' => 'How one event shows names (participant-names-privacy.md): asked only by readers that already gate the event\'s visibility - it reads its setting, dates and names, never lists events.',

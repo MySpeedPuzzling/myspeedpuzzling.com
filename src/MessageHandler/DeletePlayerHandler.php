@@ -58,6 +58,8 @@ use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\DeletePlayerStoredFiles;
 use SpeedPuzzling\Web\Message\RemoveNewsletterSubscriberFromListmonk;
 use SpeedPuzzling\Web\Repository\EventPhotoRepository;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceRequestRepository;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\OnlineMessageRepository;
 use SpeedPuzzling\Web\Repository\OnlineMessageReportRepository;
 use SpeedPuzzling\Web\Repository\RoundUnofficialResultRepository;
@@ -120,6 +122,8 @@ final class DeletePlayerHandler
         private readonly GetParticipantOnlineMedia $getParticipantOnlineMedia,
         private readonly OnlineCheckInRequestRepository $onlineCheckInRequestRepository,
         private readonly OnlineMessageRepository $onlineMessageRepository,
+        private readonly OnlineAdvanceRequestRepository $onlineAdvanceRequestRepository,
+        private readonly OnlineAdvanceRunRepository $onlineAdvanceRunRepository,
         private readonly OnlineMessageReportRepository $onlineMessageReportRepository,
         private readonly RoundUnofficialResultRepository $roundUnofficialResultRepository,
         private readonly StoreSubscriptionRepository $storeSubscriptionRepository,
@@ -219,6 +223,16 @@ final class DeletePlayerHandler
         // Every entry of theirs - read while the rows still name the account: the time-lapse pictures of the entries that
         // stay go too (venue.md §5, below)
         $participantIds = $this->getParticipantOnlineMedia->participantIdsOfPlayer($playerId);
+
+        // Solving in advance (venue-parts.md §7): the names they asked with, their notes, and every run of their own that is
+        // not official yet - its pictures go with DeleteOnlineMediaOfParticipant below
+        foreach ($this->onlineAdvanceRequestRepository->ofPlayer($playerId) as $advanceRequest) {
+            $this->onlineAdvanceRequestRepository->delete($advanceRequest);
+        }
+
+        foreach ($this->onlineAdvanceRunRepository->ofParticipants($participantIds) as $advanceRun) {
+            $advanceRun->forgetDeletedAccount($advanceRun->onlineEntry->entry->team === null, $this->clock->now());
+        }
 
         // What they wrote to the hosts of an online round and in its lounge goes with them (venue-parts.md §2, §4) - the
         // rows whose entries stay would otherwise keep their words; a host's message keeps no author (SET NULL). Their

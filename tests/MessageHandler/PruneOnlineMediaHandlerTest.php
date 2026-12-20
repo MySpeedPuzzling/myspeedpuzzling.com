@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Message\PruneOnlineMedia;
 use SpeedPuzzling\Web\MessageHandler\PruneOnlineMediaHandler;
 use SpeedPuzzling\Web\Query\GetAdvanceMediaPastRetention;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineTimelapseVideoRepository;
 use SpeedPuzzling\Web\Results\PrunedOnlineMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
@@ -219,6 +220,7 @@ final class PruneOnlineMediaHandlerTest extends KernelTestCase
             $container->get(OnlineTimelapseVideoRepository::class),
             $container->get(MessageBusInterface::class),
             $container->get(GetAdvanceMediaPastRetention::class),
+            $container->get(OnlineAdvanceRequestRepository::class),
         );
     }
 

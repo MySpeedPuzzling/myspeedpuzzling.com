@@ -292,6 +292,22 @@ class OnlineAdvanceRun
         return $this->startedAtMs !== null && $this->status !== OnlineAdvanceRunStatus::Dropped;
     }
 
+    /**
+     * The account behind it was deleted: their words go, and a run of their own that is no official result yet never
+     * becomes one - `$own` false for a pair's/team's, which is the others' too
+     */
+    public function forgetDeletedAccount(bool $own, DateTimeImmutable $now): void
+    {
+        $this->note = null;
+        $this->reason = null;
+
+        if ($own && $this->releasedAt === null && $this->status !== OnlineAdvanceRunStatus::Dropped) {
+            $this->status = OnlineAdvanceRunStatus::Dropped;
+            $this->decidedBy = null;
+            $this->decidedAt = $now;
+        }
+    }
+
     public function isHeld(): bool
     {
         return $this->status === OnlineAdvanceRunStatus::Accepted && $this->releasedAt === null;

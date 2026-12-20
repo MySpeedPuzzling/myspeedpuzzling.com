@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Repository;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
@@ -120,6 +121,32 @@ readonly final class OnlineAdvanceRunRepository
     public function heldOfRound(string $roundId): array
     {
         return array_values(array_reverse(array_filter($this->ofRound($roundId), static fn (OnlineAdvanceRun $run): bool => $run->isHeld())));
+    }
+
+    /**
+     * The runs of these participants' own entries, and the ones they prepared for their pair/team (an account's deletion)
+     *
+     * @param list<string> $participantIds
+     * @return list<OnlineAdvanceRun>
+     */
+    public function ofParticipants(array $participantIds): array
+    {
+        if ($participantIds === []) {
+            return [];
+        }
+
+        /** @var list<OnlineAdvanceRun> $runs */
+        $runs = $this->entityManager->createQueryBuilder()
+            ->select('run', 'online_entry', 'entry')
+            ->from(OnlineAdvanceRun::class, 'run')
+            ->innerJoin('run.onlineEntry', 'online_entry')
+            ->innerJoin('online_entry.entry', 'entry')
+            ->where('entry.participant IN (:participants) OR run.startedBy IN (:participants)')
+            ->setParameter('participants', $participantIds, ArrayParameterType::STRING)
+            ->getQuery()
+            ->getResult();
+
+        return $runs;
     }
 
     public function save(OnlineAdvanceRun $run): void

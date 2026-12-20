@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Entity\OnlineTimelapseVideo;
 use SpeedPuzzling\Web\Message\PruneOnlineMedia;
 use SpeedPuzzling\Web\Message\RenderOnlineTimelapse;
 use SpeedPuzzling\Web\Query\GetAdvanceMediaPastRetention;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineTimelapseVideoRepository;
 use SpeedPuzzling\Web\Results\PrunedOnlineMedia;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineMediaStorage;
@@ -52,6 +53,7 @@ readonly final class PruneOnlineMediaHandler
     public const int MAX_FAILURES_IN_A_ROW = 3;
     // Stuck time-lapse videos looked at per run - a day's are far fewer
     public const int STUCK_VIDEOS_PER_RUN = 100;
+    public const int REQUESTS_PER_RUN = 1_000;
 
     public function __construct(
         private EntityManagerInterface $entityManager,
@@ -62,6 +64,7 @@ readonly final class PruneOnlineMediaHandler
         private OnlineTimelapseVideoRepository $onlineTimelapseVideoRepository,
         private MessageBusInterface $messageBus,
         private GetAdvanceMediaPastRetention $getAdvanceMediaPastRetention,
+        private OnlineAdvanceRequestRepository $onlineAdvanceRequestRepository,
     ) {
     }
 
@@ -74,6 +77,11 @@ readonly final class PruneOnlineMediaHandler
         $videoBefore = $now->modify(sprintf('-%d days', self::TIMELAPSE_VIDEO_RETENTION_DAYS));
 
         if ($message->afterId === null) {
+            // The names typed at a private address for solving in advance (venue-parts.md §7)
+            foreach ($this->onlineAdvanceRequestRepository->createdBefore($evidenceBefore, self::REQUESTS_PER_RUN) as $request) {
+                $this->onlineAdvanceRequestRepository->delete($request);
+            }
+
             // Video rows that never got their video (failed, stuck): nothing in a store, nothing to keep - the prune
             // exception to "no bulk SQL" like the page's delete below
             $connection = $this->entityManager->getConnection();

@@ -996,7 +996,7 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   (`stage_panel.js`). The invitation remembers whether that camera was on before (`lounge_camera_before`). **Leave /
   Thank you** (`StageGuestLeaves`) ends the invitation, takes the ref off the spotlight, takes the voice back
   (`StopLiveVideoVoice`, not logged as a mute) and hides the lounge camera only when the stage turned it on
-  (`HideLoungeCamera`, not as their choice). This happens on the server, so it works with their page closed too.
+  (`HideLoungeCamera`, kept as their own "off" so no page turns it on by itself). This happens on the server, so it works with their page closed too.
 - **One read rule, nothing written when it changes**: `StageGuests::shownAmong()` shows a guest only while the voice their
   Join opened still counts in the lounge (`LiveVideoVoices::open` + `LoungeAccess::countingAmong`) and the lounge is
   open. Starting to solve, a host's mute, taken out or a closed lounge all hide them at once. Solving does not end the
@@ -1044,7 +1044,8 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   **no subscribe and 0 bytes** for the whole time the guest stood there; Finished → the stage 0.2 s, the host's
   picture + both voices (host, guest) 0.6 s - a finished puzzler hears the guest without touching the lounge. Thank you
   (guest's page closed) → gone: host's desktop 0.2 s, the other puzzler 0.2 s, the phone host 1.4 s; the lounge camera
-  the stage had turned on was hidden on the server and the reopened page said "Show my camera". Fixed after the walk:
+  the stage had turned on went off on the server and the reopened page said "Show my camera" (since then it ends as
+  their own "off", so "camera as it was" never turns it on by itself). Fixed after the walk:
   the Join's camera went off in the same second (a read from before the Join), Leave turned off a camera that was on
   before (`cameraWasOn` in the Join's answer), and the invitation came under the result's window after Done (now said
   over it: `stage_invited_notice`).

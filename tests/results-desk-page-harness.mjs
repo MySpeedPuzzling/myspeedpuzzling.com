@@ -60,8 +60,8 @@ desk.querySelector('[data-publish-action="publish"]').click();
 const question = desk.querySelector('[data-results-desk-target~="publishModal"]');
 const solidAtFirst = { page: solid(desk, onPage), question: solid(desk, inQuestion) };
 // The same round's last change arrives live while its clock runs, and after the end
-const live = (stopwatch) => {
-    controller.onMercure({ detail: { type: 'official_results.round', roundId: controller.round.id, round: { id: controller.round.id, stopwatch } } });
+const live = (stopwatch, more = {}) => {
+    controller.onMercure({ detail: { type: 'official_results.round', roundId: controller.round.id, round: { id: controller.round.id, stopwatch, ...more } } });
     const page = solid(desk, onPage);
     desk.querySelector('[data-publish-action="publish"]').click();
 
@@ -73,7 +73,8 @@ const buttons = controller === null ? null : {
     first: solidAtFirst,
     running: live({ status: 'running', startedAt, stoppedAt: null }),
     stopped: live({ status: 'stopped', startedAt, stoppedAt: startedAt }),
-    timeUp: live({ status: 'running', startedAt: longAgo, stoppedAt: null }),
+    published: { page: live({ status: 'stopped', startedAt, stoppedAt: startedAt }, { resultsPublished: true }).page, question: [] },
+    timeUp: live({ status: 'running', startedAt: longAgo, stoppedAt: null }, { resultsPublished: false }),
     reset: live({ status: null, startedAt: null, stoppedAt: null }),
 };
 controller?.updateRound(initial);

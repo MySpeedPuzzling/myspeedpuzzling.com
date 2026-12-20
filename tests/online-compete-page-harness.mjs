@@ -112,7 +112,7 @@ const { Application } = await import('@hotwired/stimulus');
 const { default: CompeteController } = await import('../assets/controllers/compete_controller.js');
 // Loaded by the page by import() - here before, so no scenario waits for the disk
 await import('../assets/online/compete_video_page.js');
-const { emptyProgress, runKeyOf, saveConsent, saveProgress } = await import('../assets/online/compete_flow.js');
+const { emptyProgress, runKeyOf, saveConsent, saveDeviceMode, saveProgress } = await import('../assets/online/compete_flow.js');
 const { STORAGE_SECOND_SCREEN } = await import('../assets/online/compete_video_basics.js');
 const { CAMERAS_SILENCE_MS, CAMERAS_WITHOUT_STREAM_MS, CAMERAS_WITHOUT_STREAM_SPREAD_MS, CHANGE_READ_AFTER_MS, STALE_ANSWER_MS } = await import('../assets/online/paced_reader.js');
 const { NET_MS, SPREAD_MS } = await import('../assets/online/people.js');
@@ -158,6 +158,12 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         saveProgress(w.localStorage, ME, first.round.id, { ...emptyProgress(), ready: true, takenOver: phone.wasTakenOver === true, teamConsent: first.team?.id ?? false }, runKeyOf(first));
     }
 
+    if (phone?.controls) {
+        w.localStorage.setItem('msp-online-device', 'phone-a-a');
+        saveDeviceMode(w.localStorage, ME, 'controls');
+        phone.pairs = [['phone-b', 'phone-a-a']];
+    }
+
     const state = phone !== null ? phone.state : () => ({
 
         serverNowMs: Date.now(),
@@ -171,7 +177,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         entry: { confirmedMomentMs: null, candidates: 0, taps: 0, reportedPieces: null, review: 'pending' },
         mercure: { url: 'https://msp.test/hub', topics: [`/round-stopwatch/${ROUND}`, `/round-stopwatch/${OTHER_ROUND}`], public: true },
     });
-    const page = { people: { people, hosts: [], self: ME, stripChangesAtMs }, trouble: null, reads: [], states: [], events: [], streams: [], hubDown, beats: [], slowBeat: null };
+    const page = { people: { people, hosts: [], self: ME, stripChangesAtMs }, trouble: null, published: 0, reads: [], states: [], events: [], streams: [], hubDown, beats: [], slowBeat: null };
     // This page's camera goes out into the video hall under another id (compete_video_runtime.js - this page has none itself)
     page.goesOut = (id) => {
         const { video } = page.app.getControllerForElementAndIdentifier(w.document.body.firstElementChild, 'compete').videoPage;
@@ -190,7 +196,7 @@ async function openPage({ people = [ZOE, MATE], stripChangesAtMs = null, hubDown
         return {
             onParticipants: (listener) => { listener(room); return () => {}; },
             onConnectionState: off, attach: off,
-            publish: async () => {}, unpublish: async () => {}, replaceTrack: async () => {}, leave: async () => {},
+            publish: async () => { page.published += 1; }, unpublish: async () => {}, replaceTrack: async () => {}, leave: async () => {},
             setVoices() {}, setCameras() {},
             ownConnection: () => 'watching',
         };
@@ -304,7 +310,7 @@ const PAIR = { id: ID(77), name: 'The Edge Pieces', members: [{ name: 'Me' }, { 
 /**
  * A phone of one member of a pair (or of one person) while the round runs - `taps` is what the other phone recorded
  */
-function aPhone({ ready = false, secondScreen = false, team = PAIR } = {}) {
+function aPhone({ ready = false, secondScreen = false, team = PAIR, video = false } = {}) {
     const startedAtMs = Date.now() - 10 * 60_000;
     const phone = { ready, secondScreen, taps: [], review: 'pending', endedAtMs: null, takenOverBy: null };
     phone.tap = () => ({ eventId: ID(500 + phone.taps.length), deviceId: 'phone-b', momentMs: Date.now(), receivedAtMs: Date.now(), undone: false, continued: false, takenBackAtMs: null });
@@ -314,9 +320,9 @@ function aPhone({ ready = false, secondScreen = false, team = PAIR } = {}) {
         competition: { id: 'c', name: 'Cup' },
         round: {
             id: ROUND, name: 'Pairs', minutesLimit: 60, piecesTotal: 500, status: phone.endedAtMs === null ? 'running' : 'ended', startedAtMs, stoppedAtMs: phone.endedAtMs,
-            endsAtMs: startedAtMs + 3_600_000, stateHash: `h${phone.endedAtMs}`, settings: { detection: 'off', video: false, camera: 'required', unfinishedMeasure: 'left' },
+            endsAtMs: startedAtMs + 3_600_000, stateHash: `h${phone.endedAtMs}`, settings: { detection: 'off', video, camera: 'required', unfinishedMeasure: 'left' },
         },
-        entry: { confirmedMomentMs: null, candidates: 0, taps: phone.taps.length, reportedPieces: null, review: phone.review, runTaps: phone.taps, devices: [], pairs: [] },
+        entry: { confirmedMomentMs: null, candidates: 0, taps: phone.taps.length, reportedPieces: null, review: phone.review, runTaps: phone.taps, devices: [], pairs: phone.pairs ?? [] },
         team,
         mercure: { url: 'https://msp.test/hub', topics: [`/round-stopwatch/${ROUND}`], public: true },
     });
@@ -372,7 +378,9 @@ async function openHeldPage() {
 const scenarios = {
     async 'the phone of a partner that another phone of the pair replaced: solving there, the result at once, its undo and the end - and nothing of it is this phone\'s to do'() {
         for (const way of ['replaced', 'a second screen']) {
-            const phone = aPhone({ ready: true, secondScreen: way === 'a second screen' });
+            const phone = aPhone({ ready: true, secondScreen: way === 'a second screen', video: true });
+            // The video hall: never as the one who films - no camera and no voice of this phone goes out
+            const quiet = (page, when) => assert.deepEqual([page.controller.videoPage?.hall.room ?? null, page.published], [way === 'replaced' ? null : 'screen', 0], `${way}, ${when}`);
             phone.takenOverBy = 'phone-b';
             const page = await openPage({ phone });
             const solving = way === 'replaced' ? 'taken_over' : 'second_screen';
@@ -388,6 +396,7 @@ const scenarios = {
             assert.equal(page.screen(), 'finished', way);
             assert.equal(page.element.querySelector('[data-compete-target="cameraBox"]').hidden, true, `${way}: no camera`);
             assert.equal(page.controller.resultFacts.undoLeftMs, 0, 'the undo is not offered');
+            quiet(page, 'at the result');
             page.controller.undoFinish();
             page.controller.keepPuzzling();
             await pass(5000);
@@ -402,6 +411,7 @@ const scenarios = {
             await page.push({ roundId: ROUND, status: 'ended', startedAtMs: phone.state().round.startedAtMs, stoppedAtMs: phone.endedAtMs, minutesLimit: 60, asOfMs: Date.now() });
             await pass(3000);
             assert.equal(page.screen(), 'after', way);
+            quiet(page, 'after the end');
             assert.deepEqual(page.events.filter((type) => type.startsWith('finish') || type === 'device.ready' || type === 'start.seen'), [], `${way}: nothing recorded by it`);
             await page.close();
         }
@@ -421,6 +431,17 @@ const scenarios = {
             await pass(20_000);
             assert.equal(page.screen(), after, `${what}: answered`);
             assert.equal(camera(), after === 'running', what);
+            await page.close();
+        }
+
+        // Connected by code since (it came back from /pair): the Done button at once, also while nothing answers
+        {
+            const phone = Object.assign(aPhone({ ready: true }), { wasTakenOver: true, takenOverBy: 'phone-b', controls: true, slowBeat: new Promise(() => {}) });
+            const page = await openPage({ phone });
+            assert.equal(page.controller.isControls(), true);
+            assert.equal(page.screen(), 'running');
+            await pass(60_000);
+            assert.equal(page.screen(), 'running', 'and stays');
             await page.close();
         }
 

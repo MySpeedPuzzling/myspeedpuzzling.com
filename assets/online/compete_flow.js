@@ -1862,18 +1862,12 @@ export function countdownText(ms) {
     return full.startsWith('00:') ? full.slice(3) : full;
 }
 
-// Up to here the start banner counts in seconds alone ("8 s"), before it in minutes and seconds ("05:12")
-export const SECONDS_ALONE_MS = 120_000;
-
 /**
- * The time left in the banner "The round is about to start." - `seconds` is the text with %seconds%; '' without a start
+ * The time left in the banner "The round is about to start." (the last COUNTDOWN_MS) - `seconds` is the text with
+ * %seconds%; '' without a start
  */
 export function startsInText(ms, seconds) {
-    if (!Number.isFinite(ms) || ms <= 0) {
-        return '';
-    }
-
-    return ms > SECONDS_ALONE_MS ? countdownText(ms) : fill(seconds, { seconds: Math.ceil(ms / 1000) });
+    return Number.isFinite(ms) && ms > 0 ? fill(seconds, { seconds: Math.ceil(ms / 1000) }) : '';
 }
 
 /**

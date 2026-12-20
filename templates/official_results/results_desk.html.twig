@@ -30,7 +30,7 @@
     {# Online, the clock is over: nobody enters the missing ones in the control room any more - Publish is the one thing to
        do (results_desk_controller.js nobodyEntersTheRest(), the same rule) #}
     {% set online_over = online_tools and (overview.stopwatchStatus == 'stopped' or (overview.stopwatchStartedAt is not null and overview.minutesLimit is not null and overview.stopwatchStartedAt|date_modify('+' ~ overview.minutesLimit ~ ' minutes') <= now())) %}
-    {% set publish_first = all_in or online_over %}
+    {% set publish_first = all_in or (online_over and not is_published) %}
     {% set enter_label = (online_tools ? 'online_rounds.control.title' : 'league_manage.enter_times')|trans %}
 
     <div class="results-desk"

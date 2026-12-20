@@ -344,8 +344,10 @@ export default class extends Controller {
 
         this.linkDead = false;
         // The team's other phone took over before this page was loaded again: no camera and no Finished until the first
-        // heartbeat answers. Only in a pair/team - one person's own device is trusted until it is told otherwise
-        this.takenOver = this.progress.ready && this.progress.takenOver && isTeamRound(this.state);
+        // heartbeat answers. Only in a pair/team - one person's own device is trusted until it is told otherwise - and never
+        // on a device connected by code since: its Finished button is there always
+        this.takenOver = this.progress.ready && this.progress.takenOver && isTeamRound(this.state)
+            && (codePartners(this.state, this.deviceId) ?? []).length === 0;
         this.takenOverRemembered = this.takenOver;
         this.otherDeviceActive = false;
         // This page's last claim of the link ("I'm ready", "Use this device instead") - takeoverVerdict()
@@ -2177,6 +2179,7 @@ export default class extends Controller {
         if (this.isControls()) {
             this.otherDeviceActive = this.lastHolder !== null && this.lastHolder !== this.deviceId;
             this.takenOver = false;
+            this.rememberTakeover();
 
             return;
         }

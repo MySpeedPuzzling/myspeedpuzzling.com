@@ -55,7 +55,7 @@ this year), `assets/official_results_desk_moment.js` (2026-12-12: results of a t
 
 - **The look** (2026-12-17, presentation only): the first card says whether the results are public, "9 of 21 entered" and
   carries the one solid button - "Enter times" until all are in, then "Publish results" (`renderCounts()` moves the
-  colour). A round with online timing whose clock is over: "Publish" is the solid one at once, on the page and in the
+  colour). A round with online timing whose clock is over: until it is published "Publish" is the solid one, on the page and in the
   question, whoever is missing - the control room takes no more times (`nobodyEntersTheRest()`); published with a result missing it reads "Published, 1 time missing" and "Enter times" stays solid; Unpublish is
   quiet text. One toolbar: search, filter, the saved pill, "Qualified" (the marking helpers +
   Advance; on a league's night in the ⋯ menu) and ⋯ (Excel, CSV); division chips under it. A column nobody has anything in

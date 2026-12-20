@@ -96,7 +96,7 @@ final class AdvanceDeskScriptTest extends WebTestCase
         $enter = ['page' => ['enterLink'], 'question' => ['publishEnter']];
         $publish = ['page' => ['publishButton'], 'question' => ['publishConfirm']];
 
-        $all = ['first' => $enter, 'running' => $enter, 'stopped' => $publish, 'timeUp' => $publish, 'reset' => $enter];
+        $all = ['first' => $enter, 'running' => $enter, 'stopped' => $publish, 'published' => ['page' => ['enterLink'], 'question' => []], 'timeUp' => $publish, 'reset' => $enter];
         self::assertSame($all, $this->desk()['buttons']);
 
         self::getContainer()->get(Connection::class)->executeStatement(
@@ -105,7 +105,7 @@ final class AdvanceDeskScriptTest extends WebTestCase
         );
         self::assertSame(['first' => $publish] + $all, $this->desk()['buttons'], 'as the page opens');
 
-        self::assertSame(array_fill_keys(array_keys($all), $enter), $this->desk(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION)['buttons'], 'played at tables');
+        self::assertSame(array_replace(array_fill_keys(array_keys($all), $enter), ['published' => $all['published']]), $this->desk(CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION)['buttons'], 'played at tables');
     }
 
     public function testAPairIsKnownByItsOwnRow(): void

@@ -983,9 +983,11 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   - `compete_flow.js followsTeam()`: in a pair/team, and this phone is not the one that competes. Its screen: the clock while
     they solve (the start page stays what it is, with the live banner), then the pair's time and place, then the end - the
     same a fresh browser gets, also after a reload. The second screen of one person stays as it was.
-  - **It only looks**: no camera, no Finished, no undo, no "Keep puzzling", no event of its own. "Use this device instead" on
+  - **It only looks**: no camera, no Finished, no undo, no "Keep puzzling". Only the pieces at time-up are asked on a
+    replaced phone too - either of them may answer, and the other one moves on. "Use this device instead" on
     the replaced phone is the only way back, and it is a tap. Also right after a reload: the page keeps that it was replaced
-    (`progress.takenOver`) and starts from it, until the first heartbeat says that nobody else holds the link. One person's own
+    (`progress.takenOver`) and starts from it, until the first heartbeat says that nobody else holds the link
+    (never on a device connected by code: it has Finished always). One person's own
     phone still starts as the one that competes - it must never wait for an answer to be let in.
   - No polling while the stream is there. Without one such a page asks for the state every 30 s while the round runs
     (`FOLLOW_POLL_MS`), nobody else does.

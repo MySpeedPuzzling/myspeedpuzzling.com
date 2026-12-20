@@ -1182,7 +1182,7 @@ export default class extends Controller {
         this.allIn = allIn;
 
         // The one solid button: times missing = enter them, also after publishing; all in, or nobody enters the rest = publish
-        const publishFirst = allIn || this.nobodyEntersTheRest();
+        const publishFirst = allIn || (!published && this.nobodyEntersTheRest());
 
         if (this.hasPublishButtonTarget) {
             this.publishButtonTarget.classList.toggle('btn-primary', publishFirst);

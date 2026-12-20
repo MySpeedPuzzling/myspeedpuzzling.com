@@ -15245,6 +15245,7 @@ data_import:
             examples: "De tu hoja:"
             question_rows: "Filas que esto decide: %number%"
             year_other: "Otro año"
+            owned_drops_solves: "Esta hoja se añade como puzzles que tienes, así que sus tiempos y fechas no se importarán."
             kind_title: "¿Qué es esta hoja?"
             row_title: "¿Qué es una fila de ella?"
             solving_title: "¿Quién los resolvió?"
@@ -15305,6 +15306,7 @@ data_import:
             typed_dates: "En algunas fechas de «%column%» la hoja de cálculo pudo intercambiar el día y el mes. ¿Fue así?"
             year: "Las fechas de «%column%» no muestran el año. ¿De qué año son?"
             sheet_solving_type: "Esta hoja se llama «%title%». ¿Son resultados de pareja o de equipo?"
+            undated_solves: "Algunos puzzles están marcados como resueltos, pero no tienen fecha. ¿En qué año los resolviste?"
         answer:
             duration:
                 minutes_seconds: "Minutos y segundos"
@@ -15330,6 +15332,8 @@ data_import:
                 "no": "No, están bien como están"
             year:
                 stored: "El año que guarda cada celda"
+            undated_solves:
+                collection_only: "Añadirlos solo a mi colección, sin resultado"
             sheet_solving_type:
                 solo: "No - los hice en individual"
                 duo: "Sí - resultados de pareja"
@@ -15415,6 +15419,7 @@ data_import:
             date_day_or_month_open: "No sabemos si es un día de un mes o un mes de un año."
             date_other_order: "Esta fecha está escrita al revés que el resto de la hoja: la leímos de la única manera posible."
             date_no_year: "Esta fecha no tiene año."
+            date_none_open: "Resuelto, pero sin fecha: la hoja pregunta el año, respóndelo primero."
             barcode_scientific_notation: "La hoja de cálculo convirtió este código de barras en un número redondeado: sus últimas cifras se perdieron."
             barcode_digits_lost: "La hoja de cálculo redondeó este código de barras: sus últimas cifras se perdieron."
             barcode_damaged: "Este código de barras no se conservó entero en la hoja de cálculo."
@@ -15422,6 +15427,7 @@ data_import:
             attempt_unreadable: "No pudimos leer aquí un número de intento."
             copies_unreadable: "No pudimos leer aquí un número de ejemplares: un número entero del 1 al 99."
             status_unknown: "No sabemos qué significa este estado."
+            status_with_date: "Este puzzle tiene fecha de resolución, pero su estado no dice que esté resuelto. ¿Qué es?"
             yes_no_unknown: "No pudimos saber si esto es un sí o un no."
             type_open: "La hoja pregunta si son resultados de pareja o de equipo - responde primero."
     home:

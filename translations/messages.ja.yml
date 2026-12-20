@@ -15236,6 +15236,7 @@ data_import:
             examples: "シートの例:"
             question_rows: "この回答で決まる行: %number%"
             year_other: "別の年"
+            owned_drops_solves: "このシートは持っているパズルとして追加されるため、タイムと日付は取り込まれません。"
             kind_title: "このシートは何ですか？"
             row_title: "1行は何を表しますか？"
             solving_title: "誰が完成させましたか？"
@@ -15296,6 +15297,7 @@ data_import:
             typed_dates: "「%column%」の一部の日付は、表計算ソフトによって日と月が入れ替わっている可能性があります。入れ替わっていますか？"
             year: "「%column%」の日付には年がありません。何年の日付ですか？"
             sheet_solving_type: "このシートの名前は「%title%」です。ペアまたはチームの記録ですか?"
+            undated_solves: "完成済みなのに日付のないパズルがあります。何年に完成しましたか?"
         answer:
             duration:
                 minutes_seconds: "分と秒"
@@ -15321,6 +15323,8 @@ data_import:
                 "no": "いいえ、このままで正しいです"
             year:
                 stored: "各セルに保存されている年"
+            undated_solves:
+                collection_only: "記録なしで、コレクションにだけ追加する"
             sheet_solving_type:
                 solo: "いいえ - ソロで組み立てました"
                 duo: "はい - ペアの記録です"
@@ -15406,6 +15410,7 @@ data_import:
             date_day_or_month_open: "「日と月」なのか「月と年」なのかわかりません。"
             date_other_order: "この日付はシートのほかの日付と逆の順で書かれています。成り立つ唯一の読み方で読み取りました。"
             date_no_year: "この日付には年がありません。"
+            date_none_open: "完成済みですが日付がありません。先にシートの「何年ですか」の質問に答えてください。"
             barcode_scientific_notation: "表計算ソフトがこのバーコードを丸めた数値に変えたため、末尾の数字が失われています。"
             barcode_digits_lost: "表計算ソフトがこのバーコードを丸めたため、末尾の数字が失われています。"
             barcode_damaged: "このバーコードは表計算ソフトで完全には保たれていません。"
@@ -15413,6 +15418,7 @@ data_import:
             attempt_unreadable: "ここから挑戦回数を読み取れませんでした。"
             copies_unreadable: "ここから個数を読み取れませんでした。1〜99の整数です。"
             status_unknown: "この状態が何を表すのかわかりません。"
+            status_with_date: "このパズルには完成日がありますが、状態は完成済みになっていません。どれですか?"
             yes_no_unknown: "「はい」なのか「いいえ」なのか判断できませんでした。"
             type_open: "このシートは、ペアまたはチームの記録かどうかをたずねています - 先に回答してください。"
     home:

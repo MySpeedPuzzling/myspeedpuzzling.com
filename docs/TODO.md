@@ -1516,6 +1516,8 @@ list or show results were left for step 2 (display), the write-side ones for ste
 - [x] Step 3: My data's row sheet and in-place cells save an unfinished result through `EditUnfinishedPuzzleSolvingTime`
       with its stored pieces and total - the pieces stay. Its time cells stay empty (a time typed there is ignored, as for
       a relax row) until step 4 decides whether My data edits pieces placed.
+- [ ] Import: undated results of a sheet that is no known export are still refused row by row (`needs_exact_day`) - ask `undated_solves` there too (`UndatedSolvesCount`)
+- [ ] Import: words of Puzzle Tracker's folders export in further languages, as real files show them (Sentry: "An export of Puzzle Tracker was not recognised")
 - [ ] Re-importing our own results export (`KnownExportLayout`: a header it does not list is not imported) ignores the
       `pieces_placed` column - an unfinished row of a file comes back as a result without a time (into the same
       profile it should be recognised as the result that is there - `ImportNeverTwice::equal()` with no time on either
@@ -3494,6 +3496,13 @@ looked at. To try on a phone (390 px) and a desktop, with an import that has all
   might suit better once players use it.
 - [ ] The puzzles / people / "What will be added" screens return to the top of the list when the screen has no
   anchor for the row (only `add_list` has `#row-<id>`).
+
+## Data import - reading an import again (`docs/features/data-import/layouts.md` "Read before we knew it")
+
+- [ ] Puzzles on the player's own (unlisted) list are recognised by their exact name, brand and pieces: when a better
+  reading sees a brand the first one missed, the same puzzle may stand on that list twice, and a solo result read as a
+  pair's now is not asked about there (`UnlistedRowWriter::knownResult()`). Compare row by row before adding for a player.
+- [ ] A re-read whose proposal failed counts as "read well" (`ImportReadBetterNow`): discard it, then read again.
 
 ## Data import - a guessed sheet is checked first (docs/features/data-import/guided-flow.md "As built - a guessed sheet is checked first")
 

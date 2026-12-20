@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Entity\DataImportSheet;
 use SpeedPuzzling\Web\Message\ApplyImportRow;
 use SpeedPuzzling\Web\Message\ProcessImportBatch;
 use SpeedPuzzling\Web\MessageHandler\ProcessImportBatchHandler;
+use SpeedPuzzling\Web\Query\GetImportAddScreen;
 use SpeedPuzzling\Web\Repository\DataImportRowRepository;
 use SpeedPuzzling\Web\Repository\DataImportSettingsRepository;
 use SpeedPuzzling\Web\Services\DataImport\ImportProgress;
@@ -309,6 +310,106 @@ final class ImportNeverTwiceTest extends KernelTestCase
         self::assertSame('added', $this->rowNow($otherDate)['state']);
         self::assertSame(['waiting', 'similar_result_exists'], [$this->rowNow($otherTime)['state'], $this->rowNow($otherTime)['failure']]);
         self::assertCount(4, $this->resultsOf($player));
+    }
+
+    public function testTheSameDayAndTimeAsAnotherKindIsAskedAboutNeverAddedBesideIt(): void
+    {
+        $player = $this->seedPairingPlayer('other-kind');
+        [$puzzle] = $this->seedCataloguePuzzles('Zqkind', ['Zq Other Kind']);
+        // A pair's result, read as a solo one by an earlier import
+        $this->typedResult($player, $puzzle, '2024-05-05', 3600);
+
+        [$import, $sheet] = $this->importOf($player);
+        $pair = $this->resultRow($import, $sheet, 'Zq Other Kind', 500, 'Zqkind', '2024-05-05', 3600, ['type' => 'duo', 'people' => ['Zq Partner']]);
+        $this->pair($import);
+        $this->addAndWork($import, $player);
+
+        self::assertSame(['waiting', 'similar_result_exists'], [$this->rowNow($pair)['state'], $this->rowNow($pair)['failure']]);
+        self::assertCount(1, $this->resultsOf($player));
+    }
+
+    public function testASolveAnotherImportMadeIsAskedAboutWhenItIsReadDifferentlyNow(): void
+    {
+        $player = $this->seedPairingPlayer('read-again');
+        $this->seedCataloguePuzzles('Zqagain', ['Zq Again One', 'Zq Again Two', 'Zq Again Three']);
+
+        [$first, $firstSheet] = $this->importOf($player);
+        $this->resultRow($first, $firstSheet, 'Zq Again One', 500, 'Zqagain', '2024-05-05', 3600);
+        $this->resultRow($first, $firstSheet, 'Zq Again Two', 500, 'Zqagain', '2024-05-06', null);
+        $this->resultRow($first, $firstSheet, 'Zq Again Three', 500, 'Zqagain', '2024-05-07', 3700);
+        $this->pair($first);
+        $this->addAndWork($first, $player);
+        self::assertCount(3, $this->resultsOf($player));
+
+        // The same solves, read as a pair's this time: other keys, and the results are spoken for
+        [$again, $sheet] = $this->importOf($player);
+        $pair = ['type' => 'duo', 'people' => ['Zq Partner']];
+        $timed = $this->resultRow($again, $sheet, 'Zq Again One', 500, 'Zqagain', '2024-05-05', 3600, $pair);
+        $untimed = $this->resultRow($again, $sheet, 'Zq Again Two', 500, 'Zqagain', '2024-05-06', null, $pair);
+        $same = $this->resultRow($again, $sheet, 'Zq Again Three', 500, 'Zqagain', '2024-05-07', 3700);
+        $another = $this->resultRow($again, $sheet, 'Zq Again Three', 500, 'Zqagain', '2024-05-07', 3300, $pair);
+        $this->pair($again);
+        $this->addAndWork($again, $player);
+
+        self::assertSame(['waiting', 'similar_result_exists'], [$this->rowNow($timed)['state'], $this->rowNow($timed)['failure']]);
+        self::assertSame(['waiting', 'similar_result_exists'], [$this->rowNow($untimed)['state'], $this->rowNow($untimed)['failure']]);
+        self::assertSame('already_yours', $this->rowNow($same)['state']);
+        // Another solve of the same day stays one
+        self::assertSame('added', $this->rowNow($another)['state']);
+        self::assertCount(4, $this->resultsOf($player));
+
+        // The result the question is about is shown beside the row
+        $beside = self::getContainer()->get(GetImportAddScreen::class)->resultsBeside($again->id->toString(), $player->id->toString(), [$timed, $untimed]);
+        self::assertSame([[3600], [null]], [array_column($beside[$timed] ?? [], 'seconds'), array_column($beside[$untimed] ?? [], 'seconds')]);
+
+        // ... and "add it anyway" is the player's word
+        $this->waive($timed, 'similar_result_exists');
+        $this->addAndWork($again, $player, [$timed]);
+        self::assertSame('added', $this->rowNow($timed)['state']);
+    }
+
+    public function testASolveAnotherImportReadWithoutItsTimeOrOnAnotherDayIsAskedAbout(): void
+    {
+        $player = $this->seedPairingPlayer('read-better');
+        $this->seedCataloguePuzzles('Zqbetter', ['Zq Better One', 'Zq Better Two', 'Zq Better Three']);
+
+        [$first, $firstSheet] = $this->importOf($player);
+        $this->resultRow($first, $firstSheet, 'Zq Better One', 500, 'Zqbetter', '2024-05-05', null);
+        $this->resultRow($first, $firstSheet, 'Zq Better Two', 500, 'Zqbetter', '2024-03-04', 3600);
+        $this->resultRow($first, $firstSheet, 'Zq Better Three', 500, 'Zqbetter', '2024-05-07', 3700);
+        $this->pair($first);
+        $this->addAndWork($first, $player);
+
+        // The time column is understood now, and day and month are the right way round
+        [$again, $sheet] = $this->importOf($player);
+        $timed = $this->resultRow($again, $sheet, 'Zq Better One', 500, 'Zqbetter', '2024-05-05', 3500);
+        $turned = $this->resultRow($again, $sheet, 'Zq Better Two', 500, 'Zqbetter', '2024-04-03', 3600);
+        $another = $this->resultRow($again, $sheet, 'Zq Better Three', 500, 'Zqbetter', '2024-06-08', 3300);
+        $this->pair($again);
+        $this->addAndWork($again, $player);
+
+        self::assertSame('similar_result_exists', $this->rowNow($timed)['failure']);
+        self::assertSame('similar_result_exists', $this->rowNow($turned)['failure']);
+        self::assertSame('added', $this->rowNow($another)['state']);
+        self::assertCount(4, $this->resultsOf($player));
+    }
+
+    public function testOnePuzzleNamedInTwoWaysInAFileIsAskedAboutNotAddedTwice(): void
+    {
+        $player = $this->seedPairingPlayer('two-names');
+        $brand = $this->seedBrand('Zqnames');
+        $puzzle = $this->seedCataloguePuzzle('Zq Red White and Blue', 500, $brand);
+        $this->typedResult($player, $puzzle, '2024-05-05', 3136);
+        [$import, $sheet] = $this->importOf($player);
+        $first = $this->resultRow($import, $sheet, 'Zq Red White and Blue', 500, 'Zqnames', '2024-05-05', 3136);
+        $second = $this->resultRow($import, $sheet, 'Zq Red White and Blue', 500, '', '2024-05-05', 3136);
+        $this->pair($import);
+        $this->pairingDatabase()->executeStatement("UPDATE data_import_puzzle SET choice = 'catalogue', puzzle_id = :puzzle WHERE import_id = :id", ['puzzle' => $puzzle, 'id' => $import->id->toString()]);
+        $this->addAndWork($import, $player);
+
+        self::assertSame('already_yours', $this->rowNow($first)['state']);
+        self::assertSame(['waiting', 'similar_result_exists'], [$this->rowNow($second)['state'], $this->rowNow($second)['failure']]);
+        self::assertCount(1, $this->resultsOf($player));
     }
 
     public function testEqualRowsAreOneResultUnlessThePlayerSaysTwo(): void

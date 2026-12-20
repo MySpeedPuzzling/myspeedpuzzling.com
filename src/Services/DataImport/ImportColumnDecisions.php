@@ -67,7 +67,15 @@ final readonly class ImportColumnDecisions
      */
     public function settle(ImportMapping $mapping, ImportSheetOptions $options, string $sheetTitle, iterable $rows): array
     {
-        [$options, $questions] = $this->timesAndDates($mapping, $options, $sheetTitle, $rows);
+        $undated = new UndatedSolvesCount($mapping);
+        [$options, $questions] = $this->timesAndDates($mapping, $options, $sheetTitle, $undated->counting($rows));
+        $undated->countUnread($rows);
+        $undatedQuestion = $undated->question($options);
+
+        if ($undatedQuestion !== null) {
+            $questions[] = $undatedQuestion;
+        }
+
         $asked = self::solvingTypeQuestion($mapping, $options, $sheetTitle);
 
         return [$options, $asked === null ? $questions : [$asked, ...$questions]];
@@ -268,6 +276,7 @@ final readonly class ImportColumnDecisions
                 ImportQuestionType::SheetSolvingType => $options
                     ->withSolvingType($answer === self::SOLVING_TYPE_BY_ROWS ? null : PuzzlingType::from($answer))
                     ->withSolvingTypeAnswered(),
+                ImportQuestionType::UndatedSolves => $options->withUndated($answer === ImportQuestion::COLLECTION_ONLY ? $answer : (int) $answer),
                 // "Yes, this is right": nothing to write down - the question is gone with the sheet's next version
                 ImportQuestionType::CheckColumns => $options,
             };

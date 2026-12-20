@@ -120,15 +120,15 @@ final class ImportDatePrecisionTest extends KernelTestCase
         self::assertCount(6, $this->resultsOf($player));
 
         // Another file says 1 March 2023 with that time: an exact day is never "already yours" through the result that
-        // only knows "March 2023" and merely stands on 1 March. (That result is spoken for by its own row, so - like
-        // any two files that date one solve differently - the row is a result of its own.)
+        // only knows "March 2023" and merely stands on 1 March - and never a second result by itself: another import
+        // made one with this very time, so the player is asked
         [$second, $secondSheet] = $this->importOf($player);
         $firstOfMonth = $this->resultRow($second, $secondSheet, 'Zq Within Anchor', 500, 'Zqwithin', '2023-03-01', 4000);
         $this->pair($second);
         $this->addAndWork($second, $player);
 
-        self::assertSame(['added', null], [$this->rowNow($firstOfMonth)['state'], $this->rowNow($firstOfMonth)['already_yours_how']]);
-        self::assertCount(7, $this->resultsOf($player));
+        self::assertSame(['waiting', 'similar_result_exists', null], [$this->rowNow($firstOfMonth)['state'], $this->rowNow($firstOfMonth)['failure'], $this->rowNow($firstOfMonth)['already_yours_how']]);
+        self::assertCount(6, $this->resultsOf($player));
     }
 
     public function testACoarserRowIsTheResultOfTheFinerRowOfTheSameFile(): void

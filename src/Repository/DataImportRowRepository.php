@@ -902,6 +902,34 @@ SQL, $parameters, $types)->fetchAssociative();
     }
 
     /**
+     * Whether a row of another import of the player speaks for one of the results - or, with a puzzle key, a row of
+     * this import that names its puzzle in another way.
+     *
+     * @param non-empty-list<string> $solvingTimeIds
+     */
+    public function isSpokenForElsewhere(string $playerId, array $solvingTimeIds, string $importId, null|string $puzzleKey): bool
+    {
+        $query = $this->entityManager->createQueryBuilder()
+            ->select('r.id')
+            ->from(DataImportRow::class, 'r')
+            ->join('r.import', 'i')
+            ->where('i.player = :player')
+            ->andWhere('r.solvingTimeId IN (:ids) OR (r.alreadyYoursSolvingTimeId IN (:ids) AND r.state IN (:settled))')
+            ->andWhere($puzzleKey === null ? 'i.id <> :import' : 'i.id <> :import OR r.puzzleKey <> :puzzleKey')
+            ->setParameter('player', $playerId)
+            ->setParameter('ids', $solvingTimeIds)
+            ->setParameter('settled', [DataImportRowState::AlreadyYours->value, DataImportRowState::Added->value])
+            ->setParameter('import', $importId)
+            ->setMaxResults(1);
+
+        if ($puzzleKey !== null) {
+            $query->setParameter('puzzleKey', $puzzleKey);
+        }
+
+        return $query->getQuery()->getArrayResult() !== [];
+    }
+
+    /**
      * Which of the results are spoken for by a row of the player's imports: the result a row made, or the result a
      * row was settled as "already yours" with. A result on the profile pairs off with one row only (README "Never
      * twice", step 2). With $importId: only by the rows of that one import.
@@ -979,6 +1007,85 @@ SQL, $parameters, $types)->fetchAssociative();
         }
 
         return (int) $query->getQuery()->execute();
+    }
+
+    /**
+     * The rows of a sheet for the same sheet of another import: their cells, and what the player said about them.
+     * A bulk statement on purpose: up to a whole file's rows, none of which must be loaded.
+     *
+     * - **Their answers stay** (a typed date, "leave it out") - but not "a puzzle I own", the answer to a status the
+     *   first reading did not understand, and not "add it anyway", which was given for a row as it read then.
+     * - **What they removed since stays removed**: a puzzle the row put into the collection (or found there) and that is
+     *   not in it any more - removed, or moved to another collection, where it stays - is answered "I don't own it"; a
+     *   row whose result is gone is left out, and one whose wish is gone when it still reads as a wish.
+     */
+    public function copyAsRead(DataImportSheet $from, DataImportSheet $to): void
+    {
+        $this->entityManager->getConnection()->executeStatement(<<<'SQL'
+INSERT INTO data_import_row (id, import_id, sheet_id, row_number, first_seen_version, last_seen_version, cells, state, add_as_separate, result_made, answers)
+SELECT gen_uuid_v7(), :import, :to, r.row_number, :version, :version, r.cells, :waiting, false, false,
+    NULLIF(
+        COALESCE(r.answers, '{}'::jsonb) - 'addAnyway' - CASE WHEN r.answers #>> '{status,value}' = 'owned' THEN 'status' ELSE 'addAnyway' END
+        || CASE WHEN settled.now AND (
+            (
+                r.kind IN ('owned', 'both')
+                AND (r.collection_item_id IS NOT NULL OR r.already_yours_how = 'owned')
+                AND import_puzzle.puzzle_id IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM collection_item WHERE collection_item.player_id = :player AND collection_item.puzzle_id = import_puzzle.puzzle_id AND collection_item.collection_id IS NULL)
+            )
+            OR (
+                r.made #>> '{unlisted,ownershipId}' IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM unlisted_ownership WHERE unlisted_ownership.id = CAST(r.made #>> '{unlisted,ownershipId}' AS UUID))
+            )
+        ) THEN '{"owned": {"text": "no", "value": false}}'::jsonb ELSE '{}'::jsonb END
+        || CASE WHEN settled.now AND (
+            (
+                COALESCE(r.solving_time_id, r.already_yours_solving_time_id) IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM puzzle_solving_time WHERE puzzle_solving_time.id = COALESCE(r.solving_time_id, r.already_yours_solving_time_id))
+            )
+            OR (
+                r.made #>> '{unlisted,resultId}' IS NOT NULL
+                AND NOT EXISTS (SELECT 1 FROM unlisted_result WHERE unlisted_result.id = CAST(r.made #>> '{unlisted,resultId}' AS UUID))
+            )
+        ) THEN '{"leftOut": true}'::jsonb ELSE '{}'::jsonb END
+        || CASE WHEN settled.now
+            AND r.wish_list_item_id IS NOT NULL
+            AND NOT EXISTS (SELECT 1 FROM wish_list_item WHERE wish_list_item.id = r.wish_list_item_id)
+        THEN '{"notWished": true}'::jsonb ELSE '{}'::jsonb END,
+        '{}'::jsonb
+    )
+FROM data_import_row r
+LEFT JOIN data_import_puzzle import_puzzle ON import_puzzle.id = r.import_puzzle_id
+CROSS JOIN LATERAL (SELECT r.state IN (:settled) AS now) settled
+WHERE r.sheet_id = :from
+SQL, [
+            'import' => $to->import->id->toString(),
+            'player' => $to->import->player->id->toString(),
+            'to' => $to->id->toString(),
+            'version' => $to->import->version,
+            'waiting' => DataImportRowState::Waiting->value,
+            'settled' => [DataImportRowState::Added->value, DataImportRowState::AlreadyYours->value],
+            'from' => $from->id->toString(),
+        ], ['settled' => ArrayParameterType::STRING]);
+    }
+
+    /**
+     * Whether rows of the import stand as "a puzzle I own" and nothing more - added, or found in the collection.
+     */
+    public function hasAddedOwnedOnly(DataImport $import): bool
+    {
+        return $this->entityManager->createQueryBuilder()
+            ->select('r.id')
+            ->from(DataImportRow::class, 'r')
+            ->where('r.import = :import')
+            ->andWhere('r.kind = :owned')
+            ->andWhere('r.state IN (:done)')
+            ->setParameter('import', $import)
+            ->setParameter('owned', DataImportRowKind::Owned->value)
+            ->setParameter('done', [DataImportRowState::Added->value, DataImportRowState::AlreadyYours->value])
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getArrayResult() !== [];
     }
 
     /**

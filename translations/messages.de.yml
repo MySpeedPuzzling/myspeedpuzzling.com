@@ -15245,6 +15245,7 @@ data_import:
             examples: "Aus deinem Blatt:"
             question_rows: "Zeilen, über die das entscheidet: %number%"
             year_other: "Ein anderes Jahr"
+            owned_drops_solves: "Dieses Blatt wird als Puzzles hinzugefügt, die du besitzt, daher werden seine Zeiten und Daten nicht importiert."
             kind_title: "Was ist dieses Blatt?"
             row_title: "Was ist eine Zeile davon?"
             solving_title: "Wer hat diese gepuzzelt?"
@@ -15305,6 +15306,7 @@ data_import:
             typed_dates: "Bei manchen Daten in „%column%“ hat die Tabelle vielleicht Tag und Monat vertauscht. War das so?"
             year: "Die Daten in „%column%“ zeigen kein Jahr. Aus welchem Jahr sind sie?"
             sheet_solving_type: "Dieses Blatt heißt „%title%“. Sind das Paar- oder Team-Ergebnisse?"
+            undated_solves: "Einige Puzzles sind als gelegt markiert, haben aber kein Datum. In welchem Jahr hast du sie gelegt?"
         answer:
             duration:
                 minutes_seconds: "Minuten und Sekunden"
@@ -15330,6 +15332,8 @@ data_import:
                 "no": "Nein, sie stimmen so, wie sie sind"
             year:
                 stored: "Das Jahr, das jede Zelle speichert"
+            undated_solves:
+                collection_only: "Nur in meine Sammlung aufnehmen, ohne Ergebnis"
             sheet_solving_type:
                 solo: "Nein - ich habe sie solo gepuzzelt"
                 duo: "Ja - Paar-Ergebnisse"
@@ -15415,6 +15419,7 @@ data_import:
             date_day_or_month_open: "Wir wissen nicht, ob das ein Tag eines Monats oder ein Monat eines Jahres ist."
             date_other_order: "Dieses Datum ist andersherum geschrieben als die übrigen des Blatts - wir haben es so gelesen, wie es nur sein kann."
             date_no_year: "Dieses Datum hat kein Jahr."
+            date_none_open: "Gelegt, aber ohne Datum - das Blatt fragt nach dem Jahr, beantworte das zuerst."
             barcode_scientific_notation: "Die Tabelle hat aus diesem Barcode eine gerundete Zahl gemacht - seine letzten Ziffern sind verloren."
             barcode_digits_lost: "Die Tabelle hat diesen Barcode gerundet - seine letzten Ziffern sind verloren."
             barcode_damaged: "Dieser Barcode hat die Tabelle nicht vollständig überstanden."
@@ -15422,6 +15427,7 @@ data_import:
             attempt_unreadable: "Hier konnten wir keine Versuchsnummer lesen."
             copies_unreadable: "Hier konnten wir keine Anzahl der Exemplare lesen - eine ganze Zahl von 1 bis 99."
             status_unknown: "Wir wissen nicht, was dieser Status bedeutet."
+            status_with_date: "Dieses Puzzle hat ein Lösungsdatum, aber sein Status sagt nicht, dass es gelegt ist. Was ist es?"
             yes_no_unknown: "Wir konnten nicht erkennen, ob das ein Ja oder ein Nein ist."
             type_open: "Das Blatt fragt, ob das Paar- oder Team-Ergebnisse sind - beantworte das zuerst."
     home:

@@ -92,10 +92,15 @@ final class EditCompetitionRoundHandlerTest extends KernelTestCase
         $taps = self::getContainer()->get(NextRoundTaps::class);
         $lastOf = static fn (): null|int => $taps->lastOf(Uuid::uuid7()->toString(), CompetitionRoundFixture::ROUND_WJPC_QUALIFICATION);
 
-        foreach (['far from the start' => ['+3 hours', '+5 hours'], 'moved into the past' => ['+10 minutes', '-1 minute']] as $case => [$before, $after]) {
+        $moves = [
+            'far from the start' => [TestClock::now()->modify('+3 hours'), TestClock::now()->modify('+5 hours')],
+            'moved into the past' => [TestClock::now()->modify('+10 minutes'), TestClock::now()->modify('-1 minute')],
+        ];
+
+        foreach ($moves as $case => [$before, $after]) {
             InMemoryNextRoundTaps::reset();
-            $this->editRound(TestClock::now()->modify($before), 'Europe/Prague');
-            $this->editRound(TestClock::now()->modify($after), 'Europe/Prague');
+            $this->editRound($before, 'Europe/Prague');
+            $this->editRound($after, 'Europe/Prague');
             self::assertNull($lastOf(), $case);
         }
 

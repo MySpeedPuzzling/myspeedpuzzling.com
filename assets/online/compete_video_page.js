@@ -308,11 +308,11 @@ export class CompeteVideoPage {
     }
 
     /**
-     * The stage (venue-parts.md §3, stage_panel.js): which hosts' cameras and screen it shows in `container`, who is not
-     * heard (compete_video_runtime.js stage())
+     * The stage (venue-parts.md §3, stage_panel.js): which hosts' cameras and screen it shows in `container`, whether
+     * its hosts are heard (compete_video_runtime.js stage())
      */
-    stage({ cameras = [], screen = null, quiet = [], container = null } = {}) {
-        this.video.stage?.({ cameras, screen, quiet, container });
+    stage({ cameras = [], screen = null, live = false, container = null } = {}) {
+        this.video.stage?.({ cameras, screen, live, container });
         this.requestRender();
     }
 

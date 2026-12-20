@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Stage;
 
-use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Competition;
-use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineStage;
 use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
@@ -17,7 +15,6 @@ use SpeedPuzzling\Web\Services\OnlineRounds\SharedAnswers;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
-use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\StageOnAir;
@@ -37,7 +34,8 @@ use SpeedPuzzling\Web\Value\StageSourceKind;
  * - `slide`: **only the slide on air** (Presentation, no screen shared over it) - `{id, url, width, height}` with a link of
  *   OnlineSlideFiles::URL_SECONDS. Never the next one, never a held-back one before the day's start (§3 "Secrets":
  *   SetOnlineStage refuses to put it on air, and this checks it again);
- * - `quiet`: Off air - the hall ids of the stage's hosts, not heard on any page at once (stage_panel.js);
+ * - `live`: on air - only then the pages hear the stage's hosts (host_voices.js). Somebody still solving gets this alone
+ *   (isLive(), ApiStageController); `quiet` - the hosts' ids while off air - is for pages of the release before;
  * - `changesAtMs`: when the last host present counts as gone (StagePresence::GONE_AFTER_MS without a beat) - nobody is left
  *   to signal it, so the pages read then; null = nothing of it depends on a host;
  * - `speaker`, `cameras`, `screen`, `spotlight`: typed references `{kind, video}` (`participant` also `id`) - `video` is
@@ -185,20 +183,12 @@ final readonly class OnlineStageView
     }
 
     /**
-     * The hosts of the round's day nobody hears now (`quiet`), for the control room's console: on the stage while it is off
-     * air. One statement (and one per such host), nothing of it without live video.
-     *
-     * @return list<string>
+     * Are the stage's hosts on air for this link? All that somebody still solving learns of the stage (§3: no picture; the
+     * sound with "Hear the talk", lounge_talk_panel.js)
      */
-    public function quietHostsOf(CompetitionRound $round): array
+    public function isLive(LoungeDay $day, Competition $competition): bool
     {
-        if ($this->liveVideoSettings->isAvailable() === false) {
-            return [];
-        }
-
-        $stage = $this->onlineStageRepository->ofDay($round->competition->id->toString(), new DateTimeImmutable(LiveVideoScope::day($round)));
-
-        return $stage === null ? [] : $this->quietOf($stage);
+        return $competition->isHiddenAsDraft() === false && ($this->of($day)['live'] ?? false);
     }
 
     public function forget(string $scope): void

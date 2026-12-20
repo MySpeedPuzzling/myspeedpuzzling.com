@@ -835,14 +835,15 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   camera, else "We'll be right back" with the logo; slides stay.
 - **The shared answer** `OnlineStageView::of()` (1 s, `SharedAnswers`, `forget()` after every write): ids only - a
   host is their random hall id `h:{publicId}` (`LiveVideoHost`), never a player id; only the slide on air, by a
-  5-minute presigned link, re-checked for "not before start" at every read; `quiet` = the on-air hosts' hall ids while
-  off air. `forViewer()`: `null` for a draft (hosts only); a host the link's player blocked = `{kind: host, video:
+  5-minute presigned link, re-checked for "not before start" at every read; `live` = on air. (`quiet` = the on-air hosts'
+  hall ids while off air, for pages of the release before - to be removed.) `forViewer()`: `null` for a draft (hosts only); a host the link's player blocked = `{kind: host, video:
   null, hidden: true}`. Signals: `online.stage` on the stopwatch topic after the commit (`StageSignal::changed()`), a
   beat signals only when what is shown changed (fingerprint); hosts get `stage.signal` on `/online-stage/{competitionId}`.
 - **Participant read** `GET /api/compete/{token}/stage` (`ApiStageController`, its own read beside `venue`, so the
   lounge's answer stays as it is). **Decided on every read** (`StageAccess`): banned for the event = `taken_out`, the
   day is over (`LoungeDay::closesAt()`) = `closed`, entered in the running round without a standing finish =
-  `still_solving` ("During the round: no picture") - each `{stage: null, refused}`. Unlike the lounge, the stage is
+  `still_solving` ("During the round: no picture") - each `{stage: null, refused}`, `still_solving` with `live` (the only
+  thing somebody solving learns of the stage, for "Hear the talk"). Unlike the lounge, the stage is
   there before the first start (the lobby). A ban - the moderation page's Ban and the control room's live-video ban -
   sends `online.stage` after the commit (the shared stopwatch topic: every page reads again, the banned one gets its
   refusal); "Take out" for now only leaves the lounge. The day's end has no hook of its own: pages learn it at their
@@ -850,8 +851,17 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   `not_entered` (never `countdown` / `running`, never on a filming-only device), paced reads + 30 s poll, names only
   from `people`, results from `board` (≤ 10 rows, nobody it may not name). It draws `stageLayout()`
   (`assets/online/stage_layout.js`: **pure** - state in, layout out; a `camera` source is placed like a host) and hands
-  the page's video `stage({cameras, screen, quiet, container})` (`compete_video_runtime.js`): stage tiles in the panel's
-  own box, `quiet` hosts unsubscribed at once. Video down: slides, results and messages go on, with the line.
+  the page's video `stage({cameras, screen, live, container})` (`compete_video_runtime.js`): stage tiles in the panel's
+  own box, off air the hosts unsubscribed at once. Video down: slides, results and messages go on, with the line.
+- **Whose microphone is heard** - one rule, `assets/online/host_voices.js`, the table in
+  `tests/online-host-voices-harness.mjs`. A host's microphone is a **call** (push-to-talk, the control room: always heard
+  by everybody) or the **stage's** (heard only while the server's last answer says `live`; while solving the page asks for
+  that answer only with "Hear the talk" on, `lounge_talk_panel.js` - also while the lounge is closed). No answer = not heard,
+  not even subscribed. Which one it is says the id our server gives with the key: `h:{id}call` only to the control room
+  (`online_video_token` `"call": true`, `LiveVideoIdentity::call()`), so no page can claim it. A host's page that says
+  nothing (a control room opened before the deploy) is the stage's: a call nobody hears is repeated, a stranger's talk in
+  the ears of 150 people who solve cannot be taken back - it must be loaded again. A host in both rooms at once is heard
+  once: while the call is open, their stage microphone plays at volume 0. A host not on the stage is muted on its page.
 - **Hosts' page** `online_stage` (`/en/online-competitions/{id}/stage`, `?day=` / `?round=`; `ONLINE_ROUNDS_MANAGE` +
   `COMPETITION_EDIT`, no-store): tabs **Stage** (first) and **Public broadcast** (= `online_studio` of the day's first
   round, unchanged, with the same tabs). The control room's Studio link and the moderation page lead here. JSON
@@ -932,9 +942,6 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
     `videoEnabled` are "the given track is live and enabled", so its disable does nothing once the clone is dead - the
     others kept "Talking to the participants" for a muted host. A microphone started silent is published muted and the
     SDK is not asked: it refused a silent first track, which was the failed first press of "Turn on the microphone".
-  - **The control room tells the truth to a host on the stage off air**: `online_live` carries `stageQuiet` (hall ids,
-    `OnlineStageView::quietHostsOf()`, only with video on), the console shows "the participants don't hear you" with
-    what to press instead of "On air", and leaves quiet hosts out of "Talking to the participants".
   - **Never style `.compete-stage`**: it is the compete page's own layout (camera beside the screens). The stage's card
     used that name and narrowed every compete page; its classes are `compete-live-stage…`.
   - **Look**: names are pills as wide as the name, a shared screen has the whole width with the hosts' cameras in a row
@@ -944,8 +951,8 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   way on the stage: a viewer who blocked a host does not see them, a host who blocked a participant stays visible to
   that participant, because a host on air speaks for the event.
 - **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start; no stage in drafts (hosts
-  only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes only the hosts
-  who are on air (`quiet`: compete pages stop hearing them; the console's push-to-talk hosts stay audible). **Closing
+  only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes the stage;
+  push-to-talk stays audible, also of a host who is on the stage. **Closing
   the lounge ends its chat, voices and cameras only** - the stage runs on until a host takes it off air or the day
   ends (winners, the goodbye). A ban tells the stage at once (`online.stage`), and the venue's door
   (`online_venue.is_open`) is about checking in - it never gates the stage (coordinator, 2026-12-19).

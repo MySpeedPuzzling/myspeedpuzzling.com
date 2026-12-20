@@ -12446,8 +12446,6 @@ online_rounds:
             latch: "Mluvit bez držení"
             latch_on: "Přestat mluvit"
             on_air: "Ve vysílání - sál vás slyší"
-            quiet: "Jsi na scéně a ta teď nevysílá - účastníci tě neslyší. Na stránce scény klikni na „%go_live%“, nebo tam klikni na „%leave%“ a mluv odsud."
-            open_stage: "Otevřít stránku scény"
             help: "Během mluvení držte tlačítko nebo mezerník; pro delší hlášení je tu „Mluvit bez držení“. Časování dál určují pípnutí telefonů - hlasové odpočítávání dorazí s malým zpožděním."
             others: "Do sálu mluví: %name%"
             error:

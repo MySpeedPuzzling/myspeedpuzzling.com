@@ -12447,8 +12447,6 @@ online_rounds:
             latch: "Seguir hablando"
             latch_on: "Dejar de hablar"
             on_air: "En antena: los participantes te oyen"
-            quiet: "Estás en el escenario y está fuera del aire: los participantes no te oyen. Pulsa «%go_live%» en la página del escenario, o allí «%leave%» para hablar desde aquí."
-            open_stage: "Abrir la página del escenario"
             help: "Mantén pulsado el botón o la barra espaciadora mientras hablas; «Seguir hablando» para anuncios más largos. Los pitidos de los móviles siguen marcando el tiempo: una cuenta atrás de viva voz llega con un poco de retraso."
             others: "%name% está hablando a los participantes"
             error:

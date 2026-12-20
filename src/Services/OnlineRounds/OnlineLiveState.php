@@ -10,9 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Query\GetOnlineLiveParticipants;
 use SpeedPuzzling\Web\Results\OnlineLiveParticipant;
-use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
-use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineDevicePairs;
@@ -43,11 +41,8 @@ use SpeedPuzzling\Web\Value\RoundEntryResult;
  *   (`presence.detector` - state, frame rate, inference time, camera view). In `on` mode the control room shows a
  *   candidate as a finish (review_control.js).
  *
- * - `stageQuiet` (only with live video by RealtimeKit): the hosts nobody hears now - on the day's stage while it is off
- *   air (OnlineStageView::quietHostsOf()). The console says so instead of "the participants hear you".
- *
  * Statements: the participants and their photos - two, constant in the number of participants (the presence is one
- * Redis call), + the day's stage with live video.
+ * Redis call).
  *
  * @phpstan-import-type OnlineLiveRow from GetOnlineLiveParticipants
  */
@@ -63,15 +58,13 @@ readonly final class OnlineLiveState
         private OnlinePresence $onlinePresence,
         private OnlineMediaStorage $onlineMediaStorage,
         private OfficialResultsSubscription $officialResultsSubscription,
-        private OnlineStageView $onlineStageView,
-        private LiveVideoSettings $liveVideoSettings,
         private ClockInterface $clock,
         private LoggerInterface $logger,
     ) {
     }
 
     /**
-     * @return array{serverNowMs: int, asOfMs: int, round: array<string, mixed>, detection: string, presenceAvailable: bool, participants: list<OnlineLiveParticipant>, mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int}, stageQuiet?: list<string>}
+     * @return array{serverNowMs: int, asOfMs: int, round: array<string, mixed>, detection: string, presenceAvailable: bool, participants: list<OnlineLiveParticipant>, mercure: null|array{url: string, topics: list<string>, token: string, expiresAt: string, expiresIn: int}}
      */
     public function forRound(CompetitionRound $round, OnlineRound $onlineRound): array
     {
@@ -148,7 +141,7 @@ readonly final class OnlineLiveState
             );
         }
 
-        $state = [
+        return [
             // Taken once everything is read - every answer is also a clock sample for the page
             'serverNowMs' => RoundClock::milliseconds($this->clock->now()),
             'asOfMs' => RoundClock::milliseconds($asOf),
@@ -158,12 +151,6 @@ readonly final class OnlineLiveState
             'participants' => $participants,
             'mercure' => $this->officialResultsSubscription->forOnlineParticipant($roundId),
         ];
-
-        if ($onlineRound->videoEnabled && $this->liveVideoSettings->isAvailable()) {
-            $state['stageQuiet'] = $this->onlineStageView->quietHostsOf($round);
-        }
-
-        return $state;
     }
 
     /**

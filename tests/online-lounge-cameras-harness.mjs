@@ -337,7 +337,7 @@ const scenarios = {
         const setup = await shownAndGone();
         const box = w.document.createElement('div');
         const onStage = (peer) => [setup.receives(peer), [...box.querySelectorAll('video')].some((node) => node.srcObject?.getTracks().some(({ id }) => id === `track-${peer.id}`))];
-        setup.video.stage({ cameras: [HOST.video], screen: null, quiet: [], container: box });
+        setup.video.stage({ cameras: [HOST.video], screen: null, live: true, container: box });
         const host = setup.meeting.come('host-1', HOST.video, { reportMs: null });
         await settle();
         assert.deepEqual(onStage(host), [true, true], 'at once: nobody vouches for a host');

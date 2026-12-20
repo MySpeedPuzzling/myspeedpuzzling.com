@@ -672,7 +672,7 @@ export function saveStripHidden(storage, hidden) {
  * moderator's microphone is open (push-to-talk publishes it muted and opens it while held).
  *
  * @param {Array<{identity: string, name?: string, kind: string, id: string|null, camera: object|null, microphone: object|null}>} list
- * @returns {{moderators: Array, cameras: Array, speaking: string[]}}
+ * @returns {{moderators: Array, cameras: Array}}
  */
 export function hallPeople(list) {
     const moderators = [];
@@ -710,14 +710,9 @@ export function hallPeople(list) {
     }
 
     const byName = (a, b) => String(a.name ?? '').localeCompare(String(b.name ?? '')) || (a.identity < b.identity ? -1 : 1);
-    const speaking = moderators
-        .filter((entry) => entry.microphone && entry.microphone.isMuted !== true)
-        .map((entry) => entry.name || '')
-        .filter((name, index, all) => all.indexOf(name) === index);
-
     cameras.sort(byName);
     all.sort(byName);
 
     // `allCameras`: the lounge's tiles pick from every camera (F2, lounge_panel.js pages them) - the strip keeps its 24
-    return { moderators: moderators.sort(byName), cameras: cameras.slice(0, STRIP_MAX), allCameras: all, speaking, voices, unvouched };
+    return { moderators: moderators.sort(byName), cameras: cameras.slice(0, STRIP_MAX), allCameras: all, voices, unvouched };
 }

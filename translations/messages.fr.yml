@@ -12442,8 +12442,6 @@ online_rounds:
             latch: "Parler en continu"
             latch_on: "Arrêter de parler"
             on_air: "À l'antenne – les participants vous entendent"
-            quiet: "Tu es sur la scène et elle est hors antenne : les participants ne t'entendent pas. Clique sur « %go_live% » sur la page de la scène, ou là-bas sur « %leave% » pour parler d'ici."
-            open_stage: "Ouvrir la page de la scène"
             help: "Gardez le doigt sur le bouton ou sur la touche Espace pendant que vous parlez ; « Parler en continu » pour les annonces plus longues. Les bips des téléphones restent la référence du temps – un compte à rebours à la voix arrive avec un léger retard."
             others: "%name% parle aux participants"
             error:

@@ -64,6 +64,30 @@ final class OnlineVideoTokenControllerTest extends WebTestCase
         self::assertIsString($studio['token']);
     }
 
+    /**
+     * Push-to-talk is always heard, a stage host only while on air: the pages tell the two by the id our server gives
+     */
+    public function testTheControlRoomCallsTheHallUnderAnIdOfItsOwn(): void
+    {
+        $browser = $this->signedIn(PlayerFixture::PLAYER_ADMIN);
+        self::turnRoundVideoOn($this->connection($browser));
+        $identity = function (array $body) use ($browser): mixed {
+            $this->post($browser, self::URL, $body);
+            self::assertResponseIsSuccessful();
+
+            return $this->json($browser)['identity'];
+        };
+
+        $stage = $identity(['room' => 'hall']);
+        self::assertIsString($stage);
+        $call = $identity(['room' => 'hall', 'call' => true]);
+        self::assertSame($stage . 'call', $call, 'the same host, another microphone');
+        self::assertSame($call, $identity(['room' => 'hall', 'call' => true]));
+        // Who does not say it clearly is the stage, and a studio knows no calls
+        self::assertSame($stage, $identity(['room' => 'hall', 'call' => 'yes']));
+        self::assertSame($stage, $identity(['room' => 'studio', 'call' => true]));
+    }
+
     public function testOnlyTheRoundsOrganisers(): void
     {
         $browser = self::createClient();

@@ -33,8 +33,6 @@
                             <span class="font-monospace ms-1" data-online-console="onAirTime"></span>
                         </span>
                     </div>
-                    {# On the day's stage while it is off air: no page plays this host (OnlineStageView `quiet`) - said instead of "on air" #}
-                    <p class="online-talk-quiet" role="status" data-online-console="quiet" hidden>{{ 'online_rounds.console.talk.quiet'|trans({'%go_live%': 'online_stage.controls.go_live'|trans, '%leave%': 'online_stage.me.leave'|trans}) }} <a href="{{ path('online_stage', {competitionId: competition_id, round: round_id}) }}">{{ 'online_rounds.console.talk.open_stage'|trans }}</a></p>
                     <p class="form-text mb-0">{{ 'online_rounds.console.talk.help'|trans }}</p>
                     <p class="small text-danger mb-0 mt-1" role="alert" data-online-console="talkError" hidden></p>
                     <p class="small mb-0 mt-1 online-talk-others" role="status" data-online-console="othersTalking" hidden></p>

@@ -94,7 +94,7 @@ An invite unanswered for 2 minutes is `expired` (checked on read). The participa
 |---|---|---|
 | `compete_api_video_token` | POST `/api/compete/{token}/video-token` `{deviceId, room: "hall" \| "studio", role: "camera" \| "screen"}` → `{url, token, identity, room}` | VF |
 | `compete_api_studio_answer` | POST `/api/compete/{token}/studio-invites/{inviteId}` `{answer}` (`join` / `decline` / `leave`) | VF |
-| `online_video_token` | POST `/en/online-rounds/{roundId}/video-token` `{room}` (moderator, CSRF) | VF |
+| `online_video_token` | POST `/en/online-rounds/{roundId}/video-token` `{room, call?: true}` (moderator, CSRF; `call` = push-to-talk, its own id `h:{id}call`) | VF |
 | `online_studio_invite` | POST `/en/online-rounds/{roundId}/studio-invites` `{participantId}` | VF |
 | `online_studio_end` | POST `/en/online-rounds/{roundId}/studio-invites/{inviteId}/end` | VF |
 | `livekit_webhook` | POST `/-/livekit-webhook` (signature-checked; stateless firewall) | VF |

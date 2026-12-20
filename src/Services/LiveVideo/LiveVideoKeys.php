@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Exceptions\RealtimeKitRequestFailed;
 use SpeedPuzzling\Web\Message\RemoveFromLiveVideo;
 use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoMemberRepository;
+use SpeedPuzzling\Web\Value\LiveVideoIdentity;
 use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
 use SpeedPuzzling\Web\Value\LiveVideoKey;
 use SpeedPuzzling\Web\Value\LiveVideoRole;
@@ -124,16 +125,20 @@ final readonly class LiveVideoKeys
     }
 
     /**
+     * @param bool $calls the page calls the hall (the control room): its microphone is heard also while the stage is off
+     *     air or somebody solves (LiveVideoIdentity::call()). Not said = the stage's
+     *
      * @throws RealtimeKitRequestFailed
      */
-    public function moderator(string $playerId, CompetitionRound $round, LiveVideoRoomKind $room): LiveVideoKey
+    public function moderator(string $playerId, CompetitionRound $round, LiveVideoRoomKind $room, bool $calls = false): LiveVideoKey
     {
         $scope = LiveVideoScope::of($room, $round);
+        $identity = $this->realtimeKitKeys->hostIdentity($round->competition, $playerId);
 
         return $this->realtimeKitKeys->key(
             $round,
             $scope,
-            $this->realtimeKitKeys->hostIdentity($round->competition, $playerId),
+            $calls && $room === LiveVideoRoomKind::Hall ? LiveVideoIdentity::call($identity) : $identity,
             LiveVideoRole::Host,
             $this->liveVideoVoices->of($scope),
         );

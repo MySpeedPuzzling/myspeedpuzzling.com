@@ -12693,8 +12693,6 @@ online_rounds:
             latch: "Keep talking"
             latch_on: "Stop talking"
             on_air: "On air - the participants hear you"
-            quiet: "You are on the stage and it is off air - the participants don't hear you. Press \"%go_live%\" on the stage page, or \"%leave%\" there to talk from here."
-            open_stage: "Open the stage page"
             help: "Hold the button or the Space key while you speak; \"Keep talking\" for longer announcements. The phones' own beeps stay the timing - a voice countdown arrives a little late."
             others: "Talking to the participants: %name%"
             error:

@@ -25,6 +25,7 @@
  */
 
 import { joinRoom, keyOptions, SOURCE_CAMERA, SOURCE_MICROPHONE } from './live_session.js';
+import { hostVoices, speakingHosts } from './host_voices.js';
 import { isUnreachable } from './video_reach.js';
 import {
     CLIENT_INITIATED,
@@ -458,7 +459,8 @@ export class ParticipantVideo {
             hostVideo: false,
             studio: false,
             voiceVolume: 1,
-            // The stage (venue-parts.md §3, stage_panel.js stage()): `{cameras, screen, quiet}` of hall identities - null = no stage
+            // The stage (venue-parts.md §3, stage_panel.js stage()): `{cameras, screen, live}` - hall identities, and whether its
+            // hosts are heard (host_voices.js) - null = no stage
             stage: null,
             // The lounge (venue-parts.md §4, lounge()): the server's voices of the hall (null = not asked), whether this
             // page plays them ("Hear the talk") and whether the server opened this person's microphone
@@ -508,7 +510,7 @@ export class ParticipantVideo {
             publishFailedAt: null,
             strip: false,
             volume: null,
-            people: { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [], unvouched: [] },
+            people: { moderators: [], cameras: [], allCameras: [], voices: [], unvouched: [] },
             tiles: new Map(),
             audio: new Map(),
             offs: [],
@@ -798,7 +800,7 @@ export class ParticipantVideo {
         room.busy = false;
         room.dirty = false;
         room.volume = null;
-        room.people = { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [], unvouched: [] };
+        room.people = { moderators: [], cameras: [], allCameras: [], voices: [], unvouched: [] };
         room.voices = null;
         room.loungeMics.clear();
         room.mic?.stop?.();
@@ -942,7 +944,7 @@ export class ParticipantVideo {
     }
 
     /**
-     * What the hall receives: every moderator's microphone (played), their cameras on a second screen, the other
+     * What the hall receives: the hosts' microphones this person hears (host_voices.js), their cameras on a second screen, the other
      * participants' cameras at the 180p layer while the strip shows them - nothing else.
      */
     syncHallSubscriptions(hall) {
@@ -957,10 +959,10 @@ export class ParticipantVideo {
         const loungeWanted = new Map((this.plan.loungeTiles ?? []).map((tile) => [tile.identity, tile]));
 
         const stage = this.plan.stage;
+        const voices = hostVoices(hall.people.moderators, stage?.live === true);
 
         for (const moderator of hall.people.moderators) {
-            // Off air (venue-parts.md §3): the stage's hosts are not heard here, at once - their own page closes the microphone too
-            if (moderator.microphone && stage?.quiet.includes(moderator.identity)) {
+            if (moderator.microphone && !voices.has(moderator)) {
                 unsubscribe(moderator.microphone);
             } else if (moderator.microphone) {
                 subscribe(moderator.microphone);
@@ -1523,9 +1525,9 @@ export class ParticipantVideo {
 
         hall.volume = volume;
 
-        for (const moderator of hall.people.moderators) {
+        for (const [moderator, { silent }] of hostVoices(hall.people.moderators, this.plan.stage?.live === true)) {
             try {
-                moderator.microphone?.track?.setVolume?.(volume);
+                moderator.microphone.track?.setVolume?.(silent ? 0 : volume);
             } catch (e) {
                 // Not playing yet - set again when it does
             }
@@ -1536,14 +1538,15 @@ export class ParticipantVideo {
 
     /**
      * The stage (venue-parts.md §3, stage_panel.js): the hosts' cameras and the shared screen it shows - hall identities -
-     * as tiles in `container` (the tile's `data-tile` says whose), and `quiet` = hosts not heard (Off air). Tiles of
-     * a container left are dropped. Called with nothing: the stage is gone from this page.
+     * as tiles in `container` (the tile's `data-tile` says whose), and `live` = the server says it is on air for this person:
+     * only then its hosts are heard (host_voices.js). Without a container (solving): the voices alone. Tiles of a
+     * container left are dropped. Called with nothing: the stage is gone from this page.
      */
-    stage({ cameras = [], screen = null, quiet = [], container = null } = {}) {
-        const next = container === null ? null : {
-            cameras: cameras.filter((identity) => typeof identity === 'string'),
-            screen: typeof screen === 'string' ? screen : null,
-            quiet: quiet.filter((identity) => typeof identity === 'string'),
+    stage({ cameras = [], screen = null, live = false, container = null } = {}) {
+        const next = container === null && live !== true ? null : {
+            cameras: container === null ? [] : cameras.filter((identity) => typeof identity === 'string'),
+            screen: container !== null && typeof screen === 'string' ? screen : null,
+            live: live === true,
         };
 
         const moved = container !== this.stageContainer;
@@ -1930,7 +1933,7 @@ export class ParticipantVideo {
             hallRole: this.hall.role,
             quality: this.hall.quality,
             publishing: this.hall.published !== null,
-            speaking: this.hall.people.speaking,
+            speaking: speakingHosts(this.hall.people.moderators, this.plan.stage?.live === true),
             moderators: this.hall.people.moderators.length,
             cameras: this.hall.people.cameras.length,
             // No names yet, or the read fails with none known: never "0 other participants" then
@@ -1999,7 +2002,7 @@ function sameStage(a, b) {
         return a === b;
     }
 
-    return sameList(a.cameras, b.cameras) && a.screen === b.screen && sameList(a.quiet, b.quiet);
+    return sameList(a.cameras, b.cameras) && a.screen === b.screen && a.live === b.live;
 }
 
 /**

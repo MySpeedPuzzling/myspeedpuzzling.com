@@ -13,7 +13,6 @@
  *   scene,           // 'host' | 'presentation' | 'results' | 'break' | null
  *   main,            // {kind: 'video', video} | {kind: 'slide', slide} | {kind: 'results'} | {kind: 'break'} | {kind: 'logo'}
  *   tiles,           // [{key, video}] - the smaller cameras beside the main part, the main one never twice
- *   quiet,           // hall ids not heard now (Off air)
  *   videos,          // {cameras: [ids], screen: id|null} - what the page's video should receive for this layout
  *   line,            // null | 'video_down' - "Video can't be reached. Slides and messages still work."
  *   logo,            // the event's logo (a link) or null
@@ -56,18 +55,17 @@ function slideOf(value) {
 const visible = (ref) => ref !== null && ref.hidden === false && ref.video !== null;
 
 export function stageLayout({ stage = null, video = null } = {}) {
-    const empty = { show: false, scene: null, main: null, tiles: [], quiet: [], videos: { cameras: [], screen: null }, line: null, logo: null };
+    const empty = { show: false, scene: null, main: null, tiles: [], videos: { cameras: [], screen: null }, line: null, logo: null };
 
     if (stage === null || typeof stage !== 'object') {
         return empty;
     }
 
     const scene = ['host', 'presentation', 'results', 'break'].includes(stage.scene) ? stage.scene : null;
-    const quiet = Array.isArray(stage.quiet) ? stage.quiet.filter((id) => typeof id === 'string') : [];
     const logo = typeof stage.logo === 'string' && stage.logo !== '' ? stage.logo : null;
 
     if (scene === null) {
-        return { ...empty, quiet, logo };
+        return { ...empty, logo };
     }
 
     const videoWorks = video !== null && video.inHall === true && video.unreachable !== true;
@@ -111,7 +109,6 @@ export function stageLayout({ stage = null, video = null } = {}) {
             scene,
             main: main.kind === 'video' ? { kind: 'logo' } : main,
             tiles: [],
-            quiet,
             videos: { cameras: [], screen: null },
             line: 'video_down',
             logo,
@@ -129,7 +126,6 @@ export function stageLayout({ stage = null, video = null } = {}) {
         scene,
         main,
         tiles,
-        quiet,
         videos: { cameras: videoCameras, screen: main.kind === 'video' && main.screen ? main.video : null },
         line: null,
         logo,

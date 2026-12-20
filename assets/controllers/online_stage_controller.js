@@ -3,6 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 import { RoomLink } from '../online/console_room.js';
 import { PeopleDirectory, readPeople } from '../online/people.js';
 import { HostPublisher } from '../online/host_publisher.js';
+import { hostPerson } from '../online/host_voices.js';
 import { stageLayout } from '../online/stage_layout.js';
 import { keepFresh, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../online/stage_host_draw.js';
 import { VenueLive } from '../online_venue_live.js';
@@ -19,7 +20,7 @@ import { uuidv7 } from '../uuid_v7.js';
  * - **The host's own camera, microphone and screen** (host_publisher.js, the studio's too) in the day's hall
  *   (RoomLink, `online_video_token` of the day's first round, room `hall`) - RealtimeKit only. "Off air" (the stage's
  *   `live` false) mutes this page's microphone at once; every compete page stops playing the stage's hosts too
- *   (`quiet`). A beat every BEAT_MS says this host is here, with camera / screen - a host who goes falls back on the
+ *   (host_voices.js). A host who is not on the stage ("Join" not pressed, left it) is muted the same way. A beat every BEAT_MS says this host is here, with camera / screen - a host who goes falls back on the
  *   pages within a beat (StagePresence, StageOnAir).
  * - **Sharing a screen** needs a computer: a phone (no getDisplayMedia) gets the line why. "Everybody sees this, also
  *   what is secret" stands next to Share.
@@ -146,7 +147,7 @@ export default class extends Controller {
     }
 
     took(state) {
-        const wasLive = this.state?.live === true;
+        const wasMuted = this.micShouldBeMuted();
         this.state = state;
 
         // The tokens are per day's first round: the hall is joined once the page knows it
@@ -154,8 +155,8 @@ export default class extends Controller {
             this.joinHall(state.tokenUrl);
         }
 
-        // Off air: this host's microphone closes at once; on air again: open unless they muted themselves
-        if (wasLive !== (state.live === true)) {
+        // Off air, or off the stage: this host's microphone closes at once; on air again: open unless they muted themselves
+        if (wasMuted !== this.micShouldBeMuted()) {
             this.syncMicrophone();
         }
 
@@ -244,7 +245,7 @@ export default class extends Controller {
         const wanted = new Set();
 
         for (const entry of this.list) {
-            if (entry.kind !== 'moderator' || entry.identity === this.state?.me?.video || !entry.microphone) {
+            if (entry.kind !== 'moderator' || hostPerson(entry.identity) === this.state?.me?.video || !entry.microphone) {
                 continue;
             }
 
@@ -322,7 +323,7 @@ export default class extends Controller {
     }
 
     micShouldBeMuted() {
-        return this.selfMuted === true || this.state?.live !== true;
+        return this.selfMuted === true || this.state?.live !== true || this.state?.me?.onAir !== true;
     }
 
     syncMicrophone() {

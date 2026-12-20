@@ -24,6 +24,7 @@
 
 import { SOURCE_MICROPHONE } from './live_session.js';
 import { dimensionsFor, orderTiles, PAGE_SIZE, pageOf, pageWith, stepSpotlight, subscriptionPlan, tileVideoState } from './console_grid.js';
+import { hostPerson, speakingHosts } from './host_voices.js';
 import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from './console_talk.js';
 import { formatRemaining, inviteView } from './console_invites.js';
 import { endInvite, RoomLink, sendInvite, StudioInvites, studioRefusal } from './console_room.js';
@@ -91,8 +92,6 @@ export class ConsoleVideo {
         this.mic = null;
         this.micApplying = false;
         this.onAirSince = null;
-        // The hosts nobody hears now: on the day's stage while it is off air (online_live `stageQuiet`)
-        this.quiet = [];
 
         this.invites = new Map();
         this.busyInvites = new Set();
@@ -112,7 +111,6 @@ export class ConsoleVideo {
             latch: part('latch'),
             onAir: part('onAir'),
             onAirTime: part('onAirTime'),
-            quiet: part('quiet'),
             talkError: part('talkError'),
             othersTalking: part('othersTalking'),
         };
@@ -124,6 +122,8 @@ export class ConsoleVideo {
         this.link = new RoomLink({
             tokenUrl: this.urls.token,
             room: 'hall',
+            // Push-to-talk: always heard, whatever the stage does (host_voices.js)
+            call: true,
             csrfToken: this.config.csrfToken,
             joinOptions: {
                 people: this.people,
@@ -170,32 +170,6 @@ export class ConsoleVideo {
         if (data?.type === PEOPLE_MESSAGE) {
             this.people.changed();
         }
-    }
-
-    /**
-     * Who of the hosts nobody hears now (the hall's ids) - from every answer of online_live
-     */
-    stageQuiet(identities) {
-        const quiet = Array.isArray(identities) ? identities : [];
-
-        if (quiet.length === this.quiet.length && quiet.every((identity) => this.quiet.includes(identity))) {
-            return;
-        }
-
-        this.quiet = quiet;
-        this.countOnAir();
-        this.renderTalk();
-        this.renderOthersTalking();
-    }
-
-    /** This host stands on the stage and it is off air: no page plays them, whatever the microphone does */
-    isQuiet() {
-        return this.session !== null && this.quiet.includes(this.session.identity);
-    }
-
-    /** Talking and heard - the one thing the page may call "on air" */
-    isHeard() {
-        return isOnAir(this.talk) && !this.isQuiet();
     }
 
     close() {
@@ -960,7 +934,7 @@ export class ConsoleVideo {
 
     /** The time on air = the time they were heard */
     countOnAir() {
-        const heard = this.isHeard();
+        const heard = isOnAir(this.talk);
 
         if (heard && this.onAirSince === null) {
             this.onAirSince = Date.now();
@@ -1028,7 +1002,7 @@ export class ConsoleVideo {
         }
 
         const { mic, latched, error, holders } = this.talk;
-        const onAir = this.isHeard();
+        const onAir = isOnAir(this.talk);
         const usable = this.connection === 'connected';
 
         if (panel.micEnable) {
@@ -1053,10 +1027,6 @@ export class ConsoleVideo {
 
         if (panel.onAir) {
             panel.onAir.hidden = !onAir;
-        }
-
-        if (panel.quiet) {
-            panel.quiet.hidden = !this.isQuiet();
         }
 
         this.element.querySelector('.online-console')?.classList.toggle('is-on-air', onAir);
@@ -1088,10 +1058,9 @@ export class ConsoleVideo {
             return;
         }
 
-        const names = this.moderators
-            .filter((entry) => entry.microphone && entry.microphone.isMuted !== true && !this.quiet.includes(entry.identity))
-            .map((entry) => entry.name)
-            .filter((name) => name !== '');
+        // A stage page's microphone is open only while it is on air; this host's own is no other
+        const me = hostPerson(this.session?.identity);
+        const names = speakingHosts(this.moderators.filter((entry) => hostPerson(entry.identity) !== me), true);
         const text = names.length === 0 ? '' : this.t('video_talk_others', { name: names.join(', ') });
 
         box.hidden = text === '';

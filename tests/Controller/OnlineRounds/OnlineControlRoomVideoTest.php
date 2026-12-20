@@ -83,14 +83,12 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         self::assertSame('_blank', $studio->attr('target'));
 
         // Push-to-talk: the microphone off until asked for, the hold button and the latch hidden until then
-        foreach (['connection', 'retry', 'micEnable', 'hold', 'latch', 'onAir', 'onAirTime', 'quiet', 'talkError', 'othersTalking'] as $part) {
+        foreach (['connection', 'retry', 'micEnable', 'hold', 'latch', 'onAir', 'onAirTime', 'talkError', 'othersTalking'] as $part) {
             self::assertCount(1, $crawler->filter(sprintf('[data-online-console="%s"]', $part)), $part);
         }
 
         self::assertNotNull($crawler->filter('[data-online-console="hold"]')->attr('hidden'));
         self::assertNotNull($crawler->filter('[data-online-console="onAir"]')->attr('hidden'));
-        self::assertNotNull($crawler->filter('[data-online-console="quiet"]')->attr('hidden'));
-        self::assertStringContainsString('the participants don\'t hear you. Press "Go live" on the stage page, or "Leave the stage" there', $crawler->filter('[data-online-console="quiet"]')->text());
         self::assertSame('Turn on the microphone', trim($crawler->filter('[data-online-console="micEnable"]')->text()));
 
         $texts = json_decode((string) $room->attr('data-online-control-texts-value'), true, flags: JSON_THROW_ON_ERROR);
@@ -125,7 +123,7 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         self::assertSame([], array_filter(array_keys(array_slice($textsWith, count($textsWithout), null, true)), static fn (string $key): bool => !str_starts_with($key, 'video_')));
     }
 
-    public function testTheVideoCostsTheStagesStatementOnly(): void
+    public function testTheVideoCostsNoStatement(): void
     {
         $browser = $this->signedIn();
         $without = $this->statementsOf($browser);
@@ -134,9 +132,7 @@ final class OnlineControlRoomVideoTest extends WebTestCase
         $with = $this->statementsOf($browser);
 
         self::assertStringContainsString('data-online-control-video-value', (string) $browser->getResponse()->getContent());
-        // Which hosts the stage keeps quiet (OnlineLiveState `stageQuiet`)
-        self::assertCount(1, array_filter($this->executedSql($browser), static fn (string $sql): bool => str_contains($sql, 'FROM online_stage ')));
-        self::assertSame($without + 1, $with, implode("\n", $this->executedSql($browser)));
+        self::assertSame($without, $with, implode("\n", $this->executedSql($browser)));
     }
 
     private function page(bool $roundVideo): string

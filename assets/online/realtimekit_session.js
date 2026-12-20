@@ -59,6 +59,7 @@
  * tests/online-realtimekit-harness.mjs against a fake SDK.
  */
 
+import { hostPerson } from './host_voices.js';
 import { SOURCE_CAMERA, SOURCE_MICROPHONE, SOURCE_SCREEN_SHARE } from './live_sources.js';
 import { unnamedTrack } from './realtimekit_navigator.js';
 import { forgetPeer, newSubscription, sendLayers, wantLayer } from './realtimekit_layers.js';
@@ -359,9 +360,10 @@ export async function joinRoom({
 
     const peersNow = () => (typeof meeting.participants?.joined?.toArray === 'function' ? meeting.participants.joined.toArray() : []);
     const keyOf = (identity, kind) => `${identity}|${kind}`;
-    // Another device of this page's own person is in the room under the same identity: never its voice (an echo)
+    // Another device of this page's own person is in the room: never its voice (an echo) - a host's other page too, which
+    // has an id of its own (host_voices.js)
     const isHidden = (identity) => !isKnown(identity) && parseIdentity(identity).kind !== 'moderator';
-    const mayHear = (identity) => identity !== ownIdentity && !isHidden(identity) && voiceAllowed(identity, voices);
+    const mayHear = (identity) => hostPerson(identity) !== hostPerson(ownIdentity) && !isHidden(identity) && voiceAllowed(identity, voices);
     // A participant's camera the lounge's list names by itself (setCameras(), F2): the server decided this viewer sees it -
     // shown before `people` knows the person (it names them by the venue answer), and gone with the list
     const listedCamera = (identity) => cameras !== null && parseIdentity(identity).kind === 'participant' && voiceAllowed(identity, cameras);

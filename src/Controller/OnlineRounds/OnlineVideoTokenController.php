@@ -21,7 +21,8 @@ use Symfony\Component\Routing\Attribute\Route;
 /**
  * A moderator's or host's access token to a video room of an online round (docs/features/online-competitions/contracts/
  * phase-1b.md §3, §5 `online_video_token`): `{"room": "hall" | "studio"}` → `{provider, …}` (LiveVideoKeys::moderator():
- * the `host` role as `h:{random}` - venue.md §2.3). `video_unreachable` 503 when RealtimeKit did not answer.
+ * the `host` role as `h:{random}` - venue.md §2.3). The control room adds `"call": true` for the hall: push-to-talk, an id
+ * of its own (LiveVideoIdentity::call()). `video_unreachable` 503 when RealtimeKit did not answer.
  * JSON on the official results API's rules for the round's control room (OnlineOrganiserApi: ONLINE_ROUNDS_MANAGE,
  * `Content-Type: application/json`, the stateless CSRF header); `video_unavailable` 409 without live video (LiveVideoSettings) or
  * the round's live video is off, `invalid_fields` 422 for another room.
@@ -74,7 +75,7 @@ final class OnlineVideoTokenController extends AbstractController
         }
 
         try {
-            $key = $this->liveVideoKeys->moderator($access['playerId'], $access['round'], $room);
+            $key = $this->liveVideoKeys->moderator($access['playerId'], $access['round'], $room, calls: ($body['call'] ?? null) === true);
         } catch (RealtimeKitRequestFailed $e) {
             $this->logger->log($e->isRoutine ? LogLevel::INFO : LogLevel::WARNING, 'A moderator\'s video key could not be made', [
                 'round_id' => $access['round']->id->toString(),

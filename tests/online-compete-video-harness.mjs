@@ -208,7 +208,8 @@ function remotePublication(sid, { muted = false } = {}) {
 }
 
 function moderator({ microphone = remotePublication('mic-host', { muted: true }), camera = null } = {}) {
-    return { identity: `m:${HOST}`, name: 'Hannah Host', kind: 'moderator', id: HOST, camera, microphone, screen: null };
+    // The control room's: push-to-talk, always heard (host_voices.js - the table is tests/online-host-voices-harness.mjs)
+    return { identity: 'h:0a1b2c3d4e5f6071call', name: 'Hannah Host', kind: 'moderator', id: HOST, camera, microphone, screen: null };
 }
 
 // A participant the people answer marks for the strip (`strip`: their round with "Participants see each other", their team)
@@ -800,9 +801,7 @@ const scenarios = {
 
         assert.deepEqual(people.cameras.map((entry) => entry.name), ['Anna', 'Zoe']);
         assert.equal(people.moderators.length, 1);
-        assert.deepEqual(people.speaking, ['Hannah Host']);
-        assert.deepEqual(hallPeople([moderator()]).speaking, [], 'push-to-talk published muted: silent');
-        assert.deepEqual(hallPeople(null), { moderators: [], cameras: [], allCameras: [], speaking: [], voices: [], unvouched: [] });
+        assert.deepEqual(hallPeople(null), { moderators: [], cameras: [], allCameras: [], voices: [], unvouched: [] });
         // The strip keeps its 24, the lounge's tiles (F2) pick from every camera
         const crowd = hallPeople(Array.from({ length: STRIP_MAX + 6 }, (_, i) => participantCamera(`018d0050-0000-0000-0000-0000000005${String(i).padStart(2, '0')}`, `N${String(i).padStart(2, '0')}`)));
         assert.equal(crowd.cameras.length, STRIP_MAX);
@@ -1100,7 +1099,7 @@ const scenarios = {
         session.setList([host]);
         assert.equal(camera.isDesired, false, 'no stage: the host\'s camera is not received on a camera phone');
 
-        video.stage({ cameras: [identity], screen: identity, quiet: [], container: box });
+        video.stage({ cameras: [identity], screen: identity, live: true, container: box });
         await settle();
         assert.equal(camera.isDesired, true);
         assert.equal(screen.isDesired, true);
@@ -1109,15 +1108,15 @@ const scenarios = {
         assert.equal(containers.host.children.length, 0, 'only in the stage\'s box');
 
         // Off air: nobody hears the stage's host, no picture
-        video.stage({ cameras: [], screen: null, quiet: [identity], container: box });
+        video.stage({ cameras: [], screen: null, live: false, container: box });
         await settle();
-        assert.equal(microphone.isDesired, false, 'quiet at once');
+        assert.equal(microphone.isDesired, false, 'silent at once');
         assert.equal(camera.isDesired, false);
         assert.equal(screen.isDesired, false);
         assert.equal(box.children.length, 0);
 
         // On air again, then the panel goes: its tiles go with it
-        video.stage({ cameras: [identity], screen: null, quiet: [], container: box });
+        video.stage({ cameras: [identity], screen: null, live: true, container: box });
         await settle();
         assert.equal(microphone.isDesired, true);
         assert.equal(box.children.length, 1);
@@ -1143,7 +1142,7 @@ const scenarios = {
         video.lounge({ cameras: ['h:*'], tiles: [tile] });
         assert.deepEqual([camera.isDesired, camera.dimensions], [true, STRIP_LAYER]);
         video.lounge({});
-        video.stage({ cameras: [identity], screen: null, quiet: [], container: box });
+        video.stage({ cameras: [identity], screen: null, live: true, container: box });
         assert.deepEqual([camera.dimensions, box.children.length], [SPOTLIGHT_LAYER, 1], 'the small tile is gone, its size is not kept');
         video.lounge({ cameras: ['h:*'], tiles: [tile] });
         session.setList([{ ...host }]);

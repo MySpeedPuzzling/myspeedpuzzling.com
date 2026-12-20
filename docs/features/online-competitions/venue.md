@@ -156,6 +156,8 @@ what that is (`GET` state + Mercure):
 | Puzzler sees and hears | the stage: hosts' screen, camera, voice | nothing; the stage when "Hear the talk" is on | the stage, the voices allowed to speak, a page of 16 cameras |
 | Host sees | who arrived | pages of 16 puzzle cameras | the same, plus the lounge |
 
+- **A host's microphone** is the stage's (the table above) or a call from the control room, which everybody always hears
+  (venue-parts.md §3 "Whose microphone is heard").
 - **Who may be heard** is a list kept by our server (hosts, invited guests, the lounge's open microphones). A page
   subscribes to and plays only those voices, so somebody who opens a microphone without being let in is heard by nobody.
   Raised hands (from 12 open microphones, or when a host turns them on) change that list.

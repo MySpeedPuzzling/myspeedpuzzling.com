@@ -6,17 +6,21 @@ namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
 use SpeedPuzzling\Web\EventSubscriber\OnlineRoundPublishedLiveUpdates;
+use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
+use SpeedPuzzling\Web\Message\DecideAdvanceRun;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\PublishRoundResults;
 use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
 use SpeedPuzzling\Web\Message\ResetRoundStopwatch;
 use SpeedPuzzling\Web\Message\StopRoundStopwatch;
+use SpeedPuzzling\Web\Message\WithdrawOnlineMediaConsent;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Results\OnlineRoundPublishedByItself;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
@@ -154,9 +158,6 @@ final class AdvanceRunReleaseTest extends KernelTestCase
     }
 
     /**
-     * The captain holds the team's entry; their account is gone (a self-joined row is emptied), the partner's result is not
-     */
-    /**
      * A value a host types at the desk waits for the publishing before it goes to the profile (venue.md §4) - the released
      * recording is the player's own result, confirmed by a host: it goes at once, as after a live round. A value typed over it
      * waits again.
@@ -188,6 +189,143 @@ final class AdvanceRunReleaseTest extends KernelTestCase
         self::assertSame(10_854, $onProfile());
     }
 
+    /**
+     * A time the host corrected is a value they typed: nothing on the profile before the publishing, then the corrected one
+     */
+    public function testACorrectedTimeWaitsForThePublishing(): void
+    {
+        $this->fourHours();
+        $run = $this->scene->sent(10_854, self::OLIVIA);
+        $this->aRealPhoto($run);
+        $this->scene->accept($this->fresh($run), seconds: 11_000);
+        $this->released($this->over());
+        self::assertSame(11_000, $this->officialSeconds(OnlineRoundsFixture::ENTRY_CONNECTED));
+        $this->toProfile();
+        self::assertSame([], $this->onProfile());
+
+        $this->publish();
+        $this->toProfile();
+        $this->toProfile();
+        self::assertSame([11_000], $this->onProfile());
+    }
+
+    /**
+     * The host typed what was sent, or took the correction back before the release: the person's own time again
+     */
+    #[DataProvider('provideNoCorrections')]
+    public function testACorrectionToWhatWasSentIsNone(bool $correctedBefore, null|int $typed): void
+    {
+        $this->fourHours();
+        $run = $this->scene->sent(10_854, self::OLIVIA);
+        $this->aRealPhoto($run);
+
+        if ($correctedBefore) {
+            $this->scene->accept($this->fresh($run), seconds: 11_000);
+        }
+
+        $this->scene->accept($this->fresh($run), seconds: $typed);
+        $this->released($this->over());
+        $this->toProfile();
+        self::assertSame([10_854], $this->onProfile());
+    }
+
+    /**
+     * @return iterable<string, array{bool, null|int}>
+     */
+    public static function provideNoCorrections(): iterable
+    {
+        yield 'typed as it was sent' => [false, 10_854];
+        yield 'corrected, then accepted as sent' => [true, null];
+    }
+
+    /**
+     * Not finished: the pieces as the person counted them (left over, so placed is worked out) go at once, a host's count waits
+     */
+    public function testPiecesGoAtOnceUnlessTheHostCountedThem(): void
+    {
+        $this->fourHours();
+        $run = $this->unfinished(self::OLIVIA, left: 100);
+        $this->scene->decide($this->fresh($run), accept: true, pieces: 2800);
+        $this->released($this->over());
+        $this->toProfile();
+        self::assertSame([], $this->onProfile('pieces_placed'));
+
+        // The same evening with the person's own count
+        $this->database->executeStatement('UPDATE online_advance_run SET released_at = NULL WHERE id = :run', ['run' => $run->id->toString()]);
+        $this->database->executeStatement('UPDATE competition_participant_round SET result_pieces_placed = NULL, result_entered_by_id = NULL, result_entered_at = NULL WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+        $this->scene->decide($this->fresh($run), accept: true);
+        $this->released();
+        $this->toProfile();
+        self::assertCount(1, $this->onProfile('pieces_placed'));
+    }
+
+    public function testAPairsCorrectedTimeWaitsToo(): void
+    {
+        $this->fourHours();
+        $this->pair();
+        $run = $this->scene->sent(10_854, self::OLIVIA);
+        $this->aRealPhoto($run);
+        $this->scene->accept($this->fresh($run), seconds: 11_000);
+        self::assertSame(['team:' . self::TEAM], $this->released($this->over()));
+        $this->toProfile();
+        self::assertSame([], $this->onProfile());
+
+        $this->publish();
+        $this->toProfile();
+        self::assertSame([11_000], $this->onProfile());
+    }
+
+    /**
+     * Consent withdrawn while the accepted run is held: the result stands and comes, the photo does not
+     */
+    public function testConsentWithdrawnWhileHeldReleasesTheResultWithoutThePhoto(): void
+    {
+        $this->fourHours();
+        $run = $this->scene->sent(10_854, self::OLIVIA);
+        $this->aRealPhoto($run);
+        $this->scene->accept($this->fresh($run));
+        $this->dispatch(new WithdrawOnlineMediaConsent(AdvanceRunScene::COMPETITION, self::OLIVIA));
+
+        self::assertCount(1, $this->released($this->over()));
+        self::assertSame(10_854, $this->officialSeconds(OnlineRoundsFixture::ENTRY_CONNECTED));
+        $this->toProfile();
+        self::assertSame([10_854], $this->onProfile());
+        self::assertSame([null], $this->onProfile('finished_puzzle_photo'));
+    }
+
+    /**
+     * A host's refusal and the planned release at the same moment: both hold the event's lock, so one is first - and the
+     * second, although it read the run before, sees what the first one wrote
+     */
+    public function testADecisionAndAReleaseAtTheSameMoment(): void
+    {
+        $refused = $this->scene->accept($this->scene->sent());
+        $this->scene->roundRan(61);
+        self::assertTrue($this->fresh($refused)->isHeld());
+        $this->database->executeStatement("UPDATE online_advance_run SET status = 'refused' WHERE id = :run", ['run' => $refused->id->toString()]);
+        self::assertSame([], $this->released(), 'the refusal was first');
+        self::assertNull($this->officialSeconds(OnlineRoundsFixture::ENTRY_ANONYMOUS));
+
+        $this->database->executeStatement("UPDATE online_advance_run SET status = 'accepted' WHERE id = :run", ['run' => $refused->id->toString()]);
+        $held = $this->fresh($refused);
+        self::assertTrue($held->isHeld());
+        $this->database->executeStatement('UPDATE online_advance_run SET released_at = ' . TestClock::SQL_NOW . ' WHERE id = :run', ['run' => $refused->id->toString()]);
+
+        try {
+            $this->scene->refuse($held);
+            self::fail('the release was first');
+        } catch (OnlineAdvanceRefused $refusal) {
+            self::assertSame(OnlineAdvanceRefused::NOT_DECIDABLE, $refusal->reason);
+        }
+
+        $release = new ReleaseAdvanceRuns(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND);
+        $decide = new DecideAdvanceRun(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $held->id->toString(), AdvanceRunScene::HOST, true, $held->status);
+        self::assertSame($release->lockKey(), $decide->lockKey());
+    }
+
+    /**
+     * The captain holds the team's entry; their account is gone (a self-joined row is emptied), the partner's result is not
+     */
     public function testATeamGetsItsResultAlthoughTheCaptainDeletedTheAccount(): void
     {
         $this->pair();
@@ -303,6 +441,66 @@ final class AdvanceRunReleaseTest extends KernelTestCase
         self::getContainer()->get(OnlineRoundPublishedLiveUpdates::class)->onHandled(new WorkerMessageHandledEvent(new Envelope($message, [new HandledStamp($published, 'handler')]), 'async'));
         $entries = array_filter(array_map(static fn ($update): string => $update->getData(), $hub->getPublishedUpdates()), static fn (string $data): bool => str_contains($data, 'official_results.entries') && str_contains($data, $ref));
         self::assertCount(1, $entries);
+    }
+
+    /**
+     * A 3000-piece puzzle: four hours, so the times are plausible ones
+     */
+    private function fourHours(): void
+    {
+        $this->database->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => AdvanceRunScene::COMPETITION]);
+        $this->database->executeStatement('UPDATE competition_round SET minutes_limit = 240 WHERE id = :id', ['id' => AdvanceRunScene::ROUND]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+    }
+
+    /**
+     * The round ran and is over, what happened before is forgotten - the release it planned
+     */
+    private function over(): ReleaseAdvanceRuns
+    {
+        $this->scene->roundRan(250);
+        $this->queue()->reset();
+
+        return new ReleaseAdvanceRuns(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND);
+    }
+
+    /**
+     * Published, and the worker told everybody who waited for it
+     */
+    private function publish(): void
+    {
+        $this->queue()->reset();
+        $this->dispatch(new PublishRoundResults(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND));
+        $published = $this->queued(OfficialRoundResultsPublished::class);
+        self::assertCount(1, $published);
+        $this->dispatch($published[0]->getMessage(), received: true);
+        self::assertNotEmpty($this->queued(AddOnlineResultToProfile::class), 'what waited for the publishing goes now');
+    }
+
+    private function toProfile(): void
+    {
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->dispatch(new AddOnlineResultToProfile(AdvanceRunScene::ROUND, self::OLIVIA), received: true);
+    }
+
+    /**
+     * @return list<mixed> the column of every result of the round on the player's profile
+     */
+    private function onProfile(string $column = 'seconds_to_solve'): array
+    {
+        return $this->database->fetchFirstColumn(
+            'SELECT ' . $column . ' FROM puzzle_solving_time WHERE player_id = :player AND competition_round_id = :round',
+            ['player' => PlayerFixture::PLAYER_REGULAR, 'round' => AdvanceRunScene::ROUND],
+        );
+    }
+
+    private function unfinished(string $participantId, int $left): OnlineAdvanceRun
+    {
+        $run = $this->scene->running($participantId);
+        $this->scene->pass(240 * 60 + 30);
+        $this->scene->event($run, 'timeup.pieces', data: ['pieces' => $left, 'measure' => 'left'], participantId: $participantId);
+
+        return $this->scene->send($run, participantId: $participantId);
     }
 
     private function pair(): void

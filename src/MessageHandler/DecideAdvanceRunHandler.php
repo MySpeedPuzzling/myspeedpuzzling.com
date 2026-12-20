@@ -82,7 +82,7 @@ readonly final class DecideAdvanceRunHandler
         }
 
         [$seconds, $piecesPlaced] = $this->result($run, $message);
-        $run->accept($seconds, $piecesPlaced, $host, $now);
+        $run->accept($seconds, $piecesPlaced, [$seconds, $piecesPlaced] !== self::sentResult($run), $host, $now);
 
         // Accepted after the round's end it becomes official a moment later - and while the round runs, at its end
         $onlineRound = $this->onlineRoundRepository->ofRound($message->roundId);
@@ -110,10 +110,7 @@ readonly final class DecideAdvanceRunHandler
         $pieces = $message->piecesPlaced;
 
         if ($seconds === null && $pieces === null) {
-            $seconds = $run->sentSeconds();
-            $pieces = $seconds !== null || $run->reportedPieces === null
-                ? null
-                : OnlineReviewAssessment::piecesPlaced($run->reportedMeasure?->value, $run->reportedPieces, $round->singlePuzzlePiecesCount());
+            [$seconds, $pieces] = self::sentResult($run);
         }
 
         $mostSeconds = min(RoundEntryResult::MAX_SECONDS, ($round->minutesLimit ?? OnlineAdvanceRun::NO_LIMIT_MINUTES) * 60);
@@ -128,5 +125,19 @@ readonly final class DecideAdvanceRunHandler
         }
 
         return [$seconds, $pieces];
+    }
+
+    /**
+     * The person's own result - kept apart from a corrected one when it is decided (the round's pieces may change later)
+     *
+     * @return array{null|int, null|int} seconds or pieces placed
+     */
+    private static function sentResult(OnlineAdvanceRun $run): array
+    {
+        $seconds = $run->sentSeconds();
+
+        return [$seconds, $seconds !== null || $run->reportedPieces === null
+            ? null
+            : OnlineReviewAssessment::piecesPlaced($run->reportedMeasure?->value, $run->reportedPieces, $run->onlineEntry->entry->round->singlePuzzlePiecesCount())];
     }
 }

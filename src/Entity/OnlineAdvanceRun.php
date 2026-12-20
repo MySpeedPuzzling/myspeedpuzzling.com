@@ -105,6 +105,11 @@ class OnlineAdvanceRun
     #[Column(nullable: true)]
     public null|int $acceptedPiecesPlaced = null;
 
+    // The host accepted another result than the one sent: a value they typed, not the person's own
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $acceptedCorrected = false;
+
     // A host gave another try after this one
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
@@ -215,13 +220,16 @@ class OnlineAdvanceRun
 
     /**
      * A host accepted it: held until the round is over
+     *
+     * @param bool $corrected not what was sent
      */
-    public function accept(null|int $seconds, null|int $piecesPlaced, Player $by, DateTimeImmutable $now): void
+    public function accept(null|int $seconds, null|int $piecesPlaced, bool $corrected, Player $by, DateTimeImmutable $now): void
     {
         $this->expect($this->mayBeDecided() && ($seconds === null) !== ($piecesPlaced === null));
         $this->status = OnlineAdvanceRunStatus::Accepted;
         $this->acceptedSeconds = $seconds;
         $this->acceptedPiecesPlaced = $piecesPlaced;
+        $this->acceptedCorrected = $corrected;
         $this->reason = null;
         $this->releaseProblem = null;
         $this->decidedBy = $by;
@@ -234,6 +242,7 @@ class OnlineAdvanceRun
         $this->status = OnlineAdvanceRunStatus::Refused;
         $this->acceptedSeconds = null;
         $this->acceptedPiecesPlaced = null;
+        $this->acceptedCorrected = false;
         $this->reason = $reason;
         $this->releaseProblem = null;
         $this->decidedBy = $by;

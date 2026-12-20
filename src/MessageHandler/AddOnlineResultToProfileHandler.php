@@ -247,7 +247,7 @@ readonly final class AddOnlineResultToProfileHandler
 
     /**
      * A host's value nobody was told yet - a solve recorded in advance is the player's own result, confirmed by a host
-     * (venue-parts.md §7), and goes at once
+     * (venue-parts.md §7), and goes at once, unless the host corrected it
      */
     private function waitsForPublishing(CompetitionParticipantRound|CompetitionTeam $entry, null|OnlineEntry $onlineEntry, CompetitionRound $round): bool
     {
@@ -256,7 +256,7 @@ readonly final class AddOnlineResultToProfileHandler
         return $round->areResultsPublished() === false
             && ($official->isFinished() || $official->isUnfinished())
             && OnlineResultConfirmation::isConfirmedResult($entry, $onlineEntry, $round, $this->clock->now()) === false
-            && ($onlineEntry === null || $this->advanceSolving->isReleasedResult($onlineEntry->id->toString(), $official) === false);
+            && ($onlineEntry === null || $this->advanceSolving->isOwnReleasedResult($onlineEntry->id->toString(), $official) === false);
     }
 
     /**

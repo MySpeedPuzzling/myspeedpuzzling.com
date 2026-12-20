@@ -1522,7 +1522,8 @@ over.
 - Retention: the general 7 days for pictures would delete the evidence before the event. For these runs the days count
   **from the end of the round**: 7 for the pictures of the solve, 30 for the video, 365 for the box and the finish. A round
   that never ran: everything stays at least 30 days after its planned end, so that a host can still judge it and release it
-  by hand. The privacy text and the consent say so.
+  by hand. A round put off by more than 30 days without its date being changed can therefore lose its recordings before it
+  runs: change the date (the hosts' page says so once the planned day is over). The privacy text and the consent say so.
 
 ### Video down, platforms
 
@@ -1604,7 +1605,9 @@ stands above only when it was made. A decision carries the status the host saw (
   has passed and whose clock never ran. A pair's or team's result is released as long as one member is left, also when the
   captain's account is gone. Every way of releasing hands the changed entries to `OfficialResultsLiveUpdates`, so the push
   goes out. The photo is the one of the Done that counts. To the profile at once, also before the publishing
-  (`AdvanceSolving::isReleasedResult()`): it is the player's own confirmed result, not a value typed at the desk.
+  (`AdvanceSolving::isOwnReleasedResult()`): it is the player's own confirmed result. One the host **corrected** (kept on the
+  run when it is decided, `accepted_corrected`; typing what was sent is no correction) waits for the publishing, as every
+  value a host types.
 - **Locks**: the phone's events and pictures take the run's own key (`OnlineAdvanceRunLock`); start, send, decide, another try
   and drop take the event's key (`CompetitionParticipantsLock`) first and the run's second, always in this order, and read the
   run again once they hold it. The release holds the event's key and refreshes each run. So a late event is either in before
@@ -1615,8 +1618,8 @@ stands above only when it was made. A decision carries the status the host saw (
 **Secrecy** has three guards. `AdvanceRunSecrecyTest` walks every GET route of the event, its rounds and people (taken from the
 router, so a new page is in by itself) as a host, a guest and another player, with the recording and once more without it at
 the same moment of the same clock: **the answers have to be equal**. `OnlineEntryMediaReadersTest` lists every class and statement
-that reads an entry's pictures, entries or runs with what it does about advance runs, and every caller of `OnlineEntryRepository`;
-a new reader fails it. The canary walks with permissions and requests alone too, and compares the private address's answers
+that reads an entry's pictures, entries or runs with what it does about advance runs, every caller of `OnlineEntryRepository`,
+and every file of `src/` that names an entry's table, entity or repository; a new reader anywhere fails it. The canary walks with permissions and requests alone too, and compares the private address's answers
 for a name of the event, one allowed already and one nobody has. The check-in (`GetVenueNameCandidates`) does not count a
 recording as "this name was used": asking a host for that name alone would tell. And the live
 write side refuses an entry that solved in advance (`OnlineEntryResolver`), so nothing of a live run can join it. `advance_run_id`

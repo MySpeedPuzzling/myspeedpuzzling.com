@@ -10,7 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * Auto-generated Migration: Please modify to your needs!
  */
-final class Version20261220052026 extends AbstractMigration
+final class Version20261220061542 extends AbstractMigration
 {
     public function getDescription(): string
     {
@@ -32,7 +32,7 @@ final class Version20261220052026 extends AbstractMigration
         $this->addSql('CREATE INDEX IDX_334E12059D1C3019 ON online_advance_request (participant_id)');
         $this->addSql('CREATE INDEX IDX_334E1205A6005CA0 ON online_advance_request (round_id)');
         $this->addSql('CREATE INDEX IDX_334E120599E6F5DF ON online_advance_request (player_id)');
-        $this->addSql('CREATE TABLE online_advance_run (status VARCHAR(16) NOT NULL, started_at_ms BIGINT DEFAULT NULL, ends_at_ms BIGINT DEFAULT NULL, device_id VARCHAR(64) DEFAULT NULL, sent_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, finished_at_ms BIGINT DEFAULT NULL, reported_pieces INT DEFAULT NULL, reported_measure VARCHAR(16) DEFAULT NULL, note VARCHAR(500) DEFAULT NULL, decided_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, reason VARCHAR(500) DEFAULT NULL, accepted_seconds INT DEFAULT NULL, accepted_pieces_placed INT DEFAULT NULL, another_try_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, released_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, release_problem VARCHAR(16) DEFAULT NULL, id UUID NOT NULL, code VARCHAR(8) NOT NULL, code_made_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, decided_by_id UUID DEFAULT NULL, another_try_by_id UUID DEFAULT NULL, online_entry_id UUID NOT NULL, started_by_id UUID DEFAULT NULL, PRIMARY KEY (id))');
+        $this->addSql('CREATE TABLE online_advance_run (status VARCHAR(16) NOT NULL, started_at_ms BIGINT DEFAULT NULL, ends_at_ms BIGINT DEFAULT NULL, device_id VARCHAR(64) DEFAULT NULL, sent_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, finished_at_ms BIGINT DEFAULT NULL, reported_pieces INT DEFAULT NULL, reported_measure VARCHAR(16) DEFAULT NULL, note VARCHAR(500) DEFAULT NULL, decided_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, reason VARCHAR(500) DEFAULT NULL, accepted_seconds INT DEFAULT NULL, accepted_pieces_placed INT DEFAULT NULL, accepted_corrected BOOLEAN DEFAULT false NOT NULL, another_try_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, released_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, release_problem VARCHAR(16) DEFAULT NULL, id UUID NOT NULL, code VARCHAR(8) NOT NULL, code_made_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, decided_by_id UUID DEFAULT NULL, another_try_by_id UUID DEFAULT NULL, online_entry_id UUID NOT NULL, started_by_id UUID DEFAULT NULL, PRIMARY KEY (id))');
         $this->addSql('CREATE INDEX IDX_1AF85168E26B496B ON online_advance_run (decided_by_id)');
         $this->addSql('CREATE INDEX IDX_1AF85168609D74D7 ON online_advance_run (another_try_by_id)');
         $this->addSql('CREATE INDEX IDX_1AF85168E002008A ON online_advance_run (online_entry_id)');

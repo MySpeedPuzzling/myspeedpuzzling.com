@@ -90,13 +90,14 @@ readonly final class AdvanceSolving
     }
 
     /**
-     * The official result is the one a released recording wrote - a host's later correction is not
+     * The official result is the person's own one, written by a released recording - a host's correction is none, whether made
+     * when it was accepted or later
      */
-    public function isReleasedResult(string $onlineEntryId, RoundEntryResult $official): bool
+    public function isOwnReleasedResult(string $onlineEntryId, RoundEntryResult $official): bool
     {
         return array_any(
             $this->runRepository->ofOnlineEntry($onlineEntryId),
-            static fn (OnlineAdvanceRun $run): bool => $run->releasedAt !== null && $run->acceptedResult()->equals($official),
+            static fn (OnlineAdvanceRun $run): bool => $run->releasedAt !== null && $run->acceptedCorrected === false && $run->acceptedResult()->equals($official),
         );
     }
 

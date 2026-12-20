@@ -22,6 +22,24 @@ paths:
 - See `.claude/symfony-ux-hotwire-architecture-guide.md` for modal architecture patterns and the full Gotchas list
 
 
+## Private addresses
+A page whose address carries a token (a personal competition link, a claim link, a password reset, a gallery) tells the
+address to nobody. `PrivateAddress` decides it from the route (`{token}`, `{claimToken}`, `?token=` / `?hash=` /
+`?_hash=`, and `?return=` back to such a page), `base.html.twig` applies it - **a new page with a `{token}` sets nothing**:
+- no `analytics` controller (Google Analytics reports the address), no address in the layout's links (Feedback `url`,
+  progression `return`) - on error pages too. A layout include tests `private_address|default(false)`.
+- on the web a tracked `<meta name="msp-private-address" data-turbo-track="reload">`: GA stays in a Turbo document and
+  reports every later address, so a Turbo visit between a private and an ordinary page becomes a full load. Among private
+  pages Turbo works as everywhere (frames, 422, streams).
+- **So a form on a private page that ends on an ordinary one with a flash is sent by the browser on the web**
+  (`data-turbo="false"` + `data-import-submit-once`) - the second load would lose the flash (claim page, password reset).
+- `PrivateAddress::TURBO_ROUTES` keep Turbo to and from them: an organiser's import previews, and the OAuth2 credentials,
+  whose one GET uses the token up - never let such a page load twice.
+- `{% set no_analytics = true %}` is for a page whose route does not tell; it also turns Turbo Drive off (galleries).
+- GA hears a page of ours as the referrer only as the site (`assets/analytics_referrer.js`).
+- A secret under another name goes into `PrivateAddress::ROUTE_VARIABLES` (`PrivateAddressCanaryTest` asks). Public on
+  purpose: `/play/{slug}`, `/@{code}`, `/puzzled/2026/{code}`.
+
 ## Frontend Architecture
 - **The puzzle icon** is Lucide's `puzzle` through `{{ include('_puzzle_icon.html.twig', {class: 'bi me-1'}) }}` (an `<i>` with the glyph's classes holding an inline 1em SVG - Jan 2026-12-06, the Android tab's piece; iOS's tab uses an SF Symbol), never `bi-puzzle`
 - **Stimulus Controllers** (`assets/controllers/`): Interactive components (stopwatch, barcode scanner, charts)

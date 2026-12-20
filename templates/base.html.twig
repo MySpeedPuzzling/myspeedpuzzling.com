@@ -20,6 +20,10 @@
         {% set site_search_web = is_web() %}
         {% set old_global_search = is_native_app() and not native_bridge_component('search') %}
         {% set cleanQuery = app.request.query.all|filter((v, k) => k not in ['return', 'return_url', 'return_title', 'pushed']) %}
+        {# The address carries a token (PrivateAddress, .claude/rules/frontend.md "Private addresses"): no Google Analytics and the
+           address in no link of the layout - told by the route, nothing to set. `no_analytics`: the same, asked for by
+           the page itself, plus no Turbo Drive on its body #}
+        {% set private_address = no_analytics|default(false) or address_is_private() %}
         {% set canonicalUrl = currentRoute ? url(currentRoute, currentRouteParams) : app.request.uri %}
         {# Language-switcher links keep the query string so switching locale preserves filters;
            hreflang alternates below intentionally do NOT (they must match the canonical URL). #}
@@ -45,6 +49,11 @@
             <meta name="msp-language" content="{{ native_language() }}"{% if native_keeps_page() %} data-keeps-page{% endif %}>
         {% endif %}
         <meta name="turbo-prefetch" content="false">
+        {% if is_web() and (no_analytics|default(false) or address_needs_own_document()) %}
+            {# Tracked: Turbo loads the page in full when it comes from, or goes to, a page without this very line - Google
+               Analytics, once loaded in a document, reports every later address, also on the way back #}
+            <meta name="msp-private-address" content="1" data-turbo-track="reload">
+        {% endif %}
 
         {# The sandbox (docs/features/sandbox/README.md) is never indexed, whatever a page's own robots block says #}
         {% if sandbox %}<meta name="robots" content="noindex, nofollow, noarchive">{% else %}{% block robots %}<meta name="robots" content="index, follow">{% endblock %}{% endif %}
@@ -192,10 +201,12 @@
        network (`X-Bb-Analytics: off`, set via Traefik forwardAuth authResponseHeaders - the edge strips any copy the
        client sends). Those exits solve the challenge for a living and were the 2026-11 GA spike (lily.srv D96).
        Never inside the native apps: they send nothing to third-party analytics (store privacy labels,
-       docs/features/mobile-apps/store/privacy-answers.md P1) - the server-side activity analytics stay. A page whose
-       address carries an access token opts out with `{% set no_analytics = true %}` at its top (a gallery's link,
-       docs/features/galleries.md §3.4: then no layout link carries its address, and no Turbo Drive on the web). #}
-    {% set load_analytics = ga_tracking is not empty and app.request.headers.get('X-Bb-Analytics') != 'off' and is_web() and not no_analytics|default(false) %}
+       docs/features/mobile-apps/store/privacy-answers.md P1) - the server-side activity analytics stay. Never on
+       a page whose address carries a token (`private_address`, set at the top): then no layout link carries the address
+       either, and Turbo works only among such pages. `{% set no_analytics = true %}` at a page's top asks for the same
+       where the route does not tell, and turns Turbo Drive off on the web (a gallery's link, docs/features/galleries.md
+       §3.4). #}
+    {% set load_analytics = ga_tracking is not empty and app.request.headers.get('X-Bb-Analytics') != 'off' and is_web() and not private_address %}
     {# A page adds its own class with `{% set page_body_class = '…' %}` at its top (outside blocks) #}
     <body class="lang-{{ app.request.locale }}{{ comparison_launcher ? ' has-comparison-launcher' }}{{ page_body_class|default(null) ? ' ' ~ page_body_class }}"
           data-controller="pwa-lifecycle gallery file-drop-area datepicker{{ site_search_web ? ' site-search-overlay' }}{{ old_global_search ? ' global-search' }} toast{% if load_analytics %} analytics{% endif %}"
@@ -237,7 +248,7 @@
                         {% endif %}
 
                         {% if is_web() %}
-                        <a{% if not no_analytics|default(false) %} data-turbo="true"{% endif %} rel="nofollow" class="topbar-link" href="{{ path('feedback', no_analytics|default(false) ? {} : {'url': app.request.uri}) }}" {% if logged_user.profile is not null %}data-turbo-frame="modal-frame"{% endif %}>
+                        <a{% if not no_analytics|default(false) %} data-turbo="true"{% endif %} rel="nofollow" class="topbar-link" href="{{ path('feedback', private_address ? {} : {'url': app.request.uri}) }}" {% if logged_user.profile is not null %}data-turbo-frame="modal-frame"{% endif %}>
                             <i class="ci-mail"></i> <span class="topbar-feedback-label">{{ 'menu.feedback'|trans }}</span>
                         </a>
 

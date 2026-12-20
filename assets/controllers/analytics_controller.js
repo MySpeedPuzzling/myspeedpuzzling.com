@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { reportedReferrer } from '../analytics_referrer.js';
 
 /**
  * Stimulus controller for delayed Google Analytics loading with bot detection.
@@ -87,6 +88,6 @@ export default class extends Controller {
         function gtag(){dataLayer.push(arguments);}
         window.gtag = gtag;
         gtag('js', new Date());
-        gtag('config', this.trackingIdValue);
+        gtag('config', this.trackingIdValue, { page_referrer: reportedReferrer(document.referrer, window.location.origin) });
     }
 }

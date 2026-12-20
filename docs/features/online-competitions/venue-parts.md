@@ -921,8 +921,9 @@ and pages show the slide or the logo with the video-down line.
     a media server and with the round's video turned off.
   - **"On air", Mute and Leave are a bar of their own** (`_video_studio_bar.html.twig`): above the camera, the studio and the
     panels on every size, sticky while the page scrolls. It is there only while the studio has taken the place of the
-    round's screens, so it never covers a solver's clock or Finished. Under 576 px one row (62 px at 390 px, two while it says
-    "Joining…" in a long language): Mute is its icon (a microphone while on, a crossed one while off), Leave one word - the
+    round's screens, so it never covers a solver's clock or Finished. Under 576 px always one row
+    (a title longer than its room breaks in two lines beside the buttons, which keep their 44 px; under 384 px it is a little
+    smaller, for "Auf Sendung"): Mute is its icon (a microphone while on, a crossed one while off), Leave one word - the
     full names stay for a screen reader. The microphone's trouble is said in the studio under
     it, so the bar stays one row on a phone held sideways. The panels stand after the studio.
   - **A mute is told to the room before our clone of the track stops** (`letGo()`): the SDK's `audioEnabled` /

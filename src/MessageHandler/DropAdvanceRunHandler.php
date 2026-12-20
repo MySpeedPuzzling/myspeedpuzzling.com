@@ -36,7 +36,7 @@ readonly final class DropAdvanceRunHandler
      */
     public function __invoke(DropAdvanceRun $message): array
     {
-        $run = $this->runRepository->getOfRound($message->roundId, $message->runId);
+        $run = $this->runRepository->getToChange($message->roundId, $message->runId);
 
         if ($run->onlineEntry->entry->round->competition->id->toString() !== strtolower($message->competitionId)) {
             throw new OnlineAdvanceRunNotFound();

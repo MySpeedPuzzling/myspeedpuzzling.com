@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
-use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunLock;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 
 /**
@@ -32,6 +32,6 @@ readonly final class RegisterAdvanceMedia implements SerializedByLock
 
     public function lockKey(): string
     {
-        return CompetitionParticipantsLock::key($this->competitionId);
+        return OnlineAdvanceRunLock::key($this->runId);
     }
 }

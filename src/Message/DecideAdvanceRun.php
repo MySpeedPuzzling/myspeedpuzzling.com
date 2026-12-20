@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Message;
 
-use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
+use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLocks;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunLock;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 
 /**
@@ -16,7 +17,7 @@ use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
  * showed: another host's decision meanwhile is never overwritten unseen. Nothing is official before the round is over
  * (ReleaseAdvanceRuns).
  */
-readonly final class DecideAdvanceRun implements SerializedByLock
+readonly final class DecideAdvanceRun implements SerializedByLocks
 {
     /**
      * @param list<string> $looks
@@ -38,5 +39,10 @@ readonly final class DecideAdvanceRun implements SerializedByLock
     public function lockKey(): string
     {
         return CompetitionParticipantsLock::key($this->competitionId);
+    }
+
+    public function moreLockKeys(): array
+    {
+        return [OnlineAdvanceRunLock::key($this->runId)];
     }
 }

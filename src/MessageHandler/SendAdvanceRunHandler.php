@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\RenderOnlineTimelapse;
 use SpeedPuzzling\Web\Message\SendAdvanceRun;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceEventRepository;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRecordingNotifications;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
@@ -34,6 +35,7 @@ readonly final class SendAdvanceRunHandler
         private CompetitionParticipantRepository $participantRepository,
         private OnlineAdvanceEventRepository $eventRepository,
         private AdvanceSolving $advanceSolving,
+        private OnlineAdvanceRunRepository $runRepository,
         private OnlineTimelapseSettings $onlineTimelapseSettings,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
@@ -53,6 +55,9 @@ readonly final class SendAdvanceRunHandler
         if ($run === null || $run->id->toString() !== strtolower($message->runId)) {
             throw new OnlineAdvanceRunNotFound();
         }
+
+        // Another request of theirs may have moved it on while this one waited
+        $run = $this->runRepository->getToChange($message->roundId, $run->id->toString());
 
         if ($run->status === OnlineAdvanceRunStatus::Sent) {
             return $run;

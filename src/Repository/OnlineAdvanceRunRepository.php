@@ -48,6 +48,20 @@ readonly final class OnlineAdvanceRunRepository
     }
 
     /**
+     * The run to be changed, as the database has it now - for a handler that holds the run's lock (OnlineAdvanceRunLock): the
+     * request read the run before it waited, and another one may have sent, accepted or dropped it meanwhile
+     *
+     * @throws OnlineAdvanceRunNotFound also for a run of another round
+     */
+    public function getToChange(string $roundId, string $runId): OnlineAdvanceRun
+    {
+        $run = $this->getOfRound($roundId, $runId);
+        $this->entityManager->refresh($run);
+
+        return $run;
+    }
+
+    /**
      * The entry's newest run - the one that counts; the ones before it are the hosts' to see
      */
     public function latestOf(string $onlineEntryId): null|OnlineAdvanceRun

@@ -226,6 +226,50 @@ final class AdvanceRunTest extends KernelTestCase
         self::assertFalse(self::getContainer()->get(OnlineAccess::class)->forToken(AdvanceRunScene::TOKEN)->solvedInAdvance);
     }
 
+    /**
+     * A round that never used it is asked nothing about runs; one whose hosts switched it off again still knows its runs
+     */
+    public function testSwitchedOffAgainARunStillKeepsThemOutOfTheLiveRound(): void
+    {
+        self::assertFalse($this->onlineRound()->advanceEverAllowed);
+        $this->scene->allow(OnlineAdvanceAccess::Off);
+        self::assertFalse($this->onlineRound()->advanceEverAllowed);
+
+        $this->scene->allow();
+        $this->scene->running();
+        $this->scene->allow(OnlineAdvanceAccess::Off);
+        $this->scene->roundRan(1);
+
+        self::assertTrue($this->onlineRound()->advanceEverAllowed);
+        self::assertTrue(self::getContainer()->get(OnlineAccess::class)->forToken(AdvanceRunScene::TOKEN)->solvedInAdvance);
+    }
+
+    /**
+     * A request of the phone read the run, then waited for the host's accept: nothing of it lands on an accepted run
+     */
+    public function testNothingIsTakenForARunAcceptedWhileTheRequestWaited(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->running();
+        $this->scene->done($run);
+        // Another process's commit - this one still holds the run as it read it
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE online_advance_run SET status = 'accepted' WHERE id = :run", ['run' => $run->id->toString()]);
+        self::assertSame(OnlineAdvanceRunStatus::Running, $run->status);
+
+        $id = Uuid::uuid7()->toString();
+        $answer = $this->scene->recorded($run, [$this->scene->body($id, 'finish.button.undone', $this->scene->nowMs(), ['eventId' => Uuid::uuid7()->toString()])]);
+        self::assertSame([['id' => $id, 'reason' => 'run_closed']], $answer['refused']);
+    }
+
+    public function testNoPictureIsTakenForARunAcceptedWhileTheRequestWaited(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->running();
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE online_advance_run SET status = 'accepted' WHERE id = :run", ['run' => $run->id->toString()]);
+
+        self::assertSame(OnlineAdvanceRefused::NOT_RUNNING, $this->refusal(fn () => $this->scene->picture($run, \SpeedPuzzling\Web\Value\OnlineMediaKind::Button)));
+    }
+
     public function testARunWithADoneIsNeverDropped(): void
     {
         $this->scene->allow();

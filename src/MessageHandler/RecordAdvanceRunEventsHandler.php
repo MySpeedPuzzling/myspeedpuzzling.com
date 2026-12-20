@@ -152,7 +152,7 @@ readonly final class RecordAdvanceRunEventsHandler
      */
     private function ownRun(RecordAdvanceRunEvents $message, CompetitionParticipant $participant): OnlineAdvanceRun
     {
-        $run = $this->runRepository->getOfRound($message->roundId, $message->runId);
+        $run = $this->runRepository->getToChange($message->roundId, $message->runId);
         $latest = $this->advanceSolving->runOf($message->roundId, $participant);
 
         if ($latest === null || $latest->onlineEntry->id->equals($run->onlineEntry->id) === false) {

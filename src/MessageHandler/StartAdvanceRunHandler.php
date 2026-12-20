@@ -47,6 +47,9 @@ readonly final class StartAdvanceRunHandler
             throw new OnlineAdvanceRunNotFound();
         }
 
+        // Another request of theirs may have moved it on while this one waited
+        $run = $this->runRepository->getToChange($message->roundId, $run->id->toString());
+
         if ($run->status === OnlineAdvanceRunStatus::Running) {
             return $run;
         }

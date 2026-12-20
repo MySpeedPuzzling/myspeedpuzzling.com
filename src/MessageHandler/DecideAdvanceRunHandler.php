@@ -37,7 +37,7 @@ readonly final class DecideAdvanceRunHandler
      */
     public function __invoke(DecideAdvanceRun $message): OnlineAdvanceRun
     {
-        $run = $this->runRepository->getOfRound($message->roundId, $message->runId);
+        $run = $this->runRepository->getToChange($message->roundId, $message->runId);
         $round = $run->onlineEntry->entry->round;
 
         if ($round->competition->id->toString() !== strtolower($message->competitionId)) {

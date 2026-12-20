@@ -54,7 +54,7 @@ readonly final class RegisterAdvanceMediaHandler
     public function __invoke(RegisterAdvanceMedia $message): OnlineEntryMedia
     {
         $participant = $this->participantRepository->getActiveOfCompetition($message->competitionId, $message->participantId);
-        $run = $this->runRepository->getOfRound($message->roundId, $message->runId);
+        $run = $this->runRepository->getToChange($message->roundId, $message->runId);
         $latest = $this->advanceSolving->runOf($message->roundId, $participant);
 
         if ($latest === null || $latest->onlineEntry->id->equals($run->onlineEntry->id) === false) {

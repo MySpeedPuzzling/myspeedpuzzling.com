@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Message;
 
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLock;
-use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunLock;
 
 /**
  * What the page of a solve recorded in advance did - Done, its undo, the pieces at the end, the camera lost, a picture
@@ -27,6 +27,6 @@ readonly final class RecordAdvanceRunEvents implements SerializedByLock
 
     public function lockKey(): string
     {
-        return CompetitionParticipantsLock::key($this->competitionId);
+        return OnlineAdvanceRunLock::key($this->runId);
     }
 }

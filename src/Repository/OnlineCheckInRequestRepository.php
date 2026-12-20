@@ -107,6 +107,17 @@ readonly final class OnlineCheckInRequestRepository
     }
 
     /**
+     * Whether a check-in of somebody who is not this account let them in as the participant - and no host took it back
+     */
+    public function hasSomebodyElseIn(string $participantId, string $playerId): bool
+    {
+        return array_any(
+            $this->inOfParticipant($participantId),
+            static fn (OnlineCheckInRequest $request): bool => $request->player?->id->toString() !== strtolower($playerId),
+        );
+    }
+
+    /**
      * Whether the participant's latest check-in that let somebody in was taken back by a host (and nobody was let in as
      * them since) - their account alone no longer lets them in, a host decides (CheckInToVenueHandler step 3)
      */
@@ -136,7 +147,8 @@ readonly final class OnlineCheckInRequestRepository
     }
 
     /**
-     * Every check-in that may hold the account's name: made with it, or of (or instead of) a participant linked to it
+     * Every check-in that may hold the account's name: made with it, of (or instead of) a participant linked to it, or one
+     * that named the player as a partner they picked (venue-parts.md §9)
      *
      * @return list<OnlineCheckInRequest>
      */
@@ -152,12 +164,29 @@ readonly final class OnlineCheckInRequestRepository
             ->from(OnlineCheckInRequest::class, 'request')
             ->leftJoin('request.participant', 'participant')
             ->leftJoin('request.replaces', 'replaces')
-            ->where('request.player = :playerId OR participant.player = :playerId OR replaces.player = :playerId')
+            ->where('request.player = :playerId OR participant.player = :playerId OR replaces.player = :playerId OR request.id IN (:picking)')
             ->setParameter('playerId', strtolower($playerId))
+            ->setParameter('picking', $this->idsPicking(strtolower($playerId)))
             ->getQuery()
             ->getResult();
 
         return $requests;
+    }
+
+    /**
+     * The check-ins whose named partners hold the player (OnlineCheckInRequest::$teams) - jsonb containment is not DQL
+     *
+     * @return list<string>
+     */
+    private function idsPicking(string $playerId): array
+    {
+        /** @var list<string> $ids */
+        $ids = $this->entityManager->getConnection()->fetchFirstColumn(
+            'SELECT id FROM online_check_in_request WHERE teams @> CAST(:picked AS jsonb)',
+            ['picked' => json_encode([['members' => [['player' => $playerId]]]], JSON_THROW_ON_ERROR)],
+        );
+
+        return $ids;
     }
 
     /**

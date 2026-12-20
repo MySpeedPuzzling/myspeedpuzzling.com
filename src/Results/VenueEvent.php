@@ -13,6 +13,9 @@ use DateTimeImmutable;
  */
 readonly final class VenueEvent
 {
+    /**
+     * @param list<VenueTeamRound> $teamRounds its pair and team rounds that have not started, by start
+     */
     public function __construct(
         public string $competitionId,
         public string $name,
@@ -33,6 +36,14 @@ readonly final class VenueEvent
         public null|string $slug = null,
         public bool $isEdition = false,
         public null|string $seriesSlug = null,
+        public array $teamRounds = [],
+        // No individual round: whoever checks in plays with somebody
+        public bool $teamsOnly = false,
     ) {
+    }
+
+    public function teamRound(string $roundId): null|VenueTeamRound
+    {
+        return array_find($this->teamRounds, static fn (VenueTeamRound $round): bool => $round->id === strtolower($roundId));
     }
 }

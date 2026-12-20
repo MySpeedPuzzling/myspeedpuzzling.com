@@ -59,18 +59,29 @@ window.Element.prototype.getBoundingClientRect = function () {
 let waiting = [];
 let told = [];
 let answerAfterMs = 100;
+let changesAt = null;
+let reads = [];
 globalThis.fetch = window.fetch = async (url, options = {}) => {
     if (options.method !== 'POST') {
-        return new Response(`<ul>${waiting.map(row).join('')}</ul>`, { status: 200 });
+        reads.push(Date.now());
+
+        // The server's clock is an hour ahead of this computer's
+        return new Response(`<ul${changesAt === null ? '' : ` data-venue-changes-at="${changesAt + 3_600_000}"`}>${waiting.map(row).join('')}</ul>`, { status: 200, headers: { Date: new Date(Date.now() + 3_600_000).toUTCString() } });
     }
 
     const name = url.split('/').pop();
     const what = url.includes('/undo/') ? 'undo' : options.body.get('decision');
-    told.push(`${what} ${name}`);
+    const read = options.body.getAll('together[]');
+    told.push([what, name, ...read].join(' '));
     await new Promise((resolve) => setTimeout(resolve, answerAfterMs));
 
     if (name === 'Refused') {
         return new Response(JSON.stringify({ level: 'warning', message: 'Somebody here has that name already.', card: null }), { status: 200 });
+    }
+
+    // Their pair has finished already: the host reads what that means first
+    if (name === 'Paired' && !read.includes('row:finished')) {
+        return new Response(JSON.stringify({ level: 'question', title: 'Together?', message: 'Finished already, in 48:12.', yes: 'Yes, together', together: ['row:finished'], card: null }), { status: 200 });
     }
 
     waiting = waiting.filter((each) => each !== name);
@@ -98,6 +109,16 @@ const { Application } = await import('@hotwired/stimulus');
 const { default: LiveController } = await import('../assets/controllers/online_venue_live_controller.js');
 const application = Application.start(window.document.documentElement);
 application.register('online-venue-live', LiveController);
+application.register('organizer-confirm', (await import('../assets/controllers/organizer_confirm_controller.js')).default);
+
+// What jsdom lacks of a dialog: `close` comes after the call that closed it, as in a browser
+Object.defineProperty(window.HTMLDialogElement.prototype, 'showModal', { configurable: true, value() { this.open = true; } });
+Object.defineProperty(window.HTMLDialogElement.prototype, 'close', { configurable: true, value() {
+    if (this.open) {
+        this.open = false;
+        setTimeout(() => this.dispatchEvent(new window.Event('close')), 0);
+    }
+} });
 
 async function open(names, latency = 100) {
     waiting = names;
@@ -105,8 +126,10 @@ async function open(names, latency = 100) {
     answerAfterMs = latency;
     window.document.body.innerHTML = '';
     await clock.advance(50);
-    window.document.body.innerHTML = '<div data-controller="online-venue-live" data-online-venue-live-url-value="https://msp.test/list" data-online-venue-live-topic-value="" data-online-venue-live-hub-value="" data-online-venue-live-failed-value="Not sent" data-action="submit->online-venue-live#answer">'
-        + `<div data-online-venue-live-target="list"><ul>${names.map(row).join('')}</ul></div><p data-online-venue-live-target="said"></p></div>`;
+    window.document.body.innerHTML = '<div data-controller="organizer-confirm"><div data-controller="online-venue-live" data-online-venue-live-url-value="https://msp.test/list" data-online-venue-live-topic-value="" data-online-venue-live-hub-value="" data-online-venue-live-failed-value="Not sent" data-action="submit->online-venue-live#answer">'
+        + `<div data-online-venue-live-target="list"><ul>${names.map(row).join('')}</ul></div><p data-online-venue-live-target="said"></p></div>`
+        + '<dialog data-organizer-confirm-target="dialog" data-action="click->organizer-confirm#backdrop close->organizer-confirm#closed"><h2 data-organizer-confirm-target="title"></h2><p data-organizer-confirm-target="text"></p>'
+        + '<button type="button" data-action="organizer-confirm#no">Cancel</button><button type="button" data-action="organizer-confirm#yes" data-organizer-confirm-target="yes"></button></dialog></div>';
     await clock.advance(50);
 }
 
@@ -170,6 +193,37 @@ await clock.advance(1500);
 tap(350, 60);
 await clock.advance(200);
 facts.undo = told.join(', ');
+
+// Into a pair that has finished: a question first, and a double tap does not answer it - cancelled, nothing is kept
+const dialog = () => window.document.querySelector('dialog');
+const press = (text) => [...dialog().querySelectorAll('button')].find((button) => button.textContent === text).dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+const shown = () => (dialog().open ? [...dialog().querySelectorAll('h2, p')].map((each) => each.textContent).join(' ') : null);
+await open(['Paired', 'Ethan']);
+facts.question = [];
+tap(50, 60);
+await clock.advance(200);
+facts.question.push(shown());
+press('Yes, together');
+await clock.advance(800);
+facts.question.push(shown(), told.join(', '));
+press('Cancel');
+await clock.advance(50);
+facts.question.push(shown(), rows().join(', '), window.document.querySelectorAll('input[name="together[]"]').length);
+await clock.advance(4000);
+tap(50, 60);
+await clock.advance(1000);
+press('Yes, together');
+await clock.advance(200);
+facts.question.push(shown(), told.join(', '), rows().join(', '));
+
+// A round somebody waits for begins between two polls: the list is read again right then, not up to 20 s later
+await open(['Gus']);
+changesAt = Date.now() + 27_000;
+reads = [];
+await clock.advance(40_000);
+facts.readsAfterTheStart = reads.map((at) => at - changesAt).filter((at) => at >= 0 && at < 2500).length;
+facts.reads = reads.length;
+changesAt = null;
 facts.errors = clock.errors.map(String);
 
 process.stdout.write(JSON.stringify(facts));

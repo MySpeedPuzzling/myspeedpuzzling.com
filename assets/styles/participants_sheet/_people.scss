@@ -957,6 +957,36 @@ $people-panel-width: 24rem;
     font-size: .8125rem;
     line-height: 1.5;
     white-space: nowrap;
+
+    // In a narrow column the text gives way, never the two buttons: the attendance page sends the host here for them
+    td & {
+        max-width: 100%;
+        vertical-align: middle;
+    }
+}
+
+.sheet-request-cell {
+    display: flex;
+    align-items: center;
+    gap: .375rem;
+
+    .sheet-request-who {
+        flex: 1 1 auto;
+        overflow: hidden;
+        min-width: 4rem;
+        text-overflow: ellipsis;
+    }
+
+    .sheet-request-chip {
+        flex: 0 1 auto;
+        min-width: 5.5rem;
+    }
+}
+
+.sheet-request-chip-text {
+    overflow: hidden;
+    min-width: 0;
+    text-overflow: ellipsis;
 }
 
 button.sheet-request-chip {
@@ -967,6 +997,7 @@ button.sheet-request-chip {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex: none;
     width: 1.5rem;
     height: 1.25rem;
     padding: 0;

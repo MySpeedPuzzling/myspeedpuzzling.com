@@ -1,0 +1,17 @@
+{#
+    Who plays with somebody already and named somebody else themselves (VenueTeamTogether, docs/features/online-competitions/
+    venue-parts.md §9): the host reads both words before they answer - a yes takes apart whom a form put together, the
+    organiser's own pair or team stays. Variable: team (VenueWaitingTeam).
+#}
+{% for one in team.together %}
+    {% set words = {'%name%': one.name, '%mates%': one.mates|join(', '), '%names%': team.names|join(', '), '%by%': one.by} %}
+    <p class="small mb-2" data-venue-together="{{ one.by is null ? 'organiser' : 'form' }}">
+        {%- if one.by is null -%}
+            {{ 'online_venue.attendance.teams.organiser_pair'|trans(words) }}
+        {%- elseif one.isOwnWord -%}
+            {{ 'online_venue.attendance.teams.moves_own'|trans(words) }}
+        {%- else -%}
+            {{ 'online_venue.attendance.teams.moves'|trans(words) }}
+        {%- endif -%}
+    </p>
+{% endfor %}

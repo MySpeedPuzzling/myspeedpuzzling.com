@@ -7,7 +7,8 @@
  * nothing, asks nothing and the page has no word of it. With them they are read again when the page opens and when it comes
  * back (Back from the recording - also a page the browser or the app kept as it was), and every half a minute while one of
  * them may still move: what was open is sent meanwhile, perhaps from another device. Never on the screens of the round
- * itself. Typed text (round names) only as textContent. No DOM at import (tests/online-advance-harness.mjs).
+ * itself. Who comes into a pair that has a recording (a host's yes at the check-in, §9) has a page without cards and words:
+ * it loads itself again, once. Typed text (round names) only as textContent. No DOM at import (tests/online-advance-harness.mjs).
  */
 
 import { register } from './panels.js';
@@ -59,6 +60,35 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
     let reading = 0;
     let timer = null;
     let roundId = null;
+
+    /**
+     * The page was opened before this person had anything solved in advance - it can not say it. There is no entry of the
+     * live round then, so nothing is lost by a new load; the mark keeps a server that still gives no cards from a loop.
+     * It is this run's: gone with it, so another one solved in this tab reads its words too
+     */
+    const markOf = (round) => `msp:compete:advance-words:${round}`;
+    const forgetMark = (round) => {
+        try {
+            page.sessionStorage.removeItem(markOf(round));
+        } catch (e) {
+            // No storage: no mark either
+        }
+    };
+    const loadWithWords = (round) => {
+        const key = markOf(round);
+
+        try {
+            if (page.sessionStorage.getItem(key) !== null) {
+                return;
+            }
+
+            page.sessionStorage.setItem(key, '1');
+        } catch (e) {
+            return;
+        }
+
+        page.location.reload();
+    };
 
     const root = () => element?.closest?.('.compete') ?? null;
 
@@ -167,6 +197,12 @@ export function createAdvancePanel({ fetch: request = (...args) => globalThis.fe
             const solved = cards.length > 0 && state?.solvedInAdvance === true;
 
             const round = state?.round?.id ?? null;
+
+            if (state?.solvedInAdvance === true && cards.length === 0 && round !== null) {
+                loadWithWords(round);
+            } else if (round !== null) {
+                forgetMark(round);
+            }
 
             if (drawn === solved && round === roundId) {
                 return;

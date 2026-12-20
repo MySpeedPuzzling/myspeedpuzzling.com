@@ -6,7 +6,8 @@
     (online_venue_wait_controller.js); an answer reloads the page, which sends a yes to the personal link. Signing in is
     offered (a player on the list is in with one tap). The name as they typed it, with "Fix my name" (takes the check-in
     back, the form again), and a line when the connection is gone. Variables: venue, page_url, status_url, topic,
-    signed_in, typed_name, instead_of (null), is_guest (they typed the name - a player's comes from their profile).
+    signed_in, typed_name, instead_of (null), is_guest (they typed the name - a player's comes from their profile),
+    partners (list<{round, names}> as they typed them).
 #}
 
 {% set hide_comparison_launcher = true %}
@@ -31,8 +32,9 @@
             <p class="online-join-why">{{ 'online_venue.waiting.keep_open'|trans }}</p>
             <p class="mb-1 text-break">{{ (is_guest ? 'online_venue.waiting.you_typed' : 'online_venue.waiting.you_are')|trans }} <strong data-venue-typed-name>{{ typed_name }}</strong></p>
             {% if instead_of %}<p class="small text-break mb-1" data-venue-typed-instead>{{ 'online_venue.attendance.instead_of'|trans({'%name%': instead_of}) }}</p>{% endif %}
+            {% for partner in partners %}<p class="small text-break mb-1" data-venue-typed-partners>{{ 'online_venue.waiting.partners'|trans({'%round%': partner.round, '%names%': partner.names|join(', ')}) }}</p>{% endfor %}
             <form method="post" action="{{ page_url }}" data-turbo="false">
-                <input type="hidden" name="action" value="forget">
+                <input type="hidden" name="act" value="forget">
                 <button type="submit" class="btn btn-link btn-sm" data-venue-forget>{{ (is_guest ? 'online_venue.waiting.fix_name' : 'online_venue.waiting.start_over')|trans }}</button>
             </form>
         </section>

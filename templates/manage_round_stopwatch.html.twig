@@ -159,6 +159,11 @@
                     </div>
                 </div>
 
+                {# Pairs and teams no host has confirmed yet (venue-parts.md §9): a hint, the start never waits for it #}{% if pairs_to_confirm is not null %}
+
+                    <div data-stopwatch-when="idle scheduled" {{ phase not in ['idle', 'scheduled'] ? 'hidden' }}>{{ include('online_rounds/_pairs_to_confirm.html.twig', {competition_id: competition_id, count: pairs_to_confirm}, with_context: false) }}</div>
+                {% endif %}
+
                 {# A start at a chosen moment - a wall time of the round's zone; the server says what is wrong with it #}
                 <details class="mng-more round-clock-at" data-stopwatch-when="idle" {{ phase != 'idle' ? 'hidden' }}>
                     <summary>{{ 'competition.stopwatch.start_at'|trans }}</summary>

@@ -107,7 +107,7 @@ final class LoungeVoiceOfBeforeARoundTest extends KernelTestCase
         $this->clock->modify('+5 minutes');
         self::assertSame([self::OLIVIA, self::NORA], $this->counting());
 
-        $this->startIn('+10 seconds');
+        $this->startIn(10);
         self::assertSame([self::NORA], $this->counting(), 'the countdown');
         $this->clock->modify('+20 minutes');
         self::assertSame([self::NORA], $this->counting(), 'solving');
@@ -136,7 +136,7 @@ final class LoungeVoiceOfBeforeARoundTest extends KernelTestCase
         }
 
         $this->ask(self::OLIVIA);
-        $this->startIn('+10 seconds');
+        $this->startIn(10);
         $this->clock->modify('+20 minutes');
         $this->done(self::OLIVIA);
 
@@ -161,10 +161,10 @@ final class LoungeVoiceOfBeforeARoundTest extends KernelTestCase
     {
         $this->ask(self::OLIVIA);
         $this->ask(self::ARTHUR, handOnly: true);
-        $this->startIn('+10 seconds');
+        $this->startIn(10);
 
-        foreach (['the countdown' => '+0 seconds', 'solving' => '+20 minutes'] as $when => $later) {
-            $this->clock->modify($later);
+        foreach (['the countdown' => 0, 'solving' => 1200] as $when => $seconds) {
+            $this->clock->sleep($seconds);
             self::assertSame('still_solving', $this->refusalOf($this->letSpeak(self::OLIVIA)), $when);
             self::assertSame('still_solving', $this->refusalOf($this->letSpeak(self::ARTHUR)), $when);
         }
@@ -191,7 +191,7 @@ final class LoungeVoiceOfBeforeARoundTest extends KernelTestCase
         $this->changed();
         $this->ask(self::OLIVIA);
         $this->ask(self::ARTHUR);
-        $this->startIn('+10 seconds');
+        $this->startIn(10);
         $this->clock->modify('+20 minutes');
         self::assertSame([], $this->counting());
 
@@ -210,27 +210,27 @@ final class LoungeVoiceOfBeforeARoundTest extends KernelTestCase
     /**
      * A start taken back or moved away leaves no trace on the round - what it switched off stays off
      *
-     * @return iterable<string, array{string, Closure(MockClock): (CancelRoundStart|StopRoundStopwatch|ScheduleRoundStart|ResetRoundStopwatch)}>
+     * @return iterable<string, array{int, Closure(MockClock): (CancelRoundStart|StopRoundStopwatch|ScheduleRoundStart|ResetRoundStopwatch)}>
      */
     public static function startsTakenBack(): iterable
     {
-        yield 'the countdown is called off' => ['+5 seconds', static fn (): CancelRoundStart => new CancelRoundStart(self::ROUND, self::HOST)];
-        yield 'and stopped' => ['+5 seconds', static fn (): StopRoundStopwatch => new StopRoundStopwatch(self::ROUND)];
-        yield 'and moved an hour' => ['+5 seconds', static fn (MockClock $clock): ScheduleRoundStart => new ScheduleRoundStart(self::ROUND, self::second($clock, '+1 hour'), self::HOST, kind: ScheduledStartKind::Moment)];
-        yield 'a Reset while they solve' => ['+10 minutes', static fn (): ResetRoundStopwatch => new ResetRoundStopwatch(self::ROUND, self::COMPETITION)];
+        yield 'the countdown is called off' => [5, static fn (): CancelRoundStart => new CancelRoundStart(self::ROUND, self::HOST)];
+        yield 'and stopped' => [5, static fn (): StopRoundStopwatch => new StopRoundStopwatch(self::ROUND)];
+        yield 'and moved an hour' => [5, static fn (MockClock $clock): ScheduleRoundStart => new ScheduleRoundStart(self::ROUND, self::second($clock, 3600), self::HOST, kind: ScheduledStartKind::Moment)];
+        yield 'a Reset while they solve' => [600, static fn (): ResetRoundStopwatch => new ResetRoundStopwatch(self::ROUND, self::COMPETITION)];
     }
 
     /**
      * @param Closure(MockClock): (CancelRoundStart|StopRoundStopwatch|ScheduleRoundStart|ResetRoundStopwatch) $action
      */
     #[DataProvider('startsTakenBack')]
-    public function testAStartTakenBackBringsNoMicrophoneBack(string $after, Closure $action): void
+    public function testAStartTakenBackBringsNoMicrophoneBack(int $secondsLater, Closure $action): void
     {
         $this->ask(self::OLIVIA);
         $this->ask(self::NORA);
         $this->clock->modify('+5 minutes');
-        $this->startIn('+30 seconds');
-        $this->clock->modify($after);
+        $this->startIn(30);
+        $this->clock->sleep($secondsLater);
         self::assertSame([self::NORA], $this->counting());
 
         $this->actions()->dispatch($action($this->clock));
@@ -246,7 +246,7 @@ final class LoungeVoiceOfBeforeARoundTest extends KernelTestCase
     public function testAStartFarAheadSwitchesNothingOff(): void
     {
         $this->ask(self::OLIVIA);
-        $this->startIn('+1 hour', ScheduledStartKind::Moment);
+        $this->startIn(3600, ScheduledStartKind::Moment);
         self::assertSame([self::OLIVIA], $this->counting());
         $this->actions()->dispatch(new CancelRoundStart(self::ROUND, self::HOST));
         $this->changed();
@@ -264,8 +264,8 @@ final class LoungeVoiceOfBeforeARoundTest extends KernelTestCase
         $this->ask(self::OLIVIA);
         $this->ask(self::ARTHUR);
         $this->clock->modify('+5 minutes');
-        $this->startIn('+10 seconds');
-        $this->startIn('+10 seconds', round: $other);
+        $this->startIn(10);
+        $this->startIn(10, round: $other);
         $this->clock->modify('+20 minutes');
 
         $this->done(self::OLIVIA);
@@ -340,18 +340,18 @@ final class LoungeVoiceOfBeforeARoundTest extends KernelTestCase
         return self::getContainer()->get(ApiRoundStopwatchActions::class);
     }
 
-    private function startIn(string $later, ScheduledStartKind $kind = ScheduledStartKind::Countdown, string $round = self::ROUND): void
+    private function startIn(int $seconds, ScheduledStartKind $kind = ScheduledStartKind::Countdown, string $round = self::ROUND): void
     {
         $this->entityManager->clear();
-        $this->actions()->dispatch(new ScheduleRoundStart($round, self::second($this->clock, $later), self::HOST, kind: $kind));
+        $this->actions()->dispatch(new ScheduleRoundStart($round, self::second($this->clock, $seconds), self::HOST, kind: $kind));
         $this->changed();
     }
 
-    private static function second(MockClock $clock, string $later): \DateTimeImmutable
+    private static function second(MockClock $clock, int $seconds): \DateTimeImmutable
     {
-        $moment = $clock->now()->modify($later);
+        $now = $clock->now();
 
-        return $moment->setTimestamp($moment->getTimestamp());
+        return $now->setTimestamp($now->getTimestamp() + $seconds);
     }
 
     private function ask(string $participantId, bool $handOnly = false): string

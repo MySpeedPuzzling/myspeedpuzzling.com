@@ -5,13 +5,18 @@
  * - **Whom**: the same rule as the lounge's own listening. Our server says who may be heard (`heard`, LoungeVenue - the
  *   list every phone in the lounge gets), the session is told it (setVoices(): a voice taken off is silent at once), and
  *   only a microphone on that list is asked for (host_voices.js mayBeHeardIn()) - while the lounge is open and the switch
- *   is on. No answer yet = nobody. A solver, somebody at the microphone test, somebody muted or taken out is not on it.
+ *   is on. A solver, somebody at the microphone test, somebody muted or taken out is not on it.
+ * - **How long a list counts** (the phones' rule for cameras, lounge_panel.js: an answer counts from when the server built
+ *   it, never from before the hall was joined): LIST_COUNTS_FOR_MS, then nobody is heard and the line says so. A new session,
+ *   a connection that broke and switching off forget it; `ask` is called for a new one, and only an answer asked for after
+ *   that (reading()) counts.
  * - **What it costs**: a voice is received only while it is on that list (the server opens at most 12 by itself) - the
  *   number of people in the hall changes nothing.
  * - **Once**: one window of a browser plays the lounge (Web Locks, SoundTurn): the one whose switch was tapped last; the
  *   other one waits and takes over when that one goes. The other hosts have a turn of their own (two stage pages of one
  *   host), and a host with the stage and the control room open is played once (hostVoices()). Two computers side by side
- *   cannot know of each other. Nobody hears themselves: the session leaves the page's own person out.
+ *   cannot know of each other. Nobody hears themselves: the session leaves the page's own person out. A window that cannot
+ *   get into the hall (setLink(), NO_HALL) lets its turns go, and waits in line once it is in.
  * - **The browser refuses to play**: `blocked` - the page shows "Tap to hear", startAudio() is that tap.
  *
  * No DOM at import: the box for the elements, the locks, the timers and the analysers are injected
@@ -30,6 +35,10 @@ export const LEVEL_EVERY_MS = 200;
 // Marked this long after the last loud moment: words have gaps
 export const SPEAKING_FOR_MS = 800;
 const LOUD_FROM = 0.06;
+// Three polls without a good answer: somebody muted, taken out or solving by now may be on the list
+export const LIST_COUNTS_FOR_MS = 15000;
+// The link's states (console_room.js RoomLink) in which this window plays nothing, for good or for long
+const NO_HALL = ['unavailable', 'forbidden', 'sign_in', 'unreachable'];
 
 export const levelHeard = (level) => level >= LOUD_FROM;
 
@@ -57,8 +66,13 @@ export function soundWanted({ stored, joined }) {
     return stored === null ? joined === true : stored === 'on';
 }
 
-/** The text beside the switch: what is heard, or why nothing is. `connection`: the link's state, where the page has one */
-export function loungeLine({ on, open, elsewhere, playing, blocked = false, connection = 'connected' }) {
+/** The text beside the switch: what is heard, or why nothing is. `connection`: the link's state */
+export function loungeLine({ on, open, elsewhere, playing, stale = false, blocked = false, connection = 'connected' }) {
+    // "Tap to hear" stands here for another host only: whatever the lounge does, say what the tap is for
+    if (blocked && playing === 0) {
+        return 'hosts_blocked';
+    }
+
     if (!on) {
         return 'lounge_off';
     }
@@ -72,7 +86,7 @@ export function loungeLine({ on, open, elsewhere, playing, blocked = false, conn
     }
 
     if (open === null) {
-        return 'connecting';
+        return stale ? 'lounge_stale' : 'connecting';
     }
 
     if (open && playing > 0) {
@@ -193,6 +207,7 @@ export class LoungeSound {
      * @param {string} options.day                   the hall: one window per day's hall plays
      * @param {boolean} [options.playsHosts]         the other hosts' voices too (the stage page) - whatever the switch says
      * @param {function(): void} [options.onChange]  status() may say something else
+     * @param {function(): void} [options.ask]       the server's `lounge` is needed now: read it, setLounge()
      * @param {LockManager|null} [options.locks]
      * @param {(function(): {level: function(object): number, forget: function(object): void, close: function(): void})|null} [options.createAnalysers]
      */
@@ -201,17 +216,25 @@ export class LoungeSound {
         day,
         playsHosts = false,
         onChange = () => {},
+        ask = () => {},
         locks = globalThis.navigator?.locks ?? null,
         timers = browserTimers(),
         createAnalysers = streamAnalysers,
     }) {
         this.box = box;
         this.onChange = onChange;
+        this.ask = ask;
         this.timers = timers;
         this.createAnalysers = createAnalysers;
         this.session = null;
         this.list = [];
+        this.link = null;
         this.lounge = null;
+        // The list was too old, or none came: not "connecting" any more
+        this.stale = false;
+        this.reads = 0;
+        this.countsFrom = 0;
+        this.ageTimer = null;
         this.told = null;
         this.on = false;
         this.closed = false;
@@ -239,11 +262,11 @@ export class LoungeSound {
         this.on = on;
 
         if (on) {
-            this.turn.ask({ steal: tap });
-            this.watchElsewhere();
+            this.askTurn({ steal: tap });
         } else {
             this.turn.release();
             this.forgetElsewhere();
+            this.forgetLounge();
         }
 
         this.sync();
@@ -254,8 +277,51 @@ export class LoungeSound {
         return this.on && this.turn.mine;
     }
 
+    /** Whether the page's connection to the hall is wanted: to play, to get its turn back, or to say why it is not there */
+    needsHall() {
+        return this.on && (this.turn.mine || this.hasNoHall() || (this.link === 'connected' && !this.elsewhere));
+    }
+
+    hasNoHall() {
+        return NO_HALL.includes(this.link);
+    }
+
+    /** The state of the page's connection to the hall (RoomLink's onStatus); null = none */
+    setLink(status) {
+        if (this.closed || status === this.link) {
+            return;
+        }
+
+        this.link = status;
+
+        if (status !== null) {
+            this.forgetLounge();
+        }
+
+        if (status === 'connected') {
+            this.hostsTurn?.ask();
+
+            if (this.on && !this.turn.wanted) {
+                this.askTurn();
+            }
+        }
+
+        if (this.hasNoHall()) {
+            this.turn.release();
+            this.hostsTurn?.release();
+            this.forgetElsewhere();
+        }
+
+        this.sync();
+        this.askForLounge();
+    }
+
     /** The host starts speaking from this window: everything plays here */
     takeOver() {
+        if (this.hasNoHall()) {
+            return;
+        }
+
         this.hostsTurn?.ask({ steal: true });
 
         if (this.on) {
@@ -263,12 +329,64 @@ export class LoungeSound {
         }
     }
 
-    /** The server's `lounge` ({open, heard}); anything else = no answer, what was playing stays */
-    setLounge(lounge) {
-        if (!this.closed && lounge !== null && typeof lounge === 'object' && typeof lounge.open === 'boolean' && Array.isArray(lounge.heard)) {
-            this.lounge = { open: lounge.open, heard: lounge.heard };
-            this.sync();
+    /** Taken before the server is asked, handed to setLounge() with the answer: which one is newer, and how old it is */
+    reading() {
+        this.reads += 1;
+
+        return { read: this.reads, atMs: this.timers.now() };
+    }
+
+    /** The server's `lounge` ({open, heard, ageMs}); anything else = no answer, what is in hand stays as long as it counts */
+    setLounge(lounge, { read, atMs } = this.reading()) {
+        if (this.closed || lounge === null || typeof lounge !== 'object' || typeof lounge.open !== 'boolean' || !Array.isArray(lounge.heard)) {
+            return;
         }
+
+        const asOfMs = atMs - (Number.isFinite(lounge.ageMs) && lounge.ageMs > 0 ? lounge.ageMs : 0);
+
+        if (read <= this.countsFrom || this.timers.now() - asOfMs >= LIST_COUNTS_FOR_MS) {
+            return;
+        }
+
+        this.countsFrom = read;
+        this.lounge = { open: lounge.open, heard: lounge.heard, asOfMs };
+        this.stale = false;
+        this.watchAge(asOfMs);
+        this.sync();
+    }
+
+    /** Nobody may be heard by what was read until now */
+    forgetLounge() {
+        this.lounge = null;
+        this.told = null;
+        this.stale = false;
+        this.countsFrom = this.reads;
+        this.timers.clear(this.ageTimer);
+        this.ageTimer = null;
+    }
+
+    /** This window plays the lounge and has no list: a new one now */
+    askForLounge() {
+        if (this.playsHere() && this.session !== null && this.lounge === null && (this.link === null || this.link === 'connected')) {
+            this.stale = false;
+            this.watchAge(this.timers.now());
+            this.ask();
+        }
+    }
+
+    watchAge(asOfMs) {
+        this.timers.clear(this.ageTimer);
+        this.ageTimer = this.timers.set(() => {
+            this.ageTimer = null;
+            this.lounge = null;
+            this.stale = true;
+            this.sync();
+        }, asOfMs + LIST_COUNTS_FOR_MS - this.timers.now());
+    }
+
+    /** The list that counts now - never one too old, also when the timer was late (a computer that slept) */
+    heard() {
+        return this.lounge?.open === true && this.timers.now() - this.lounge.asOfMs < LIST_COUNTS_FOR_MS ? this.lounge.heard : [];
     }
 
     setSession(session) {
@@ -277,9 +395,10 @@ export class LoungeSound {
         this.list = [];
         this.letGoOf([...this.voices.keys()]);
         this.session = this.closed ? null : session;
-        this.told = null;
+        this.forgetLounge();
         this.session?.room?.on?.(AUDIO_PLAYBACK_CHANGED, this.onPlayback);
         this.sync();
+        this.askForLounge();
     }
 
     setList(list) {
@@ -300,8 +419,9 @@ export class LoungeSound {
     status() {
         return {
             on: this.on,
-            connection: this.session === null ? 'connecting' : 'connected',
+            connection: this.link !== null && this.link !== 'connected' ? this.link : (this.session === null ? 'connecting' : 'connected'),
             open: this.lounge?.open ?? null,
+            stale: this.stale,
             elsewhere: this.on && this.elsewhere,
             playing: [...this.voices.values()].filter(({ entry }) => entry.kind === 'participant').length,
             blocked: this.voices.size > 0 && this.session?.room?.canPlaybackAudio === false,
@@ -330,6 +450,16 @@ export class LoungeSound {
         }
 
         this.sync();
+        this.askForLounge();
+    }
+
+    askTurn({ steal = false } = {}) {
+        if (this.hasNoHall()) {
+            return;
+        }
+
+        this.turn.ask({ steal });
+        this.watchElsewhere();
     }
 
     watchElsewhere() {
@@ -351,8 +481,9 @@ export class LoungeSound {
     /** Whom this window plays now: entry → at volume 0? */
     wanted() {
         const hosts = this.hostsTurn?.mine === true ? hostVoices(this.list.filter((entry) => entry.kind === 'moderator'), true) : new Map();
-        const lounge = this.playsHere() && this.lounge?.open === true
-            ? this.list.filter((entry) => entry.kind === 'participant' && entry.microphone && mayBeHeardIn(entry.identity, this.lounge.heard))
+        const heard = this.heard();
+        const lounge = this.playsHere()
+            ? this.list.filter((entry) => entry.kind === 'participant' && entry.microphone && mayBeHeardIn(entry.identity, heard))
             : [];
 
         return new Map([...hosts, ...lounge.map((entry) => [entry, { silent: false }])]);
@@ -383,9 +514,10 @@ export class LoungeSound {
 
     apply() {
         // Before anything else: the session silences a voice taken away at once, RealtimeKit sends it for a while longer
-        const voices = this.lounge === null ? null : (this.lounge.open ? this.lounge.heard : [EVERY_HOST]);
+        const heard = this.heard();
+        const voices = heard.length === 0 ? [EVERY_HOST] : heard;
 
-        if (this.session !== null && voices !== null && JSON.stringify(voices) !== this.told) {
+        if (this.session !== null && JSON.stringify(voices) !== this.told) {
             this.told = JSON.stringify(voices);
             this.session.setVoices?.(voices);
         }

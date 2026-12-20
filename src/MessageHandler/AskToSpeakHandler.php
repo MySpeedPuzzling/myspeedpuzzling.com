@@ -29,7 +29,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *
  * 1. Who gets in (LoungeAccess, the board read fresh): `closed`, `taken_out`, `still_solving` are refused (LoungeRefused).
  * 2. Without a number in the day's rooms (no video key yet) nobody could hear them: `not_in_room`.
- * 3. Open already = open. Voices whose page is gone (LiveVideoVoices::isGone()) are deleted - their places are free.
+ * 3. Open already = open. Voices whose page is gone (LiveVideoVoices::isGone()) or whose person solves now (heard by nobody,
+ *    LoungeVenue) are deleted - their places are free.
  * 4. Fewer than LoungeVoices::MAX_OPEN open, hands not forced and not `handOnly`: the voice opens (a raised hand of
  *    theirs is lowered). Otherwise their hand is raised (or stays where it is in line) - the answer says their place.
  * Hosts are never counted (`h:*`, no rows).
@@ -62,6 +63,15 @@ readonly final class AskToSpeakHandler
         $entered = $this->participantRoundRepository->findOfParticipantInRound($participantId, $round->id->toString()) !== null;
         $refusal = $this->loungeAccess->refusalOf($day, $participant, $round, $entered, fresh: true);
 
+        $voices = $this->liveVideoVoiceRepository->allOf($day->scope);
+        $solving = $this->loungeAccess->stillSolvingAmong($day, [$participantId, ...LoungeVoices::participantsOf($voices)]);
+
+        // The read rule's window too (as ShowLoungeCameraHandler) - else "Microphone" a moment before the start would answer
+        // open while nobody hears them
+        if ($refusal === null && isset($solving[strtolower($participantId)])) {
+            $refusal = 'still_solving';
+        }
+
         if ($refusal !== null) {
             throw new LoungeRefused($refusal);
         }
@@ -76,14 +86,14 @@ readonly final class AskToSpeakHandler
         $own = null;
         $open = 0;
 
-        foreach ($this->liveVideoVoiceRepository->allOf($scope) as $voice) {
+        foreach ($voices as $voice) {
             if ($voice->participant !== null && $voice->participant->id->equals($participant->id)) {
                 $own = $voice;
 
                 continue;
             }
 
-            if ($this->liveVideoVoices->isGone($voice, $nowMs)) {
+            if ($this->liveVideoVoices->isGone($voice, $nowMs) || ($voice->participant !== null && isset($solving[strtolower($voice->participant->id->toString())]))) {
                 $this->liveVideoVoiceRepository->delete($voice);
 
                 continue;

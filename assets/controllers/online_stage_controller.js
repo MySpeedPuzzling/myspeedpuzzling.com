@@ -34,6 +34,8 @@ import { uuidv7 } from '../uuid_v7.js';
  */
 
 const POLL_MS = 5000;
+// A read on a connection that broke never ends by itself, and no poll starts before it
+const READ_FAILS_AFTER_MS = 2 * POLL_MS;
 const BEAT_MS = 10_000;
 
 export default class extends Controller {
@@ -67,7 +69,7 @@ export default class extends Controller {
         this.people = new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) });
 
         if (this.hasLoungeSwitchTarget) {
-            this.sound = new LoungeSound({ box: this.roomTarget, day: this.dayValue, playsHosts: true, onChange: () => this.renderSound() });
+            this.sound = new LoungeSound({ box: this.roomTarget, day: this.dayValue, playsHosts: true, onChange: () => this.renderSound(), ask: () => this.read() });
             // What this browser was told last time - without a tap it never takes the sound from another window
             this.sound.setOn(soundWanted({ stored: storedChoice(deviceStorage()), joined: false }));
         }
@@ -114,11 +116,13 @@ export default class extends Controller {
     // ---------------------------------------------------------------- the server
 
     async read() {
+        const reading = this.sound?.reading();
+
         try {
-            const response = await fetch(this.urlsValue.state, { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' });
+            const response = await fetch(this.urlsValue.state, { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout?.(READ_FAILS_AFTER_MS) });
 
             if (response.ok) {
-                this.took(await response.json());
+                this.took(await response.json(), reading);
             }
         } catch (e) {
             // The next poll
@@ -127,6 +131,8 @@ export default class extends Controller {
 
     /** `of`: which part of the page says what went wrong - the stage's buttons, or the slides */
     async post(body, of = 'stage') {
+        const reading = this.sound?.reading();
+
         try {
             const response = await fetch(this.urlsValue.act, {
                 method: 'POST',
@@ -137,7 +143,7 @@ export default class extends Controller {
             const data = await response.json().catch(() => null);
 
             if (data !== null && typeof data === 'object' && 'stage' in data) {
-                this.took(data);
+                this.took(data, reading);
             }
 
             if (!response.ok) {
@@ -164,10 +170,10 @@ export default class extends Controller {
         return this.post({ act, version: this.state.version, ...extra }, of);
     }
 
-    took(state) {
+    took(state, reading) {
         const wasMuted = this.micShouldBeMuted();
         this.state = state;
-        this.sound?.setLounge(state.lounge);
+        this.sound?.setLounge(state.lounge, reading);
 
         // The tokens are per day's first round: the hall is joined once the page knows it
         if (this.videoValue && this.link === undefined && typeof state.tokenUrl === 'string') {
@@ -238,6 +244,7 @@ export default class extends Controller {
             onSession: (session) => this.joined(session),
             onLost: () => this.lost(),
             onStatus: (status) => {
+                this.sound?.setLink(status);
                 this.connectionTarget.textContent = this.t(status) === status ? '' : this.t(status);
             },
         });
@@ -600,7 +607,9 @@ export default class extends Controller {
         const layout = stageLayout({ stage: state.stage, video: this.videoValue ? { inHall: this.session !== null, unreachable: false } : null });
         this.previewLineTarget.textContent = !layout.show
             ? this.t(state.live ? 'preview_empty' : 'preview_off_air')
-            : (state.stage?.fallback === true ? this.t('fallback') : (layout.line === null ? '' : this.t('video_down')));
+            : (state.stage?.fallback === true ? this.t('fallback') : (layout.line !== null ? this.t('video_down')
+                // Several rounds a day: the preview names the one it shows, a phone shows the one of its own link
+                : (state.stage?.scene === 'results' && typeof state.results?.round === 'string' ? this.t('results_own_round') : '')));
 
         if (!layout.show) {
             this.previewTarget.replaceChildren();

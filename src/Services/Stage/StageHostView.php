@@ -87,8 +87,9 @@ final readonly class StageHostView
             ],
             'screenTaken' => $stage?->screen() !== null && $stage->screen()->equals($me) === false,
             'hostsOnAir' => count($onAir),
-            // Whom a host's page may play (assets/online/lounge_sound.js): the same list every phone in the lounge gets
-            'lounge' => ['open' => $venue['open'], 'heard' => $venue['heard']],
+            // Whom a host's page may play (assets/online/lounge_sound.js): the same list every phone in the lounge gets, and
+            // how long ago it was built - the page plays nobody by one too old
+            'lounge' => ['open' => $venue['open'], 'heard' => $venue['heard'], 'ageMs' => max(0, RoundClock::milliseconds($this->clock->now()) - $venue['builtAtMs'])],
             'results' => ($preview['scene'] ?? null) === StageScene::Results->value ? $this->results($day) : null,
             'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
         ];

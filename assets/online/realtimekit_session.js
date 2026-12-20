@@ -328,6 +328,8 @@ export async function joinRoom({
     let cameras = null;
     let left = false;
     let canPlaybackAudio = true;
+    // The `<audio>` elements the browser did not let play - played again with the first sound that plays
+    const refusedAudio = new Set();
     let giveUpTimer = null;
 
     const roomListeners = new Map();
@@ -681,10 +683,32 @@ export async function joinRoom({
 
     const play = (element) => {
         const result = element.play?.();
+        const isAudio = element.tagName?.toLowerCase?.() === 'audio';
 
-        if (result && typeof result.catch === 'function') {
-            result.catch(() => {
-                if (canPlaybackAudio && element.tagName?.toLowerCase?.() === 'audio') {
+        if (result && typeof result.then === 'function') {
+            result.then(() => {
+                // Sound plays after all, by whatever tap: what was refused before plays now too. A muted element may
+                // always play - it says nothing
+                if (!isAudio || element.muted === true || !element.srcObject) {
+                    return;
+                }
+
+                refusedAudio.delete(element);
+
+                if (!canPlaybackAudio) {
+                    canPlaybackAudio = true;
+                    // Only those: one refused again is not asked without end
+                    refusedAudio.forEach((refused) => play(refused));
+                    emitRoom('audioPlaybackChanged', canPlaybackAudio);
+                }
+            }, () => {
+                if (!isAudio || !element.srcObject) {
+                    return;
+                }
+
+                refusedAudio.add(element);
+
+                if (canPlaybackAudio) {
                     canPlaybackAudio = false;
                     emitRoom('audioPlaybackChanged', false);
                 }
@@ -738,6 +762,7 @@ export async function joinRoom({
     const detachElement = (identity, kind, element) => {
         const key = keyOf(identity, kind);
         attached.get(key)?.delete(element);
+        refusedAudio.delete(element);
 
         if (kind === 'audio') {
             element.muted = true;

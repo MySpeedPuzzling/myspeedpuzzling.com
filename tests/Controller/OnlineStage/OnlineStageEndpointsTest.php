@@ -9,6 +9,7 @@ use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\AskToSpeak;
 use SpeedPuzzling\Web\Services\AnnouncementModals\ResolveAnnouncementModal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -117,16 +118,16 @@ final class OnlineStageEndpointsTest extends WebTestCase
             return $this->json($browser)['lounge'] ?? null;
         };
 
-        self::assertSame(['open' => true, 'heard' => ['h:*']], $lounge());
+        self::assertSame(['open' => true, 'heard' => ['h:*'], 'ageMs' => 0], $lounge());
 
         $participantId = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
         $bus = $browser->getContainer()->get(MessageBusInterface::class);
         $bus->dispatch(new AskToSpeak(self::COMPETITION, self::DAY, OnlineRoundsFixture::ROUND_ONLINE_SOLO, $participantId, 'p:aaaa', $participantId, false));
         $browser->getContainer()->get(LoungeVenue::class)->forget(self::DAY);
-        self::assertSame(['open' => true, 'heard' => ['h:*', 'p:aaaa']], $lounge());
+        self::assertSame(['open' => true, 'heard' => ['h:*', 'p:aaaa'], 'ageMs' => 0], $lounge());
 
         $browser->request('POST', '/en/online-competitions/' . self::COMPETITION . '/moderation/act', ['_token' => 'csrf-token', 'act' => 'mute', 'day' => self::DAY, 'participant_id' => $participantId]);
-        self::assertSame(['open' => true, 'heard' => ['h:*']], $lounge());
+        self::assertSame(['open' => true, 'heard' => ['h:*'], 'ageMs' => 0], $lounge());
 
         $browser->request('POST', '/en/online-competitions/' . self::COMPETITION . '/moderation/act', ['_token' => 'csrf-token', 'act' => 'close_lounge', 'day' => self::DAY]);
         $closed = $lounge();
@@ -146,6 +147,8 @@ final class OnlineStageEndpointsTest extends WebTestCase
             'UPDATE competition_participant_round SET result_seconds = 3723 WHERE round_id = :round AND participant_id = :participant',
             ['round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED],
         );
+        // The board another test of this process read a moment ago is still kept
+        $browser->getContainer()->get(OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
 
         $browser->request('GET', self::BASE . '/state');
         self::assertNull($this->json($browser)['results'] ?? null);

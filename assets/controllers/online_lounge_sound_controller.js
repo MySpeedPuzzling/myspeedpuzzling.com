@@ -10,9 +10,9 @@ import { VenueLive } from '../online_venue_live.js';
  * venue-parts.md §4 "Hosts hear the lounge") - off at every load: a browser plays nothing before a tap.
  *
  * On = this window joins the day's hall (RoomLink, listening only - no camera, no microphone) and plays the lounge's open
- * microphones by the server's list (lounge_sound.js), read from the stage page's state (`online_stage_state`): at once, on
- * the lounge's signal and every POLL_MS. The sound is in one window of the browser: another one (the stage page) that takes
- * it = this one leaves the hall and comes back by itself when that one goes. Off = out of the hall, nothing is read.
+ * microphones by the server's list (lounge_sound.js), read from the stage page's state (`online_stage_state`): once the hall
+ * is joined, on the lounge's signal and every POLL_MS. The sound is in one window of the browser: another one (the stage page)
+ * that takes it = this one leaves the hall and comes back by itself when that one goes. Off = out of the hall, nothing is read.
  * Only the lounge, never a host: the stage page plays those.
  *
  * Who speaks is marked in the list of open microphones (`[data-moderation-speaking]` in `[data-moderation-voice]`,
@@ -20,6 +20,8 @@ import { VenueLive } from '../online_venue_live.js';
  */
 
 const POLL_MS = 5000;
+// A read on a connection that broke never ends by itself, and no other one starts before it
+const READ_FAILS_AFTER_MS = 2 * POLL_MS;
 
 export default class extends Controller {
     static targets = ['room', 'loungeSwitch', 'loungeLine', 'loungeTap', 'loungeSpeaking'];
@@ -34,9 +36,8 @@ export default class extends Controller {
     };
 
     connect() {
-        this.connection = 'connecting';
         this.people = new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) });
-        this.sound = new LoungeSound({ box: this.roomTarget, day: this.dayValue, onChange: () => this.changed() });
+        this.sound = new LoungeSound({ box: this.roomTarget, day: this.dayValue, onChange: () => this.changed(), ask: () => this.read() });
         this.page = this.element.closest('[data-online-moderation]') ?? this.element;
         this.marks = new MutationObserver(() => this.mark());
         this.changed();
@@ -65,14 +66,13 @@ export default class extends Controller {
             return;
         }
 
-        if (this.sound.playsHere()) {
+        if (this.sound.needsHall()) {
             this.join();
         } else {
             this.leave();
         }
 
-        const status = this.sound.status();
-        drawLoungeSound({ toggle: this.loungeSwitchTarget, line: this.loungeLineTarget, tap: this.loungeTapTarget, speaking: this.loungeSpeakingTarget }, { ...status, connection: this.connection }, (key) => this.textsValue[key] ?? this.textsValue.failed);
+        drawLoungeSound({ toggle: this.loungeSwitchTarget, line: this.loungeLineTarget, tap: this.loungeTapTarget, speaking: this.loungeSpeakingTarget }, this.sound.status(), (key) => this.textsValue[key] ?? this.textsValue.failed);
         this.mark();
     }
 
@@ -81,7 +81,6 @@ export default class extends Controller {
             return;
         }
 
-        this.connection = 'connecting';
         const link = new RoomLink({
             tokenUrl: this.urlsValue.token,
             room: 'hall',
@@ -92,10 +91,7 @@ export default class extends Controller {
                 this.off = session.onParticipants((list) => this.sound?.setList(list));
             },
             onLost: () => this.lost(),
-            onStatus: (status) => {
-                this.connection = status;
-                this.changed();
-            },
+            onStatus: (status) => this.sound?.setLink(status),
         });
         this.link = link;
         this.live = new VenueLive({
@@ -111,7 +107,6 @@ export default class extends Controller {
             isVisible: () => true,
         });
         this.live.start();
-        this.live.ask();
         link.connect();
         this.marks.observe(this.page, { childList: true, subtree: true });
     }
@@ -127,7 +122,8 @@ export default class extends Controller {
         this.marks.disconnect();
         this.lost();
         link.close();
-        this.connection = 'connecting';
+        // A switch turned on again tries anew
+        this.sound?.setLink(null);
     }
 
     lost() {
@@ -137,14 +133,16 @@ export default class extends Controller {
     }
 
     async read() {
+        const reading = this.sound?.reading();
+
         try {
-            const response = await fetch(this.urlsValue.state, { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' });
+            const response = await fetch(this.urlsValue.state, { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout?.(READ_FAILS_AFTER_MS) });
 
             if (response.ok) {
-                this.sound?.setLounge((await response.json()).lounge);
+                this.sound?.setLounge((await response.json()).lounge, reading);
             }
         } catch (e) {
-            // What was playing stays until the next answer
+            // What was playing stays for as long as its list counts (LIST_COUNTS_FOR_MS)
         }
     }
 

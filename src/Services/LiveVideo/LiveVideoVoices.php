@@ -45,7 +45,16 @@ final readonly class LiveVideoVoices
             return [self::EVERYBODY];
         }
 
-        $heard = array_map(static fn (LiveVideoVoice $voice): string => $voice->customParticipantId, $this->open($scope->value));
+        return self::listOf($this->open($scope->value));
+    }
+
+    /**
+     * @param list<LiveVideoVoice> $voices
+     * @return list<string> what a page hands to its session's setVoices(): every host and these voices
+     */
+    public static function listOf(array $voices): array
+    {
+        $heard = array_map(static fn (LiveVideoVoice $voice): string => $voice->customParticipantId, $voices);
         sort($heard);
 
         return [self::EVERY_HOST, ...array_values(array_unique($heard))];

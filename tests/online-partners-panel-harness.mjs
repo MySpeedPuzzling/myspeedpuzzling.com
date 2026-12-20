@@ -211,9 +211,9 @@ const scenarios = {
         scene.panel.received({ roundId: 'pairs', startedAtMs: 0, minutesLimit: 1, stoppedAtMs: 60_000 });
         assert.equal(scene.refreshes(), 1);
         assert.deepEqual(scene.texts(), ['Pairs: with Sam - was not confirmed']);
-        // The page says it itself now: once is enough
+        // The page's own words say it too, but not whom they had named
         scene.panel.update({ round: { id: 'pairs', startedAtMs: 0, minutesLimit: 1, notConfirmed: true } });
-        assert.deepEqual(scene.texts(), []);
+        assert.deepEqual(scene.texts(), ['Pairs: with Sam - was not confirmed']);
         scene.panel.unmount();
 
         const stopped = setUp({ first: [line('to_confirm', 'Sam')], answers: [[line('to_confirm', 'Sam')]] });

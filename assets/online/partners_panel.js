@@ -57,8 +57,6 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
     let roundId = null;
     // They are in the page's round (an entry): whatever a host answers changes it only before the start
     let isIn = false;
-    // The page's own words say that no host confirmed them
-    let saysNotConfirmed = false;
     let drawn = null;
     // The round that ended unanswered and whose page asked for its state already
     let askedForNext = null;
@@ -98,7 +96,8 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
         const known = clocks.get(line.roundId.toLowerCase());
 
         if (line.state === 'not_confirmed') {
-            return !(saysNotConfirmed && line.roundId === roundId);
+            // Stays to the end: the page's own words do not say whom they had named
+            return true;
         }
 
         return known === undefined || now() < (line.state === 'to_confirm' && !(isIn && line.roundId === roundId) ? known.endsAtMs : known.startedAtMs);
@@ -207,7 +206,6 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
         update(state) {
             roundId = state?.round?.id ?? null;
             isIn = state?.entry !== null && typeof state?.entry === 'object';
-            saysNotConfirmed = state?.round?.notConfirmed === true;
 
             if (roundId !== null && keepClock(roundId, readClock(state))) {
                 reader?.signal();

@@ -56,6 +56,8 @@ const TEXTS = {
     partners_nobody: '%round%: no partner yet.',
     partners_by_organiser: '%round%: the organiser put you together with %names%',
     partners_not_confirmed: '%round%: with %names% - was not confirmed',
+    partners_asked: '%round%: you asked to play with %names%. Your team stays as it is until the organiser answers.',
+    partners_team_name: 'Your team is called %name%.',
 };
 const line = (state, names = '', roundId = 'pairs', round = 'Pairs') => ({ roundId, round, state, names });
 
@@ -239,6 +241,38 @@ const scenarios = {
         assert.deepEqual(scene.texts(), [ended]);
         await scene.timers.advance(60_000);
         assert.deepEqual([scene.texts(), scene.refreshes()], [[ended], 0], 'they played: nothing was left unconfirmed');
+        scene.panel.unmount();
+    },
+
+    'who is in a pair on the page and asked for somebody else reads one question that waits, not a second partner': async () => {
+        const said = [line('to_confirm', 'Jana')];
+        const scene = setUp({ first: said, answers: [said] });
+        const asked = 'Pairs: you asked to play with Jana. Your team stays as it is until the organiser answers.';
+        const plain = 'Pairs: with Jana - the organiser will confirm';
+        scene.panel.mount(scene.element, scene.context);
+        const round = { id: 'pairs', startedAtMs: null };
+        scene.panel.update({ round, entry: { id: 'e' }, team: { name: 'Gus and Hilda', members: ['Gus', 'Hilda'] } });
+        assert.deepEqual(scene.texts(), [asked]);
+        // A pair of one so far: nobody stands in the team box beside them
+        scene.panel.update({ round, entry: { id: 'e' }, team: { name: 'Gus', members: ['Gus'] } });
+        assert.deepEqual(scene.texts(), [plain]);
+        // In the round with nobody, and while the page is about another round: no second partner stands there
+        scene.panel.update({ round, entry: { id: 'e' }, team: null });
+        assert.deepEqual(scene.texts(), [plain]);
+        scene.panel.update({ round: { id: 'solo', startedAtMs: null }, entry: { id: 'e' }, team: null });
+        assert.deepEqual(scene.texts(), [plain]);
+        scene.panel.unmount();
+    },
+
+    'who typed another team name reads which one the team has, on its own round too': async () => {
+        const said = [{ ...line('with', 'Arthur'), teamName: 'The <b>Corner' }, line('with', 'Cleo', 'teams', 'Teams')];
+        const scene = setUp({ first: said, answers: [said] });
+        scene.panel.mount(scene.element, scene.context);
+        assert.deepEqual(scene.texts(), ['Pairs: you are in with Arthur', 'Your team is called The <b>Corner.', 'Teams: you are in with Cleo']);
+        scene.panel.update({ round: { id: 'pairs', startedAtMs: null }, entry: { id: 'e' }, team: { name: 'The <b>Corner', members: [] } });
+        assert.deepEqual(scene.texts(), ['Your team is called The <b>Corner.', 'Teams: you are in with Cleo']);
+        scene.panel.update({ round: { id: 'pairs', startedAtMs: scene.timers.now() }, entry: { id: 'e' } });
+        assert.deepEqual(scene.texts(), ['Teams: you are in with Cleo'], 'gone with the start');
         scene.panel.unmount();
     },
 

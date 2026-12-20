@@ -388,6 +388,11 @@ final class OnlineVenueHostPagesTest extends WebTestCase
     {
         $venueId = OnlineVenueScene::build($this->database, $this->messageBus);
         $second = OnlineVenueScene::addSecondRound($this->database, $this->messageBus, [OnlineRoundsFixture::PARTICIPANT_ANONYMOUS]);
+        $this->database->executeStatement('UPDATE competition_participant_round SET team_id = :team WHERE participant_id = :id AND round_id = :round', [
+            'team' => OnlineVenueScene::enter($this->database, $second, [OnlineVenueScene::addParticipant($this->database, 'Rosa Field')], together: true),
+            'id' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS,
+            'round' => $second,
+        ]);
         $bothId = Uuid::uuid7()->toString();
         $oneId = Uuid::uuid7()->toString();
         $accountId = Uuid::uuid7()->toString();
@@ -411,6 +416,10 @@ final class OnlineVenueHostPagesTest extends WebTestCase
         self::assertSame([OnlineVenueScene::SOLO, $second], $boxes->extract(['value']));
         self::assertNotNull($boxes->eq(0)->attr('checked'));
         self::assertNull($boxes->eq(1)->attr('checked'));
+        // ... and what is left to tick can not be missed: how many, and whom nobody would play with
+        $choice = $crawler->filter('[data-venue-waiting="' . $bothId . '"] [data-venue-rounds]');
+        self::assertSame('Rounds to take over: 2. Tick every one this person will play.', trim($choice->filter('[data-venue-rounds-count]')->text()));
+        self::assertStringStartsWith('Second round with Rosa Field', trim($choice->filter('label')->eq(1)->text()));
 
         // One round: no choice, only that round
         $one = $crawler->filter('[data-venue-waiting="' . $oneId . '"]');

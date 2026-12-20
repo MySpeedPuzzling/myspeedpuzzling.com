@@ -23969,6 +23969,8 @@ online_venue:
     partners_by_organiser: "%round% : l'organisateur vous a mis avec %names%"
     partners_nobody: "%round% : encore personne avec qui jouer. Prévenez l'organisateur dès que vous savez."
     partners_not_confirmed: "%round% : avec %names% - n'a pas été confirmé"
+    partners_asked: "%round% : vous avez demandé à jouer avec %names%. Votre équipe reste la même jusqu'à la réponse de l'organisateur."
+    partners_team_name: "Votre équipe s'appelle %name% : elle avait déjà ce nom."
     not_found:
         title: "Cette adresse ne mène nulle part"
         line: "Vérifiez l'adresse auprès de l'organisateur."
@@ -24133,6 +24135,7 @@ online_venue:
         instead_of: "Joue à la place de : %name%"
         instead_unknown: "Personne sur la liste ne porte ce nom. Vous pouvez la faire entrer comme nouvelle personne, ou ne pas la faire entrer."
         takes_over: "Quelles manches cette personne reprend-elle ?"
+        takes_over_count: "Manches à reprendre : %count%. Cochez toutes celles que cette personne jouera."
         takes_over_help: "%name% garde les manches que vous ne cochez pas."
         takes_over_one: "Reprend : %round%"
         no_rounds_left: "Il ne reste aucune manche à céder."

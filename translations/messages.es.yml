@@ -23976,6 +23976,8 @@ online_venue:
     partners_by_organiser: "%round%: el organizador te ha juntado con %names%"
     partners_nobody: "%round%: aún no juegas con nadie. Díselo al organizador cuando lo sepas."
     partners_not_confirmed: "%round%: con %names% - no se confirmó"
+    partners_asked: "%round%: has pedido jugar con %names%. Tu equipo sigue igual hasta que el organizador responda."
+    partners_team_name: "Tu equipo se llama %name%: ya tenía ese nombre."
     not_found:
         title: "Esta dirección no lleva a ninguna parte"
         line: "Comprueba la dirección con el organizador."
@@ -24140,6 +24142,7 @@ online_venue:
         instead_of: "Juega en lugar de: %name%"
         instead_unknown: "Nadie en la lista se llama así. Puedes dejarle entrar como persona nueva, o no dejarle entrar."
         takes_over: "¿En qué rondas ocupa su lugar?"
+        takes_over_count: "Rondas por asumir: %count%. Marca todas las que va a jugar esta persona."
         takes_over_help: "%name% conserva las rondas que no marques."
         takes_over_one: "Ocupa el lugar en: %round%"
         no_rounds_left: "No queda ninguna ronda que ceder."

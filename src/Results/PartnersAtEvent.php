@@ -33,6 +33,8 @@ readonly final class PartnersAtEvent
         public null|int $endsAtMs = null,
         // A host can still make the pair while the round runs - everything else is about rounds to come
         public bool $untilTheEnd = false,
+        // with, by organiser: what the pair/team is called, for who typed another name - null: nothing to say about it
+        public null|string $teamName = null,
     ) {
     }
 
@@ -72,10 +74,10 @@ readonly final class PartnersAtEvent
     /**
      * As the page reads it
      *
-     * @return array{roundId: string, round: string, state: string, names: string}
+     * @return array{roundId: string, round: string, state: string, names: string, teamName?: string}
      */
     public function toPage(int $nowMs): array
     {
-        return ['roundId' => $this->roundId, 'round' => $this->round, 'state' => $this->wasNeverConfirmed($nowMs) ? self::NOT_CONFIRMED : $this->state, 'names' => $this->names];
+        return ['roundId' => $this->roundId, 'round' => $this->round, 'state' => $this->wasNeverConfirmed($nowMs) ? self::NOT_CONFIRMED : $this->state, 'names' => $this->names, ...($this->teamName !== null ? ['teamName' => $this->teamName] : [])];
     }
 }

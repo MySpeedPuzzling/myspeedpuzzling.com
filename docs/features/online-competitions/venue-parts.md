@@ -302,7 +302,8 @@ Nothing here needs video. The switches are kept on the device and sent when it i
   `ArrangeResultPhotos([])` when the cover is still ours.
 - **On a teammate's profile** (2026-12-20): what became of a pair's or team's result is that player's own matter. The others get
   `status: teammates` alone, the same for added, hidden, waiting and refused (no url, moment, reason, first try or photo), read
-  "went to a teammate's profile" and have nothing to answer; a late answer of theirs changes nothing
+  "went to a teammate's profile" and have nothing to answer, nor a switch: it decides nothing about this result and is there
+  again on Get ready of their next round; a late answer of theirs changes nothing
   (`OnlineProfileResult::isTeammatesOf()`, also solving in advance). Until it is there the first try is the pair's, anybody's to
   answer; the photo and "Show to others" are asked only of the one whose profile it goes to (`OnlineProfileMembers::goesTo()`).
   **Who decided** about the photo is kept beside the choice (`online_entry.result_photo_decided_by_id`) and it counts for that
@@ -2327,16 +2328,19 @@ The writer reads the online entries once more and makes no team with two of them
 - **Their own word stands above a form.** Whoever checks in first must not decide for the others. `came_with` says for every
   place who put it there (`by`: `form` or `host`; `VenueFormPlacements`, `GetVenueFormPlacements`). Somebody whom a form put into a
   pair and who names another partner, at the door or signed in, is a question to the host (`VenuePartnerQuestion::MOVE`): the pair
-  stays meanwhile and their line says "with Jana - the organiser will confirm". The host reads both words: "Hilda named Gus. Gus
+  stays meanwhile and their line says "with Jana - the organiser will confirm" - on the round's own page, where the team box
+  names Hilda, "you asked to play with Jana. Your team stays as it is until the organiser answers". The host reads both words: "Hilda named Gus. Gus
   wants to play with Jana. With your yes, Gus no longer plays with Hilda". A yes takes them out (`VenueTeamPlan::$leaving`),
   and who stays there alone is told: on their page, under "Without a partner" and in the host's answer. Refused once the round has
   begun or anybody of the pair has recorded something or has a result (`OnlineEntryRepository::hasRecorded()`; a phone that only
-  waits in the lobby is none). The question closes when the round begins. A no says "Gus stays with Hilda". An **organiser's**
+  waits in the lobby is none), asked once more right before the write (`VenueTeamWriter`): it stays a question then. The question closes when the round begins. A no says "Gus stays with Hilda". An **organiser's**
   full pair is never taken apart here: the person reads that the organiser put them together, the host at the door reads it on
   the card, with nobody else preselected, and changes it on the participants sheet.
 - **Who was made by a form is a new person like any other.** When they check in themselves they get the open individual rounds
   too, and their own spelling of the name replaces the one the partner typed; a name on the organiser's list never changes. The
-  team's name is the first one typed, whoever completes the team.
+  team's name is the first one typed, whoever completes the team - also the one the second of them types when nobody had
+  named the team yet (before the round begins or by a host's yes, never over a name). Only a name typed for these people
+  counts: whoever named nobody of them meant another team (`VenueTeamWriter::nameFor()`). Who typed another name reads on their page what the team is called (`PartnersAtEvent::$teamName`).
 - **What the card shows is what "Let in all" does.** Somebody who is in a full pair already stands there disabled with the
   reason. A round for which they said nothing, but in which a form put them into a pair, is said in the facts ("named by Hilda")
   and in the answer, which names everybody they are in with now.

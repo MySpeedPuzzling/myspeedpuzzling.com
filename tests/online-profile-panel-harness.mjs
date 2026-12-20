@@ -135,7 +135,7 @@ function setUp({ answers = [ON_ITS_WAY], preview = false, ready = null, timers =
             calls.push(body);
             const next = queue.length > 1 ? queue.shift() : queue[0];
 
-            return { kind: 'ok', data: typeof next === 'function' ? next(body) : next };
+            return { kind: 'ok', data: typeof next === 'function' ? await next(body) : next };
         },
     };
     panel.mount(element, { api, preview, t, notify: () => {}, readyTappedAt: () => readyAt });
@@ -298,10 +298,57 @@ const scenarios = {
         assert.equal(statusLine(element).textContent, 'profile_status_teammates');
         assert.equal(element.find((node) => node.tagName === 'a'), null);
         assert.deepEqual(buttons(element), []);
-        assert.equal(input(element, 'compete-profile-switch').checked, true, 'their own switch stays');
+        assert.equal(element.find((node) => node.id === 'compete-profile-switch'), null, 'it would say that the result goes to their own profile');
         const reads = calls.length;
         await timers.advance(POLL_MS * 2);
         assert.equal(calls.length, reads);
+        // It decides about their next rounds: there again when they get ready for one, and while nobody has the result
+        panel.update({}, { screen: 'checklist' });
+        assert.equal(input(element, 'compete-profile-switch').checked, true);
+        panel.update({ entry: { noResult: true } }, { screen: 'finished' });
+        assert.equal(statusLine(element).dataset.status, 'on_its_way');
+        assert.equal(input(element, 'compete-profile-switch').checked, true);
+
+        // Turned off before: the same, nothing to turn on for this result
+        const off = setUp({ answers: [{ ...ON_ITS_WAY, on: false, result: { status: 'teammates', url: null, showsAtMs: null, reason: null } }] });
+        await flush();
+        off.panel.update({}, { screen: 'finished' });
+        assert.equal(statusLine(off.element).textContent, 'profile_status_teammates');
+        assert.equal(off.element.find((node) => node.id === 'compete-profile-switch'), null);
+    },
+
+    'another round: what became of the last one\'s result is forgotten at once, also when the read fails or an old one comes late': async () => {
+        const teammates = { ...ON_ITS_WAY, result: { status: 'teammates', url: null, showsAtMs: null, reason: null } };
+        const offline = () => { throw new Error('offline'); };
+        const { panel, element, calls, timers } = setUp({ answers: [teammates, teammates, offline] });
+        await flush();
+        panel.update({ round: { id: 'one' } }, { screen: 'finished' });
+        await flush();
+        assert.equal(statusLine(element).dataset.status, 'teammates', 'the first round known is no change');
+        const reads = calls.length;
+        panel.update({ round: { id: 'two' } }, { screen: 'finished' });
+        assert.equal(statusLine(element).dataset.status, 'on_its_way');
+        assert.equal(input(element, 'compete-profile-switch').checked, true, 'the switch is theirs in every round');
+        await flush();
+        assert.equal(calls.length, reads + 1, 'asked once');
+        assert.equal(input(element, 'compete-profile-switch').checked, true);
+        panel.unmount();
+        assert.equal(timers.pending(), 0);
+
+        // A read of the first round that comes back after the second began
+        let late = null;
+        const slow = setUp({ answers: [ON_ITS_WAY, () => new Promise((resolve) => { late = resolve; }), { ...ON_ITS_WAY, on: false }] });
+        await flush();
+        slow.panel.update({ round: { id: 'one' } }, { screen: 'finished' });
+        await slow.timers.advance(POLL_MS);
+        assert.ok(late !== null, 'the first round is being read');
+        slow.panel.update({ round: { id: 'two' } }, { screen: 'checklist' });
+        await flush();
+        late(teammates);
+        await flush();
+        slow.panel.update({ round: { id: 'two' } }, { screen: 'finished' });
+        assert.equal(statusLine(slow.element).dataset.status, 'off', 'the second round\'s answer stays');
+        slow.panel.unmount();
     },
 
     'an organiser\'s preview shows nothing': async () => {

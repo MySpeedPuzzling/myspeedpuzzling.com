@@ -10,6 +10,9 @@
  *   Drawn anew only when something changed: an answer changes the line by itself, nothing blinks.
  * - The round the page is about shows its pair in its own team box, so "in with" is left out for it - "will confirm" and
  *   "no partner yet" never are.
+ * - Who is in a pair/team on the page already and asked for somebody else reads one question that waits ("you asked to play
+ *   with Jana. Your team stays as it is until the organiser answers"), not a second partner beside the team box.
+ * - Who typed another team name than the pair/team has (`teamName`) reads what it is called, on the round's own page too.
  * - Another answer than the one held = the person's pair or round changed: the page's state is asked for too (context.refresh()),
  *   so "checked in, the organiser will confirm" becomes their round without a reload.
  * - A round that has begun takes "in with" and "no partner yet" away at the start itself; "will confirm" stays while it
@@ -38,7 +41,7 @@ const TEXTS = Object.freeze({ with: 'partners_with', by_organiser: 'partners_by_
 export function partnersOf(data) {
     return (Array.isArray(data) ? data : [])
         .filter((line) => line !== null && typeof line === 'object' && typeof line.roundId === 'string' && typeof line.round === 'string' && typeof line.names === 'string' && Object.hasOwn(TEXTS, line.state))
-        .map(({ roundId, round, state, names }) => ({ roundId, round, state, names }));
+        .map(({ roundId, round, state, names, teamName }) => ({ roundId, round, state, names, ...(typeof teamName === 'string' ? { teamName } : {}) }));
 }
 
 function firstOf(element) {
@@ -57,6 +60,8 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
     let roundId = null;
     // They are in the page's round (an entry): whatever a host answers changes it only before the start
     let isIn = false;
+    // ... with somebody: the page's own team box says with whom
+    let hasTeam = false;
     let drawn = null;
     // The round that ended unanswered and whose page asked for its state already
     let askedForNext = null;
@@ -109,6 +114,14 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
     const text = (line) => {
         const params = { round: line.round, names: line.names };
 
+        if (line.state === 'team_name') {
+            return context.t('partners_team_name', { name: line.teamName });
+        }
+
+        if (line.asked) {
+            return context.t('partners_asked', params);
+        }
+
         if (line.state === 'with') {
             return context.t('partners_with', params);
         }
@@ -141,7 +154,14 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
             askedForNext = null;
         }
 
-        const shown = (lines ?? []).map(asItIsNow).filter((line) => stands(line) && (line.state !== 'with' || line.roundId !== roundId));
+        const shown = (lines ?? []).map(asItIsNow).filter(stands).flatMap((line) => {
+            const isOnThePage = line.roundId === roundId;
+
+            return [
+                ...(line.state === 'with' && isOnThePage ? [] : [line.state === 'to_confirm' && isOnThePage && hasTeam ? { ...line, asked: true } : line]),
+                ...(line.teamName === undefined ? [] : [{ ...line, state: 'team_name' }]),
+            ];
+        });
         const key = JSON.stringify(shown);
 
         if (key === drawn) {
@@ -206,6 +226,7 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
         update(state) {
             roundId = state?.round?.id ?? null;
             isIn = state?.entry !== null && typeof state?.entry === 'object';
+            hasTeam = isIn && (state.team?.members?.length ?? 0) > 1;
 
             if (roundId !== null && keepClock(roundId, readClock(state))) {
                 reader?.signal();

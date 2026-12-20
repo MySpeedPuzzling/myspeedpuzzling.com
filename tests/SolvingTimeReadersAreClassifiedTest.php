@@ -117,7 +117,7 @@ final class SolvingTimeReadersAreClassifiedTest extends TestCase
         'Query/GetGettingStartedProgress.php' => 'history: "has logged a puzzle" - any result logged by the player ticks the onboarding step.',
         'Query/GetGroupPredictionResults.php' => self::PREDICTIONS,
         'Query/GetGroupPuzzleFirstAttempts.php' => 'predictions: emits the timed qualifying first attempts of PlayerBaselineCalculator - the pair/team subquery only picks the puzzles.',
-        'Query/GetGuestLinkRequests.php' => self::HISTORY,
+        'Query/GetGuestClaims.php' => self::HISTORY,
         'Query/GetImageEstimateEvaluationRows.php' => self::PREDICTIONS,
         'Query/GetImportPuzzleCandidates.php' => self::DATA_IMPORT,
         'Query/GetImportPuzzleScreen.php' => self::DATA_IMPORT,

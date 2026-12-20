@@ -4,6 +4,14 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Find results with you - guest claims (`docs/features/pairs-and-teams/guest-claims.md`, 2026-12-20, #1115)
+- [ ] An e-mail plus one reminder for questions and claims nobody answered (48 of 54 open questions on 2026-12-20 were older than 14 days)
+- [ ] "Your guest may be X" on the Guests tab (the member's side of the same matching)
+- [ ] The data import calling the player back with these candidates
+- [ ] "Who solved these?" for many results at once, and "make it a pair" for a result saved as solo
+- [ ] Widening the teammates' duplicate detection to near copies (1-10 s apart)
+- [ ] Look at the entry card, the list and the preview on a phone and in both apps
+
 ## Online venue - pairs and teams at check-in (`docs/features/online-competitions/venue-parts.md` §9 "As built", 2026-12-20)
 - [ ] Walk it on two phones and in both apps: a pair by names, the partner later on their own phone, a host's answer, take back
 - [ ] A pair confirmed with one tap has no Undo (the answer at the door has one): two buttons can both say "Sam Double". Today: Take back or the participants sheet

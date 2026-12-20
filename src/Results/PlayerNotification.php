@@ -458,7 +458,9 @@ readonly final class PlayerNotification
     public function isGuestLinkNotification(): bool
     {
         return $this->notificationType === NotificationType::GuestLinkRequested
-            || $this->notificationType === NotificationType::GuestLinkAccepted;
+            || $this->notificationType === NotificationType::GuestLinkAccepted
+            || $this->notificationType === NotificationType::GuestClaimRequested
+            || $this->notificationType === NotificationType::GuestClaimAccepted;
     }
 
     /**

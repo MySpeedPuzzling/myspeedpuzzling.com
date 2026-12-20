@@ -75,6 +75,46 @@ final readonly class LiveVideoKeys
     }
 
     /**
+     * A participant's key of a lounge's table (F3, venue-parts.md §4 "As built: F3") - the caller checked the seat
+     * (LoungeTables, read fresh) and asks again after the key is made: the same participant number as in the day's hall,
+     * everybody of the table heard (`*`)
+     *
+     * @throws LiveVideoBanned
+     * @throws RealtimeKitRequestFailed
+     */
+    public function atTable(OnlineAccessContext $context, string $tableId): LiveVideoKey
+    {
+        $round = $context->round ?? throw new LogicException('A video key needs the round the personal link is about');
+
+        if ($this->isBanned($context)) {
+            throw new LiveVideoBanned();
+        }
+
+        $scope = LiveVideoScope::table($tableId);
+
+        return $this->realtimeKitKeys->participantKey($round, $scope, $context->participant->id->toString(), $this->liveVideoVoices->of($scope));
+    }
+
+    /**
+     * A host's key of a table they visit (F3) - the caller recorded the visit first, so the table sees "A moderator is here"
+     * before the host can hear anything
+     *
+     * @throws RealtimeKitRequestFailed
+     */
+    public function moderatorAtTable(string $playerId, CompetitionRound $round, string $tableId): LiveVideoKey
+    {
+        $scope = LiveVideoScope::table($tableId);
+
+        return $this->realtimeKitKeys->key(
+            $round,
+            $scope,
+            $this->realtimeKitKeys->hostIdentity($round->competition, $playerId),
+            LiveVideoRole::Host,
+            $this->liveVideoVoices->of($scope),
+        );
+    }
+
+    /**
      * Whether the link's person can be in the hall's video at all - the conditions of the hall key
      * (ApiVideoTokenController: live video on, the link's round online with video, an entry in it). Without it the lounge
      * is chat only for them (venue-parts.md §4): no microphone, no hand - a simple-timer round has no video, so nobody
@@ -110,6 +150,14 @@ final readonly class LiveVideoKeys
     public function identityOf(CompetitionRound $round, string $participantId): null|string
     {
         return $this->liveVideoMemberRepository->numberOf($participantId, new DateTimeImmutable(LiveVideoScope::day($round)));
+    }
+
+    /**
+     * A host's id in the event's video rooms - null when they never had a key there (a table's Leave has nobody to take out)
+     */
+    public function hostIdentityOf(string $competitionId, string $playerId): null|string
+    {
+        return $this->realtimeKitKeys->knownHostIdentity($competitionId, $playerId);
     }
 
     /**

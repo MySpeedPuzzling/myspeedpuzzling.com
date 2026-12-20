@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 use SpeedPuzzling\Web\Exceptions\OnlineMessageNotFound;
 use SpeedPuzzling\Web\Message\BlockUser;
 use SpeedPuzzling\Web\Repository\OnlineMessageRepository;
+use SpeedPuzzling\Web\Repository\OnlineTableRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -39,6 +40,7 @@ final class CompeteLoungeBlockController extends AbstractController
         private readonly RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
         private readonly LoungeAccess $loungeAccess,
         private readonly OnlineMessageRepository $onlineMessageRepository,
+        private readonly OnlineTableRepository $onlineTableRepository,
         private readonly MessageBusInterface $messageBus,
     ) {
     }
@@ -100,7 +102,8 @@ final class CompeteLoungeBlockController extends AbstractController
 
         $writer = $line->participant;
 
-        if ($writer === null || $line->deletedAt !== null || strtolower((string) $line->scope) !== strtolower($day->scope)) {
+        // A line of the day's chat or of one of its tables (F3)
+        if ($writer === null || $line->deletedAt !== null || !$this->onlineTableRepository->isOfDay($line->scope, $day->scope)) {
             return $this->refused('not_found');
         }
 

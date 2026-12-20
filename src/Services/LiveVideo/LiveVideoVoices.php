@@ -41,7 +41,8 @@ final readonly class LiveVideoVoices
      */
     public function of(LiveVideoScope $scope): array
     {
-        if ($scope->kind === LiveVideoScope::STUDIO) {
+        // A studio, and a table of the lounge (F3): everybody there is heard - who is there is decided by its key
+        if ($scope->kind === LiveVideoScope::STUDIO || $scope->kind === LiveVideoScope::TABLE) {
             return [self::EVERYBODY];
         }
 

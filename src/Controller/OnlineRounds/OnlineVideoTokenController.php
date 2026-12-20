@@ -13,6 +13,10 @@ use Psr\Log\LogLevel;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineOrganiserApi;
 use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeTables;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -26,6 +30,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * JSON on the official results API's rules for the round's control room (OnlineOrganiserApi: ONLINE_ROUNDS_MANAGE,
  * `Content-Type: application/json`, the stateless CSRF header); `video_unavailable` 409 without live video (LiveVideoSettings) or
  * the round's live video is off, `invalid_fields` 422 for another room.
+ * `{"room": "table", "tableId"}` (F3): a lounge table of the round's day, only while the host visits it (`not_at_table` 409).
  */
 final class OnlineVideoTokenController extends AbstractController
 {
@@ -33,6 +38,8 @@ final class OnlineVideoTokenController extends AbstractController
         private readonly OnlineOrganiserApi $api,
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly LiveVideoKeys $liveVideoKeys,
+        private readonly LoungeDays $loungeDays,
+        private readonly LoungeTables $loungeTables,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -68,6 +75,12 @@ final class OnlineVideoTokenController extends AbstractController
             return $body;
         }
 
+        // A lounge table (F3): only while this host visits it - the visit is written first (OnlineModerationActController),
+        // so the table's pages already say "A moderator is here" before anybody hears them
+        if (($body['room'] ?? null) === LiveVideoScope::TABLE) {
+            return $this->tableKey($access['playerId'], $access['round'], is_string($body['tableId'] ?? null) ? $body['tableId'] : '');
+        }
+
         $room = is_string($body['room'] ?? null) ? LiveVideoRoomKind::tryFrom($body['room']) : null;
 
         if ($room === null) {
@@ -79,6 +92,28 @@ final class OnlineVideoTokenController extends AbstractController
         } catch (RealtimeKitRequestFailed $e) {
             $this->logger->log($e->isRoutine ? LogLevel::INFO : LogLevel::WARNING, 'A moderator\'s video key could not be made', [
                 'round_id' => $access['round']->id->toString(),
+                'exception' => $e,
+            ]);
+
+            return OfficialResultsApi::error('video_unreachable', JsonResponse::HTTP_SERVICE_UNAVAILABLE);
+        }
+
+        return OfficialResultsApi::json($key->toArray());
+    }
+
+    private function tableKey(string $playerId, CompetitionRound $round, string $tableId): JsonResponse
+    {
+        $day = $this->loungeDays->ofRound($round);
+
+        if ($day === null || !$this->loungeTables->isVisitedBy($day, $tableId, $playerId)) {
+            return OfficialResultsApi::error('not_at_table', JsonResponse::HTTP_CONFLICT);
+        }
+
+        try {
+            $key = $this->liveVideoKeys->moderatorAtTable($playerId, $round, $tableId);
+        } catch (RealtimeKitRequestFailed $e) {
+            $this->logger->log($e->isRoutine ? LogLevel::INFO : LogLevel::WARNING, 'A moderator\'s table video key could not be made', [
+                'round_id' => $round->id->toString(),
                 'exception' => $e,
             ]);
 

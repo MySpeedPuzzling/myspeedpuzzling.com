@@ -79,9 +79,13 @@ final readonly class LoungeSignal
         $this->publish($day, self::VENUE_TYPE, $more);
     }
 
-    public function chatChanged(LoungeDay $day): void
+    /**
+     * A table's chat (F3) names its table: only the pages sitting there read it (the id is in every lounge page's venue
+     * answer already - nothing new is told)
+     */
+    public function chatChanged(LoungeDay $day, null|string $tableId = null): void
     {
-        $this->publish($day, self::CHAT_TYPE);
+        $this->publish($day, self::CHAT_TYPE, $tableId === null ? [] : ['table' => strtolower($tableId)]);
     }
 
     /**
@@ -93,7 +97,7 @@ final readonly class LoungeSignal
     }
 
     /**
-     * @param array<string, bool> $more
+     * @param array<string, bool|string> $more
      */
     private function publish(LoungeDay $day, string $type, array $more = []): void
     {

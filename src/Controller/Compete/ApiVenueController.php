@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeLapses;
+use SpeedPuzzling\Web\Services\Lounge\LoungeTablesTidy;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\Lounge\LoungeWall;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
@@ -39,6 +40,7 @@ final class ApiVenueController extends AbstractController
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly LoungeWall $loungeWall,
         private readonly LoungeLapses $loungeLapses,
+        private readonly LoungeTablesTidy $loungeTablesTidy,
     ) {
     }
 
@@ -71,6 +73,8 @@ final class ApiVenueController extends AbstractController
         $lounge = $this->loungeVenue->forViewer($day, $blocked, $self, $access->round, $player);
         // A camera lapsed since (its device silent): whoever reads first has every page hear of it
         $this->loungeLapses->tell($day, $this->loungeVenue->lapsedOf($day));
+        // A table due to close, a seat that no longer counts: whoever reads first tidies the rows (F3)
+        $this->loungeTablesTidy->tidyIfDue($day);
         $place = array_search($self, $lounge['hands'], true);
         $cameraOn = false;
 
@@ -83,10 +87,15 @@ final class ApiVenueController extends AbstractController
         $camera = $cameraOn ? 'on' : (in_array($self, $this->loungeVenue->stoppedOf($day), true) ? 'stopped' : 'off');
         $recordedToday = $this->loungeAccess->recordedRoundOfToday($day, $access->participant);
 
-        // Not let into the lounge: their page shows nobody's camera, so it is not told which connection one is either
+        // Not let into the lounge: their page shows nobody's camera, so it is not told which connection one is either - nor
+        // anything of a table (F3: nobody solving is at one)
         if ($refusal !== null) {
             $lounge['cameras'] = array_map(static fn (array $camera): array => [...$camera, 'connection' => null], $lounge['cameras']);
+            $lounge['tables'] = [];
+            $lounge['tablesOpenable'] = false;
         }
+
+        $table = $refusal === null ? $this->loungeVenue->tableOf($day, $self, $blocked, $access->round, $player) : null;
 
         // How long ago the shared answer was built: the page counts it as of then, not as of its read
         $ageMs = max(0, $this->api->nowMs() - $lounge['builtAtMs']);
@@ -130,6 +139,9 @@ final class ApiVenueController extends AbstractController
                     && !in_array($self, $this->loungeVenue->turnedOffOf($day), true)
                     && $this->loungeVenue->cameraDeviceOf($day, $self) === null
                     && $this->loungeAccess->stillSolvingAmong($day, [$self]) === [],
+                // Their table (F3, LoungeVenue::tableOf()): null, or `{id, status: sitting|knocking, knocks, voices,
+                // cameras, seats, moderator}` - the page leaves the hall for it only on the person's tap
+                'table' => $table,
             ],
         ]);
     }

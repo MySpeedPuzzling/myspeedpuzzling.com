@@ -29,4 +29,7 @@ enum OnlineModerationActionType: string
     case HostMessage = 'host_message';
     case StopCamera = 'stop_camera';
     case AllowCamera = 'allow_camera';
+    case VisitTable = 'visit_table';
+    case LeaveTable = 'leave_table';
+    case CallTablesBack = 'call_tables_back';
 }

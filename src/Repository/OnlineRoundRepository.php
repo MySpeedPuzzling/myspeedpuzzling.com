@@ -81,6 +81,33 @@ readonly final class OnlineRoundRepository
     }
 
     /**
+     * The round of the series that got its online timing last - what the rest of the season is proposed
+     */
+    public function lastSetUpOfSeries(string $seriesId): null|OnlineRound
+    {
+        if (!Uuid::isValid($seriesId)) {
+            return null;
+        }
+
+        /** @var null|OnlineRound $onlineRound */
+        $onlineRound = $this->entityManager->createQueryBuilder()
+            ->select('online_round', 'round', 'competition')
+            ->from(OnlineRound::class, 'online_round')
+            ->innerJoin('online_round.round', 'round')
+            ->innerJoin('round.competition', 'competition')
+            ->where('competition.series = :seriesId')
+            ->setParameter('seriesId', $seriesId)
+            ->orderBy('online_round.enabledAt', 'DESC')
+            // Ids are version 7: the later one of the same second
+            ->addOrderBy('online_round.id', 'DESC')
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $onlineRound;
+    }
+
+    /**
      * The round behind a private address for solving in advance (venue-parts.md §7) - null for a renewed one
      */
     public function ofAdvanceToken(string $token): null|OnlineRound

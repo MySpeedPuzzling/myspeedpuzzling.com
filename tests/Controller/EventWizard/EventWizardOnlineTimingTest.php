@@ -187,6 +187,10 @@ final class EventWizardOnlineTimingTest extends WebTestCase
         self::assertNull($crawler->filter('input[name="' . self::FORM . '[onlineTiming]"]')->attr('checked'));
         self::assertSame('checked', $crawler->filter('input[name="' . self::FORM . '[onlineCameraMode]"][value="required"]')->attr('checked'));
         self::assertNotNull($crawler->filter('input[name="' . self::FORM . '[onlineConfirmation]"][value="automatic"]')->attr('checked'));
+        // The sentence about the camera stands there with the camera only (organizer_form_controller.js)
+        $about = $crawler->filter('[data-event-wizard-online-results]');
+        self::assertSame([['part', 'onlineCameraMode', 'required']], $about->extract(['data-organizer-form-target', 'data-show-field', 'data-show-values']));
+        self::assertNull($about->attr('hidden'));
 
         // Continue without touching it: nothing is turned on
         $this->submit($competitionId, []);

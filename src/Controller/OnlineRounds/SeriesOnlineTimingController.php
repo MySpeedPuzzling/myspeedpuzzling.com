@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\FormType\OnlineRoundSettingsFormType;
 use SpeedPuzzling\Web\Message\SetUpOnlineTimingForRounds;
 use SpeedPuzzling\Web\Query\GetSeriesOnlineTiming;
 use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineTimingSetUp;
 use SpeedPuzzling\Web\Results\SeriesOnlineTimingDate;
 use SpeedPuzzling\Web\Results\SeriesOnlineTimingRound;
@@ -42,6 +43,7 @@ final class SeriesOnlineTimingController extends AbstractController
     public function __construct(
         readonly private CompetitionSeriesRepository $competitionSeriesRepository,
         readonly private GetSeriesOnlineTiming $getSeriesOnlineTiming,
+        readonly private OnlineRoundRepository $onlineRoundRepository,
         readonly private OnlineRoundSetUp $onlineRoundSetUp,
         readonly private LiveVideoSettings $liveVideoSettings,
         readonly private RetrieveLoggedUserProfile $retrieveLoggedUserProfile,
@@ -76,10 +78,13 @@ final class SeriesOnlineTimingController extends AbstractController
         $seriesId = $series->id->toString();
         $pageUrl = $this->generateUrl('series_online_timing', ['seriesId' => $seriesId]);
         $videoAvailable = $this->liveVideoSettings->isAvailable();
+        $hasVenue = $this->onlineRoundSetUp->hasVenue($series->organization);
+        // A season has one setting: the rest of it is proposed what its last round got
+        $lastSetUp = $this->onlineRoundRepository->lastSetUpOfSeries($seriesId);
         $form = $this->createForm(
             OnlineRoundSettingsFormType::class,
-            OnlineRoundSettingsFormData::proposed($this->onlineRoundSetUp->hasVenue($series->organization)),
-            ['action' => $pageUrl, 'video_available' => $videoAvailable],
+            $lastSetUp !== null ? OnlineRoundSettingsFormData::fromOnlineRound($lastSetUp) : OnlineRoundSettingsFormData::proposed($hasVenue),
+            ['action' => $pageUrl, 'video_available' => $videoAvailable, 'has_venue' => $hasVenue],
         );
         $form->handleRequest($request);
 
@@ -141,6 +146,8 @@ final class SeriesOnlineTimingController extends AbstractController
             'settled_dates' => array_values(array_filter($dates, static fn (SeriesOnlineTimingDate $date): bool => $date->hasFreeRound() === false)),
             // Everything is proposed at first; a refused form comes back as it was sent
             'ticked' => $form->isSubmitted() ? $sent : $this->freeRoundIds($shown),
+            // Whose settings are proposed - a refused form says what was sent
+            'same_as' => $form->isSubmitted() ? null : $lastSetUp?->round,
             'error' => $error,
         ], new Response(status: $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
         $response->headers->set('Cache-Control', 'private, no-store');

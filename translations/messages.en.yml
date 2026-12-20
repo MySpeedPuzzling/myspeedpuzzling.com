@@ -12043,6 +12043,7 @@ online_rounds:
         nothing: "Once a coming date has a round with a time limit and without online timing, it appears here."
         settings_title: "Settings for these rounds"
         settings_help: "You can change them for each round later."
+        same_as: "Same as %round%, %date%"
         needs_pictures: "With the camera, a result is recorded automatically only when there is a picture from around the finish. Otherwise you decide in the review."
         more: "More settings"
         dates_title: "Which rounds"
@@ -12057,7 +12058,7 @@ online_rounds:
             in_use: "has online timing already"
             started: "has started already"
             in_person_event: "in person"
-            pick_format: "one result per round only"
+            pick_format: "people choose from several puzzles - online timing needs one result for the whole round"
             no_time_limit: "no time limit"
         error:
             none_ticked: "Tick at least one round."
@@ -12172,6 +12173,7 @@ online_rounds:
             is_on: "{0}Off|{1}For 1 day after the round|]1,Inf[For %count% days after the round"
             label: "Days for sending in a time after the round"
             help: "People who could not be at the live round send their time on your venue's page with the passcode. You accept them on the results desk; they are shown apart from the official results, never ranked. 0 = off."
+            help_no_venue: "For organizations with an online venue: people who could not be at the live round send in their time there. 0 = off."
         live_note: "Participants' phones that are open pick up a change within seconds."
         save: "Save settings"
         reference:
@@ -12204,7 +12206,7 @@ online_rounds:
             enter: "Enter them in the participants sheet"
             later_links: "People who join later by themselves get their link at once. People you add get one too - you send it to them."
         in_use:
-            round_category: "Online timing is on for %rounds% - its people already have their links, so the round keeps its category."
+            round_category: "Online timing is on for %rounds%, and somebody is already in it or waiting to be let in - so the round keeps its category."
             event_in_person: "Online timing is on for %rounds% - it works only at an online event, so the event stays online."
             series_in_person: "Dates of this series use online timing (%rounds%) - it works only at online events, so the series stays online."
             round_move: "Online timing is on for %rounds% - it works only at an online event, so the round can move only to an online event."
@@ -12232,7 +12234,7 @@ online_rounds:
                 running: "Running"
                 finished: "Finished"
             in_person_event: "In person"
-            pick_format: "One result per round only"
+            pick_format: "Needs one result for the whole round"
             set_up: "Set up"
             settings: "Settings"
             no_time_limit: "No time limit"

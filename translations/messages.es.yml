@@ -11797,6 +11797,7 @@ online_rounds:
         nothing: "Cuando una próxima fecha tenga una ronda con límite de tiempo y sin cronometraje en línea, aparecerá aquí."
         settings_title: "Ajustes de estas rondas"
         settings_help: "Puedes cambiarlos más tarde en cada ronda."
+        same_as: "Igual que %round%, %date%"
         needs_pictures: "Con la cámara, un resultado se registra automáticamente solo si hay una imagen de alrededor del final. Si no, decides tú en la revisión."
         more: "Más ajustes"
         dates_title: "Qué rondas"
@@ -11811,7 +11812,7 @@ online_rounds:
             in_use: "ya tiene cronometraje en línea"
             started: "ya ha empezado"
             in_person_event: "presencial"
-            pick_format: "solo un resultado por ronda"
+            pick_format: "los participantes eligen entre varios puzzles: el cronometraje en línea necesita un solo resultado para toda la ronda"
             no_time_limit: "sin límite de tiempo"
         error:
             none_ticked: "Marca al menos una ronda."
@@ -11926,6 +11927,7 @@ online_rounds:
             is_on: "{0}Desactivado|{1}Durante 1 día después de la ronda|]1,Inf[Durante %count% días después de la ronda"
             label: "Días para enviar un tiempo después de la ronda"
             help: "Quien no pudo estar en la ronda en directo envía su tiempo en la página de tu sede con la contraseña. Los aceptas en la mesa de resultados; se muestran aparte de los resultados oficiales, nunca clasificados. 0 = desactivado."
+            help_no_venue: "Para organizaciones con una sala en línea: quien no pudo estar en la ronda en directo envía allí su tiempo. 0 = desactivado."
         live_note: "Los móviles de los participantes que estén abiertos recogen el cambio en unos segundos."
         save: "Guardar ajustes"
         reference:
@@ -11958,7 +11960,7 @@ online_rounds:
             enter: "Inscríbelos en la hoja de participantes"
             later_links: "Quienes se apunten más tarde por su cuenta reciben su enlace al instante. Quienes añadas también tienen uno: se lo envías tú."
         in_use:
-            round_category: "El cronometraje en línea está activado en %rounds%: solo funciona en rondas individuales, así que la ronda sigue siendo individual."
+            round_category: "El cronometraje en línea está activado en %rounds% y ya hay alguien dentro o esperando entrar, así que la ronda conserva su categoría."
             event_in_person: "El cronometraje en línea está activado en %rounds%: solo funciona en un evento en línea, así que el evento sigue siendo en línea."
             series_in_person: "Hay fechas de esta serie que usan cronometraje en línea (%rounds%): solo funciona en eventos en línea, así que la serie sigue siendo en línea."
             round_move: "El cronometraje en línea está activado en %rounds%: solo funciona en un evento en línea, así que la ronda solo se puede mover a un evento en línea."
@@ -11986,7 +11988,7 @@ online_rounds:
                 running: "En curso"
                 finished: "Terminada"
             in_person_event: "Presencial"
-            pick_format: "Solo un resultado por ronda"
+            pick_format: "Necesita un solo resultado para toda la ronda"
             set_up: "Configurar"
             settings: "Ajustes"
             no_time_limit: "Sin límite de tiempo"

@@ -2346,8 +2346,9 @@ is decided; `DuplicatedOnlineRoundTest` fails for a new column until it is in `c
 | `detection_mode`, `unfinished_measure`, `missing_piece_rule` | same | settings of the round |
 | `video_enabled`, `participants_see_each_other`, `studio_enabled`, `recording_enabled` | same | who sees whom |
 | `join_closes` | same | a preference; it counts once the copy has a join link |
-| `advance_access`, `advance_limit`, `advance_ever_allowed` | same | who may solve in advance, as a way - the chosen people are not copied |
-| `advance_from` | moved with the date | a day of the first event means nothing in the copy |
+| `advance_access`, `advance_limit` | same | who may solve in advance, as a way - the chosen people are not copied |
+| `advance_ever_allowed` | worked out: `true` while the copied way allows it | that the first event allowed it once and took it back means nothing where nobody has solved yet |
+| `advance_from` | moved with the date | a day of the first event means nothing in the copy. Moving an event's date with its rounds moves it too (`OnlineRound::moveAdvanceFromBy()`), unless the day has come |
 | `advance_token` | a new one (only for the private link) | the old address stays the first event's |
 | `id`, `round_id`, `enabled_at`, `enabled_by_id` | its own | |
 | `join_open` | `false` | the copy has no join link; turning it on opens its rounds (`EnableOnlineJoin`) |
@@ -2358,12 +2359,20 @@ Never copied: personal links, entries, media, stage, chat, giveaways, check-ins,
 event's join link - they hang on people or on the event, not on the settings.
 
 **"Online timing for all dates"** (`series_online_timing`, `/en/online-series/{seriesId}/timing`): for whoever may edit the
-online series. Reached from the series' ⋯ menu, its Dates page ("More") and the Online timing page of each of its events.
+online series. Reached from the series' ⋯ menu, its Dates page ("More"), the Online timing page of each of its events and
+"All set" of the event wizard.
 
 - The settings once: how people take part, results, live video (while it is configured and with the camera), the rest behind
   "More settings". Then the coming dates with a tick per round, all ticked at first, and "Tick all" / "Untick all".
+- Proposed are the settings of the series' round that was set up last (`OnlineRoundRepository::lastSetUpOfSeries()`: the
+  latest `enabled_at`, then the latest id - also a round turned on by itself, and as its settings are now), and one line
+  says so: "Same as <round>, <day>". So the rounds left out, the dates after the 24th and next spring's dates get what the
+  season has. A series without any starts from the defaults below.
+- A number the browser refuses opens the closed part it stands in, here and on the single round's page
+  (`online_round_settings_controller.js`) - else the button did nothing without a word.
 - `OnlineSeasonRound` is the one rule for what happens with a round, for the page and the handler: `free`, or left alone as
-  `in_use`, `started` (its clock was set or its planned start has passed; an unknown day = the last of its week),
+  `in_use`, `started` (its clock was set or its planned start has passed; an unknown day = the last of its week, a day without a
+  time = its end),
   `pick_format`, `no_time_limit`, `in_person_event`. A round left alone is shown with the reason and, where it helps, a link
   to its settings. Dates without a free round are folded below.
 - `SetUpOnlineTimingForRounds` (event id => rounds, the settings) is all or nothing: every event must be one the player may
@@ -2376,7 +2385,9 @@ online series. Reached from the series' ⋯ menu, its Dates page ("More") and th
   page shows the nearest 24 and says how many come next. Statements: one for the page's list; for a set-up of 24 × 6 rounds
   see `SetUpOnlineTimingForRoundsHandlerTest`.
 - There is no turning off for a season, as there is none for one round. "Who competes" of a round with online timing can
-  still be changed while nobody is in it (`EditCompetitionRoundHandler`) - else a copied round would be stuck.
+  still be changed while nobody is in it (`EditCompetitionRoundHandler`) - else a copied round would be stuck. Somebody is
+  in it with an entry, a team, an unofficial result of the round, or - a solo round - a check-in waiting for a host at the
+  event (a request names the event only; a yes enters the person in its solo rounds).
 
 **What is proposed for an organisation with a venue**: camera + automatic results, on this page
 (`OnlineRoundSettingsFormData::proposed()`) and in the wizard's Extras, behind its switch (off as for everybody:

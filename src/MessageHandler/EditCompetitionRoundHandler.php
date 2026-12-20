@@ -24,7 +24,9 @@ use SpeedPuzzling\Web\Exceptions\OfficialResultsProtected;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
+use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\RoundUnofficialResultRepository;
 use SpeedPuzzling\Web\Query\GetRoundPuzzlePiecesCounts;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\PickRoundRecords;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
@@ -49,6 +51,8 @@ readonly final class EditCompetitionRoundHandler
         private MessageBusInterface $messageBus,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private CompetitionTeamRepository $teamRepository,
+        private RoundUnofficialResultRepository $unofficialResultRepository,
+        private OnlineCheckInRequestRepository $checkInRequestRepository,
     ) {
     }
 
@@ -102,7 +106,7 @@ readonly final class EditCompetitionRoundHandler
         if (
             $category !== $round->category
             && $this->onlineRoundRepository->ofRound($round->id->toString()) !== null
-            && ($this->participantRoundRepository->findByRound($round) !== [] || $this->teamRepository->findByRound($round) !== [])
+            && $this->isSomebodyIn($round)
         ) {
             throw new OnlineTimingInUse(OnlineTimingInUse::ROUND_CATEGORY, [$round->name]);
         }
@@ -226,5 +230,18 @@ readonly final class EditCompetitionRoundHandler
         foreach ($round->roundPuzzles as $roundPuzzle) {
             $this->secretPuzzleHides->resync($roundPuzzle->puzzle);
         }
+    }
+
+    /**
+     * An entry, a team, a time sent in for it afterwards (typed for its kind of entries), or somebody waiting at the
+     * event's venue: a host's yes enters them in its solo rounds (AnswerVenueCheckInRequestHandler) - their request names
+     * the event, never a round
+     */
+    private function isSomebodyIn(CompetitionRound $round): bool
+    {
+        return $this->participantRoundRepository->findByRound($round) !== []
+            || $this->teamRepository->findByRound($round) !== []
+            || $this->unofficialResultRepository->ofRound($round->id->toString()) !== []
+            || ($round->category === RoundCategory::Solo && $this->checkInRequestRepository->isAnybodyWaiting($round->competition->id->toString()));
     }
 }

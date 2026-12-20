@@ -123,7 +123,7 @@ nothing moves it automatically; they move that round on the Rounds page), no off
 round (a moved start moves its reveal, which only the round form confirms puzzle by puzzle, `SecretRevealPreview`). The
 field is absent otherwise. It is shown once the start date differs from the saved one (`date_move_rounds_controller.js`;
 without JavaScript simply visible). Ticked + a changed start date: `EditCompetition::$moveRoundsWithDate` moves every
-round's start and the registration window by the days the first day moved - the rule of a copy (`EventDateShift`, same
+round's start, its first day for solving in advance (online timing; one that has come stays) and the registration window by the days the first day moved - the rule of a copy (`EventDateShift`, same
 transaction, before the event's own fields change: a round without a saved zone is read in the zone of the country it
 had). `moveRoundsWithDate` defaults to false (internal API and every other caller unchanged). `EditCompetition` takes the
 event's `CompetitionParticipantsLock` (it checks official results). The event's displays are told after the commit

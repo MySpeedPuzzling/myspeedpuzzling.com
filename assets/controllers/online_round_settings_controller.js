@@ -9,6 +9,8 @@ import { Controller } from '@hotwired/stimulus';
  *   organiser's review with it. Only a suggestion: another one may be picked before saving, and going back to the saved
  *   way (Cancel, Undo, or by hand) takes it back
  * - the closed lines say what is chosen now, also when another line changed it
+ * - a field the browser refuses (a wrong number) opens the closed part it stands in: the message is shown only beside a
+ *   field that is seen, the button would do nothing without a word
  * Nothing is saved here - the form posts as before.
  */
 export default class extends Controller {
@@ -16,6 +18,17 @@ export default class extends Controller {
 
     connect() {
         this.before = null;
+        // `invalid` does not bubble
+        this.openAround = ({ target }) => {
+            for (let part = target.closest('details'); part !== null; part = part.parentElement.closest('details')) {
+                part.open = true;
+            }
+        };
+        this.element.addEventListener('invalid', this.openAround, true);
+    }
+
+    disconnect() {
+        this.element.removeEventListener('invalid', this.openAround, true);
     }
 
     cameraModeChanged() {

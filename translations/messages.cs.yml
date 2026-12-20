@@ -11796,6 +11796,7 @@ online_rounds:
         nothing: "Jakmile bude mít nadcházející termín kolo s časovým limitem a bez online časomíry, objeví se tady."
         settings_title: "Nastavení těchto kol"
         settings_help: "U každého kola ho můžeš později změnit."
+        same_as: "Stejné jako %round%, %date%"
         needs_pictures: "S kamerou se výsledek zaznamená automaticky, jen když existuje snímek z doby kolem dokončení. Jinak rozhodneš při kontrole."
         more: "Další nastavení"
         dates_title: "Která kola"
@@ -11810,7 +11811,7 @@ online_rounds:
             in_use: "online časomíru už má"
             started: "už začalo"
             in_person_event: "na místě"
-            pick_format: "jen jeden výsledek za kolo"
+            pick_format: "lidé si vybírají z několika puzzlí - online časomíra potřebuje jeden výsledek za celé kolo"
             no_time_limit: "bez časového limitu"
         error:
             none_ticked: "Zaškrtni aspoň jedno kolo."
@@ -11925,6 +11926,7 @@ online_rounds:
             is_on: "{0}Vypnuto|{1}1 den po kole|[2,4]%count% dny po kole|]4,Inf[%count% dní po kole"
             label: "Dny na poslání času po kole"
             help: "Kdo nemohl být u živého kola, pošle svůj čas na stránce vašeho místa s heslem. Přijímáš je ve správě výsledků; ukazují se odděleně od oficiálních výsledků, nikdy v pořadí. 0 = vypnuto."
+            help_no_venue: "Pro organizace s online místem: kdo nemohl být u živého kola, pošle svůj čas tam. 0 = vypnuto."
         live_note: "Otevřené telefony účastníků převezmou změnu během několika sekund."
         save: "Uložit nastavení"
         reference:
@@ -11957,7 +11959,7 @@ online_rounds:
             enter: "Zařadit je v tabulce účastníků"
             later_links: "Kdo se na událost později přihlásí sám, dostane svůj odkaz hned. Lidé, které přidáš, ho mají také - pošleš jim ho ty."
         in_use:
-            round_category: "Online časomíra je zapnutá (%rounds%) - funguje jen pro sólová kola, proto kolo zůstává sólové."
+            round_category: "Online časomíra je zapnutá (%rounds%) a někdo už v kole je nebo čeká na vpuštění - proto kolo zůstává ve své kategorii."
             event_in_person: "Online časomíra je zapnutá (%rounds%) - funguje jen na online události, proto událost zůstává online."
             series_in_person: "Termíny této série používají online časomíru (%rounds%) - funguje jen na online událostech, proto série zůstává online."
             round_move: "Online časomíra je zapnutá (%rounds%) - funguje jen na online události, proto lze kolo přesunout jen do online události."
@@ -11985,7 +11987,7 @@ online_rounds:
                 running: "Běží"
                 finished: "Skončilo"
             in_person_event: "Prezenčně"
-            pick_format: "Jen jeden výsledek za kolo"
+            pick_format: "Potřebuje jeden výsledek za celé kolo"
             set_up: "Nastavit"
             settings: "Nastavení"
             no_time_limit: "Bez časového limitu"

@@ -96,8 +96,10 @@
                                 {%- set texts = {} -%}
                                 {%- for child in form.onlineConfirmation -%}{%- set texts = texts|merge({(child.vars.value): ('online_rounds.settings.confirmation.' ~ child.vars.value ~ '_line')|trans}) -%}{%- endfor -%}
                                 <div class="form-label mt-3" id="{{ form.onlineConfirmation.vars.id }}_label">{{ form.onlineConfirmation.vars.label|trans }}</div>
-                                {{ include('event_wizard/_choices.html.twig', {field: form.onlineConfirmation, labelledby: form.onlineConfirmation.vars.id ~ '_label', texts: texts}, with_context = false) }}
-                                <p class="form-text mt-2 mb-3" data-event-wizard-online-results>{{ 'online_rounds.season.needs_pictures'|trans }}</p>
+                                <div class="mb-3">
+                                    {{ include('event_wizard/_choices.html.twig', {field: form.onlineConfirmation, labelledby: form.onlineConfirmation.vars.id ~ '_label', texts: texts}, with_context = false) }}
+                                    <p class="form-text mt-2 mb-0" data-event-wizard-online-results data-organizer-form-target="part" data-show-field="onlineCameraMode" data-show-values="required"{{ form.onlineCameraMode.vars.value == 'required' ? '' : ' hidden' }}>{{ 'online_rounds.season.needs_pictures'|trans }}</p>
+                                </div>
                             {% else %}
                                 <p class="form-text mt-2 mb-3" data-event-wizard-online-results>{{ 'event_wizard.extras.online_results'|trans }}</p>
                             {% endif %}

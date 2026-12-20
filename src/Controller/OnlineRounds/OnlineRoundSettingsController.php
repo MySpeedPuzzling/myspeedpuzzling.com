@@ -32,6 +32,7 @@ use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineCvSettings;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReferenceImages;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSettingsLiveUpdates;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSetUp;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
@@ -99,6 +100,7 @@ final class OnlineRoundSettingsController extends AbstractController
         private readonly CountOnlineJoiners $countOnlineJoiners,
         private readonly NameTagQrCode $qrCode,
         private readonly AdvanceSolving $advanceSolving,
+        private readonly OnlineRoundSetUp $onlineRoundSetUp,
     ) {
     }
 
@@ -171,7 +173,12 @@ final class OnlineRoundSettingsController extends AbstractController
         $unsaved = false;
 
         if ($onlineRound !== null) {
-            $options = ['action' => $pageUrl, 'video_available' => $videoAvailable, 'detection_locked' => $detectionLocked];
+            $options = [
+                'action' => $pageUrl,
+                'video_available' => $videoAvailable,
+                'detection_locked' => $detectionLocked,
+                'has_venue' => $this->onlineRoundSetUp->hasVenue($competition->organization ?? $competition->series?->organization),
+            ];
             $form = $this->createForm(OnlineRoundSettingsFormType::class, OnlineRoundSettingsFormData::fromOnlineRound($onlineRound), $options);
             $form->handleRequest($request);
             $unsaved = $form->isSubmitted();

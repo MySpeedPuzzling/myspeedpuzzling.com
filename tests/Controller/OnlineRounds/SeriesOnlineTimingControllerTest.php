@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\SetUpOnlineVenue;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
@@ -79,6 +80,8 @@ final class SeriesOnlineTimingControllerTest extends WebTestCase
         self::assertStringContainsString('Set up 2 rounds', $crawler->filter('button[type="submit"][data-checked-count-target]')->text());
         // Without a venue: the simple timer, recorded automatically
         self::assertSame(['none', 'automatic', '0', false], $this->proposed($crawler));
+        self::assertCount(0, $crawler->filter('[data-season-same-as]'));
+        self::assertStringNotContainsString('passcode', $crawler->filter('[data-season-more]')->text(), 'Without a venue there is no page with a passcode');
 
         // Nothing ticked, an impossible number of days, a round that is not of this series: refused, nothing written
         $form = $crawler->filter('form[name="online_round_settings_form"]')->form();
@@ -116,6 +119,51 @@ final class SeriesOnlineTimingControllerTest extends WebTestCase
         self::assertSame(1, $this->countOnlineRounds($browser));
     }
 
+    public function testTheRestOfTheSeasonIsProposedWhatItsLastRoundGot(): void
+    {
+        $browser = self::createClient();
+        [$first, $second] = $this->addDates($browser, 4);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $values = $browser->request('GET', self::PAGE)->filter('form[name="online_round_settings_form"]')->form()->getPhpValues();
+        self::assertIsArray($values['online_round_settings_form']);
+        $chosen = ['cameraMode' => 'required', 'confirmation' => 'review', 'unofficialDays' => '3', 'publishesItself' => '1', 'missingPieceRule' => 'penalty_5s'];
+        $browser->request('POST', self::PAGE, ['rounds' => [$first['round']], 'online_round_settings_form' => $chosen + $values['online_round_settings_form']] + $values);
+
+        $crawler = $browser->followRedirect();
+        self::assertSame(['required', 'review', '3', true], $this->proposed($crawler));
+        self::assertNotNull($crawler->filter('input[name="online_round_settings_form[missingPieceRule]"][value="penalty_5s"]')->attr('checked'));
+        $day = TestClock::now()->modify('+10 days')->format('j F Y');
+        self::assertSame('Same as Round, ' . $day, $crawler->filter('[data-season-same-as]')->text());
+
+        // A refused form says what was sent, not where it came from
+        $crawler = $browser->request('POST', self::PAGE, ['rounds' => []] + $values);
+        self::assertSame(['none', 'automatic', '0', false], $this->proposed($crawler));
+        self::assertCount(0, $crawler->filter('[data-season-same-as]'));
+
+        // The last one counts: set up in the same second, the later one of them
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new EnableOnlineRound($second['date'], $second['round'], PlayerFixture::PLAYER_WITH_STRIPE));
+        self::assertSame(['none', 'automatic', '0', false], $this->proposed($browser->request('GET', self::PAGE)));
+        $this->database($browser)->executeStatement("UPDATE online_round SET enabled_at = enabled_at - INTERVAL '1 minute' WHERE round_id = :round", ['round' => $second['round']]);
+        self::assertSame(['required', 'review', '3', true], $this->proposed($browser->request('GET', self::PAGE)));
+    }
+
+    public function testARoundOfTodayWithoutAStartTimeHasNotBegun(): void
+    {
+        $browser = self::createClient();
+        [$date] = $this->addDates($browser, 1);
+        // Stored at noon of its day, which passed three hours ago - and one of the day before
+        $this->database($browser)->executeStatement('UPDATE competition_round SET start_time_known = false, starts_at = ' . TestClock::SQL_NOW . " - INTERVAL '3 hours' WHERE id = :id", ['id' => $date['round']]);
+        $this->addRound($browser, $date['date'], -1, 'start_time_known = false');
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertSame([$date['round']], $crawler->filter('input[name="rounds[]"]')->extract(['value']));
+        self::assertSame(['started'], $crawler->filter('[data-season-left-alone]')->extract(['data-season-left-alone']));
+
+        $browser->submit($crawler->filter('form[name="online_round_settings_form"]')->form());
+        self::assertSame(1, $this->countOnlineRounds($browser));
+    }
+
     public function testAnOrganisationWithAVenueIsProposedTheCamera(): void
     {
         $browser = self::createClient();
@@ -123,7 +171,9 @@ final class SeriesOnlineTimingControllerTest extends WebTestCase
         self::getContainer()->get(MessageBusInterface::class)->dispatch(new SetUpOnlineVenue(Uuid::uuid7()->toString(), OrganizationFixture::ORGANIZATION_RIVERBEND));
         TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
 
-        self::assertSame(['required', 'automatic', '14', true], $this->proposed($browser->request('GET', self::PAGE)));
+        $crawler = $browser->request('GET', self::PAGE);
+        self::assertSame(['required', 'automatic', '14', true], $this->proposed($crawler));
+        self::assertStringContainsString("your venue's page with the passcode", $crawler->filter('[data-season-more]')->text());
     }
 
     public function testMoreThanTwentyFourDatesComeInTurnsAndCostTheSameStatements(): void

@@ -26,8 +26,11 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
     private const array COPIED = [
         'camera_mode', 'confirmation', 'publishes_itself', 'unofficial_days', 'join_closes', 'detection_mode',
         'video_enabled', 'participants_see_each_other', 'studio_enabled', 'recording_enabled', 'unfinished_measure',
-        'missing_piece_rule', 'advance_access', 'advance_limit', 'advance_ever_allowed',
+        'missing_piece_rule', 'advance_access', 'advance_limit',
     ];
+
+    /** Follows from what is copied: true when the copy allows it, whatever the first event once did */
+    private const array WORKED_OUT = ['advance_ever_allowed'];
 
     /** The copy has its own */
     private const array ITS_OWN = ['id', 'round_id', 'enabled_at', 'enabled_by_id', 'advance_token', 'advance_from'];
@@ -56,7 +59,7 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
             $columns[] = $metadata->getSingleAssociationJoinColumnName($association);
         }
 
-        $decided = [...self::COPIED, ...self::ITS_OWN, ...array_keys(self::LEFT_BEHIND)];
+        $decided = [...self::COPIED, ...self::WORKED_OUT, ...self::ITS_OWN, ...array_keys(self::LEFT_BEHIND)];
         sort($columns);
         sort($decided);
 
@@ -106,6 +109,7 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
         self::assertIsString($copy['advance_token']);
         self::assertSame('2031-06-02', $copy['advance_from']);
         self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $copy['enabled_by_id']);
+        self::assertTrue($copy['advance_ever_allowed']);
 
         // Nobody and nothing of the people: no join link, no participant, so no personal link and no entry
         self::assertNull($this->database->fetchOne('SELECT online_join_token FROM competition WHERE id = :id', ['id' => $copyId]));
@@ -117,7 +121,8 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
 
     public function testASimpleTimerRoundStaysOneAndARoundWithoutOnlineTimingStaysWithout(): void
     {
-        $this->database->executeStatement("UPDATE online_round SET camera_mode = 'none', confirmation = 'automatic' WHERE id = :id", ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO]);
+        // Solving in advance was allowed once and is off again: nobody could have used it in the copy
+        $this->database->executeStatement("UPDATE online_round SET camera_mode = 'none', confirmation = 'automatic', advance_access = 'off', advance_ever_allowed = true WHERE id = :id", ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO]);
         $this->database->executeStatement(
             "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category) VALUES (:id, :competition, 'Plain round', 45, '2031-05-02 18:00:00', 'plain-round', 'solo')",
             ['id' => Uuid::uuid7()->toString(), 'competition' => self::COMPETITION],
@@ -128,6 +133,7 @@ final class DuplicatedOnlineRoundTest extends KernelTestCase
         self::assertCount(1, $copies);
         self::assertSame('none', $copies[0]['camera_mode']);
         self::assertSame('automatic', $copies[0]['confirmation']);
+        self::assertFalse($copies[0]['advance_ever_allowed']);
     }
 
     private function duplicate(DateTimeImmutable $dateFrom): string

@@ -16,7 +16,7 @@ that would otherwise be forgotten. Newest section on top.
 
 ## Online venue - a whole season (`docs/features/online-competitions/venue-parts.md` §10 "As built: season", 2026-12-20)
 
-- [ ] "All set" of an online series in the wizard could lead to "Online timing for all dates" (its rounds exist by then)
+- [x] "All set" of an online series in the wizard leads to "Online timing for all dates"
 - [ ] Change the settings of rounds that already use online timing for all dates at once (today: round by round)
 - [ ] Walk the page in both apps on a phone (checked in a browser at 390 px only)
 

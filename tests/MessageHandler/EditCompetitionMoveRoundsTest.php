@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Message\DuplicateCompetition;
 use SpeedPuzzling\Web\Message\EditCompetition;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\TestClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
 
@@ -48,6 +49,11 @@ final class EditCompetitionMoveRoundsTest extends KernelTestCase
         $before = $this->starts($eventId);
         $dateFrom = $this->competition($eventId)->dateFrom;
         self::assertNotNull($dateFrom);
+        // The first day for solving in advance goes along - one that has come stays: people were told it is open
+        $today = TestClock::now();
+        $this->useOnlineTiming($eventId, 0, $today->modify('+1 day'));
+        $this->useOnlineTiming($eventId, 1, $today);
+        $this->useOnlineTiming($eventId, 2, null);
 
         $this->messageBus->dispatch($this->edit($eventId, $dateFrom->modify('+14 days'), move: true));
 
@@ -58,6 +64,10 @@ final class EditCompetitionMoveRoundsTest extends KernelTestCase
         $event = $this->competition($eventId);
         self::assertSame('2030-01-15 08:00', $event->registrationOpensAt?->format('Y-m-d H:i'));
         self::assertSame('2030-02-03 20:00', $event->registrationClosesAt?->format('Y-m-d H:i'));
+        self::assertSame(
+            [$today->modify('+15 days')->format('Y-m-d'), $today->format('Y-m-d'), null],
+            $this->database->fetchFirstColumn('SELECT o.advance_from FROM online_round o JOIN competition_round r ON r.id = o.round_id WHERE r.competition_id = :id ORDER BY r.starts_at, r.id', ['id' => $eventId]),
+        );
     }
 
     public function testNotTickedTheRoundsStay(): void
@@ -131,6 +141,15 @@ final class EditCompetitionMoveRoundsTest extends KernelTestCase
         $this->messageBus->dispatch(new DuplicateCompetition($copyId, OfficialResultsFixture::COMPETITION_RESULTS_CUP, PlayerFixture::PLAYER_WITH_STRIPE));
 
         return $copyId->toString();
+    }
+
+    private function useOnlineTiming(string $eventId, int $round, null|DateTimeImmutable $advanceFrom): void
+    {
+        $this->database->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule, advance_access, advance_from)
+             VALUES (:id, (SELECT id FROM competition_round WHERE competition_id = :event ORDER BY starts_at, id OFFSET :round LIMIT 1), NOW(), 'off', false, false, false, false, 'left', 'complete_required', 'everybody', :from)",
+            ['id' => Uuid::uuid7()->toString(), 'event' => $eventId, 'round' => $round, 'from' => $advanceFrom?->format('Y-m-d')],
+        );
     }
 
     private function edit(string $eventId, DateTimeImmutable $dateFrom, bool $move, null|DateTimeImmutable $dateTo = null): EditCompetition

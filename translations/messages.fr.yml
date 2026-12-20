@@ -11792,6 +11792,7 @@ online_rounds:
         nothing: "Dès qu'une prochaine date aura une manche avec une limite de temps et sans chronométrage en ligne, elle apparaîtra ici."
         settings_title: "Réglages de ces manches"
         settings_help: "Vous pourrez les modifier plus tard pour chaque manche."
+        same_as: "Comme pour %round%, %date%"
         needs_pictures: "Avec la caméra, un résultat n'est enregistré automatiquement que s'il existe une image prise autour de la fin. Sinon, vous décidez lors de la vérification."
         more: "Autres réglages"
         dates_title: "Quelles manches"
@@ -11806,7 +11807,7 @@ online_rounds:
             in_use: "a déjà le chronométrage en ligne"
             started: "a déjà commencé"
             in_person_event: "sur place"
-            pick_format: "un seul résultat par manche uniquement"
+            pick_format: "les participants choisissent parmi plusieurs puzzles - le chronométrage en ligne a besoin d'un seul résultat pour toute la manche"
             no_time_limit: "sans limite de temps"
         error:
             none_ticked: "Cochez au moins une manche."
@@ -11921,6 +11922,7 @@ online_rounds:
             is_on: "{0}Désactivé|{1}Pendant 1 jour après la manche|]1,Inf[Pendant %count% jours après la manche"
             label: "Jours pour envoyer un temps après la manche"
             help: "Les personnes qui n'ont pas pu être à la manche en direct envoient leur temps sur la page de votre lieu avec le code d'accès. Vous les acceptez au bureau des résultats ; ils sont affichés à part des résultats officiels, jamais classés. 0 = désactivé."
+            help_no_venue: "Pour les organisations qui ont une salle en ligne : les personnes qui n'ont pas pu être à la manche en direct y envoient leur temps. 0 = désactivé."
         live_note: "Les téléphones des participants déjà ouverts prennent en compte un changement en quelques secondes."
         save: "Enregistrer les paramètres"
         reference:
@@ -11953,7 +11955,7 @@ online_rounds:
             enter: "Les ajouter dans le tableau des participants"
             later_links: "Les personnes qui s'inscrivent plus tard d'elles-mêmes reçoivent leur lien aussitôt. Celles que vous ajoutez en ont un aussi : c'est vous qui l'envoyez."
         in_use:
-            round_category: "Le chronométrage en ligne est activé pour %rounds% – il ne fonctionne que pour les manches en solo, la manche reste donc en solo."
+            round_category: "Le chronométrage en ligne est activé pour %rounds% et quelqu'un y participe déjà ou attend d'entrer - la manche garde donc sa catégorie."
             event_in_person: "Le chronométrage en ligne est activé pour %rounds% – il ne fonctionne que pour un événement en ligne, l'événement reste donc en ligne."
             series_in_person: "Des dates de cette série utilisent le chronométrage en ligne (%rounds%) – il ne fonctionne que pour des événements en ligne, la série reste donc en ligne."
             round_move: "Le chronométrage en ligne est activé pour %rounds% – il ne fonctionne que pour un événement en ligne, la manche ne peut donc être déplacée que vers un événement en ligne."
@@ -11981,7 +11983,7 @@ online_rounds:
                 running: "En cours"
                 finished: "Terminée"
             in_person_event: "En personne"
-            pick_format: "Un seul résultat par manche uniquement"
+            pick_format: "Nécessite un seul résultat pour toute la manche"
             set_up: "Configurer"
             settings: "Paramètres"
             no_time_limit: "Sans limite de temps"

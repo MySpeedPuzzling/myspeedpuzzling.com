@@ -5,7 +5,7 @@
     venue-parts.md "As built: season"): the settings once, then the coming dates with their rounds ticked; what is left
     alone says why. Variables: form (OnlineRoundSettingsFormType), series, dates + settled_dates
     (list<SeriesOnlineTimingDate> - with a round to set up, without one), later_dates (how many more wait for the next
-    turn), ticked (round ids), error (a sentence, null).
+    turn), ticked (round ids), same_as (the round whose settings are proposed, null), error (a sentence, null).
 #}
 
 {% set series_id = series.id ~ '' %}
@@ -46,6 +46,7 @@
             {{ form_errors(form) }}
             <section class="mng-section" aria-labelledby="season-settings-title">
                 {{ include('organizer/_section_head.html.twig', {title: 'online_rounds.season.settings_title'|trans, help: 'online_rounds.season.settings_help'|trans, level: 3, id: 'season-settings-title'}, with_context: false) }}
+                {% if same_as %}<p class="mng-section-help" data-season-same-as>{{ 'online_rounds.season.same_as'|trans({'%round%': same_as.name, '%date%': same_as.dayKnown ? date(same_as.startsAt, same_as.displayTimezone)|events_date('yMMMMd') : week_of(same_as.startsAt, same_as.displayTimezone, 'yMMMMd', true)}) }}</p>{% endif %}
                 <div class="mng-card mng-form-card">
                     <div>
                         <h4 class="mng-line-fact fw-semibold mb-2">{{ form.cameraMode.vars.label|trans }}</h4>

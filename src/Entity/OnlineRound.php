@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Entity;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping\Column;
 use Doctrine\ORM\Mapping\Entity;
@@ -214,6 +215,19 @@ class OnlineRound
 
         if ($access === OnlineAdvanceAccess::Link) {
             $this->advanceToken ??= OnlineToken::generate();
+        }
+    }
+
+    /**
+     * The event moved and its rounds with it (EventDateShift): the first day for solving in advance stays as many days
+     * before the round. A day that has come stays - people were told it is open.
+     */
+    public function moveAdvanceFromBy(DuplicateDateShift $shift, DateTimeImmutable $now): void
+    {
+        $today = $now->setTimezone(new DateTimeZone($this->round->displayTimezone()))->format('Y-m-d');
+
+        if ($this->advanceFrom !== null && $this->advanceFrom->format('Y-m-d') > $today) {
+            $this->advanceFrom = $shift->apply($this->advanceFrom);
         }
     }
 

@@ -16,7 +16,6 @@ use SpeedPuzzling\Web\Value\OnlineSeasonRound;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
-use SpeedPuzzling\Web\Value\RoundDay;
 use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundTimezone;
 
@@ -45,7 +44,7 @@ readonly final class GetSeriesOnlineTiming
             return [];
         }
 
-        $latestStart = RoundDay::sqlLatestStart('coming');
+        $lastStart = OnlineSeasonRound::sqlLastStart('coming');
         $query = <<<SQL
 SELECT
     c.id AS competition_id,
@@ -74,7 +73,7 @@ LEFT JOIN competition_round cr ON cr.competition_id = c.id
 LEFT JOIN online_round online ON online.round_id = cr.id
 WHERE c.series_id = :seriesId
     AND (
-        EXISTS (SELECT 1 FROM competition_round coming WHERE coming.competition_id = c.id AND ({$latestStart} > :now OR coming.id::text IN (:sent)))
+        EXISTS (SELECT 1 FROM competition_round coming WHERE coming.competition_id = c.id AND ({$lastStart} > :now OR coming.id::text IN (:sent)))
         OR (cr.id IS NULL AND (c.date_from IS NULL OR c.date_from >= :today))
     )
 ORDER BY COALESCE(MIN(cr.starts_at) OVER (PARTITION BY c.id), c.date_from) NULLS LAST, c.id, cr.starts_at, cr.id
@@ -131,7 +130,7 @@ SQL;
                         $row['minutes_limit'] ?? 0,
                         $now,
                     ),
-                    latestStart: RoundDay::latestStart($startsAt, $row['day_known']),
+                    lastStart: OnlineSeasonRound::lastStart($startsAt, $row['day_known'], $row['start_time_known']),
                     availability: OnlineTimingAvailability::of($row['is_online'], $category, RoundPuzzleFormat::from($row['puzzle_format']), $row['minutes_limit'] !== null),
                     now: $now,
                 ),

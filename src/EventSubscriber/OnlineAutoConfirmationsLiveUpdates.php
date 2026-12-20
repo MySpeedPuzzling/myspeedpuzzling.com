@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\EventSubscriber;
 
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
+use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
 use SpeedPuzzling\Web\Services\OfficialResultsLiveUpdates;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
@@ -35,7 +36,7 @@ final readonly class OnlineAutoConfirmationsLiveUpdates implements EventSubscrib
         $envelope = $event->getEnvelope();
         $message = $envelope->getMessage();
 
-        if (!$message instanceof AutoConfirmOnlineFinish && !$message instanceof AutoConfirmOnlineRound) {
+        if (!$message instanceof AutoConfirmOnlineFinish && !$message instanceof AutoConfirmOnlineRound && !$message instanceof ReleaseAdvanceRuns) {
             return;
         }
 

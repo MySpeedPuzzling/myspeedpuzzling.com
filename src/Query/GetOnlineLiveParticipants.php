@@ -9,6 +9,7 @@ use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use SpeedPuzzling\Web\Value\OnlineFinishPictures;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
@@ -25,6 +26,9 @@ use SpeedPuzzling\Web\Value\OnlineMediaKind;
  * (OnlineFinishPictures). One statement, whatever the number of participants; the photos' rows in one more
  * (latestPhotos()) - pinned by OnlineLiveQueryBudgetTest. A pair/team round has one row per team (OnlineTeamEntrants,
  * docs/features/online-competitions/join-link.md §3.3) - labelled by the team, its online entry the captain's.
+ *
+ * `ahead`: the entry solved the round in advance (venue-parts.md §7) - the status of that run; nobody to wait for, and no
+ * alarm. The control room is a page of the hosts, who may know it.
  *
  * @phpstan-type OnlineLiveRow array{
  *     participant_id: string,
@@ -56,6 +60,7 @@ use SpeedPuzzling\Web\Value\OnlineMediaKind;
  *     photo_taken_ms: null|int,
  *     pairs: list<array{string, string}>,
  *     pictures: null|OnlineFinishPictures,
+ *     ahead: null|string,
  * }
  */
 readonly final class GetOnlineLiveParticipants
@@ -78,15 +83,17 @@ readonly final class GetOnlineLiveParticipants
         }
 
         $going = CompetitionParticipantGoing::sql('cp');
+        // Never an entry that exists only for a solve recorded in advance (venue-parts.md §7)
+        $live = LiveOnlineEntry::condition('oe');
 
         // A pair/team round: one row per team (join-link.md §3.3, OnlineTeamEntrants), its online entry on the captain's row
         if ($teams) {
             $entrant = 'e.participant_id, e.name, e.country, e.entry_id, e.presence_key';
-            $entrants = "FROM (" . OnlineTeamEntrants::sql() . ") e\nLEFT JOIN online_entry oe ON oe.entry_id = e.online_row_id";
+            $entrants = "FROM (" . OnlineTeamEntrants::sql() . ") e\nLEFT JOIN online_entry oe ON oe.entry_id = e.online_row_id AND {$live}";
             $where = 'ORDER BY lower(e.name), e.participant_id';
         } else {
             $entrant = 'cp.id AS participant_id, cp.name, cp.country, cpr.id AS entry_id, cp.id AS presence_key';
-            $entrants = "FROM competition_participant_round cpr\nINNER JOIN competition_participant cp ON cp.id = cpr.participant_id\nLEFT JOIN online_entry oe ON oe.entry_id = cpr.id";
+            $entrants = "FROM competition_participant_round cpr\nINNER JOIN competition_participant cp ON cp.id = cpr.participant_id\nLEFT JOIN online_entry oe ON oe.entry_id = cpr.id AND {$live}";
             $where = "WHERE cpr.round_id = :roundId\n    AND {$going}\nORDER BY lower(cp.name), cp.id";
         }
 
@@ -95,6 +102,9 @@ readonly final class GetOnlineLiveParticipants
             ? 'code.participant_id IN (SELECT member.participant_id FROM competition_participant_round member WHERE member.team_id = e.team_id)'
             : 'code.participant_id = cp.id';
         $pictures = OnlineFinishPictureFacts::columns('e');
+        $aheadOf = $teams
+            ? 'IN (SELECT member.id FROM competition_participant_round member WHERE member.team_id = e.team_id)'
+            : '= cpr.id';
         $resultOf = $teams ? 'e' : 'cpr';
         $hasResult = "({$resultOf}.result_seconds IS NOT NULL OR {$resultOf}.result_pieces_placed IS NOT NULL OR {$resultOf}.result_did_not_start)";
         $tapOfTheRun = $runStartedAtMs === null ? 'AND FALSE' : 'AND e.client_ms >= :runStartedAtMs';
@@ -132,7 +142,17 @@ SELECT
         FROM online_pairing_code code
         WHERE {$pairedOn}
             AND code.used_by_device_id IS NOT NULL
-    ) AS pairs
+    ) AS pairs,
+    (
+        SELECT run.status
+        FROM online_advance_run run
+        INNER JOIN online_entry solved ON solved.id = run.online_entry_id
+        WHERE solved.entry_id {$aheadOf}
+            AND run.started_at_ms IS NOT NULL
+            AND run.status <> :dropped
+        ORDER BY run.started_at_ms DESC
+        LIMIT 1
+    ) AS ahead
 {$entrants}
 LEFT JOIN LATERAL (
     SELECT e.id, e.client_ms, e.received_at_ms,
@@ -174,6 +194,7 @@ LEFT JOIN LATERAL (
     FROM online_entry_media m
     WHERE m.online_entry_id = oe.id
         AND m.kind = :periodic
+        AND m.advance_run_id IS NULL
         AND m.uploaded_at_ms IS NOT NULL
     ORDER BY m.taken_ms DESC
     LIMIT 1
@@ -188,6 +209,7 @@ SQL,
                 'candidate' => OnlineEventType::FinishCandidate->value,
                 'pieces' => OnlineEventType::TimeUpPieces->value,
                 'periodic' => OnlineMediaKind::Periodic->value,
+                'dropped' => OnlineAdvanceRunStatus::Dropped->value,
                 ...($runStartedAtMs === null ? [] : ['runStartedAtMs' => $runStartedAtMs]),
             ],
             $runStartedAtMs === null ? [] : ['runStartedAtMs' => ParameterType::INTEGER],
@@ -265,6 +287,7 @@ SQL,
             'photo_taken_ms' => self::integer($row['photo_taken_ms']),
             'pairs' => self::pairs($row['pairs']),
             'pictures' => OnlineFinishPictureFacts::of($row),
+            'ahead' => self::string($row['ahead']),
         ];
     }
 

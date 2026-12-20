@@ -176,9 +176,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem` + `OnlineTestRunTip` (the only test
   run - `StopwatchTestRunTip` yields) + `StartTimerTip`; no judges tip, name tags or stopwatch display for an online event.
 - Control room `online_control_room`, accuracy report `online_accuracy`. **Live video is Cloudflare RealtimeKit, the venue's
-  files go to Cloudflare R2** (Jan, 2026-12-17 - replaces "open source + self-hosted only" for these two; plan:
-  `docs/features/online-competitions/venue.md`, read it before any work on the venue; servers:
-  `live-video-operations.md`). One provider (LiveKit removed 2026-12-20): `src/Services/LiveVideo/`, on when all three
+  files go to Cloudflare R2** (plan: `docs/features/online-competitions/venue.md`, read it before any work on the venue;
+  servers: `live-video-operations.md`). One provider: `src/Services/LiveVideo/`, on when all three
   `REALTIMEKIT_*` are set (`LiveVideoSettings`), else the site works without video. Every key goes through `LiveVideoKeys` (a `LiveVideoBan` refuses it,
   `video_banned` 403) and its answer names its `provider`; pages import `assets/online/live_session.js` only, never an
   adapter (`realtimekit_session.js`, the SDK its own lazy chunk; another carrier = a case of `LiveVideoProvider` + an adapter). Hall per event
@@ -304,3 +303,13 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   A guest goes on air only by a tap (a reload = "Go back to the studio", `LeaveStudio` stored, told after a reload too, without live
   video as well: `LeftStudios`); a host's change of the own
   result reaches the page through the board (`boardDiffers()`), never touching the player's own Done.
+- **Solved in advance** (venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,
+  rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
+  before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every
+  page stays the same with and without one (`AdvanceRunSecrecyTest`). Official only through `AdvanceRunRelease`; retention counts
+  from the round's end. What a host must look at is the server's list (`AdvanceRunEvidence`), never the phone's. Phone writes lock
+  the run only, everything else the event first, then the run (`OnlineAdvanceRunLock`). A new live reader asks for runs only where
+  `advanceEverAllowed`. Lounge: filming one = solving, in every event; solved = not solving (`LoungeAccess`). **Their camera is
+  off in the venue until that round has ended, whoever looks; others see somebody whose camera is off** - a new place that lists
+  cameras asks `AdvanceCamera` (RealtimeKit refuses no viewer: our answers and pages are the rule), a new way into a line-up sends
+  `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`). Nobody is taken out of a running solve (`AdvanceRunGoing`).

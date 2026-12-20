@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Repository\LiveVideoVoiceRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
@@ -93,6 +94,7 @@ final class OnlinePeople implements ResetInterface
         private readonly GetLoungeMessages $getLoungeMessages,
         private readonly LoungeVenue $loungeVenue,
         private readonly LoungeAccess $loungeAccess,
+        private readonly AdvanceCamera $advanceCamera,
         private readonly GetPlayerRatingRanking $getPlayerRatingRanking,
         private readonly GetXpProfile $getXpProfile,
         private readonly UrlGeneratorInterface $urlGenerator,
@@ -185,10 +187,13 @@ final class OnlinePeople implements ResetInterface
      * `stripChangesAtMs`: the next moment the strip's people may change by the clock alone (another round's start comes near) -
      * the page reads again then (people.js); null while nobody but the own team may be on it
      *
+     * `cameraHostsOnly`: the round until whose end nobody but the hosts sees this person's own camera (AdvanceCamera) -
+     * told to them alone, null for everybody else
+     *
      * `asOfMs`: as of when the strip's people are true - the oldest of what they are worked out from, the cached directory
      * and the boards that say who is done (ApiPeopleController sends it as the answer's age)
      *
-     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string, stripChangesAtMs: null|int, asOfMs: int}
+     * @return array{people: list<OnlinePerson>, hosts: list<OnlineHost>, self: string, cameraHostsOnly: null|string, stripChangesAtMs: null|int, asOfMs: int}
      */
     public function forParticipant(OnlineAccessContext $access): array
     {
@@ -197,7 +202,8 @@ final class OnlinePeople implements ResetInterface
         $viewer = $access->participant->player?->id->toString();
         $self = strtolower($access->participant->id->toString());
         $answer = $this->forViewer($access->competition->id->toString(), $access->round, $viewer === null ? null : strtolower($viewer));
-        ['met' => $met, 'loungeCameras' => $loungeCameras] = $this->metBy($self, $access);
+        ['met' => $met, 'loungeCameras' => $loungeCameras, 'heard' => $heard] = $this->metBy($self, $access);
+        $cameraOff = $this->cameraStaysOffAmong($access, $self);
         ['people' => $strip, 'changesAtMs' => $stripChangesAtMs, 'boardsAsOfMs' => $boardsAsOfMs] = $this->stripPeopleOf($self, $access);
         $onTheBoard = $this->onTheBoardOf($access);
         $inTheLounge = $this->inTheLoungeOf($access);
@@ -210,6 +216,15 @@ final class OnlinePeople implements ResetInterface
                     false => [...$person, 'strip' => true],
                     true => [...$person, 'strip' => true, 'stripStays' => true],
                 };
+
+                if (isset($cameraOff[$person['id']])) {
+                    // Drawn as anybody whose camera is off. While they talk the page needs their id to play them - then no
+                    // connection of theirs is their camera, so it shows none (realtimekit_session.js `connectionOf`)
+                    $people[] = isset($heard[$person['id']]) ? [...$person, 'cameraConnection' => null] : [...$person, 'video' => null];
+
+                    continue;
+                }
+
                 // Only for whom the lounge shows this viewer: every other camera has no connection to go by
                 $people[] = array_key_exists($person['id'], $loungeCameras) ? [...$person, 'cameraConnection' => $loungeCameras[$person['id']]] : $person;
             } elseif (isset($onTheBoard[$person['id']])) {
@@ -225,6 +240,7 @@ final class OnlinePeople implements ResetInterface
             'people' => $people,
             'hosts' => $answer['hosts'],
             'self' => $self,
+            'cameraHostsOnly' => $this->loungeAccess->cameraStaysOffFor($access->participant),
             'stripChangesAtMs' => $stripChangesAtMs,
             'asOfMs' => min($directoryAsOfMs, $boardsAsOfMs ?? $directoryAsOfMs),
         ];
@@ -292,7 +308,8 @@ final class OnlinePeople implements ResetInterface
      * Whom the link's participant may meet in the video of the round: by participant id - and whose
      * lounge camera is among them, as which connection (loungeCamerasMetBy())
      *
-     * @return array{met: array<string, true>, loungeCameras: array<string, null|string>}
+     * @return array{met: array<string, true>, loungeCameras: array<string, null|string>, heard: array<string, true>} heard: who
+     *                                                                                      has an open voice in the hall
      */
     private function metBy(string $self, OnlineAccessContext $access): array
     {
@@ -300,7 +317,7 @@ final class OnlinePeople implements ResetInterface
         $round = $access->round;
 
         if ($round === null) {
-            return ['met' => $met, 'loungeCameras' => []];
+            return ['met' => $met, 'loungeCameras' => [], 'heard' => []];
         }
 
         $roundId = strtolower($round->id->toString());
@@ -325,10 +342,16 @@ final class OnlinePeople implements ResetInterface
         $voices = $this->liveVideoVoiceRepository->voicesOf(LiveVideoScope::hall($round)->value);
         $day = LiveVideoScope::day($round);
 
+        $heard = [];
+
         foreach ($people as $row) {
+            if (isset($row['numbers'][$day]) && in_array($row['numbers'][$day], $voices, true)) {
+                $heard[$row['id']] = true;
+            }
+
             if (
                 ($ownTeam !== null && ($row['teams'][$roundId] ?? null) === $ownTeam)
-                || (isset($row['numbers'][$day]) && in_array($row['numbers'][$day], $voices, true))
+                || isset($heard[$row['id']])
                 || ($seeEachOther && array_intersect($row['rounds'], $ownRounds) !== [])
             ) {
                 $met[$row['id']] = true;
@@ -345,7 +368,26 @@ final class OnlinePeople implements ResetInterface
             $met[$id] = true;
         }
 
-        return ['met' => $met, 'loungeCameras' => $loungeCameras];
+        return ['met' => $met, 'loungeCameras' => $loungeCameras, 'heard' => $heard];
+    }
+
+    /**
+     * The others of the event whose camera stays off because of a round solved in advance (AdvanceCamera) - the same for
+     * every viewer
+     *
+     * @return array<string, true> by participant id
+     */
+    private function cameraStaysOffAmong(OnlineAccessContext $access, string $self): array
+    {
+        $off = [];
+
+        foreach ($this->directory->of($access->competition->id->toString())['people'] as $row) {
+            if ($row['id'] !== $self && $this->advanceCamera->staysOffFor($row) !== null) {
+                $off[$row['id']] = true;
+            }
+        }
+
+        return $off;
     }
 
     /**
@@ -354,7 +396,9 @@ final class OnlinePeople implements ResetInterface
      * in the link's round. Never by a voice or a lounge camera: the strip shows a camera without asking the lounge, so a
      * solver of another round met in the lounge must not be on it (venue-parts.md §4 "As built: F2"). For the same reason
      * somebody of the link's round who is solving ANOTHER round of the day now (LoungeAccess::solvingRoundsAmong(): its
-     * clock runs or starts within a minute) is left out until they are done there - never the own pair or team.
+     * clock runs or starts within a minute) is left out until they are done there - never the own pair or team. Whose
+     * camera stays off for a round solved in advance is marked like everybody else - one missing would say why
+     * (cameraStaysOffAmong(): no video id, so there is nothing to show).
      *
      * The strip fails closed on the page (people.js onStrip()): when no newer answer comes, only whoever is marked true here
      * stays - the own pair or team and whoever solves the link's own round now; anybody else may have started another round.

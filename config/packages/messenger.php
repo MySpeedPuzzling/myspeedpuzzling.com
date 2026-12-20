@@ -21,6 +21,7 @@ use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
 use SpeedPuzzling\Web\Message\PlanOnlineTimelapseRender;
 use SpeedPuzzling\Web\Message\PlanOnlineTimelapsesOfRound;
+use SpeedPuzzling\Web\Message\ReleaseAdvanceRuns;
 use SpeedPuzzling\Web\Message\RenderOnlineTimelapse;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
@@ -250,6 +251,8 @@ return App::config([
                 // A venue round's publishing by itself (venue-parts.md §2 "Publishing"): delayed from the round's end and
                 // asked again every 2 minutes until it publishes - under the participants lock
                 PublishOnlineRoundWhenDone::class => 'async',
+                // Solves recorded in advance become official a little after the round's end (venue-parts.md §7) - delayed
+                ReleaseAdvanceRuns::class => 'async',
                 // One Stripe call after a failed payment (docs/features/stripe.md "Cards") - never in the Stripe webhook's
                 // request; a Stripe error is tried again by the transport
                 EnableSavingPaymentMethodOnSubscription::class => 'async',

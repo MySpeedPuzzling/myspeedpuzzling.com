@@ -17,7 +17,8 @@ readonly final class EndStudioGuest
     public function __construct(
         public string $inviteId,
         // The host - authorised for the invitation's round by the controller
-        public string $actingPlayerId,
+        // - null: the guest began a round in advance (SignalAdvanceRunMoved)
+        public null|string $actingPlayerId,
     ) {
     }
 }

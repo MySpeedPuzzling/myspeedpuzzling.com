@@ -14,6 +14,16 @@ that would otherwise be forgotten. Newest section on top.
       P7, C3, C9) - Jan to look at them again before RealtimeKit is on in production: the sound
       and picture pass Cloudflare now, and Cloudflare keeps call statistics for 6 months (venue.md §2.7, §2.8)
 
+## Online venue - a solve in advance (`docs/features/online-competitions/venue-parts.md` §7 "As built", 2026-12-20)
+- [ ] Walk one full solve (hours, not minutes) in a browser and in both apps: screen stays on, the charger row, a page closed and opened again, network lost at Done
+- [x] The sandbox's own bucket (R2) has no lifecycle rule that deletes by age, only the default one for unfinished uploads (checked 2026-12-20)
+- [ ] **Before the first recording on production**: its own bucket does not exist yet - it must get no rule that deletes by age either: these pictures are kept from the end of the round, which can be months later
+- [ ] Two devices of one solve: no pairing code as in the live round (the second one opens the same personal link and shows the clock and Done)
+- [ ] A reminder for a recording that was never sent (today: the hosts see "Not sent", the person sees it on their page)
+- [ ] The hosts' list refreshes by reload only
+- [ ] Who solved a round in advance has only the chat in the lounge while their link is about that round: no microphone (no camera anyway until the round has ended, §7 "The camera") (`LiveVideoKeys::mayBeInTheHall()` asks for an entry of the round). Letting them in means a hall key without an entry - decide with the first organiser who asks
+- [ ] `AdvanceCards` reads fresh with every state of a personal link: the shared-cache helper of #1053 belongs there if it ever shows up in the traces
+
 ## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)
 - [ ] lily cron: `myspeedpuzzling:prune-online-slides` daily, production and sandbox
 - [ ] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts
@@ -77,7 +87,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] `/join?round=` for somebody already in the event shows their old round instead of offering the new one
 - [ ] F2: on iOS Safari and the iOS / Android shells, check that `limitCamera()` (640 × 360 on the clone) leaves the page's own track at its size (`getSettings()`, the evidence's frames)
 - [ ] F2: walk it on two phones + a computer: Camera on/off, host Stop/Allow, block, a later round's secret
-- [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day
+- [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day, or with a round somebody solved in advance (venue-parts.md §7 "The camera")
 - [ ] F2: a phone says "Your camera is on your other device - turn it on or off there" while the laptop still stands on the checklist, which has no such button (walk 5 of #1053)
 - [ ] F2, load test: the host's stage picture flips between 720p and 180p about every 30 s for all viewers, stepped down by Cloudflare itself (`priorityOrdering: asciibetical` allows it) - check it on separate lines (walk 5 of #1053)
 - [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last

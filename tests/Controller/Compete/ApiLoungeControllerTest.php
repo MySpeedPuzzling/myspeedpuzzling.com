@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
@@ -223,6 +224,39 @@ final class ApiLoungeControllerTest extends WebTestCase
             ['stop_camera', 'allow_camera'],
             $this->connection->fetchFirstColumn('SELECT action FROM online_moderation_action ORDER BY happened_at, id'),
         );
+    }
+
+    /**
+     * Who solved the running round in advance is not solving it: the lounge is open to them - as to anybody of the event who
+     * is not in that round. Their link has no entry of it, so there is no video for them either: chat only
+     */
+    public function testWhoSolvedTheRunningRoundInAdvanceIsInTheLoungeWithoutVideo(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->connection->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', video_enabled = true, advance_ever_allowed = true WHERE round_id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $before = $this->read();
+        self::assertSame('still_solving', $before['refused']);
+
+        $this->connection->executeStatement(
+            "INSERT INTO online_advance_run (id, online_entry_id, status, code, code_made_at, created_at, started_at_ms, ends_at_ms)
+             VALUES (gen_uuid_v7(), :entry, 'accepted', 'ABCD', '2026-10-01 10:00:00', '2026-10-01 10:00:00', 1790848800000, 1790852400000)",
+            ['entry' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED],
+        );
+        self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        $read = $this->read();
+        self::assertNull($read['refused']);
+        self::assertStringContainsString('The sky was the hardest part', $read['text']);
+        $me = $this->venueMe();
+        self::assertSame([null, false, true, 'off', false], [$me['refused'] ?? null, $me['video'] ?? null, $me['roundVideo'] ?? null, $me['camera'] ?? null, $me['cameraAsItWas'] ?? null]);
+        self::assertSame('Online Round', $me['cameraStaysOff'] ?? null, 'the round, told to them alone');
+        self::assertSame('solved_ahead', $this->camera('on')['refused'] ?? null);
+        self::assertSame('not_in_room', $this->voice('open')['refused'] ?? null);
     }
 
     /**

@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Message\TakeEntryOutOfRound;
 use SpeedPuzzling\Web\Results\AdvancementPlan;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportPlanner;
 use SpeedPuzzling\Web\Services\RoundResultChangesParser;
@@ -31,11 +32,14 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Value\AdvanceDistribution;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\OnlineAccessLightContext;
 use SpeedPuzzling\Web\Value\ParticipantImportMode;
 use SpeedPuzzling\Web\Value\ParticipantImportRowData;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantImportRows;
 use SpeedPuzzling\Web\Value\RoundResultField;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Finder\Finder;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
@@ -119,6 +123,39 @@ final class OnlineRoundEntrantsSignalTest extends KernelTestCase
     }
 
     /**
+     * Their own phone: the next beat names the round that runs, not the lookup kept for a minute - once, then it is kept again
+     */
+    #[DataProvider('waysIn')]
+    public function testTheirOwnPageHearsOfTheRoundWithItsNextBeat(string $way): void
+    {
+        $token = OnlineToken::generate();
+        $this->database->executeStatement('UPDATE competition_participant SET online_token = :token WHERE id = :id', ['token' => $token, 'id' => self::NORA]);
+        $this->prepare($way);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        if (in_array($way, ['promote', 'paid', 'again'], true)) {
+            // Not going yet: there was no page
+            $this->comeIn($way);
+            self::assertNotNull($this->beat($token)->entryId);
+
+            return;
+        }
+
+        self::assertNull($this->beat($token)->entryId);
+        $this->comeIn($way);
+
+        // With 150 open pages each looks its link up once more, with its own next beat - so this stays a handful
+        $statements = self::getContainer()->get('doctrine.debug_data_holder');
+        $statements->reset();
+        self::assertNotNull($this->beat($token)->entryId);
+        self::assertLessThanOrEqual(4, count($statements->getData()['default'] ?? []));
+
+        $statements->reset();
+        self::assertNotNull($this->beat($token)->entryId);
+        self::assertSame([], $statements->getData()['default'] ?? []);
+    }
+
+    /**
      * Two people in one save: one signal - and the people are forgotten before any page is told
      */
     public function testASaveOfManyRowsTellsTheLoungeOnce(): void
@@ -176,6 +213,32 @@ final class OnlineRoundEntrantsSignalTest extends KernelTestCase
         $this->applySheetChanges([self::sheetGroup(self::placeChange(self::NORA, self::ROUND, 'out', 'in'))], competitionId: self::EVENT);
 
         self::assertSame([[], []], [$this->signals('online.people'), $this->signals('online.venue')]);
+    }
+
+    /**
+     * A new way into a round or a pair: it has to send the signal - a lounge camera goes off by it (above), also for good
+     * when the pair has a solve recorded in advance (AdvanceCameraOff)
+     */
+    public function testWhateverPutsSomebodyIntoARoundOrALineUpSendsTheSignal(): void
+    {
+        $found = [];
+
+        foreach (new Finder()->files()->in(__DIR__ . '/../../src')->name('*.php')->contains('/new CompetitionParticipantRound\\(|->assignToTeam\\(|ParticipantImportApplier \\$/') as $file) {
+            $name = $file->getFilenameWithoutExtension();
+
+            // Writes for the handlers that use it (on the list by its name)
+            if ($name === 'ParticipantImportApplier') {
+                continue;
+            }
+
+            // One handler calls the importer, and sends the signal for it
+            $sender = $name === 'CompetitionParticipantImporter' ? __DIR__ . '/../../src/MessageHandler/ImportCompetitionParticipantsHandler.php' : $file->getPathname();
+            $found[] = $name;
+            self::assertStringContainsString('new SignalOnlineEventPeopleChanged(', (string) file_get_contents($sender), $name . ' puts people into a round without SignalOnlineEventPeopleChanged.');
+        }
+
+        self::assertContains('JoinOnlineRoundHandler', $found);
+        self::assertGreaterThanOrEqual(6, count($found));
     }
 
     private function prepare(string $way): void
@@ -283,6 +346,11 @@ final class OnlineRoundEntrantsSignalTest extends KernelTestCase
         self::assertNotNull($day);
 
         return array_column(self::getContainer()->get(LoungeVenue::class)->of($day)['cameras'], 'id');
+    }
+
+    private function beat(string $token): OnlineAccessLightContext
+    {
+        return self::getContainer()->get(OnlineAccessLight::class)->forToken($token);
     }
 
     private function dispatch(object $message): mixed

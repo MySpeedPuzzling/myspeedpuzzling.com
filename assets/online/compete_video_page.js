@@ -499,6 +499,10 @@ export class CompeteVideoPage {
         shown('videoStripTiles', strip.tiles);
         shown('videoStripEmpty', strip.tiles && snapshot.cameras === 0 && !snapshot.namesLoading);
         field('videoStripTitle', snapshot.namesLoading ? t('video_names_loading') : tc('video_strip_title', snapshot.cameras));
+        // Never let them think that the others see them
+        const hostsOnly = hall.room === 'camera' && !inStudio ? this.people.cameraHostsOnly : null;
+        shown('videoHostsOnly', hostsOnly !== null);
+        field('videoHostsOnly', hostsOnly === null ? '' : t('video_hosts_only', { round: hostsOnly }));
         field('videoStripToggle', t(this.stripHidden ? 'video_strip_show' : 'video_strip_hide'));
 
         // The invitation

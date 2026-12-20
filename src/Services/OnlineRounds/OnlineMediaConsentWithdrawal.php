@@ -60,7 +60,7 @@ readonly final class OnlineMediaConsentWithdrawal
         $recorded = 0;
 
         foreach ($this->getParticipantOnlineMedia->participantIdsOfPlayer($playerId) as $participantId) {
-            $summary = $this->getParticipantOnlineMedia->summary($participantId);
+            $summary = $this->getParticipantOnlineMedia->summary($participantId, withAdvance: true);
 
             if ($summary->removed && $summary->rounds === []) {
                 continue;
@@ -85,7 +85,7 @@ readonly final class OnlineMediaConsentWithdrawal
         $count = 0;
 
         foreach ($this->getParticipantOnlineMedia->participantIdsOfPlayer($playerId) as $participantId) {
-            $summary = $this->getParticipantOnlineMedia->summary($participantId);
+            $summary = $this->getParticipantOnlineMedia->summary($participantId, withAdvance: true);
 
             if ($summary->removed === false || $summary->rounds !== []) {
                 $count++;
@@ -100,7 +100,7 @@ readonly final class OnlineMediaConsentWithdrawal
      */
     public function withdraw(string $participantId): DeletedParticipantOnlineMedia
     {
-        $summary = $this->getParticipantOnlineMedia->summary($participantId);
+        $summary = $this->getParticipantOnlineMedia->summary($participantId, withAdvance: true);
 
         $this->messageBus->dispatch(new WithdrawOnlineMediaConsent($summary->competitionId, $summary->participantId));
         $result = $this->messageBus->dispatch(new DeleteOnlineMediaOfParticipant($summary->participantId))

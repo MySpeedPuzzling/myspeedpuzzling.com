@@ -1097,7 +1097,8 @@ out.
   closed, hands forced, closed at, kept open. Its writes are serialized by `LoungeLock::key($scope)` (also
   `AllowLiveVideoVoice` / `StopLiveVideoVoice` now).
 - **Who gets in** = `LoungeAccess` (the one rule, asked by every lounge write and read): `closed`, `taken_out` (a
-  `LiveVideoBan` of the row or its player), `still_solving` (entered in the link's round while its clock runs and in no
+  `LiveVideoBan` of the row or its player), `still_solving` (recording a solve in advance right now, §7 "The lounge"; or
+  entered in the link's round, not solved in advance, while its clock runs and in no
   row of `OnlineBoard` - a standing finish; handlers read the board fresh). People not in the running round get in. A
   Done undone = solving again: the events controller asks `LoungeSolvingAgain`, which dispatches `StopSpeaking`.
 - **Voices**: `POST /api/compete/{token}/lounge/voice` `{action: open|hand|stop}` → `AskToSpeak` / `StopSpeaking`.
@@ -1752,14 +1753,15 @@ over.
   | Everybody who has the link | a private address of this round, `/{locale}/solve-ahead/{token}`, to send to whom the host likes; it can be renewed, the old one stops |
   | Everybody in the event | each participant sees the card on their personal link |
 
-  The private address asks for the name and goes through the same check-in as the venue (matching, the host's yes where a name
-  is taken), so a recording always belongs to one participant. Beside the last two choices stands what they cost: "You check every
+  The private address asks for the name. Every typed name waits for a host's yes, whatever it is (the answer never tells who
+  is on the list); only somebody signed in whose own row is in the round goes straight on. So a recording always belongs to
+  one participant. Beside the last two choices stands what they cost: "You check every
   recording yourself", and an optional limit of how many may start. Narrowing the choice later never takes away a run that
   has started.
 - **The person who may** sees the card "Solve in advance, until the round starts" on their personal link. Anybody else sees
   nothing, also not that it exists.
-- **Hosts** find recordings at `online_advance_runs`, `/en/online-rounds/{roundId}/advance`, in three lists: waiting,
-  accepted (held until the end), refused; and a mail or notification when one is sent.
+- **Hosts** find recordings at `online_advance_runs`, `/en/online-rounds/{roundId}/advance`: to check, accepted (held until
+  the end), solving right now, not sent, official, not accepted, does not count; and an in-app notification when one is sent.
 
 ### Steps
 
@@ -1808,7 +1810,10 @@ over.
 - Guests: the same; the personal link is their key. The consent is the event's (camera, time-lapse); with the
   time-lapse switched off it cannot be used, because it **is** the evidence. The page says so before the start.
 - Retention: the general 7 days for pictures would delete the evidence before the event. For these runs the days count
-  **from the end of the round**. The privacy text says so.
+  **from the end of the round**: 7 for the pictures of the solve, 30 for the video, 365 for the box and the finish. A round
+  that never ran: everything stays at least 30 days after its planned end, so that a host can still judge it and release it
+  by hand. A round put off by more than 30 days without its date being changed can therefore lose its recordings before it
+  runs: change the date (the hosts' page says so once the planned day is over). The privacy text and the consent say so.
 
 ### Video down, platforms
 
@@ -1817,14 +1822,14 @@ row): one full solve in each app before it is called done.
 
 ### Data, messages, files
 
-- `online_round.advance_access` (off / chosen / link / everybody), its token and limit, `online_advance_permission` (round,
-  participant, given by), `online_advance_run` (round, participant or team, code,
-  device, start and end moment, pieces, `status` running / left / sent / accepted / refused, decided by, reason,
-  released at). Media are `OnlineEntryMedia` of the person's online entry with the run's key - the same key part G gives
+- `online_round.advance_access` (off / chosen / link / everybody), its day, token and limit, `online_advance_permission`
+  (round, participant, given by), `online_advance_request` (a name typed at the private address), `online_advance_run` (online
+  entry, code, start and end moment, pieces, `status` prepared / running / sent / accepted / refused / dropped, decided by,
+  reason, released at), `online_advance_event` (the run's taps and moments - never `online_entry_event`). Media are `OnlineEntryMedia` of the person's online entry with the run's key - the same key part G gives
   its chunks, so a Reset or the live run never mixes with it. **Every reader of an entry's media and events filters by
   run**; the branch lists them in a coverage test.
-- `AllowSolvingInAdvance`, `StartAdvanceRun`, `FinishAdvanceRun`, `SendAdvanceRun`, `DecideAdvanceRun`,
-  `ReleaseAdvanceRuns` (queued at the round's end and by an accept after it). The last one writes through
+- `AllowSolvingInAdvance`, `PrepareAdvanceRun`, `StartAdvanceRun`, `RecordAdvanceRunEvents` (Done, its undo, the pieces),
+  `SendAdvanceRun`, `DecideAdvanceRun`, `ReleaseAdvanceRuns` (queued at the round's end and by an accept after it). The last one writes through
   `RecordRoundResults` with the host who accepted as the acting player, and runs before `PublishOnlineRoundWhenDone`.
   `OnlineResultConfirmation::decide()` is not used: it wants a moment inside the round's own run.
 - Branch `venue-recorded` owns `assets/online/advance_*.js`, the two pages, the handlers. Needs G (chunks, rendering) and
@@ -1840,6 +1845,185 @@ at Done, retention from the round's end.
 **Built last:** correcting the time, the note, teams, the notification (hosts look at the page). **If the time-lapse is
 late**, the single pictures every few seconds with the clock beside them are enough for a host; then only G's chunks are
 needed, not its rendering.
+
+### As built (2026-12-20, branch `venue-recorded`)
+
+Everything above, with the time-lapse switch of part G (`ONLINE_TIMELAPSE` + the own bucket) as its one condition: without
+it the settings card, the person's page and the hosts' page say that the round cannot be solved in advance.
+
+**The person.** Panel `advance_panel.js` on the personal link: a card while the round may be solved in advance, and from the
+start on "You have solved this round already." The solve has a **page of its own** (`compete_advance`,
+`/en/compete/{token}/advance/{roundId}`; `advance_run_controller.js`, pure steps in `assets/online/advance_flow.js`): the compete
+page's controller knows one round and its clock, and an advance run has neither. Its API is
+`/api/compete/{token}/advance/{roundId}` (GET, the state) `/prepare|start|events|media|send`. The page shows "the puzzle you received", never
+a name or a picture.
+- The code (4 characters, 30 min, a new one on the page) comes first, then the box picture has to have **arrived** before Start
+  is taken. Start only while the round's clock waits; the start moment is the server's plus the 10 s countdown. The end is the
+  round's limit, 12 h without one, fixed at the start.
+- Done goes through the same rules as a live one (`OnlineFinishRule`, `OnlineLateReport`): a Done reported more than 15 s late
+  keeps its moment and is flagged. The result is what the server reads from the events (`OnlineAdvanceOutcome`); Send carries
+  no time. The cap of 5,000 events per run is doubled for what the result is made of (Done, its undo, the pieces, the box
+  picture's arrival): noise can never shut them out.
+- The wake lock is asked for once by the ticking clock and once more after the browser let it go (`ScreenWakeLock.keep()`);
+  one the browser denied waits for a tap or for the page to come back.
+- The cards are read again when the compete page opens, comes back or leaves the back/forward cache (GET
+  `/api/compete/{token}/advance-cards/{_locale}`, its links in the page's language; whoever has no card gets the 404 of an unknown round).
+- A run past its end without being sent is listed as "Not sent" when the page is read - no cron, nothing is stored.
+- A second device with the same link sees the clock and Done and "Film with this device"; no pairing code, no partner rules.
+- Pairs and teams: the run hangs on the captain's entry (`ClaimOnlineTeamCaptain` before the first one), every member sees it.
+
+**The hosts.** `templates/online_advance/`: a settings card of its own on the round's Online timing settings (its own form,
+so an open settings form never overwrites it), ticks at the personal links, the list, and one page per recording
+(`online_advance_run`). The check works **without a video**: `advance_check_controller.js` fetches whole chunks, cuts the
+pictures by the manifest and shows them with the time of the solve beside them, stretches without pictures marked; the video
+stands above only when it was made. A decision carries the status the host saw (409 otherwise).
+- **What the host must have looked at** is the server's list (`AdvanceRunEvidence`), not the phone's: no checked box picture
+  (still being checked and failed are told apart; only a picture taken for the code on the page counts), a hole of 30 s or
+  more (every hole over 15 s is on the timeline), fewer than 90 % of the pictures the length and the interval call for, a
+  late Done, no finish picture. The page posts the looks it showed; `DecideAdvanceRun` refuses when there is one more by then.
+- **Consent withdrawn** before the decision: the recording cannot be accepted and the host reads why; refusing stays possible.
+  After an accept the result stands, as one of a live round does - only the pictures go.
+- Refusing after the round has started leaves the person with nothing (no live solve, no other try): the page says so above
+  the refuse form.
+- Accept with another time or pieces; another try (also after a refusal); "let them solve it live" only without a Done.
+- **Told by the bell**: `AdvanceRecordingSent` (a recording was sent) and `AdvanceSolveAsked` (a name waits) to every organiser of the
+  event, one of each while unread per round, no name in it, never a push.
+- Release: `OnlineRoundEndSafetyNet` queues `ReleaseAdvanceRuns` 2 minutes after the end of the running clock
+  (an "End now" by mistake can still be reset; publishing by itself comes at 5), `PublishRoundResults` releases first when a
+  host publishes earlier, an accept after the end asks for it at once. An official result already standing is never overwritten:
+  the recording says "There is already another result" and can be tried again. By hand only for a round whose planned end
+  has passed and whose clock never ran. A pair's or team's result is released as long as one member is left, also when the
+  captain's account is gone. Every way of releasing hands the changed entries to `OfficialResultsLiveUpdates`, so the push
+  goes out. The photo is the one of the Done that counts. To the profile at once, also before the publishing
+  (`AdvanceSolving::isOwnReleasedResult()`): it is the player's own confirmed result. One the host **corrected** (kept on the
+  run when it is decided, `accepted_corrected`; typing what was sent is no correction) waits for the publishing, as every
+  value a host types.
+- **Locks**: the phone's events and pictures take the run's own key (`OnlineAdvanceRunLock`); start, send, decide, another try
+  and drop take the event's key (`CompetitionParticipantsLock`) first and the run's second, always in this order, and read the
+  run again once they hold it. The release holds the event's key and refreshes each run. So a late event is either in before
+  the decision or refused after it, and a phone filming for hours never holds up the event.
+- `online_round.advance_ever_allowed`: the live page asks for runs only in a round that allowed it once - also after a host
+  switched it off, because a run that exists still counts.
+
+**Secrecy** has three guards. `AdvanceRunSecrecyTest` walks every GET route of the event, its rounds and people (taken from the
+router, so a new page is in by itself) as a host, a guest and another player, with the recording and once more without it at
+the same moment of the same clock: **the answers have to be equal**. `OnlineEntryMediaReadersTest` lists every class and statement
+that reads an entry's pictures, entries or runs with what it does about advance runs, every caller of `OnlineEntryRepository`,
+and every file of `src/` that names an entry's table, entity, repository or a relation to it; a new reader anywhere fails it. The canary walks with permissions and requests alone too, and compares the private address's answers
+for a name of the event, one allowed already and one nobody has. The check-in (`GetVenueNameCandidates`) does not count a
+recording as "this name was used": asking a host for that name alone would tell. And the live
+write side refuses an entry that solved in advance (`OnlineEntryResolver`), so nothing of a live run can join it. `advance_run_id`
+on `online_entry_media` and `online_timelapse_video` is the filter everywhere; the internal API's media summary leaves
+unreleased ones out, while a withdrawn consent or a deleted account takes them too.
+
+**Privacy.** A deleted account: its unreleased recording counts for nothing, note, reason and typed names go, its chunks too.
+Typed names are pruned after a year. The private address is redacted from logs like the personal links; its pages and the
+recording page send nothing to the analytics and stay out of the feedback link (`no_analytics`).
+
+**In the apps**: no pull to refresh on the recording page, the typed name and the host's check
+(`NativePathConfiguration`); the recording page is never kept as a snapshot (`NativeSnapshotPolicy`).
+
+**Walked** in a desktop Chrome with a made-up camera (2026-12-20): personal link → box → start → 1:45 on the clock → a reload →
+Done, taken back, Done → Send → the host's bell → the check with its player → Accept. After the reviews once more, in Czech: Back
+while the clock runs and after Send (the card says each, its link stays Czech), and a browser that always denies the wake lock
+(no asking while the clock ticks, one more per tap). Not walked: a real camera, iPhone, Android,
+a solve of an hour, the network lost at Done, the time-lapse video (no ffmpeg there).
+
+**The camera** (decided by Jan, 2026-12-20, after the first live walk). Whoever has an advance run for a round that has not
+ended - prepared, running, sent, accepted, refused, left behind - **shows no camera in the venue** until that round has ended by
+its clock: not in the lounge, on the strip, the Puzzle wall, in the studio or on the stage. The lounge's answer is shared, so the
+hosts do not see it there either; what they see is the camera of a live round, in the control room. The rule hangs on that
+person alone, never on who looks, so nobody can compare two screens. One service answers it for every place
+(`AdvanceCamera`, from the `ahead` of the event's people directory, `GetOnlinePeople`):
+- A code nobody used counts for the 30 minutes it can be used, then nothing is on their table. Dropped or released by hand:
+  nothing to wait for. Runs of the same account in other events count too, there only until a week after the plan of a round
+  that never ran.
+- **They never believe they are seen**: the camera button is refused with "You have solved <round> in advance. Your camera stays
+  off in the lounge until that round is over." (`solved_ahead`), and the pages of a round with video say the same.
+- **A camera that is on goes off for good** and comes back only by their own tap (`SignalAdvanceRunMoved` with `cameraGoes`, an open
+  studio invitation too): when the run is prepared, and through `AdvanceCameraOff::inEvent()` whenever somebody comes under the rule
+  later - they join a pair or team that has a run, their name is linked to an account that has one, the round is Reset after its
+  end or gets a longer limit. Every way into a line-up sends `SignalOnlineEventPeopleChanged`, whose handler calls it, so a new
+  way needs that signal and nothing else (`OnlineRoundEntrantsSignalTest`). A switch-off that fails is tried again on the queue and
+  ends among the failed messages.
+- **Others see somebody whose camera is off**, the same for every viewer: they stay on the strip's list and on the Puzzle wall, and
+  the answer has no video id for them. One exception: while their voice is open in the lounge the page needs the id to play and name
+  it, so it is there with `cameraConnection: null` - no connection of theirs is a camera.
+- **What holds it on RealtimeKit**: any key may subscribe to any camera of its meeting (venue.md §2.1), and a page cannot say who may
+  receive what it sends. So the rule holds by, in this order: their camera goes out only where hosts need it (the hall of a live
+  round; the lounge shows none of theirs, the studio refuses them and deletes their participant there); no answer gives anybody
+  else their video id, or it says that no connection is a camera; and the page receives only what the answers name - in the lounge
+  and on the Puzzle wall too (`compete_video_runtime.js` `connectionOf()`). Somebody with a changed page could still take the
+  camera of a live round, as anybody's there (`docs/TODO.md` "Provider-level camera permissions on RealtimeKit").
+- The hosts' evidence camera of a live round is no part of it: hosts see it as ever.
+- A host who shares the control room on screen shows who solved ahead: it says "Solved in advance" beside the name.
+
+**What stays on the device.** Pictures and events wait there until the server has them. Then, and as soon as a run no longer
+counts (dropped, or another one was begun - the state's `goneRuns`), everything of that run leaves the device, also when the page is
+opened only later (`advance_store.js`, `forget()` of both outboxes). Another try only given erases nothing.
+
+**The lounge** (§4). The directory carries, on the server only, the rounds somebody solved in advance and until when they are
+filming:
+- **Filming now = solving**: no camera, voice or message of theirs in any lounge, also not in another event's of the same
+  account, and the whole pair or team with them (`LoungeAccess::isFilmingInAdvance()`). A run left behind ends with its own clock.
+- **Who solved the round in advance is not solving it** on the day: the lounge is open to them while the others solve, as to
+  anybody of the event who is not in that round. Their link has no entry of it, so they have the chat but no microphone and
+  no hall (`not_in_room`) as long as the link is about that round; the page says so ("chat only here").
+- **Nobody is told why.** `SignalAdvanceRunMoved` (prepare, start, send, drop, a deleted account) has the directory of every event of
+  theirs read again; open pages of others hear of it only when a lounge camera of theirs goes off, as with any other.
+- A yes that enters somebody into the round tells board, people and lounge (`SignalOnlineEventPeopleChanged`); a release reaches
+  the board through `OfficialResultsLiveUpdates`, as every other result.
+
+**After the live walk** (2026-12-20; its findings 1 - 11):
+- **Nobody is taken out of a solve that is going on.** "Give another try" and "Let them solve it live" are refused while the run
+  is Running, on the server under the run's lock and on the page ("They are solving right now"). Such a run is the host's again
+  15 minutes after its limit, or when nothing has come from it for 30 minutes (`AdvanceRunGoing`), with a question that says
+  what is lost. Both carry the status the host saw.
+- **One result text** for the person's page, the hosts' list and the check (`AdvanceRunResult`): a correction to pieces replaces the
+  time everywhere. Words are set in the size of words, only a clock in the size of a clock.
+- **Pictures over a reload**: a bundle has 10 pictures, and the unfinished one is kept in the device's store after every picture
+  (`timelapse.js` `growing`, `media_outbox.js`); it is closed when the page goes (hidden, `pagehide`). The next page sends what is left.
+  Measured with a reload, a closed page and Back 45 s into the solve: before, 9 of about 23 pictures arrived and the first 45 s
+  were one hole; now all of them, with no gap longer than the usual 3 s. The quota is 1,000 bundles and 400 retries a run.
+- **The cards** say one thing about a round: the box "You have solved this round already" stands only beside a card that says
+  sent or accepted. Another try is "open" only while the round waits. While something may still move the page reads the cards
+  again every 30 s.
+- **A start after the round has begun** says so (409 `round_started`, and on the page), instead of "that did not work":
+  `AdvanceSolving::isKnownTo()` - whoever the hosts let solve it. No card leads there any more.
+- **The consent box** is empty before every try, also when the browser would restore it. The server holds it too: no clock starts
+  without `consent.given` of this very run (409 `no_consent`). The state says whether it has one (`run.consent`); one lost on its
+  way is sent again by the device that knows of it, and where no device does the box stands once more beside Start.
+- **The hosts**: the list "to check" goes by the moment of sending. A solve still going on is compared with the time that has
+  passed (left for pictures on their way: the time one bundle takes to fill at the run's own pace and a minute for its upload, so
+  longer in a round without a limit), and pictures of two devices count once per moment, so "74 of about 47"
+  cannot happen. The control room shows "Solved in advance" or "Solving in advance" instead of "Offline", counted apart
+  (`GetOnlineLiveParticipants` `ahead`). The question before publishing says "N results come in after the round has ended" and does not
+  call them missing (`official_results_desk_publish.js`).
+- Not a fault: the person's page never shows the puzzle (see "The secret").
+
+**Another try while the phone was offline.** A solve that was finished honestly never vanishes without a word:
+- Another try is *begun* when its code is shown ("Show my code"), not when the host gives it. Until then the earlier run may be
+  finished and sent; the page keeps its clock and says that it can still count, and offers "Start again instead" ("Back to the
+  earlier solve" takes that back until the code is shown). Only where the time ran out without a Done and the page was opened anew
+  is the new try offered at once: the pieces of the earlier solve cannot be reported there any more.
+- Sent that way, it waits for the host: "Sent after another try was given". Accepting closes the other try, refusing leaves it
+  open. Meanwhile no new run can be prepared, so there are never two to decide about. The host's question before giving the try
+  says the same.
+- Once the new try has begun, the earlier run counts no more. The page says so in a line that stays (`earlierGone`), also when
+  the new try was begun on another device; a late Send answers 409 `replaced`. Before the tap the page warns of it.
+- Whoever comes back to the earlier solve is "solving right now" again for the hosts (`AdvanceRunGoing`). After a reload of such a
+  page its camera waits for a tap.
+
+**For the hosts, when something is different from what was sent:** a corrected result shows "They sent: 0:30:00" beside the
+one that counts (list and check). An accepted result that could not become official is no longer announced at the results desk
+as one that "comes in after the end": a line of its own says the name, what stands in the way and where to solve it
+(`AdvanceHosts::couldNotComeIn()`).
+
+**The scripts run in the tests**: the results desk (`AdvanceDeskScriptTest`) and the person's page (`AdvancePageScriptTest`), each
+as the server renders it, in jsdom with its real controller.
+
+**Not shared caches**: everything of part J itself is read fresh. `AdvanceCards` (the card on the personal link) would be the
+place for `SharedAnswers`, if its reads ever show up.
 
 ## 8. Part K - an organisation's ranking
 

@@ -13,8 +13,9 @@ use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
-use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Results\OnlineRoundOfParticipant;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
+use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
 use SpeedPuzzling\Web\Value\OnlineFinishRule;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -54,6 +55,7 @@ readonly final class OnlineAccess
         private OnlineEntryRepository $onlineEntryRepository,
         private OnlineEntryEventRepository $onlineEntryEventRepository,
         private ClockInterface $clock,
+        private AdvanceSolving $advanceSolving,
     ) {
     }
 
@@ -109,6 +111,17 @@ readonly final class OnlineAccess
             default => OnlineEntryHolder::rowOf($memberRound),
         };
 
+        // Solved in advance (venue-parts.md §7): no entry of the live round - the page says so instead, and everything that asks
+        // for the entry (the clock's buttons, the camera, the hall's "still solving") has its answer. Asked only in a round
+        // whose hosts allowed it once
+        $solvedInAdvance = $entry !== null && $onlineRound->advanceEverAllowed && $this->advanceSolving->keepsOutOfTheLiveRound($entry->id->toString());
+
+        if ($solvedInAdvance) {
+            $entry = null;
+            $team = null;
+            $awaitsCaptain = false;
+        }
+
         return new OnlineAccessContext(
             participant: $participant,
             competition: $competition,
@@ -121,6 +134,7 @@ readonly final class OnlineAccess
             awaitsCaptain: $awaitsCaptain,
             heldForEnd: $held !== null,
             onlineRoundIds: array_map(static fn (OnlineRound $onlineRound): string => $onlineRound->round->id->toString(), $onlineRounds),
+            solvedInAdvance: $solvedInAdvance,
         );
     }
 

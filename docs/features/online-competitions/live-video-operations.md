@@ -107,6 +107,10 @@ before the new containers, as always: they read its column with every invitation
 Keep `LIVE_VIDEO_PROVIDER=realtimekit` beside the keys for one release, so a rollback keeps the video; one release later
 `LIVE_VIDEO_PROVIDER` and `LIVEKIT_*` can go.
 
+**Reload every control room that was open during a release** (also the stage and studio pages). A control room from before this
+release says "On air" while its push-to-talk counts as the stage's voice: nobody hears it while the stage is off air, and
+whoever solves hears it only with "Hear the talk" on. That page cannot be told to say so.
+
 A page that was open during the deploy asks again by itself: a key it cannot use (LiveKit's from an old container) counts
 as "no answer yet" and the page tries again after its usual pause. The round - clock, Finished, photos - never waits for
 the video. The migration of this release adds one empty column (`studio_invite.connection_lost_at`, venue.md §2.6 "A guest who

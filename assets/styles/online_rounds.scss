@@ -1754,3 +1754,77 @@ $online-danger: #b92740;
     gap: 0.25rem;
     margin-top: 0.5rem;
 }
+
+// ---------------------------------------------------------------- a solve recorded in advance (venue-parts.md §7)
+
+.online-advance-result {
+    margin-bottom: 0.5rem;
+    font-size: 2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.online-advance-note {
+    max-width: 48rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.5rem;
+    background: $gray-100;
+    font-size: 1rem;
+}
+
+.online-advance-evidence {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    figure {
+        margin: 0;
+        padding: 1rem;
+    }
+
+    figcaption {
+        margin-bottom: 0.5rem;
+        font-weight: 600;
+    }
+}
+
+.online-advance-evidence img,
+.online-advance-frame img,
+.online-advance-video {
+    display: block;
+    width: 100%;
+    max-height: 70vh;
+    border-radius: 0.5rem;
+    background: #000;
+    object-fit: contain;
+}
+
+// The place stays while pictures load: nothing below jumps
+.online-advance-frame {
+    aspect-ratio: 16 / 9;
+    max-height: 70vh;
+    margin-inline: auto;
+
+    img {
+        height: 100%;
+    }
+}
+
+.online-advance-player {
+    padding: 1rem;
+}
+
+.online-advance-clock {
+    margin: 0.5rem 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.online-advance-people {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: 0.25rem 1rem;
+}

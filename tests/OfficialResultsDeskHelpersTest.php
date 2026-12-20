@@ -490,6 +490,38 @@ final class OfficialResultsDeskHelpersTest extends TestCase
         self::assertGreaterThan(8, $result['passed'] ?? 0);
     }
 
+    /**
+     * Solved in advance and accepted: the result comes in by itself after the round, so nobody is asked for a time
+     */
+    public function testWhoeversResultComesInAfterTheRoundIsNotMissingWhenPublishing(): void
+    {
+        $entry = static fn (string $id, null|int $seconds): array => ['ref' => 'participant_round:' . $id, 'result' => $seconds === null ? null : ['seconds' => $seconds]];
+        $entries = [$entry('a', 600), $entry('b', null), $entry('c', null), $entry('d', 700)];
+
+        // `d` was typed in by a host meanwhile: there, not awaited
+        self::assertSame(
+            [['missing' => ['participant_round:c'], 'held' => 1], ['missing' => ['participant_round:b', 'participant_round:c'], 'held' => 0], ['missing' => ['participant_round:b', 'participant_round:c'], 'held' => 0]],
+            $this->runInNode([
+                ['fn' => 'missingAtPublish', 'entries' => $entries, 'held' => '["participant_round:B","participant_round:d"]'],
+                ['fn' => 'missingAtPublish', 'entries' => $entries, 'held' => null],
+                ['fn' => 'missingAtPublish', 'entries' => $entries, 'held' => '{'],
+            ]),
+        );
+    }
+
+    /**
+     * The controller itself runs in no test: the line once stood in another method, where `held` does not exist, and the desk
+     * never started
+     */
+    public function testTheQuestionBeforePublishingSaysHowManyComeInLater(): void
+    {
+        $controller = (string) file_get_contents(__DIR__ . '/../assets/controllers/results_desk_controller.js');
+        self::assertSame(1, preg_match('/\n    openPublish\(event\) \{\n(.*?)\n    \}\n/s', $controller, $method));
+        self::assertStringContainsString('const { missing, held } = missingAtPublish(', $method[1]);
+        self::assertStringContainsString('data-publish-held', $method[1]);
+        self::assertSame(1, substr_count($controller, 'data-publish-held'));
+    }
+
     public function testDeskMomentsCarryTheDateUnlessOnTheRoundsDayToday(): void
     {
         $round = '2027-01-16T18:00:00+01:00';

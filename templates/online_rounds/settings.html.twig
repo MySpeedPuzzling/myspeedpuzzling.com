@@ -86,6 +86,10 @@
         </section>
     {% endif %}
 
+    {% if online_round is not null and availability.isAvailable %}
+        {{ include('online_advance/_settings_card.html.twig', {round: round, online_round: online_round, csrf: csrf_token(csrf_token_id), address: advance_address, recording_possible: advance_recording_possible}, with_context: false) }}
+    {% endif %}
+
     {% if join_link is not null %}
         {{ include('online_rounds/_join_link_card.html.twig', {competition: event|merge({name: competition.name}), round: round, join_link: join_link, return_url: page_url, csrf: csrf_token(csrf_token_id)}, with_context: false) }}
     {% endif %}

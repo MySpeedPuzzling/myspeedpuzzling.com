@@ -48,6 +48,11 @@ return App::config([
                 'limit' => 100000,
                 'interval' => '10 minutes',
             ],
+            'online_advance_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 100000,
+                'interval' => '10 minutes',
+            ],
             'online_venue_venue' => [
                 'policy' => 'fixed_window',
                 'limit' => 100000,

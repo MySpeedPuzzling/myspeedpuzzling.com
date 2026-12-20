@@ -41,6 +41,8 @@ final readonly class OnlineAccessContext
         // (OnlineAccess), so the page follows them all (OfficialResultsSubscription::forOnlineParticipantOfEvent())
         /** @var list<string> */
         public array $onlineRoundIds = [],
+        // They solved the round in advance (venue-parts.md §7): no entry of the live round, the page says why
+        public bool $solvedInAdvance = false,
     ) {
     }
 }

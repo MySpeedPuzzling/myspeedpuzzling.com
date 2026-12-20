@@ -307,7 +307,8 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         $cameraReads = 0;
 
         foreach ($queries as $query) {
-            if (is_string($query['sql'] ?? null) && str_contains($query['sql'], 'online_lounge_camera')) {
+            // The camera rows themselves - the people's one statement asks only who has a camera on (GetOnlinePeople::directory())
+            if (is_string($query['sql'] ?? null) && str_contains($query['sql'], 'online_lounge_camera') && str_contains($query['sql'], 'AS lounge_camera') === false) {
                 $cameraReads++;
             }
         }

@@ -18,7 +18,9 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * see each other" on (the get-ready page told them others may watch), only
  * entrants without a standing finish on the live board (OnlineBoard). The viewer solved the same puzzle, so no secret
  * leaks; someone of another round never sees this round's puzzle cameras here. Whom the viewer blocked is left out, with
- * the rest of their pair or team (OnlinePeople::hiddenParticipants()), and the viewer's own line-up.
+ * the rest of their pair or team (OnlinePeople::hiddenParticipants()), and the viewer's own line-up. Whose camera
+ * stays off for a round solved in advance is listed like everybody whose camera is off: `people` gives no video id for them
+ * (OnlinePeople, AdvanceCamera), so the page draws neither - and one missing from the list would say why.
  *
  * Typed source references, like every "who is shown" list (venue-parts.md §3 "Keep the door open").
  */

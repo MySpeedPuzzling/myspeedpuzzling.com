@@ -59,6 +59,8 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
         public bool $resultRemoved = false,
         // ... and they finished again after it (OnlineReviewAssessment::isFinishAfterRemoval()) - a host decides
         public bool $waitsAfterRemoval = false,
+        // The round solved in advance (venue-parts.md §7): `solving` as long as that clock runs, else `solved`
+        public null|string $ahead = null,
     ) {
     }
 
@@ -105,6 +107,7 @@ readonly final class OnlineLiveParticipant implements \JsonSerializable
             ...($this->waitsForPictures ? ['waitsForPictures' => true] : []),
             ...($this->resultRemoved ? ['resultRemoved' => true] : []),
             ...($this->waitsAfterRemoval ? ['waitsAfterRemoval' => true] : []),
+            ...($this->ahead === null ? [] : ['ahead' => $this->ahead]),
         ];
     }
 }

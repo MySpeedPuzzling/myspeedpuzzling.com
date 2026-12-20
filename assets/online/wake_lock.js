@@ -32,6 +32,8 @@ export class ScreenWakeLock {
         this.wanted = false;
         this.sentinel = null;
         this.requesting = null;
+        // keep() has a try left: the first one, and one after each lock the browser let go
+        this.mayAsk = true;
         this.state = wakeLock && typeof wakeLock.request === 'function' ? 'idle' : 'unsupported';
         this.onVisibility = () => this.visibilityChanged();
         this.attached = false;
@@ -87,6 +89,19 @@ export class ScreenWakeLock {
         }
 
         return this.acquire();
+    }
+
+    /**
+     * Wanted, said by a clock that ticks all the time: asked for once, and once more when the browser let a granted lock go.
+     * A denied one waits for a tap (request()) or for the page to come back - never asked for with every tick.
+     */
+    keep() {
+        if (!this.mayAsk || this.requesting !== null || (this.sentinel !== null && this.sentinel.released !== true)) {
+            return;
+        }
+
+        this.mayAsk = false;
+        this.request();
     }
 
     /**
@@ -147,6 +162,7 @@ export class ScreenWakeLock {
                 }
 
                 this.sentinel = sentinel;
+                this.mayAsk = true;
                 sentinel?.addEventListener?.('release', () => {
                     if (this.sentinel === sentinel) {
                         this.sentinel = null;

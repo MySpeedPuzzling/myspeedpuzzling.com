@@ -53,6 +53,12 @@ final class OnlineResultPhotos implements ResetInterface
 
         $momentMs = $onlineEntry->confirmedMomentMs;
 
+        // The photo of Done of a solve recorded in advance (venue-parts.md §7), chosen by its release: there is no confirmed
+        // moment of the live round to measure it against
+        if ($onlineEntry->resultPhotoMedia?->advanceRun !== null && $onlineEntry->resultPhotoMedia->verifiedBytes !== null) {
+            return new OnlineResultStill($onlineEntry->resultPhotoMedia);
+        }
+
         // The still found before (the window showed it): the same one again
         if ($onlineEntry->resultPhotoMedia !== null && $onlineEntry->resultPhotoMedia->verifiedBytes !== null) {
             $again = OnlineResultPhotoPick::from([$onlineEntry->resultPhotoMedia], $momentMs);

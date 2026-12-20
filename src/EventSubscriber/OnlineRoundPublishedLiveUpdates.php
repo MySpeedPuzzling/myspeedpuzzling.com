@@ -45,6 +45,7 @@ final readonly class OnlineRoundPublishedLiveUpdates implements EventSubscriberI
         }
 
         $this->liveUpdates->roundChanged($published->roundId);
+        $this->liveUpdates->entriesChanged($published->roundId, $published->releasedEntryRefs);
 
         if ($published->picturesCameOut) {
             $this->liveUpdates->puzzlesRevealed($published->roundId);

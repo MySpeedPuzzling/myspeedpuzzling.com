@@ -48,6 +48,7 @@ use SpeedPuzzling\Web\Tests\HiddenResults\HiddenResultApiCanary;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\UnofficialResults\UnofficialResultsScene;
 use SpeedPuzzling\Web\Tests\OnlineGiveaways\OnlineGiveawaysScene;
+use SpeedPuzzling\Web\Tests\OnlineStage\OnlineStageScene;
 use SpeedPuzzling\Web\Query\GetPublicOnlineGiveaways;
 
 /**
@@ -2122,6 +2123,32 @@ final class DraftCanaryTest extends WebTestCase
                 // The draft's pages are its team's preview only (DraftNotVisible) - the 404 carries nothing of the event
                 self::assertResponseStatusCodeSame(404, $page);
             }
+        }
+    }
+
+    /**
+     * The online venue's stage (venue-parts.md §3) of a draft event reaches no participant's page - only its hosts see
+     * it, on the Studio's Stage tab (OnlineStageEndpointsTest)
+     */
+    public function testADraftEventsStageReachesNoParticipant(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+
+        foreach ([OnlineStageScene::READ, OnlineStageScene::READ_GUEST] as $read) {
+            $browser->request('GET', $read);
+            self::assertStringContainsString('"scene":"host"', (string) $browser->getResponse()->getContent(), "{$read}: published, the stage shows - else no canary");
+        }
+
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition SET is_draft = true WHERE id = :id', ['id' => OnlineStageScene::COMPETITION]);
+        self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
+        OnlineStageScene::forget(self::getContainer());
+
+        foreach ([OnlineStageScene::READ, OnlineStageScene::READ_GUEST] as $read) {
+            $browser->request('GET', $read);
+            self::assertResponseIsSuccessful();
+            self::assertStringContainsString('"stage":null', (string) $browser->getResponse()->getContent(), $read);
         }
     }
 }

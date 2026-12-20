@@ -58,7 +58,7 @@ export function retryDelayMs(attempt, random = Math.random) {
  * - 409 `studio_full` → FULL, again in about a minute;
  * - 409 `video_unavailable` → UNAVAILABLE, again in a couple of minutes;
  * - 404 → GONE (the round's page is not there any more, or its event went back to a draft): no more tries;
- * - 429 → RETRYING after the server's Retry-After;
+ * - 429 → RETRYING after the server's Retry-After (`limited`);
  * - anything else (offline, a server error, an answer that is no token) → RETRYING after retryDelayMs(attempt).
  *
  * @param {{status: number, error?: string|null, retryAfter?: string|number|null}} answer
@@ -81,10 +81,22 @@ export function tokenRefusal({ status, error = null, retryAfter = null } = {}, a
         const waitMs = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : LIMITED_RETRY_MS;
         const spread = Number(random());
 
-        return { state: RETRYING, retryInMs: waitMs + Math.round(LIMITED_SPREAD_MS * (Number.isFinite(spread) ? Math.min(1, Math.max(0, spread)) : 0)) };
+        return {
+            state: RETRYING,
+            retryInMs: waitMs + Math.round(LIMITED_SPREAD_MS * (Number.isFinite(spread) ? Math.min(1, Math.max(0, spread)) : 0)),
+            limited: true,
+        };
     }
 
     return { state: RETRYING, retryInMs: retryDelayMs(attempt, random) };
+}
+
+/**
+ * Whether the browser being online again ends the wait of this outcome: only the page's own wait after a failure - a full
+ * studio, video switched off and the server's Retry-After are waited out
+ */
+export function onlineEndsWait({ state, limited = false } = {}) {
+    return state === RETRYING && !limited;
 }
 
 /**

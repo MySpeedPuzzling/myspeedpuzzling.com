@@ -90,6 +90,8 @@ export class ConsoleVideo {
         this.mic = null;
         this.micApplying = false;
         this.onAirSince = null;
+        // The hosts nobody hears now: on the day's stage while it is off air (online_live `stageQuiet`)
+        this.quiet = [];
 
         this.invites = new Map();
         this.busyInvites = new Set();
@@ -110,6 +112,7 @@ export class ConsoleVideo {
             latch: part('latch'),
             onAir: part('onAir'),
             onAirTime: part('onAirTime'),
+            quiet: part('quiet'),
             talkError: part('talkError'),
             othersTalking: part('othersTalking'),
         };
@@ -171,6 +174,32 @@ export class ConsoleVideo {
         }
     }
 
+    /**
+     * Who of the hosts nobody hears now (the hall's ids) - from every answer of online_live
+     */
+    stageQuiet(identities) {
+        const quiet = Array.isArray(identities) ? identities : [];
+
+        if (quiet.length === this.quiet.length && quiet.every((identity) => this.quiet.includes(identity))) {
+            return;
+        }
+
+        this.quiet = quiet;
+        this.countOnAir();
+        this.renderTalk();
+        this.renderOthersTalking();
+    }
+
+    /** This host stands on the stage and it is off air: no page plays them, whatever the microphone does */
+    isQuiet() {
+        return this.session !== null && this.quiet.includes(this.session.identity);
+    }
+
+    /** Talking and heard - the one thing the page may call "on air" */
+    isHeard() {
+        return isOnAir(this.talk) && !this.isQuiet();
+    }
+
     close() {
         this.closed = true;
         window.clearInterval(this.timers.onAir);
@@ -194,6 +223,7 @@ export class ConsoleVideo {
     joined(session) {
         this.session = session;
         this.roomOffs.push(session.onParticipants((list) => this.roomChanged(list)));
+        this.renderTalk();
         this.render();
     }
 
@@ -925,20 +955,23 @@ export class ConsoleVideo {
             return;
         }
 
-        const wasOnAir = isOnAir(before);
-        const onAir = isOnAir(this.talk);
+        this.countOnAir();
+        this.applyMicrophone();
+        this.renderTalk();
+    }
 
-        if (onAir && !wasOnAir) {
+    /** The time on air = the time they were heard */
+    countOnAir() {
+        const heard = this.isHeard();
+
+        if (heard && this.onAirSince === null) {
             this.onAirSince = Date.now();
             window.clearInterval(this.timers.onAir);
             this.timers.onAir = window.setInterval(() => this.renderOnAirTime(), 250);
-        } else if (!onAir && wasOnAir) {
+        } else if (!heard && this.onAirSince !== null) {
             this.onAirSince = null;
             window.clearInterval(this.timers.onAir);
         }
-
-        this.applyMicrophone();
-        this.renderTalk();
     }
 
     /**
@@ -997,7 +1030,7 @@ export class ConsoleVideo {
         }
 
         const { mic, latched, error, holders } = this.talk;
-        const onAir = isOnAir(this.talk);
+        const onAir = this.isHeard();
         const usable = this.connection === 'connected';
 
         if (panel.micEnable) {
@@ -1022,6 +1055,10 @@ export class ConsoleVideo {
 
         if (panel.onAir) {
             panel.onAir.hidden = !onAir;
+        }
+
+        if (panel.quiet) {
+            panel.quiet.hidden = !this.isQuiet();
         }
 
         this.element.querySelector('.online-console')?.classList.toggle('is-on-air', onAir);
@@ -1054,7 +1091,7 @@ export class ConsoleVideo {
         }
 
         const names = this.moderators
-            .filter((entry) => entry.microphone && entry.microphone.isMuted !== true)
+            .filter((entry) => entry.microphone && entry.microphone.isMuted !== true && !this.quiet.includes(entry.identity))
             .map((entry) => entry.name)
             .filter((name) => name !== '');
         const text = names.length === 0 ? '' : this.t('video_talk_others', { name: names.join(', ') });

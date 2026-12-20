@@ -21,6 +21,8 @@ import { isUnreachable } from './video_reach.js';
 // LiveKit's DisconnectReason values that change what happens next
 export const CLIENT_INITIATED = 1;
 export const DUPLICATE_IDENTITY = 2;
+// realtimekit_session.js: connected again, but nobody sees what this page publishes
+export const REJOIN_NEEDED = 'rejoin_needed';
 
 // A connection that failed is tried again after these (the last one repeats)
 export const RECONNECT_MS = [2000, 5000, 10000, 20000, 30000];
@@ -62,6 +64,8 @@ export class RoomLink {
         this.offs = [];
         this.disconnecting = false;
         this.disconnectReason = null;
+        this.onOnline = () => this.networkIsBack();
+        globalThis.window?.addEventListener?.('online', this.onOnline);
     }
 
     setStatus(status) {
@@ -85,6 +89,13 @@ export class RoomLink {
         this.connect();
     }
 
+    /** The browser says the network is back: a link waiting for its next try does not wait for it (up to 30 s) */
+    networkIsBack() {
+        if (this.timer !== null) {
+            this.connect();
+        }
+    }
+
     async connect() {
         if (this.closed || this.connecting || this.session !== null) {
             return;
@@ -92,6 +103,7 @@ export class RoomLink {
 
         this.connecting = true;
         window.clearTimeout(this.timer);
+        this.timer = null;
         this.setStatus(this.connectingStatus());
 
         const answer = await officialResultsRequest(this.tokenUrl, { method: 'POST', body: { room: this.room }, csrfToken: this.csrfToken });
@@ -210,6 +222,10 @@ export class RoomLink {
             if (why === DUPLICATE_IDENTITY) {
                 // The same moderator's video opened in another tab or window took over - this one waits to be asked
                 this.setStatus('duplicate');
+            } else if (why === REJOIN_NEEDED) {
+                // The network is back: joined anew at once, the owner publishes again (onSession)
+                this.connect();
+                this.setStatus('reconnecting');
             } else if (why !== CLIENT_INITIATED) {
                 this.retry();
             }
@@ -235,6 +251,8 @@ export class RoomLink {
     close() {
         this.closed = true;
         window.clearTimeout(this.timer);
+        this.timer = null;
+        globalThis.window?.removeEventListener?.('online', this.onOnline);
         this.drop();
     }
 }

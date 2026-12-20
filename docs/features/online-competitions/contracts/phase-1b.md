@@ -77,6 +77,7 @@ No Redis in dev (a single node; egress comes in Phase 4).
 |---|---|---|
 | `InviteToStudio` | `competitionId`, `roundId`, `participantId`, `actingPlayerId` | a new invite (one open invite per participant); LiveKit `SendData` to `p:{participantId}` in the hall, topic `studio`, payload `{inviteId}` |
 | `AnswerStudioInvite` | `inviteId`, `participantId`, `answer` (`join` / `decline`) | `join` → `joined` + `onAirFrom`; the participant then fetches a studio token |
+| `LeaveStudio` (since 2026-12-19) | `inviteId`, `participantId` | "Leave the studio": `joined` → `ended` + `onAirTo`, the guest taken out of the studio; repeated = the same answer, never joined = `invite_not_open` |
 | `EndStudioGuest` | `inviteId`, `actingPlayerId` | `ended` + `onAirTo`; LiveKit `UpdateParticipant` revokes publishing in the studio |
 
 An invite unanswered for 2 minutes is `expired` (checked on read). The participant state JSON gains `studio: {inviteId, status} | null`. The heartbeat answer also carries the open invite id, so a missed data message costs nothing.
@@ -88,7 +89,7 @@ An invite unanswered for 2 minutes is `expired` (checked on read). The participa
 | Name | Method + path | Stream |
 |---|---|---|
 | `compete_api_video_token` | POST `/api/compete/{token}/video-token` `{deviceId, room: "hall" \| "studio", role: "camera" \| "screen"}` → `{url, token, identity, room}` | VF |
-| `compete_api_studio_answer` | POST `/api/compete/{token}/studio-invites/{inviteId}` `{answer}` | VF |
+| `compete_api_studio_answer` | POST `/api/compete/{token}/studio-invites/{inviteId}` `{answer}` (`join` / `decline` / `leave`) | VF |
 | `online_video_token` | POST `/en/online-rounds/{roundId}/video-token` `{room}` (moderator, CSRF) | VF |
 | `online_studio_invite` | POST `/en/online-rounds/{roundId}/studio-invites` `{participantId}` | VF |
 | `online_studio_end` | POST `/en/online-rounds/{roundId}/studio-invites/{inviteId}/end` | VF |

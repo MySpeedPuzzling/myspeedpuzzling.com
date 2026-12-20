@@ -35,7 +35,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  * | waiting    | OnlineWaitsForHost, or the round is in review mode                         | no    | yes           |
  * | unfinished | the pieces reported at time-up, not official yet - after everybody with a time | yes | pieces      |
  *
- * Undone, taken back, taken out of the round, did not start: no row. Places are OfficialResultsRanking's over the rows
+ * Undone, taken back, taken out of the round, did not start: no row (the official "did not start" are named in
+ * `didNotStart`, so their own page hears of it). Places are OfficialResultsRanking's over the rows
  * with a place, so nothing jumps when a time becomes official; a row the page cannot name (blocked, OnlinePeople) is
  * not drawn and the places around it keep their numbers. The time of a finish not official yet is what its
  * confirmation would write (OnlineResultConfirmation::decide(): whole seconds from the start). No puzzle, no name: only
@@ -56,11 +57,12 @@ use Symfony\Contracts\Cache\ItemInterface;
  *     review: bool,
  *     counts: array{total: int, ready: int, finished: int, unfinished: int, puzzling: int},
  *     rows: list<OnlineBoardRow>,
+ *     didNotStart: list<string>,
  * }
  */
 final readonly class OnlineBoard
 {
-    public const string KEY_PREFIX = 'online_board.v1.';
+    public const string KEY_PREFIX = 'online_board.v2.';
     public const string GENERATION_KEY_PREFIX = 'online_board_generation.';
     public const int TTL_SECONDS = 2;
     // Outlives every answer stored before it
@@ -155,6 +157,7 @@ final readonly class OnlineBoard
         /** @var list<array{ids: list<string>, state: string, result: RoundEntryResult, ranked: bool}> $rows */
         $rows = [];
         $done = 0;
+        $didNotStart = [];
 
         foreach ($entries as $entry) {
             if ($entry['ready']) {
@@ -166,6 +169,7 @@ final readonly class OnlineBoard
             if ($row === null) {
                 if ($entry['resultDidNotStart']) {
                     $done++;
+                    $didNotStart = [...$didNotStart, ...$entry['participantIds']];
                 }
 
                 continue;
@@ -215,6 +219,7 @@ final readonly class OnlineBoard
                 'seconds' => $rows[$index]['result']->seconds,
                 'pieces' => $rows[$index]['result']->piecesPlaced,
             ], $order),
+            'didNotStart' => $didNotStart,
         ];
     }
 

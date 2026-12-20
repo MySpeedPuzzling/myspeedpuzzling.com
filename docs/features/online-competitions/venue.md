@@ -298,8 +298,10 @@ frames, a voice allowed then muted at once, the camera following a reload to the
 **Not done here / known gaps:**
 - the console, studio and watch pages walked in a browser against RealtimeKit (their harnesses run with LiveKit fakes;
   the adapter has the same interface and its own harness); push of the voices list; a ban button; real phones; §2.5;
-- a guest who leaves the studio by themselves is not recorded as off air (no webhook; the invitation stays `joined`
-  until the host's "Thank you") - the heartbeat could carry it, but it must stay Postgres-free;
+- a guest who closes the page or loses the connection for good is not recorded as off air (no webhook; the invitation
+  stays `joined` until the host's "Thank you") - the heartbeat could carry it, but it must stay Postgres-free. "Leave the
+  studio" is recorded (`LeaveStudio`), and a page opened again is on air only after "Go back to the studio"
+  (venue-parts.md §3 "As built: E");
 - the studio's audience count is 0 with RealtimeKit (hidden viewers are not visible to the page);
 - every watch-page key makes a participant of its own in the studio meeting, never deleted (they expire);
 - a ban takes out the banned participant row's participant; another participant row of the same player in the event is

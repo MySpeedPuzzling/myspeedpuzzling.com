@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\ClaimOnlineTeamCaptain;
 use SpeedPuzzling\Web\Message\ConfirmOnlineResult;
+use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Query\GetRoundResultEntries;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -36,7 +37,9 @@ use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
+use SpeedPuzzling\Web\Value\RoundResultChange;
 use SpeedPuzzling\Web\Value\RoundResultChangeStatus;
+use SpeedPuzzling\Web\Value\RoundResultField;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -103,6 +106,46 @@ final class OnlinePairsAndTeamsTest extends WebTestCase
 
         // Both links read the same entry
         self::assertSame($this->state($alice['token'])['entry'], $this->state($bob['token'])['entry']);
+    }
+
+    /**
+     * A host's result for a pair that solves, and taken back: said to every member's page - the board's one row carries both
+     * ids, each member's state the decision
+     */
+    public function testAResultEnteredAtTheDeskAndTakenBackIsSaidToEveryMember(): void
+    {
+        $pair = $this->seedTeam(RoundCategory::Duo, ['Alice Aspen', 'Bob Birch']);
+        $this->forgetLinks($pair);
+        $this->startRound($pair['roundId']);
+        $said = function () use ($pair): array {
+            $this->em()->clear();
+
+            return array_map(fn (array $member): mixed => ((array) $this->state($member['token'])['entry'])['decidedByPerson'] ?? null, $pair['members']);
+        };
+        $type = fn (RoundEntryResult $from, RoundEntryResult $to): mixed => self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(
+            competitionId: $pair['competitionId'],
+            roundId: $pair['roundId'],
+            actingPlayerId: PlayerFixture::PLAYER_ADMIN,
+            changes: [RoundResultChange::forEntry(
+                clientChangeId: Uuid::uuid7()->toString(),
+                entry: RoundEntryRef::team($pair['teamId']),
+                field: RoundResultField::Result,
+                from: $from,
+                to: $to,
+            )],
+        ));
+
+        $type(RoundEntryResult::none(), RoundEntryResult::finished(160));
+        self::assertSame([['seconds' => 160], ['seconds' => 160]], $said());
+
+        $type(RoundEntryResult::finished(160), RoundEntryResult::didNotStart());
+        self::assertSame([['didNotStart' => true], ['didNotStart' => true]], $said());
+        $board = self::getContainer()->get(OnlineBoard::class)->fresh($pair['roundId']);
+        self::assertNotNull($board);
+        self::assertEqualsCanonicalizing(array_column($pair['members'], 'participantId'), $board['didNotStart']);
+
+        $type(RoundEntryResult::didNotStart(), RoundEntryResult::none());
+        self::assertSame([null, null], $said());
     }
 
     public function testATeamOfFourTapsOnAnyPhoneAndTheReviewConfirmsTheTeamsResult(): void

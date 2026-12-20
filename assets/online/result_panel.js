@@ -25,6 +25,9 @@
  * mount element's `data-compete-result-guard`); Escape on a keyboard. A control that just appeared under the finger
  * that tapped Finished takes no tap for OPEN_GUARD_MS.
  *
+ * **The studio goes first**: while the guest is on air the window closes and "My result" is not offered; an invitation or
+ * "Go back to the studio" closes it once, then the person may open it over them (context.studio()).
+ *
  * No DOM at import; the timers are injected (tests/online-round-screens-harness.mjs).
  */
 
@@ -90,6 +93,8 @@ export function createResultPanel({
     // Done was tapped: open as soon as the page has its result (the page paints it in the same frame, the window does
     // not count on it)
     let wantsOpen = false;
+    // What of the studio the page showed at the last look (context.studio())
+    let studioSeen = null;
 
     const make = (tag, className) => {
         const node = element.ownerDocument.createElement(tag);
@@ -278,6 +283,13 @@ export function createResultPanel({
             return;
         }
 
+        const studio = context.studio?.() ?? null;
+
+        // Never over the studio's controls; over its invitation only when the person opens it
+        if (studio === 'on' || (studio !== null && byItself)) {
+            return;
+        }
+
         wantsOpen = false;
         openedAt = byItself ? now() : -Infinity;
         lend();
@@ -350,7 +362,7 @@ export function createResultPanel({
 
         const result = context.result?.() ?? null;
         const open = isOpen();
-        parts.entry.hidden = open || !hasResult(result);
+        parts.entry.hidden = open || !hasResult(result) || studioSeen === 'on';
 
         if (!open || !hasResult(result)) {
             return;
@@ -411,6 +423,20 @@ export function createResultPanel({
         if (element === null) {
             return;
         }
+
+        const studio = context.studio?.() ?? null;
+
+        // The studio came on screen: out of its way - and the window does not open by itself later
+        if (studio !== null) {
+            wantsOpen = false;
+
+            if (isOpen() && (studio === 'on' || studioSeen === null)) {
+                studioSeen = studio;
+                closeWindow();
+            }
+        }
+
+        studioSeen = studio;
 
         if (wantsOpen && screen === 'finished') {
             openWindow();

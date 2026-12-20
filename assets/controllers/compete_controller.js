@@ -1,6 +1,7 @@
 /* stimulusFetch: 'lazy' */
 import { Controller } from '@hotwired/stimulus';
 import { createClock, fetchServerTime } from '../online/clock_sync.js';
+import { settingOn } from '../online/round_settings.js';
 import {
     adoptRoundClock,
     adoptState,
@@ -95,6 +96,7 @@ import {
     mergeFinishTaps,
     ownTapMoment,
     resultSettled,
+    deskPollMs,
     personDecision,
     controlsOffer,
     deviceLook,
@@ -625,6 +627,13 @@ export default class extends Controller {
 
     studioDecline() {
         this.videoPage?.decline();
+    }
+
+    /** "Go back to the studio" after a reload on air: nothing goes out before this tap */
+    studioBack() {
+        this.touched = true;
+        this.voiceUnlock();
+        this.videoPage?.back();
     }
 
     studioLeave() {
@@ -1770,6 +1779,17 @@ export default class extends Controller {
     }
 
     /**
+     * In how long the page asks about its result: its own one being recorded, or a host's word on it - null: nothing to ask
+     */
+    resultCheckMs(serverNowMs) {
+        const report = resultReport(this.shownFinish(), this.progress);
+        const decided = personDecision(this.state) !== null;
+
+        return confirmationPollMs({ state: this.state, report, settled: this.isSettled(), serverNowMs, decided })
+            ?? deskPollMs({ decided, report, view: this.view, serverNowMs, boardRead: settingOn(this.storage, 'liveResults') });
+    }
+
+    /**
      * The next planned state fetch: 2 s before the start, 1 s after it and after the time limit; every 5 s while held
      * on a round's open end; every minute while the page has no round or is not entered.
      */
@@ -1796,13 +1816,7 @@ export default class extends Controller {
             partnerSilence: partnerSilenceMs({ mode: plan.mode, state: this.state, deviceId: this.deviceId }),
             waitsForCamera: this.isCameraMissing(),
             waitsForHost: this.isWaitingForHost(serverNow),
-            confirmIn: !this.progress.ready || this.isWaitingForHost(serverNow) ? null : confirmationPollMs({
-                state: this.state,
-                report: resultReport(this.shownFinish(), this.progress),
-                settled: this.isSettled(),
-                serverNowMs: serverNow,
-                decided: personDecision(this.state) !== null,
-            }),
+            confirmIn: !this.progress.ready || this.isWaitingForHost(serverNow) ? null : this.resultCheckMs(serverNow),
         });
         // A hall that reports its pieces at once asks spread over two seconds
         const poll = every !== null && every >= CONFIRM_POLL_MS ? every + Math.random() * 2000 : every;
@@ -2048,6 +2062,11 @@ export default class extends Controller {
     }
 
     noteAnswer(name, answer) {
+        // The server has a Done, an undo… of this page: what it answers this person may have changed (panels.js saved())
+        if (name === 'events' && answer?.kind === 'ok') {
+            this.panels?.saved();
+        }
+
         // Nothing to do with the round: its state is fine while the names of the cameras, the live board or the messages
         // are not (compete_api.js countsForConnection())
         if (!countsForConnection(name, answer)) {
@@ -2548,6 +2567,7 @@ export default class extends Controller {
         this.reachableSince = performance.now();
         this.eventsOutbox?.online();
         this.mediaOutbox?.online();
+        this.videoPage?.networkIsBack();
         this.clock.sync();
         this.refreshState();
         this.beat();
@@ -3961,6 +3981,9 @@ export default class extends Controller {
             // - the finish of whichever device, offline too; finishCaption(), waitsForHost(), personDecision()) or null,
             // and its undo (undoFinish(), with the guard against the Finished tap's own click)
             result: () => this.resultFacts ?? null,
+            // What of the studio is on screen: 'on' = its controls, 'offer' = the invitation or "Go back", null - the
+            // window after Done never covers it
+            studio: () => this.videoPage?.studioOnScreen ?? null,
             undo: () => this.undoFinish(),
             // What this device is in a pairing (compete_flow.js deviceLook()), whether it has the sound, and its id (the
             // lounge's camera control is the camera device's only - the server checks it)

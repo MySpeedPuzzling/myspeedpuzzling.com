@@ -1,0 +1,687 @@
+/* stimulusFetch: 'lazy' */
+import { Controller } from '@hotwired/stimulus';
+import { RoomLink } from '../online/console_room.js';
+import { PeopleDirectory, readPeople } from '../online/people.js';
+import { HostPublisher } from '../online/host_publisher.js';
+import { stageLayout } from '../online/stage_layout.js';
+import { keepFresh, patchChildren, patchMain, patchSlideList, shareScreen, slidePicture } from '../online/stage_host_draw.js';
+import { VenueLive } from '../online_venue_live.js';
+import { uuidv7 } from '../uuid_v7.js';
+
+/**
+ * The hosts' stage page (docs/features/online-competitions/venue-parts.md §3, templates/online_stage/page.html.twig).
+ *
+ * - **State**: `online_stage_state` at once, on the hosts' signal `stage.signal` (VenueLive) and every POLL_MS; every
+ *   click answers the new state. A click carries `version` (the number it was made on): another host's click in
+ *   between = refused `outdated`, the page shows the stage as it is now - nobody's scene is overwritten unseen.
+ * - **Preview** = stageLayout() (the pure layout of every compete page), drawn with this page's own room: the hosts'
+ *   cameras and screens of the hall, the host's own camera from its track.
+ * - **The host's own camera, microphone and screen** (host_publisher.js, the studio's too) in the day's hall
+ *   (RoomLink, `online_video_token` of the day's first round, room `hall`) - RealtimeKit only. "Off air" (the stage's
+ *   `live` false) mutes this page's microphone at once; every compete page stops playing the stage's hosts too
+ *   (`quiet`). A beat every BEAT_MS says this host is here, with camera / screen - a host who goes falls back on the
+ *   pages within a beat (StagePresence, StageOnAir).
+ * - **Sharing a screen** needs a computer: a phone (no getDisplayMedia) gets the line why. "Everybody sees this, also
+ *   what is secret" stands next to Share.
+ * - **Slides**: one picture per upload post (a version 7 id - a resend adds nothing twice), Show, Up / Down, "Not before
+ *   the start", Remove.
+ */
+
+const POLL_MS = 5000;
+const BEAT_MS = 10_000;
+
+export default class extends Controller {
+    static targets = ['liveBadge', 'connection', 'preview', 'previewLine', 'goLive', 'offAir', 'back', 'next', 'selfVideo', 'start', 'join', 'leave', 'mute', 'camera', 'share', 'stopShare', 'shareNote', 'noShare', 'screenTaken', 'room', 'error', 'upload', 'uploading', 'slides', 'slidesEmpty', 'slidesError'];
+
+    static values = {
+        urls: Object,
+        day: String,
+        video: Boolean,
+        topic: String,
+        hub: String,
+        csrfToken: String,
+        texts: Object,
+    };
+
+    connect() {
+        this.state = null;
+        this.session = null;
+        this.list = [];
+        this.offs = [];
+        this.busy = false;
+        this.previewTiles = new Map();
+        this.lastBeat = null;
+        this.publisher = new HostPublisher({
+            media: navigator.mediaDevices ?? null,
+            session: () => this.session,
+            onChange: () => this.afterMedia(),
+            onError: (key) => this.showError(`error_${key}`),
+        });
+
+        this.live = new VenueLive({
+            hubUrl: this.hubValue,
+            topic: this.topicValue,
+            pollMs: POLL_MS,
+            ask: async () => {
+                await this.read();
+
+                return false;
+            },
+            isVisible: () => document.visibilityState !== 'hidden',
+        });
+        this.live.start();
+        this.beatTimer = window.setInterval(() => this.beat(), BEAT_MS);
+        this.onLeave = () => this.left();
+        window.addEventListener('pagehide', this.onLeave);
+        this.read();
+    }
+
+    disconnect() {
+        this.live?.stop();
+        window.clearInterval(this.beatTimer);
+        window.removeEventListener('pagehide', this.onLeave);
+        this.left();
+        this.link?.close();
+        this.publisher.close();
+        this.offs.splice(0).forEach((off) => off());
+    }
+
+    t(key) {
+        const text = this.textsValue[key];
+
+        return typeof text === 'string' ? text : key;
+    }
+
+    // ---------------------------------------------------------------- the server
+
+    async read() {
+        try {
+            const response = await fetch(this.urlsValue.state, { headers: { Accept: 'application/json' }, cache: 'no-store', credentials: 'same-origin' });
+
+            if (response.ok) {
+                this.took(await response.json());
+            }
+        } catch (e) {
+            // The next poll
+        }
+    }
+
+    /** `of`: which part of the page says what went wrong - the stage's buttons, or the slides */
+    async post(body, of = 'stage') {
+        try {
+            const response = await fetch(this.urlsValue.act, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': this.csrfTokenValue },
+                credentials: 'same-origin',
+                body: JSON.stringify({ day: this.dayValue, ...body }),
+            });
+            const data = await response.json().catch(() => null);
+
+            if (data !== null && typeof data === 'object' && 'stage' in data) {
+                this.took(data);
+            }
+
+            if (!response.ok) {
+                this.showErrorText(typeof data?.message === 'string' ? data.message : this.t('error_failed'), of);
+
+                return false;
+            }
+
+            this.showError(null, of);
+
+            return true;
+        } catch (e) {
+            this.showError('error_failed', of);
+
+            return false;
+        }
+    }
+
+    act(act, extra = {}, of = 'stage') {
+        if (this.state === null) {
+            return Promise.resolve(false);
+        }
+
+        return this.post({ act, version: this.state.version, ...extra }, of);
+    }
+
+    took(state) {
+        const wasLive = this.state?.live === true;
+        this.state = state;
+
+        // The tokens are per day's first round: the hall is joined once the page knows it
+        if (this.videoValue && this.link === undefined && typeof state.tokenUrl === 'string') {
+            this.joinHall(state.tokenUrl);
+        }
+
+        // Off air: this host's microphone closes at once; on air again: open unless they muted themselves
+        if (wasLive !== (state.live === true)) {
+            this.syncMicrophone();
+        }
+
+        this.render();
+    }
+
+    beat() {
+        if (!this.videoValue || this.state === null) {
+            return;
+        }
+
+        const camera = this.publisher.published('camera');
+        const screen = this.publisher.published('screen');
+
+        if (!camera && !screen && this.lastBeat === null) {
+            return;
+        }
+
+        this.lastBeat = { camera, screen };
+
+        return this.post({ act: 'beat', camera, screen });
+    }
+
+    left() {
+        if (this.lastBeat === null || !this.videoValue) {
+            return;
+        }
+
+        this.lastBeat = null;
+        const body = JSON.stringify({ day: this.dayValue, act: 'left' });
+
+        // Beacons can not carry the CSRF header: a plain keepalive fetch
+        try {
+            fetch(this.urlsValue.act, {
+                method: 'POST',
+                keepalive: true,
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': this.csrfTokenValue },
+                credentials: 'same-origin',
+                body,
+            }).catch(() => {});
+        } catch (e) {
+            // The beat's age says it after GONE_AFTER
+        }
+    }
+
+    // ---------------------------------------------------------------- the hall
+
+    joinHall(tokenUrl) {
+        this.link = new RoomLink({
+            tokenUrl,
+            room: 'hall',
+            csrfToken: this.csrfTokenValue,
+            joinOptions: {
+                people: new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) }),
+                showUnnamed: true,
+                // The host's voice reaches every page of the day
+                allowSubscribers: 'all',
+                // Only what the preview shows and the other hosts' voices are received - never 150 cameras
+                connectOptions: { autoSubscribe: false },
+            },
+            onSession: (session) => this.joined(session),
+            onLost: () => this.lost(),
+            onStatus: (status) => {
+                this.connectionTarget.textContent = this.t(status) === status ? '' : this.t(status);
+            },
+        });
+        this.link.connect();
+    }
+
+    async joined(session) {
+        this.session = session;
+        this.offs.push(session.onParticipants((list) => {
+            this.list = list;
+            this.hearHosts();
+            this.renderPreview();
+        }));
+        await this.publisher.publish();
+        this.syncMicrophone();
+        // Published again after a drop: the other pages hear of it now, not with the next beat
+        this.beat();
+        this.render();
+    }
+
+    /** The other hosts' voices - the stage is a conversation of its hosts */
+    hearHosts() {
+        this.voices ??= new Map();
+        const wanted = new Set();
+
+        for (const entry of this.list) {
+            if (entry.kind !== 'moderator' || entry.identity === this.state?.me?.video || !entry.microphone) {
+                continue;
+            }
+
+            wanted.add(entry.identity);
+            const known = this.voices.get(entry.identity);
+
+            if (known?.publication === entry.microphone) {
+                continue;
+            }
+
+            known?.detach?.();
+            const audio = known?.audio ?? document.createElement('audio');
+            audio.autoplay = true;
+            this.roomTarget.append(audio);
+
+            try {
+                entry.microphone.setSubscribed?.(true);
+                this.voices.set(entry.identity, { audio, publication: entry.microphone, detach: this.session.attach(entry.microphone, audio) ?? null });
+            } catch (e) {
+                // Attached again with the next change
+            }
+        }
+
+        for (const [identity, voice] of this.voices) {
+            if (!wanted.has(identity)) {
+                voice.detach?.();
+                voice.audio.remove();
+                this.voices.delete(identity);
+            }
+        }
+    }
+
+    lost() {
+        this.voices?.forEach((voice) => {
+            voice.detach?.();
+            voice.audio.remove();
+        });
+        this.voices?.clear();
+        this.previewTiles.forEach((tile) => tile.detach?.());
+        this.previewTiles.clear();
+        this.offs.splice(0).forEach((off) => off());
+        this.publisher.lost();
+        this.session = null;
+        this.list = [];
+        this.render();
+    }
+
+    async start() {
+        if (this.session === null) {
+            this.showError('error_not_connected');
+
+            return;
+        }
+
+        const started = await this.publisher.start({ muted: this.micShouldBeMuted() });
+
+        if (!started.ok) {
+            this.showError(`error_${started.error}`);
+        } else {
+            this.showError(null);
+            this.syncMicrophone();
+            this.beat();
+            // The first camera: on the stage at once when nobody is on it
+            if ((this.state?.hostsOnAir ?? 0) === 0) {
+                await this.act('join');
+            }
+        }
+
+        this.render();
+    }
+
+    afterMedia() {
+        this.beat();
+        this.render();
+    }
+
+    micShouldBeMuted() {
+        return this.selfMuted === true || this.state?.live !== true;
+    }
+
+    syncMicrophone() {
+        this.publisher.setMuted(this.micShouldBeMuted());
+    }
+
+    toggleMute() {
+        this.selfMuted = !(this.selfMuted === true);
+        this.syncMicrophone();
+        this.render();
+    }
+
+    async toggleCamera() {
+        await this.publisher.camera(!this.publisher.has('camera'));
+        this.beat();
+        this.render();
+    }
+
+    async share() {
+        if (!this.publisher.canShare()) {
+            this.render();
+
+            return;
+        }
+
+        if (this.state?.screenTaken === true) {
+            this.screenTakenTarget.hidden = false;
+
+            return;
+        }
+
+        await this.shareNow(false);
+    }
+
+    async shareInstead() {
+        await this.shareNow(true);
+    }
+
+    async shareNow(replace) {
+        // The picker first (it needs this click), the beat, then the stage's share; refused = the screen goes down at once
+        const outcome = await shareScreen(this.publisher, () => this.act('share', { replace }), () => this.beat());
+
+        if (outcome === 'refused' && this.state?.screenTaken === true) {
+            this.screenTakenTarget.hidden = false;
+        }
+
+        this.render();
+    }
+
+    async stopShare() {
+        await this.publisher.stop('screen');
+        this.beat();
+        await this.act('stop_share');
+        this.render();
+    }
+
+    // ---------------------------------------------------------------- the stage's buttons
+
+    scene(event) {
+        this.act('scene', { scene: event.currentTarget.dataset.onlineStageScene });
+    }
+
+    goLive() {
+        this.act('go_live');
+    }
+
+    offAir() {
+        this.act('off_air');
+    }
+
+    next() {
+        this.act('next');
+    }
+
+    back() {
+        this.act('back');
+    }
+
+    join() {
+        this.act('join');
+    }
+
+    leave() {
+        this.act('leave');
+    }
+
+    // ---------------------------------------------------------------- slides
+
+    async upload() {
+        const files = [...(this.uploadTarget.files ?? [])];
+        this.uploadTarget.value = '';
+
+        if (files.length === 0) {
+            return;
+        }
+
+        this.uploadingTarget.hidden = false;
+        this.showError(null, 'slides');
+
+        for (const file of files) {
+            const body = new FormData();
+            body.append('file', file);
+            body.append('slideId', uuidv7());
+
+            try {
+                const response = await fetch(this.urlsValue.slides, {
+                    method: 'POST',
+                    headers: { Accept: 'application/json', 'X-CSRF-Token': this.csrfTokenValue },
+                    credentials: 'same-origin',
+                    body,
+                });
+
+                if (!response.ok) {
+                    const data = await response.json().catch(() => null);
+                    this.showErrorText(typeof data?.message === 'string' ? data.message : this.t('error_failed'), 'slides');
+                    break;
+                }
+            } catch (e) {
+                this.showError('error_failed', 'slides');
+                break;
+            }
+        }
+
+        this.uploadingTarget.hidden = true;
+        await this.read();
+    }
+
+    slideClicked(button) {
+        const id = button.dataset.slideId;
+        const what = button.dataset.slideAct;
+        const slides = this.state?.slides ?? [];
+        const order = slides.map((slide) => slide.id);
+        const at = order.indexOf(id);
+
+        if (what === 'show') {
+            this.act('slide', { slideId: id }, 'slides');
+        } else if (what === 'remove') {
+            if (window.confirm(this.t('slide_remove_confirm'))) {
+                this.post({ act: 'remove', slideId: id }, 'slides');
+            }
+        } else if (what === 'hold') {
+            // One slide and the state the host sees it should get - never a list from a snapshot that may be old
+            // (another host's hold just now must stay)
+            const slide = slides.find((one) => one.id === id);
+            if (slide !== undefined) {
+                this.post({ act: 'hold', slideId: id, held: !slide.notBeforeStart }, 'slides');
+            }
+        } else if ((what === 'up' && at > 0) || (what === 'down' && at >= 0 && at < order.length - 1)) {
+            const to = what === 'up' ? at - 1 : at + 1;
+            [order[at], order[to]] = [order[to], order[at]];
+            this.post({ act: 'arrange', order }, 'slides');
+        }
+    }
+
+    // ---------------------------------------------------------------- drawing
+
+    showError(key, of = 'stage') {
+        this.showErrorText(key === null ? null : this.t(key), of);
+    }
+
+    showErrorText(text, of = 'stage') {
+        const line = of === 'slides' ? this.slidesErrorTarget : this.errorTarget;
+        line.hidden = text === null || text === '';
+        line.textContent = text ?? '';
+    }
+
+    render() {
+        const state = this.state;
+
+        if (state === null) {
+            return;
+        }
+
+        this.liveBadgeTarget.textContent = this.t(state.live ? 'on_air_badge' : 'off_air_badge');
+        this.liveBadgeTarget.classList.toggle('is-live', state.live === true);
+        this.goLiveTarget.hidden = state.live === true;
+        this.offAirTarget.hidden = state.live !== true;
+
+        for (const button of this.element.querySelectorAll('[data-online-stage-scene]')) {
+            button.setAttribute('aria-pressed', button.dataset.onlineStageScene === state.scene ? 'true' : 'false');
+        }
+
+        if (this.videoValue && this.hasStartTarget) {
+            const started = this.publisher.has('camera') || this.publisher.has('microphone');
+            this.startTarget.hidden = started;
+            this.joinTarget.hidden = !started || state.me?.onAir === true;
+            this.leaveTarget.hidden = state.me?.onAir !== true;
+            this.muteTarget.hidden = !started;
+            this.muteTarget.textContent = this.t(this.selfMuted === true ? 'unmute' : 'mute');
+            this.muteTarget.setAttribute('aria-pressed', this.selfMuted === true ? 'true' : 'false');
+            this.cameraTarget.hidden = !started;
+            this.cameraTarget.textContent = this.t(this.publisher.has('camera') ? 'camera_off' : 'camera_on');
+            const canShare = this.publisher.canShare();
+            const sharing = this.publisher.has('screen');
+            this.shareTarget.hidden = !canShare || sharing;
+            this.stopShareTarget.hidden = !sharing;
+            this.shareNoteTarget.hidden = !canShare;
+            this.noShareTarget.hidden = canShare;
+
+            if (state.screenTaken !== true) {
+                this.screenTakenTarget.hidden = true;
+            }
+
+            const track = this.publisher.track('camera');
+
+            if (this.selfVideoTarget.srcObject?.getVideoTracks?.()[0] !== track) {
+                this.selfVideoTarget.srcObject = track === null ? null : new MediaStream([track]);
+            }
+
+            this.selfVideoTarget.hidden = track === null;
+        }
+
+        this.renderSlides();
+        this.renderPreview();
+    }
+
+    renderSlides() {
+        const slides = this.state?.slides ?? [];
+        const shownId = this.state?.stage?.slide?.id ?? null;
+        this.slidesEmptyTarget.hidden = slides.length > 0;
+        // Keyed by the slide's id: a fresh presigned URL of the same slide never re-downloads its picture
+        patchSlideList(this.slidesTarget, slides, (body, slide, index, item) => {
+            item.className = 'online-stage-slide';
+            item.classList.toggle('is-shown', slide.id === shownId);
+            const actions = document.createElement('div');
+            actions.className = 'online-stage-slide-actions';
+            const button = (what, text, pressed = null) => {
+                const one = document.createElement('button');
+                one.type = 'button';
+                one.className = 'btn btn-sm btn-outline-secondary';
+                one.dataset.slideId = slide.id;
+                one.dataset.slideAct = what;
+                one.textContent = text;
+
+                if (pressed !== null) {
+                    one.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+                }
+
+                one.addEventListener('click', () => this.slideClicked(one));
+
+                return one;
+            };
+            actions.append(
+                button('show', this.t(slide.id === shownId ? 'slide_shown' : 'slide_show')),
+                button('hold', this.t('slide_hold'), slide.notBeforeStart),
+                ...(index > 0 ? [button('up', this.t('slide_up'))] : []),
+                ...(index < slides.length - 1 ? [button('down', this.t('slide_down'))] : []),
+                button('remove', this.t('slide_remove')),
+            );
+            const parts = [actions];
+
+            if (slide.notBeforeStart && this.state?.started !== true) {
+                const held = document.createElement('p');
+                held.className = 'small mb-0';
+                held.textContent = this.t('held');
+                parts.push(held);
+            }
+
+            body.replaceChildren(...parts);
+        });
+    }
+
+    /** The preview: the same layout the compete pages draw, with this page's own room - only what changed is redrawn */
+    renderPreview() {
+        const state = this.state;
+
+        if (state === null) {
+            return;
+        }
+
+        const layout = stageLayout({ stage: state.stage, video: this.videoValue ? { inHall: this.session !== null, unreachable: false } : null });
+        this.previewLineTarget.textContent = !layout.show
+            ? this.t(state.live ? 'preview_empty' : 'preview_off_air')
+            : (state.stage?.fallback === true ? this.t('fallback') : (layout.line === null ? '' : this.t('video_down')));
+
+        if (!layout.show) {
+            this.previewTarget.replaceChildren();
+
+            return;
+        }
+
+        if (this.previewBox === undefined) {
+            this.previewBox = document.createElement('div');
+            this.previewBox.className = 'online-stage-preview-main';
+            this.previewTilesBox = document.createElement('div');
+            this.previewTilesBox.className = 'online-stage-preview-tiles';
+        }
+
+        const main = layout.main;
+        const kind = main.kind === 'video' ? (main.screen ? 'screen' : 'camera') : null;
+        const key = main.kind === 'slide' ? `slide|${main.slide.id}` : (main.kind === 'video' ? `video|${main.video}|${kind}` : `words|${main.kind}`);
+        patchMain(this.previewBox, key, () => {
+            if (main.kind === 'slide') {
+                const img = slidePicture(document, main.slide.url);
+                img.alt = this.t('slide');
+
+                return [img];
+            }
+
+            if (main.kind === 'video') {
+                return [this.videoOf(main.video, kind)];
+            }
+
+            const words = document.createElement('p');
+            words.className = 'online-stage-preview-words';
+            words.textContent = this.t(main.kind === 'results' ? 'results' : (main.kind === 'break' ? 'break' : 'on_air'));
+
+            return [words];
+        });
+
+        if (main.kind === 'video') {
+            // Its track may have changed (a host joined again): videoOf attaches it to the same element
+            this.videoOf(main.video, kind);
+        } else if (main.kind === 'slide') {
+            keepFresh(this.previewBox.children[0], main.slide.url);
+        }
+
+        patchChildren(this.previewTilesBox, layout.tiles.map((tile) => this.videoOf(tile.video, 'camera')));
+        patchChildren(this.previewTarget, [this.previewBox, this.previewTilesBox]);
+    }
+
+    /** A camera or screen of the hall - the host's own camera from its track */
+    videoOf(identity, kind) {
+        const key = `${identity}|${kind}`;
+        let tile = this.previewTiles.get(key);
+
+        if (tile === undefined) {
+            const video = document.createElement('video');
+            video.autoplay = true;
+            video.muted = true;
+            video.playsInline = true;
+            tile = { video, detach: null, publication: null };
+            this.previewTiles.set(key, tile);
+        }
+
+        const own = identity === this.state?.me?.video;
+        const track = own ? this.publisher.track(kind) : null;
+
+        if (own) {
+            if (tile.video.srcObject?.getVideoTracks?.()[0] !== track) {
+                tile.video.srcObject = track === null ? null : new MediaStream([track]);
+            }
+        } else if (this.session !== null) {
+            const entry = this.list.find((one) => one.identity === identity);
+            const publication = kind === 'screen' ? entry?.screen : entry?.camera;
+
+            if (publication && publication !== tile.publication) {
+                try {
+                    tile.detach?.();
+                    publication.setSubscribed?.(true);
+                    tile.detach = this.session.attach(publication, tile.video) ?? null;
+                    tile.publication = publication;
+                } catch (e) {
+                    // The next change attaches it again
+                }
+            }
+        }
+
+        return tile.video;
+    }
+}

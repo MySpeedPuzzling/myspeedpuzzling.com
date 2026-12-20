@@ -15,6 +15,7 @@ import {
     gridColumns,
     gridHeight,
     isLive,
+    onlineEndsWait,
     RETRYING,
     retryDelayMs,
     secondsUntil,
@@ -75,6 +76,7 @@ export default class extends Controller {
         this.joinFailures = 0;
         this.retryAt = null;
         this.retryTimer = null;
+        this.waitEndsOnline = false;
         this.connectedAt = null;
         this.participants = [];
         this.studio = { tiles: [], sounds: [], seen: new Map() };
@@ -94,6 +96,9 @@ export default class extends Controller {
         this.onAudioPlayback = () => this.audioPlaybackChanged();
         this.onVisibility = () => this.visibilityChanged();
         document.addEventListener('visibilitychange', this.onVisibility);
+
+        this.onOnline = () => this.networkIsBack();
+        window.addEventListener('online', this.onOnline);
 
         this.onResize = () => this.layout();
         window.addEventListener('resize', this.onResize);
@@ -122,6 +127,7 @@ export default class extends Controller {
         window.clearInterval(this.pollTimer);
         document.removeEventListener('visibilitychange', this.onVisibility);
         window.removeEventListener('resize', this.onResize);
+        window.removeEventListener('online', this.onOnline);
         this.eventSource?.close();
         this.eventSource = null;
         this.clock.close();
@@ -234,7 +240,11 @@ export default class extends Controller {
 
         if (outcome.retryInMs !== null) {
             this.retryAt = Date.now() + outcome.retryInMs;
-            this.retryTimer = window.setTimeout(() => this.join(), outcome.retryInMs);
+            this.waitEndsOnline = onlineEndsWait(outcome);
+            this.retryTimer = window.setTimeout(() => {
+                this.retryTimer = null;
+                this.join();
+            }, outcome.retryInMs);
         }
 
         this.render();
@@ -264,6 +274,13 @@ export default class extends Controller {
         this.attempts = attemptsAfterLoss(this.attempts, heldMs);
         this.dropSession();
         this.refused({ state: RETRYING, retryInMs: retryDelayMs(this.attempts) });
+    }
+
+    /** The browser is online again: the wait after a failure ends - one the server asked for does not */
+    networkIsBack() {
+        if (this.retryTimer !== null && this.waitEndsOnline) {
+            this.retryNow();
+        }
     }
 
     retryNow() {

@@ -19,6 +19,7 @@ import {
     TILE_DIMENSIONS,
     tileVideoState,
 } from '../assets/online/console_grid.js';
+import { ConsoleVideo } from '../assets/online/console_video.js';
 import { formatOnAir, INITIAL_TALK, isOnAir, spaceTalks, talkReducer } from '../assets/online/console_talk.js';
 import {
     formatRemaining,
@@ -303,6 +304,10 @@ const scenarios = {
         assert.equal(inviteView(invite(), NOW + 200_000, true).canInvite, true);
         assert.equal(inviteView(invite({ status: 'ended', onAirFromMs: NOW - 9_000, onAirToMs: NOW }), NOW, true).status, 'ended');
         assert.equal(inviteView(invite({ status: 'ended' }), NOW, true).status, 'withdrawn', 'ended before anybody was on air');
+        // RealtimeKit has no webhook: only the end is known (a guest who left, or was thanked) - and they may be invited again
+        const left = inviteView(invite({ status: 'ended', onAirToMs: NOW }), NOW, true);
+        assert.deepEqual([left.status, left.canInvite], ['ended', true]);
+        assert.equal(studioSections(new Map([['p', invite({ status: 'ended', onAirToMs: NOW })]]), NOW).earlier[0].status, 'ended');
 
         assert.equal(formatRemaining(110_000), '1:50');
         assert.equal(formatRemaining(1_200), '0:02');
@@ -373,6 +378,48 @@ const scenarios = {
         assert.equal(inviteOfGuest(invites, 'p-1', NOW).id, 'i-1', 'joined, the JSON did not see the answer yet');
         assert.equal(inviteOfGuest(invites, 'p-4', NOW), null);
         assert.equal(inviteOfGuest(invites, 'nobody', NOW), null);
+    },
+
+    async 'talking while on the stage off air: never "the participants hear you", neither for this host nor for another'() {
+        const ME = 'h:me';
+        const part = () => ({ hidden: true, textContent: '', classList: { toggle() {} }, setAttribute() {} });
+        const root = part();
+        const console_ = new ConsoleVideo({
+            element: { querySelector: () => root },
+            grid: null,
+            config: {},
+            t: (key, params = {}) => `${key}${params.name ? `:${params.name}` : ''}`,
+            serverNow: () => NOW,
+            render: () => {},
+        });
+        globalThis.window ??= { setInterval: () => 1, clearInterval: () => {} };
+        console_.panel = { onAir: part(), onAirTime: part(), quiet: part(), othersTalking: part() };
+        console_.connection = 'connected';
+        console_.session = { identity: ME };
+        const { onAir, quiet, othersTalking } = console_.panel;
+        const other = (isMuted) => ({ kind: 'moderator', identity: 'h:other', name: 'Anna Host', microphone: { isMuted } });
+
+        ['enable', 'enabled', 'latch'].forEach((type) => console_.dispatchTalk({ type }));
+        console_.roomChanged([other(false)]);
+        assert.deepEqual([onAir.hidden, quiet.hidden], [false, true], 'not on the stage: as ever');
+        assert.equal(othersTalking.textContent, 'video_talk_others:Anna Host');
+        assert.notEqual(console_.onAirSince, null);
+
+        console_.stageQuiet([ME, 'h:other']);
+        assert.deepEqual([onAir.hidden, quiet.hidden], [true, false]);
+        assert.equal(console_.onAirSince, null, 'the time on air counts only what is heard');
+        assert.deepEqual([othersTalking.hidden, othersTalking.textContent], [true, '']);
+
+        console_.stageQuiet([]);
+        assert.deepEqual([onAir.hidden, quiet.hidden], [false, true], 'on air again');
+        console_.roomChanged([other(true)]);
+        assert.equal(othersTalking.hidden, true, 'a muted host does not talk');
+
+        console_.dispatchTalk({ type: 'latch' });
+        console_.stageQuiet([ME]);
+        assert.deepEqual([onAir.hidden, quiet.hidden], [true, false], 'said before they talk, too');
+        console_.stageQuiet(undefined);
+        assert.equal(quiet.hidden, true);
     },
 };
 

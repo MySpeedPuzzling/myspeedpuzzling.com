@@ -14,6 +14,9 @@ import {
     joinRoom,
     parseIdentity,
     PARTICIPANT_REMOVED,
+    LEAVE_AGAIN_MS,
+    LEAVE_WAITS_FOR_TRACKS_MS,
+    REJOIN_NEEDED,
     peersByIdentity,
     pickPeer,
     publishedBy,
@@ -27,6 +30,8 @@ import { noAnswer, PeopleDirectory } from '../assets/online/people.js';
 import { STALE_ANSWER_MS } from '../assets/online/paced_reader.js';
 import { Camera } from '../assets/online/camera.js';
 import { onTrackRelease, releaseTrackCopies } from '../assets/online/track_copies.js';
+import { RoomLink } from '../assets/online/console_room.js';
+import { HostPublisher } from '../assets/online/host_publisher.js';
 
 // What our server gives a participant for the day: a random number, nothing else
 const PARTICIPANT = '1111aaaa2222bbbb';
@@ -181,10 +186,14 @@ class FakeMeeting {
                 throw new Error(`${method} failed`);
             }
         };
+        // As the real SDK (2.2.0, measured 2026-12-19): "on" is read from the given track - live and not silenced - and
+        // turning off does nothing while it reads "off"; `told` = what the room hears of it
+        this.told = [];
+        this.held = { video: null, audio: null };
+        const isOn = (kind) => this.held[kind] !== null && this.held[kind].readyState === 'live' && this.held[kind].enabled;
         this.self = Object.assign(new Emitter(), {
+            id: 'me-1',
             customParticipantId: ME,
-            videoEnabled: false,
-            audioEnabled: false,
             screenShareEnabled: false,
             given: [],
             enableVideo: async (track) => {
@@ -195,18 +204,21 @@ class FakeMeeting {
                     return;
                 }
 
-                this.self.videoEnabled = this.stayOn;
+                this.stuckOn = this.stayOn;
                 maybeThrow('enableVideo');
 
-                this.self.videoEnabled = true;
+                this.held.video = track;
                 this.self.given.push(track);
+                isOn('video') && this.told.push('video on');
             },
             disableVideo: async () => {
                 this.calls.push(['disableVideo']);
                 maybeThrow('disableVideo');
-                this.self.videoEnabled = false;
+                isOn('video') && this.told.push('video off');
+                this.stuckOn = false;
                 // RealtimeKit stops what it was given (venue.md §2.1)
-                this.self.given.filter((track) => track.kind === 'video').forEach((track) => track.stop());
+                this.held.video?.stop();
+                this.held.video = null;
             },
             enableAudio: async (track) => {
                 this.calls.push(['enableAudio', track]);
@@ -218,13 +230,19 @@ class FakeMeeting {
                 maybeThrow('enableAudio');
                 await this.slow;
 
-                this.self.audioEnabled = true;
+                this.held.audio = track;
                 this.self.given.push(track);
+                isOn('audio') && this.told.push('audio on');
             },
             disableAudio: async () => {
                 this.calls.push(['disableAudio']);
                 maybeThrow('disableAudio');
-                this.self.audioEnabled = false;
+
+                if (isOn('audio')) {
+                    this.told.push('audio off');
+                    this.held.audio.stop();
+                    this.held.audio = null;
+                }
             },
             enableScreenShare: async () => {
                 const stream = await this.displayMedia.getDisplayMedia({ video: true });
@@ -235,6 +253,10 @@ class FakeMeeting {
                 this.calls.push(['disableScreenShare']);
                 this.self.screenShareEnabled = false;
             },
+        });
+        Object.defineProperties(this.self, {
+            videoEnabled: { get: () => this.stuckOn === true || isOn('video') },
+            audioEnabled: { get: () => isOn('audio') },
         });
         const meeting = this;
         this.participants = {
@@ -667,7 +689,7 @@ const scenarios = {
     },
 
     async 'another camera: a throw or a refusal keeps nothing, the next try films with it'() {
-        for (const fail of [(meeting) => (meeting.throws.enableVideo = 1), (meeting) => meeting.refuse.add('video'), (meeting) => (meeting.throws.disableVideo = 1)]) {
+        for (const fail of [(meeting) => (meeting.throws.enableVideo = 1), (meeting) => meeting.refuse.add('video')]) {
             const camera = new FakeMediaStreamTrack('video');
             const { meeting, session } = await joined({ publishTrack: camera });
             const lens = new FakeMediaStreamTrack('video');
@@ -682,6 +704,15 @@ const scenarios = {
             assert.equal(meeting.self.videoEnabled, true);
             assert.equal(meeting.self.given.at(-1), liveClones(lens)[0]);
         }
+
+        // The SDK throwing while the old one goes: that clone is stopped anyway, the new one films at once
+        const camera = new FakeMediaStreamTrack('video');
+        const { meeting, session } = await joined({ publishTrack: camera });
+        const lens = new FakeMediaStreamTrack('video');
+        meeting.throws.disableVideo = 1;
+        await session.replaceTrack(camera, lens);
+        assert.equal(liveClones(camera).length, 0);
+        assert.equal(meeting.self.given.at(-1), liveClones(lens)[0]);
     },
 
     async 'an unmute that fails stays muted, the next one speaks'() {
@@ -1501,6 +1532,143 @@ const scenarios = {
         assert.deepEqual(told, []);
     },
 
+    async 'connection: back under another peer id after publishing = the page joins again; the others never see it otherwise'() {
+        const run = async (publish, id) => {
+            const { meeting, session } = await joined();
+            await publish(session);
+            const states = [];
+            session.onConnectionState((state) => states.push(state));
+            meeting.self.emit('roomLeft', { state: 'disconnected' });
+            meeting.self.id = id;
+            meeting.self.emit('roomJoined', { reconnected: true });
+
+            return states.map(({ state, reason }) => (reason === null ? state : `${state}:${reason}`));
+        };
+        const microphone = async (session) => session.publish(new FakeMediaStreamTrack('audio'));
+        const muted = async (session) => (await microphone(session)).mute();
+
+        assert.deepEqual(await run(microphone, 'me-2'), ['reconnecting', `disconnected:${REJOIN_NEEDED}`]);
+        assert.deepEqual(await run(muted, 'me-2'), ['reconnecting', `disconnected:${REJOIN_NEEDED}`], 'a muted microphone would stay unheard after its unmute');
+        const unpublished = async (session) => {
+            const track = new FakeMediaStreamTrack('audio');
+            await session.publish(track);
+            await session.unpublish(track);
+        };
+        assert.deepEqual(await run(unpublished, 'me-2'), ['reconnecting', `disconnected:${REJOIN_NEEDED}`], 'the SDK only pauses it: published again it would never be seen');
+        assert.deepEqual(await run(microphone, 'me-1'), ['reconnecting', 'connected'], 'the same peer: nothing lost');
+        assert.deepEqual(await run(microphone, undefined), ['reconnecting', 'connected'], 'no id said is no new one');
+
+        // The id not said at the first roomJoined: the one the SDK had before
+        const { meeting, session } = await joined({}, (sdk) => {
+            const join = sdk.join.bind(sdk);
+            sdk.join = () => {
+                sdk.self.id = undefined;
+
+                return join();
+            };
+        });
+        await microphone(session);
+        const reasons = [];
+        session.onConnectionState(({ reason }) => reasons.push(reason));
+        meeting.self.id = 'me-2';
+        meeting.self.emit('roomJoined', { reconnected: true });
+        assert.deepEqual(reasons, [REJOIN_NEEDED]);
+        assert.deepEqual(await run(async () => {}, 'me-2'), ['reconnecting', 'connected'], 'a page that only watches stays');
+    },
+
+    async 'both hosts lose the connection: each joins anew at once and is seen and heard again, a muted one stays muted'() {
+        const before = { window: globalThis.window, fetch: globalThis.fetch };
+        const waits = [];
+        globalThis.window = { setTimeout: (callback, ms) => waits.push(ms), clearTimeout() {} };
+        globalThis.fetch = async () => new Response(JSON.stringify({ provider: 'realtimekit', token: 'key', url: null, identity: ME, voices: ['*'] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+        try {
+            const hosts = [];
+
+            for (const name of ['a', 'b']) {
+                const client = fakeClient((meeting) => {
+                    meeting.self.id = `${name}-${client.meetings.length + 1}`;
+                });
+                const media = { getUserMedia: async () => ({ getVideoTracks: () => [new FakeMediaStreamTrack('video')], getAudioTracks: () => [new FakeMediaStreamTrack('audio')] }) };
+                const host = { client, session: null };
+                // As online_stage_controller.js joined() / lost()
+                host.publisher = new HostPublisher({ media, session: () => host.session });
+                host.link = new RoomLink({
+                    tokenUrl: '/token',
+                    room: 'hall',
+                    csrfToken: 'token',
+                    join: () => joinRoom({ token: 'key', identity: ME, voices: ['*'], loadClient: async () => ({ default: client }), window: fakeWindow(), document: fakeDocument() }),
+                    onSession: (session) => {
+                        host.session = session;
+                        host.publisher.publish();
+                    },
+                    onLost: () => {
+                        host.publisher.lost();
+                        host.session = null;
+                    },
+                });
+                await host.link.connect();
+                await settle();
+                await host.publisher.start();
+                hosts.push(host);
+            }
+
+            await hosts[1].publisher.setMuted(true);
+            const meetings = hosts.map((host) => host.client.meetings[0]);
+            meetings.forEach((meeting) => meeting.self.emit('roomLeft', { state: 'disconnected' }));
+            // The SDK is back by itself, under new ids, and says its camera is on - nobody in the room is told of it
+            meetings.forEach((meeting, i) => {
+                meeting.self.id = `back-${i}`;
+                meeting.self.emit('roomJoined', { reconnected: true });
+                assert.equal(meeting.self.videoEnabled, true);
+            });
+
+            for (let i = 0; i < 20; i++) {
+                await settle();
+            }
+
+            assert.deepEqual(waits, [], 'joined at once, not after a wait');
+            assert.deepEqual(hosts.map((host) => host.client.meetings.length), [2, 2]);
+            assert.deepEqual(hosts.map((host) => host.client.meetings[1].told), [['video on', 'audio on'], ['video on']]);
+            assert.deepEqual(meetings.map((meeting) => meeting.leaves), [1, 1], 'the old session left');
+            hosts.forEach((host) => host.link.close());
+        } finally {
+            Object.assign(globalThis, before);
+        }
+    },
+
+    async 'the room is told of every turning off: mute, unpublish, the page\'s track ending'() {
+        const { meeting, session } = await joined();
+        const microphone = new FakeMediaStreamTrack('audio');
+        const publication = await session.publish(microphone);
+        await publication.mute();
+        await publication.unmute();
+        await session.unpublish(microphone);
+        assert.deepEqual(meeting.told.splice(0), ['audio on', 'audio off', 'audio on', 'audio off']);
+
+        const camera = new FakeMediaStreamTrack('video');
+        await session.publish(camera);
+        camera.end();
+        await settle();
+        assert.deepEqual(meeting.told, ['video on', 'video off']);
+    },
+
+    async 'a microphone given silent is published muted: the first press never fails, nobody hears it before its unmute'() {
+        const { meeting, session } = await joined();
+        const microphone = new FakeMediaStreamTrack('audio');
+        microphone.enabled = false;
+
+        const publication = await session.publish(microphone, { source: SOURCE_MICROPHONE });
+        assert.equal(publication.isMuted, true);
+        await publication.mute();
+        assert.deepEqual([meeting.calls, meeting.told], [[], []], 'the SDK is not asked');
+        await publication.unmute();
+        assert.deepEqual(meeting.told, ['audio on']);
+
+        const refused = await joined({}, (fake) => fake.refuse.add('audio'));
+        await assert.rejects(() => refused.session.publish(new FakeMediaStreamTrack('audio')), { name: 'PublishRefused' });
+    },
+
     async 'blocked autoplay is reported and startAudio() plays again'() {
         const { meeting, session } = await joined({ voices: ['*'] });
         let list = [];
@@ -1534,6 +1702,183 @@ const scenarios = {
         [...win.listeners.pagehide].forEach((listener) => listener());
         await settle();
         assert.equal(meeting.leaves, 1);
+    },
+
+    async 'leaving: our tracks off first, a refused goodbye once more, never silent - and the page going says it at once'() {
+        const win = fakeWindow();
+        // As the real SDK (2.2.0, measured 2026-12-19): one change of a source at a time, and leave() turns them off itself
+        // first - refused = nothing was sent, the connection stays counted in the room
+        const asTheSdk = (meeting) => {
+            const busy = new Set();
+            meeting.slowOff = null;
+            meeting.goodbyes = 0;
+
+            for (const method of ['disableAudio', 'disableVideo']) {
+                const real = meeting.self[method];
+                meeting.self[method] = async () => {
+                    if (busy.has(method)) {
+                        throw new Error(`ERR1100 Unsupported concurrent calls on method: meeting.self.${method}.`);
+                    }
+
+                    const held = method === 'disableAudio' ? meeting.self.audioEnabled : meeting.self.videoEnabled;
+
+                    if (held) {
+                        busy.add(method);
+                        await meeting.slowOff;
+                        busy.delete(method);
+                    }
+
+                    await real();
+                };
+            }
+
+            meeting.leave = async () => {
+                meeting.leaves += 1;
+                await meeting.self.disableAudio();
+                await meeting.self.disableVideo();
+                meeting.goodbyes += 1;
+            };
+        };
+        const onAir = async () => {
+            const room = await joined({ window: win }, asTheSdk);
+            await room.session.publish(new FakeMediaStreamTrack('audio'));
+            await room.session.publish(new FakeMediaStreamTrack('video'));
+
+            return room;
+        };
+        const timer = (ms) => win.timers.findLast((candidate) => candidate.ms === ms && candidate.kind === 'timeout');
+        const said = [];
+        const info = console.info;
+        console.info = (...words) => said.push(words);
+
+        try {
+            // The microphone takes its time: the goodbye waits for it
+            const first = await onAir();
+            let off;
+            first.meeting.slowOff = new Promise((resolve) => { off = resolve; });
+            const leaving = first.session.leave();
+            await settle();
+            assert.equal(first.meeting.leaves, 0, 'not while the tracks are being turned off');
+            off();
+            await leaving;
+            assert.deepEqual([first.meeting.leaves, first.meeting.goodbyes], [1, 1]);
+
+            // It hangs: not waited for longer than that, and the refused goodbye once more when the SDK let its lock go
+            const second = await onAir();
+            let hang;
+            second.meeting.slowOff = new Promise((resolve) => { hang = resolve; });
+            const stuck = second.session.leave();
+            await settle();
+            timer(LEAVE_WAITS_FOR_TRACKS_MS).fn();
+            await settle();
+            assert.deepEqual([second.meeting.leaves, second.meeting.goodbyes], [1, 0]);
+            hang();
+            await settle();
+            timer(LEAVE_AGAIN_MS).fn();
+            await stuck;
+            assert.deepEqual([second.meeting.leaves, second.meeting.goodbyes], [2, 1]);
+            assert.deepEqual(said, []);
+
+            // Refused twice: the page goes on, and it is said
+            const third = await onAir();
+            third.meeting.leave = async () => {
+                third.meeting.leaves += 1;
+                throw new Error('no');
+            };
+            const refused = third.session.leave();
+            await settle();
+            timer(LEAVE_AGAIN_MS).fn();
+            await refused;
+            assert.equal(third.meeting.leaves, 2);
+            assert.equal(said.length, 1);
+            assert.equal(said[0].at(-1).message, 'no');
+
+            // The tab closes while on air: nothing to wait for - out within the event
+            const closed = await onAir();
+            closed.meeting.slowOff = new Promise(() => {});
+            win.listeners.pagehide.forEach((listener) => listener());
+            assert.equal(closed.meeting.leaves, 1);
+            await settle();
+            assert.equal(closed.meeting.goodbyes, 1);
+
+            // … and while a leave still waits for the tracks
+            const meanwhile = await onAir();
+            meanwhile.meeting.slowOff = new Promise(() => {});
+            meanwhile.session.leave();
+            await settle();
+            assert.equal(meanwhile.meeting.leaves, 0);
+            win.listeners.pagehide.forEach((listener) => listener());
+            assert.equal(meanwhile.meeting.leaves, 1);
+        } finally {
+            console.info = info;
+        }
+    },
+
+    async 'a join that fails is told at once: its goodbye is neither waited for nor repeated'() {
+        for (const leave of [() => new Promise(() => {}), async () => { throw new Error('not in the room'); }]) {
+            const win = fakeWindow();
+            const said = [];
+            const info = console.info;
+            console.info = (...words) => said.push(words);
+            let sdk = null;
+            let told = null;
+
+            try {
+                joined({ window: win }, (meeting) => {
+                    sdk = meeting;
+                    meeting.join = async () => { throw new Error('no room'); };
+                    meeting.leave = () => {
+                        meeting.leaves += 1;
+
+                        return leave();
+                    };
+                }).catch((e) => { told = e; });
+                await settle();
+                assert.equal(told?.message, 'no room');
+                assert.equal(sdk.leaves, 1);
+                assert.deepEqual(said, []);
+                assert.equal([...(win.listeners.pagehide ?? [])].length, 0);
+            } finally {
+                console.info = info;
+            }
+        }
+    },
+
+    async 'the hosts\' room link: the browser online again = the waiting try at once, nobody else\'s'() {
+        const before = { window: globalThis.window, fetch: globalThis.fetch };
+        const listeners = new Map();
+        let asked = 0;
+        globalThis.window = {
+            setTimeout: () => 7,
+            clearTimeout() {},
+            addEventListener: (type, listener) => listeners.set(type, listener),
+            removeEventListener: (type, listener) => listeners.get(type) === listener && listeners.delete(type),
+        };
+        let answer = () => Promise.reject(new TypeError('offline'));
+        globalThis.fetch = async () => {
+            asked += 1;
+
+            return answer();
+        };
+
+        try {
+            const statuses = [];
+            const link = new RoomLink({ tokenUrl: '/token', room: 'hall', csrfToken: 't', join: async () => assert.fail('no key'), onStatus: (status) => statuses.push(status) });
+            await link.connect();
+            assert.deepEqual([asked, statuses.at(-1)], [1, 'failed']);
+            answer = async () => new Response('{"error":"video_unavailable"}', { status: 409, headers: { 'Content-Type': 'application/json' } });
+            listeners.get('online')();
+            await settle();
+            await settle();
+            assert.deepEqual([asked, statuses.at(-1)], [2, 'unavailable']);
+            listeners.get('online')();
+            await settle();
+            assert.equal(asked, 2, 'refused for good: not asked again');
+            link.close();
+            assert.equal(listeners.size, 0);
+        } finally {
+            Object.assign(globalThis, before);
+        }
     },
 
     async 'live_session: the key answer picks the adapter'() {

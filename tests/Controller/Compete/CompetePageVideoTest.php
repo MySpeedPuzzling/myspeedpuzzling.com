@@ -92,7 +92,7 @@ final class CompetePageVideoTest extends WebTestCase
 
         // Everything starts hidden - the page shows what the round's state and the room say. The host speaking: a pill on
         // the camera preview, a line on the second screen
-        foreach (['videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 2, 'videoStudio' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
+        foreach (['videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 2, 'videoStudio' => 1, 'videoStudioBack' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
             $elements = $crawler->filter(sprintf('[data-compete-show="%s"]', $part));
             self::assertCount($count, $elements, $part);
             $elements->each(static function (Crawler $element) use ($part): void {

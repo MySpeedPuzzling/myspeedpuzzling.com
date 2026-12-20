@@ -703,6 +703,72 @@ final class SecretPuzzleRoutesTest extends WebTestCase
         self::assertStringNotContainsString(self::SECRET_EAN, $revealed, 'the page never needs the EAN');
     }
 
+    /**
+     * The online venue's stage (venue-parts.md §3): a slide held back until the start is a secret like a puzzle - the
+     * stage a participant's page reads (`/api/compete/{token}/stage`) and the page itself never carry it before every
+     * round of the day started, even when it is stored on air, nor the next slide of the deck.
+     */
+    public function testTheStageNeverCarriesAHeldBackOrTheNextSlide(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $container = self::getContainer();
+        $connection = $container->get(Connection::class);
+        $connection->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        $connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 13:00:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $slides = [];
+
+        foreach (['open' => false, 'next' => false, 'held' => true] as $name => $held) {
+            $slides[$name] = Uuid::uuid7()->toString();
+            $connection->executeStatement(
+                "INSERT INTO online_slide (id, competition_id, position, not_before_start, path, bytes, width, height, added_at) VALUES (:id, :c, :p, :held, :path, 1, 16, 9, '2026-10-14 12:00:00')",
+                ['id' => $slides[$name], 'c' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'p' => count($slides), 'held' => $held ? 'true' : 'false', 'path' => 'private/online-slides/secret-' . $name . '-' . $slides[$name] . '.jpg'],
+            );
+        }
+
+        $round = $container->get(EntityManagerInterface::class)->find(CompetitionRound::class, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::assertNotNull($round);
+        $scope = \SpeedPuzzling\Web\Value\LiveVideoScope::hall($round)->value;
+        $container->get(MessageBusInterface::class)->dispatch(new \SpeedPuzzling\Web\Message\SetOnlineStage(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, PlayerFixture::PLAYER_ADMIN, \SpeedPuzzling\Web\Value\StageAct::Slide, 0, slideId: $slides['open']));
+        $read = function () use ($browser, $container, $scope): string {
+            $container->get(EntityManagerInterface::class)->clear();
+            $container->get(\SpeedPuzzling\Web\Services\Stage\OnlineStageView::class)->forget($scope);
+            $content = '';
+
+            foreach (['/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage', '/en/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED] as $url) {
+                $browser->request('GET', $url);
+                self::assertResponseIsSuccessful($url);
+                $content .= stripslashes(html_entity_decode((string) $browser->getResponse()->getContent(), ENT_QUOTES | ENT_HTML5));
+            }
+
+            return $content;
+        };
+
+        $content = $read();
+        self::assertStringContainsString($slides['open'], $content, 'No canary: the slide on air is in the answer.');
+
+        foreach (['next', 'held'] as $name) {
+            self::assertStringNotContainsString($slides[$name], $content, $name);
+            self::assertStringNotContainsString('secret-' . $name, $content, $name);
+        }
+
+        // Stored on air by any way at all: still nothing of it before the start
+        $connection->executeStatement('UPDATE online_stage SET slide_id = :slide', ['slide' => $slides['held']]);
+        $content = $read();
+        self::assertStringNotContainsString($slides['held'], $content);
+        self::assertStringNotContainsString('secret-held', $content);
+
+        // Every round of the day started (and ended - while it runs Olivia, entered and solving, gets no stage at all): it shows
+        $connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:50:00', stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:50:00', stopwatch_stopped_at = '2026-10-14 11:58:00' WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        self::assertStringContainsString($slides['held'], $read());
+    }
+
     public function testTheMarketplaceFilterIsNoWayToASecretPuzzle(): void
     {
         $browser = self::createClient();

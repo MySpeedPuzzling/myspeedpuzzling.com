@@ -19,6 +19,7 @@ use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineReviewEntry;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineLiveState;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineReview;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
@@ -281,6 +282,72 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
         yield 'noted a missing piece' => ['missing pieces', 20];
         yield 'marked them qualified' => ['qualified', 20];
         yield 'published the results' => ['published', 20];
+    }
+
+    /**
+     * The page of somebody still solving reads its state once the board shows their row (board_panel.js tellOwnResult())
+     */
+    public function testAResultTypedWhileThePuzzlerStillSolvesIsInTheirStateAtOnce(): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        self::assertArrayNotHasKey('decidedByPerson', $this->state());
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::none(), RoundEntryResult::finished(160));
+
+        self::assertSame(['seconds' => 160], $this->state()['decidedByPerson'] ?? null, 'no tap of theirs is needed');
+    }
+
+    /**
+     * A host enters a result for a player who solves, corrects it and takes it back (the walk of 2026-12-19): the board and
+     * the state say the same at every step - the page compares them (board_panel.js boardDiffers()) - and a Done tapped
+     * meanwhile stands once nobody's decision does, with the moment of its tap
+     */
+    public function testAResultCorrectedAndTakenBackIsSaidByTheBoardAndTheStateAndADoneTappedMeanwhileStands(): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $none = RoundEntryResult::none();
+        $steps = [
+            [RoundEntryResult::finished(160), ['seconds' => 160], ['official', 160, null]],
+            [RoundEntryResult::finished(175), ['seconds' => 175], ['official', 175, null]],
+            [RoundEntryResult::unfinished(412), ['piecesPlaced' => 412], ['official', null, 412]],
+            [RoundEntryResult::didNotStart(), ['didNotStart' => true], 'did not start'],
+            [$none, null, null],
+            [RoundEntryResult::finished(160), ['seconds' => 160], ['official', 160, null]],
+        ];
+        $before = $none;
+
+        foreach ($steps as [$result, $decided, $row]) {
+            $this->atTheDesk(RoundResultField::Result, $before, $result);
+            self::assertSame($decided, $this->state()['decidedByPerson'] ?? null);
+            self::assertSame($row, $this->onTheBoard());
+            $before = $result;
+        }
+
+        $momentMs = $this->startMs + 40_000;
+        $this->tap(self::PHONE, $momentMs);
+        self::assertSame(['seconds' => 160], $this->state()['decidedByPerson'] ?? null, 'the decision still stands');
+
+        $this->atTheDesk(RoundResultField::Result, $before, $none);
+        $state = $this->state();
+        self::assertArrayNotHasKey('decidedByPerson', $state);
+        self::assertSame(1, $state['taps']);
+        self::assertSame(40, $this->onTheBoard()[1] ?? null, 'their own Done, by its own moment');
+    }
+
+    /**
+     * @return null|string|array{string, null|int, null|int}
+     */
+    private function onTheBoard(): null|string|array
+    {
+        $board = self::getContainer()->get(OnlineBoard::class)->fresh(self::ROUND);
+        self::assertNotNull($board);
+
+        foreach ($board['rows'] as $row) {
+            if (in_array(self::OLIVIA, $row['ids'], true)) {
+                return [$row['state'], $row['seconds'], $row['pieces']];
+            }
+        }
+
+        return in_array(self::OLIVIA, $board['didNotStart'], true) ? 'did not start' : null;
     }
 
     public function testAResultTypedPastTheReviewIsFinalForThePuzzlersPage(): void

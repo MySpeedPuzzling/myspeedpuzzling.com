@@ -6,6 +6,7 @@
     co-hosts and any screen shared on the stage; "Thank you" ends a guest; the side lists say who is on air, who was
     invited and has not answered yet, and who was on before; "Live" and the number watching at the top. Everything
     moving is drawn by assets/controllers/online_studio_controller.js. Without live video the page says why, nothing more.
+    Its tab "Public broadcast" beside the day's "Stage" (online_stage).
     Variables: competition, round (CompetitionRound), online_round, video_missing (null | 'unavailable' | 'off'),
     invite_placeholder
 #}
@@ -27,6 +28,12 @@
         {label: 'online_rounds.control.title'|trans, url: path('online_control_room', {roundId: round_id})},
         {label: 'online_rounds.studio.title'|trans},
     ]}) }}
+
+    {# Two tabs, two pages - one device in one meeting (venue-parts.md §3): the day's Stage, then this round's broadcast #}
+    <nav class="online-stage-tabs" aria-label="{{ 'online_stage.tabs.label'|trans }}">
+        <a class="online-stage-tab" href="{{ path('online_stage', {competitionId: competition.id.toString, round: round_id}) }}" data-online-stage-tab="stage">{{ 'online_stage.tabs.stage'|trans }}</a>
+        <a class="online-stage-tab is-active" aria-current="page" href="{{ path('online_studio', {roundId: round_id}) }}" data-online-stage-tab="broadcast">{{ 'online_stage.tabs.broadcast'|trans }}</a>
+    </nav>
 
     {% if video_missing is null %}
         <div class="online-rounds-page online-studio pb-5"

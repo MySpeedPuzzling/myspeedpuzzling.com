@@ -7,6 +7,7 @@
 // one is "ok".
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     AFTER_ROUND_CAMERA_MS,
     afterRoundCamera,
@@ -57,7 +58,8 @@ import {
     RoomLink,
 } from '../assets/online/compete_video_runtime.js';
 import { UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
-import { CompeteVideoPage } from '../assets/online/compete_video_page.js';
+import { REJOIN_NEEDED } from '../assets/online/realtimekit_session.js';
+import { CompeteVideoPage, LEFT_RETRY_MS } from '../assets/online/compete_video_page.js';
 import { memoryStorage, SCREENS, screenFor } from '../assets/online/compete_flow.js';
 import { createCompeteApi, STUDIO_INVITE_PLACEHOLDER } from '../assets/online/compete_api.js';
 import { deriveView } from '../assets/online/round_state.js';
@@ -113,6 +115,7 @@ class FakeTrack {
     constructor(kind = 'video') {
         this.kind = kind;
         this.readyState = 'live';
+        this.enabled = true;
         this.stops = 0;
     }
 
@@ -255,6 +258,8 @@ function fakeLiveKit({ failFirst = 0 } = {}) {
             options,
             room,
             calls: [],
+            audible: [],
+            slowPublish: null,
             left: false,
             list: [],
             setSubscribers(allow) {
@@ -299,16 +304,23 @@ function fakeLiveKit({ failFirst = 0 } = {}) {
             },
             async publish(track, { source }) {
                 this.calls.push(['publish', track, source]);
+                // As the adapter: a silent microphone is published muted; `audible` = what the room hears, moment by moment
+                const silent = source === 'microphone' && track.enabled === false;
+                const heard = (isOn) => source === 'microphone' && this.audible.push(isOn);
+                heard(!silent);
+                await this.slowPublish;
 
                 return {
                     track,
                     source,
-                    muted: false,
+                    isMuted: silent,
                     async mute() {
-                        this.muted = true;
+                        this.isMuted = true;
+                        heard(false);
                     },
                     async unmute() {
-                        this.muted = false;
+                        this.isMuted = false;
+                        heard(true);
                     },
                 };
             },
@@ -379,6 +391,8 @@ function runtime({ isVisible = () => true, answers = {}, failFirst = 0, micropho
                 throw microphone;
             }
 
+            // A promise: the person answers the browser's question later
+            await microphone;
             const track = new FakeTrack('audio');
             microphones.push(track);
 
@@ -646,14 +660,23 @@ const scenarios = {
         assert.equal(studioReducer(studio, { type: 'learned', inviteId: INVITE, status: 'expired', source: 'state', atMs: 11_000 }, new Set()).outcome, 'expired');
     },
 
-    'a reload on air goes back into the studio - or hears that the studio moved on'() {
+    'a reload on air waits for "Go back to the studio" - or hears that the studio moved on'() {
         const handled = new Set();
-        let studio = studioReducer(null, { type: 'learned', inviteId: INVITE, status: 'joined', source: 'state', atMs: 0 }, handled);
-        assert.equal(studio.phase, 'joining');
+        const away = studioReducer(null, { type: 'learned', inviteId: INVITE, status: 'joined', source: 'state', atMs: 0 }, handled);
+        assert.equal(away.phase, 'away');
+        assert.equal(studioHoldsPhone(away), false);
+        assert.equal(studioWanted(away), false, 'nothing goes out');
+        assert.equal(studioReducer(away, { type: 'learned', inviteId: INVITE, status: 'joined', source: 'state', atMs: 9 }, handled), away);
+        assert.equal(studioReducer(away, { type: 'cleared', sentAtMs: 99_999, atMs: 99_999 }, handled), away, 'no open invitation is normal then');
 
-        // The webhook ended it when the old page left
+        // The webhook or a host ended it
+        let studio = studioReducer(away, { type: 'return', atMs: 1 }, handled);
+        assert.equal(studio.phase, 'joining');
         studio = studioReducer(studio, { type: 'refused_studio', code: 'studio_not_joined', atMs: 1 }, handled);
         assert.equal(studio.outcome, 'moved_on');
+        assert.equal(studioReducer(away, { type: 'learned', inviteId: INVITE, status: 'ended', source: 'state', atMs: 2 }, new Set()).outcome, 'moved_on');
+        assert.equal(studioReducer(away, { type: 'leave', atMs: 2 }, new Set()).outcome, 'left');
+        assert.equal(studioReducer(away, { type: 'learned', inviteId: OTHER_INVITE, source: 'heartbeat', atMs: 3 }, new Set()).phase, 'invited', 'a newer one is offered');
 
         // A joined invitation the heartbeat mentions is no reason to join (only the state's word is)
         assert.equal(studioReducer(null, { type: 'learned', inviteId: OTHER_INVITE, status: 'joined', source: 'heartbeat', atMs: 0 }, new Set()), null);
@@ -687,18 +710,21 @@ const scenarios = {
         const studio = studioReducer(null, { type: 'learned', inviteId: INVITE, source: 'data', atMs: 0 }, new Set());
         const shown = (screen, cameraDevice = true, at = 15_000, s = studio) => studioView(s, { cameraDevice, screen, serverNowMs: at });
 
-        assert.deepEqual(shown('finished'), { prompt: true, secondsLeft: 105, busy: false, panel: null, outcome: null, elsewhere: false, error: null });
+        assert.deepEqual(shown('finished'), { prompt: true, back: false, secondsLeft: 105, busy: false, panel: null, outcome: null, elsewhere: false, error: null });
         assert.equal(shown('after').prompt, true);
         assert.equal(shown('waiting').prompt, true);
         assert.equal(shown('timeup').prompt, true);
         assert.equal(shown('running').prompt, false, 'never during the solve - it waits for the finish');
         assert.equal(shown('countdown').prompt, false);
-        assert.deepEqual(shown('second_screen', false), { prompt: false, secondsLeft: 0, busy: false, panel: null, outcome: null, elsewhere: true, error: null });
+        assert.deepEqual(shown('second_screen', false), { prompt: false, back: false, secondsLeft: 0, busy: false, panel: null, outcome: null, elsewhere: true, error: null });
         assert.equal(shown('finished', true, 15_000, { ...studio, phase: 'answering' }).busy, true);
         assert.equal(shown('finished', true, 15_000, { ...studio, phase: 'joining' }).panel, 'joining');
         assert.equal(shown('finished', true, 15_000, { ...studio, phase: 'on_air' }).panel, 'on_air');
         assert.equal(shown('finished', true, 15_000, { ...studio, phase: 'over', outcome: 'thanks' }).outcome, 'thanks');
         assert.equal(shown('finished', true, INVITE_ANSWER_MS + 5000).secondsLeft, 0);
+        const away = { ...studio, phase: 'away' };
+        assert.deepEqual(['finished', 'waiting', 'after', 'running'].map((screen) => shown(screen, true, 15_000, away).back), [true, true, true, false]);
+        assert.equal(shown('finished', false, 15_000, away).back, false, 'the camera device only');
         assert.equal(studioView(null, { cameraDevice: true, screen: 'finished', serverNowMs: 0 }).prompt, false);
         assert.equal(formatSecondsLeft(105), '1:45');
         assert.equal(formatSecondsLeft(9), '0:09');
@@ -1068,6 +1094,48 @@ const scenarios = {
         assert.deepEqual(session.published(), []);
     },
 
+    async 'the stage: the hosts\' camera and screen in the stage\'s own box, Off air silences them at once, a box left takes its tiles along'() {
+        const { video, livekit, containers } = runtime();
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        const [session] = livekit.sessions;
+        // RealtimeKit: a host is `h:{random}` in the day's hall (venue-parts.md §3)
+        const identity = 'h:stagehost0001';
+        const camera = remotePublication('cam-stage');
+        const screen = remotePublication('screen-stage');
+        const microphone = remotePublication('mic-stage', { muted: false });
+        const host = { ...moderator({ microphone, camera }), identity, screen };
+        const box = new FakeElement('div');
+        session.setList([host]);
+        assert.equal(camera.isDesired, false, 'no stage: the host\'s camera is not received on a camera phone');
+
+        video.stage({ cameras: [identity], screen: identity, quiet: [], container: box });
+        await settle();
+        assert.equal(camera.isDesired, true);
+        assert.equal(screen.isDesired, true);
+        assert.equal(microphone.isDesired, true);
+        assert.deepEqual(box.children.map((tile) => tile.attributes['data-tile']).sort(), [`${identity}:stage-camera`, `${identity}:stage-screen`]);
+        assert.equal(containers.host.children.length, 0, 'only in the stage\'s box');
+
+        // Off air: nobody hears the stage's host, no picture
+        video.stage({ cameras: [], screen: null, quiet: [identity], container: box });
+        await settle();
+        assert.equal(microphone.isDesired, false, 'quiet at once');
+        assert.equal(camera.isDesired, false);
+        assert.equal(screen.isDesired, false);
+        assert.equal(box.children.length, 0);
+
+        // On air again, then the panel goes: its tiles go with it
+        video.stage({ cameras: [identity], screen: null, quiet: [], container: box });
+        await settle();
+        assert.equal(microphone.isDesired, true);
+        assert.equal(box.children.length, 1);
+        video.stage({});
+        await settle();
+        assert.equal(box.children.length, 0);
+        assert.equal(camera.isDesired, false);
+    },
+
     async 'only the server\'s own data messages invite'() {
         const { video, livekit, events } = runtime();
         video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
@@ -1125,6 +1193,64 @@ const scenarios = {
         assert.deepEqual(livekit.sessions[2].published(), [{ track: camera, source: 'camera' }]);
         assert.equal(camera.stops, 0, 'the camera never stopped');
         assert.equal(camera.readyState, 'live');
+    },
+
+    async 'a muted studio guest whose connection is joined anew is never audible, not for a moment - and is heard after the unmute'() {
+        const { video, livekit, microphones, timers } = runtime();
+        const camera = new FakeTrack();
+        video.apply({ ...HALL_CAMERA, camera, hall: null, publish: false, studio: true });
+        await settle();
+        assert.deepEqual(livekit.sessions[0].audible, [true]);
+        video.toggleMicrophone();
+        assert.deepEqual(livekit.sessions[0].audible, [true, false]);
+        assert.equal(microphones[0].enabled, false, 'the page\'s own track too');
+
+        livekit.sessions[0].disconnect(REJOIN_NEEDED);
+        await settle();
+        await timers.advance(60_000);
+        await settle();
+        assert.equal(livekit.sessions.length, 2);
+        const back = livekit.sessions[1];
+        assert.deepEqual(back.published().map(({ source }) => source), ['camera', 'microphone']);
+        assert.equal(microphones.length, 1, 'the same microphone, not asked again');
+        assert.deepEqual(back.audible, [false]);
+        assert.equal(video.snapshot().micMuted, true);
+
+        assert.equal(video.toggleMicrophone(), false);
+        assert.deepEqual(back.audible, [false, true]);
+        assert.equal(microphones[0].enabled, true);
+
+        // Unmuted while it is being published again: heard once it is
+        video.toggleMicrophone();
+        back.disconnect(REJOIN_NEEDED);
+        let done;
+        const slow = new Promise((resolve) => { done = resolve; });
+        const push = livekit.sessions.push;
+        livekit.sessions.push = (session) => {
+            session.slowPublish = slow;
+
+            return push.call(livekit.sessions, session);
+        };
+        await settle();
+        await timers.advance(60_000);
+        await settle();
+        const third = livekit.sessions[2];
+        assert.deepEqual(third.audible, [false]);
+        video.toggleMicrophone();
+        done();
+        await settle();
+        assert.deepEqual(third.audible, [false, true]);
+
+        // Muted before the person allowed the microphone
+        let allow;
+        const asked = new Promise((resolve) => { allow = resolve; });
+        const early = runtime({ microphone: asked });
+        early.video.apply({ ...HALL_CAMERA, camera, hall: null, publish: false, studio: true });
+        await settle();
+        early.video.toggleMicrophone();
+        allow();
+        await settle();
+        assert.deepEqual(early.livekit.sessions[0].audible, [false]);
     },
 
     async 'the studio moved on: no token - and the phone back in the hall after leaving'() {
@@ -1209,6 +1335,56 @@ const scenarios = {
         assert.equal(late.left, true);
         assert.equal(link.status, 'closed');
         assert.ok(LEAVE_WAIT_MS > 0);
+    },
+
+    async 'the browser online again: the hall\'s waiting try at once, a refused or joined one left alone'() {
+        const { video, livekit, server, timers } = runtime({ failFirst: 3 });
+        video.networkIsBack();
+        video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        assert.deepEqual([server.requests.length, livekit.sessions.length], [1, 0]);
+        video.networkIsBack();
+        await settle();
+        video.networkIsBack();
+        await settle();
+        assert.equal(server.requests.length, 3, 'no wait');
+        video.networkIsBack();
+        await settle();
+        assert.equal(livekit.sessions.length, 1);
+        video.networkIsBack();
+        await settle();
+        assert.equal(server.requests.length, 4);
+
+        const refused = runtime({ answers: { hall: { kind: 'forbidden', status: 403, data: { error: 'video_banned' } } } });
+        refused.video.apply({ ...HALL_CAMERA, camera: new FakeTrack() });
+        await settle();
+        refused.video.networkIsBack();
+        await settle();
+        assert.equal(refused.server.requests.length, 1, 'a ban is not asked again');
+
+        // Failed first, banned at its own next try: that wait is over too
+        const answers = [{ kind: 'offline' }, { kind: 'forbidden', status: 403, data: { error: 'video_banned' } }];
+        const clock = fakeTimers();
+        let asks = 0;
+        const link = new RoomLink({
+            requestToken: async () => answers[Math.min(asks++, answers.length - 1)],
+            join: async () => assert.fail('no key'),
+            onSession: () => {},
+            timers: clock,
+            random: () => 0.5,
+        }).start();
+        await settle();
+        await clock.advance(RETRY_MS[0]);
+        await settle();
+        assert.deepEqual([asks, link.status], [2, 'refused']);
+        link.networkIsBack();
+        await settle();
+        assert.equal(asks, 2);
+
+        // The page tells the runtime with everything else that wakes up
+        const source = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
+        const from = source.indexOf('    cameOnline() {');
+        assert.match(source.slice(from, source.indexOf('\n    }\n', from)), /this\.videoPage\?\.networkIsBack\(\);/);
     },
 
     async 'the lounge\'s microphone: published for a venue read after the join, after a rejoin unpublished until a fresh read says so'() {
@@ -1389,6 +1565,92 @@ const scenarios = {
         assert.equal(page.data.get('studio'), '');
         page.events.onStudio({ type: 'left', reason: CLIENT_INITIATED });
         assert.equal(page.notices.length, 1, 'never twice');
+    },
+
+    async 'the page: a reload on air sends nothing before "Go back to the studio", the microphone then as it was; Leave stays left'() {
+        const storage = memoryStorage();
+        const reload = () => {
+            const page = videoPage({ storage });
+            const finished = { ...pageInput(), screen: 'finished' };
+            const step = () => {
+                page.page.plan(finished);
+                page.page.tick();
+
+                return page.applied.at(-1);
+            };
+
+            return { page, step };
+        };
+        const onAir = (status = 'joined') => ({ inviteId: INVITE, status });
+        // On air by an answer of this page, then the microphone off
+        const first = reload();
+        first.step();
+        first.page.page.heartbeat({ studioInviteId: INVITE }, first.page.now());
+        first.step();
+        assert.equal(first.page.page.studioOnScreen, 'offer');
+        await first.page.page.join();
+        first.page.events.onStudio({ type: 'connected' });
+        first.step();
+        assert.equal(first.page.page.studioOnScreen, 'on');
+        assert.deepEqual(first.page.startsMuted, [false]);
+        first.page.page.mute();
+
+        const muted = reload();
+        muted.page.page.stateStudio(onAir());
+        let plan = muted.step();
+        assert.deepEqual([plan.studio, plan.hall], [false, 'camera']);
+        assert.equal(muted.page.shown.get('videoStudioBack'), true);
+        assert.equal(muted.page.shown.get('videoStudio'), false);
+        assert.equal(muted.page.page.studioOnScreen, 'offer');
+        muted.page.page.back();
+        plan = muted.step();
+        assert.deepEqual([plan.studio, plan.hall], [true, null]);
+        assert.equal(muted.page.shown.get('videoStudioBack'), false);
+        assert.deepEqual(muted.page.startsMuted, [true], 'the microphone starts off');
+        muted.page.page.mute();
+
+        const open = reload();
+        open.page.page.stateStudio(onAir());
+        open.step();
+        open.page.page.back();
+        assert.deepEqual(open.page.startsMuted, [false], 'turned on again before the reload');
+        assert.deepEqual(open.page.answers, [], 'going back is no answer');
+
+        // Leave: told until the server has it, once per try
+        open.page.kinds.push('offline', 'server');
+        open.page.page.leave();
+        open.page.page.leave();
+        await settle();
+        assert.deepEqual(open.page.answers, [{ inviteId: INVITE, answer: 'leave' }]);
+        assert.deepEqual(open.page.waits.map((wait) => wait.ms), [LEFT_RETRY_MS[0]]);
+        open.page.page.networkIsBack();
+        await settle();
+        assert.equal(open.page.answers.length, 2, 'online again: at once');
+        open.page.waits.at(-1).task();
+        await settle();
+        assert.equal(open.page.answers.length, 3);
+        open.page.page.networkIsBack();
+        await settle();
+        assert.equal(open.page.answers.length, 3, 'the server has it');
+
+        const left = reload();
+        left.page.page.stateStudio(onAir('ended'));
+        plan = left.step();
+        assert.equal(plan.studio, false);
+        assert.equal(left.page.shown.get('videoStudioBack'), false);
+        assert.equal(left.page.page.studioOnScreen, null);
+    },
+
+    async 'the runtime: a studio joined again starts with the microphone as it was'() {
+        for (const muted of [true, false]) {
+            const { video, livekit } = runtime();
+            video.startStudioMuted(muted);
+            video.apply({ ...HALL_CAMERA, hall: null, publish: false, camera: new FakeTrack('video'), studio: true });
+            await settle();
+            assert.equal(video.snapshot().micMuted, muted);
+            const microphone = livekit.sessions[0].published().find(({ source }) => source === 'microphone');
+            assert.equal(microphone.track.enabled, !muted);
+        }
     },
 
     'the organiser\'s switches reach an open page with its next state: video and "see each other" before, during and after the round - the same camera (stream SP)'() {
@@ -1839,10 +2101,14 @@ const scenarios = {
 /**
  * compete_video_page.js with a fake runtime and painters that remember the last value
  */
-function videoPage() {
+function videoPage({ storage = memoryStorage() } = {}) {
     const result = {
         applied: [],
         answers: [],
+        // Kinds of the next answers, then 'ok'
+        kinds: [],
+        waits: [],
+        startsMuted: [],
         notices: [],
         fields: new Map(),
         shown: new Map(),
@@ -1864,12 +2130,21 @@ function videoPage() {
             videoToken: async () => ({ kind: 'ok', data: {} }),
             studioAnswer: async (answer) => {
                 result.answers.push(answer);
+                const kind = result.kinds.shift() ?? 'ok';
+
+                if (kind !== 'ok') {
+                    return { kind };
+                }
 
                 return { kind: 'ok', data: { studio: { inviteId: answer.inviteId, status: answer.answer === 'join' ? 'joined' : 'declined' } } };
             },
         },
         deviceId: 'device',
-        storage: memoryStorage(),
+        storage,
+        timers: {
+            set: (task, ms) => result.waits.push({ task, ms }),
+            clear: () => {},
+        },
         parts: new Map(),
         paint: {
             field: (name, text) => result.fields.set(name, text),
@@ -1888,7 +2163,12 @@ function videoPage() {
                 apply: (plan) => result.applied.push(plan),
                 lounge: (plan) => { result.lounge = plan; },
                 snapshot: () => snapshot,
-                toggleMicrophone: () => {},
+                startStudioMuted: (muted) => result.startsMuted.push(muted),
+                toggleMicrophone: () => {
+                    result.micMuted = !(result.micMuted ?? result.startsMuted.at(-1));
+
+                    return result.micMuted;
+                },
                 unlockAudio: () => {},
                 audioBlocked: () => false,
                 close: async () => {},

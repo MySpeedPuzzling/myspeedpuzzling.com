@@ -1,0 +1,350 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\Controller\Compete;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
+use SpeedPuzzling\Web\Message\SetOnlineStage;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
+use SpeedPuzzling\Web\Services\Stage\StageDays;
+use SpeedPuzzling\Web\Services\Stage\StagePresence;
+use SpeedPuzzling\Web\Services\Stage\StageSignal;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Tests\LiveVideoTesting;
+use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
+use SpeedPuzzling\Web\Tests\TestingLogin;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\OnlineModerationActionType;
+use SpeedPuzzling\Web\Value\StageAct;
+use SpeedPuzzling\Web\Value\StageScene;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mercure\Update;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * The stage a participant's page reads (`GET /api/compete/{token}/stage`, venue-parts.md §3): nothing of a draft event,
+ * hosts by their random hall id only - never a player id - and a host the link's player blocked keeps no picture.
+ */
+final class ApiStageControllerTest extends WebTestCase
+{
+    use LiveVideoTesting;
+
+    private const string HOST = PlayerFixture::PLAYER_ADMIN;
+    private const string HALL_ID = 'h:stagehost0001';
+
+    private KernelBrowser $browser;
+    private Connection $connection;
+    private string $scope;
+
+    protected function setUp(): void
+    {
+        $this->useRealtimeKit();
+        $this->browser = self::createClient();
+        $this->browser->disableReboot();
+        $this->connection = self::getContainer()->get(Connection::class);
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 13:00:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+        $this->scope = LiveVideoScope::hall(self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO))->value;
+    }
+
+    protected function tearDown(): void
+    {
+        $this->restoreLiveVideo();
+        parent::tearDown();
+    }
+
+    public function testADraftEventsStageIsForItsHostsOnly(): void
+    {
+        $this->hostOnAir();
+
+        self::assertNull($this->read()['stage'], 'the Online Test Cup is a draft');
+        $this->publish();
+        self::assertSame('host', $this->stage()['scene'] ?? null);
+    }
+
+    public function testNoStageYetIsNoStage(): void
+    {
+        $this->publish();
+        self::assertNull($this->read()['stage']);
+    }
+
+    public function testAHostIsTheirHallIdNeverTheirPlayer(): void
+    {
+        $this->publish();
+        $this->hostOnAir();
+
+        $stage = $this->stage();
+        self::assertSame(['kind' => 'host', 'video' => self::HALL_ID], $stage['speaker'] ?? null);
+        self::assertSame([['kind' => 'host', 'video' => self::HALL_ID]], $stage['cameras'] ?? null);
+        $raw = (string) $this->browser->getResponse()->getContent();
+        self::assertStringNotContainsStringIgnoringCase(self::HOST, $raw);
+        self::assertStringNotContainsString('_player', $raw);
+    }
+
+    public function testAHostTheViewerBlockedHasNoPicture(): void
+    {
+        $this->publish();
+        $this->hostOnAir();
+        // Olivia (the link's player) blocks the host
+        $this->connection->executeStatement(
+            "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+            ['id' => Uuid::uuid7()->toString(), 'blocker' => PlayerFixture::PLAYER_REGULAR, 'blocked' => self::HOST],
+        );
+
+        $stage = $this->stage();
+        $hidden = ['kind' => 'host', 'video' => null, 'hidden' => true];
+        self::assertSame($hidden, $stage['speaker'] ?? null);
+        self::assertSame([$hidden], $stage['cameras'] ?? null);
+        self::assertStringNotContainsString(self::HALL_ID, (string) $this->browser->getResponse()->getContent());
+    }
+
+    public function testOffAirTheHostsAreQuietForEverybody(): void
+    {
+        $this->publish();
+        $this->hostOnAir();
+        $this->act(StageAct::OffAir, 2);
+
+        $stage = $this->stage();
+        self::assertArrayHasKey('scene', $stage);
+        self::assertNull($stage['scene'], 'the Host scene off air is an empty stage');
+        self::assertSame([], $stage['cameras'] ?? null);
+        self::assertSame([self::HALL_ID], $stage['quiet'] ?? null, 'pages stop hearing the host at once');
+        self::assertArrayHasKey('changesAtMs', $stage);
+        self::assertNull($stage['changesAtMs'], 'off air nothing of the stage waits for a host to go');
+
+        // The control room's console is told the same: "the participants hear you" would be wrong for this host
+        self::turnRoundVideoOn($this->connection);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame([self::HALL_ID], $this->quietInTheControlRoom());
+        // The console compares it with its own name in the hall (console_video.js isQuiet())
+        $this->postAsThePage('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/video-token', ['room' => 'hall']);
+        self::assertResponseIsSuccessful();
+        $key = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($key);
+        self::assertSame(self::HALL_ID, $key['identity'] ?? null);
+        $this->act(StageAct::GoLive, 3);
+        self::assertSame([], $this->quietInTheControlRoom(), 'on air: heard');
+        $this->act(StageAct::OffAir, 4);
+        $this->act(StageAct::Leave, 5);
+        self::assertSame([], $this->quietInTheControlRoom(), 'left the stage: talks from the console as ever');
+    }
+
+    /**
+     * The page reads the stage at once after the server took its Done, and after the undo (stage_panel.js saved()):
+     * that one read must already say so - nothing cached from before, no other signal brings it sooner than 30 s
+     */
+    public function testTheReadRightAfterADoneGivesTheStageAndAfterItsUndoTakesItAway(): void
+    {
+        $this->publish();
+        $this->hostOnAir();
+        $this->round("starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00'");
+        self::assertSame('still_solving', $this->refused());
+
+        $tapId = Uuid::uuid7()->toString();
+        $this->send('finish.button', $tapId, []);
+        self::assertSame('host', $this->stage()['scene'] ?? null);
+        $this->send('finish.button.undone', Uuid::uuid7()->toString(), ['eventId' => $tapId]);
+        self::assertSame('still_solving', $this->refused());
+    }
+
+    /**
+     * When the last host goes nobody is left to signal it - the answer says when to look again, and a beat that only
+     * moves that moment is no change (no signal to 150 pages every 10 s)
+     */
+    public function testTheAnswerSaysWhenTheLastHostCountsAsGone(): void
+    {
+        $this->publish();
+        $this->hostOnAir();
+        $seenMs = TestClock::timestamp() * 1000;
+        self::assertSame($seenMs + StagePresence::GONE_AFTER_MS, $this->stage()['changesAtMs'] ?? null);
+
+        $view = self::getContainer()->get(OnlineStageView::class);
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        $before = $view->fingerprint($day);
+        $this->beat($seenMs + StagePresence::BEAT_MS, camera: true);
+        self::assertSame($before, $view->fingerprint($day));
+        $view->forget($this->scope);
+        self::assertSame($seenMs + StagePresence::BEAT_MS + StagePresence::GONE_AFTER_MS, $this->stage()['changesAtMs'] ?? null);
+        $this->beat($seenMs + StagePresence::BEAT_MS, camera: false);
+        self::assertNotSame($before, $view->fingerprint($day), 'the camera went off: that is one');
+    }
+
+    public function testEveryReadDecidesStillSolvingTakenOutAndTheDaysEndSeeNoStageAClosedLoungeDoes(): void
+    {
+        $this->publish();
+        $this->hostOnAir();
+        self::assertSame('host', $this->stage()['scene'] ?? null, 'before the first start the stage is in the lobby');
+
+        // "During the round: no picture" (§3) - Olivia is entered and solving
+        $this->round("starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00'");
+        self::assertSame('still_solving', $this->refused());
+
+        // The round ended: the stage again
+        $this->round("stopwatch_status = 'stopped', stopwatch_stopped_at = '2026-10-14 11:58:00'");
+        self::assertSame('host', $this->stage()['scene'] ?? null);
+
+        // Banned from the control room: the pages are told at once (online.stage), the banned link gets no stage
+        TestingLogin::asPlayer($this->browser, self::HOST);
+        $this->postAsThePage('/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/live-video/ban', ['participantId' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->signalledTheStage());
+        self::assertSame('taken_out', $this->refused());
+        $this->connection->executeStatement('DELETE FROM live_video_ban WHERE participant_id = :participant', ['participant' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+
+        // A host closed the lounge: its chat, voices and cameras end, the stage runs on (Jan 2026-12-19 - winners, goodbye)
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ChangeOnlineLounge(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope, OnlineModerationActionType::CloseLounge, self::HOST));
+        self::assertSame('host', $this->stage()['scene'] ?? null);
+
+        // The day is over (2 h after its last round ended): no stage
+        $this->round("starts_at = '2026-10-14 08:00:00', stopwatch_started_at = '2026-10-14 08:00:00', stopwatch_stopped_at = '2026-10-14 08:40:00'");
+        self::assertSame('closed', $this->refused());
+    }
+
+    /**
+     * Why the read gave no stage - its `stage` present and null
+     */
+    private function refused(): null|string
+    {
+        $answer = $this->read();
+        self::assertArrayHasKey('stage', $answer);
+        self::assertNull($answer['stage']);
+        $refused = $answer['refused'] ?? null;
+        self::assertTrue($refused === null || is_string($refused));
+
+        return $refused;
+    }
+
+    /**
+     * Whether the last request published a stage signal
+     */
+    private function signalledTheStage(): bool
+    {
+        $hub = self::getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        self::assertInstanceOf(NullMercureHub::class, $hub);
+
+        return array_filter($hub->getPublishedUpdates(), static fn (Update $update): bool => str_contains($update->getData(), '"' . StageSignal::TYPE . '"')) !== [];
+    }
+
+    private function round(string $set): void
+    {
+        $this->connection->executeStatement('UPDATE competition_round SET ' . $set . ' WHERE id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+    }
+
+    private function hostOnAir(): void
+    {
+        $this->connection->executeStatement(
+            'INSERT INTO live_video_host (id, competition_id, player_id, public_id, created_at) VALUES (:id, :competition, :player, :public, ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'player' => self::HOST, 'public' => substr(self::HALL_ID, 2)],
+        );
+        $this->act(StageAct::Join, 0);
+        $this->act(StageAct::GoLive, 1);
+        $this->beat(TestClock::timestamp() * 1000, camera: true);
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+    }
+
+    /**
+     * @param array<string, mixed> $body
+     */
+    private function postAsThePage(string $url, array $body): void
+    {
+        $this->browser->request('POST', $url, server: [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json',
+            'HTTP_ORIGIN' => 'http://localhost',
+            'HTTP_REFERER' => 'http://localhost/',
+            'HTTP_X_CSRF_TOKEN' => 'csrf-token',
+        ], content: json_encode($body, JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * An event of the participant's page, as it posts it
+     *
+     * @param array<string, mixed> $data
+     */
+    private function send(string $type, string $id, array $data): void
+    {
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/events', [
+            'deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED,
+            'events' => [[
+                'id' => $id,
+                'type' => $type,
+                'clientMs' => TestClock::timestamp() * 1000 - 1000,
+                'perfMs' => 2_832_345.5,
+                'offsetMs' => -25.5,
+                'rttMs' => 41,
+                'data' => $data,
+                'roundId' => OnlineRoundsFixture::ROUND_ONLINE_SOLO,
+            ]],
+        ]);
+        self::assertResponseIsSuccessful();
+    }
+
+    private function beat(int $nowMs, bool $camera): void
+    {
+        self::getContainer()->get(StagePresence::class)->beat(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, '2026-10-14', self::HOST, $camera, false, $nowMs);
+    }
+
+    private function quietInTheControlRoom(): mixed
+    {
+        TestingLogin::asPlayer($this->browser, self::HOST);
+        $this->browser->request('GET', '/en/online-rounds/' . OnlineRoundsFixture::ROUND_ONLINE_SOLO . '/live.json', server: ['HTTP_ACCEPT' => 'application/json']);
+        self::assertResponseIsSuccessful();
+        $state = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($state);
+
+        return $state['stageQuiet'] ?? null;
+    }
+
+    private function act(StageAct $act, int $version): void
+    {
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new SetOnlineStage(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope, self::HOST, $act, $version, $act === StageAct::Scene ? StageScene::Host : null));
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+    }
+
+    private function publish(): void
+    {
+        $this->connection->executeStatement('UPDATE competition SET is_draft = false WHERE id = :id', ['id' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP]);
+        // The next request reads the event again, as a new one would
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function read(): array
+    {
+        $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage');
+        self::assertResponseIsSuccessful();
+        $answer = json_decode((string) $this->browser->getResponse()->getContent(), true, flags: JSON_THROW_ON_ERROR);
+        self::assertIsArray($answer);
+
+        /** @var array<string, mixed> $answer */
+        return $answer;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function stage(): array
+    {
+        $stage = $this->read()['stage'] ?? null;
+        self::assertIsArray($stage);
+
+        /** @var array<string, mixed> $stage */
+        return $stage;
+    }
+}

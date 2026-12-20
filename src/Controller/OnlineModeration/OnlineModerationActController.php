@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Services\Lounge\LoungeRemoval;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
@@ -68,6 +69,7 @@ final class OnlineModerationActController extends AbstractController
         private readonly LiveVideoKeys $liveVideoKeys,
         private readonly LoungeSignal $signal,
         private readonly LoungeRemoval $removal,
+        private readonly StageSignal $stageSignal,
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
     ) {
@@ -230,6 +232,11 @@ final class OnlineModerationActController extends AbstractController
         ));
 
         $this->removal->takeOut($day, is_array($ids) ? array_values(array_filter($ids, 'is_string')) : []);
+        // Banned for the rest of the event: their stage goes too (StageAccess `taken_out`) - the pages read it again now,
+        // not at their next poll. Taken out for now only leaves the lounge; the stage stays theirs
+        if ($forRestOfEvent) {
+            $this->stageSignal->changed($day);
+        }
     }
 
     /**

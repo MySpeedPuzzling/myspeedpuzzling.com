@@ -17,7 +17,8 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
  * - **The end of a silence** is judged at a sign (`aliveMs`), never at "now": what nobody was heard after proves nothing.
  * - **The hosts' console reads** are a sign only while at most one person is beating: that one person's silence would look
  *   like an outage for ever. With two or more their beats alone count - a console that is answered does not prove that
- *   heartbeats are.
+ *   heartbeats are. Once nobody beat for GONE_AFTER_MS it counts again (two guests gone within a minute, nobody else
+ *   there): that silence is then an outage, so everybody has GONE_AFTER_MS more to come back.
  * - `sinceMs`: the first sign of this record - before it nothing is known of anybody (redis-state was emptied).
  *
  * RedisOnlinePresence writes the same rules in Lua (one atomic call per beat); both are held by PersonSilenceScenarios.
@@ -56,9 +57,11 @@ final readonly class OnlineEventSigns
 
     public function hostsLooked(int $nowMs): self
     {
-        $othersBeat = $this->lastBeatMs !== null && $this->othersBeatMs !== null && $this->lastBeatMs - $this->othersBeatMs <= OnlinePresence::GONE_AFTER_MS;
+        $twoAreBeating = $this->lastBeatMs !== null && $this->othersBeatMs !== null
+            && $this->lastBeatMs - $this->othersBeatMs <= OnlinePresence::GONE_AFTER_MS
+            && $nowMs - $this->lastBeatMs <= OnlinePresence::GONE_AFTER_MS;
 
-        return $othersBeat ? $this : $this->sign($nowMs);
+        return $twoAreBeating ? $this : $this->sign($nowMs);
     }
 
     /**

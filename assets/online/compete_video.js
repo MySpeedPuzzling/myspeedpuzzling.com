@@ -72,7 +72,7 @@ const PUBLISH_SCREENS = ['waiting', 'countdown', 'running', 'finished', 'timeup'
 // The screens the other participants' cameras are shown on - never during the participant's own solve
 const STRIP_SCREENS = ['waiting', 'finished', 'after'];
 // The screens on which an invitation to the studio is offered (never during the solve: it waits for the finish)
-const INVITE_SCREENS = ['waiting', 'finished', 'timeup', 'after'];
+export const INVITE_SCREENS = ['waiting', 'finished', 'timeup', 'after'];
 
 /**
  * `ms` ± JITTER of it - random() in [0, 1)

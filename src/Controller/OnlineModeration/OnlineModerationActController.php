@@ -191,8 +191,13 @@ final class OnlineModerationActController extends AbstractController
                     break;
 
                 case $action === 'take_out' || $action === 'ban':
-                    $this->takeOut($day, $competitionId, $participantId, $action === 'ban', $host);
+                    $isOut = $this->takeOut($day, $competitionId, $participantId, $action === 'ban', $host);
                     $this->signal->venueChanged($day);
+
+                    if ($isOut === false && $action === 'take_out') {
+                        return $this->answer($request, $competitionId, $day, 'warning', 'still_connected');
+                    }
+
                     break;
 
                 default:
@@ -220,7 +225,10 @@ final class OnlineModerationActController extends AbstractController
         return $this->messageBus->dispatch($message)->last(HandledStamp::class)?->getResult();
     }
 
-    private function takeOut(LoungeDay $day, string $competitionId, string $participantId, bool $forRestOfEvent, string $host): void
+    /**
+     * @return bool false: they may still be in the video - a ban is tried again from the queue, nobody else is
+     */
+    private function takeOut(LoungeDay $day, string $competitionId, string $participantId, bool $forRestOfEvent, string $host): bool
     {
         $ids = $this->dispatch(new TakePersonOutOfVenue(
             competitionId: $competitionId,
@@ -231,12 +239,14 @@ final class OnlineModerationActController extends AbstractController
             banId: Uuid::uuid7()->toString(),
         ));
 
-        $this->removal->takeOut($day, is_array($ids) ? array_values(array_filter($ids, 'is_string')) : []);
+        $isOut = $this->removal->takeOut($day, is_array($ids) ? array_values(array_filter($ids, 'is_string')) : []);
         // Banned for the rest of the event: their stage goes too (StageAccess `taken_out`) - the pages read it again now,
         // not at their next poll. Taken out for now only leaves the lounge; the stage stays theirs
         if ($forRestOfEvent) {
             $this->stageSignal->changed($day);
         }
+
+        return $isOut;
     }
 
     /**

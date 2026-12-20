@@ -86,9 +86,9 @@ end
 
 LUA;
 
-    // Two people were beating: their beats alone count
+    // Two people are beating: their beats alone count
     private const string HOSTS_LOOKED_SCRIPT = self::SIGNS_FUNCTIONS . <<<'LUA'
-if signs.others and tonumber(signs.beat) - tonumber(signs.others) <= gone then return 1 end
+if signs.others and tonumber(signs.beat) - tonumber(signs.others) <= gone and now - tonumber(signs.beat) <= gone then return 1 end
 sign()
 keepSigns()
 return 1

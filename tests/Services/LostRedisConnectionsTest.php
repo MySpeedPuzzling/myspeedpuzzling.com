@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\Services;
 
 use ArrayObject;
+use PHPUnit\Framework\Attributes\TestWith;
 use Redis;
 use SpeedPuzzling\Web\Services\LostRedisConnections;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
+use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
 use Symfony\Component\VarExporter\LazyObjectInterface;
 
 final class LostRedisConnectionsTest extends KernelTestCase
@@ -25,10 +29,17 @@ final class LostRedisConnectionsTest extends KernelTestCase
         self::assertSame(['lost'], $letGo->getArrayCopy());
     }
 
-    public function testItLooksAfterEveryAnswer(): void
+    /**
+     * A FrankenPHP worker, the messenger consumer and a console command that stays
+     */
+    #[TestWith([KernelEvents::TERMINATE])]
+    #[TestWith([WorkerMessageHandledEvent::class])]
+    #[TestWith([WorkerMessageFailedEvent::class])]
+    #[TestWith([ConsoleEvents::TERMINATE])]
+    public function testItLooksAfterEveryPieceOfWork(string $event): void
     {
         self::bootKernel();
-        $listeners = self::getContainer()->get(EventDispatcherInterface::class)->getListeners(KernelEvents::TERMINATE);
+        $listeners = self::getContainer()->get(EventDispatcherInterface::class)->getListeners($event);
 
         self::assertNotEmpty(array_filter($listeners, static fn (mixed $listener): bool => is_array($listener) && $listener[0] instanceof LostRedisConnections));
     }

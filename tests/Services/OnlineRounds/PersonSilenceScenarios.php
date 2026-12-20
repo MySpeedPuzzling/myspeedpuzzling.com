@@ -115,7 +115,7 @@ trait PersonSilenceScenarios
         $this->beat('a', 0);
         $this->beat('b', 10);
 
-        foreach ([20, 40, 60, 80] as $second) {
+        foreach ([20, 40, 60, 72] as $second) {
             $this->presence()->hostsLooked('event-1', self::at($second));
         }
 
@@ -126,6 +126,31 @@ trait PersonSilenceScenarios
         // Person b is gone: a alone is left
         $this->presence()->hostsLooked('event-1', self::at(85));
         self::assertSame(self::at(85), $this->signs()->aliveMs);
+    }
+
+    /**
+     * Both phones went within the same minute and nobody else is there: once neither beats any more, the console is the
+     * sign - the silence before it counts as ours, so they have the full time from then on to come back
+     */
+    public function testTheHostsConsoleCountsOnceNobodyBeatsAnyMore(): void
+    {
+        $this->beat('a', 0);
+        $this->beat('b', 10);
+        $this->presence()->hostsLooked('event-1', self::at(72));
+        self::assertSame(self::at(10), $this->signs()->aliveMs);
+
+        foreach ([73, 93, 113, 133, 136] as $second) {
+            $this->presence()->hostsLooked('event-1', self::at($second));
+        }
+
+        self::assertSame(self::at(136), $this->signs()->aliveMs);
+        self::assertSame([[self::at(10), self::at(73)]], $this->signs()->outages);
+        self::assertFalse($this->signs()->isGone(self::at(0), self::at(135)));
+        self::assertTrue($this->signs()->isGone(self::at(0), self::at(136)));
+
+        // Only the heartbeats were stuck: whoever is back in that time was there all along
+        $this->beat('b', 135);
+        self::assertNull($this->person('b')['gap'] ?? null);
     }
 
     public function testARecordThatJustBeganKnowsNothingOfBefore(): void

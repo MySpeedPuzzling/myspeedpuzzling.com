@@ -785,7 +785,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->factory([RedisAdapter::class, 'createConnection'])
         ->args([
             env('REDIS_STATE_DSN'),
-            ['lazy' => true, 'timeout' => 0.5, 'read_timeout' => 0.5],
+            ['class' => \SpeedPuzzling\Web\Services\RestingRedis::class, 'lazy' => true, 'timeout' => 0.5, 'read_timeout' => 0.5],
         ]);
 
     $services->set(RedisApiUsageCounter::class)
@@ -826,7 +826,7 @@ return static function (ContainerConfigurator $configurator): void {
         ->factory([RedisAdapter::class, 'createConnection'])
         ->args([
             env('REDIS_CACHE_DSN'),
-            ['lazy' => true, 'timeout' => 0.5, 'read_timeout' => 0.5],
+            ['class' => \SpeedPuzzling\Web\Services\RestingRedis::class, 'lazy' => true, 'timeout' => 0.5, 'read_timeout' => 0.5],
         ]);
 
     $onlineRateLimits = [

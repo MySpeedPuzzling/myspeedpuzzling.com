@@ -645,6 +645,10 @@ export default class extends Controller {
         this.videoPage?.leave();
     }
 
+    studioLostClose() {
+        this.videoPage?.closeLost();
+    }
+
     studioMute() {
         this.videoPage?.mute();
     }

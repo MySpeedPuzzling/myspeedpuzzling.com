@@ -269,24 +269,33 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   outage (redis-state or the server stuck, a deploy gone wrong); each one is kept, and who was silent in it has the full
   62 s from its end to come back - so nobody is ended while the event is silent, nor in the first 62 s after, and several
   outages all count. A record that was emptied begins like the end of an outage
-  (a worker's connection to a Redis that was away longer is opened anew, `LostRedisConnections`). A lounge camera's device "stays there"
+  (a connection to a Redis that was away longer is opened anew after the request, the message or the command,
+  `LostRedisConnections`; while the server does not answer, each process asks it once in 5 s and goes on without it in
+  between, `RestingRedis`). A lounge camera's device "stays there"
   through an outage by the same rule; while it lasts the camera is not shown.
   **The sign that we work, where only one person is beating** (their own silence looks like an outage): the hosts' console
   reading the studio's invitations (`LostStudioGuests::endOf()` → `hostsLooked()`, every 3 s while a guest is
   on air). So the only guest of an event ends 62 s after their last beat while a console is open; a console opened later, or
   one in a background tab that reads only once a minute, takes 62 s from when it reads regularly. **With two or more people
-  beating the console does not count**: it may be answered while heartbeats are not. Price: when everybody who was beating
-  disappears within the same 62 s, their guests stay until somebody beats again or a host presses "Thank you".
+  beating the console does not count**: it may be answered while heartbeats are not. **Once nobody beat for 62 s it
+  counts again**: when everybody who was beating disappears within the same 62 s, that silence is noted as an outage and their
+  guests end 62 s later - about 2 minutes after the last beat. Price: heartbeats alone stuck for longer than that, while the
+  console is answered, end the guests too.
   **A heartbeat is never refused because of others**: it counts by its link alone (300 a minute, a limit of its own - a
   device sends at most 20), the address only for a link nobody looked up in the last 6 h (README §6).
   No cron and nothing for this in Postgres per heartbeat: whoever comes across them ends them (`LostStudioGuests` → `EndLostStudioGuests`, looked at again
   under the row lock) - the hosts' read of the invitations (every 3 s while a guest is on air), the next invitation (so a
   host invites again at once), the guest's own key to the studio (409 `studio_connection_lost`: nobody is put on air again
-  without a new invitation). The invitation is `ended` with `connection_lost_at` = when they were there last, their
+  without a new invitation). The invitation is `ended` with `connection_lost_at` = when they were there last
+  (redis-state was emptied: the first moment it knows of again, not when they joined), their
   participant at RealtimeKit is deleted like after a "Thank you". A deletion RealtimeKit did not do - here, after a "Thank
   you", a ban, a lounge's "Ban" - is tried again from the queue (`RetryLiveVideoRemoval`, then 30 s, 2, 8, 30 min) unless
-  the person was let in again meanwhile. Hosts read "Connection lost" and "Invite again"; the
-  guest's page says it too, once, also when it was opened again (state `studio.connectionLostAtMs`, 30 min).
+  the person was let in again meanwhile: only somebody banned and a studio guest. Who was only taken out of the lounge may
+  come back at once, so nothing tries that again - the host reads that they may still be connected and presses again
+  (`still_connected`). Hosts read "Connection lost" and "Invite again"; the
+  guest's page says it too, also when it was opened again (state `studio.connectionLostAtMs`, 30 min): a line that stays until
+  it is closed, a new invitation or the next round, at the top of the "Your result" window while that is open. The studio page's
+  list says "connection lost" of a guest who was in the room and is not (`guestLine()`), never "joining".
   **A host who is gone** leaves nothing behind: the stage works out who is there at every read (`StagePresence`, 30 s), a
   studio stores no host. Their guest reads "Waiting for the host…" and can leave; nobody ends a guest who stays (TODO).
 - The watch page's limit counts RealtimeKit's live count of the studio (hosts and guests included - a few places fewer).

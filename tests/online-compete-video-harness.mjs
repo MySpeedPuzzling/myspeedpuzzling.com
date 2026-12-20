@@ -1712,17 +1712,58 @@ const scenarios = {
             }
 
             page.events.onStudio({ type: 'left', reason: PARTICIPANT_REMOVED });
-            assert.deepEqual(page.notices, [['video_outcome_lost', 'info']], `beats first: ${beatsFirst}`);
+            page.page.plan({ ...pageInput(), screen: 'finished' });
+            page.page.tick();
+            assert.equal(page.shown.get('videoStudioLost'), true, `beats first: ${beatsFirst}`);
+            assert.deepEqual(page.notices, [], 'a line that stays, not one that goes after seconds');
         }
+    },
 
-        const storage = memoryStorage();
-        const said = [1, 2].map(() => {
+    async 'the page: "Your connection to the studio was lost" stays until it is closed or something new happens, also after a reload'() {
+        const OTHER = INVITE.replace(/.$/, (last) => (last === '1' ? '2' : '1'));
+        const open = (storage, { screen = 'finished', inviteId = INVITE } = {}) => {
             const page = videoPage({ storage });
-            page.page.stateStudio({ inviteId: INVITE, status: 'ended', connectionLostAtMs: page.now() - 70_000 });
+            page.see = (on = screen) => {
+                page.page.plan({ ...pageInput(), screen: on });
+                page.page.tick();
 
-            return page.notices;
-        });
-        assert.deepEqual(said, [[['video_outcome_lost', 'info']], []]);
+                return page.shown.get('videoStudioLost');
+            };
+            page.page.stateStudio({ inviteId, status: 'ended', connectionLostAtMs: page.now() - 70_000 });
+
+            return page;
+        };
+
+        // Not read before a reload: there again. A minute later still there - closed: never again on this device
+        const storage = memoryStorage();
+        assert.equal(open(storage).see(), true);
+        const page = open(storage);
+        assert.equal(page.see(), true);
+        page.clock += 10 * MINUTE;
+        assert.equal(page.see(), true);
+        page.page.closeLost();
+        assert.equal(page.see(), false);
+        assert.equal(open(storage).see(), false);
+
+        // Invited again: what matters now
+        const invited = open(memoryStorage());
+        assert.equal(invited.see(), true);
+        invited.page.heartbeat({ studioInviteId: OTHER }, invited.now());
+        assert.equal(invited.see(), false);
+
+        // Never beside the clock of somebody who solves; a round that starts after it was read ends it
+        const solving = open(memoryStorage(), { screen: 'running' });
+        assert.equal(solving.see(), false);
+        assert.equal(solving.see('finished'), true, 'nobody showed it before');
+        assert.equal(solving.see('countdown'), false);
+        assert.equal(solving.see('finished'), false);
+
+        // An invitation that ended otherwise leaves no line
+        const thanked = videoPage();
+        thanked.page.stateStudio({ inviteId: INVITE, status: 'ended', connectionLostAtMs: null });
+        thanked.page.plan({ ...pageInput(), screen: 'finished' });
+        thanked.page.tick();
+        assert.equal(thanked.shown.get('videoStudioLost'), false);
     },
 
     async 'the page: a reload on air sends nothing before "Go back to the studio", the microphone then as it was; Leave stays left'() {

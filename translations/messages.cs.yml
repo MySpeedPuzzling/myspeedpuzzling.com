@@ -12518,6 +12518,7 @@ online_rounds:
             on_air_none: "Ve vysílání není žádný host."
             on_air_for: "ve vysílání %time%"
             joining: "připojuje se…"
+            lost: "spojení se ztratilo, čeká se na návrat…"
             waiting: "Čeká se na odpověď"
             waiting_none: "Teď nikdo není pozvaný."
             waiting_left: "zbývá %time%"
@@ -24286,6 +24287,7 @@ online_moderation:
         empty: "Nejdřív napiš zprávu."
         too_long: "Zpráva může mít nejvýš 500 znaků."
         gone: "Mezitím zmizelo - seznam je teď aktuální."
+        still_connected: "V salonku už není, ale videoserver neodpověděl, takže může být pořád připojený. Klikni na tlačítko znovu."
 
 unofficial_results:
     refusal:

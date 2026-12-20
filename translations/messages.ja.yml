@@ -12510,6 +12510,7 @@ online_rounds:
             on_air_none: "オンエア中のゲストはいません。"
             on_air_for: "オンエア %time%"
             joining: "参加しています…"
+            lost: "接続が切れました。戻るのを待っています…"
             waiting: "回答待ち"
             waiting_none: "現在、招待中の人はいません。"
             waiting_left: "残り%time%"
@@ -24250,6 +24251,7 @@ online_moderation:
         empty: "先にメッセージを書いてください。"
         too_long: "メッセージは500文字までです。"
         gone: "その間になくなりました - 一覧は最新です。"
+        still_connected: "ラウンジからは外しましたが、ビデオサーバーが応答しないため、まだ接続されている可能性があります。もう一度ボタンを押してください。"
 
 unofficial_results:
     refusal:

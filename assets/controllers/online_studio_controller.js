@@ -4,7 +4,7 @@ import { HostPublisher } from '../online/host_publisher.js';
 import { endInvite, RoomLink, StudioInvites, studioRefusal } from '../online/console_room.js';
 import { PeopleDirectory, readPeople } from '../online/people.js';
 import { formatRemaining } from '../online/console_invites.js';
-import { audienceOf, inviteOfGuest, stageOf, studioSections } from '../online/console_studio.js';
+import { audienceOf, guestLine, inviteOfGuest, stageOf, studioSections } from '../online/console_studio.js';
 import { formatOnAir } from '../online/console_talk.js';
 import { chooseTranslation } from '../translation_choice.js';
 
@@ -59,6 +59,8 @@ export default class extends Controller {
         });
         this.onAir = false;
         this.starting = false;
+        // Invitations whose guest this page saw in the room
+        this.seenGuests = new Set();
 
         this.link = new RoomLink({
             tokenUrl: this.urlsValue.token,
@@ -593,11 +595,21 @@ export default class extends Controller {
         const inRoom = new Set(this.list.filter((entry) => entry.kind === 'participant').map((entry) => entry.id));
 
         this.renderList(this.onAirListTarget, onAir, 'lists_on_air_none', (invite) => {
-            let line = this.t('lists_joining');
-
-            if (Number.isFinite(invite.onAirFromMs) && inRoom.has(invite.participantId)) {
-                line = this.t('lists_on_air_for', { time: formatOnAir(serverNow - invite.onAirFromMs) });
+            if (inRoom.has(invite.participantId)) {
+                this.seenGuests.add(invite.id);
             }
+
+            const state = guestLine(invite, {
+                connected: this.session !== null && this.connection === 'connected',
+                inRoom: inRoom.has(invite.participantId),
+                seen: this.seenGuests.has(invite.id),
+                serverNowMs: serverNow,
+            });
+            const line = {
+                on_air: () => this.t('lists_on_air_for', { time: formatOnAir(serverNow - invite.onAirFromMs) }),
+                joining: () => this.t('lists_joining'),
+                lost: () => this.t('lists_lost'),
+            }[state]?.() ?? '';
 
             return [line, this.listButton(invite, 'thank_you', 'btn-success')];
         });

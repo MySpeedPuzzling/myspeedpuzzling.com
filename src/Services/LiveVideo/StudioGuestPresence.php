@@ -70,7 +70,8 @@ final readonly class StudioGuestPresence
      * One presence read, and none at all while everybody joined a moment ago
      *
      * @param array<string, int> $joinedAtMs lower-case participant id => when they joined the studio
-     * @return array<string, int> only who is gone => when they were there last
+     * @return array<string, int> only who is gone => when they were there last, as far as it is known: where redis-state was
+     *     emptied, the first moment it knows anything of - they were there until our outage, not only when they joined
      */
     public function lostOf(string $competitionId, array $joinedAtMs): array
     {
@@ -94,7 +95,7 @@ final readonly class StudioGuestPresence
         foreach ($joinedAtMs as $participantId => $joinedMs) {
             if ($seen->signs->aliveMs === null) {
                 if ($nowMs - $joinedMs > self::FORGOTTEN_AFTER_MS) {
-                    $lost[$participantId] = $joinedMs;
+                    $lost[$participantId] = $nowMs - self::FORGOTTEN_AFTER_MS;
                 }
 
                 continue;
@@ -105,7 +106,7 @@ final readonly class StudioGuestPresence
             // Until the event's last sign of life, not until now: nobody is measured by a silence that may be ours
             foreach ([$person['gap'] ?? null, [$person['lastMs'] ?? $joinedMs, $seen->signs->aliveMs]] as $silence) {
                 if ($silence !== null && $seen->signs->isGone(max($silence[0], $joinedMs), $silence[1])) {
-                    $lost[$participantId] = max($silence[0], $joinedMs);
+                    $lost[$participantId] = max($silence[0], $joinedMs, $seen->signs->sinceMs ?? 0);
 
                     break;
                 }

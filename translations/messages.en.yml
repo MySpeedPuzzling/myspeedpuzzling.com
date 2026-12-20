@@ -12765,6 +12765,7 @@ online_rounds:
             on_air_none: "No guest is on air."
             on_air_for: "%time% on air"
             joining: "joining…"
+            lost: "connection lost, waiting for them…"
             waiting: "Waiting for an answer"
             waiting_none: "Nobody is invited right now."
             waiting_left: "%time% left"
@@ -24547,6 +24548,7 @@ online_moderation:
         empty: "Write a message first."
         too_long: "A message can have at most 500 characters."
         gone: "Gone meanwhile - the list is up to date now."
+        still_connected: "Out of the lounge, but the video server did not answer and they may still be connected. Press the button again."
 
 unofficial_results:
     refusal:

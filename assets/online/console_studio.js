@@ -80,6 +80,31 @@ export function studioSections(invites, serverNowMs, earlierLimit = 5) {
     return { waiting, onAir, earlier: earlier.slice(0, Math.max(0, earlierLimit)) };
 }
 
+// Nobody who joined takes longer to be in the room - later they are gone, not on their way
+export const JOINING_MS = 60_000;
+
+/**
+ * What the list "On air" says of a guest who joined: `on_air`, `joining`, `lost` (was in the room and is not, or joined
+ * long ago: a page that was opened later saw nothing of them) - null while this page itself is out of the studio.
+ *
+ * @param {{answeredAtMs?: number|null, onAirFromMs?: number|null}} invite
+ * @param {{connected: boolean, inRoom: boolean, seen: boolean, serverNowMs: number}} facts   seen: in the room before, by this page
+ * @returns {'on_air'|'joining'|'lost'|null}
+ */
+export function guestLine(invite, { connected, inRoom, seen, serverNowMs }) {
+    if (!connected) {
+        return null;
+    }
+
+    if (inRoom) {
+        return Number.isFinite(invite.onAirFromMs) ? 'on_air' : 'joining';
+    }
+
+    const joinedAtMs = invite.answeredAtMs ?? invite.onAirFromMs;
+
+    return seen || (Number.isFinite(joinedAtMs) && serverNowMs - joinedAtMs > JOINING_MS) ? 'lost' : 'joining';
+}
+
 /**
  * The invitation of a guest in the room - the one to end with "Thank you" (open: `joined`, or `invited` while the
  * studio JSON did not see the answer yet)

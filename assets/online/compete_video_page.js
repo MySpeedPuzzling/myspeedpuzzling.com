@@ -20,6 +20,7 @@ import {
     hallPlan,
     loadStripHidden,
     GUEST_GONE_MS,
+    INVITE_SCREENS,
     loadStudioLost,
     loadStudioMuted,
     saveStripHidden,
@@ -83,6 +84,9 @@ export class CompeteVideoPage {
         // The last heartbeat answered, and when one came after a silence the server counts as gone
         this.heardAt = null;
         this.backAt = null;
+        // "Your connection to the studio was lost": the invitation whose line is open - it stays until it is closed or
+        // something new happens (a new invitation, the next round)
+        this.lost = { inviteId: null, shown: false };
         this.stripHidden = loadStripHidden(storage);
         this.input = null;
         this.hall = { room: null, publish: false };
@@ -421,15 +425,42 @@ export class CompeteVideoPage {
         const ended = after?.phase === 'over' && before?.phase !== 'over' && after.outcome;
 
         if (ended && after.outcome === 'lost') {
-            saveStudioLost(this.storage, after.inviteId);
+            // Also on a page that never showed the invitation: they come back to a studio that is closed to them
+            this.lost = { inviteId: after.inviteId, shown: false };
+        } else if (this.lost.inviteId !== null && after !== null && after.inviteId !== this.lost.inviteId) {
+            this.closeLost();
         }
 
-        // 'lost' also on a page that never showed the invitation: they come back to a studio that is closed to them
-        if (ended && (this.shownId === after.inviteId || after.outcome === 'lost')) {
+        if (ended && after.outcome !== 'lost' && this.shownId === after.inviteId) {
             this.paint.notify(this.paint.t(`video_outcome_${after.outcome}`), ['thanks', 'left'].includes(after.outcome) ? 'success' : 'info');
         }
 
         this.requestRender();
+    }
+
+    /**
+     * The line of the lost connection was read - not said again, also after a reload
+     */
+    closeLost() {
+        if (this.lost.inviteId !== null) {
+            saveStudioLost(this.storage, this.lost.inviteId);
+            this.lost = { inviteId: null, shown: false };
+            this.requestRender();
+        }
+    }
+
+    /** Never while they solve; the next round's start ends a line they had before their eyes */
+    lostShown(screen) {
+        const solving = !INVITE_SCREENS.includes(screen);
+
+        if (this.lost.shown && solving) {
+            this.closeLost();
+        }
+
+        const shown = this.lost.inviteId !== null && !solving;
+        this.lost.shown ||= shown;
+
+        return shown;
     }
 
     // ---- painting (the controller's painters skip what did not change)
@@ -475,6 +506,7 @@ export class CompeteVideoPage {
         this.disabled('inviteDecline', invite.busy);
         shown('videoInviteElsewhere', invite.elsewhere);
         shown('videoStudioBack', invite.back);
+        shown('videoStudioLost', this.lostShown(input.screen));
 
         // On air
         const names = snapshot.studioNames

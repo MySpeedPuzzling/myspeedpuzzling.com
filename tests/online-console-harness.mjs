@@ -32,7 +32,7 @@ import {
     OPEN_POLL_MS,
     studioPollDelay,
 } from '../assets/online/console_invites.js';
-import { audienceOf, inviteOfGuest, stageOf, studioSections } from '../assets/online/console_studio.js';
+import { audienceOf, guestLine, inviteOfGuest, stageOf, studioSections } from '../assets/online/console_studio.js';
 import { isUnreachable, UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 
 const NOW = 1_800_000_000_000;
@@ -387,6 +387,23 @@ const scenarios = {
         assert.equal(inviteOfGuest(invites, 'p-1', NOW).id, 'i-1', 'joined, the JSON did not see the answer yet');
         assert.equal(inviteOfGuest(invites, 'p-4', NOW), null);
         assert.equal(inviteOfGuest(invites, 'nobody', NOW), null);
+    },
+
+    'the studio\'s list: somebody who was on air and is not there lost the connection - never "joining"'() {
+        const guest = { status: 'joined', answeredAtMs: NOW, onAirFromMs: NOW + 1000 };
+        const line = (facts, after = 5000) => guestLine(guest, { connected: true, inRoom: false, seen: false, serverNowMs: NOW + after, ...facts });
+
+        assert.equal(line({}), 'joining');
+        assert.equal(line({ inRoom: true }), 'on_air');
+        assert.equal(line({ seen: true }), 'lost');
+        // This page was opened (or loaded again) after they went: nobody takes a minute to join
+        assert.equal(line({}, 60_000), 'joining');
+        assert.equal(line({}, 60_001), 'lost');
+        assert.equal(line({ inRoom: true, seen: true }, 600_000), 'on_air');
+        // In the room before the server told us of their key
+        assert.equal(guestLine({ ...guest, onAirFromMs: null }, { connected: true, inRoom: true, seen: true, serverNowMs: NOW }), 'joining');
+        // Our own page is out of the studio: it knows nothing of them
+        assert.equal(line({ connected: false, seen: true }, 600_000), null);
     },
 
     async 'talking is on air whatever the stage does; "also talking" names other hosts, never this one\'s stage page'() {

@@ -38,6 +38,9 @@ import { clockText, UNDO_GUARD_MS } from './compete_flow.js';
 export const SCREENS = Object.freeze(['finished', 'after']);
 // The mount elements the window holds while it is open, in its order (templates/compete/_panels.html.twig)
 export const LENT = Object.freeze(['profile', 'timelapse_video', 'board']);
+// The page's line that must be read now, the window's first while it is open - under it nobody would see it
+// (templates/compete/_video_banners.html.twig "Your connection to the studio was lost")
+export const TOP_LINE = 'data-compete-top-line';
 export const TICK_MS = 250;
 // A control that appeared under the finger that tapped Finished takes no tap for this long - the page's one guard
 // (compete_flow.js UNDO_GUARD_MS: the phone's click of the Finished tap itself)
@@ -184,7 +187,8 @@ export function createResultPanel({
             return [name, slot];
         }));
 
-        dialog.append(head, result, ...slots.values());
+        const top = make('div', 'compete-window__top');
+        dialog.append(head, top, result, ...slots.values());
 
         const nodes = [entry, backdrop, dialog];
         let guard = null;
@@ -201,20 +205,22 @@ export function createResultPanel({
 
         element.replaceChildren(...nodes);
 
-        return { entry, openButton, backdrop, dialog, title, time, place, undo, status, headline, detail, slots, guard };
+        return { entry, openButton, backdrop, dialog, title, time, place, undo, status, headline, detail, top, slots, guard };
     };
 
     // ---- lending the board's and the time-lapse's own elements
 
     const lend = () => {
         const scope = element.parentElement ?? element.ownerDocument;
+        const borrowed = [
+            ...LENT.map((name) => [name, scope?.querySelector?.(`[data-compete-panel="${name}"]`) ?? null, parts.slots.get(name)]),
+            [TOP_LINE, element.ownerDocument.querySelector?.(`[${TOP_LINE}]`) ?? null, parts.top],
+        ];
 
-        for (const name of LENT) {
+        for (const [name, node, slot] of borrowed) {
             if (lent.has(name)) {
                 continue;
             }
-
-            const node = scope?.querySelector?.(`[data-compete-panel="${name}"]`) ?? null;
 
             if (node === null || node === element) {
                 continue;
@@ -222,7 +228,7 @@ export function createResultPanel({
 
             const marker = element.ownerDocument.createComment(`compete-panel ${name}`);
             node.parentNode?.insertBefore(marker, node);
-            parts.slots.get(name).append(node);
+            slot.append(node);
             lent.set(name, { node, marker });
         }
     };

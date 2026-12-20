@@ -18,7 +18,8 @@ use Symfony\Component\Messenger\MessageBusInterface;
 /**
  * Deletes the people's participants in every room of the event at RealtimeKit, then forgets them here. A deletion that
  * fails is a warning (a banned person may still be connected), that participant stays stored, and the queue tries it again
- * (RetryLiveVideoRemoval) - so does a host who asks again; the ban itself keeps every new key away.
+ * (RetryLiveVideoRemoval: whoever is banned or no studio guest any more) - so does a host who asks again; the ban itself
+ * keeps every new key away.
  */
 #[AsMessageHandler]
 readonly final class RemoveFromLiveVideoHandler

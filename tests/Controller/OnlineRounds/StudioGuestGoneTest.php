@@ -234,7 +234,7 @@ final class StudioGuestGoneTest extends WebTestCase
         self::assertSame('ended', $this->guestSees()['status'] ?? null);
         self::assertSame(['joined', null], $this->hostsSee($inviteId), 'the first look: they have their seconds to come back');
         $this->hostsWatchUntil(6 * 3600 + 64);
-        self::assertSame(['ended', $this->msAt(0)], $this->hostsSee($inviteId));
+        self::assertSame(['ended', $this->msAt(6 * 3600 + 1)], $this->hostsSee($inviteId), 'the first moment anything is known of');
     }
 
     #[DataProvider('provideOurSilences')]
@@ -300,9 +300,31 @@ final class StudioGuestGoneTest extends WebTestCase
         self::assertSame(['joined', null], $this->hostsSee($arthur));
 
         $this->beatsUntil(195);
-        self::assertSame(['ended', $emptied ? $this->msAt(0) : $this->msAt(30)], $this->hostsSee($arthur));
+        // Emptied: nothing is known of before - they were there until the outage at the least, not only when they joined
+        self::assertSame(['ended', $emptied ? $this->msAt(120) : $this->msAt(30)], $this->hostsSee($arthur));
+        self::assertSame($emptied ? $this->at(120) : $this->at(30), $this->row($arthur)['on_air_to']);
         self::assertSame(['joined', null], $this->hostsSee($olivia));
         self::assertCount(1, $this->takenOut());
+    }
+
+    /**
+     * Nobody else of the event is there: no beat of anybody says that it is their silence - the hosts' console does
+     */
+    public function testBothGuestsOfAnEventAreGoneWithinTheSameMinute(): void
+    {
+        $olivia = $this->onAir();
+        $arthur = $this->onAir(participant: self::ARTHUR);
+        $this->bothBeatUntil(30);
+        $this->passTo(40);
+        $this->beat(participant: self::ARTHUR);
+
+        $this->hostsWatchUntil(160);
+        self::assertSame(['joined', null], $this->hostsSee($olivia));
+        self::assertSame(['joined', null], $this->hostsSee($arthur));
+        $this->hostsWatchUntil(190);
+        self::assertSame(['ended', $this->msAt(30)], $this->hostsSee($olivia));
+        self::assertSame(['ended', $this->msAt(40)], $this->hostsSee($arthur));
+        self::assertCount(2, $this->takenOut());
     }
 
     public function testTwoSilencesOfOursInOneRound(): void

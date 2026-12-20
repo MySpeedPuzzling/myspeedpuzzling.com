@@ -12514,6 +12514,7 @@ online_rounds:
             on_air_none: "Aucun invité n'est à l'antenne."
             on_air_for: "%time% à l'antenne"
             joining: "connexion…"
+            lost: "connexion perdue, en attente de son retour…"
             waiting: "En attente de réponse"
             waiting_none: "Personne n'est invité pour le moment."
             waiting_left: "Il reste %time%"
@@ -24282,6 +24283,7 @@ online_moderation:
         empty: "Écris d'abord un message."
         too_long: "Un message peut avoir au plus 500 caractères."
         gone: "Disparu entre-temps - la liste est à jour."
+        still_connected: "N'est plus dans le salon, mais le serveur vidéo n'a pas répondu et la personne est peut-être encore connectée. Clique de nouveau sur le bouton."
 
 unofficial_results:
     refusal:

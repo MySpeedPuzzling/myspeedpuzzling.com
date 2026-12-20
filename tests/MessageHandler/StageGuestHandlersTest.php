@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineLoungeCameraRepository;
 use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Services\Stage\StageGuests;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -234,8 +235,11 @@ final class StageGuestHandlersTest extends KernelTestCase
      */
     public function testTheLoungeCameraTheStageTurnedOnGoesOffWithItOneTheyHadStays(): void
     {
+        $people = [];
+
         foreach ([false, true] as $hadItBefore) {
             $participantId = $this->participant($hadItBefore ? 'Camera Already' : 'Camera For Stage');
+            $people[$hadItBefore ? 'own' : 'stage'] = $participantId;
             $cameraOn = fn (): mixed => $this->dispatch(new ShowLoungeCamera(self::COMPETITION, $this->day->scope, self::ROUND, $participantId, 'p:' . $participantId, 'phone-' . $participantId));
 
             if ($hadItBefore) {
@@ -251,6 +255,12 @@ final class StageGuestHandlersTest extends KernelTestCase
 
             self::assertSame($hadItBefore, $this->loungeCameraShown($participantId), $hadItBefore ? 'their own camera stays' : 'the stage\'s camera goes with it');
         }
+
+        // The stage's camera is off as their own "off": a page opened later never turns it on by itself ("camera as it was")
+        $camera = self::getContainer()->get(OnlineLoungeCameraRepository::class)->of($this->day->scope, $people['stage']);
+        self::assertNotNull($camera, 'kept, not forgotten');
+        self::assertNotNull($camera->turnedOffAt);
+        self::assertContains($people['stage'], self::getContainer()->get(LoungeVenue::class)->turnedOffOf($this->day));
     }
 
     private function loungeCameraShown(string $participantId): bool

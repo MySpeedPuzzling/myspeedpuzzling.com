@@ -18,7 +18,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * for the guest's own "Leave the stage" (AnswerStageInvite) and a host's "Thank you" or withdrawal (EndStageGuest), under
  * the stage's and the lounge's locks: the invitation ends (one that ran out is written as expired), they go off the
  * spotlight and their voice is taken back (StopLiveVideoVoice, not logged as a host's mute), and the lounge camera the stage
- * turned on goes off (HideLoungeCamera - one they had on before stays). They stay in the hall.
+ * turned on goes off as their own "off" (HideLoungeCamera - one they had on before stays). They stay in the hall.
  */
 final readonly class StageGuestLeaves
 {
@@ -59,10 +59,12 @@ final readonly class StageGuestLeaves
                 participantId: $participantId,
             ));
 
-            // The lounge camera the stage turned on goes off with it - also with their page closed, so a page opened
-            // later never shows the lounge a camera they did not choose there; one they had on before stays
+            // The lounge camera the stage turned on goes off with it - also with their page closed - and stays off as
+            // their own "off", as the open page's own Off leaves it: a page opened later never turns it on by itself
+            // ("camera as it was" skips an own off), so the lounge never sees a camera they did not choose there. One they
+            // had on before stays
             if ($invite->loungeCameraBefore === false) {
-                $this->messageBus->dispatch(new HideLoungeCamera($day->competitionId, $day->scope, $participantId, byPerson: false));
+                $this->messageBus->dispatch(new HideLoungeCamera($day->competitionId, $day->scope, $participantId, byPerson: true));
             }
         }
 

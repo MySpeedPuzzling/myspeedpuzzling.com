@@ -24006,6 +24006,7 @@ online_venue:
     title_plain: "オンライン大会"
     sign_in: "ログイン"
     your_round: "あなたの参加ラウンド: %round%、%time%"
+    your_round_name: "あなたの参加ラウンド: %round%"
     in_with: "%round%: %names%さんと一緒に参加します"
     partners_to_confirm: "%round%: %names%さんと一緒（主催者が確認します）"
     partners_by_organiser: "%round%: 主催者が%names%さんと組み合わせました"

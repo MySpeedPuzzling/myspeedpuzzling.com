@@ -24042,6 +24042,7 @@ online_venue:
     title_plain: "Online-Wettbewerb"
     sign_in: "Anmelden"
     your_round: "Sie sind in der Runde %round%, %time%"
+    your_round_name: "Sie sind in der Runde %round%"
     in_with: "%round%: Sie spielen mit %names%"
     partners_to_confirm: "%round%: mit %names% - der Veranstalter bestätigt das noch"
     partners_by_organiser: "%round%: Der Veranstalter hat Sie mit %names% zusammengebracht"

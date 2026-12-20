@@ -24303,6 +24303,7 @@ online_venue:
     title_plain: "Online competition"
     sign_in: "Sign in"
     your_round: "You are in %round%, %time%"
+    your_round_name: "You are in %round%"
     in_with: "%round%: you are in with %names%"
     partners_to_confirm: "%round%: with %names% - the organiser will confirm"
     partners_by_organiser: "%round%: the organiser put you together with %names%"

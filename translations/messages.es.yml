@@ -24045,6 +24045,7 @@ online_venue:
     title_plain: "Competición en línea"
     sign_in: "Iniciar sesión"
     your_round: "Participas en %round%, %time%"
+    your_round_name: "Participas en %round%"
     in_with: "%round%: juegas con %names%"
     partners_to_confirm: "%round%: con %names% - el organizador lo confirmará"
     partners_by_organiser: "%round%: el organizador te ha juntado con %names%"

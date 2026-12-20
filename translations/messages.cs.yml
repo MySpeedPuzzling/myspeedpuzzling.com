@@ -24042,6 +24042,7 @@ online_venue:
     title_plain: "Online soutěž"
     sign_in: "Přihlásit se"
     your_round: "Hrajete v kole %round%, %time%"
+    your_round_name: "Hraješ v kole %round%"
     in_with: "%round%: s vámi hraje %names%"
     partners_to_confirm: "%round%: s vámi %names% - pořadatel to potvrdí"
     partners_by_organiser: "%round%: pořadatel vás dal dohromady s: %names%"

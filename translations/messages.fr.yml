@@ -24038,6 +24038,7 @@ online_venue:
     title_plain: "Compétition en ligne"
     sign_in: "Se connecter"
     your_round: "Vous participez à %round%, %time%"
+    your_round_name: "Vous participez à %round%"
     in_with: "%round% : vous jouez avec %names%"
     partners_to_confirm: "%round% : avec %names% - l'organisateur va confirmer"
     partners_by_organiser: "%round% : l'organisateur vous a mis avec %names%"

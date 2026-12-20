@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\ScriptedDnsRecordLookup;
+use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\Player;
@@ -335,6 +336,39 @@ final class RegisterControllerTest extends WebTestCase
         $form = $browser->getCrawler()->filter('form[name="registration_form"]')->text();
         self::assertStringContainsString('Enter a valid email address, like name@example.com.', $form);
         self::assertStringContainsString('Use at least 8 characters.', $form);
+    }
+
+    /**
+     * A sign-up that did not work out comes back to the form, still on the way to where the visitor was heading
+     */
+    public function testASignUpThatFailedKeepsWhereTheVisitorWasHeading(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        $claim = '/en/claim/UnknownTokenHereAbc222';
+        $submit = function (string $ip, string $name) use ($browser, $claim): void {
+            $browser->setServerParameter('REMOTE_ADDR', $ip);
+            $form = $browser->request('GET', '/register?method=email&return=' . $claim)->selectButton('Create account')->form();
+            $browser->submit($form, [
+                $form->getName() . '[name]' => $name,
+                $form->getName() . '[email]' => $this->randomEmail('register.failed'),
+                $form->getName() . '[plainPassword]' => 'a-properly-long-passphrase',
+                $form->getName() . '[termsAccepted]' => '1',
+            ]);
+        };
+        $ip = sprintf('203.0.113.%d', random_int(1, 254));
+
+        // The sign-up itself breaks
+        self::getContainer()->get(Connection::class)->executeStatement('ALTER TABLE user_account RENAME TO user_account_gone');
+        $submit($ip, 'Jane Doe');
+        self::assertResponseRedirects('/register?method=email&return=' . $claim);
+
+        // Too many attempts from one address
+        $limit = self::getContainer()->get('limiter.registration_ip');
+        $limiter = $limit->create($ip);
+        $limiter->consume($limiter->consume(0)->getRemainingTokens());
+        $submit($ip, 'Jane Doe');
+        self::assertResponseRedirects('/register?method=email&return=' . $claim);
     }
 
     private function submitRegistration(KernelBrowser $browser, string $email, string $password, string $name = '', bool $newsletter = false, bool $terms = true): Crawler

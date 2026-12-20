@@ -98,7 +98,9 @@
 
         {# Everything confirmed: the results go out from the Results desk #}
         <div class="mng-card online-review-done" data-online-review-target="doneBox" hidden>
-            <p class="mb-0">{{ 'online_rounds.review.done_text'|trans }}</p>
+            <p class="mb-0" data-online-review-target="doneText" data-done="confirmed">{{ 'online_rounds.review.done_text'|trans }}</p>
+            {# A confirmed result removed at the desk since: not "every result is confirmed" (review_logic.js lookLine()) #}
+            <p class="mb-0" data-online-review-target="doneText" data-done="removed" hidden>{{ 'online_rounds.review.done_text_removed'|trans }}</p>
             <a href="{{ path('results_desk', {roundId: round_id}) }}" class="btn btn-primary" data-online-tool="results-done">
                 <i class="bi bi-trophy me-1" aria-hidden="true"></i>{{ 'results_desk.tools.results'|trans }}
             </a>

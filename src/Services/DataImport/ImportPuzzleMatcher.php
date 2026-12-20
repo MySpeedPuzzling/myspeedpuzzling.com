@@ -159,7 +159,7 @@ readonly final class ImportPuzzleMatcher
         $results = [];
 
         foreach ($waiting as $puzzle) {
-            $said = ImportPuzzleTierRules::similar($puzzle['pieces'], $similar[$puzzle['id']] ?? []);
+            $said = ImportPuzzleTierRules::similar($puzzle['pieces'], $similar[$puzzle['id']] ?? [], otherPiecesBySameNameOnly: true);
             $results[] = ['id' => $puzzle['id'], 'tier' => $said['tier']->value, 'candidates' => $said['candidates']];
         }
 

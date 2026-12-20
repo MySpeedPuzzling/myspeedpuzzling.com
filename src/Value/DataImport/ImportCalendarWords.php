@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Value\DataImport;
 
 /**
- * The words of a written date in the six languages of the site: month names with their short forms (Czech also in the
+ * The words of a written date in the six languages of the site (months also in Swedish and Hungarian): month names with their short forms (Czech also in the
  * form a date uses - "3. března"), weekday names, and the small words in between. All in lower case without accents,
  * the way ImportText::plain() hands a text over.
  */
@@ -37,6 +37,10 @@ final readonly class ImportCalendarWords
         'janvier' => 1, 'fevrier' => 2, 'mars' => 3, 'avril' => 4, 'juin' => 6, 'juillet' => 7, 'aout' => 8,
         'septembre' => 9, 'octobre' => 10, 'novembre' => 11, 'decembre' => 12,
         'janv' => 1, 'fevr' => 2, 'fev' => 2, 'avr' => 4, 'juil' => 7,
+        // Swedish and Hungarian: not languages of the site - the months of Puzzle Tracker's exports in them
+        'januari' => 1, 'februari' => 2, 'maj' => 5, 'augusti' => 8,
+        'marcius' => 3, 'aprilis' => 4, 'majus' => 5, 'junius' => 6, 'julius' => 7, 'augusztus' => 8, 'szeptember' => 9,
+        'febr' => 2, 'marc' => 3, 'szept' => 9,
     ];
 
     /** @var list<string> */

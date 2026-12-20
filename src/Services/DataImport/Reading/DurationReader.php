@@ -36,8 +36,9 @@ final readonly class DurationReader
 
     // Unit words of en / cs / de / es / fr / ja - none has an accent, the case does not matter. A Latin word must end
     // there ("5 stars" is no "5 s"); a Japanese unit may be followed by anything ("23分くらい")
-    private const string HOURS = '(?:(?:hours?|hrs?|hodin[ayu]?|hod|stunden?|std|horas?|heures?|h)\.?(?!\p{L})|時間|時)';
-    private const string MINUTES = '(?:(?:minutes?|minuten|minut[ayuo]?s?|mins?|mn|m)\.?(?!\p{L})|分間|分|[\'′’](?![\'′’]))';
+    // Hungarian "1ó 36p" (Puzzle Tracker's export): "p" only right after one or two digits - "500p" is pieces
+    private const string HOURS = '(?:(?:hours?|hrs?|hodin[ayu]?|hod|stunden?|std|horas?|heures?|h|ó)\.?(?!\p{L})|時間|時)';
+    private const string MINUTES = '(?:(?:minutes?|minuten|minut[ayuo]?s?|mins?|mn|m|(?<![0-9]{3})(?<=[0-9])p)\.?(?!\p{L})|分間|分|[\'′’](?![\'′’]))';
     private const string SECONDS = '(?:(?:seconds?|secondes?|sekund[ayue]?n?|segundos?|secs?|segs?|sek|s)\.?(?!\p{L})|秒間|秒|"|”|\'\'|′′|’’)';
 
     // Between two parts: nothing, a comma, or "and" in the six languages

@@ -156,17 +156,28 @@ class CompetitionTeam
         return true;
     }
 
+    /**
+     * The captain leaves for another pair/team and nothing was recorded on their row (the caller makes sure): the row is free
+     * to be another one's captain, and the next member whose phone writes becomes this team's (ClaimOnlineTeamCaptain)
+     */
+    public function letGoOfOnlineCaptain(CompetitionParticipantRound $memberRound): void
+    {
+        if ($this->onlineCaptainRound === $memberRound) {
+            $this->onlineCaptainRound = null;
+        }
+    }
+
     public function changeDivision(null|CompetitionDivision $division): void
     {
         $this->division = $division;
     }
 
     /**
-     * Free text typed by an organizer: single spaces, empty means no name.
+     * Free text somebody typed: single spaces, no control characters (a null byte no database takes), empty means no name.
      */
     public static function cleanName(null|string $name): null|string
     {
-        $name = trim((string) preg_replace('/\s+/u', ' ', $name ?? ''));
+        $name = trim((string) preg_replace('/[\s\p{Cc}]+/u', ' ', $name ?? ''));
 
         return $name === '' ? null : $name;
     }

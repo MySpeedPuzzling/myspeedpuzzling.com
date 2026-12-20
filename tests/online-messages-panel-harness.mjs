@@ -241,7 +241,7 @@ function setUp({ storage = memoryStorage(), answers = [], streamLive = true, tim
                 return next === null ? { kind: 'offline' } : { kind: 'ok', data: next };
             },
         },
-        clock: { serverNow: () => nowMs },
+        clock: { serverNow: () => (typeof nowMs === 'function' ? nowMs() : nowMs) },
         t: (key, params) => unfilled(realTexts.t(key, params)),
         tc: (key, count, params) => unfilled(realTexts.tc(key, count, params)),
         participantId: ME,
@@ -425,6 +425,35 @@ const scenarios = {
         preview.panel.mount(preview.element, preview.context);
         preview.panel.update(running(), { screen: 'running' });
         assert.equal(linkButton(preview.element), null);
+    },
+
+    'somebody whose partner nobody confirmed reaches the hosts once their round runs - never as "I\'m done"': async () => {
+        const at = STARTED_AT + 10_000;
+        const timers = fakeTimers();
+        const scene = setUp({ timers, nowMs: () => STARTED_AT + timers.now() });
+        const state = (awaits, extra = {}) => ({ round: { id: ROUND, status: 'scheduled', startedAtMs: at, stoppedAtMs: null, awaits, ...extra } });
+        scene.panel.mount(scene.element, scene.context);
+        scene.panel.update(state('to_confirm'), { screen: 'not_entered' });
+        assert.equal(linkButton(scene.element), null, 'before the start the page says all there is');
+        await timers.advance(10_000);
+        assert.ok(linkButton(scene.element), 'at the start itself');
+
+        linkButton(scene.element).click();
+        const box = scene.element.children[3];
+        assert.equal(box.children.find((node) => node._text?.startsWith("I'm done")), undefined);
+        // Drawn again while they write: the sheet stays
+        scene.panel.update(state('to_confirm'), { screen: 'not_entered' });
+        assert.equal(box.open, true);
+        box.children.find((node) => node._text === TEXTS.messages_problem).click();
+        await timers.advance(0);
+        assert.deepEqual(scene.sent.map(({ roundId, kind, claimedMs }) => ({ roundId, kind, claimedMs })), [{ roundId: ROUND, kind: 'problem', claimedMs: at }]);
+
+        // Really not in the round, without a partner, or over: no link
+        for (const other of [state(undefined), state('nobody'), state('to_confirm', { stoppedAtMs: at })]) {
+            scene.panel.update(other, { screen: 'not_entered' });
+            assert.equal(linkButton(scene.element), null, JSON.stringify(other));
+        }
+        scene.panel.unmount();
     },
 
     "Android's Back closes the sheet (a <dialog>) and keeps the typed text; a host's message stays until OK": async () => {

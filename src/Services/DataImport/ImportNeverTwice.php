@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\DataImport;
 
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use SpeedPuzzling\Web\Entity\DataImportRow;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Entity\Puzzle;
 use SpeedPuzzling\Web\Entity\PuzzleSolvingTime;
@@ -46,11 +47,13 @@ readonly final class ImportNeverTwice
     /**
      * The player's results of the puzzle no row has spoken for yet.
      *
+     * @param null|list<array{id: string, day: string, precision: DatePrecision, seconds: null|int, type: PuzzlingType}> $results resultsOnProfile(), when the caller has them
+     *
      * @return list<array{id: string, day: string, precision: DatePrecision, seconds: null|int, type: PuzzlingType}>
      */
-    public function freeResultsOnProfile(Player $player, Puzzle $puzzle): array
+    public function freeResultsOnProfile(Player $player, Puzzle $puzzle, null|array $results = null): array
     {
-        $results = $this->resultsOnProfile($player, $puzzle);
+        $results ??= $this->resultsOnProfile($player, $puzzle);
 
         if ($results === []) {
             return [];
@@ -162,7 +165,8 @@ readonly final class ImportNeverTwice
 
     /**
      * A free result that may be this row written differently (README step 4) - the player is asked, nothing is added
-     * by itself. Two exact days: the same time on another day, or the same day with another time. A month or a year
+     * by itself. Two exact days: the same time on another day, the same day with another time - or both the same but
+     * solo against pair or team (a pair's result once read as solo). A month or a year
      * on either side: the same time - in another period, or in the same one where the result knows less than the row
      * ("another time in the same year" says nothing: a puzzle is solved again and again).
      *
@@ -174,7 +178,8 @@ readonly final class ImportNeverTwice
             $sameTime = $seconds !== null && $result['seconds'] === $seconds;
 
             if ($precision === DatePrecision::Day && $result['precision'] === DatePrecision::Day) {
-                if (($result['day'] === $day) !== $sameTime) {
+                // (Both the same: equal() took it - unless it stands there as another kind, solo instead of a pair)
+                if ($sameTime || $result['day'] === $day) {
                     return $result['id'];
                 }
 
@@ -187,6 +192,51 @@ readonly final class ImportNeverTwice
         }
 
         return null;
+    }
+
+    /**
+     * Whether a result some other row made - or found - is the row's solve: of another import, one with the same time,
+     * or of the same day when only one of the two knows a time; of this import, the very day and time. Such a result is spoken
+     * for, so neither equal() nor similar() sees it; normally the rows' keys say it is the same one. But a file that
+     * is read better than before has other keys (a pair that was read as solo, a brand that was not seen), and a file
+     * may name one puzzle in two ways: the player is asked then, never given the solve a second time.
+     *
+     * Rows of this import that name the puzzle alike are ImportEqualRows' part (a log of attempts may well have two
+     * equal ones); without a time no row of this import counts at all.
+     *
+     * @param list<array{id: string, day: string, precision: DatePrecision, seconds: null|int, type: PuzzlingType}> $results resultsOnProfile()
+     */
+    public function anotherRowHasIt(Player $player, array $results, DataImportRow $row, string $day, null|int $seconds, DatePrecision $precision = DatePrecision::Day): bool
+    {
+        $date = new DateTimeImmutable($day);
+        $same = [];
+        $elsewhere = [];
+
+        foreach ($results as $result) {
+            $coarser = self::rank($result['precision']) > self::rank($precision) ? $result['precision'] : $precision;
+            $samePeriod = $coarser->holds($date, new DateTimeImmutable($result['day']));
+            $sameTime = $result['seconds'] === $seconds;
+
+            if ($seconds !== null && $sameTime && $samePeriod && $result['precision'] === $precision) {
+                $same[] = $result['id'];
+            }
+
+            // Another reading of the same data may have missed the time, or turned day and month around. "Solved in
+            // 2021" without a time, twice, says nothing: a puzzle is solved again and again
+            if (
+                ($seconds !== null && $sameTime)
+                || ($samePeriod && $sameTime && $coarser === DatePrecision::Day)
+                || ($samePeriod && ($seconds === null) !== ($result['seconds'] === null))
+            ) {
+                $elsewhere[] = $result['id'];
+            }
+        }
+
+        $playerId = $player->id->toString();
+        $importId = $row->import->id->toString();
+
+        return ($elsewhere !== [] && $this->rowRepository->isSpokenForElsewhere($playerId, $elsewhere, $importId, null))
+            || ($same !== [] && $this->rowRepository->isSpokenForElsewhere($playerId, $same, $importId, $row->puzzleKey));
     }
 
     /**
@@ -253,7 +303,7 @@ readonly final class ImportNeverTwice
     /**
      * @return list<array{id: string, day: string, precision: DatePrecision, seconds: null|int, type: PuzzlingType}>
      */
-    private function resultsOnProfile(Player $player, Puzzle $puzzle): array
+    public function resultsOnProfile(Player $player, Puzzle $puzzle): array
     {
         /** @var list<array{id: \Ramsey\Uuid\UuidInterface, secondsToSolve: null|int, finishedAt: null|DateTimeImmutable, trackedAt: DateTimeImmutable, puzzlingType: PuzzlingType, finishedAtPrecision: null|DatePrecision}> $results */
         $results = $this->entityManager->createQueryBuilder()

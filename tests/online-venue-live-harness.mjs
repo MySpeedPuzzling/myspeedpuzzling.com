@@ -143,6 +143,24 @@ await scenario('a swapped list keeps the rounds the host ticked', async () => {
     return JSON.stringify(swapped.map((box) => box.checked)) === '[false,true,true]' ? null : JSON.stringify(swapped);
 });
 
+await scenario('a swapped list keeps who the host said the partners are', async () => {
+    // Answers a selector the way a page does - by the types it names
+    const list = (radios) => ({ querySelectorAll: (selector) => (selector.includes('[type="radio"]') ? radios : []) });
+    const ticks = ticksOf(list([{ id: 'ben', checked: false }, { id: 'new', checked: true }]));
+    const swapped = [{ id: 'ben', checked: true }, { id: 'new', checked: false }];
+    restoreTicks(list(swapped), ticks);
+    return JSON.stringify(swapped.map((radio) => radio.checked)) === '[false,true]' ? null : JSON.stringify(swapped);
+});
+
+await scenario('a suggestion nobody touched goes with the list that made it', async () => {
+    const list = (radios) => ({ querySelectorAll: () => radios });
+    // Nora was the one clear answer; she has come since, and a host has to say it
+    const ticks = ticksOf(list([{ id: 'nora', checked: true, defaultChecked: true }, { id: 'new', checked: false, defaultChecked: false }]));
+    const swapped = [{ id: 'nora', checked: false }, { id: 'new', checked: false }];
+    restoreTicks(list(swapped), ticks);
+    return swapped.some((radio) => radio.checked) ? JSON.stringify(swapped) : null;
+});
+
 // The little of a page the swap needs: rows on the screen with a text field, an opened question and a button
 function page({ rowsAbove = 0, typed = 'Pat Twin', open = false, answered = false }) {
     const focused = [];
@@ -398,6 +416,37 @@ await scenario('the hosts\' moderation list (rows without data-venue marks): a r
     const host = readFileSync(new URL('../assets/controllers/online_messages_host_controller.js', import.meta.url), 'utf8');
     if (!/new FreshControls\(\{[^}]*keyOf:\s*formControlKeyOf/.test(host)) return 'the hosts\' lists do not match buttons by their form';
     if (!/swallowFreshTap\(event, this\.controls\)\s*&&\s*this\.hasSaidTarget\)\s*\{\s*this\.saidTarget\.textContent = ''/.test(host)) return 'a swallowed tap leaves the old answer';
+
+    return null;
+});
+
+await scenario('a tap the moved list ignored is told to the host, and the words go with the next tap or by themselves', async () => {
+    const { readFileSync } = await import('node:fs');
+    const source = readFileSync(new URL('../assets/controllers/online_venue_live_controller.js', import.meta.url), 'utf8');
+    const method = /\n    (ignoreFresh\(event\) \{[\s\S]*?\n    \})\n/.exec(source);
+    if (method === null) return 'the controller has no ignoreFresh()';
+
+    // The controller's own method, no DOM and no Stimulus here
+    const timers = [];
+    const { ignoreFresh } = new Function('swallowFreshTap', 'CHANGED_MS', 'setTimeout', 'clearTimeout', `return { ${method[1]} }`)(
+        swallowFreshTap, 4000, (run) => timers.push(run), (id) => { if (id) timers[id - 1] = () => {}; },
+    );
+    let fresh = true;
+    const page = {
+        controls: { isFresh: () => fresh }, changedValue: 'The list has just changed',
+        hasSaidTarget: true, saidTarget: { textContent: 'Gus is in.' }, hasChangedTarget: true, changedTarget: { hidden: true },
+    };
+    const button = { closest: () => button };
+    const tap = () => ignoreFresh.call(page, { target: button, detail: 1, preventDefault() {}, stopImmediatePropagation() {} });
+
+    tap();
+    if (page.changedTarget.hidden || page.saidTarget.textContent !== page.changedValue) return 'an ignored tap said nothing';
+    timers.at(-1)();
+    if (!page.changedTarget.hidden) return 'the words never go';
+    tap();
+    fresh = false;
+    tap();
+    if (!page.changedTarget.hidden) return 'the words stayed over a tap that worked';
 
     return null;
 });

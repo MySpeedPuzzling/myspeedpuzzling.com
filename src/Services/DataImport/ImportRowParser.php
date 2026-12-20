@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\DataImport;
 
+use DateTimeImmutable;
+use DateTimeZone;
+use SpeedPuzzling\Web\Value\CustomFieldType;
+use SpeedPuzzling\Web\Value\DatePrecision;
 use SpeedPuzzling\Web\Services\DataImport\Reading\BarcodeCellReader;
 use SpeedPuzzling\Web\Services\DataImport\Reading\CopiesReader;
 use SpeedPuzzling\Web\Services\DataImport\Reading\DurationReader;
@@ -72,6 +76,22 @@ final readonly class ImportRowParser
         'wish_list' => ['wish list', 'wishlist', 'wish', 'wanted', 'prani', 'chci', 'wunschliste', 'wunsch', 'deseos', 'souhait', '欲しい'],
     ];
 
+    /**
+     * What a word of a status column makes a row - null for a word we do not know.
+     */
+    public static function statusMeaning(string $text): null|ImportWordMeaning
+    {
+        $word = ImportText::plain($text);
+
+        foreach (self::STATUS_WORDS as $meaning => $words) {
+            if (in_array($word, $words, true)) {
+                return ImportWordMeaning::from($meaning);
+            }
+        }
+
+        return null;
+    }
+
     public function __construct(
         private PuzzleRowFilter $rowFilter,
         private DurationReader $durationReader,
@@ -116,6 +136,7 @@ final readonly class ImportRowParser
         }
 
         $layout = $mapping->layout === null ? null : KnownExportLayout::byId($mapping->layout);
+        $cells = $layout?->cells($cells) ?? $cells;
         $row = new ImportRowDraft();
 
         foreach ($mapping->columns as $column) {
@@ -144,6 +165,13 @@ final readonly class ImportRowParser
         // The player's own word about a field of this row stands instead of what its cell says
         ImportRowAnswers::apply($rowAnswers, $row);
 
+        // "Waiting list" or "In progress" beside a solve date: solved once and to be done again, or only moved to the
+        // wrong folder - the player says which, the date is never dropped without a word
+        if ($layout?->everyRowIsAPuzzle === true && $row->meaning === ImportWordMeaning::Owned && $row->date !== null && isset($rowAnswers[ImportField::Status->value]) === false) {
+            $status = $mapping->column(ImportField::Status);
+            $row->problem(ImportField::Status, 'status_with_date', $status === null ? '' : self::text($cells[$status->column] ?? [], $layout));
+        }
+
         if ($lookup !== null && $row->name !== null && ($row->brand === null || $row->pieces === null)) {
             $found = $lookup->find($row->name);
 
@@ -170,7 +198,7 @@ final readonly class ImportRowParser
             $row->pieces !== null || $row->hasProblemOf(ImportField::Pieces),
             $row->barcodes !== [],
             $hasResult,
-            $row->sourceRowId !== null,
+            $row->sourceRowId !== null || ($layout?->everyRowIsAPuzzle === true && $row->name !== null),
         );
 
         if ($leftOut !== null) {
@@ -187,6 +215,11 @@ final readonly class ImportRowParser
             return ParsedImportRow::leftOut(ImportRowLeftOut::NotMine);
         }
 
+        if ($kind === DataImportRowKind::WishList && ($rowAnswers[ImportRowAnswers::NOT_WISHED] ?? null) === true) {
+            return ParsedImportRow::leftOut(ImportRowLeftOut::ByPlayer);
+        }
+
+        $kind = self::undated($kind, $row, $layout, $mapping, $options);
         $isResult = $kind === DataImportRowKind::Result || $kind === DataImportRowKind::Both;
         $isOwned = $kind === DataImportRowKind::Owned || $kind === DataImportRowKind::Both;
 
@@ -259,6 +292,8 @@ final readonly class ImportRowParser
             'attempt' => $isResult ? $row->attempt : null,
             'withoutBox' => $isResult ? $row->withoutBox : null,
             'alreadyOnMsp' => $isResult ? $row->alreadyOnMsp : null,
+            // Its year is the player's one answer for every solve without a day, not the file's word
+            'undated' => $isResult && $row->undated ? true : null,
             'comment' => $row->comment,
             'collection' => $row->collection,
             'copies' => $row->copies,
@@ -280,6 +315,42 @@ final readonly class ImportRowParser
             $keys['result'] ?? $keys['owned'] ?? $keys['wishList'] ?? null,
             $row->sourceRowId,
         );
+    }
+
+    /**
+     * A row an app's status calls solved, without a day ("Completed" and nothing more): the sheet's one answer
+     * (ImportQuestionType::UndatedSolves) dates it to a year - or keeps its puzzle in the collection only. Unanswered,
+     * the row waits: a solve is never dated by us.
+     */
+    private static function undated(DataImportRowKind $kind, ImportRowDraft $row, null|KnownExportLayout $layout, ImportMapping $mapping, ImportSheetOptions $options): DataImportRowKind
+    {
+        if (
+            $layout === null || $layout->statusWords === [] || $row->date !== null || $row->hasProblemOf(ImportField::SolvedOn)
+            || in_array($kind, [DataImportRowKind::Result, DataImportRowKind::Both], true) === false
+        ) {
+            return $kind;
+        }
+
+        if (is_int($options->undated)) {
+            $row->date = new DateTimeImmutable(sprintf('%04d-01-01', $options->undated), new DateTimeZone('UTC'));
+            $row->precision = DatePrecision::Year;
+            $row->undated = true;
+
+            return $kind;
+        }
+
+        if ($options->undated === ImportQuestion::COLLECTION_ONLY) {
+            // A puzzle that is sold has no place in the collection either: its result goes on waiting for a date
+            return $kind === DataImportRowKind::Both ? DataImportRowKind::Owned : $kind;
+        }
+
+        foreach ($mapping->questions as $question) {
+            if ($question->type === ImportQuestionType::UndatedSolves) {
+                $row->problem(ImportField::SolvedOn, PendingQuestionRows::UNDATED_OPEN);
+            }
+        }
+
+        return $kind;
     }
 
     private function role(ImportColumnRole $role, string $text, ImportRowDraft $row): void
@@ -403,7 +474,8 @@ final readonly class ImportRowParser
 
                 break;
             case ImportField::ReadyMadeField:
-                if ($column->readyMade !== null) {
+                // An app's "0 stars" is "not rated"
+                if ($column->readyMade !== null && ($column->reason !== MappedColumn::BY_KNOWN_EXPORT || $column->readyMade->type() !== CustomFieldType::Rating || $text !== '0')) {
                     $value = $cell['v'] ?? null;
                     $row->custom[$column->readyMade->value] = is_int($value) || is_float($value) || is_bool($value) || StoredCells::kind($cell) === 'date'
                         ? $value
@@ -564,12 +636,12 @@ final readonly class ImportRowParser
             return;
         }
 
-        foreach (self::STATUS_WORDS as $meaning => $words) {
-            if (in_array($word, $words, true)) {
-                $row->meaning = ImportWordMeaning::from($meaning);
+        $meaning = self::statusMeaning($text);
 
-                return;
-            }
+        if ($meaning !== null) {
+            $row->meaning = $meaning;
+
+            return;
         }
 
         $input = StoredCells::input($cell);
@@ -620,7 +692,11 @@ final readonly class ImportRowParser
         }
 
         $whole = ImportText::plain($text);
-        $words = [$whole, ...array_slice(preg_split('/[\s,;]+/u', $whole, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 50)];
+        // An app's tags may stand without a space between them: "#PairsSpeed#Club"
+        $split = $layout === null ? '/[\s,;]+/u' : '/[\s,;]+|(?=#)/u';
+        $words = [$whole, ...array_slice(preg_split($split, $whole, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, 50)];
+
+        $types = [];
 
         foreach (array_unique($words) as $word) {
             $answer = is_array($answers) ? $answers[$word] ?? null : null;
@@ -628,14 +704,23 @@ final readonly class ImportRowParser
 
             match ($meaning) {
                 ImportWordMeaning::Result, ImportWordMeaning::Owned, ImportWordMeaning::WishList, ImportWordMeaning::Both => $row->meaning = $isStatus ? $meaning : $row->meaning,
-                ImportWordMeaning::Solo => $row->type ??= PuzzlingType::Solo,
-                ImportWordMeaning::Pair => $row->type ??= PuzzlingType::Duo,
-                ImportWordMeaning::Team => $row->type ??= PuzzlingType::Team,
+                ImportWordMeaning::Solo => $types['solo'] = PuzzlingType::Solo,
+                ImportWordMeaning::Pair => $types['duo'] = PuzzlingType::Duo,
+                ImportWordMeaning::Team => $types['team'] = PuzzlingType::Team,
                 ImportWordMeaning::FirstTry => $row->firstTry = true,
                 ImportWordMeaning::NotMine, ImportWordMeaning::Borrowed => $row->notMine = true,
                 ImportWordMeaning::Nothing, null => null,
             };
         }
+
+        if (count($types) > 1 && $row->type === null) {
+            // "#1pers #2pers": the cell says two things - the player says which, never the first one of them
+            $row->problem(ImportField::SolvingType, 'type_unknown', $text);
+
+            return;
+        }
+
+        $row->type ??= array_first($types);
     }
 
     /**

@@ -70,6 +70,7 @@ final class UnlistedDataCoverageTest extends TestCase
         'MessageHandler/SuggestUnlistedPuzzlePairingsHandler.php' => 'The daily look at the grown catalogue: reads unlisted puzzles (what the file said of them) to ask the catalogue, marks a suggestion on them and tells their own player once - pairs nothing, shows nothing to anybody else.',
         'MessageHandler/ContinueImportBatchesHandler.php' => 'The sweeper: asks which pairings stand still (ids only) and queues them again.',
         'MessageHandler/UndoImportRowHandler.php' => 'Undo of the importing player\'s own row: hands a row that made unlisted things to UnlistedRowWriter::takeBack() - nothing is read out or shown.',
+        'Repository/DataImportRowRepository.php' => 'The rows of the importing player\'s own import, read again: asks by id whether the unlisted result or mark a row made is still there (yes / no) - nothing is read out or shown.',
         'Services/DataImport/ImportRowAdder.php' => 'A row of the importing player\'s own "Add" whose puzzle they keep as unlisted is handed to UnlistedRowWriter - nothing is read out or shown.',
     ];
 

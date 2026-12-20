@@ -1,0 +1,7 @@
+{#
+    "3 pairs or teams to confirm" - before the start and while the round runs, on the control room and the Round Stopwatch of a
+    pair or team round (docs/features/online-competitions/venue-parts.md §9). A hint and the way to the attendance page: the
+    start never waits for it, and it stands below the buttons, so it moves none of them. The count goes up and down with the
+    answers of online_live (assets/online/pairs_to_confirm.js). Variables: competition_id, count.
+#}
+<p class="online-pairs-to-confirm" role="status" data-online-pairs-to-confirm="{{ browser_translation('online_rounds.control.pairs_to_confirm')|json_encode|e('html_attr') }}"{{ count > 0 ? '' : ' hidden' }}><i class="bi bi-people me-1" aria-hidden="true"></i><a href="{{ path('online_venue_attendance', {competitionId: competition_id}) }}" data-turbo="false" data-online-tool="pairs">{{ 'online_rounds.control.pairs_to_confirm'|trans({'%count%': count}) }}</a></p>

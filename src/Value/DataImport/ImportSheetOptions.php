@@ -58,6 +58,11 @@ final readonly class ImportSheetOptions
          * empty): a sheet whose title says pair or team asks once, not again after every change of its columns
          */
         public bool $solvingTypeAnswered = false,
+        /**
+         * The player's answer about solves without a day (ImportQuestionType::UndatedSolves): the year they are dated
+         * to, or ImportQuestion::COLLECTION_ONLY
+         */
+        public null|int|string $undated = null,
     ) {
     }
 
@@ -86,6 +91,7 @@ final readonly class ImportSheetOptions
             $this->collectionLabel,
             $this->partner,
             $this->solvingTypeAnswered,
+            $this->undated,
         );
     }
 
@@ -134,6 +140,11 @@ final readonly class ImportSheetOptions
         return $this->with(['year' => ['year' => $year, 'by' => $by]]);
     }
 
+    public function withUndated(null|int|string $undated): self
+    {
+        return $this->with(['undated' => $undated]);
+    }
+
     public function withLookupSheet(null|string $sheetId): self
     {
         return $this->with(['lookupSheetId' => $sheetId]);
@@ -164,7 +175,7 @@ final readonly class ImportSheetOptions
      */
     private function with(array $changed): self
     {
-        /** @var array{durations: array<string, array{rule: DurationReadingRule, by: string}>, dateOrder: null|array{order: DateOrder, by: string}, shortDates: null|array{meaning: ShortDateMeaning, by: string}, typedDatesSwapped: null|bool, year: null|array{year: int|string, by: string}, solvingType: null|PuzzlingType, lookupSheetId: null|string, collectionLabel: null|string, partner: null|string, solvingTypeAnswered: bool} $all */
+        /** @var array{durations: array<string, array{rule: DurationReadingRule, by: string}>, dateOrder: null|array{order: DateOrder, by: string}, shortDates: null|array{meaning: ShortDateMeaning, by: string}, typedDatesSwapped: null|bool, year: null|array{year: int|string, by: string}, solvingType: null|PuzzlingType, lookupSheetId: null|string, collectionLabel: null|string, partner: null|string, solvingTypeAnswered: bool, undated: null|int|string} $all */
         $all = [...get_object_vars($this), ...$changed];
 
         return new self(...$all);
@@ -189,6 +200,7 @@ final readonly class ImportSheetOptions
             'collectionLabel' => $this->collectionLabel,
             'partner' => $this->partner,
             'solvingTypeAnswered' => $this->solvingTypeAnswered,
+            'undated' => $this->undated,
         ];
     }
 
@@ -233,6 +245,12 @@ final readonly class ImportSheetOptions
             throw new InvalidImportMapping('The year must be a year from 1950 to 2100.');
         }
 
+        $undated = $data['undated'] ?? null;
+
+        if ($undated !== null && $undated !== ImportQuestion::COLLECTION_ONLY && (is_int($undated) === false || $undated < 1950 || $undated > 2100)) {
+            throw new InvalidImportMapping('Solves without a day are dated to a year from 1950 to 2100, or kept out.');
+        }
+
         $lookupSheetId = StoredShape::nullableString($data, 'lookupSheetId', 36);
 
         if ($lookupSheetId !== null && preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $lookupSheetId) !== 1) {
@@ -250,6 +268,7 @@ final readonly class ImportSheetOptions
             StoredShape::nullableString($data, 'collectionLabel', 200),
             StoredShape::nullableString($data, 'partner', 200),
             ($data['solvingTypeAnswered'] ?? false) === true,
+            $undated,
         );
     }
 

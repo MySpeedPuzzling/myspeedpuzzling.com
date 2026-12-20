@@ -97,6 +97,18 @@ readonly final class ConfirmImportMappingHandler
         $current = ImportMapping::fromArray($sheet->mapping ?? []);
         $options = $this->decisions->answered($current, ImportSheetOptions::fromArray($sheet->options), $message->answers);
         $mapping = $message->mapping === null ? $current : self::asThePlayerSaid(ImportMapping::fromArray($message->mapping), $current);
+
+        // "Solved without a date: 2025" was said about the rows of that date and status column. With another column
+        // there it is asked again - a whole sheet is never dated by an answer about a few rows
+        if (
+            isset($message->answers[ImportQuestionType::UndatedSolves->value]) === false && array_any(
+                [ImportField::SolvedOn, ImportField::Status],
+                static fn (ImportField $field): bool => $mapping->column($field)?->column !== $current->column($field)?->column,
+            )
+        ) {
+            $options = $options->withUndated(null);
+        }
+
         $options = $this->sheetWide($options, $message->sheetWide, $sheet, $sheets);
         $valueAnswers = $message->valueAnswers === null ? $sheet->valueAnswers ?? [] : self::valueAnswers($message->valueAnswers, $mapping);
 

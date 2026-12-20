@@ -197,9 +197,8 @@ Not possible this way: saying "it really was the 1st" (the date is unchanged, so
    result may produce or miss a *warning* against a result of the same month. Never a block - a block depends on who
    holds a first try, not on dates.
 3. **The edit form cannot show or set the precision** (above).
-4. **Two files that date one solve differently** ("March 2021" in one import, 14 March 2021 in a later one) make two
-   results - as two files with two different exact days always did: a result an import made is spoken for by its row
-   and is not offered as "similar". Within one file it is one result.
+4. ~~Two files that date one solve differently make two results~~ - since 2026-12-20 the player is asked when another
+   import made a result with the same time (`ImportNeverTwice::anotherRowHasIt()`). Within one file it is one result.
 5. **Month and year rows pair off in the file's order** among themselves (README: months before years).
 9. **"Which solve was first" of the baseline takes the first day of a period** (the index, above): a month result is the
    qualifying first attempt ahead of an untagged exact result later in that month. README D13 wanted such results

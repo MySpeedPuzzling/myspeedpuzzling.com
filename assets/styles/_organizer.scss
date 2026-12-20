@@ -4491,6 +4491,26 @@ html:has(.has-bar) {
     font-variant-numeric: tabular-nums;
 }
 
+// Pairs and teams to confirm before the start (venue-parts.md §9): under the buttons, so it never moves them
+.online-pairs-to-confirm {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin: .5rem 0 0;
+    color: $mng-warn;
+    font-weight: 500;
+
+    &[hidden] {
+        display: none;
+    }
+
+    a {
+        padding: .625rem 0;
+        color: inherit;
+        text-decoration: underline;
+    }
+}
+
 // As high whatever it says: the start button below it stays under the finger
 .round-clock-ready {
     display: flex;

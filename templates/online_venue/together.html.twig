@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Without JavaScript (with it the same words stand in the page's dialog, online_venue_live_controller.js): what a host reads
+    before somebody joins a pair or team that plays or has finished already (docs/features/online-competitions/
+    venue-parts.md §9). "Yes" posts the same answer again, with what was read. Variables: words (VenueTogetherWords), fields
+    (list of {name, value} - the form as it was sent), back.
+#}
+
+{% set hide_comparison_launcher = true %}
+
+{% block title %}{{ words.title }}{% endblock %}
+
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="mng pb-4">
+        <div class="mng-card" data-venue-together>
+            <h1 class="h4">{{ words.title }}</h1>
+            {% for line in words.lines %}<p>{{ line }}</p>{% endfor %}
+            <form method="post" class="online-venue-buttons">
+                {% for field in fields %}<input type="hidden" name="{{ field.name }}" value="{{ field.value }}">{% endfor %}
+                {% for key in words.keys %}<input type="hidden" name="together[]" value="{{ key }}">{% endfor %}
+                <button type="submit" class="btn btn-primary">{{ words.yes }}</button>
+                <a class="btn btn-outline-secondary" href="{{ back }}">{{ 'organizer.cancel'|trans }}</a>
+            </form>
+        </div>
+    </div>
+{% endblock %}

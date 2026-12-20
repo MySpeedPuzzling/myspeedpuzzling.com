@@ -1,0 +1,6 @@
+{# The pair's/team's own name, optional (see _partners.html.twig). Variables: is_pair, value, error (translation key, null), field, id. #}
+<div class="mb-3">
+    <label class="form-label" for="{{ id }}">{{ ('online_join.form.team_name_' ~ (is_pair ? 'pair' : 'team'))|trans }} <span class="text-muted fw-normal">{{ 'online_join.form.optional'|trans }}</span></label>
+    <input type="text" class="form-control{% if error %} is-invalid{% endif %}" id="{{ id }}" name="{{ field }}" value="{{ value }}" maxlength="255" autocomplete="off">
+    {% if error %}<div class="invalid-feedback">{{ error|trans }}</div>{% endif %}
+</div>

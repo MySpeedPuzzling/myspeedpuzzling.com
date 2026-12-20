@@ -44,6 +44,9 @@ final readonly class ImportRowAnswers
 {
     public const string LEFT_OUT = 'leftOut';
 
+    /** The wish the row made once was removed since (DataImportRowRepository::copyAsRead()): a wish is left out */
+    public const string NOT_WISHED = 'notWished';
+
     /**
      * The answer for the time field that says "No time - I didn't time this one": kept as
      * `{"text": "no_time", "value": 0}`. The row is then what an empty time cell of the file makes of it - and a

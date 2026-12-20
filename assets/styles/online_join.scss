@@ -11,6 +11,11 @@
     max-width: 34rem;
     margin: 0 auto;
     padding-bottom: 2rem;
+
+    // What is wrong at a field, readable: the theme's red is 3.5:1 on white
+    .invalid-feedback {
+        color: shade-color($danger, 30%);
+    }
 }
 
 .online-join-head {
@@ -19,7 +24,7 @@
 
     .online-join-eyebrow {
         font-size: $font-size-sm;
-        color: $text-muted;
+        color: $gray-700;
         margin-bottom: 0.25rem;
     }
 
@@ -127,7 +132,8 @@
 
 .online-join-why {
     font-size: $font-size-sm;
-    color: $text-muted;
+    // $text-muted is 3.6:1 on white
+    color: $gray-700;
     margin-top: 0.25rem;
 }
 
@@ -213,6 +219,74 @@
     height: 7.5rem;
 }
 
+// "Who is your partner?" at check-in (docs/features/online-competitions/venue-parts.md §9): one folded line a round
+.online-venue-team {
+    margin-bottom: 1rem;
+    border: 1px solid var(--#{$prefix}border-color);
+    border-radius: 0.75rem;
+
+    summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-height: 44px;
+        padding: 0.625rem 0.875rem;
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    .online-venue-team-question {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        line-height: 1.35;
+    }
+
+    &[open] > summary .bi-chevron-down {
+        transform: rotate(180deg);
+    }
+
+    .online-venue-team-fields {
+        padding: 0.25rem 0.875rem 0.875rem;
+    }
+
+    // A finger's height for what stands inside, also the compact ones of the join page
+    .form-control,
+    .form-select,
+    .ts-control,
+    .online-join-add {
+        min-height: 44px;
+    }
+}
+
+.online-venue-later {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 44px;
+    margin-bottom: 0.25rem;
+
+    &[hidden] {
+        display: none;
+    }
+
+    .form-check-input {
+        flex-shrink: 0;
+        margin-top: 0;
+    }
+
+    .form-check-label {
+        flex-grow: 1;
+        padding: 0.625rem 0;
+    }
+}
+
 // The hosts' attendance view: an answered row says in its own place (and at its own height, set by the script) what was done.
 // Undo stands at the far end of the first line, away from where the row's buttons were - and it asks first
 .online-venue-answered {
@@ -237,6 +311,195 @@
     overflow-wrap: anywhere;
 }
 
+// Who a name is, in a host's answer for a pair or team (venue-parts.md §9): one choice a line, a finger high
+.online-venue-who {
+    margin-bottom: 0.75rem;
+
+    .form-check {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        min-height: 44px;
+        margin: 0;
+        padding: 0.5rem 0 0 0;
+
+        .form-check-input {
+            flex-shrink: 0;
+            float: none;
+            margin: 0.125rem 0 0;
+        }
+
+        .form-check-label {
+            flex-grow: 1;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+    }
+
+    // What tells a new person apart is asked once they are one
+    .online-venue-new-name {
+        display: none;
+        padding: 0.25rem 0 0.5rem 1.75rem;
+    }
+
+    &:has(input[value='new']:checked) .online-venue-new-name {
+        display: block;
+    }
+
+    // A browser without :has() shows it always: a new person of a taken name is refused without it
+    @supports not selector(:has(*)) {
+        .online-venue-new-name {
+            display: block;
+        }
+    }
+}
+
+// Clear already: one line with what happens, the choices behind "Change"
+.online-venue-decided {
+    margin-bottom: 0.25rem;
+
+    summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-height: 44px;
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+    }
+
+    .online-venue-decided-what {
+        min-width: 0;
+        overflow-wrap: anywhere;
+        line-height: 1.35;
+    }
+
+    .online-venue-decided-change {
+        flex-shrink: 0;
+        font-size: $font-size-sm;
+        text-decoration: underline;
+    }
+}
+
+// Who somebody is: side by side where there is room, the new person's name field below all of them
+@media (min-width: 768px) {
+    .online-venue-who {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        column-gap: 1.75rem;
+
+        legend,
+        .online-venue-new-name {
+            flex: 0 0 100%;
+        }
+
+        .online-venue-new-name {
+            order: 1;
+        }
+    }
+}
+
+// Every answer of a check-in in one row where there is room, one under the other on a phone
+.online-venue-buttons,
+.online-venue-choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+
+    .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        max-width: 100%;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+}
+
+.online-venue-buttons {
+    padding-top: 0.5rem;
+}
+
+.online-venue-choices {
+    gap: 0.75rem;
+
+    > form {
+        max-width: 18rem;
+    }
+}
+
+// "Same partner as in Pairs A", under the question it fills
+.online-venue-same {
+    min-height: 44px;
+    margin: -0.5rem 0 1rem;
+    white-space: normal;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+// Pairs to confirm of a round that runs already: the first thing on the hosts' page
+.online-venue-urgent {
+    padding: 0.75rem;
+    border: 2px solid $danger;
+    border-radius: 0.875rem;
+    background: tint-color($danger, 94%);
+    scroll-margin-top: 5rem;
+}
+
+// On a wide page the section is a grid of two columns: the mark stands over both
+.online-venue-urgent-mark {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0 0 0.25rem;
+    color: shade-color($danger, 30%);
+    font-weight: 700;
+}
+
+// Somebody came under a name whose account says the place is theirs: $danger itself is too light for a small text on white
+.online-venue-account-asks {
+    color: shade-color($danger, 35%);
+
+    a {
+        color: inherit;
+        font-weight: 600;
+        text-decoration: underline;
+    }
+}
+
+.online-venue-partners {
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--#{$prefix}border-color);
+}
+
+// A solve recorded in advance, which a pair or team would share: read before the answer
+.online-venue-ahead {
+    display: flex;
+    gap: 0.5rem;
+    margin: 0.25rem 0 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-left: 4px solid $warning;
+    border-radius: 0.25rem;
+    background: tint-color($warning, 88%);
+    color: $gray-900;
+    font-size: $font-size-sm;
+    overflow-wrap: anywhere;
+
+    > span {
+        min-width: 0;
+    }
+}
+
 // Why an answer did nothing, under the row's buttons
 .online-venue-refused {
     flex-basis: 100%;
@@ -245,6 +508,29 @@
     border: 1px solid $warning;
     border-radius: 0.5rem;
     font-size: $font-size-sm;
+}
+
+// "The list has just changed - tap again": over the page for a moment, so nothing under a finger moves again
+.online-venue-changed {
+    position: fixed;
+    z-index: 1030;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+    left: 1rem;
+    width: fit-content;
+    max-width: calc(100% - 2rem);
+    margin: 0 auto;
+    padding: 0.625rem 1rem;
+    border-radius: 0.75rem;
+    background: $gray-900;
+    box-shadow: $box-shadow;
+    color: $white;
+    font-size: $font-size-sm;
+    pointer-events: none;
+
+    &[hidden] {
+        display: none;
+    }
 }
 
 // "Let in as a new person" of a name somebody has already: a button beside "Don't let in", a whole row once it asks

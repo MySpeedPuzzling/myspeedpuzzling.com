@@ -211,7 +211,7 @@ final class LeagueOverallPagesTest extends WebTestCase
         $page = $this->browser->request('GET', self::SETTINGS);
         self::assertResponseIsSuccessful();
         self::assertCount(1, $page->filter('[data-rule-family="overall"]'));
-        self::assertCount(1, $page->filter('[data-rule-family="overall"] [data-rule-params="all_results"] input[type="text"]'));
+        self::assertCount(1, $page->filter('[data-rule-family="overall"] [data-rule-params="all_results"] input[type="text"][name$="[name]"]'));
 
         $form = $page->filter('[data-league-settings-save]')->form();
         $name = $form->getFormNode()->getAttribute('name');

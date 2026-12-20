@@ -48,7 +48,7 @@
                     <summary class="small">{{ 'online_venue.welcome_back.not_you'|trans }}</summary>
                     <p class="small mt-2 mb-2">{{ 'online_venue.welcome_back.not_you_text'|trans({'%name%': participant.name}) }}</p>
                     <form method="post" action="{{ page_url }}" data-turbo="false">
-                        <input type="hidden" name="action" value="forget">
+                        <input type="hidden" name="act" value="forget">
                         <button type="submit" class="btn btn-outline-secondary btn-sm" data-venue-forget>{{ 'online_venue.welcome_back.not_you_yes'|trans }}</button>
                     </form>
                 </details>

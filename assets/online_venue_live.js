@@ -13,6 +13,8 @@
 
 import { OfficialResultsEvents } from './official_results_events.js';
 
+// A row of the hosts' list: somebody waiting, somebody whose partners wait for a word, a person of the event
+export const ROW = '[data-venue-waiting], [data-venue-confirm], [data-venue-person]';
 export const SIGNAL_TYPE = 'venue.signal';
 export const SIGNAL_JITTER_MS = 1500;
 export const POLL_SPREAD = 0.2;
@@ -354,21 +356,24 @@ export function formControlKeyOf(element) {
 
 /**
  * What a host is in the middle of in the attendance view survives the live swap of the list: the rounds ticked for a
- * substitute, a name being typed, an opened question, the focus and the place on the screen. Take it before the swap
+ * substitute, who the partners are, a name being typed, an opened question, the focus and the place on the screen. Take it before the swap
  * (stateOf), give it back after it (restoreState). Anything without an id, or gone since, stays as the server sent it.
  */
 export function ticksOf(root) {
     const ticks = new Map();
 
-    for (const box of root.querySelectorAll('input[type="checkbox"][id]')) {
-        ticks.set(box.id, box.checked);
+    for (const box of root.querySelectorAll('input[type="checkbox"][id], input[type="radio"][id]')) {
+        // Only what the host changed: a suggestion nobody touched goes with the list that made it
+        if (box.checked !== box.defaultChecked) {
+            ticks.set(box.id, box.checked);
+        }
     }
 
     return ticks;
 }
 
 export function restoreTicks(root, ticks) {
-    for (const box of root.querySelectorAll('input[type="checkbox"][id]')) {
+    for (const box of root.querySelectorAll('input[type="checkbox"][id], input[type="radio"][id]')) {
         if (ticks.has(box.id)) {
             box.checked = ticks.get(box.id);
         }
@@ -468,7 +473,7 @@ export function restoreState(root, state, scrollBy = () => {}) {
 function anchorsOf(root) {
     const anchors = [];
 
-    for (const row of root.querySelectorAll('[data-venue-waiting], [data-venue-person]')) {
+    for (const row of root.querySelectorAll(ROW)) {
         const { top, bottom } = row.getBoundingClientRect();
 
         if (bottom > 0 && row.querySelector('[data-venue-answered]') === null) {
@@ -480,9 +485,13 @@ function anchorsOf(root) {
 }
 
 function rowKeyOf(row) {
-    return row.dataset.venueWaiting
-        ? `[data-venue-waiting="${row.dataset.venueWaiting}"]`
-        : `[data-venue-person="${row.dataset.venuePerson}"]`;
+    const { venueWaiting, venueConfirm, venuePerson } = row.dataset;
+
+    if (venueWaiting) {
+        return `[data-venue-waiting="${venueWaiting}"]`;
+    }
+
+    return venueConfirm ? `[data-venue-confirm="${venueConfirm}"]` : `[data-venue-person="${venuePerson}"]`;
 }
 
 /** A selector that finds the focused control again: its id, or its place among the buttons of its row */
@@ -491,7 +500,7 @@ function focusKeyOf(element) {
         return `#${element.id}`;
     }
 
-    const row = element.closest('[data-venue-waiting], [data-venue-person]');
+    const row = element.closest(ROW);
     const mark = [...element.attributes].find((attribute) => attribute.name.startsWith('data-venue-'));
 
     if (!row || !mark) {

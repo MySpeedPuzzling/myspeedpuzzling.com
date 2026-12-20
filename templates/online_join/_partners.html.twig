@@ -1,0 +1,40 @@
+{#
+    The partner fields of a pair or team round - the join link's form and the online venue's check-in share them
+    (docs/features/online-competitions/join-link.md §3.4, venue-parts.md §9). Sits inside an element with
+    data-controller="online-join" (one for each round). Variables: slots (OnlineJoinPartnerSlots), is_pair, members
+    (list<{name, pick}> as typed), errors (`i0`, `i1` … => translation key, `members` => one for all of them), co_puzzlers (player id =>
+    label, empty for a guest), field (the fields' name, `members` or `teams[<round>][members]`), id_prefix.
+#}
+<fieldset class="mb-3" data-join-partners>
+    <legend class="form-label fs-base">{{ ('online_join.form.partners_' ~ (is_pair ? 'pair' : 'team'))|trans }}</legend>
+    {% if errors.members is defined %}
+        <div class="alert alert-danger py-2" role="alert" data-join-error="members">{{ errors.members|trans }}</div>
+    {% endif %}
+    {% for index in 0..(slots.count - 1) %}
+        {% set member = members[index] ?? {name: '', pick: ''} %}
+        {% set error = errors['i' ~ index] ?? null %}
+        <div class="online-join-partner" data-online-join-target="partner"{% if index >= slots.shown and member.name == '' and member.pick == '' %} hidden{% endif %}>
+            <label class="visually-hidden" for="{{ id_prefix }}-{{ index }}">{{ 'online_join.form.partner_label'|trans({'%number%': index + 1}) }}</label>
+            <input type="text" class="form-control{% if error %} is-invalid{% endif %}" id="{{ id_prefix }}-{{ index }}" name="{{ field }}[{{ index }}][name]" value="{{ member.name }}" maxlength="255"
+                   placeholder="{{ index < slots.required ? 'online_join.form.partner_placeholder'|trans : 'online_join.form.partner_optional'|trans }}"
+                   data-online-join-target="partnerName" autocomplete="off"{% if error %} aria-describedby="{{ id_prefix }}-{{ index }}-error"{% endif %}>
+            {% if co_puzzlers is not empty %}
+                <select class="form-select form-select-sm" name="{{ field }}[{{ index }}][pick]" aria-label="{{ 'online_join.form.pick_label'|trans }}" data-online-join-target="pick" data-action="online-join#picked">
+                    <option value="">{{ 'online_join.form.pick_placeholder'|trans }}</option>
+                    {% for player_id, label in co_puzzlers %}
+                        <option value="{{ player_id }}"{% if member.pick == player_id %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            {% endif %}
+            {% if error %}<div class="invalid-feedback d-block" id="{{ id_prefix }}-{{ index }}-error">{{ error|trans }}</div>{% endif %}
+        </div>
+    {% endfor %}
+    {% if slots.canAddMore %}
+        <button type="button" class="btn btn-outline-secondary btn-sm online-join-add" data-action="online-join#addTeammate" data-online-join-target="add" hidden>
+            <i class="bi bi-plus-lg me-1" aria-hidden="true"></i>{{ 'online_join.form.add_teammate'|trans }}
+        </button>
+    {% endif %}
+    {% if co_puzzlers is not empty %}
+        <p class="online-join-why">{{ 'online_join.form.pick_why'|trans }}</p>
+    {% endif %}
+</fieldset>

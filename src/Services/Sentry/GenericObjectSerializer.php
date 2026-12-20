@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\HiddenResult;
 use SpeedPuzzling\Web\Entity\OnlineCheckInRequest;
 use SpeedPuzzling\Web\Entity\OnlineVenue;
 use SpeedPuzzling\Web\Message\CaptionCopyPhoto;
+use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Message\CheckInToVenue;
 use SpeedPuzzling\Web\Message\RegisterPushDevice;
 use SpeedPuzzling\Web\Message\RemovePushDevice;
@@ -63,11 +64,12 @@ final class GenericObjectSerializer
         RemovePushDevice::class => ['token'],
         // The online venue (docs/features/online-competitions/venue.md §3): its passcode, the names guests typed and the
         // waiting browser's secret
-        CheckInToVenue::class => ['passcode', 'typedName', 'insteadOfName', 'waitToken'],
+        CheckInToVenue::class => ['passcode', 'typedName', 'insteadOfName', 'waitToken', 'teams'],
+        AnswerVenueCheckInRequest::class => ['shownName', 'partnerNames'],
         WithdrawVenueCheckIn::class => ['waitToken'],
         UpdateOnlineVenue::class => ['passcode'],
         OnlineVenue::class => ['passcode'],
-        OnlineCheckInRequest::class => ['typedName', 'insteadOfName', 'waitToken'],
+        OnlineCheckInRequest::class => ['typedName', 'insteadOfName', 'waitToken', 'teams'],
     ];
 
     /**

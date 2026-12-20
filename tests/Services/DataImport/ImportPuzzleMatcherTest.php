@@ -431,7 +431,7 @@ final class ImportPuzzleMatcherTest extends KernelTestCase
     public function testTheSimilarNameSearchGoesOnInChunksUntilNothingWaits(): void
     {
         $player = $this->seedPairingPlayer('chunks');
-        $catalogue = $this->seedCataloguePuzzle('Zq Chunked Lavender Fields', 500);
+        $catalogue = $this->seedCataloguePuzzle('Zq Chunked Lavender Fields', 1000);
         [$import, $sheet] = $this->seedImport($player);
 
         for ($index = 0; $index < ImportPuzzleMatcher::SEARCH_CHUNK + 5; $index++) {

@@ -199,7 +199,8 @@ import: `docs/features/leagues/roster-import.md`; wizard: `docs/features/competi
   the sentences as JSON - nothing is saved. **Divisions and sides**: removing one in use asks first
   (`data-league-divisions-confirm`).
 - **The rules form is generic** (J20): `LeagueRuleFamilies` + `LeagueRulesFormType` walk the registries and
-  `paramsSchema()`; a validator refusal lands on the field it names (`LeagueRulesFormTest`).
+  `paramsSchema()`; a validator refusal lands on the field it names (`LeagueRulesFormTest`). No strategy's field - a ranking's
+  settings too - carries a rule the browser checks (hidden ones would hold Save back silently): league-divisions.md.
 - **Teams page** = `LeagueTeamsOverview` over `organiserView()` (`LeagueView::$identity`, never re-derived): Needs a
   look, Not in the league yet (+ Add all per division, idempotent), Set by hand (`GetLeagueEntryOverrides`, Undo),
   Linked automatically, weeks played. **Partners not linked yet** = `LeagueUnlinkedPartners` (the `partner_not_linked`

@@ -8,12 +8,15 @@ use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineCheckInRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
+use SpeedPuzzling\Web\Exceptions\VenueTogetherNotConfirmed;
 use SpeedPuzzling\Web\Message\AnswerVenueCheckInRequest;
 use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
+use SpeedPuzzling\Web\Services\OnlineVenue\VenueTogetherWords;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
+use SpeedPuzzling\Web\Value\VenueAnswerRefusal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,6 +48,7 @@ final class OnlineVenueAnswerController extends AbstractController
         private readonly OnlineAccessLight $onlineAccessLight,
         private readonly OnlineVenueLiveUpdates $liveUpdates,
         private readonly TranslatorInterface $translator,
+        private readonly VenueTogetherWords $togetherWords,
     ) {
     }
 
@@ -87,6 +91,10 @@ final class OnlineVenueAnswerController extends AbstractController
                 asNewPerson: $accept && $participant === 'new',
                 roundIds: $accept ? array_values(array_filter($request->request->all('rounds'), is_string(...))) : [],
                 shownName: $accept ? $request->request->getString('shown_name') : null,
+                withoutPartners: $request->request->getString('with') === 'none',
+                partners: $accept ? self::perPartner($request, 'partners') : [],
+                partnerNames: $accept ? self::perPartner($request, 'partner_names') : [],
+                together: self::togetherConfirmed($request),
             ))->last(HandledStamp::class)?->getResult();
             assert($answer instanceof VenueCheckInAnswer);
 
@@ -97,13 +105,26 @@ final class OnlineVenueAnswerController extends AbstractController
             $this->liveUpdates->checkInAnswered($requestId);
             $this->liveUpdates->attendanceChanged($competitionId);
 
+            $partners = array_values(array_unique(array_merge(...array_column($answer->partners, 'names'))));
             $message = $this->translator->trans(match (true) {
                 $accept === false => 'online_venue.attendance.flash.not_let_in',
                 $answer->someRoundsStayed => 'online_venue.attendance.flash.let_in_some_rounds',
+                $partners !== [] => 'online_venue.attendance.flash.let_in_with',
                 default => 'online_venue.attendance.flash.let_in',
-            }, ['%name%' => $answer->name]);
+            }, ['%name%' => $answer->name, '%partners%' => implode(', ', $partners)]);
+
+            foreach ($answer->leftAlone as $left) {
+                $message .= ' ' . $this->translator->trans('online_venue.attendance.flash.left_alone', ['%round%' => $left['round'], '%names%' => implode(', ', $left['names'])]);
+            }
+
+            if ($answer->endedRounds !== []) {
+                $message .= ' ' . $this->translator->trans('online_venue.attendance.flash.round_over', ['%rounds%' => implode(', ', $answer->endedRounds)]);
+            }
 
             return $this->answerTheHost($request, $back, 'success', $message, $this->answeredCard($accept ? 'in' : 'not_in', $message, $competitionId, $answer->participantId, $answer->name));
+        } catch (CompetitionParticipantNotFound) {
+            // Named by a page from before somebody took them off the list
+            return $this->answerTheHost($request, $back, 'warning', $this->translator->trans('online_venue.attendance.refusal.' . VenueAnswerRefusal::PersonGone->value));
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
 
@@ -111,7 +132,11 @@ final class OnlineVenueAnswerController extends AbstractController
                 return $this->answerTheHost($request, $back, 'warning', $this->translator->trans('online_venue.attendance.refusal.' . $previous->refusal->value));
             }
 
-            if ($previous instanceof OnlineCheckInRequestNotFound || $previous instanceof CompetitionParticipantNotFound) {
+            if ($previous instanceof VenueTogetherNotConfirmed) {
+                return $this->askTheHost($request, $back, $previous, $this->togetherWords);
+            }
+
+            if ($previous instanceof OnlineCheckInRequestNotFound) {
                 throw $this->createNotFoundException();
             }
 

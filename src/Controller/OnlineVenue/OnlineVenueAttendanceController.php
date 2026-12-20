@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Results\VenueAttendanceRow;
+use SpeedPuzzling\Web\Results\VenuePartnersToConfirm;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueSubstitution;
@@ -23,7 +24,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * The hosts' attendance view of an event at the online venue (docs/features/online-competitions/venue.md §3): waiting
  * for an answer (each check-in with "Let in as …", "Let in as a new person" or, for "I'm playing instead of …", the
- * person replaced - and "Don't let in"), arrived, not on the list, missing, replaced by a substitute - with "Take back" on every arrival. Hosts =
+ * person replaced - and "Don't let in"), then whose pair or team a host has to confirm while they are in already
+ * (venue-parts.md §9), arrived, not on the list, missing, replaced by a substitute - with "Take back" on every arrival. Hosts =
  * the event's organisers (ONLINE_ROUNDS_MANAGE, the organisation's team included). Live: the venue's data-free Mercure
  * signal of the event, polling behind it; `?part=list` answers the list part alone for that refetch. Never cached.
  */
@@ -67,20 +69,24 @@ final class OnlineVenueAttendanceController extends AbstractController
         // Who gave every round to a substitute is neither here nor missing
         $replaced = array_values(array_filter($attendance['people'], static fn (VenueAttendanceRow $row): bool => $row->isReplaced()));
         $people = array_filter($attendance['people'], static fn (VenueAttendanceRow $row): bool => $row->isReplaced() === false);
-        $arrived = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->checkedInAt !== null && $row->notOnList === false));
-        $newcomers = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->checkedInAt !== null && $row->notOnList));
-        $missing = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->checkedInAt === null));
+        $arrived = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->isHere() && $row->notOnList === false));
+        $newcomers = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->isHere() && $row->notOnList));
+        $missing = array_values(array_filter($people, static fn (VenueAttendanceRow $row): bool => $row->isHere() === false));
 
         $response = $this->render($request->query->getString('part') === 'list' ? 'online_venue/_attendance_list.html.twig' : 'online_venue/attendance.html.twig', [
             'competition' => $competition,
             'venue' => $venue,
             'waiting' => $attendance['waiting'],
+            'to_confirm' => array_values(array_filter($attendance['toConfirm'], static fn (VenuePartnersToConfirm $one): bool => $one->isUrgent() === false)),
+            'urgent' => self::ofRunningRounds($attendance['toConfirm']),
             'round_choices' => $this->venueSubstitution->roundChoices($competition, $attendance['waiting'], $this->clock->now()),
             'arrived' => $arrived,
             'newcomers' => $newcomers,
             'missing' => $missing,
             'replaced' => $replaced,
+            'without_partner' => self::withoutPartner($people),
             'facts' => $attendance['facts'],
+            'changes_at' => $attendance['changesAtMs'],
             // Arrival times in the zone of the event's first round with online timing
             'event_timezone' => ($this->onlineRoundRepository->ofCompetition($competitionId)[0] ?? null)?->round->displayTimezone() ?? 'UTC',
             'topic' => OnlineVenueLiveUpdates::attendanceTopic($competitionId),
@@ -90,5 +96,51 @@ final class OnlineVenueAttendanceController extends AbstractController
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
         return $response;
+    }
+
+    /**
+     * The pairs and teams of rounds that run already, a group per round
+     *
+     * @param list<VenuePartnersToConfirm> $toConfirm
+     *
+     * @return list<array{id: string, name: string, waiting: list<VenuePartnersToConfirm>}>
+     */
+    private static function ofRunningRounds(array $toConfirm): array
+    {
+        $rounds = [];
+
+        foreach ($toConfirm as $one) {
+            if ($one->isUrgent()) {
+                $team = $one->teams[0];
+                $rounds[$team->roundId] ??= ['id' => $team->roundId, 'name' => $team->roundName, 'waiting' => []];
+                $rounds[$team->roundId]['waiting'][] = $one;
+            }
+        }
+
+        return array_values($rounds);
+    }
+
+    /**
+     * Who is here and has nobody to play with, per pair and team round that has not started: entered in it, or their own
+     * "I don't know yet" (venue-parts.md §9)
+     *
+     * @param array<VenueAttendanceRow> $people
+     *
+     * @return list<array{round: string, startsAt: string, names: list<string>}> by start
+     */
+    private static function withoutPartner(array $people): array
+    {
+        $rounds = [];
+
+        foreach ($people as $person) {
+            foreach ($person->isHere() ? $person->withoutPartner : [] as $round) {
+                $rounds[$round['id']] ??= ['round' => $round['name'], 'startsAt' => $round['startsAt'], 'names' => []];
+                $rounds[$round['id']]['names'][] = $person->name;
+            }
+        }
+
+        uasort($rounds, static fn (array $a, array $b): int => $a['startsAt'] <=> $b['startsAt']);
+
+        return array_values($rounds);
     }
 }

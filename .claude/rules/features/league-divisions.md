@@ -84,6 +84,12 @@ Design of record + "As built: P1" / "P2" / "P3": `docs/features/leagues/moving-d
   JS, paste of a sheet row; a cleared middle box stays a gap "50, , 45" = refusal `int_list_gap` on save, never a shift). Public "How scoring works" + embed: `LeaguePointsTable` only when divisions have their own.
   Internal API `divisionScoring`, API v1 `division_scoring` (left out when not set - `ApiDtoNormalizer` honours
   `#[Context(skip_null_values)]` on nested DTOs).
+- **A strategy's fields never carry a rule of the browser's** (league and ranking settings, `LeagueRulesFormType::strategyParams()`):
+  no `required`, `min`, `max` or `type="number"` (`WholeNumberTextType`) - the page hides the strategies not chosen, and a
+  browser holds the form back for a wrong hidden field without a word (2026-12-20). The strategy checks on the server; a
+  choice without a stored value shows the param's default as chosen. What hidden fields sent is kept for the next look at
+  the page, or put back when the strategy would refuse it (`withHarmlessLeftovers()`), never a reason to refuse the save.
+  A wrong field in a closed `<details>` opens it (`assets/invalid_field_opener.js`).
 - **Overall table (P3)**: rule family `overall` (`none` | `all_results`: `name` text ≤ 40 via `LeagueRuleParam::text()`,
   `n`, `minWeeks` (own minimum for a place here, stored only when set; division tables keep the league's), `position`,
   `marks`), stored only when not `none`, offered from 2 divisions (`LeagueRuleFamilies::FROM_TWO_DIVISIONS`;

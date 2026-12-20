@@ -26,6 +26,11 @@ enum ImportQuestionType: string
      */
     case SheetSolvingType = 'sheet_solving_type';
     /**
+     * Rows a known app calls solved ("Completed") that say no day: in which year was it - or only into the
+     * collection? One answer for the sheet (README Q3); a single row can still be given its own day
+     */
+    case UndatedSolves = 'undated_solves';
+    /**
      * "Did we read your columns right?" - a sheet whose columns (or kind) were guessed needs the player's eye before
      * anything is built on it (Services\DataImport\ImportCheckFirst, docs/features/data-import/columns.md "Check
      * first"). While it is asked **every** row of the sheet waits, without a puzzle or a key: nothing is matched and

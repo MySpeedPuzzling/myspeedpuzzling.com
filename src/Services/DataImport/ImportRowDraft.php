@@ -44,6 +44,7 @@ final class ImportRowDraft
     public null|int $attempt = null;
     public null|bool $withoutBox = null;
     public null|bool $alreadyOnMsp = null;
+    public bool $undated = false;
     public null|bool $owned = null;
     public null|bool $notMine = null;
     public null|string $comment = null;

@@ -64,7 +64,7 @@ final class ImportMappingTest extends TestCase
             $mapping['questions'][0],
         );
         self::assertSame(
-            ['durations' => [], 'dateOrder' => null, 'shortDates' => null, 'typedDatesSwapped' => null, 'year' => ['year' => 2023, 'by' => 'sheet_name'], 'solvingType' => null, 'lookupSheetId' => null, 'collectionLabel' => null, 'partner' => null, 'solvingTypeAnswered' => false],
+            ['durations' => [], 'dateOrder' => null, 'shortDates' => null, 'typedDatesSwapped' => null, 'year' => ['year' => 2023, 'by' => 'sheet_name'], 'solvingType' => null, 'lookupSheetId' => null, 'collectionLabel' => null, 'partner' => null, 'solvingTypeAnswered' => false, 'undated' => null],
             $sheet['proposal']->options->toArray(),
         );
     }

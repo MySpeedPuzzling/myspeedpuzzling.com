@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Results\PartnersAtEvent;
 
 /**
  * What a personal link opens (OnlineAccess::forToken()): the participant, their competition and the round their page is
@@ -41,8 +42,19 @@ final readonly class OnlineAccessContext
         // (OnlineAccess), so the page follows them all (OfficialResultsSubscription::forOnlineParticipantOfEvent())
         /** @var list<string> */
         public array $onlineRoundIds = [],
+        // One of them is for pairs or teams: only then the page asks whom the participant plays with (GetPartnersAtEvent, partners_panel.js)
+        public bool $hasTeamRounds = false,
+        // Those not begun: the page may move on to one of them by itself and then says when it is
+        /** @var list<CompetitionRound> */
+        public array $teamRoundsToCome = [],
+        // They checked in and are not in this round (`entry` null) yet: a host still confirms their partner, or they have
+        // nobody yet (venue-parts.md §9) - null for anybody else
+        /** @var null|PartnersAtEvent::TO_CONFIRM|PartnersAtEvent::NOBODY */
+        public null|string $awaits = null,
         // They solved the round in advance (venue-parts.md §7): no entry of the live round, the page says why
         public bool $solvedInAdvance = false,
+        // The round ended before any host said who they play with (venue-parts.md §9): the page says that, not "not entered"
+        public bool $notConfirmed = false,
     ) {
     }
 }

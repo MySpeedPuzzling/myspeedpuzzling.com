@@ -2,7 +2,7 @@
 
 {#
     A co-puzzler pick on the join link (CompetitionJoinInviteController, join-link.md D5). state = open | accepted |
-    declined | not_available; for the first three: invite (CompetitionJoinInvite), inviter_name, page_url, csrf_token_id,
+    declined | somebody_came (their yes waits for the organiser) | not_confirmed (the organiser said no to it) | not_available | already_in; for the first five: invite (CompetitionJoinInvite), inviter_name, page_url, csrf_token_id,
     compete_url. Names are the organiser's and players' text - auto-escaped.
 #}
 
@@ -43,7 +43,7 @@
                         <a href="{{ compete_url }}" class="btn btn-primary mt-3" data-turbo="false">{{ 'online_join.joined.open'|trans }}</a>
                     {% endif %}
                 {% else %}
-                    <p class="mb-0">{{ 'online_join.invite.declined.line'|trans }}</p>
+                    <p class="mb-0">{{ ('online_join.invite.' ~ state ~ '.line')|trans }}</p>
                 {% endif %}
             {% endif %}
         </section>

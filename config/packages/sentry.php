@@ -68,8 +68,7 @@ return App::config([
             // 5.0 defaults collect more: who is signed in and their IP, the body of the incoming request (the
             // scrubbers in SentryBeforeSend clean it), cookies, headers and query strings (now through the SDK's
             // deny list of secrets - before, all of them unfiltered) and the function arguments of stack frames.
-            // Not collected, as before: bodies of our outgoing HTTP calls and their answers (Stripe, LiveKit,
-            // RealtimeKit), database query parameters, message payloads and AI inputs/outputs.
+            // Not collected, as before: bodies of our outgoing HTTP calls and their answers (Stripe, RealtimeKit), database query parameters, message payloads and AI inputs/outputs.
             'data_collection' => [
                 'user_info' => true,
                 'http_bodies' => ['incomingRequest'],

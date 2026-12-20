@@ -8,7 +8,7 @@ use SpeedPuzzling\Web\Entity\StudioInvite;
 
 /**
  * What EndStudioGuestHandler did (read it from the envelope's HandledStamp): the invitation as it is now, and whether
- * its guest was on air until now - then the controller takes their publishing away in the studio after the commit
+ * its guest was on air until now - then the controller takes them out of the studio after the commit
  * (StudioLiveUpdates::ended()).
  */
 readonly final class EndedStudioGuest

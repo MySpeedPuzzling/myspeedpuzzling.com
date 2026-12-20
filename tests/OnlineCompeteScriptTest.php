@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests;
 
 use PHPUnit\Framework\TestCase;
-use SpeedPuzzling\Web\Services\LiveKit\StudioLiveUpdates;
+use SpeedPuzzling\Web\Services\LiveVideo\StudioLiveUpdates;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;

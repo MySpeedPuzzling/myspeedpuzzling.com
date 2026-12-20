@@ -13,8 +13,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
 
 /**
  * Who may be heard in a live video room now (docs/features/online-competitions/venue.md §2.2, venue-parts.md §4 "Who may
- * be heard") - what a page subscribes to and plays, nothing else (assets/online/realtimekit_session.js and
- * livekit_session.js setVoices()):
+ * be heard") - what a page subscribes to and plays, nothing else (assets/online/realtimekit_session.js
+ * setVoices()):
  * - the hall: every host (`h:*`) and every open voice of its lounge (LiveVideoVoice) - a microphone a person opened
  *   through AskToSpeak or a host let speak. **A voice whose page is gone** (no heartbeat for GONE_AFTER_MS) is not
  *   heard any more and no longer takes a place - the next AskToSpeak deletes its row under the lounge's lock;

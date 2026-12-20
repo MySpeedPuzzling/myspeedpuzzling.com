@@ -24,7 +24,6 @@ use SpeedPuzzling\Web\Value\LiveVideoKey;
 use SpeedPuzzling\Web\Value\LiveVideoProvider;
 use SpeedPuzzling\Web\Value\LiveVideoRole;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
-use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
@@ -122,7 +121,6 @@ final readonly class RealtimeKitKeys
             token: $token,
             identity: $identity,
             room: $scope->value,
-            expiresAtMs: RoundClock::milliseconds($expiresOn),
             voices: $voices,
         );
     }
@@ -148,7 +146,6 @@ final readonly class RealtimeKitKeys
             token: $token,
             identity: $identity,
             room: $scope->value,
-            expiresAtMs: RoundClock::milliseconds($expiresOn),
             voices: ['*'],
         );
     }

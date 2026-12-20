@@ -65,7 +65,7 @@ const { deviceStorage, SETTINGS, saveSetting, settingOn, startBeepsHere } = awai
 const { createSettingsPanel, showsSettings } = await import('../assets/online/settings_panel.js');
 const { createLobbyPanel, readyCount, SELF_SETTLE_MS, shownCount } = await import('../assets/online/lobby_panel.js');
 const { createPracticePanel } = await import('../assets/online/practice_panel.js');
-const { createResultPanel, GUARD_ATTRIBUTE, LENT, OPEN_GUARD_MS, resultStatus } = await import('../assets/online/result_panel.js');
+const { createResultPanel, GUARD_ATTRIBUTE, LENT, OPEN_GUARD_MS, resultStatus, TOP_LINE } = await import('../assets/online/result_panel.js');
 const { createBoardPanel, createBoardShare, liveResultsOn } = await import('../assets/online/board_panel.js');
 const { createMessagesPanel } = await import('../assets/online/messages_panel.js');
 const { openMicLevel, MIC_TEST_MS } = await import('../assets/online/mic_level.js');
@@ -715,7 +715,7 @@ const scenarios = {
 
         assert.equal(dialog().open, true, 'opens by itself at Done');
         const order = [...dialog().children].map((node) => node.className.split(' ').find((name) => name.startsWith('compete-window__')));
-        assert.deepEqual(order, ['compete-window__head', 'compete-window__result', ...LENT.map((name) => 'compete-window__slot')]);
+        assert.deepEqual(order, ['compete-window__head', 'compete-window__top', 'compete-window__result', ...LENT.map((name) => 'compete-window__slot')]);
         assert.deepEqual([...dialog().querySelectorAll('.compete-window__slot > [data-compete-panel]')].map((node) => node.getAttribute('data-compete-panel')), ['profile', 'timelapse_video', 'board'], 'the result on the profile, the time-lapse, then the live results');
         assert.equal(text(dialog().querySelector('.compete-window__time')), '12:34');
         assert.equal(text(dialog().querySelector('.compete-window__place')), 'Place 3 so far');
@@ -785,6 +785,32 @@ const scenarios = {
         assert.equal(dialog().querySelector('.compete-window__slot--timelapse_video video') !== null, true);
         assert.equal(document.querySelectorAll('.compete-timelapse-video__player').length, 1, 'never a second video');
         cleanup();
+    },
+
+    'result: a line of the page that must be read stands at the top of the open window, and back on the page after it': async () => {
+        const { panel, dialog, setResult, timers, cleanup } = resultWindow();
+        const line = document.createElement('div');
+        line.setAttribute(TOP_LINE, '');
+        document.body.prepend(line);
+
+        try {
+            setResult({ seconds: 754, limitMs: null, undoLeftMs: 0, caption: 'recorded', forPictures: false, pictures: false, decided: false });
+            panel.update({}, { screen: 'finished' });
+            await timers.advance(250);
+
+            if (!dialog().open) {
+                document.querySelector('.compete-result-entry__open').click();
+            }
+
+            assert.equal(line.parentElement.className, 'compete-window__top');
+            assert.equal(line.parentElement.previousElementSibling.className, 'compete-window__head', 'before the time');
+            panel.unmount();
+            assert.equal(line.parentElement, document.body);
+            assert.equal(document.body.firstElementChild, line);
+        } finally {
+            line.remove();
+            cleanup();
+        }
     },
 
     'result: Back (the dialog\'s close), Escape and Close close it; "My result" opens it again; the lent parts go home': async () => {

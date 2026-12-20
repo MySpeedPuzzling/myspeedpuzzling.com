@@ -10,8 +10,10 @@ namespace SpeedPuzzling\Web\Value;
  * - `p:{random}` a participant of the event, one per person and event day (LiveVideoMember::$participant, $day) - every
  *   device of theirs in every room of that day;
  * - `h:{random}` a moderator or host, one per player and event (LiveVideoHost::$publicId);
+ *   `h:{random}call` is the same host in the control room: their microphone there is a call, always heard (call(),
+ *   assets/online/host_voices.js);
  * - `s:{random}` a hidden viewer of the public watch page.
- * Who a number is, our own read says (OnlinePeople). LiveKit's ids are its own (LiveKitTokens).
+ * Who a number is, our own read says (OnlinePeople).
  * assets/online/live_session.js reads them the same way.
  */
 final readonly class LiveVideoIdentity
@@ -19,6 +21,8 @@ final readonly class LiveVideoIdentity
     public const string PARTICIPANT_PREFIX = 'p:';
     public const string HOST_PREFIX = 'h:';
     public const string VIEWER_PREFIX = 's:';
+    // Never the end of a random number (hexadecimal); pages of the release before read it as one more host
+    public const string CALL_SUFFIX = 'call';
 
     public static function newParticipant(): string
     {
@@ -28,6 +32,15 @@ final readonly class LiveVideoIdentity
     public static function host(string $publicId): string
     {
         return self::HOST_PREFIX . $publicId;
+    }
+
+    /**
+     * The host's second id in the hall, for the page that calls (push-to-talk) - the pages tell the two microphones of one
+     * host apart by it. Only our server gives it out, only to a host (OnlineVideoTokenController)
+     */
+    public static function call(string $hostIdentity): string
+    {
+        return $hostIdentity . self::CALL_SUFFIX;
     }
 
     public static function viewer(string $random): string

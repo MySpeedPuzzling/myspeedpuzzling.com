@@ -4,7 +4,7 @@ import { HostPublisher } from '../online/host_publisher.js';
 import { endInvite, RoomLink, StudioInvites, studioRefusal } from '../online/console_room.js';
 import { PeopleDirectory, readPeople } from '../online/people.js';
 import { formatRemaining } from '../online/console_invites.js';
-import { audienceOf, inviteOfGuest, stageOf, studioSections } from '../online/console_studio.js';
+import { audienceOf, guestLine, inviteOfGuest, stageOf, studioSections } from '../online/console_studio.js';
 import { formatOnAir } from '../online/console_talk.js';
 import { chooseTranslation } from '../translation_choice.js';
 
@@ -18,20 +18,19 @@ const ERROR_MS = 8000;
  * The host's studio of an online round (templates/online_rounds/studio.html.twig, docs/features/online-competitions/
  * README.md §5.12 "The studio flow", contract phase-1b.md stream VM):
  *
- * - joins the studio (`online_video_token`, room `studio`, `m:{playerId}` - the studio's admin) at once, watching:
+ * - joins the studio (`online_video_token`, room `studio`) at once, watching:
  *   the stage shows the guests, the co-hosts and every screen shared, with their sound; everybody may receive the
- *   host's tracks (`allowSubscribers: 'all'` - the spectators, the guests);
- * - "Start camera and microphone" - the host's own getUserMedia - puts the host on air (published with the wrapper,
- *   livekit_session.js); mute, camera off / on, share a screen, go off air. A connection that drops publishes them
+ *   host's tracks (the spectators, the guests);
+ * - "Start camera and microphone" - the host's own getUserMedia - puts the host on air (host_publisher.js,
+ *   live_session.js); mute, camera off / on, share a screen, go off air. A connection that drops publishes them
  *   again once it is back;
  * - "Thank you" on a guest / "Withdraw" on a waiting invitation (`online_studio_end`): the server takes the guest off
  *   air and out of the studio (contract §8);
  * - the side lists and the guests' invitations come from the studio's JSON (console_room.js StudioInvites);
- * - "Live" and the number watching: the spectators join hidden, LiveKit's count of the room includes them
- *   (console_studio.js audienceOf()).
+ * - "Live" and the number watching: everybody in the room less those on the stage (console_studio.js audienceOf()).
  */
 export default class extends Controller {
-    static targets = ['liveBadge', 'audience', 'connection', 'reconnect', 'retry', 'stage', 'selfTile', 'selfVideo', 'selfState', 'stageEmpty', 'goLive', 'micToggle', 'cameraToggle', 'shareToggle', 'offAir', 'sound', 'error', 'onAirList', 'waitingList', 'earlierList'];
+    static targets = ['liveBadge', 'audience', 'connection', 'retry', 'stage', 'selfTile', 'selfVideo', 'selfState', 'stageEmpty', 'goLive', 'micToggle', 'cameraToggle', 'shareToggle', 'offAir', 'sound', 'error', 'onAirList', 'waitingList', 'earlierList'];
 
     static values = {
         urls: Object,
@@ -60,6 +59,8 @@ export default class extends Controller {
         });
         this.onAir = false;
         this.starting = false;
+        // Invitations whose guest this page saw in the room
+        this.seenGuests = new Set();
 
         this.link = new RoomLink({
             tokenUrl: this.urlsValue.token,
@@ -70,7 +71,6 @@ export default class extends Controller {
                 people: new PeopleDirectory({ load: () => readPeople(this.urlsValue.people) }),
                 // A guest on air stays on the stage while the names are late (live_session.js)
                 showUnnamed: true,
-                allowSubscribers: 'all',
             },
             onSession: (session) => this.joined(session),
             onLost: () => this.lost(),
@@ -180,10 +180,6 @@ export default class extends Controller {
         if (!this.closed) {
             this.render();
         }
-    }
-
-    reconnect() {
-        this.link.reconnectNow();
     }
 
     retry() {
@@ -367,14 +363,12 @@ export default class extends Controller {
             reconnecting: 'text-bg-warning',
             failed: 'text-bg-danger',
             unreachable: 'text-bg-danger',
-            duplicate: 'text-bg-danger',
             sign_in: 'text-bg-danger',
             forbidden: 'text-bg-danger',
         }[this.connection] ?? 'text-bg-secondary';
 
         this.connectionTarget.textContent = this.t(`connection_${this.connection}`);
         this.connectionTarget.className = `badge ${kind}`;
-        this.reconnectTarget.hidden = this.connection !== 'duplicate';
         this.retryTarget.hidden = this.connection !== 'unreachable';
     }
 
@@ -601,11 +595,21 @@ export default class extends Controller {
         const inRoom = new Set(this.list.filter((entry) => entry.kind === 'participant').map((entry) => entry.id));
 
         this.renderList(this.onAirListTarget, onAir, 'lists_on_air_none', (invite) => {
-            let line = this.t('lists_joining');
-
-            if (Number.isFinite(invite.onAirFromMs) && inRoom.has(invite.participantId)) {
-                line = this.t('lists_on_air_for', { time: formatOnAir(serverNow - invite.onAirFromMs) });
+            if (inRoom.has(invite.participantId)) {
+                this.seenGuests.add(invite.id);
             }
+
+            const state = guestLine(invite, {
+                connected: this.session !== null && this.connection === 'connected',
+                inRoom: inRoom.has(invite.participantId),
+                seen: this.seenGuests.has(invite.id),
+                serverNowMs: serverNow,
+            });
+            const line = {
+                on_air: () => this.t('lists_on_air_for', { time: formatOnAir(serverNow - invite.onAirFromMs) }),
+                joining: () => this.t('lists_joining'),
+                lost: () => this.t('lists_lost'),
+            }[state]?.() ?? '';
 
             return [line, this.listButton(invite, 'thank_you', 'btn-success')];
         });

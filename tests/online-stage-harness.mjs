@@ -320,12 +320,11 @@ const scenarios = {
         assert.equal(layout.line, null);
     },
 
-    'the layout: a host the viewer blocked has no picture and no tile - the voice stays (nothing made quiet)': () => {
+    'the layout: a host the viewer blocked has no picture and no tile': () => {
         const layout = stageLayout({ stage: stage({ speaker: HIDDEN, cameras: [HIDDEN, CO_HOST] }), video: IN_HALL });
         assert.deepEqual(layout.main, { kind: 'logo' });
         assert.deepEqual(layout.tiles, [{ key: 'host:h:ben', video: 'h:ben' }]);
         assert.deepEqual(layout.videos.cameras, ['h:ben']);
-        assert.deepEqual(layout.quiet, []);
         assert.ok(!JSON.stringify(layout).includes('hidden'));
 
         // Hidden wins even over an id: never a picture of them
@@ -366,10 +365,9 @@ const scenarios = {
         assert.deepEqual([pause.main, pause.tiles, pause.line], [{ kind: 'break' }, [], null], 'the break shows no cameras');
     },
 
-    'the layout: Off air shows nothing of the hosts and says who is quiet; no stage shows nothing': () => {
+    'the layout: Off air shows nothing of the hosts; no stage shows nothing': () => {
         const off = stageLayout({ stage: stage({ scene: null, live: false, speaker: null, cameras: [], quiet: ['h:anna', 'h:ben'] }), video: IN_HALL });
         assert.equal(off.show, false);
-        assert.deepEqual(off.quiet, ['h:anna', 'h:ben']);
         assert.deepEqual(off.videos, { cameras: [], screen: null });
         assert.equal(stageLayout({ stage: null }).show, false);
         assert.equal(stageLayout().show, false);
@@ -403,7 +401,7 @@ const scenarios = {
         assert.equal(img.alt, 'stage_slide');
         assert.deepEqual([img.width, img.height], [1920, 1080]);
         const plan = video.last();
-        assert.deepEqual([plan.cameras, plan.screen, plan.quiet], [['h:anna'], null, []]);
+        assert.deepEqual([plan.cameras, plan.screen, plan.live], [['h:anna'], null, true]);
         assert.equal(plan.container, element.find(byClass('compete-live-stage__video')), 'the stage\'s own box');
         assert.equal(element.find(byClass('compete-live-stage__caption')).textContent, 'Anna Host', 'names from people only');
         assert.equal(element.find(byClass('compete-live-stage__line')).hidden, true);
@@ -540,11 +538,11 @@ const scenarios = {
         down.panel.unmount();
     },
 
-    'the panel: Off air hides it and still tells the page\'s video whom not to hear': async () => {
+    'the panel: Off air hides it and tells the page\'s video that nobody of the stage is heard': async () => {
         const { panel, video, element } = await mounted({ answers: [{ stage: stage({ scene: null, live: false, speaker: null, cameras: [], quiet: ['h:anna'] }) }] });
         assert.equal(panel.isShown(), false);
         assert.equal(element.find(byClass('compete-live-stage')).hidden, true);
-        assert.deepEqual(video.last().quiet, ['h:anna']);
+        assert.equal(video.last().live, false);
         panel.unmount();
     },
 

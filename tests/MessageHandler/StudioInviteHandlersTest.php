@@ -35,8 +35,8 @@ use Symfony\Component\Messenger\Stamp\HandledStamp;
 /**
  * The studio's invitations (docs/features/online-competitions/contracts/phase-1b.md §4): InviteToStudio (video on,
  * entered, one open invitation per participant and round), AnswerStudioInvite (join / decline, the same answer again,
- * expiry), EndStudioGuest (on air → ended, a withdrawal, nothing more for one that is over) and LiveKit's word on a guest
- * (RecordStudioGuestPresence) - each checked in the rows.
+ * expiry), EndStudioGuest (on air → ended, a withdrawal, nothing more for one that is over) and a guest joining the
+ * studio (RecordStudioGuestPresence) - each checked in the rows.
  */
 final class StudioInviteHandlersTest extends KernelTestCase
 {
@@ -175,7 +175,7 @@ final class StudioInviteHandlersTest extends KernelTestCase
         $row = $this->row($inviteId);
         self::assertSame('joined', $row['status']);
         self::assertNotNull($row['answered_at']);
-        // On air once LiveKit sees the guest in the studio
+        // On air once the guest joins the studio
         self::assertNull($row['on_air_from']);
 
         // A double tap
@@ -314,37 +314,30 @@ final class StudioInviteHandlersTest extends KernelTestCase
         $this->end(Uuid::uuid7()->toString());
     }
 
-    public function testLiveKitSeeingTheGuestKeepsTheTimeOnAir(): void
+    public function testTheGuestsFirstKeyToTheStudioStartsTheTimeOnAir(): void
     {
         self::turnRoundVideoOn($this->connection);
         $inviteId = $this->invite(self::OLIVIA)->id->toString();
         $joinedAt = new DateTimeImmutable('2026-10-13 18:00:05');
 
-        // Not joined yet: LiveKit's word changes nothing
-        $this->presence(self::OLIVIA, true, $joinedAt);
+        // Not joined yet: nothing changes
+        $this->presence(self::OLIVIA, $joinedAt);
         self::assertNull($this->row($inviteId)['on_air_from']);
 
-        $this->answer($inviteId, self::OLIVIA, StudioInviteAnswer::Join);
-        $this->presence(self::OLIVIA, true, $joinedAt);
-        self::assertSame('2026-10-13 18:00:05', $this->row($inviteId)['on_air_from']);
-
-        // A webhook again, a reconnect - the first time counts
-        $this->presence(self::OLIVIA, true, $joinedAt->modify('+40 seconds'));
-        self::assertSame('2026-10-13 18:00:05', $this->row($inviteId)['on_air_from']);
-
         // Somebody else, another round: nothing
-        $this->presence(self::ARTHUR, false, $joinedAt->modify('+60 seconds'));
-        $this->messageBus->dispatch(new RecordStudioGuestPresence(Uuid::uuid7()->toString(), self::OLIVIA, false, $joinedAt));
-        self::assertSame('joined', $this->row($inviteId)['status']);
+        $this->answer($inviteId, self::OLIVIA, StudioInviteAnswer::Join);
+        $this->presence(self::ARTHUR, $joinedAt->modify('-60 seconds'));
+        $this->messageBus->dispatch(new RecordStudioGuestPresence(Uuid::uuid7()->toString(), self::OLIVIA, $joinedAt->modify('-60 seconds')));
+        self::assertNull($this->row($inviteId)['on_air_from']);
 
-        $this->presence(self::OLIVIA, false, $joinedAt->modify('+5 minutes'));
+        $this->presence(self::OLIVIA, $joinedAt);
+        self::assertSame('2026-10-13 18:00:05', $this->row($inviteId)['on_air_from']);
+
+        // A new key after a dropped connection - the first time counts
+        $this->presence(self::OLIVIA, $joinedAt->modify('+40 seconds'));
         $row = $this->row($inviteId);
-        self::assertSame('ended', $row['status']);
-        self::assertSame('2026-10-13 18:05:05', $row['on_air_to']);
-
-        // Delivered twice
-        $this->presence(self::OLIVIA, false, $joinedAt->modify('+6 minutes'));
-        self::assertSame('2026-10-13 18:05:05', $this->row($inviteId)['on_air_to']);
+        self::assertSame('2026-10-13 18:00:05', $row['on_air_from']);
+        self::assertSame('joined', $row['status']);
     }
 
     public function testTwoHostsInvitingAtOnceTakeTurnsUnderTheEventsLock(): void
@@ -380,9 +373,9 @@ final class StudioInviteHandlersTest extends KernelTestCase
         return $ended;
     }
 
-    private function presence(string $participantId, bool $present, DateTimeImmutable $at): void
+    private function presence(string $participantId, DateTimeImmutable $at): void
     {
-        $this->messageBus->dispatch(new RecordStudioGuestPresence(self::ROUND, $participantId, $present, $at));
+        $this->messageBus->dispatch(new RecordStudioGuestPresence(self::ROUND, $participantId, $at));
     }
 
     /**

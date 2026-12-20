@@ -124,7 +124,7 @@ return App::config([
                 'times_board_snapshot_cache' => [
                     'adapters' => ['cache.app'],
                 ],
-                // How many spectators each studio holds (StudioSpectators): LiveKit's list of the room, kept for a few
+                // How many spectators each studio holds (StudioSpectators): RealtimeKit's count of the room, kept for a few
                 // seconds, plus the places handed out since - one entry per studio
                 'online_watch_spectators' => [
                     'adapters' => ['cache.adapter.redis'],

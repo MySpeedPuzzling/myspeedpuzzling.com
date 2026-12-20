@@ -587,7 +587,7 @@ message to the hosts.
   moment in once), else the results desk with `?entry=&time=H:MM:SS` (the editor opens with the time typed in). **Handled**
   marks it for every host. ONLINE_ROUNDS_MANAGE on every route.
 - **Keeping**: account deletion deletes a player's messages to the hosts and nulls their authorship;
-  `myspeedpuzzling:prune-online-messages` (30 days) - its cron on lily is still to add.
+  `myspeedpuzzling:prune-online-messages` (30 days, daily on production and the sandbox).
 - **The connection line**: a failed messages read or send does not move the compete page's connection line, like the
   board's and the names' (`compete_api.js` `countsForConnection()` - a dead link still does); the panel says it in its
   own line. Reply to one person and the Moderation page come with part F.
@@ -786,8 +786,7 @@ produces the broadcast) is **not built now**. Part E must not close that door. F
    session code, so a later **program page** (token-protected, 1920×1080, the same idea as the toolkit's `/display/{token}`
    and `?obs=1`) can draw the same stage for OBS or a broadcast without a second scene engine.
 4. **Broadcast is a separate seam.** Sending out (RTMP/HLS) and taking in (WHIP/RTMP ingest) never become another
-   `LIVE_VIDEO_PROVIDER` value; they are their own adapter later. Keep the provider field and the adapter loading even
-   after LiveKit goes.
+   case of `LiveVideoProvider`; they are their own adapter later. The provider field and the adapter loading stay.
 5. **The "not recorded" promise is scoped.** The privacy texts (`venue-privacy`, #1006) say the *puzzle camera of an
    online round* is not recorded, not "nothing is ever recorded", so a recorded broadcast can come later with its own
    consent key instead of breaking a promise.
@@ -806,9 +805,8 @@ how to export). **Never:** slides, screen sharing from a computer, the host's ca
 
 ### As built: E (2026-12-19, branch `venue-studio`, RealtimeKit only)
 
-Live video is RealtimeKit only (Jan, 2026-12-19): the stage's video works with `LIVE_VIDEO_PROVIDER=realtimekit`; with
-LiveKit the answer carries no host video (`OnlineStageView::hostVideo()`, marked "LiveKit: removed with the provider")
-and pages show the slide or the logo with the video-down line.
+Live video is RealtimeKit only (Jan, 2026-12-19): without `REALTIMEKIT_*` the answer carries no
+host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo with the video-down line.
 
 - **Data.** `online_stage` (`src/Entity/OnlineStage.php`): one per event + day (`day` date, nullable `label`, no round
   column), `scene` (host / presentation / results / break), `live`, `slide_id`, `on_air` + `spotlight` jsonb lists and
@@ -837,14 +835,15 @@ and pages show the slide or the logo with the video-down line.
   camera, else "We'll be right back" with the logo; slides stay.
 - **The shared answer** `OnlineStageView::of()` (1 s, `SharedAnswers`, `forget()` after every write): ids only - a
   host is their random hall id `h:{publicId}` (`LiveVideoHost`), never a player id; only the slide on air, by a
-  5-minute presigned link, re-checked for "not before start" at every read; `quiet` = the on-air hosts' hall ids while
-  off air. `forViewer()`: `null` for a draft (hosts only); a host the link's player blocked = `{kind: host, video:
+  5-minute presigned link, re-checked for "not before start" at every read; `live` = on air. (`quiet` = the on-air hosts'
+  hall ids while off air, for pages of the release before - to be removed.) `forViewer()`: `null` for a draft (hosts only); a host the link's player blocked = `{kind: host, video:
   null, hidden: true}`. Signals: `online.stage` on the stopwatch topic after the commit (`StageSignal::changed()`), a
   beat signals only when what is shown changed (fingerprint); hosts get `stage.signal` on `/online-stage/{competitionId}`.
 - **Participant read** `GET /api/compete/{token}/stage` (`ApiStageController`, its own read beside `venue`, so the
   lounge's answer stays as it is). **Decided on every read** (`StageAccess`): banned for the event = `taken_out`, the
   day is over (`LoungeDay::closesAt()`) = `closed`, entered in the running round without a standing finish =
-  `still_solving` ("During the round: no picture") - each `{stage: null, refused}`. Unlike the lounge, the stage is
+  `still_solving` ("During the round: no picture") - each `{stage: null, refused}`, `still_solving` with `live` (the only
+  thing somebody solving learns of the stage, for "Hear the talk"). Unlike the lounge, the stage is
   there before the first start (the lobby). A ban - the moderation page's Ban and the control room's live-video ban -
   sends `online.stage` after the commit (the shared stopwatch topic: every page reads again, the banned one gets its
   refusal); "Take out" for now only leaves the lounge. The day's end has no hook of its own: pages learn it at their
@@ -852,8 +851,17 @@ and pages show the slide or the logo with the video-down line.
   `not_entered` (never `countdown` / `running`, never on a filming-only device), paced reads + 30 s poll, names only
   from `people`, results from `board` (≤ 10 rows, nobody it may not name). It draws `stageLayout()`
   (`assets/online/stage_layout.js`: **pure** - state in, layout out; a `camera` source is placed like a host) and hands
-  the page's video `stage({cameras, screen, quiet, container})` (`compete_video_runtime.js`): stage tiles in the panel's
-  own box, `quiet` hosts unsubscribed at once. Video down: slides, results and messages go on, with the line.
+  the page's video `stage({cameras, screen, live, container})` (`compete_video_runtime.js`): stage tiles in the panel's
+  own box, off air the hosts unsubscribed at once. Video down: slides, results and messages go on, with the line.
+- **Whose microphone is heard** - one rule, `assets/online/host_voices.js`, the table in
+  `tests/online-host-voices-harness.mjs`. A host's microphone is a **call** (push-to-talk, the control room: always heard
+  by everybody) or the **stage's** (heard only while the server's last answer says `live`; while solving the page asks for
+  that answer only with "Hear the talk" on, `lounge_talk_panel.js` - also while the lounge is closed). No answer = not heard,
+  not even subscribed. Which one it is says the id our server gives with the key: `h:{id}call` only to the control room
+  (`online_video_token` `"call": true`, `LiveVideoIdentity::call()`), so no page can claim it. A host's page that says
+  nothing (a control room opened before the deploy) is the stage's: a call nobody hears is repeated, a stranger's talk in
+  the ears of 150 people who solve cannot be taken back - it must be loaded again. A host in both rooms at once is heard
+  once: while the call is open, their stage microphone plays at volume 0. A host not on the stage is muted on its page.
 - **Hosts' page** `online_stage` (`/en/online-competitions/{id}/stage`, `?day=` / `?round=`; `ONLINE_ROUNDS_MANAGE` +
   `COMPETITION_EDIT`, no-store): tabs **Stage** (first) and **Public broadcast** (= `online_studio` of the day's first
   round, unchanged, with the same tabs). The control room's Studio link and the moderation page lead here. JSON
@@ -868,7 +876,7 @@ and pages show the slide or the logo with the video-down line.
   picker, beat (presence says "screen" first, so the act's one signal shows it), then `share`. Publishing camera, microphone and screen = `assets/online/host_publisher.js`, also used by the studio.
 - **Door open** (rules above): 1 typed references in jsonb, only `participant` / `host` written; 2 keyed on event + day
   with `label`, no round; 3 `stage_layout.js` pure and tested directly, no program page; 4 nothing new in
-  `LIVE_VIDEO_PROVIDER`; 5 no new "nothing is recorded" text (the slides' help says they are deleted 30 days after the
+  `LiveVideoProvider`; 5 no new "nothing is recorded" text (the slides' help says they are deleted 30 days after the
   event).
 - **Tests**: `StageOnAirTest`, `OnlineStageHandlersTest` (also a stale order leaves a held slide held, repeated and
   foreign ids), `StagePresenceTest` (two hours of beats, two hosts, the Redis expiry renewed), `ApiStageControllerTest`
@@ -934,9 +942,6 @@ and pages show the slide or the logo with the video-down line.
     `videoEnabled` are "the given track is live and enabled", so its disable does nothing once the clone is dead - the
     others kept "Talking to the participants" for a muted host. A microphone started silent is published muted and the
     SDK is not asked: it refused a silent first track, which was the failed first press of "Turn on the microphone".
-  - **The control room tells the truth to a host on the stage off air**: `online_live` carries `stageQuiet` (hall ids,
-    `OnlineStageView::quietHostsOf()`, only with video on), the console shows "the participants don't hear you" with
-    what to press instead of "On air", and leaves quiet hosts out of "Talking to the participants".
   - **Never style `.compete-stage`**: it is the compete page's own layout (camera beside the screens). The stage's card
     used that name and narrowed every compete page; its classes are `compete-live-stage…`.
   - **Look**: names are pills as wide as the name, a shared screen has the whole width with the hosts' cameras in a row
@@ -946,8 +951,8 @@ and pages show the slide or the logo with the video-down line.
   way on the stage: a viewer who blocked a host does not see them, a host who blocked a participant stays visible to
   that participant, because a host on air speaks for the event.
 - **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start; no stage in drafts (hosts
-  only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes only the hosts
-  who are on air (`quiet`: compete pages stop hearing them; the console's push-to-talk hosts stay audible). **Closing
+  only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes the stage;
+  push-to-talk stays audible, also of a host who is on the stage. **Closing
   the lounge ends its chat, voices and cameras only** - the stage runs on until a host takes it off air or the day
   ends (winners, the goodbye). A ban tells the stage at once (`online.stage`), and the venue's door
   (`online_venue.is_open`) is about checking in - it never gates the stage (coordinator, 2026-12-19).
@@ -1104,23 +1109,14 @@ out.
   too, lowers the hand), Lower, Mute, Mute everyone, Hands only / free. `LiveVideoVoices::of()` = `h:*` + the open
   voices' identities (the studio stays `*`); the shared answer `GET …/venue` (`LoungeVenue`, ids only, 1 s,
   `SharedAnswers`) carries `heard` and `me` (refused / voice / hand).
-- **The providers** (pages call only `live_session.js`; `SESSION_METHODS` is the contract both adapters' harnesses
-  check): `setVoices()` on both - a microphone not on the list is reported as none, so no page subscribes to it or plays
-  it. RealtimeKit: no new REST call (the puzzler preset already publishes audio; take out = `RemoveFromLiveVideo`).
-  LiveKit: the hall camera key may publish the microphone now (`LiveKitTokens`), take out = `removeParticipant` of the
-  person and their `:screen` identity in the round's room. **Both start alike**: a key carries `voices` for both
-  providers (`LiveVideoKey`), and LiveKit's `joinRoom` starts with `['h:*']` (hosts only) like RealtimeKit when a key
-  has none. **A ban against an old key**: every key goes through `LiveVideoKeys` (a ban = `video_banned`); RealtimeKit's
-  Delete Participant revokes every token of that participant at once (Cloudflare docs), and `RemoveFromLiveVideo` uses
-  it. LiveKit has no deny list: a participant's hall token lives 10 min (`HALL_PARTICIPANT_TTL_SECONDS`, the studio's
-  2 min) and the tokens the server refreshes during a session live at most 10 min. Expiry is checked only on connect:
-  a page modified to keep an old token can rejoin within those 10 minutes and is then refreshed again - it stays until
-  a host removes it again. Our pages ask the key endpoint on every join, which refuses a ban. **Degraded, said here on purpose:** with both providers the
-  rule is enforced by who subscribes (a page that publishes on its own is heard by nobody, as designed); LiveKit's hall
-  is a room per round, so voices do not cross rounds there; while a person speaks, everybody in their room may subscribe to
-  their microphone and only to it (`trackPermissions()` `{voice}` - per identity `allowedTrackSids`; the camera stays
-  with whom "Participants see each other" lets watch); a person without an entry in a round of the day has no hall key,
-  so is chat-only. **Blocked = not heard**: the `venue` answer leaves out of the blocker's `voices`, `hands` and `heard`
+- **The video** (pages call only `live_session.js`; `SESSION_METHODS` is the contract the adapter's harness
+  checks): `setVoices()` - a microphone not on the list is reported as none, so no page subscribes to it or plays
+  it. No new REST call (the puzzler preset already publishes audio; take out = `RemoveFromLiveVideo`).
+  A key carries `voices` (`LiveVideoKey`); without them the page starts with `['h:*']` (hosts only). **A ban against an old
+  key**: every key goes through `LiveVideoKeys` (a ban = `video_banned`); RealtimeKit's Delete Participant revokes every
+  token of that participant at once (Cloudflare docs), and `RemoveFromLiveVideo` uses it. **Degraded, said here on
+  purpose:** the rule is enforced by who subscribes (a page that publishes on its own is heard by nobody, as designed); a
+  person without an entry in a round of the day has no hall key, so is chat-only. **Blocked = not heard**: the `venue` answer leaves out of the blocker's `voices`, `hands` and `heard`
   whom they blocked (`LoungeVenue::forViewer()`), so their page never subscribes to that microphone.
 - **The page** (`compete_video_runtime.js` `lounge({voices, hear, speak})`, `loungeStatus()`): publishes the microphone
   only while `speak` (the server lists the voice), subscribes and plays only `voices` while "Hear the talk" is on,
@@ -1180,7 +1176,7 @@ out.
     **One rule for a voice**: `LiveVideoKeys::hallIdentityOf()` - the person's own Microphone (`AskToSpeak`) and a
     host's Let speak both ask it with what the person's personal link resolves to (`OnlineAccess::forToken()`: the round
     they are entered in that day, their next; Let speak only when that round is the page's day) - no video there =
-    `not_in_room` for both, for both providers; the voice's heartbeat is that round.
+    `not_in_room` for both; the voice's heartbeat is that round.
   - **One "Hear the talk"** (`round_settings.js` `hearTalk`, `msp:compete:hear-talk`; `hearTheTalk()` decides):
     while solving it follows the switch, off by default - `lounge_talk_panel.js` (running screen, nothing to see) reads
     the venue only while it is on and plays `heard` while the lounge is open and the person is not taken out, only on
@@ -1191,7 +1187,7 @@ out.
     started (`speakAsOfMs`); `ParticipantVideo::speaksNow()` publishes only for a read that started after the hall's
     join, and the hall tells the panel it joined (`onHallJoined` → a read). An old answer redrawn never publishes.
   - **Let back in = joined again**: the hall's link asks for a fresh key after the server removed it (`RoomLink`
-    `rejoinAfterRemoval`, the hall only, both providers - RealtimeKit's kick arrives as the same reason; a ban is refused
+    `rejoinAfterRemoval`, the hall only - RealtimeKit's kick arrives as the same reason; a ban is refused
     by the key endpoint, the studio's "Thank you" ends it for good). "Only take out" stores no ban, so the person is back
     in the hall within seconds - without their voice or hand, which the take out deleted; their camera of the round
     goes on. RealtimeKit's removed participant is forgotten (`ForgetLiveVideoMember`), so the next key is a new
@@ -1226,20 +1222,19 @@ out.
   blocklist + deleted lines, reports (once, visible lines only, 20 a day) and escalation, prune),
   `ApiLoungeControllerTest` (a solver reads nothing), `CompeteLoungeBlockControllerTest`, `ApiVideoTokenControllerTest`
   (a banned person gets no key, hall TTL ≤ 10 min), `OnlineModerationControllerTest` (another event's organiser 403), canaries (Blocklist,
-  PrivateProfile, Draft, HtmlEscaping), `tests/online-lounge-panel-harness.mjs`, the `SESSION_METHODS` scenario in both
-  adapter harnesses, `setVoices()` on LiveKit.
+  PrivateProfile, Draft, HtmlEscaping), `tests/online-lounge-panel-harness.mjs`, the `SESSION_METHODS` scenario in the
+  adapter's harness.
 
 ### As built: F2 - cameras in the lounge (2026-12-19, branch `venue-lounge-cameras`)
 
-**The server decides whose camera the lounge may see**, as it does for voices. **How far that holds depends on the
-provider**: on LiveKit the publishing page sets the track permission to the server's list (`me.cameraViewers`) and the
-SFU refuses everybody else. **On RealtimeKit it is page-enforced**: every page draws only what its `seen` lists, but a
+**The server decides whose camera the lounge may see**, as it does for voices. **It is
+page-enforced**: every page draws only what its `seen` lists, but a
 scripted participant with a day-hall key could pull a camera through the SDK - the same as for the round's puzzle
-camera on main. Never call the RealtimeKit side "enforced" (docs/TODO.md: provider-level camera permissions).
+camera on main. Never call it "enforced" (docs/TODO.md: provider-level camera permissions).
 
 **Decisions** (relayed by the review of #1053, 2026-12-19): a host's Stop lasts for the day (the row's lounge is the day); no camera cap; "camera
 as it was" comes back only within the same day and never turns on by itself on a new day (a new day = a new lounge, no
-row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accepted (docs/TODO.md).
+row).
 
 - **Data**: `online_lounge_camera` (per lounge day = hall scope + participant, unique): the video number the camera goes
   out under (`custom_participant_id`), `shown_at`, where it was shown from (`presence_round_id`, and `presence_key` = the device id), and a host's stop (`stopped_at`,
@@ -1318,7 +1313,6 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
     whichever of their devices, and `stripPeopleOf()` leaves out who solves another round. In the case above the old
     device's picture can stay on the strip. The **Puzzle wall** shows the same cameras and keeps the stricter rule it had:
     two connections of one person with a camera, none is shown (`alone`). The hosts' pages show the latest to join.
-  - LiveKit lets one connection of an identity in and does not look at it.
 - **An answer speaks only for the cameras that were there when it was read** (walk 4 of #1053: a camera lapsed, its person came
   back with the round's puzzle camera under the same video id, and a page holding the old list showed it for 3 minutes):
   - The RealtimeKit adapter notes since when each connection's camera is in the room. Another connection, or the same one
@@ -1354,7 +1348,8 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
     page, 7.5 reads/s at 150 pages. A page that shows only the strip (solving, waiting) has no such net:
     whoever is on it is of the viewer's own round and does not lapse.
   - A page whose connection to RealtimeKit stays up while its heartbeats fail for a minute lapses too: its camera goes with
-    the signal above, and when it beats again nothing of it comes back. This one is bounded by the reads, not by the rule above.
+    the signal above, and when it beats again nothing of it comes back (heartbeats
+    that failed for everybody are no such minute: venue.md §2.6, `OnlineEventSigns`). This one is bounded by the reads, not by the rule above.
   - Pinned by `tests/online-lounge-cameras-harness.mjs`: panel, runtime, `people.js` and adapter together, the viewer's own
     camera off and on, the old connection still listed or gone, spotlight, wall, strip.
 - **A row follows the device that asks** (`OnlineLoungeCamera::shownAgainFrom()`): turned on from a later round's link,
@@ -1362,7 +1357,7 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   it was, a row whose device is gone would never be shown and keep the camera off for good.
 - **Messages** (all under `LoungeLock`): `ShowLoungeCamera` - refused like a voice: `closed`, `taken_out` (a ban too),
   `still_solving` (LoungeAccess, read fresh), `not_in_room` (no number in the day's rooms - a simple-timer round, so the
-  same refusal for both providers), `camera_stopped` (a host's stop holds until Allow again), `hands_only` (with Hands
+  same refusal), `camera_stopped` (a host's stop holds until Allow again), `hands_only` (with Hands
   only on, a new camera only with an open voice; cameras already shown stay, as open microphones do; Mute everyone
   leaves cameras alone). **No cap of its own**: §4 sets none, and what a page receives is bounded by the page (below).
   `HideLoungeCamera` (the person's Off - kept as `turned_off_at`; never lifts a stop), `StopLoungeCamera` /
@@ -1405,10 +1400,7 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   puzzles against the viewer's rounds not started yet; **a round without puzzles listed counts as any puzzle** - the
   cheapest safe reading). `wall` = the Puzzle wall (`LoungeWall`: exactly the round strip's rule - the link's round,
   running, video and "Participants see each other" on, entrants without a standing finish, never oneself, the own
-  line-up or whom one blocked). `me.camera` = `on` / `stopped` / `off`; `me.cameraViewers` (LiveKit, own camera on) =
-  `LoungeCameraViewers`: the people of the camera's round (LiveKit's room) who are not still solving, have no block
-  with the camera's person either way and would see no puzzle of theirs on it, as `p:{id}` + `p:{id}:screen`; null on
-  RealtimeKit. `people` (`OnlinePeople::metBy()`, memoised for the request, `ResetInterface`) now names
+  line-up or whom one blocked). `me.camera` = `on` / `stopped` / `off`. `people` (`OnlinePeople::metBy()`, memoised for the request, `ResetInterface`) now names
   whoever shows a camera in the lounge, with their video id, so a tile has a name (the event's name for a private player,
   as everywhere) - only for a viewer who may be in the lounge now. **The venue answer, not `people`, decides which
   lounge cameras are shown and received** (walk 2 of #1053: a camera turned on showed 20-57 s late - `people` listed the
@@ -1460,13 +1452,9 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   round as before (to the hosts; Off, Stop, take out never touch it). The lounge's publication is the same device camera
   going out to the hall for everybody, and only while a venue read **started after the hall's join** lists it
   (`compete_video_runtime.js` `showsCameraNow()`, the twin of `speaksNow()` - a rejoin publishes nothing from an old
-  answer). On LiveKit the page then sets `{also: me.cameraViewers, to: <the round's rule>}`
-  (`livekit_session.js trackPermissions()`) - never `'all'`, which let those still solving and the blocked subscribe;
-  no list = nothing more than the round lets. LiveKit's server API cannot set a publisher's per-track permission
-  (UpdateParticipant switches a participant's subscribing on or off as a whole), so the server decides the list and the
-  publishing page applies it, refreshed with every venue read. RealtimeKit has no such permission: page-enforced by the
-  receivers' `setCameras()` (above).
-- **Receivers**: `setCameras(list | null)` on both adapters (`live_session.js` `SESSION_METHODS`): a camera not on the
+  answer). RealtimeKit has no permission per camera:
+  page-enforced by the receivers' `setCameras()` (below).
+- **Receivers**: `setCameras(list | null)` (`live_session.js` `SESSION_METHODS`): a camera not on the
   list is reported as none and its subscription dropped at once; `null` (the default) = not filtered, so the console,
   studio and watch page see what they saw. The lounge sends `seen` ∪ the wall's video numbers (from `people`).
 - **Camera as it was**: somebody whose puzzle camera still goes out when they come in (`loungeStatus().publishing`) asks
@@ -1491,15 +1479,11 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
   page. Small tiles ask the small layer and stay on it (`STRIP_LAYER` 320 × 180, ~150 kbit/s), the spotlight the large one
   (`SPOTLIGHT_LAYER`: 450 kbit/s of a lounge camera, 900 of a round's). So a phone receives 4 × 150 = **0.6 Mbit/s**
   (3 tiles + a spotlight ≈ 0.9), a computer 16 × 150 = **2.4 Mbit/s** (15 + a spotlight ≈ 2.7), however many cameras are
-  on (LiveKit: 160 kbit/s and ≤ 1.7 Mbit/s). A lounge camera uploads ≈ 0.6 Mbit/s, a round's ≈ 1.05. New subscriptions go
+  on. A lounge camera uploads ≈ 0.6 Mbit/s, a round's ≈ 1.05. New subscriptions go
   in steps: at most `LOUNGE_NEW_TILES_PER_STEP` (4) per `LOUNGE_TILE_STEP_MS` (400 ms) window - a window, not a count per
   call, because every subscription that lands re-reports the room and re-runs the sync. **The lounge-only camera goes out
   at most 640 × 360** (turned for an upright picture: 360 × 640; `LOUNGE_CAMERA_SIZE`, RealtimeKit adapter
   `limitCamera()`: `applyConstraints` on the clone only, so the round's evidence keeps its size; the bitrate follows).
-- **LiveKit (production until the switch)**: its hall is a room per round (venue.md §2), so lounge cameras reach only
-  people of the same round's room; across rounds they need RealtimeKit's day hall. Nothing breaks - fewer tiles. Who in
-  that room may receive a lounge camera = the round's own rule (hosts; everybody with "Participants see each other") +
-  `me.cameraViewers`; the watch page is in the studio's room, not the hall.
 - **Moderation page**: a "Cameras" list under the voices (Stop camera; stopped ones with Allow again) - left out on a
   day without video (no round of the day with video, nothing shown or stopped: a simple-timer day); Take out / Ban
   cover cameras. **A block or an unblock** (`BlockUser` / `UnblockUser` → `SignalOnlinePeopleChanged::$venueToo`) also
@@ -1517,12 +1501,12 @@ row); LiveKit cameras not crossing rounds until the RealtimeKit switch is accept
 - **Tests**: `LoungeCamerasTest` (shown / hidden, refusals, Hands only, stop is sticky + allow, take out and ban, block,
   the secret rule, prune, solving again, a row following a new page, an unknown person fails closed),
   `ApiLoungeControllerTest` (no video = `not_in_room`, still solving, stop / allow through the moderation page,
-  `me.camera`, the Puzzle wall, `people` only for whom may be in the lounge, `me.cameraViewers`), `LoungeVenueQueryCountTest`,
+  `me.camera`, the Puzzle wall, `people` only for whom may be in the lounge), `LoungeVenueQueryCountTest`,
   Blocklist + PrivateProfile canaries (`cameras`, `seen`, `people` by a lounge camera: a solving viewer, a secret, the
   event's name, a block either way),
   `online-lounge-panel-harness.mjs` (Camera, refusals, as it was, tiles, pages, spotlight, picture, CSS), the
-  compete-video harness (fresh-read publishing, the server's viewers - never `'all'`, `setCameras`, tiles' layers and
-  spread), both adapter harnesses (`setCameras()`, LiveKit's `{also}` permission). Walk 2 of #1053:
+  compete-video harness (fresh-read publishing, `setCameras`, tiles' layers and
+  spread), the adapter's harness (`setCameras()`). Walk 2 of #1053:
   `ApiLoungeControllerTest` (a scheduled start before GO + `changesAtMs`, a lounge not open yet, the camera device only +
   the kept Off, `strip`), `OnlinePeopleTest` (a block tells the lounge), `OnlineModerationControllerTest` (Cameras only
   with video), the panel harness (read at `changesAtMs`, tiles driven by the answer with see-each-other on and off,
@@ -1964,7 +1948,13 @@ person alone, never on who looks, so nobody can compare two screens. One service
   ends among the failed messages.
 - **Others see somebody whose camera is off**, the same for every viewer: they stay on the strip's list and on the Puzzle wall, and
   the answer has no video id for them. One exception: while their voice is open in the lounge the page needs the id to play and name
-  it, so it is there with `cameraConnection: null` - no connection of theirs is a camera. `LoungeCameraViewers` gives nobody.
+  it, so it is there with `cameraConnection: null` - no connection of theirs is a camera.
+- **What holds it on RealtimeKit**: any key may subscribe to any camera of its meeting (venue.md §2.1), and a page cannot say who may
+  receive what it sends. So the rule holds by, in this order: their camera goes out only where hosts need it (the hall of a live
+  round; the lounge shows none of theirs, the studio refuses them and deletes their participant there); no answer gives anybody
+  else their video id, or it says that no connection is a camera; and the page receives only what the answers name - in the lounge
+  and on the Puzzle wall too (`compete_video_runtime.js` `connectionOf()`). Somebody with a changed page could still take the
+  camera of a live round, as anybody's there (`docs/TODO.md` "Provider-level camera permissions on RealtimeKit").
 - The hosts' evidence camera of a live round is no part of it: hosts see it as ever.
 - A host who shares the control room on screen shows who solved ahead: it says "Solved in advance" beside the name.
 

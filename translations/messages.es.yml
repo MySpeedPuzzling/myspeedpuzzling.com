@@ -11700,6 +11700,7 @@ compete:
         outcome_thanks: "¡Gracias por pasar por el estudio!"
         outcome_left: "Has salido del estudio."
         outcome_moved_on: "Tu paso por el estudio ha terminado: ¡gracias!"
+        outcome_lost: "La conexión con el estudio se perdió demasiado tiempo y ya no estás en antena. El presentador puede invitarte de nuevo."
         outcome_expired: "La invitación al estudio ha caducado."
         outcome_withdrawn: "Se ha retirado la invitación al estudio."
         outcome_declined: "Le has dicho «Ahora no» al estudio."
@@ -12414,7 +12415,6 @@ online_rounds:
         title: "Vídeo"
         intro: "Todas las cámaras de puzzle de la ronda, en directo. Haz clic en una cámara (o pulsa Intro sobre ella) para verla en grande. Activa el micrófono para hablar a todos los participantes."
         open_studio: "Estudio"
-        reconnect: "Usar el vídeo aquí"
         try_again: "Reintentar"
         connection:
             connecting: "Conectando…"
@@ -12422,7 +12422,6 @@ online_rounds:
             reconnecting: "Reconectando…"
             failed: "Sin conexión de vídeo: reintentando"
             unreachable: "No se puede conectar con el servidor de vídeo: se sigue intentando"
-            duplicate: "El vídeo está abierto en otra pestaña o ventana"
             unavailable: "El vídeo en directo está desactivado en esta ronda"
             sign_in: "Se cerró tu sesión: vuelve a iniciar sesión y recarga la página"
             forbidden: "Ya no puedes gestionar esta ronda"
@@ -12456,8 +12455,6 @@ online_rounds:
             latch: "Seguir hablando"
             latch_on: "Dejar de hablar"
             on_air: "En antena: los participantes te oyen"
-            quiet: "Estás en el escenario y está fuera del aire: los participantes no te oyen. Pulsa «%go_live%» en la página del escenario, o allí «%leave%» para hablar desde aquí."
-            open_stage: "Abrir la página del escenario"
             help: "Mantén pulsado el botón o la barra espaciadora mientras hablas; «Seguir hablando» para anuncios más largos. Los pitidos de los móviles siguen marcando el tiempo: una cuenta atrás de viva voz llega con un poco de retraso."
             others: "%name% está hablando a los participantes"
             error:
@@ -12477,6 +12474,7 @@ online_rounds:
             declined: "Rechazó la invitación"
             expired: "No respondió"
             ended: "Estuvo en antena"
+            lost: "Conexión perdida"
             withdrawn: "Invitación retirada"
             error:
                 already_invited: "Ya tiene una invitación: esperando la respuesta."
@@ -12494,7 +12492,6 @@ online_rounds:
         title: "Estudio"
         intro: "Habla en antena con quienes terminen: todos los que siguen la ronda en directo ven y oyen el estudio. Invita a quienes terminen desde la sala de control: aparecen aquí en cuanto entran."
         control_room: "Sala de control"
-        reconnect: "Usar el estudio aquí"
         live: "En directo"
         not_live: "No está en directo"
         audience: "{0}Aún no hay espectadores|{1}1 espectador|]1,Inf[%count% espectadores"
@@ -12531,6 +12528,7 @@ online_rounds:
             on_air_none: "Ningún invitado está en antena."
             on_air_for: "%time% en antena"
             joining: "entrando…"
+            lost: "conexión perdida, esperando su regreso…"
             waiting: "Esperando respuesta"
             waiting_none: "Ahora mismo no hay nadie invitado."
             waiting_left: "Quedan %time%"
@@ -24301,6 +24299,7 @@ online_moderation:
         empty: "Escribe primero un mensaje."
         too_long: "Un mensaje puede tener como máximo 500 caracteres."
         gone: "Ya no está - la lista está al día."
+        still_connected: "Ya no está en la sala, pero el servidor de vídeo no respondió y puede seguir conectado. Pulsa el botón otra vez."
 
 unofficial_results:
     refusal:

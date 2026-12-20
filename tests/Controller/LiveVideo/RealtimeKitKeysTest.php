@@ -22,7 +22,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use SpeedPuzzling\Web\Tests\TestingLogin;
-use SpeedPuzzling\Web\Value\LiveKitRoomKind;
+use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
 use SpeedPuzzling\Web\Value\LiveVideoKey;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\StudioInviteAnswer;
@@ -35,8 +35,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
 
 /**
- * The video keys with Cloudflare RealtimeKit carrying the video (LIVE_VIDEO_PROVIDER=realtimekit,
- * docs/features/online-competitions/venue.md §2.3) - RealtimeKit's REST API answers from RealtimeKitHttpMock:
+ * The video keys of Cloudflare RealtimeKit (docs/features/online-competitions/venue.md §2.3) - RealtimeKit's REST API answers from RealtimeKitHttpMock:
  * - a participant's devices share one participant per room (made once, then a key per device), the hall of the event
  *   day, keys that always expire, `voices` naming who may be heard;
  * - hosts carry a random `h:` id, a spectator the hidden `viewer` role;
@@ -62,7 +61,6 @@ final class RealtimeKitKeysTest extends WebTestCase
     protected function setUp(): void
     {
         self::resetLiveVideoDoubles();
-        $this->useRealtimeKit();
         $this->browser = self::createClient();
         self::turnRoundVideoOn($this->connection());
     }
@@ -188,7 +186,7 @@ final class RealtimeKitKeysTest extends WebTestCase
         $answer = self::json($this->browser);
         self::assertSame('studio:' . self::ROUND, $answer['room']);
         self::assertSame(['*'], $answer['voices']);
-        self::assertNotNull($this->connection()->fetchOne('SELECT on_air_from FROM studio_invite WHERE id = :id', ['id' => $invite->id->toString()]), 'RealtimeKit has no webhooks: the studio key records the guest on air');
+        self::assertNotNull($this->connection()->fetchOne('SELECT on_air_from FROM studio_invite WHERE id = :id', ['id' => $invite->id->toString()]), 'nothing else tells us who is there: the studio key records the guest on air');
 
         // The host's "Thank you": the guest's participant in the studio goes at RealtimeKit - off air for good
         $this->post($this->signedIn(PlayerFixture::PLAYER_ADMIN), '/en/online-rounds/' . self::ROUND . '/studio-invites/' . $invite->id->toString() . '/end', []);
@@ -497,7 +495,7 @@ final class RealtimeKitKeysTest extends WebTestCase
 
         return $container->get(RealtimeKitKeys::class)->participantKey(
             $round,
-            LiveVideoScope::of(LiveKitRoomKind::Hall, $round),
+            LiveVideoScope::of(LiveVideoRoomKind::Hall, $round),
             self::OLIVIA,
             ['h:*'],
         );

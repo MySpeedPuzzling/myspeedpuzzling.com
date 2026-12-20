@@ -220,11 +220,11 @@ function directory(names, { state = 'ready' } = {}) {
 
 function venue({
     voice = false, hand = null, refused = null, handsForced = false, voices = [], heard = ['h:*'], chat = 'open', open = true, video = true,
-    cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraViewers = null, cameraAsItWas = true, changesAtMs = null, cameraDevice = null, cameraStaysOff = null, roundVideo = true,
+    cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraAsItWas = true, changesAtMs = null, cameraDevice = null, cameraStaysOff = null, roundVideo = true,
 } = {}) {
     return {
         lounge: { open, opensAtMs: 0, closesAtMs: 1, changesAtMs, chat, handsForced, maxVoices: 12, voices, hands: [], heard, cameras, seen },
-        me: { id: ME, refused, voice, hand, video, camera, cameraViewers, cameraAsItWas, cameraDevice, cameraStaysOff, roundVideo },
+        me: { id: ME, refused, voice, hand, video, camera, cameraAsItWas, cameraDevice, cameraStaysOff, roundVideo },
         wall,
     };
 }
@@ -1072,7 +1072,7 @@ const scenarios = {
 
     'cameras (F2): the Camera button asks the server, the camera goes out only as a read says - and only a read after the hall joined': async () => {
         const { panel, element, video, log, timers } = await mounted({
-            venues: [venue(), venue({ camera: 'on', cameras: [cameraRef(10)], seen: ['h:*', ME], cameraViewers: ['p:7', 'p:7:screen'] })],
+            venues: [venue(), venue({ camera: 'on', cameras: [cameraRef(10)], seen: ['h:*', ME] })],
         });
         const button = element.find(byClass('compete-lounge__camera'));
         assert.equal(button.hidden, false);
@@ -1085,7 +1085,6 @@ const scenarios = {
         const plan = video.lastPlan();
         assert.equal(plan.showCamera, true, 'the read lists it');
         assert.equal(plan.cameraAsOfMs, log.venue[log.venue.length - 1], 'as of the start of that read (the runtime publishes only for a read after the join)');
-        assert.deepEqual(plan.cameraViewers, ['p:7', 'p:7:screen'], 'LiveKit: who may receive it - the server\'s list of that read');
         assert.equal(button.textContent, 'lounge_camera_off');
         assert.equal(button.getAttribute('aria-pressed'), 'true');
         panel.unmount();

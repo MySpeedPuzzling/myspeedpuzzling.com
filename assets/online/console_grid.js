@@ -16,7 +16,7 @@
 
 export const PAGE_SIZE = 25;
 
-// A tile asks for the 180p layer (livekit_session.js DEFAULT_SIMULCAST_LAYERS[0]) - adaptive stream may ask for less
+// A tile asks for the small layer (realtimekit_session.js cameraLayers())
 export const TILE_DIMENSIONS = Object.freeze({ width: 320, height: 180 });
 
 // The spotlight asks for the top layer (the camera's own resolution, at least 720p)
@@ -122,7 +122,7 @@ export function subscriptionPlan(pageIds = [], spotlightId = null) {
 }
 
 /**
- * The video size a layer asks LiveKit for (RemoteTrackPublication.setVideoDimensions())
+ * The video size a layer asks for (the publication's setVideoDimensions())
  */
 export function dimensionsFor(layer) {
     return layer === LAYER_HIGH ? { ...SPOTLIGHT_DIMENSIONS } : { ...TILE_DIMENSIONS };
@@ -141,7 +141,7 @@ export function dimensionsFor(layer) {
  * - `playing`.
  *
  * @param {{connected?: boolean, entry?: object|null, playing?: boolean, inStudio?: boolean, unreachable?: boolean}} state `entry`: the
- *        participant's camera device in the room (livekit_session.js participantsOf()), its `camera` a publication or
+ *        participant's camera device in the room (live_session.js withPeople()), its `camera` a publication or
  *        null; `inStudio`: their invitation to the studio is joined
  */
 export function tileVideoState({ connected = false, entry = null, playing = false, inStudio = false, unreachable = false } = {}) {

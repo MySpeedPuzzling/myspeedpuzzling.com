@@ -18,6 +18,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\OnlinePeopleSeen;
 use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -50,12 +51,12 @@ final class LoungeVenueQueryCountTest extends WebTestCase
 
     public function testAVenueReadCostsTheSameWithOneCameraAndWithTwenty(): void
     {
-        // Her own camera is on (her `me.cameraViewers` is worked out too)
+        // Her own camera is on
         $this->camera(OnlineRoundsFixture::PARTICIPANT_CONNECTED, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $this->camera(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         [$one, $presenceOfOne, $cameraReadsOfOne] = $this->costOfAVenueRead();
         // Exactly: a statement more is a decision, not an accident
-        self::assertSame(19, $one, 'a venue read that builds the shared answer');
+        self::assertSame(18, $one, 'a venue read that builds the shared answer');
         self::assertSame(1, $cameraReadsOfOne, 'the camera rows: one statement for the shared answer - stopped ids and video ids come with it');
         self::assertSame(2, $presenceOfOne, 'presence: are the cameras\' pages there (one round), and which connection each of them is');
 
@@ -80,7 +81,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
         self::assertSame(1, $cameraReadsOfTwenty);
 
         // The next viewer of the day reads the shared answer: not one statement on the cameras (`me.camera`'s stopped ids,
-        // the viewer's filters and `me.cameraViewers` all come from it)
+        // the viewer's filters all come from it)
         [, , $cameraReadsWarm] = $this->costOfAVenueRead(cold: false);
         self::assertSame(0, $cameraReadsWarm, 'a viewer of a warm day reads the camera rows again');
     }
@@ -177,6 +178,15 @@ final class LoungeVenueQueryCountTest extends WebTestCase
             }
 
             public function seen(string $competitionId, string $participantId, string $deviceId, int $nowMs, null|OnlineVideoConnection $connection = null): void
+            {
+            }
+
+            public function lastSeenOfPeople(string $competitionId, array $participantIds): OnlinePeopleSeen
+            {
+                return new OnlinePeopleSeen();
+            }
+
+            public function hostsLooked(string $competitionId, int $nowMs): void
             {
             }
 

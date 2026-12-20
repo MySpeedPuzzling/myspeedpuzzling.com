@@ -35,7 +35,7 @@ readonly final class StudioInviteRepository
 
     /**
      * For a write: the row is locked until the handler's transaction ends and read again (SELECT … FOR UPDATE), so an
-     * answer, the host's end and LiveKit's webhook about the same invitation take turns - none of them overwrites what
+     * answer, the host's end and the guest's key about the same invitation take turns - none of them overwrites what
      * another one just decided. In a transaction only (every handler has one).
      *
      * @throws StudioInviteNotFound

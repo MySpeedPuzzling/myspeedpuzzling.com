@@ -25,8 +25,7 @@ use Symfony\Component\Messenger\MessageBusInterface;
  * - Deleting a participant throws them out, so a room somebody is connected to waits for the next day.
  * - What RealtimeKit did not do waits for the next day too; a run logs it once, however many rooms there are. A failure
  *   that concerns every call (no answer, a refused token, too many requests) ends the run.
- * - No app configured (LiveKit carries the video, or there is none): nothing to do, quietly. Who carries the video today
- *   does not matter: people sent to RealtimeKit before a switch back still have to go.
+ * - No app configured: nothing to do, quietly.
  */
 #[AsMessageHandler]
 readonly final class PruneLiveVideoPeopleHandler

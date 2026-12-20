@@ -43,8 +43,7 @@ final class ApiVideoTokenControllerTest extends WebTestCase
         $this->browser = self::createClient();
         self::forgetCachedAccess($this->browser, self::NOT_ENTERED_TOKEN);
         self::resetLiveVideoDoubles();
-        // The event's people live 3 s in the shared cache, past the rollback of a class before (the canaries link a
-        // fixture participant to a player whom the link's player blocks - the key would carry a `hidden` list)
+        // The event's people live 3 s in the shared cache, past the rollback of a class before
         self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
     }
 
@@ -65,31 +64,15 @@ final class ApiVideoTokenControllerTest extends WebTestCase
         self::assertPrivateNoStore($this->browser);
         self::assertNoCookie($this->browser);
         $answer = self::json($this->browser);
-        self::assertSame(['serverNowMs', 'provider', 'url', 'token', 'identity', 'room', 'voices'], array_keys($answer));
-        // Who may be heard from the start - the hosts, nobody's microphone of the lounge yet (as with RealtimeKit)
+        self::assertSame(['serverNowMs', 'provider', 'token', 'identity', 'room', 'voices'], array_keys($answer));
+        // Who may be heard from the start - the hosts, nobody's microphone of the lounge yet
         self::assertSame(['h:*'], $answer['voices']);
-        self::assertSame('livekit', $answer['provider']);
-        self::assertSame(self::LIVEKIT_TEST_PUBLIC_URL, $answer['url']);
-        self::assertSame('p:' . self::OLIVIA, $answer['identity']);
-        self::assertSame('round-' . self::ROUND, $answer['room']);
-
+        self::assertSame('realtimekit', $answer['provider']);
+        self::assertIsString($answer['identity']);
+        self::assertMatchesRegularExpression('/^p:[0-9a-f]{16}$/', $answer['identity'], 'a number, never an id of ours');
+        self::assertIsString($answer['room']);
+        self::assertStringStartsWith('hall:' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP . ':', $answer['room']);
         self::assertIsString($answer['token']);
-        $claims = self::liveKitClaims($answer['token']);
-        self::assertSame(self::LIVEKIT_TEST_KEY, $claims['iss']);
-        self::assertSame('p:' . self::OLIVIA, $claims['sub']);
-        self::assertSame([
-            'room' => 'round-' . self::ROUND,
-            'roomJoin' => true,
-            'canPublish' => true,
-            // The camera, and the lounge's voice - published only while the server lists it (venue-parts.md §4)
-            'canPublishSources' => ['camera', 'microphone'],
-            'canSubscribe' => true,
-            'canPublishData' => false,
-        ], $claims['video']);
-        // A short life (venue-parts.md §4): a JWT kept after a ban opens the hall for at most 10 minutes
-        self::assertIsInt($claims['nbf']);
-        self::assertIsInt($claims['exp']);
-        self::assertLessThanOrEqual(600, $claims['exp'] - $claims['nbf']);
 
         // ... and it counts as here from now on, before its first heartbeat (LoungeCameraDevices)
         self::assertArrayHasKey(
@@ -100,7 +83,7 @@ final class ApiVideoTokenControllerTest extends WebTestCase
         // The role is the camera's when not named
         $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'hall']);
         self::assertResponseIsSuccessful();
-        self::assertSame('p:' . self::OLIVIA, self::json($this->browser)['identity']);
+        self::assertSame($answer['identity'], self::json($this->browser)['identity']);
     }
 
     /**
@@ -131,12 +114,9 @@ final class ApiVideoTokenControllerTest extends WebTestCase
         $this->ask(OnlineRoundsFixture::TOKEN_CONNECTED, ['deviceId' => 'laptop-1', 'room' => 'hall', 'role' => 'screen']);
         self::assertResponseIsSuccessful();
         $answer = self::json($this->browser);
-        self::assertSame('p:' . self::OLIVIA . ':screen', $answer['identity']);
+        self::assertIsString($answer['identity']);
+        self::assertStringStartsWith('p:', $answer['identity'], 'the same person in the room - the page shows the camera of the device that sends one');
         self::assertIsString($answer['token']);
-        $video = self::liveKitClaims($answer['token'])['video'];
-        self::assertIsArray($video);
-        self::assertFalse($video['canPublish']);
-        self::assertTrue($video['canSubscribe']);
 
         // Arthur's phone never said it is ready - no device holds his entry yet
         $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS, ['deviceId' => 'phone-a', 'room' => 'hall', 'role' => 'camera']);
@@ -160,15 +140,8 @@ final class ApiVideoTokenControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         $answer = self::json($this->browser);
-        self::assertSame('studio-' . self::ROUND, $answer['room']);
+        self::assertSame('studio:' . self::ROUND, $answer['room']);
         self::assertIsString($answer['token']);
-        $claims = self::liveKitClaims($answer['token']);
-        $video = $claims['video'];
-        self::assertIsArray($video);
-        self::assertSame(['camera', 'microphone'], $video['canPublishSources']);
-        // Good for joining only (contract phase-1b.md §8) - LiveKit refreshes a joined connection's token itself
-        self::assertIsInt($claims['nbf']);
-        self::assertSame($claims['nbf'] + 120, $claims['exp']);
 
         // Arthur has no invitation of his own
         $this->ask(OnlineRoundsFixture::TOKEN_ANONYMOUS, ['deviceId' => 'phone-a', 'room' => 'studio', 'role' => 'screen']);

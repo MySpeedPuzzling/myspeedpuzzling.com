@@ -201,7 +201,7 @@ final class OnlineStudioPageTest extends WebTestCase
         $olivia = $this->invite($bus, self::OLIVIA);
         $bus->dispatch(new AnswerStudioInvite($olivia, self::OLIVIA, StudioInviteAnswer::Join));
         $onAirFrom = TestClock::now()->modify('-30 seconds');
-        $bus->dispatch(new RecordStudioGuestPresence(self::ROUND, self::OLIVIA, true, $onAirFrom));
+        $bus->dispatch(new RecordStudioGuestPresence(self::ROUND, self::OLIVIA, $onAirFrom));
 
         // Arthur: invited three minutes ago, never answered - expired as of now, whatever is stored
         $arthur = Uuid::uuid7()->toString();
@@ -235,7 +235,7 @@ final class OnlineStudioPageTest extends WebTestCase
         self::assertNull($expired['answeredAtMs']);
 
         self::assertIsArray($onAir);
-        self::assertSame(['id', 'participantId', 'name', 'country', 'status', 'invitedAtMs', 'expiresAtMs', 'answeredAtMs', 'onAirFromMs', 'onAirToMs'], array_keys($onAir));
+        self::assertSame(['id', 'participantId', 'name', 'country', 'status', 'invitedAtMs', 'expiresAtMs', 'answeredAtMs', 'onAirFromMs', 'onAirToMs', 'connectionLostAtMs'], array_keys($onAir));
         self::assertSame($olivia, $onAir['id']);
         self::assertSame('joined', $onAir['status']);
         self::assertIsInt($onAir['answeredAtMs']);

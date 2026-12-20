@@ -15,7 +15,7 @@ use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The participant page's live video parts (docs/features/online-competitions/contracts/phase-1b.md stream VP): only
- * with a media server configured (LIVEKIT_*) does the page carry them - the video value (the token and studio-answer
+ * with a media server configured (REALTIMEKIT_*) does the page carry them - the video value (the token and studio-answer
  * endpoints, the round's watch page), the quiet status line, the studio invitation, the host speaking, "tap to hear",
  * the second screen and its offer, the studio panel, the strip of the others and the texts. The round's own switch is
  * read live from the state (the parts are there whether it is on or off). Without a media server the page is the
@@ -91,7 +91,7 @@ final class CompetePageVideoTest extends WebTestCase
 
         // Everything starts hidden - the page shows what the round's state and the room say. The host speaking: a pill on
         // the camera preview, a line on the second screen; the studio: its bar and its stage
-        foreach (['videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 2, 'videoStudio' => 2, 'videoStudioBack' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
+        foreach (['videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 2, 'videoStudio' => 2, 'videoStudioBack' => 1, 'videoStudioLost' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
             $elements = $crawler->filter(sprintf('[data-compete-show="%s"]', $part));
             self::assertCount($count, $elements, $part);
             $elements->each(static function (Crawler $element) use ($part): void {
@@ -150,6 +150,7 @@ final class CompetePageVideoTest extends WebTestCase
             '/<span class="compete-video-status"[^>]*><\/span>/',
             '/<button type="button" class="btn btn-sm btn-link compete-video-retry".*?<\/button>/s',
             '/<section class="compete-banner compete-banner--studio".*?<\/section>/s',
+            '/<div class="compete-banner compete-banner--studio-lost".*?<\/div>/s',
             '/<p class="compete-banner compete-banner--studio-elsewhere".*?<\/p>/s',
             '/<button type="button" class="compete-banner compete-banner--wake" data-compete-show="videoAudioTap".*?<\/button>/s',
             '/<p class="compete-voice[^"]*".*?<\/p>/s',

@@ -35,7 +35,7 @@ is never kept - the worker's record finds its row gone and deletes the uploaded 
 **Time-lapse only** (`DeleteOnlineMediaOfParticipant(participantId, timelapseOnly: true)`): the same steps for the
 `timelapse_chunk` and `timelapse_video` rows alone (every round of the participant), leftovers only `….mjpeg` / `….mp4` -
 dispatched when the person switches "Make my time-lapse" off
-after it was on, and by account deletion for every entry that stays. Nothing found = no store asked. Live video was never stored (LiveKit relays it).
+after it was on, and by account deletion for every entry that stays. Nothing found = no store asked. Live video was never stored (it is only relayed).
 
 ## Scope and finding the entry
 

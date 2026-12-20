@@ -1,5 +1,8 @@
 # Online competitions — implementation plan (prototype → Q1 2027)
 
+> **History.** Written for our own LiveKit, which carried the live video until 2026-12-20. Since then it is Cloudflare
+> RealtimeKit only: [venue.md](venue.md) §2 and [live-video-operations.md](live-video-operations.md). Where this plan says LiveKit (M1B, §3, §4 Phase 1B, §5), read those.
+
 **Status:** plan, 2026-10-13. Nothing built. Design of record and every decision: [README.md](README.md) (§13 = Jan's decisions + the defaults taken). This file says *what gets built, in which order, by whom, and how we know it works*.
 
 **Target:** the first public online competition on MySpeedPuzzling in **Q1 2027**. Before it, every phase ends with **our own test competition** on production ("MSP Online Test Cup #N", a real event configured like any other, behind the feature flag) - real phones, real home networks, real puzzles.

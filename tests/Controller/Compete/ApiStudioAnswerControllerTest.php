@@ -12,7 +12,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\LiveVideoTesting;
 use SpeedPuzzling\Web\Tests\TestDouble\InMemoryStudioInviteSignal;
-use SpeedPuzzling\Web\Tests\TestDouble\LiveKitHttpMock;
+use SpeedPuzzling\Web\Tests\TestDouble\RealtimeKitHttpMock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -88,6 +88,7 @@ final class ApiStudioAnswerControllerTest extends WebTestCase
 
         $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'join');
         self::assertSame('joined', $this->stateStudio()['status'] ?? null);
+        $this->joinTheStudio();
 
         $this->answer(OnlineRoundsFixture::TOKEN_ANONYMOUS, $inviteId, 'leave');
         self::assertRefused($this->browser, 404, 'invite_not_found');
@@ -98,11 +99,12 @@ final class ApiStudioAnswerControllerTest extends WebTestCase
         self::assertSame(['inviteId' => $inviteId, 'status' => 'ended'], self::json($this->browser)['studio']);
         self::assertNotNull($this->connection()->fetchOne('SELECT on_air_to FROM studio_invite WHERE id = :id', ['id' => $inviteId]));
         self::assertSame(['inviteId' => $inviteId, 'status' => 'ended'], $this->stateStudio());
-        self::assertSame(1, $this->removedFromTheStudio(), 'taken out of the studio at LiveKit too');
+        self::assertSame(1, $this->removedFromTheStudio(), 'taken out of the studio at RealtimeKit too');
 
         $again = $this->invite(self::OLIVIA);
         $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $again, 'join');
         self::assertResponseIsSuccessful();
+        $this->joinTheStudio();
 
         $this->answer(OnlineRoundsFixture::TOKEN_CONNECTED, $inviteId, 'leave');
         self::assertResponseIsSuccessful();
@@ -220,11 +222,20 @@ final class ApiStudioAnswerControllerTest extends WebTestCase
         return $studio;
     }
 
+    /**
+     * Their phone asks for its key to the studio
+     */
+    private function joinTheStudio(): void
+    {
+        self::postJson($this->browser, self::api(OnlineRoundsFixture::TOKEN_CONNECTED, 'video-token'), ['deviceId' => OnlineRoundsFixture::DEVICE_CONNECTED, 'room' => 'studio']);
+        self::assertResponseIsSuccessful();
+    }
+
     private function removedFromTheStudio(): int
     {
         return count(array_filter(
-            LiveKitHttpMock::requests(),
-            static fn (array $request): bool => str_ends_with($request['url'], '/RemoveParticipant'),
+            RealtimeKitHttpMock::requests(),
+            static fn (array $request): bool => $request['method'] === 'DELETE',
         ));
     }
 

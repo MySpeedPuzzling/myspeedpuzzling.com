@@ -131,9 +131,6 @@ final class CompeteApiGuardsTest extends WebTestCase
         // The limiter rounds the moment of the next free request up to a whole second
         self::assertLessThanOrEqual(61, (int) $retryAfter);
 
-        self::postJson($this->browser, self::api($token, 'heartbeat'), ['deviceId' => 'phone-a']);
-        self::assertRefused($this->browser, 429, 'rate_limited');
-
         // The live board shares the link's limit (venue-parts.md §2)
         $this->browser->request('GET', self::api($token, 'board'));
         self::assertRefused($this->browser, 429, 'rate_limited');
@@ -141,6 +138,49 @@ final class CompeteApiGuardsTest extends WebTestCase
         // Another link is not held up
         $this->browser->request('GET', self::api(OnlineRoundsFixture::TOKEN_ANONYMOUS, 'state'));
         self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * A page whose heartbeats are refused for a minute counts as gone, and its guest is off air: neither a full hall behind
+     * one address, nor a page in a loop there, nor the link's other requests may use up what the beats need
+     */
+    public function testAHeartbeatCountsByItsLinkAlone(): void
+    {
+        $token = $this->freshLink();
+        $ip = '198.51.100.' . random_int(1, 254);
+        $container = $this->browser->getContainer();
+        $used = [];
+        $useUp = static function (string $name, string $key) use ($container, &$used): void {
+            $factory = $container->get('online_rate_limiter.' . $name);
+            self::assertInstanceOf(RateLimiterFactoryInterface::class, $factory);
+            $used[] = $limiter = $factory->create($key);
+            $limiter->consume($limiter->consume(0)->getRemainingTokens());
+        };
+        $beat = function (string $link) use ($ip): void {
+            $this->browser->request('POST', self::api($link, 'heartbeat'), server: ['REMOTE_ADDR' => $ip, 'CONTENT_TYPE' => 'application/json'], content: '{"deviceId":"phone-a"}');
+        };
+
+        try {
+            $beat($token);
+            self::assertResponseIsSuccessful();
+            $useUp('online_participant_ip', $ip);
+            $useUp('online_participant', $token);
+            $this->browser->request('GET', self::api($token, 'state'), server: ['REMOTE_ADDR' => $ip]);
+            self::assertRefused($this->browser, 429, 'rate_limited');
+
+            $beat($token);
+            self::assertResponseIsSuccessful();
+            $beat(OnlineToken::generate());
+            self::assertRefused($this->browser, 429, 'rate_limited');
+
+            $useUp('online_heartbeat', $token);
+            $beat($token);
+            self::assertRefused($this->browser, 429, 'rate_limited');
+        } finally {
+            foreach ($used as $limiter) {
+                $limiter->reset();
+            }
+        }
     }
 
     /**

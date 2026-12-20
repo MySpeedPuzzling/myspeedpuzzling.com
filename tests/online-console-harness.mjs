@@ -32,7 +32,7 @@ import {
     OPEN_POLL_MS,
     studioPollDelay,
 } from '../assets/online/console_invites.js';
-import { audienceOf, inviteOfGuest, stageOf, studioSections } from '../assets/online/console_studio.js';
+import { audienceOf, guestLine, inviteOfGuest, stageOf, studioSections } from '../assets/online/console_studio.js';
 import { isUnreachable, UNREACHABLE_AFTER } from '../assets/online/video_reach.js';
 
 const NOW = 1_800_000_000_000;
@@ -309,6 +309,15 @@ const scenarios = {
         assert.deepEqual([left.status, left.canInvite], ['ended', true]);
         assert.equal(studioSections(new Map([['p', invite({ status: 'ended', onAirToMs: NOW })]]), NOW).earlier[0].status, 'ended');
 
+        // Gone (closed page, dead phone): the server ended it - said as that, and invited again at once
+        const gone = invite({ status: 'ended', onAirFromMs: NOW - 90_000, onAirToMs: NOW - 70_000, connectionLostAtMs: NOW - 70_000 });
+        const lost = inviteView(gone, NOW, true);
+        assert.deepEqual([lost.status, lost.open, lost.canInvite, lost.canEnd], ['lost', false, true, false]);
+        assert.equal(studioSections(new Map([['p', gone]]), NOW).earlier[0].status, 'lost');
+        const merged = mergeInvite(invite({ status: 'joined', onAirFromMs: NOW - 90_000, connectionLostAtMs: null }), gone);
+        assert.equal(inviteView(merged, NOW, true).status, 'lost');
+        assert.equal(inviteView(mergeInvite(merged, invite({ status: 'ended', onAirToMs: NOW })), NOW, true).status, 'lost', 'an answer without the field');
+
         assert.equal(formatRemaining(110_000), '1:50');
         assert.equal(formatRemaining(1_200), '0:02');
         assert.equal(formatRemaining(0), '0:00');
@@ -327,8 +336,8 @@ const scenarios = {
         assert.equal(OPEN_POLL_MS < IDLE_POLL_MS, true);
     },
 
-    async 'studio: the audience is LiveKit\'s count of the room less the visible ones and the host'() {
-        assert.equal(audienceOf(4, 1), 2, 'the host, a co-host and two hidden spectators');
+    async 'studio: the audience is the count of the room less the visible ones and the host'() {
+        assert.equal(audienceOf(4, 1), 2, 'the host, a co-host and two spectators');
         assert.equal(audienceOf(1, 0), 0);
         assert.equal(audienceOf(0, 0), 0, 'no count from the server yet');
         assert.equal(audienceOf(2, 3), 0, 'the count lags behind a guest who just joined');
@@ -380,8 +389,25 @@ const scenarios = {
         assert.equal(inviteOfGuest(invites, 'nobody', NOW), null);
     },
 
-    async 'talking while on the stage off air: never "the participants hear you", neither for this host nor for another'() {
-        const ME = 'h:me';
+    'the studio\'s list: somebody who was on air and is not there lost the connection - never "joining"'() {
+        const guest = { status: 'joined', answeredAtMs: NOW, onAirFromMs: NOW + 1000 };
+        const line = (facts, after = 5000) => guestLine(guest, { connected: true, inRoom: false, seen: false, serverNowMs: NOW + after, ...facts });
+
+        assert.equal(line({}), 'joining');
+        assert.equal(line({ inRoom: true }), 'on_air');
+        assert.equal(line({ seen: true }), 'lost');
+        // This page was opened (or loaded again) after they went: nobody takes a minute to join
+        assert.equal(line({}, 60_000), 'joining');
+        assert.equal(line({}, 60_001), 'lost');
+        assert.equal(line({ inRoom: true, seen: true }, 600_000), 'on_air');
+        // In the room before the server told us of their key
+        assert.equal(guestLine({ ...guest, onAirFromMs: null }, { connected: true, inRoom: true, seen: true, serverNowMs: NOW }), 'joining');
+        // Our own page is out of the studio: it knows nothing of them
+        assert.equal(line({ connected: false, seen: true }, 600_000), null);
+    },
+
+    async 'talking is on air whatever the stage does; "also talking" names other hosts, never this one\'s stage page'() {
+        const ME = 'h:0a1b';
         const part = () => ({ hidden: true, textContent: '', classList: { toggle() {} }, setAttribute() {} });
         const root = part();
         const console_ = new ConsoleVideo({
@@ -393,33 +419,20 @@ const scenarios = {
             render: () => {},
         });
         globalThis.window ??= { setInterval: () => 1, clearInterval: () => {} };
-        console_.panel = { onAir: part(), onAirTime: part(), quiet: part(), othersTalking: part() };
+        console_.panel = { onAir: part(), onAirTime: part(), othersTalking: part() };
         console_.connection = 'connected';
-        console_.session = { identity: ME };
-        const { onAir, quiet, othersTalking } = console_.panel;
-        const other = (isMuted) => ({ kind: 'moderator', identity: 'h:other', name: 'Anna Host', microphone: { isMuted } });
+        console_.session = { identity: `${ME}call` };
+        const { onAir, othersTalking } = console_.panel;
+        const host = (identity, name, isMuted = false) => ({ kind: 'moderator', identity, name, microphone: { isMuted } });
 
         ['enable', 'enabled', 'latch'].forEach((type) => console_.dispatchTalk({ type }));
-        console_.roomChanged([other(false)]);
-        assert.deepEqual([onAir.hidden, quiet.hidden], [false, true], 'not on the stage: as ever');
-        assert.equal(othersTalking.textContent, 'video_talk_others:Anna Host');
+        assert.equal(onAir.hidden, false);
         assert.notEqual(console_.onAirSince, null);
 
-        console_.stageQuiet([ME, 'h:other']);
-        assert.deepEqual([onAir.hidden, quiet.hidden], [true, false]);
-        assert.equal(console_.onAirSince, null, 'the time on air counts only what is heard');
-        assert.deepEqual([othersTalking.hidden, othersTalking.textContent], [true, '']);
-
-        console_.stageQuiet([]);
-        assert.deepEqual([onAir.hidden, quiet.hidden], [false, true], 'on air again');
-        console_.roomChanged([other(true)]);
+        console_.roomChanged([host(ME, 'Me'), host('h:1b2c', 'Anna Host'), host('h:1b2ccall', 'Anna Host')]);
+        assert.equal(othersTalking.textContent, 'video_talk_others:Anna Host', 'once, with two pages open');
+        console_.roomChanged([host(ME, 'Me'), host('h:1b2c', 'Anna Host', true)]);
         assert.equal(othersTalking.hidden, true, 'a muted host does not talk');
-
-        console_.dispatchTalk({ type: 'latch' });
-        console_.stageQuiet([ME]);
-        assert.deepEqual([onAir.hidden, quiet.hidden], [true, false], 'said before they talk, too');
-        console_.stageQuiet(undefined);
-        assert.equal(quiet.hidden, true);
     },
 };
 

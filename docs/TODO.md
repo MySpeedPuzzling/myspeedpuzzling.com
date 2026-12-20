@@ -4,6 +4,16 @@ Open follow-ups, one place to come back to. Tick an item when it ships, delete a
 Feature-sized plans keep their own checklist in `docs/features/<feature>/` - this file is for the loose ends
 that would otherwise be forgotten. Newest section on top.
 
+## Live video without LiveKit (`docs/features/online-competitions/live-video-operations.md`, 2026-12-20)
+- [ ] The servers (production, sandbox): remove what LiveKit needed - the list is §5 there
+- [ ] One release later, on the servers: `LIVE_VIDEO_PROVIDER` and `LIVEKIT_*`
+- [ ] One release later, in the database: rows written with LiveKit's identities (`p:{participant id}`, 36 characters) in
+      `live_video_voice` and `online_lounge_camera` - nobody can be matched to them; the only column to drop is
+      `live_video_member.name_hash` (below). No table belonged to LiveKit alone
+- [ ] Store declarations that lean on "our own server" for live video (`docs/features/mobile-apps/store/privacy-answers.md`
+      P7, C3, C9) - Jan to look at them again before RealtimeKit is on in production: the sound
+      and picture pass Cloudflare now, and Cloudflare keeps call statistics for 6 months (venue.md §2.7, §2.8)
+
 ## Online venue - a solve in advance (`docs/features/online-competitions/venue-parts.md` §7 "As built", 2026-12-20)
 - [ ] Walk one full solve (hours, not minutes) in a browser and in both apps: screen stays on, the charger row, a page closed and opened again, network lost at Done
 - [x] The sandbox's own bucket (R2) has no lifecycle rule that deletes by age, only the default one for unfinished uploads (checked 2026-12-20)
@@ -76,12 +86,11 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] The first joins of a new event get a burst of 503s from `video-token` while the room is made: create the room ahead of time (with the 300-connection test, §2.5)
 - [ ] `/join?round=` for somebody already in the event shows their old round instead of offering the new one
 - [ ] F2: on iOS Safari and the iOS / Android shells, check that `limitCamera()` (640 × 360 on the clone) leaves the page's own track at its size (`getSettings()`, the evidence's frames)
-- [ ] F2: walk it on two phones + a computer, both providers: Camera on/off, host Stop/Allow, block, a later round's secret
-- [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day
+- [ ] F2: walk it on two phones + a computer: Camera on/off, host Stop/Allow, block, a later round's secret
+- [ ] Provider-level camera permissions on RealtimeKit (per-round meetings or presets) — investigate before events with secret puzzles in later rounds of the same day, or with a round somebody solved in advance (venue-parts.md §7 "The camera")
 - [ ] F2: a phone says "Your camera is on your other device - turn it on or off there" while the laptop still stands on the checklist, which has no such button (walk 5 of #1053)
 - [ ] F2, load test: the host's stage picture flips between 720p and 180p about every 30 s for all viewers, stepped down by Cloudflare itself (`priorityOrdering: asciibetical` allows it) - check it on separate lines (walk 5 of #1053)
 - [ ] F3: tables (`online_table`, `table:{id}` scope, knock, Visit, Call tables back) - built last
-- [ ] LiveKit: a hall per round means voices and lounge cameras do not cross rounds of one day - one hall room per day like RealtimeKit's
 - [ ] Apps: the shells already grant the microphone (iOS `UIController`, Android manifest `RECORD_AUDIO`); iOS's
       `NSMicrophoneUsageDescription` names only the live studio - add the lounge with the next binary; walk it on phones
 - [ ] Walk it in a browser: 12 voices + hands, host mute heard as silence at once, chat on two phones, report → admins
@@ -308,23 +317,26 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Every new version of `@cloudflare/realtimekit`: check again that its log sender stays off and what its statistics carry
       (venue.md §2.7; `OnlineRealtimeKitSdkScriptTest` fails until its version is changed on purpose), and measure
       the layers again (§2.1 "Layers": our calls inside the SDK; the build stops when they no longer fit).
-- [ ] lily.srv: a daily cron row for `myspeedpuzzling:prune-live-video-people` (venue.md §2.8) - before the first real room;
-  does nothing while `REALTIMEKIT_*` is empty. The messenger consumer needs `REALTIMEKIT_*` too (deleted events).
+- [x] lily.srv: the daily cron of `myspeedpuzzling:prune-live-video-people` runs on production and the sandbox (does nothing
+  while `REALTIMEKIT_*` is empty). With production's keys the messenger consumer needs `REALTIMEKIT_*` too (deleted events, a
+  removal that is tried again: `RetryLiveVideoRemoval`).
+- [ ] The cache pools' Redis connection (`cache.app`, framework config) is given up for good after a longer silence of the
+  cache Redis, like redis-state's was (`LostRedisConnections` covers redis-state and the rate limits): each FrankenPHP
+  worker then runs without its cache until it is restarted. Measured for redis-state on 2026-12-20.
 - [ ] `venue-devices`: "Use only this device" moves the camera - it should also end the studio key of the old device, which
       otherwise stays "On air" in the studio (browser walk of #1014, 2026-12-18).
 - [ ] `venue-studio`: buttons for "Remove from video" and "Let speak" in the studio itself - the lounge's Moderation page
-      has them since F1 (`venue-lounge-voices`: take out ends the person's LiveKit connections in the round's room too).
-- [ ] One release after `venue-names` (its deploy + a day, so from about 2026-12-20): stop sending `hidden` with LiveKit keys -
-      `LiveVideoKey::$hidden` / `hiding()`, `OnlinePeople::blockedIdentitiesOf()` and its test. Only pages opened before that
-      deploy read it; every page since asks `people`.
+      has them since F1 (`venue-lounge-voices`).
 - [ ] One release after `venue-names`: drop `live_video_member.name_hash` (written with a constant, read by nobody).
-- [ ] Production / sandbox: a RealtimeKit app each, `REALTIMEKIT_*` + `LIVE_VIDEO_PROVIDER` only after the §2.5 go and the
-  privacy texts (§7); then `myspeedpuzzling:live-video:roles` once per app.
+- [ ] Production: its own RealtimeKit app, `REALTIMEKIT_*` only with the privacy texts (#1006), then
+  `myspeedpuzzling:live-video:roles` and a check with two devices - `live-video-operations.md` §4 "The switch on
+  production". The sandbox has its app and keys.
+- [ ] A host whose page is gone leaves a guest alone in the studio: the guest reads "Waiting for the host…" and can leave, but
+  nobody ends them while they stay (venue.md §2.6 "A guest who is gone"). End them too, or say it louder?
 
 ## Online venue - live results (`docs/features/online-competitions/venue-parts.md` §2 "As built: live results and publishing", 2026-12-18)
 - [ ] RealtimeKit: a camera of the control room appears only once `people` names it - `console_video.js` `roomChanged()`
-      keeps entries with a participant id, and a RealtimeKit number carries none until the answer came (LiveKit's
-      `p:{id}` does). To place it at once: keep unnamed entries by video identity, let `console_grid.js` draw them as
+      keeps entries with a participant id, and a RealtimeKit number carries none until the answer came. To place it at once: keep unnamed entries by video identity, let `console_grid.js` draw them as
       "Unnamed camera" tiles after the list (no studio, spotlight or paging by id) and merge each into its participant's
       tile when `people` names it. Larger than this pull request (the grid, its order and paging are by participant id).
 - [ ] Live results per division (the board ranks the whole round today).
@@ -825,7 +837,6 @@ every modal and sheet on the site and in the apps and unify:
 
 - [ ] Imported sheet results (`event_imported_result.name`, event results import) still show the sheet's full names on events that shorten names.
 - [ ] League team names typed by organisers are shown as typed (often built from members' last names) - decide whether to offer a hint on the league teams page.
-- [ ] Live video (LiveKit) participant names follow the setting.
 - [ ] JSON surfaces (competitor state, standings JSON, studio) carry the shortened name but not the linked profile's name - add it if a client asks.
 
 ## Home feed ordering (`docs/features/home-feed/ranking.md`, 2026-12-09)
@@ -1919,7 +1930,7 @@ Measured on production 2026-10-26 (`log_min_duration_statement = 500`) and a loc
 ## Online competitions - live video on the participant page (stream VP)
 
 - [x] Changing "Live video" / "Participants see each other" / the detection mode on the online timing page reaches a phone only at its next state fetch (start, return to the page, reload) - bump the round's state hash / publish on the stopwatch topic when the settings change. Detection also needs its parts on the page: a page rendered with detection `off` stays button-only until reloaded - tell the participant to reload (before GO) or render the detection parts for every online round. *Done (stream SP, 2026-10-14): a `settingsHash` in the state and the heartbeat + an `online.settings` push after every save - open phones apply video / see each other / the studio / the time's-up measure within a second (README §5.3); the detection mode is fixed from GO until a Reset, a page loaded with it `off` offers "reload to use it" before the start.*
-- [ ] Real phones (`device-test.md` steps 25-37): the host's voice on iOS Safari waits for "Tap here once", the ducking around the beeps, the studio microphone added while the camera is open (earpiece vs speaker), mobile data + strict networks (TURN) once LiveKit runs on a server.
+- [ ] Real phones (`device-test.md` steps 25-37): the host's voice on iOS Safari waits for "Tap here once", the ducking around the beeps, the studio microphone added while the camera is open (earpiece vs speaker), mobile data + strict networks (TURN).
 
 ## Online competitions - hands-up detection on the participant page (stream P2I, README §5.7)
 

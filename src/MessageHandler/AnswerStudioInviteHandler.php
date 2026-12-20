@@ -18,7 +18,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * The participant's answer to an invitation to the studio (contract phase-1b.md §4): "Join" → `joined` (on air once
- * LiveKit sees them in the studio - RecordStudioGuestPresence), "Not now" → `declined`. Only an invitation of the
+ * they have their key to the studio - RecordStudioGuestPresence), "Not now" → `declined`. Only an invitation of the
  * personal link's participant (else not found), only while it waits for the answer: the same answer again is answered
  * again (a double tap), anything else is refused (StudioInviteRefused - `invite_expired`, `invite_not_open`; joining
  * also `video_unavailable` once the round's video was turned off meanwhile).

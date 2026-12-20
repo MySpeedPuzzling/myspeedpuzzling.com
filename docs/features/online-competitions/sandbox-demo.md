@@ -10,7 +10,7 @@ editors (sandbox admins) see it.
 - A laptop signed in on the sandbox as an admin (Enter on the welcome page, then sign in).
 - 1-3 phones (iPhone in Safari, Android in Chrome), sound on, charger, a stand or something to lean the phone on.
 - A puzzle (any size - a small one finishes quicker) and a plain table or mat.
-- Live video only when the sandbox's LiveKit is live (lily D106) - otherwise every video switch stays hidden and the
+- Live video only when the sandbox has its `REALTIMEKIT_*` (live-video-operations.md) - otherwise every video switch stays hidden and the
   rest works exactly the same.
 
 ## The demo event
@@ -39,7 +39,7 @@ The orchestrator creates (or re-creates) it and gives you the links:
 | 12 | laptop | **Accuracy** | Detection vs tap vs confirmed time, the early raise counted as a premature raise |
 | 13 | laptop | (optional) Stopwatch page → **Reset** | The round is ready to run again with the same links (before any result is confirmed) |
 
-**With live video** (once the sandbox's LiveKit is live and the round's "Live video" switch is on - the orchestrator
+**With live video** (once the sandbox has its `REALTIMEKIT_*` and the round's "Live video" switch is on - the orchestrator
 turns it on through the API): after step 5 the phone's camera appears in the control room's video grid; click a tile for
 the big view; hold "Talk" to speak to the phones; "Invite to the studio" on a finisher → the phone asks "Join / Not
 now" → on air in the studio; the public watch page (`…/online-rounds/<roundId>/watch`) shows the studio to anybody

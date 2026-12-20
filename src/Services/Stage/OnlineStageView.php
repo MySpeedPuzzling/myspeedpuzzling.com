@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services\Stage;
 
-use DateTimeImmutable;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Competition;
-use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineStage;
 use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
@@ -18,7 +16,6 @@ use SpeedPuzzling\Web\Services\OnlineRounds\SharedAnswers;
 use SpeedPuzzling\Web\Twig\ImageThumbnailTwigExtension;
 use SpeedPuzzling\Web\Value\EventLogo;
 use SpeedPuzzling\Web\Value\LiveVideoIdentity;
-use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\StageOnAir;
@@ -38,17 +35,17 @@ use SpeedPuzzling\Web\Value\StageSourceKind;
  * - `slide`: **only the slide on air** (Presentation, no screen shared over it) - `{id, url, width, height}` with a link of
  *   OnlineSlideFiles::URL_SECONDS. Never the next one, never a held-back one before the day's start (§3 "Secrets":
  *   SetOnlineStage refuses to put it on air, and this checks it again);
- * - `quiet`: Off air - the hall ids of the stage's hosts, not heard on any page at once (stage_panel.js);
+ * - `live`: on air - only then the pages hear the stage's hosts (host_voices.js). Somebody still solving gets this alone
+ *   (isLive(), ApiStageController); `quiet` - the hosts' ids while off air - is for pages of the release before;
  * - `changesAtMs`: when the last host present counts as gone (StagePresence::GONE_AFTER_MS without a beat) - nobody is left
  *   to signal it, so the pages read then; null = nothing of it depends on a host;
  * - `speaker`, `cameras`, `screen`, `spotlight`: typed references `{kind, video}` (`participant` also `id`) - `video` is
- *   the source's id in the day's hall (RealtimeKit: a host's `h:{random}`), **never a host's player id**.
+ *   the source's id in the day's hall (a host's `h:{random}`), **never a host's player id**.
  *
  * Per viewer: a host the link's player blocked keeps the voice (the hall's `h:*`) but has neither name nor picture
  * here - `{kind: "host", video: null, hidden: true}`. A draft event's stage is for its hosts only: `null`.
  *
- * Built for RealtimeKit (Jan, 2026-12-19): with LiveKit a host has no `video` here, so pages show slides and results
- * only. LiveKit: removed with the provider (Jan 2026-12-19).
+ * Without live video (LiveVideoSettings) a host has no `video` here, so pages show slides and results only.
  *
  * @phpstan-type StageRef array{kind: string, id?: string, video: null|string, hidden?: bool, _player?: string}
  * @phpstan-type StageAnswer array{id: string, version: int, label: null|string, scene: null|string, chosen: string, live: bool, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, logo: null|string, changedAtMs: int, changesAtMs: null|int}
@@ -188,20 +185,12 @@ final readonly class OnlineStageView
     }
 
     /**
-     * The hosts of the round's day nobody hears now (`quiet`), for the control room's console: on the stage while it is off
-     * air. One statement (and one per such host), nothing of it without RealtimeKit.
-     *
-     * @return list<string>
+     * Are the stage's hosts on air for this link? All that somebody still solving learns of the stage (§3: no picture; the
+     * sound with "Hear the talk", lounge_talk_panel.js)
      */
-    public function quietHostsOf(CompetitionRound $round): array
+    public function isLive(LoungeDay $day, Competition $competition): bool
     {
-        if ($this->liveVideoSettings->isRealtimeKit() === false) {
-            return [];
-        }
-
-        $stage = $this->onlineStageRepository->ofDay($round->competition->id->toString(), new DateTimeImmutable(LiveVideoScope::day($round)));
-
-        return $stage === null ? [] : $this->quietOf($stage);
+        return $competition->isHiddenAsDraft() === false && ($this->of($day)['live'] ?? false);
     }
 
     public function forget(string $scope): void
@@ -239,11 +228,11 @@ final readonly class OnlineStageView
 
     /**
      * A host's id in the day's hall - their `h:{random}` (LiveVideoHost, made with their first key). Null before it, and
-     * with LiveKit (LiveKit: removed with the provider (Jan 2026-12-19))
+     * without live video
      */
     private function hostVideo(OnlineStage $stage, string $playerId): null|string
     {
-        if ($this->liveVideoSettings->isRealtimeKit() === false) {
+        if ($this->liveVideoSettings->isAvailable() === false) {
             return null;
         }
 

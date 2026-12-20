@@ -85,8 +85,6 @@ return App::config([
                 // (docs/features/online-competitions/README.md §5.2) - asked several times per page load.
                 // /-/competitor-heartbeat: a competitor page's heartbeat while their round runs (reliability hardening T2,
                 // CompetitorHeartbeatController) - a signed token in the body is the access right, no user, no session.
-                // /-/livekit-webhook: the live video server's webhooks (LiveKitWebhookController), server to server,
-                // authenticated by LiveKit's signature on the body - no user, no session.
                 // /{locale}/live-results-shell, /zadavani-vysledku-shell: the live result entry page's offline copy
                 // (LiveResultsShellController) - the same for everybody, kept by the service worker; it must never carry
                 // a cookie or anything of the person who fetched it.
@@ -105,7 +103,7 @@ return App::config([
                 // (leagues PUB, PublicLeagueStateController / LeagueEmbedController) - the guest view, the same for everybody.
                 // /native/widget/community_v1.json: the apps' home-screen widget snapshot (docs/features/mobile-apps/widget.md) -
                 // public, shared-cached, the same for everybody: it must never refresh a signed-in visitor's session cookie.
-                'pattern' => '^(/native/widget/community_v1\\.json$|/api/competition-standings/[0-9a-fA-F-]{36}$|/embed/standing/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/api/leagues/[0-9a-fA-F-]{36}$|/embed/league/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/(en|es|ja|fr|de)/live-results-shell$|/analytics-studio/[0-9a-fA-F-]{36}/(state|analytics|predictions|round-predictions|entrant/[0-9a-fA-F-]{36})$|/display/[1-9A-HJ-NP-Za-km-z]{22}(/state|/design)?$|/zadavani-vysledku-shell$|/-/health-check|/-/asset-load-failure$|/-/stale-document$|/-/time$|/-/competitor-heartbeat$|/-/livekit-webhook$|/media/cache|/sitemap|/homepage-stats$|/api/v0/wjpf-pairing$|/webhook/apple-sign-in$|/webhooks/app-store$|/webhooks/google-play$)',
+                'pattern' => '^(/native/widget/community_v1\\.json$|/api/competition-standings/[0-9a-fA-F-]{36}$|/embed/standing/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/api/leagues/[0-9a-fA-F-]{36}$|/embed/league/[0-9a-fA-F-]{36}(/(en|cs|es|ja|fr|de))?$|/(en|es|ja|fr|de)/live-results-shell$|/analytics-studio/[0-9a-fA-F-]{36}/(state|analytics|predictions|round-predictions|entrant/[0-9a-fA-F-]{36})$|/display/[1-9A-HJ-NP-Za-km-z]{22}(/state|/design)?$|/zadavani-vysledku-shell$|/-/health-check|/-/asset-load-failure$|/-/stale-document$|/-/time$|/-/competitor-heartbeat$|/media/cache|/sitemap|/homepage-stats$|/api/v0/wjpf-pairing$|/webhook/apple-sign-in$|/webhooks/app-store$|/webhooks/google-play$)',
                 'stateless' => true,
                 'security' => false,
             ],

@@ -159,7 +159,7 @@ Shapes: implementation-plan.md §3.1, plus:
 
 ## 7. Client modules (stream B; C2 reuses `clock_sync.js` + `round_state.js`)
 
-Exactly implementation-plan.md §3.2 (`clock_sync`, `round_state`, `event_outbox`, `media_outbox`, `frame_buffer`, `camera`; Phase 1 has no `finish_machine` / `detector.worker` / `livekit_session`). Every module: plain ES module, no Stimulus, no DOM at import time, all I/O injected, node harness tests.
+Exactly implementation-plan.md §3.2 (`clock_sync`, `round_state`, `event_outbox`, `media_outbox`, `frame_buffer`, `camera`; Phase 1 has no `finish_machine` / `detector.worker` / live video session). Every module: plain ES module, no Stimulus, no DOM at import time, all I/O injected, node harness tests.
 
 ---
 

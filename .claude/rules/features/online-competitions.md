@@ -175,21 +175,20 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **Wizard** (§3.6): the Extras step's "Online timing" row for an online event (off by default; Simple timer / Camera;
   join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem` + `OnlineTestRunTip` (the only test
   run - `StopwatchTestRunTip` yields) + `StartTimerTip`; no judges tip, name tags or stopwatch display for an online event.
-- Control room `online_control_room`, accuracy report `online_accuracy`. **Live video moves to Cloudflare RealtimeKit, the venue's
-  files to Cloudflare R2** (Jan, 2026-12-17 - replaces "open source + self-hosted only" for these two; plan:
-  `docs/features/online-competitions/venue.md`, read it before any work on the venue). `LIVE_VIDEO_PROVIDER`
-  (`LiveVideoSettings`) picks who carries it: `livekit` (default, our own LiveKit: `src/Services/LiveKit/`, empty
-  `LIVEKIT_*` = video off, dev server in compose profile `video`) or `realtimekit` (`src/Services/LiveVideo/`, empty
-  `REALTIMEKIT_*` = off; venue.md §2 "As built"). Every key goes through `LiveVideoKeys` (a `LiveVideoBan` refuses it,
+- Control room `online_control_room`, accuracy report `online_accuracy`. **Live video is Cloudflare RealtimeKit, the venue's
+  files go to Cloudflare R2** (plan: `docs/features/online-competitions/venue.md`, read it before any work on the venue;
+  servers: `live-video-operations.md`). One provider: `src/Services/LiveVideo/`, on when all three
+  `REALTIMEKIT_*` are set (`LiveVideoSettings`), else the site works without video. Every key goes through `LiveVideoKeys` (a `LiveVideoBan` refuses it,
   `video_banned` 403) and its answer names its `provider`; pages import `assets/online/live_session.js` only, never an
-  adapter (`livekit_session.js` / `realtimekit_session.js`, each SDK its own lazy chunk). RealtimeKit: hall per event
+  adapter (`realtimekit_session.js`, the SDK its own lazy chunk; another carrier = a case of `LiveVideoProvider` + an adapter). Hall per event
   day + studio per round (`LiveVideoScope`, `live_video_room`), one participant per person and room
   (`live_video_member`), keys always
   expire, who may be heard = `voices` (`LiveVideoVoices`), nobody queues behind a slow API (`LiveVideoLocks`, `RealtimeKitPause` → 503, pages
   retry), our own camera reaches an SDK as a clone only and its copies go before the lens does (`track_copies.js`), roles from `LiveVideoRoles` by
-  `myspeedpuzzling:live-video:roles`, no webhooks (studio key = on air, "Thank you" deletes the participant). **RealtimeKit never
+  `myspeedpuzzling:live-video:roles`, no webhooks (studio key = on air, "Thank you" deletes the participant; a guest with no page for 62 s - never by our own silence, `OnlineEventSigns`: judge any silence by it - is ended by whoever
+  looks next - `LostStudioGuests`, venue.md §2.6). **RealtimeKit never
   gets a name, code, e-mail or id of ours** - everybody is `Guest` with a random number
-  (`RealtimeKitRequestsCarryNothingOfOursTest`); who is who, for every page and both providers, is `OnlinePeople`
+  (`RealtimeKitRequestsCarryNothingOfOursTest`); who is who, for every page, is `OnlinePeople`
   (`…/people`, decided per viewer: private masked, blocked missing, a participant only whom they may meet; host pages keep
   unnamed cameras (`showUnnamed`); `assets/online/people.js`, venue.md §2.7) - never show a
   name from a video room, extend that answer instead; a private player has the organiser's name there (Jan, 2026-12-17).
@@ -262,14 +261,14 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **Lounge F1: voices, chat, moderation** (venue-parts.md §4 "As built: F1" - read it first): one lounge per event day
   (`LoungeDays`, hall scope, `LoungeLock`); who gets in = `LoungeAccess` only (closed / taken_out / still_solving).
   **The server decides voices** (`AskToSpeak`, ≤ 12 then hands; `LiveVideoVoices::of()` → `…/venue` `heard` →
-  `setVoices()` on both adapters; own Microphone and Let speak = one rule `LiveVideoKeys::hallIdentityOf()`). Chat =
+  `setVoices()`; own Microphone and Let speak = one rule `LiveVideoKeys::hallIdentityOf()`). Chat =
   `online_message` channel `lounge` (≤ 500, paced), blocked writers left out by `GetLoungeMessages::forViewer()`, names
   only from `people`; Reports → `content_report`; Block = `compete_lounge_block`. Panel `lounge_panel.js` (textContent,
   non-modal `<dialog>`, refused = no Send box), `lounge_talk_panel.js` ("Hear the talk" while solving, key `hearTalk`).
   Hosts: `online_moderation` (+ `/list`, `/act`; forms post `act`, never `action`; buttons matched across a redraw by
   `formControlKeyOf()`), take out / ban by person (`TakePersonOutOfVenue`).
 - **Lounge F2: cameras** (venue-parts.md §4 "As built: F2"): the server decides as for voices (`ShowLoungeCamera`, venue `cameras` / `seen`), shown only while its person may be in the lounge NOW (read rule, `stillSolvingAmong()`, scheduled ≤ 60 s counts);
-  the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, as the connection its heartbeat reports (unknown = not shown), Off kept on the server; LiveKit SFU-enforced, RealtimeKit page-enforced.
+  the answer drives tiles (`video` refs), the strip only `people.strip`; camera device only, as the connection its heartbeat reports (unknown = not shown), Off kept on the server; page-enforced, not by RealtimeKit.
 - **The round's screens** (venue-parts.md §2 "As built: screens"): switches in `round_settings.js` only (`localStorage`
   `msp:compete:<name>`, Live results = the board's key; Hear the talk wired by F1 (`hearTheTalk()`); Beeps gate the
   countdown via `startBeepsHere()`), panels `settings` (Get ready + lobby, never on a camera-only device - context
@@ -298,7 +297,8 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **Giveaways** (venue-parts.md §6 "As built: I"): `OnlineGiveawayPoolRule` = who may win, draw/choice/replace under the
   participants lock, each winner row stores its pool + pick; in the four canaries (`OnlineGiveawaysScene`).
 - **Stage and studio** (venue-parts.md §3 "As built: E" - read it first): `online_stage` per event day (typed source
-  refs), `stage_layout.js` pure, participant read `/api/compete/{token}/stage`, hosts' `online_stage` tab, RealtimeKit only. Never style `.compete-stage` (the
+  refs), `stage_layout.js` pure, participant read `/api/compete/{token}/stage`, hosts' `online_stage` tab, RealtimeKit only. A host's microphone
+  is the stage's or a call (`h:…call`, always heard): `host_voices.js` alone decides. Never style `.compete-stage` (the
   compete page's layout) - the card is `.compete-live-stage`; a RealtimeKit page back under a new peer id must rejoin.
   A guest goes on air only by a tap (a reload = "Go back to the studio", `LeaveStudio` stored, told after a reload too, without live
   video as well: `LeftStudios`); a host's change of the own
@@ -311,4 +311,5 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   the run only, everything else the event first, then the run (`OnlineAdvanceRunLock`). A new live reader asks for runs only where
   `advanceEverAllowed`. Lounge: filming one = solving, in every event; solved = not solving (`LoungeAccess`). **Their camera is
   off in the venue until that round has ended, whoever looks; others see somebody whose camera is off** - a new place that lists
-  cameras asks `AdvanceCamera`, a new way into a line-up sends `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`). Nobody is taken out of a running solve (`AdvanceRunGoing`); another try given counts from its code on: until then the earlier run may still be sent and decided.
+  cameras asks `AdvanceCamera` (RealtimeKit refuses no viewer: our answers and pages are the rule), a new way into a line-up sends
+  `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`). Nobody is taken out of a running solve (`AdvanceRunGoing`).

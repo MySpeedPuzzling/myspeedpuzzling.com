@@ -4,12 +4,12 @@ An organisation runs a whole online competition inside MySpeedPuzzling: one last
 studio, a lounge after the round, time-lapses. Web, iOS and Android; guests and players with an account. First real use:
 end of February 2027, 150 puzzlers.
 
-**Status:** plan, reviewed 2026-12-17. Part V is on main (behind `LIVE_VIDEO_PROVIDER`), A (address, passcode, check-in, attendance - §3 "As built: A") is built, C (two devices) is built - §4 "As built" -, the rest is not built. What exists already: [README.md](README.md), [STATUS.md](STATUS.md).
+**Status:** plan, reviewed 2026-12-17. Part V is on main (the only live video since 2026-12-20, on where `REALTIMEKIT_*` is set - [live-video-operations.md](live-video-operations.md)), A (address, passcode, check-in, attendance - §3 "As built: A") is built, C (two devices) is built - §4 "As built" -, the rest is not built. What exists already: [README.md](README.md), [STATUS.md](STATUS.md).
 
 **Decisions (Jan, 2026-12-17)** - they replace the rule "open source and self-hosted only" for live video and for the
 venue's files:
 
-- Live video = **Cloudflare RealtimeKit**, one provider. LiveKit goes once §2.5 says yes.
+- Live video = **Cloudflare RealtimeKit**, one provider. LiveKit is gone (2026-12-20, §2.4).
 - Photos and videos of online rounds = **Cloudflare R2**. The site's other photos stay where they are.
 - One person may use **one or two devices**. Guests need no account.
 
@@ -52,7 +52,7 @@ venue's files:
 
 | | Part | Built on | Ready in the sandbox |
 |---|---|---|---|
-| V | Live video on RealtimeKit | `assets/online/livekit_session.js`, `src/Services/LiveKit/` | 15 January |
+| V | Live video on RealtimeKit | `assets/online/realtimekit_session.js`, `src/Services/LiveVideo/` | 15 January |
 | A | Lasting address, passcode, check-in, attendance | join link ([join-link.md](join-link.md)) | 15 January |
 | C | Two devices of one person | personal links, `RecordOnlineEntryEventsHandler` | 15 January (pairing), 1 February |
 | B | Player cards, result to the profile | `PrivateProfileAccess`, `HiddenPlayers`, "Add to my profile" | 1 February |
@@ -156,6 +156,8 @@ what that is (`GET` state + Mercure):
 | Puzzler sees and hears | the stage: hosts' screen, camera, voice | nothing; the stage when "Hear the talk" is on | the stage, the voices allowed to speak, a page of 16 cameras |
 | Host sees | who arrived | pages of 16 puzzle cameras | the same, plus the lounge |
 
+- **A host's microphone** is the stage's (the table above) or a call from the control room, which everybody always hears
+  (venue-parts.md §3 "Whose microphone is heard").
 - **Who may be heard** is a list kept by our server (hosts, invited guests, the lounge's open microphones). A page
   subscribes to and plays only those voices, so somebody who opens a microphone without being let in is heard by nobody.
   Raised hands (from 12 open microphones, or when a host turns them on) change that list.
@@ -181,29 +183,31 @@ what that is (`GET` state + Mercure):
   provider's participant in every room of the event.
 - `live_video_voice` - the people who may be heard now, per room.
 - Roles (presets) are made by a console command from one PHP definition: `puzzler`, `host`, `viewer` (hidden).
-- Settings: `REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID`, `REALTIMEKIT_API_TOKEN`. Empty = video is not available, as
-  with `LIVEKIT_*` today. Production and sandbox have an app each.
-- No webhooks: presence comes from our heartbeats. What `LiveKitWebhookController` does today moves with it:
-  `RecordStudioGuestPresence` is dispatched from the guest's heartbeat, an uninvited person is simply not on the voice list.
+- Settings: `REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID`, `REALTIMEKIT_API_TOKEN`. Empty = video is not available.
+  Production and sandbox have an app each.
+- No webhooks: presence comes from our heartbeats. A guest is on air with
+  their studio key (`RecordStudioGuestPresence`, §2.6), off air once no page of theirs is there (§2.6 "A guest who is gone"), an uninvited person is simply not on the voice list.
 
 ### 2.4 Browser
 
-`assets/online/live_session.js` keeps the interface of `livekit_session.js` (`joinRoom`, `onParticipants`,
+`assets/online/live_session.js` is the interface every page uses (`joinRoom`, `onParticipants`,
 `onConnectionState`, `attach`, `publish`, `unpublish`, `replaceTrack`, `leave`), so `compete_video_runtime.js`,
-`console_video.js` and the studio change little. Different inside:
+`console_video.js` and the studio know no provider. Inside (`realtimekit_session.js`):
 
 - starts in `MANUAL` mode, publishes a clone, and stops the clone itself;
-- `setSubscribers()` goes: the provider cannot enforce it;
-- `onData()` from the server (studio invitations) moves to Mercure, which the pages listen to already;
+- nobody can forbid a person in the room to receive a camera: our pages decide what they ask for;
+- studio invitations come by Mercure and the heartbeat, which the pages listen to already;
 - the SDK (about 1 MB before compression) stays a chunk of its own, loaded when a room is joined.
 
-During the change the server's answer names the provider (`provider: "livekit" | "realtimekit"`) and the page loads that
-adapter. LiveKit's code goes in one pull request after §2.5.
+The server's answer names the provider (`provider: "realtimekit"`) and the page loads that adapter; a key of another
+provider - an old container's during a deploy - is no key, and the page tries again later. This is the seam for §2.5's
+fallback: Cloudflare's own Realtime SFU would be a second case of `LiveVideoProvider` and a second adapter.
 
 **Jan, 2026-12-19: LiveKit is dropped, RealtimeKit only.** Nobody uses live video on production yet, so LiveKit is not
-supported any more: new parts are built and walked on RealtimeKit only, and LiveKit's code goes in its own pull request
-once the lounge cameras (F2) and the stage (E) are in - not waiting for §2.5 (its fallback is the Realtime SFU, never
-LiveKit). Production gets its own RealtimeKit app and keys in that pull request. Local walks use the app
+supported any more. **Done 2026-12-20** (branch `venue-without-livekit`): its provider, browser session, SDK, server API
+client, webhook, tokens, dev compose service, settings and tests are gone, not waiting for §2.5 (its fallback is the
+Realtime SFU, never LiveKit). What a server needs and what it can drop: [live-video-operations.md](live-video-operations.md).
+Local walks use the app
 `msp-spike-test` with a Realtime-only account token kept outside the repository (ask the maintainer; never committed).
 
 ### 2.5 Yes or no, by 8 January
@@ -223,12 +227,10 @@ camera in the app for 30 minutes.
 
 ### 2.6 As built: branch `venue-video` (2026-12-17)
 
-**Switch.** `LIVE_VIDEO_PROVIDER` = `livekit` (default) or `realtimekit` (`LiveVideoSettings`); video is available when the
-chosen provider's settings are complete (`REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID`, `REALTIMEKIT_API_TOKEN`). Every
-place that asked `LiveKitSettings::isAvailable()` asks `LiveVideoSettings` now (LiveKit's webhook excepted). Every key
-answer names its `provider` (LiveKit's too: `{provider, url, token, identity, room}`; RealtimeKit's
-`{provider, token, identity, room, voices}`). The pages import `assets/online/live_session.js` only; it loads
-`livekit_session.js` or `realtimekit_session.js` (a chunk of its own, the SDK another, `@cloudflare/realtimekit` 2.2.0
+**Switch.** Video is available when `REALTIMEKIT_ACCOUNT_ID`, `REALTIMEKIT_APP_ID` and `REALTIMEKIT_API_TOKEN` are all set
+(`LiveVideoSettings::isAvailable()`, the one thing every place asks; `LIVE_VIDEO_PROVIDER` is not read since 2026-12-20).
+Every key answer names its `provider`: `{provider, token, identity, room, voices}`. The pages import
+`assets/online/live_session.js` only; it loads `realtimekit_session.js` (a chunk of its own, the SDK another, `@cloudflare/realtimekit` 2.2.0
 pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168 kB gzipped as UMD).
 
 **Server** (`src/Services/LiveVideo/`):
@@ -237,7 +239,7 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   person and room under a lock, `live_video_member`; a second participant made in a race is deleted at once; keys
   expire at the round's end + 3 h, at least 30 min and at most 12 h from now; a host's id under a lock too),
   `LiveVideoKeys` (the provider-neutral
-  entry of the three key controllers; the ban check for both providers), `LiveVideoVoices`.
+  entry of the three key controllers; the ban check), `LiveVideoVoices`.
 - Ids in a room: one participant for **every** device of a person (the camera device and a second screen - the page tells
   the camera by what is published). Ids and names: §2.7.
 - **Rooms - a decision of this branch:** the hall is one meeting per event day (`hall:{competitionId}:{Y-m-d}` in the
@@ -257,6 +259,46 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   invitation reaches the phone by the heartbeat as before plus a public hint `{type: "online.studio", roundId}` on the
   stopwatch topic (no ids): the device that films asks the heartbeat within a second (`round_state.js pushAction()` =
   `beat`).
+- **A guest who is gone** (page closed, network or battery gone - no webhook tells us) ends by themselves. The rule is
+  `StudioGuestPresence`, by the heartbeats of their link: no device of the person beat for `OnlinePresence::GONE_AFTER_MS`
+  (62 s) - now, or at any time since they joined (`lastSeenOfPeople()` keeps the last such gap, so "gone and back before
+  anybody looked" counts too). Anything shorter changes nothing; a second device is enough; another round's page counts;
+  pagehide alone says nothing (a reload looks the same). Presence that can not be read ends nobody.
+  **Our own silence counts for nobody** (`OnlineEventSigns`, kept beside the event's people in redis-state): a silence is a
+  person's only while we heard others. More than 32 s (two missed rounds of heartbeats) without a sign from anybody = an
+  outage (redis-state or the server stuck, a deploy gone wrong); each one is kept, and who was silent in it has the full
+  62 s from its end to come back - so nobody is ended while the event is silent, nor in the first 62 s after, and several
+  outages all count. A record that was emptied begins like the end of an outage
+  (a connection to a Redis that was away longer is opened anew after the request, the message or the command,
+  `LostRedisConnections`; while the server does not answer, each process asks it once in 5 s and goes on without it in
+  between, `RestingRedis`). A lounge camera's device "stays there"
+  through an outage by the same rule; while it lasts the camera is not shown.
+  **The sign that we work, where only one person is beating** (their own silence looks like an outage): the hosts' console
+  reading the studio's invitations (`LostStudioGuests::endOf()` → `hostsLooked()`, every 3 s while a guest is
+  on air). So the only guest of an event ends 62 s after their last beat while a console is open; a console opened later, or
+  one in a background tab that reads only once a minute, takes 62 s from when it reads regularly. **With two or more people
+  beating the console does not count**: it may be answered while heartbeats are not. **Once nobody beat for 62 s it
+  counts again**: when everybody who was beating disappears within the same 62 s, that silence is noted as an outage and their
+  guests end 62 s later - about 2 minutes after the last beat. Price: heartbeats alone stuck for longer than that, while the
+  console is answered, end the guests too.
+  **A heartbeat is never refused because of others**: it counts by its link alone (300 a minute, a limit of its own - a
+  device sends at most 20), the address only for a link nobody looked up in the last 6 h (README §6).
+  No cron and nothing for this in Postgres per heartbeat: whoever comes across them ends them (`LostStudioGuests` → `EndLostStudioGuests`, looked at again
+  under the row lock) - the hosts' read of the invitations (every 3 s while a guest is on air), the next invitation (so a
+  host invites again at once), the guest's own key to the studio (409 `studio_connection_lost`: nobody is put on air again
+  without a new invitation). The invitation is `ended` with `connection_lost_at` = when they were there last
+  (redis-state was emptied: the first moment it knows of again, not when they joined), their
+  participant at RealtimeKit is deleted like after a "Thank you". A deletion RealtimeKit did not do - here, after a "Thank
+  you", a ban, a lounge's "Ban" - is tried again from the queue (`RetryLiveVideoRemoval`, then 30 s, 2, 8, 30 min) unless
+  the person was let in again meanwhile: only somebody banned and a studio guest. Who was only taken out of the lounge may
+  come back at once, so nothing tries that again - the host reads that they may still be connected and presses again
+  (`still_connected`). Hosts read "Connection lost" and "Invite again"; the
+  guest's page says it too, also when it was opened again (state `studio.connectionLostAtMs`, 30 min): a line that stays until
+  it is closed, a new invitation or the next round, at the top of the "Your result" window while that is open - on every
+  screen of their own device except while they solve or practise; not in the organiser's preview nor on a second screen. The studio page's
+  list says "connection lost" of a guest who was in the room and is not (`guestLine()`), never "joining".
+  **A host who is gone** leaves nothing behind: the stage works out who is there at every read (`StagePresence`, 30 s), a
+  studio stores no host. Their guest reads "Waiting for the host…" and can leave; nobody ends a guest who stays (TODO).
 - The watch page's limit counts RealtimeKit's live count of the studio (hosts and guests included - a few places fewer).
 - RealtimeKit failing = `video_unreachable` 503 (warning); the pages retry it like a lost connection. **Nobody queues
   behind a slow API** (it would take every PHP worker): `LiveVideoLocks` never waits for a room somebody else is making
@@ -269,7 +311,7 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
 - **Decided again when the key is made:** a ban or a "Thank you" of the same moment could not delete a participant that
   was still being made - the ban and the invitation are looked at once more, the participant deleted, the key never
   handed out (`video_banned`, `studio_not_joined`). The ban answers `{banned, removed, failed}`: `failed` > 0 = that many
-  participants may still be in a room, the same request tries again.
+  participants may still be in a room: the queue tries again, the same request does at once.
 - **Names and blocked people:** decided by our own answer, never by the key (§2.7).
 - Our account and app ids are in every URL: `realtimekit.http_client` has no Sentry span and no request log, and a
   failure's message is cleaned of them and never chains the HTTP client's exception.
@@ -277,7 +319,7 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
 **Browser** (`realtimekit_session.js`, harness `tests/online-realtimekit-harness.mjs`; checked once against the real
 service in two headless browsers: join, camera published as a clone, a host subscribing in MANUAL mode and getting
 frames, a voice allowed then muted at once, the camera following a reload to the new peer within about 4 s, leave):
-- entries per person with LiveKit-shaped publications (`setSubscribed`, `setVideoDimensions`, `isMuted`, `track`
+- entries per person with their publications (`setSubscribed`, `setVideoDimensions`, `isMuted`, `track`
   with `attach` / `detach` / `setVolume`); subscriptions follow the person, re-made on every peer change and every 2 s;
 - auto-subscribe for the studio and the watch page, MANUAL for the console and the participant page;
 - a microphone not on `voices` is not shown; `setVoices()` mutes a voice taken away at once;
@@ -288,20 +330,15 @@ frames, a voice allowed then muted at once, the camera following a reload to the
   the other lens (`track_copies.js`: whoever copies a track registers a release, at most 1 s is waited; nobody
   registered = nothing changes);
 - voices play through the page's `AudioContext` with a gain each when the page hands one over
-  (`roomOptions.webAudioMix`, as LiveKit's adapter takes it): iOS ignores an element's volume. The element stays
+  (`roomOptions.webAudioMix`): iOS ignores an element's volume. The element stays
   attached and muted. Measured: 0.71 at full, 0.14 at volume 0.2, 0 when muted or taken off the list;
 - the puzzle camera goes out in two layers (320 × 180 and full), each subscription asks for its own (§2.1 "Layers");
-- `roomLeft: disconnected` = `reconnecting`, given up after 20 s (the page asks for a new key); deleted = LiveKit's
-  `PARTICIPANT_REMOVED`; there is no `DUPLICATE_IDENTITY` (two tabs of one moderator both stay); `setSubscribers()` and
-  `onData()` do nothing.
+- `roomLeft: disconnected` = `reconnecting`, given up after 20 s (the page asks for a new key); deleted =
+  `PARTICIPANT_REMOVED`; two tabs of one moderator both stay.
 
 **Not done here / known gaps:**
-- the console, studio and watch pages walked in a browser against RealtimeKit (their harnesses run with LiveKit fakes;
-  the adapter has the same interface and its own harness); push of the voices list; a ban button; real phones; §2.5;
-- a guest who closes the page or loses the connection for good is not recorded as off air (no webhook; the invitation
-  stays `joined` until the host's "Thank you") - the heartbeat could carry it, but it must stay Postgres-free. "Leave the
-  studio" is recorded (`LeaveStudio`), and a page opened again is on air only after "Go back to the studio"
-  (venue-parts.md §3 "As built: E");
+- the console, studio and watch pages walked in a browser against RealtimeKit (their harnesses run with fake rooms;
+  the adapter has its own harness); push of the voices list; a ban button; real phones; §2.5;
 - the studio's audience count is 0 with RealtimeKit (hidden viewers are not visible to the page);
 - every watch-page key makes a participant of its own in the studio meeting, never deleted (they expire);
 - a ban takes out the banned participant row's participant; another participant row of the same player in the event is
@@ -324,10 +361,10 @@ name `Guest` for everybody (`RealtimeKitApi::NEUTRAL_NAME`), the meeting title `
 `RealtimeKitRequestsCarryNothingOfOursTest` walks an event day through every method of the API client with a named, a
 private and a guest participant: no name, code, e-mail, link or id of our database in any request. A new method fails it.
 There is nothing to rename any more. `live_video_member.name_hash` is written with a constant until a later release drops the
-column (blue-green). LiveKit, our own server, keeps its identities (`p:{participantId}`…) and the names in its tokens.
+column (blue-green).
 
 **Who is who** is an answer of ours, the first version of `people` of [venue-parts.md](venue-parts.md) §0 and §1
-(`OnlinePeople`), the same for both providers:
+(`OnlinePeople`):
 
 | Read | For | Who is in it |
 |---|---|---|
@@ -339,8 +376,8 @@ column (blue-green). LiveKit, our own server, keeps its identities (`p:{particip
 the rooms of the round's day (null before their first key). A private player the viewer may not see has the name the official
 results show (shortened when the event shortens names) and the organiser's flag, nothing of the profile - **decided by Jan,
 2026-12-17**: in the live video as in the official results, never "Hidden Puzzler". The
-help of a private profile (Settings → Privacy, the old form, the allow list) says so. `hosts` is empty with
-LiveKit (the token names them); a private host has the name null.
+help of a private profile (Settings → Privacy, the old form, the allow list) says so. A private host in
+`hosts` has the name null.
 
 - **Cached 3 s:** only the event's raw rows (`OnlinePeopleDirectory`), never a decision. A new number forgets them, so the
   first read after somebody appears knows them.
@@ -358,7 +395,7 @@ LiveKit (the token names them); a private host has the name null.
   `readPeople()`; 15 s on a participant's page, which reads through `compete_api.js`) keeps the last answer and is
   tried again after 3, 6, 12, 24 s and then every 30 s, each ±20 %; `Retry-After` is honoured, an answer starts over.
 - **A failed or late read never takes a camera away on a host page:** the control room and the studio join with
-  `showUnnamed` - a camera or voice without a name yet stays (LiveKit: in its tile, the id is in the identity; the studio:
+  `showUnnamed` - a camera or voice without a name yet stays (the studio:
   "Name loading…"), and the control room's badge says "Names are loading…". A participant's page keeps the last names it
   had and shows nobody it cannot name (a blocked person must never appear); with no names yet its strip says "Names are
   loading…" instead of "0 other participants". The watch page shows a guest whose name is late without a name: everybody in
@@ -371,11 +408,10 @@ LiveKit (the token names them); a private host has the name null.
   deleting the event it came from leaves them alone.
 - **No page knows who carries the video:** `joinRoom({people, …})` of `live_session.js` puts `id`, `name`, `country` and `avatar`
   into every entry. A participant who is not in the answer is not in the list; RealtimeKit is not even asked for their camera
-  or voice (`isKnown`). `hidden` stays in LiveKit's key answer for one release, for pages opened before
-  the deploy (docs/TODO.md). A host who is not in it keeps the voice (the
+  or voice (`isKnown`). A host who is not in it keeps the voice (the
   round's instructions), without a name or a camera.
 - A host can let a participant be heard only once that participant has a number: before their first key
-  `online_live_video_voice` answers 409 `participant_not_in_room` with RealtimeKit.
+  `online_live_video_voice` answers 409 `participant_not_in_room`.
 
 **What the browser itself sends to Cloudflare** (SDK 2.2.0, run in Chromium against mocked answers, 2026-12-17). Two channels
 besides the picture and the sound; repeat the check with every version of the SDK:
@@ -389,7 +425,7 @@ besides the picture and the sound; repeat the check with every version of the SD
   ("Anna's AirPods"), so **the SDK never learns them**: the build gives its files a `navigator` of ours
   (`assets/build/realtimekit-navigator-loader.js` → `assets/online/realtimekit_navigator.js`), whose device list is made
   from the kinds alone ("camera", "microphone", "speaker", no ids), and it gets our tracks without label and ids. The page's
-  own navigator is not touched: our pickers, the scanner and LiveKit see the real names, and leaving a room has nothing to
+  own navigator is not touched: our pickers and the scanner see the real names, and leaving a room has nothing to
   undo. Fails safe: an SDK file that reaches the navigator another way stops the build, an SDK built without the step is not
   started. `OnlineRealtimeKitSdkScriptTest` runs the real SDK both ways (start, join, publish, lost connection, new device,
   leave) and fails on any other version than the one read; the same in Chromium, 2026-12-17.
@@ -400,7 +436,7 @@ besides the picture and the sound; repeat the check with every version of the SD
 
 **Reserved (not built, Jan 2026-12-19):** the identity prefix `c:` and a role `camera` for a venue camera with no person
 (no compete link; a token like `/display/{token}`), and `sources: [{video, label}]` on a `people` row. Broadcast out or
-ingest in is its own seam, never a `LIVE_VIDEO_PROVIDER` value (venue-parts §3 "Keep the door open").
+ingest in is its own seam, never a case of `LiveVideoProvider` (venue-parts §3 "Keep the door open").
 
 ### 2.8 People leave RealtimeKit 7 days after the event (branch `venue-names`, 2026-12-17)
 
@@ -434,8 +470,8 @@ RealtimeKit lists in the meeting is deleted (`LiveVideoPeopleRemoval`), then the
   after 600 participants.
 - **A deleted event** (also with its series, or turned into a series) takes its rooms with it, so the meetings go into
   `DeleteLiveVideoPeopleOfDeletedEvent` (async, after the commit; Messenger retries).
-- Bans stay (`live_video_ban` is about the event). Who carries the video today does not matter, only whether
-  `REALTIMEKIT_*` is set: people made before a switch back to LiveKit go too. Not set = nothing happens, quietly.
+- Bans stay (`live_video_ban` is about the event). `REALTIMEKIT_*` not set = nothing
+  happens, quietly.
 - **Another `REALTIMEKIT_APP_ID` leaves the old app's participants behind**: we can no longer reach them. Before changing it, run
   the command with the old one until it reports nothing left, or delete the old app's participants in the dashboard.
 

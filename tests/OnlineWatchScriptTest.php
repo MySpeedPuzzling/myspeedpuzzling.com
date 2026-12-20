@@ -13,7 +13,7 @@ use Symfony\Component\Process\Process;
  * `online_watch`) run under node by tests/online-watch-harness.mjs: the waits before trying again (never a reload),
  * what each refused token request means, the studio's tiles - a shared screen, the hosts, the guests, each keeping its
  * place - and its sounds, the grid on a phone and a wide screen, the number watching, the curtain, the round's clock
- * and the sound button. A real browser against a real LiveKit: spikes.md S6. Every scenario must report "ok".
+ * and the sound button. Every scenario must report "ok".
  */
 final class OnlineWatchScriptTest extends TestCase
 {

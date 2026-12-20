@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\LoungeRefused;
 use SpeedPuzzling\Web\Message\AnswerTableKnock;
+use SpeedPuzzling\Web\Message\BanFromLiveVideo;
 use SpeedPuzzling\Web\Message\CallTablesBack;
 use SpeedPuzzling\Web\Message\JoinOnlineTable;
 use SpeedPuzzling\Web\Message\LeaveOnlineTable;
@@ -279,6 +280,22 @@ final class LoungeTablesTest extends KernelTestCase
 
         $this->dispatch(new TakePersonOutOfVenue(self::COMPETITION, $this->scope, self::OLIVIA, false, self::HOST, Uuid::uuid7()->toString()));
         self::assertSame(0, $this->rows('online_table_seat'));
+    }
+
+    /**
+     * The control room's live-video ban (BanFromLiveVideo) takes the seats too, as a take-out: no ghost seat left listed -
+     * with the video id among the table's voices - until the banned page stops beating
+     */
+    public function testALiveVideoBanEmptiesTheirSeats(): void
+    {
+        $table = $this->open(self::OLIVIA, 'Banned');
+        self::assertSame(1, $this->rows('online_table_seat'));
+
+        $this->dispatch(new BanFromLiveVideo(Uuid::uuid7()->toString(), self::COMPETITION, self::OLIVIA, self::HOST, null));
+
+        self::assertSame(0, $this->rows('online_table_seat'));
+        self::assertNull($this->venueService()->tableOf($this->day(), self::OLIVIA, [], null, null), 'not at the table any more');
+        self::assertSame([], array_values(array_filter($this->venueTables(), static fn (array $ref): bool => $ref['id'] === $table && $ref['seats'] !== [])));
     }
 
     public function testATablesChatIsOnlyForWhoSitsThere(): void

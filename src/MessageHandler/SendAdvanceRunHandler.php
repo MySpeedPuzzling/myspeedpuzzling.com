@@ -10,6 +10,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRunNotFound;
 use SpeedPuzzling\Web\Message\RenderOnlineTimelapse;
 use SpeedPuzzling\Web\Message\SendAdvanceRun;
+use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
@@ -94,6 +95,8 @@ readonly final class SendAdvanceRunHandler
         );
 
         $this->notifications->sent($run, $now);
+        // Whether they are filming is read again - after the commit
+        $this->messageBus->dispatch(new SignalAdvanceRunMoved($run->id->toString()), [new DispatchAfterCurrentBusStamp()]);
 
         // The video the person may keep and the host looks at first; without one the pictures stand for themselves
         if ($this->onlineTimelapseSettings->isOn()) {

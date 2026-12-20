@@ -10,7 +10,8 @@ namespace SpeedPuzzling\Web\Message;
  * handler that puts people into a round, moves them or takes them out sends it, once per change**: the participants sheet
  * (also a copy of a round's people, a league's roster and the internal API), the import, the join link and the venue door,
  * a team invite, "I'm going" again with the old places, leaving, a spot for somebody on the waitlist, advancing the
- * qualified, the results desk's new entry and "take out of the round" (OnlineRoundEntrantsSignalTest).
+ * qualified, the results desk's new entry and "take out of the round" (OnlineRoundEntrantsSignalTest), a host's yes to
+ * somebody who asked to solve in advance (AdvanceRunInLoungeTest).
  *
  * `$boardToo`: the live boards of its online rounds are told as well (`online.board`, OnlineBoardSignal) - not by the
  * results tools, whose controllers tell the board of their round (OfficialResultsLiveUpdates).

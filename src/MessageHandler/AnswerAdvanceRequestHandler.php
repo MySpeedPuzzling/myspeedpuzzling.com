@@ -134,10 +134,10 @@ readonly final class AnswerAdvanceRequestHandler
 
         if ($this->participantRoundRepository->findOfParticipantInRound($participant->id->toString(), $request->round->id->toString()) === null) {
             $this->enter($request, $participant);
+        } else {
+            // Back with the place they had before
+            $this->signal($request);
         }
-
-        // Somebody new at the event: the open pages read again who is who (nothing about why)
-        $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
 
         return $participant;
     }
@@ -152,5 +152,14 @@ readonly final class AnswerAdvanceRequestHandler
         }
 
         $this->participantRoundRepository->save(new CompetitionParticipantRound(Uuid::uuid7(), $participant, $request->round));
+        $this->signal($request);
+    }
+
+    /**
+     * Somebody new in the round: the open pages read again who is who (nothing about why)
+     */
+    private function signal(OnlineAdvanceRequest $request): void
+    {
+        $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($request->round->competition->id->toString(), boardToo: true), [new DispatchAfterCurrentBusStamp()]);
     }
 }

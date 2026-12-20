@@ -8,6 +8,7 @@ use SpeedPuzzling\Web\Value\LoungeDay;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Repository\LiveVideoBanRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
@@ -24,7 +25,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * - **not still solving**: entered in the link's round while its clock runs and without a standing finish there - else
  *   `still_solving`. "A standing finish" is the live board's (OnlineBoard - OnlineFinishRule's finish that stands, an
  *   official result, the pieces at time-up): somebody whose Done is undone is solving again and taken back to the round.
- *   People of the event who are not in the running round get in; a round that ended lets everybody in.
+ *   People of the event who are not in the running round get in, also who solved it in advance; a round that ended lets
+ *   everybody in. Whoever is recording a solve in advance right now is still solving (venue-parts.md §7).
  *
  * `fresh` (a handler under the lounge's lock) reads the board past its 2 s cache.
  *
@@ -32,6 +34,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * on while its person still waited for their round is left out of the lounge from the moment that round's start is
  * near (SOLVING_BEFORE_START_MS before a scheduled start - "Start in 10 s" at once) - their puzzle will be on it at GO.
  * nextChangeAt() says when the answer of that rule changes by the clock alone (no write, no signal), so a page reads then.
+ *
+ * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
  */
 final readonly class LoungeAccess
 {
@@ -40,6 +44,8 @@ final readonly class LoungeAccess
     public const int SOLVING_BEFORE_START_MS = 60_000;
     // A round of another day without a time limit, its clock never stopped: its entrants count as solving this long
     public const int UNSTOPPED_COUNTS_MS = 24 * 3_600_000;
+    // Beside the round ids of solvingRoundsAmong(): no round of the day, so no strip keeps them
+    private const string FILMING_IN_ADVANCE = 'advance';
 
     public function __construct(
         private LoungeDays $loungeDays,
@@ -54,7 +60,8 @@ final readonly class LoungeAccess
      * Of these participants, who is still solving now - isStillSolving() for many at once, over every online round of the
      * event, whatever its day (a round at 23:30 and one at 00:30 are two lounge days), whose clock runs or whose scheduled
      * start is at most SOLVING_BEFORE_START_MS away (not only the round a link is about): entered there (the event's
-     * directory) and not on its live board. One board read per such round, nothing
+     * directory) and not on its live board - and whoever is filming a solve in advance (FILMING_IN_ADVANCE). Who solved a
+     * round in advance is not solving it now. One board read per such round, nothing
      * without one. Somebody the directory does not know is not counted here (the viewers' filter leaves their camera out
      * anyway - LoungeVenue::withoutSecrets()).
      *
@@ -63,54 +70,103 @@ final readonly class LoungeAccess
      */
     public function stillSolvingAmong(LoungeDay $day, array $participantIds): array
     {
-        return array_map(static fn (array $rounds): true => true, $this->solvingRoundsAmong($day, $participantIds));
+        return array_map(static fn (array $rounds): true => true, $this->solving($day, $participantIds, told: false));
     }
 
     /**
-     * The same with the rounds they are solving (lowercase ids) - the strip of a round keeps those solving that very round
+     * The same with the rounds they are solving (lowercase ids) - the strip of a round keeps those solving that very round.
+     * Others are sent what comes of it, so a solve in advance counts only for somebody whose camera is on in the lounge (it
+     * goes or stays before their eyes); anybody else is told of as if there was none.
      *
      * @param list<string> $participantIds
      * @return array<string, non-empty-list<string>> participant id (lowercase) => round ids
      */
     public function solvingRoundsAmong(LoungeDay $day, array $participantIds): array
     {
+        return $this->solving($day, $participantIds, told: true);
+    }
+
+    /**
+     * @param list<string> $participantIds
+     * @return array<string, non-empty-list<string>>
+     */
+    private function solving(LoungeDay $day, array $participantIds, bool $told): array
+    {
         if ($participantIds === []) {
             return [];
         }
 
-        $running = $this->solvingRoundsOf($day);
-
-        if ($running === []) {
-            return [];
-        }
-
-        $roundsOf = [];
+        $people = [];
 
         foreach ($this->onlinePeopleDirectory->of($day->competitionId)['people'] as $row) {
-            $roundsOf[$row['id']] = $row['rounds'];
+            $people[$row['id']] = $row;
+        }
+
+        $nowMs = RoundClock::milliseconds($this->clock->now());
+        $done = [];
+
+        foreach ($this->solvingRoundsOf($day) as $roundId) {
+            $done[$roundId] = [];
+
+            foreach ($this->onlineBoard->of($roundId)['rows'] ?? [] as $row) {
+                foreach ($row['ids'] as $id) {
+                    $done[$roundId][$id] = true;
+                }
+            }
         }
 
         $solving = [];
 
-        foreach ($running as $roundId) {
-            $done = [];
+        foreach ($participantIds as $participantId) {
+            $participantId = strtolower($participantId);
+            $person = $people[$participantId] ?? null;
 
-            foreach ($this->onlineBoard->of($roundId)['rows'] ?? [] as $row) {
-                foreach ($row['ids'] as $id) {
-                    $done[$id] = true;
-                }
+            if ($person === null) {
+                continue;
             }
 
-            foreach ($participantIds as $participantId) {
-                $participantId = strtolower($participantId);
+            $advanceCounts = $told === false || $person['loungeCamera'];
 
-                if (!isset($done[$participantId]) && in_array($roundId, $roundsOf[$participantId] ?? [], true)) {
+            if ($advanceCounts && $person['filmingUntilMs'] !== null && $person['filmingUntilMs'] > $nowMs) {
+                $solving[$participantId][] = self::FILMING_IN_ADVANCE;
+            }
+
+            foreach ($done as $roundId => $finished) {
+                if (
+                    !isset($finished[$participantId])
+                    && in_array($roundId, $person['rounds'], true)
+                    && ($advanceCounts === false || !in_array($roundId, $person['advance'], true))
+                ) {
                     $solving[$participantId][] = $roundId;
                 }
             }
         }
 
         return $solving;
+    }
+
+    /**
+     * Is this person recording a solve in advance now (docs/features/online-competitions/venue-parts.md §7)? Their table is
+     * before a camera, its puzzle still to be solved by others - whichever of their devices sits in the lounge
+     */
+    public function isFilmingInAdvance(CompetitionParticipant $participant): bool
+    {
+        $person = $this->personOf($participant);
+
+        return $person !== null && $person['filmingUntilMs'] !== null && $person['filmingUntilMs'] > RoundClock::milliseconds($this->clock->now());
+    }
+
+    /**
+     * @return null|OnlinePersonRow
+     */
+    private function personOf(CompetitionParticipant $participant): null|array
+    {
+        $participantId = strtolower($participant->id->toString());
+
+        return array_find(
+            $this->onlinePeopleDirectory->of($participant->competition->id->toString())['people'],
+            static fn (array $row): bool => $row['id'] === $participantId,
+        );
     }
 
     /**
@@ -224,7 +280,7 @@ final readonly class LoungeAccess
             return 'taken_out';
         }
 
-        if ($this->isStillSolving($participant, $round, $entered, $fresh, $clock)) {
+        if ($this->isFilmingInAdvance($participant) || $this->isStillSolving($participant, $round, $entered, $fresh, $clock)) {
             return 'still_solving';
         }
 
@@ -263,6 +319,7 @@ final readonly class LoungeAccess
             }
         }
 
-        return true;
+        // Solved before the round ran: not solving it now
+        return in_array(strtolower($roundId), $this->personOf($participant)['advance'] ?? [], true) === false;
     }
 }

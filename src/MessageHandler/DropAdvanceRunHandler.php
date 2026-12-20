@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\OnlineAdvanceEvent;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRunNotFound;
 use SpeedPuzzling\Web\Message\DropAdvanceRun;
+use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
@@ -16,6 +17,8 @@ use SpeedPuzzling\Web\Value\OnlineAdvanceOutcome;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineEventType;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class DropAdvanceRunHandler
@@ -25,6 +28,7 @@ readonly final class DropAdvanceRunHandler
         private OnlineAdvanceEventRepository $eventRepository,
         private PlayerRepository $playerRepository,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -63,6 +67,9 @@ readonly final class DropAdvanceRunHandler
                 $one->drop($host, $this->clock->now());
             }
         }
+
+        // The live round is theirs to solve again - after the commit
+        $this->messageBus->dispatch(new SignalAdvanceRunMoved($run->id->toString()), [new DispatchAfterCurrentBusStamp()]);
 
         return [$run->onlineEntry->entry->participant->id->toString()];
     }

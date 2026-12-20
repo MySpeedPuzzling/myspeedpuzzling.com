@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRunNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineRoundNotOnline;
+use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Message\StartAdvanceRun;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
@@ -18,6 +19,8 @@ use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
 #[AsMessageHandler]
 readonly final class StartAdvanceRunHandler
@@ -29,6 +32,7 @@ readonly final class StartAdvanceRunHandler
         private OnlineEntryMediaRepository $mediaRepository,
         private AdvanceSolving $advanceSolving,
         private ClockInterface $clock,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -80,6 +84,8 @@ readonly final class StartAdvanceRunHandler
             $message->deviceId,
         );
         $this->runRepository->save($run);
+        // Whether they are filming is read again - after the commit
+        $this->messageBus->dispatch(new SignalAdvanceRunMoved($run->id->toString()), [new DispatchAfterCurrentBusStamp()]);
 
         return $run;
     }

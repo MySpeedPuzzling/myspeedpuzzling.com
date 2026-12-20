@@ -12,6 +12,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
+use SpeedPuzzling\Web\EventSubscriber\OnlineAutoConfirmationsLiveUpdates;
 use SpeedPuzzling\Web\EventSubscriber\OnlineRoundPublishedLiveUpdates;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
 use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
@@ -25,6 +26,7 @@ use SpeedPuzzling\Web\Message\WithdrawOnlineMediaConsent;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Results\OnlineRoundPublishedByItself;
 use SpeedPuzzling\Web\Services\OnlineRounds\FakeOnlineMediaStorage;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
@@ -473,6 +475,30 @@ final class AdvanceRunReleaseTest extends KernelTestCase
         self::getContainer()->get(OnlineRoundPublishedLiveUpdates::class)->onHandled(new WorkerMessageHandledEvent(new Envelope($message, [new HandledStamp($published, 'handler')]), 'async'));
         $entries = array_filter(array_map(static fn ($update): string => $update->getData(), $hub->getPublishedUpdates()), static fn (string $data): bool => str_contains($data, 'official_results.entries') && str_contains($data, $ref));
         self::assertCount(1, $entries);
+    }
+
+    /**
+     * The board is one shared answer: whoever read it a moment before the release reads the result after it, and is told to
+     */
+    public function testTheLiveBoardIsReadAgainAfterARelease(): void
+    {
+        $this->scene->accept($this->scene->sent());
+        $message = $this->over();
+        $onBoard = static function (): bool {
+            $rows = self::getContainer()->get(OnlineBoard::class)->of(AdvanceRunScene::ROUND)['rows'] ?? [];
+
+            return in_array(strtolower(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), array_merge(...array_column($rows, 'ids')), true);
+        };
+        self::assertFalse($onBoard());
+        $refs = $this->released($message);
+        self::assertCount(1, $refs);
+
+        $hub = self::getContainer()->get(NullMercureHub::class); // @phpstan-ignore symfonyContainer.serviceNotFound
+        self::assertInstanceOf(NullMercureHub::class, $hub);
+        $hub->reset();
+        self::getContainer()->get(OnlineAutoConfirmationsLiveUpdates::class)->onHandled(new WorkerMessageHandledEvent(new Envelope($message, [new HandledStamp($refs, 'handler')]), 'async'));
+        self::assertTrue($onBoard());
+        self::assertNotSame([], array_filter($hub->getPublishedUpdates(), static fn ($update): bool => str_contains($update->getData(), 'online.board')));
     }
 
     /**

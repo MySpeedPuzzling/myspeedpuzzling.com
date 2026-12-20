@@ -17,10 +17,12 @@ use SpeedPuzzling\Web\Services\PrivateProfileAccess;
  * - directory(): who is going (CompetitionParticipantGoing: nobody of the waitlist, not for the hosts either - a waitlisted
  *   person has no personal link and no entry, so no camera; one statement) and the hosts who ever entered one of its video rooms (a
  *   second one), each with the number they carry in a RealtimeKit room (`p:{random}` per event day, `h:{random}`).
+ *   Never sent: `advance` (the rounds they solved in advance, or began to), `filmingUntilMs` (they are recording such a
+ *   solve now, in whichever event - venue-parts.md §7) and `loungeCamera` (theirs is on in a lounge) - for LoungeAccess.
  * - relationsOf(): whom a player blocks and which private players let them see their profile - of the player a personal
  *   link belongs to, never of the request's session, so neither HiddenPlayers nor PrivateProfileAccess itself.
  *
- * @phpstan-type OnlinePersonRow array{id: string, name: string, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>, rounds: list<string>}
+ * @phpstan-type OnlinePersonRow array{id: string, name: string, country: null|string, playerId: null|string, playerCode: null|string, playerName: null|string, playerCountry: null|string, playerAvatar: null|string, isPrivate: bool, numbers: array<array-key, string>, teams: array<array-key, string>, rounds: list<string>, advance: list<string>, filmingUntilMs: null|int, loungeCamera: bool}
  * @phpstan-type OnlineHostRow array{publicId: string, playerId: string, playerCode: string, playerName: null|string, isPrivate: bool}
  * @phpstan-type OnlineDirectory array{people: list<OnlinePersonRow>, hosts: list<OnlineHostRow>}
  */
@@ -41,10 +43,13 @@ readonly final class GetOnlinePeople
     {
         $isPublic = PrivateProfileAccess::sqlPublicByOwnSetting('player');
         $going = CompetitionParticipantGoing::sql('cp');
+        // Of the event - and whoever is recording now, for the same account in another event
+        $solvers = OnlineAdvanceSolvers::sql("run.started_at_ms IS NOT NULL AND run.status <> 'dropped' AND (run.status = 'running' OR person.competition_id = :competitionId)");
 
-        /** @var list<array{id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string, rounds: null|string}> $rows */
+        /** @var list<array{id: string, name: string, country: null|string, player_id: null|string, player_code: null|string, player_name: null|string, player_country: null|string, player_avatar: null|string, is_public: null|bool, numbers: null|string, teams: null|string, rounds: null|string, advance: null|string, filming_until_ms: null|int, lounge_camera: bool}> $rows */
         $rows = $this->database->fetchAllAssociative(
             <<<SQL
+WITH solver AS MATERIALIZED ({$solvers})
 SELECT
     cp.id,
     cp.name,
@@ -73,7 +78,13 @@ SELECT
         SELECT json_agg(entry.round_id ORDER BY entry.round_id)
         FROM competition_participant_round entry
         WHERE entry.participant_id = cp.id
-    ) AS rounds
+    ) AS rounds,
+    (SELECT json_agg(DISTINCT solver.round_id::text) FROM solver WHERE solver.participant_id = cp.id) AS advance,
+    (SELECT MAX(solver.filming_until_ms) FROM solver WHERE solver.participant_id = cp.id OR solver.player_id = cp.player_id) AS filming_until_ms,
+    EXISTS (
+        SELECT 1 FROM online_lounge_camera camera
+        WHERE camera.participant_id = cp.id AND camera.turned_off_at IS NULL AND camera.stopped_at IS NULL
+    ) AS lounge_camera
 FROM competition_participant cp
 LEFT JOIN player ON player.id = cp.player_id
 WHERE cp.competition_id = :competitionId AND {$going}
@@ -108,6 +119,9 @@ SQL,
                 'numbers' => self::map($row['numbers']),
                 'teams' => self::map($row['teams']),
                 'rounds' => array_values(self::map($row['rounds'])),
+                'advance' => array_values(self::map($row['advance'])),
+                'filmingUntilMs' => $row['filming_until_ms'],
+                'loungeCamera' => $row['lounge_camera'],
             ], $rows),
             'hosts' => array_map(static fn (array $row): array => [
                 'publicId' => $row['public_id'],

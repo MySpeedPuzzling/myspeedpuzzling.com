@@ -54,6 +54,8 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Query/GetOnlineAdvanceRounds.php::startedEntries' => self::ADVANCE,
         'Repository/OnlineAdvanceRunRepository.php::ofParticipants' => self::ADVANCE,
         'Repository/OnlineAdvanceRunRepository.php::ofRound' => self::ADVANCE,
+        'Query/OnlineAdvanceSolvers.php::sql' => self::ADVANCE,
+        'Query/GetOnlineCameraDevices.php::ofPeople' => 'Which device of theirs holds the live round\'s camera - a lounge camera of another one is hidden for it, nothing is told.',
         'Query/GetOnlineBoardRows.php::entries' => self::LIVE_FACTS,
         'Query/GetOnlineHostMessages.php::toHosts' => self::LIVE_FACTS,
         'Query/GetOnlineMomentVerdicts.php::gapsOfRound' => self::LIVE_FACTS,
@@ -74,6 +76,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
      * Who asks the repository for an entry by its id or its row - the entry of somebody who only solved in advance exists too
      */
     private const array ENTRY_CALLERS = [
+        'Controller/Compete/ApiLoungeCameraController.php::__invoke' => self::THE_LIVE_ENTRY,
         'Controller/Compete/ApiVideoTokenController.php::__invoke' => self::THE_LIVE_ENTRY,
         'MessageHandler/AddOnlineResultToProfileHandler.php::reconcile' => 'Runs on the official result, so after the release.',
         'MessageHandler/AnswerOnlineResultWindowHandler.php::__invoke' => 'The person\'s own answers on the window of their official result.',
@@ -121,7 +124,10 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'MessageHandler/RegisterAdvanceMediaHandler.php' => self::WRITE,
         'MessageHandler/SendAdvanceRunHandler.php' => self::WRITE,
         'MessageHandler/StartAdvanceRunHandler.php' => self::WRITE,
+        'Query/GetEventsOfAdvanceRun.php' => 'In which events a lounge has to know, and where a camera of theirs goes or comes back (SignalAdvanceRunMovedHandler).',
         'Query/GetOnlineAdvanceRounds.php' => self::OWN,
+        'Query/GetOnlinePeople.php' => 'directory(): `advance` and `filmingUntilMs` stay on the server (LoungeAccess, LoungeVenue). What others are sent changes only with a camera that is on in the lounge (AdvanceRunInLoungeTest).',
+        'Query/OnlineAdvanceSolvers.php' => 'The SQL of the two above.',
         'Query/GetOnlineTimelapseVideos.php' => self::OFFICIAL,
         'Query/GetParticipantOnlineMedia.php' => self::OFFICIAL,
         'Query/LiveOnlineEntry.php' => self::OFFICIAL,
@@ -256,7 +262,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         foreach (self::parts() as $part => $code) {
             $file = explode('::', $part)[0];
 
-            if (str_starts_with($file, 'Entity/') === false && preg_match('/\bonline_advance_(?:run|event|permission|request)\b|OnlineAdvance(?:Run|Event|Permission|Request)(?:Repository\b|::class)|GetOnlineAdvanceRounds\b(?!;)/', $code) === 1) {
+            if (str_starts_with($file, 'Entity/') === false && preg_match('/\bOnlineAdvanceSolvers::|online_advance_(?:run|event|permission|request)\b|OnlineAdvance(?:Run|Event|Permission|Request)(?:Repository\b|::class)|GetOnlineAdvanceRounds\b(?!;)/', $code) === 1) {
                 $readers[$file] = true;
             }
         }

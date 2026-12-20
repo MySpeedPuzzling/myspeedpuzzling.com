@@ -76,10 +76,12 @@ final readonly class LoungeCameraViewers
         $hidden = OnlinePeople::hiddenParticipants($people, $round, $selfPlayer, array_values(array_unique([...array_map(strtolower(...), $blocked), ...$blockers])));
         $ofTheDay = static fn (array $rounds): array => array_values(array_filter($rounds, static fn (string $id): bool => isset($facts[$id])));
         $ownRounds = [];
+        $solvedAhead = [];
 
         foreach ($people as $row) {
             if ($row['id'] === $self) {
                 $ownRounds = $ofTheDay($row['rounds']);
+                $solvedAhead = $row['advance'];
             }
         }
 
@@ -96,7 +98,7 @@ final readonly class LoungeCameraViewers
                 continue;
             }
 
-            if (LoungeVenue::cameraHidesASecret($ownRounds, $ofTheDay($row['rounds']), $facts)) {
+            if (LoungeVenue::cameraHidesASecret($ownRounds, $ofTheDay($row['rounds']), $facts, $solvedAhead) || $this->loungeVenue->solvedAheadOf($day, $solvedAhead, $row['rounds'])) {
                 continue;
             }
 

@@ -275,8 +275,12 @@ final readonly class LoungeVenue
     private function withoutSecrets(LoungeDay $day, array $venue, array $rounds, array $identities, string $viewerParticipantId): array
     {
         $roundsOf = [];
+        $solvedAhead = [];
+        $viewerEnteredIn = [];
 
         foreach ($this->onlinePeopleDirectory->of($day->firstRound()->competition->id->toString())['people'] as $row) {
+            $solvedAhead[$row['id']] = $row['advance'];
+            $viewerEnteredIn = $row['id'] === $viewerParticipantId ? $row['rounds'] : $viewerEnteredIn;
             $roundsOf[$row['id']] = array_values(array_filter($row['rounds'], static fn (string $roundId): bool => isset($rounds[$roundId])));
         }
 
@@ -288,7 +292,11 @@ final readonly class LoungeVenue
                 continue;
             }
 
-            if (!isset($roundsOf[$camera['id']]) || self::cameraHidesASecret($roundsOf[$camera['id']], $viewerRounds, $rounds)) {
+            if (
+                !isset($roundsOf[$camera['id']])
+                || self::cameraHidesASecret($roundsOf[$camera['id']], $viewerRounds, $rounds, $solvedAhead[$camera['id']])
+                || $this->solvedAheadOf($day, $solvedAhead[$camera['id']], $viewerEnteredIn)
+            ) {
                 $hidden[] = $camera['id'];
             }
         }
@@ -307,8 +315,9 @@ final readonly class LoungeVenue
      * @param list<string> $cameraRounds
      * @param list<string> $viewerRounds
      * @param LoungeRoundFacts $rounds
+     * @param list<string> $solvedAhead the rounds whose puzzle the camera's person has had on the table before they ran
      */
-    public static function cameraHidesASecret(array $cameraRounds, array $viewerRounds, array $rounds): bool
+    public static function cameraHidesASecret(array $cameraRounds, array $viewerRounds, array $rounds, array $solvedAhead = []): bool
     {
         $shown = [];
         $shownAny = false;
@@ -316,7 +325,7 @@ final readonly class LoungeVenue
         $toSolveAny = false;
 
         foreach ($cameraRounds as $roundId) {
-            if (($rounds[$roundId]['started'] ?? false) === true) {
+            if (isset($rounds[$roundId]) && ($rounds[$roundId]['started'] || in_array($roundId, $solvedAhead, true))) {
                 $shown = [...$shown, ...$rounds[$roundId]['puzzles']];
                 $shownAny = $shownAny || $rounds[$roundId]['puzzles'] === [];
             }
@@ -337,6 +346,24 @@ final readonly class LoungeVenue
         }
 
         return $shownAny || $toSolveAny || array_intersect($shown, $toSolve) !== [];
+    }
+
+    /**
+     * Did the camera's person solve in advance a round the viewer is entered in and that has not started - on whatever day?
+     * Its puzzle may lie on that table (docs/features/online-competitions/venue-parts.md §7)
+     *
+     * @param list<string> $solvedAhead
+     * @param list<string> $viewerRounds
+     */
+    public function solvedAheadOf(LoungeDay $day, array $solvedAhead, array $viewerRounds): bool
+    {
+        $common = array_intersect($solvedAhead, $viewerRounds);
+
+        return $common !== [] && array_any(
+            $day->eventRounds,
+            fn (CompetitionRound $round): bool => in_array(strtolower($round->id->toString()), $common, true)
+                && in_array(RoundClock::fromRound($round, $this->clock->now())->status, [RoundClock::RUNNING, RoundClock::ENDED], true) === false,
+        );
     }
 
     /**

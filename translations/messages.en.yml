@@ -25303,7 +25303,7 @@ online_stage:
     preview_off_air: "Off air - nobody hears the hosts. Slides, results and breaks still show."
     results_own_round: "Each phone shows the results of its own round."
     fallback: "The speaker's camera is gone - another host's camera shows."
-    held: "Held back until every round of the event has started."
+    held: "Held back until the day's first round has started."
     on_air_badge: "On air"
     off_air_badge: "Off air"
     tabs:
@@ -25352,6 +25352,7 @@ online_stage:
     slides:
         title: "Slides"
         help: "Pictures up to 10 MB, shown in this order. Slides are deleted 30 days after the event."
+        held_by_day: "A held slide shows once the day's first round has started - upload the next day's puzzle slides on that day."
         add: "Add slides"
         uploading: "Uploading…"
         empty: "No slides yet."
@@ -25381,7 +25382,7 @@ online_stage:
         failed: "That did not work. Try again."
     refusal:
         outdated: "Another host changed the stage just now - this is how it looks. Try again."
-        not_before_start: "This slide is held back until every round of the event has started."
+        not_before_start: "This slide is held back until the day's first round has started."
         unknown_slide: "That slide is gone."
         no_slides: "There are no slides yet."
         screen_taken: "Another host is sharing a screen."

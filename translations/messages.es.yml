@@ -25045,7 +25045,7 @@ online_stage:
     preview_off_air: "Fuera del aire: nadie oye a los anfitriones. Las diapositivas, los resultados y las pausas se siguen mostrando."
     results_own_round: "Cada teléfono muestra los resultados de su propia ronda."
     fallback: "La cámara de quien hablaba ya no está: se muestra la cámara de otro anfitrión."
-    held: "Reservada hasta que hayan empezado todas las rondas del evento."
+    held: "Reservada hasta que haya empezado la primera ronda del día."
     on_air_badge: "En el aire"
     off_air_badge: "Fuera del aire"
     tabs:
@@ -25094,6 +25094,7 @@ online_stage:
     slides:
         title: "Diapositivas"
         help: "Imágenes de hasta 10 MB, mostradas en este orden. Las diapositivas se borran 30 días después del evento."
+        held_by_day: "Una diapositiva reservada se muestra cuando ha empezado la primera ronda del día: sube las diapositivas con el puzzle del día siguiente ese mismo día."
         add: "Añadir diapositivas"
         uploading: "Subiendo…"
         empty: "Aún no hay diapositivas."
@@ -25123,7 +25124,7 @@ online_stage:
         failed: "No ha funcionado. Inténtalo de nuevo."
     refusal:
         outdated: "Otro anfitrión acaba de cambiar el escenario: así se ve ahora. Inténtalo de nuevo."
-        not_before_start: "Esta diapositiva está reservada hasta que hayan empezado todas las rondas del evento."
+        not_before_start: "Esta diapositiva está reservada hasta que haya empezado la primera ronda del día."
         unknown_slide: "Esa diapositiva ya no existe."
         no_slides: "Aún no hay diapositivas."
         screen_taken: "Otro anfitrión está compartiendo una pantalla."

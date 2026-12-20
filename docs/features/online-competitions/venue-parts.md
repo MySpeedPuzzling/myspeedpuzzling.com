@@ -826,7 +826,7 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   Both cascade with the event (`ConvertCompetitionForeignKeyCoverageTest`). Get-or-create under the stage's lock.
 - **Writes** (each under `StageLock` = `online-stage:{competitionId}`, `SerializedByLockMessagesTest`):
   `SetOnlineStage` (`StageAct`: scene, go_live, off_air, join, leave, slide, next, back, share, stop_share; a click on
-  another `version` = `outdated`; a held-back slide before **every online round of the event started** (since 2026-12-20; the deck is the event's, so a slide held for day 2 never shows on day 1 - a held slide of day 1 waits for the last day too) = `not_before_start`, for
+  another `version` = `outdated`; a held-back slide before **the day's first online round started** (`StageDays::dayStarted()`; see "Jan's decisions") = `not_before_start`, for
   Next/Back too; one screen, `screen_taken` unless `replace`), `ArrangeOnlineSlides` (the order **only**),
   `HoldOnlineSlide` (one slide + the wanted `held` - never a list: an order sent from a view seconds old cannot un-hold
   a slide another host just held), `RemoveOnlineSlide` (off the stage at once, the file left for the prune),
@@ -968,7 +968,14 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
 - **On purpose**: "Only take out" leaves the stage to the person taken out - it ends their lounge only. Blocks work one
   way on the stage: a viewer who blocked a host does not see them, a host who blocked a participant stays visible to
   that participant, because a host on air speaks for the event.
-- **Jan's decisions (2026-12-19)**: held slides wait for **every** round of the day to start (since 2026-12-20 every online round of the **event**: the deck is the event's, so "of the day" let a slide held for day 2 show on day 1 - the review's safe reading, a question for Jan if a day-1 slide must show before the last day); no stage in drafts (hosts
+- **Jan's decisions (2026-12-19)**: held slides wait for the day's start - **since 2026-12-21 (coordinator's decision) a
+  held slide is free on a day once the first online round of that day has started** (`StageDays::dayStarted()`). For one
+  day on 2026-12-20 it waited for every online round of the event, because the deck is the event's and "of the day" lets a
+  slide held for day 2 show on day 1 - but waiting for the last day made a held slide useless on day 1. So the hosts
+  upload the next day's puzzle slides on that day; the Slides section says so in one line, only when the event has
+  online rounds on more than one day (`online_stage.slides.held_by_day`). On a day of several rounds the first start
+  frees every held slide - a slide of a later round's puzzle stays the hosts' to keep off air until then (the line
+  before 2026-12-20 read "every round of the day"); no stage in drafts (hosts
   only); slides stay in the site's bucket for now and move to R2 later (docs/TODO.md); Off air mutes the stage;
   push-to-talk stays audible, also of a host who is on the stage. **Closing
   the lounge ends its chat, voices and cameras only** - the stage runs on until a host takes it off air or the day
@@ -1032,7 +1039,7 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   invitation. "Invite to the studio" refuses `still_solving` and `taken_out` (the ban for the rest of the event; "Only
   take out" lets them come back). Stage presence is one field per host **and page** (`{player}|{device}`, the page's
   id in `sessionStorage`), folded into one presence per host, so a host on two devices no longer flaps the speaker.
-  Held slides wait for every online round of the event (above).
+  Held slides waited for every online round of the event for a day - back to the day's first round since 2026-12-21 (above).
 - **The second review (2026-12-21)**: a stage invitation is never read as the studio's - not by the people answer
   (`GetOnlinePeople::guestsOnAirOf()`: a stage guest, joined or long ended, was named to everybody of the round, also to
   those still solving it) nor by a solve in advance (`GetEventsOfAdvanceRun::studioInvitesOpen()`: it was ended as a

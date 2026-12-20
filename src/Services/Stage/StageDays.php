@@ -66,24 +66,25 @@ final readonly class StageDays
     }
 
     /**
-     * "Not before the start" (§3 "Secrets"): a held-back slide may go on air only once **every** online round of the
-     * **event** has started (its clock running or ended) - a slide holding round 2's puzzle must not show while round
-     * 2's puzzlers wait in the lobby. The deck belongs to the event, not the day (OnlineSlide), so on a multi-day event a
-     * slide held for day 2 waits for day 2 too: never early, at the price that a held slide of day 1 also waits for the
-     * last day. The strictest reading; a slide tied to one round or day is a question for Jan.
+     * "Not before the start" (§3 "Secrets", Jan's rule of 2026-12-19, kept by the coordinator 2026-12-21): a held-back
+     * slide goes on air on a day only once **the first online round of that day** has started (its clock running or
+     * ended) - the stage is the day's, and so is what it shows. Waiting for the event's last day (as 2026-12-20 had it)
+     * made a held slide useless on day 1. So the hosts upload the next day's puzzle slides on that day (the Slides
+     * section says so when the event has online rounds on more than one day), and on a day of several rounds a held slide
+     * is free once the first of them started - a slide of a later round's puzzle is the hosts' to hold until then.
      */
-    public function everyRoundStarted(LoungeDay $day): bool
+    public function dayStarted(LoungeDay $day): bool
     {
         $now = $this->clock->now();
 
-        foreach ($day->eventRounds === [] ? $day->rounds : $day->eventRounds as $round) {
+        foreach ($day->rounds as $round) {
             $clock = RoundClock::fromRound($round, $now);
 
-            if ($clock->status !== RoundClock::RUNNING && $clock->hasEnded() === false) {
-                return false;
+            if ($clock->status === RoundClock::RUNNING || $clock->hasEnded()) {
+                return true;
             }
         }
 
-        return true;
+        return false;
     }
 }

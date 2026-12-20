@@ -128,6 +128,8 @@
                     <aside class="online-stage-side" aria-labelledby="online-stage-slides-title">
                         <h2 class="h6" id="online-stage-slides-title">{{ 'online_stage.slides.title'|trans }}</h2>
                         <p class="small">{{ 'online_stage.slides.help'|trans }}</p>
+                        {# A held slide is free on a day once that day's first round started (StageDays::dayStarted()) - said only where it matters #}
+                        {% if days|length > 1 %}<p class="small" data-online-stage-held-by-day>{{ 'online_stage.slides.held_by_day'|trans }}</p>{% endif %}
                         <label class="btn btn-outline-primary btn-sm mb-2">
                             <input type="file" class="visually-hidden" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple data-online-stage-target="upload" data-action="change->online-stage#upload">
                             {{ 'online_stage.slides.add'|trans }}

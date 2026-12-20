@@ -66,6 +66,37 @@ final class OnlineStageEndpointsTest extends WebTestCase
         self::assertContains('online_stage', ResolveAnnouncementModal::QUIET_ROUTES);
     }
 
+    /**
+     * A held slide is free on a day once that day's first round started: the Slides section says so only when the event has
+     * online rounds on more than one day - upload the next day's puzzle slides on that day
+     */
+    public function testTheSlidesSayHowHeldSlidesWorkOnlyForSeveralDays(): void
+    {
+        $browser = self::createClient();
+        $this->roundInAnHour($browser);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $crawler = $browser->request('GET', self::BASE);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[data-online-stage-held-by-day]'), 'one day: nothing to say');
+
+        $connection = $this->connection($browser);
+        $round = Uuid::uuid7()->toString();
+        $connection->executeStatement('CREATE TEMP TABLE copied_round AS SELECT * FROM competition_round WHERE id = :id', ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
+        $connection->executeStatement("UPDATE copied_round SET id = :round, slug = 'day-two', starts_at = '2026-10-15 13:00:00'", ['round' => $round]);
+        $connection->executeStatement('INSERT INTO competition_round SELECT * FROM copied_round');
+        $connection->executeStatement('DROP TABLE copied_round');
+        $connection->executeStatement(
+            "INSERT INTO online_round (id, round_id, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule)
+             SELECT :id, :round, enabled_at, detection_mode, video_enabled, participants_see_each_other, studio_enabled, recording_enabled, unfinished_measure, missing_piece_rule FROM online_round WHERE round_id = :first",
+            ['id' => Uuid::uuid7()->toString(), 'round' => $round, 'first' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
+        );
+
+        $crawler = $browser->request('GET', self::BASE);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString("upload the next day's puzzle slides on that day", $crawler->filter('[data-online-stage-held-by-day]')->text());
+    }
+
     public function testAHostRunsTheStageAndAnOlderClickIsRefused(): void
     {
         $browser = self::createClient();

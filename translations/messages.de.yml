@@ -25042,7 +25042,7 @@ online_stage:
     preview_off_air: "Nicht auf Sendung - niemand hört die Gastgeber. Folien, Ergebnisse und Pausen werden weiter gezeigt."
     results_own_round: "Jedes Telefon zeigt die Ergebnisse seiner eigenen Runde."
     fallback: "Die Kamera des Sprechers ist weg - die Kamera eines anderen Gastgebers wird gezeigt."
-    held: "Zurückgehalten, bis alle Runden der Veranstaltung begonnen haben."
+    held: "Zurückgehalten, bis die erste Runde des Tages begonnen hat."
     on_air_badge: "Auf Sendung"
     off_air_badge: "Nicht auf Sendung"
     tabs:
@@ -25091,6 +25091,7 @@ online_stage:
     slides:
         title: "Folien"
         help: "Bilder bis 10 MB, in dieser Reihenfolge gezeigt. Folien werden 30 Tage nach der Veranstaltung gelöscht."
+        held_by_day: "Eine zurückgehaltene Folie erscheint, sobald die erste Runde des Tages begonnen hat - laden Sie die Puzzle-Folien des nächsten Tages an diesem Tag hoch."
         add: "Folien hinzufügen"
         uploading: "Wird hochgeladen…"
         empty: "Noch keine Folien."
@@ -25120,7 +25121,7 @@ online_stage:
         failed: "Das hat nicht geklappt. Versuchen Sie es noch einmal."
     refusal:
         outdated: "Ein anderer Gastgeber hat die Bühne gerade geändert - so sieht sie jetzt aus. Versuchen Sie es noch einmal."
-        not_before_start: "Diese Folie bleibt zurück, bis alle Runden der Veranstaltung begonnen haben."
+        not_before_start: "Diese Folie bleibt zurück, bis die erste Runde des Tages begonnen hat."
         unknown_slide: "Diese Folie gibt es nicht mehr."
         no_slides: "Es gibt noch keine Folien."
         screen_taken: "Ein anderer Gastgeber teilt gerade einen Bildschirm."

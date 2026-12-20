@@ -25042,7 +25042,7 @@ online_stage:
     preview_off_air: "Mimo vysílání - pořadatele nikdo neslyší. Snímky, výsledky a přestávky se ukazují dál."
     results_own_round: "Každý telefon ukazuje výsledky svého kola."
     fallback: "Kamera mluvčího zmizela - ukazuje se kamera jiného pořadatele."
-    held: "Schované, dokud nezačnou všechna kola akce."
+    held: "Schované, dokud nezačne první kolo dne."
     on_air_badge: "Vysíláme"
     off_air_badge: "Mimo vysílání"
     tabs:
@@ -25091,6 +25091,7 @@ online_stage:
     slides:
         title: "Snímky"
         help: "Obrázky do 10 MB, ukazují se v tomhle pořadí. Snímky se smažou 30 dní po akci."
+        held_by_day: "Schovaný snímek se ukáže, až začne první kolo dne - snímky s puzzle na další den nahraj až ten den."
         add: "Přidat snímky"
         uploading: "Nahrávám…"
         empty: "Zatím žádné snímky."
@@ -25120,7 +25121,7 @@ online_stage:
         failed: "Nepovedlo se. Zkus to znovu."
     refusal:
         outdated: "Jiný pořadatel právě změnil scénu - takhle teď vypadá. Zkus to znovu."
-        not_before_start: "Tenhle snímek je schovaný, dokud nezačnou všechna kola akce."
+        not_before_start: "Tenhle snímek je schovaný, dokud nezačne první kolo dne."
         unknown_slide: "Ten snímek už neexistuje."
         no_slides: "Zatím tu nejsou žádné snímky."
         screen_taken: "Obrazovku už sdílí jiný pořadatel."

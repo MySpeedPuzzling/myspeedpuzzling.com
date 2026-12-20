@@ -26,8 +26,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  * A host's click on the stage (docs/features/online-competitions/venue-parts.md §3), under the event's StageLock:
  * - the day's stage is made on the first click (no unique index for a NULL label - found or made under the lock);
  * - a click made on another number than the stage's is refused (StageRefusal::Outdated) - no two scenes fighting;
- * - a slide marked "Not before the start" refuses to go on air before every online round of the event started
- *   (StageRefusal::NotBeforeStart, StageDays::everyRoundStarted());
+ * - a slide marked "Not before the start" refuses to go on air before the day's first online round started
+ *   (StageRefusal::NotBeforeStart, StageDays::dayStarted());
  * - another host's screen is replaced only when asked (`replace`) - one screen at a time.
  * Every change is a new number.
  */
@@ -126,7 +126,7 @@ readonly final class SetOnlineStageHandler
 
     private function putSlide(OnlineStage $stage, OnlineSlide $slide, LoungeDay $day): void
     {
-        if ($slide->notBeforeStart && $this->stageDays->everyRoundStarted($day) === false) {
+        if ($slide->notBeforeStart && $this->stageDays->dayStarted($day) === false) {
             throw new OnlineStageRefused(StageRefusal::NotBeforeStart);
         }
 
@@ -165,7 +165,7 @@ readonly final class SetOnlineStageHandler
      */
     private function firstAllowed(string $competitionId, LoungeDay $day): null|OnlineSlide
     {
-        $started = $this->stageDays->everyRoundStarted($day);
+        $started = $this->stageDays->dayStarted($day);
 
         foreach ($this->onlineSlideRepository->ofCompetition($competitionId) as $slide) {
             if ($started || $slide->notBeforeStart === false) {

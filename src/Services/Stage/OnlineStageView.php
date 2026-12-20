@@ -161,7 +161,7 @@ final readonly class OnlineStageView
         $slide = $stage->slide;
 
         // A held-back slide never reaches a page before the day's start, whatever is stored
-        if ($slide !== null && $slide->notBeforeStart && $this->stageDays->everyRoundStarted($day) === false) {
+        if ($slide !== null && $slide->notBeforeStart && $this->stageDays->dayStarted($day) === false) {
             $slide = null;
         }
 

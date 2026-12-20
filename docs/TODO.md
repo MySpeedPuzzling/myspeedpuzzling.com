@@ -66,7 +66,8 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] People on the stage: the guest's phone shows no countdown of the 2-minute invitation - As built: E2 "Known limits"
 - [x] People on the stage in a simple-timer round: traced 2026-12-21 - such a round has no live video (`OnlineRound::changeSettings()`), the E2 walk had forced it on by SQL; nobody of it is asked (`not_in_room`). Whether a simple-timer person should ever have a camera in the lounge is a product question, not a bug
 - [ ] Walk a guest's picture on the stage in a camera round (hosts' preview and finished phones) - the E2 walk ran a simple-timer round
-- [ ] People on the stage: a held slide of day 1 waits for the last day's start (the deck is the event's) - ask Jan whether a slide tied to a day or round is wanted
+- [x] Held slides: free on a day once its first online round started (2026-12-21, back from "every round of the event"); one line in the Slides section for events of several days
+- [ ] Held slides: a slide tied to one day or round (today the hosts upload the next day's slides on that day; on a day of several rounds the first start frees every held slide) - only if an organiser asks
 - [ ] The studio's own "Remove from video" and "Let speak" buttons (part of the brief of E2, not built)
 - [ ] A studio guest left alone when the host's page is gone: propose the smaller safe answer (not built in E2)
 - [ ] "Use only this device" ends the old device's studio key (not built in E2)

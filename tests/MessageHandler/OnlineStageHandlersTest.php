@@ -28,7 +28,9 @@ use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\StageAct;
 use SpeedPuzzling\Web\Value\StageRefusal;
 use SpeedPuzzling\Web\Value\StageScene;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -113,34 +115,50 @@ final class OnlineStageHandlersTest extends KernelTestCase
     }
 
     /**
-     * The deck belongs to the event, not the day: on a two-day event a slide held back for day 2's puzzle must not go on
-     * air once day 1 starts - it waits for every online round of the event (the safe reading: never early)
+     * Jan's rule (2026-12-19, kept 2026-12-21): a held-back slide goes on air on a day once the **first online round of
+     * that day** has started - the stage is the day's. On a two-day event day 1's start frees it on day 1 (also while a
+     * later round of day 1 waits), and on day 2 it waits for day 2's own first start
      */
-    public function testAHeldBackSlideOfATwoDayEventWaitsForTheLastDaysStart(): void
+    public function testAHeldBackSlideIsFreeOnADayOnceItsFirstRoundStarted(): void
     {
         $entityManager = self::getContainer()->get(EntityManagerInterface::class);
         $first = $entityManager->find(CompetitionRound::class, OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         self::assertNotNull($first);
+        $later = new CompetitionRound(id: Uuid::uuid7(), competition: $first->competition, name: 'Day 1, later', minutesLimit: 60, startsAt: new DateTimeImmutable('2026-10-14 15:00:00'));
         $tomorrow = new CompetitionRound(id: Uuid::uuid7(), competition: $first->competition, name: 'Day 2', minutesLimit: 60, startsAt: new DateTimeImmutable('2026-10-15 13:00:00'));
-        $entityManager->persist($tomorrow);
-        $entityManager->persist(new OnlineRound(Uuid::uuid7(), $tomorrow, new DateTimeImmutable('2026-10-07 12:00:00'), null));
+
+        foreach ([$later, $tomorrow] as $round) {
+            $entityManager->persist($round);
+            $entityManager->persist(new OnlineRound(Uuid::uuid7(), $round, new DateTimeImmutable('2026-10-07 12:00:00'), null));
+        }
+
         $entityManager->flush();
         $entityManager->clear();
+        $dayTwo = LiveVideoScope::hall($tomorrow)->value;
+        self::assertNotSame($this->scope, $dayTwo);
+        $onDayTwo = fn (string $slideId): null|StageRefusal => $this->refusalOf(new SetOnlineStage(self::COMPETITION, $dayTwo, self::HOST, StageAct::Slide, 0, null, $slideId));
 
         $held = $this->slide(0, true);
-        // Day 1's only round runs
+        self::assertSame(StageRefusal::NotBeforeStart, $this->refusal(StageAct::Slide, 0, slideId: $held), 'nothing of day 1 has started');
+
+        // Day 1's first round runs, its later one waits
         $this->connection->executeStatement(
             "UPDATE competition_round SET starts_at = '2026-10-14 11:50:00', stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:50:00' WHERE id = :id",
             ['id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO],
         );
+        self::assertNull($this->refusal(StageAct::Slide, 0, slideId: $held), 'day 1 has started');
+        self::assertSame(StageRefusal::NotBeforeStart, $onDayTwo($held), 'day 2 has not');
 
-        self::assertSame(StageRefusal::NotBeforeStart, $this->refusal(StageAct::Slide, 0, slideId: $held), 'day 2 has not started');
-
+        // The next day, its round running
+        /** @var ClockInterface $clock the test kernel's MockClock */
+        $clock = self::getContainer()->get(ClockInterface::class);
+        self::assertInstanceOf(MockClock::class, $clock);
+        $clock->modify('2026-10-15 13:30:00');
         $this->connection->executeStatement(
-            "UPDATE competition_round SET stopwatch_status = 'stopped', stopwatch_started_at = '2026-10-14 11:00:00', stopwatch_stopped_at = '2026-10-14 11:30:00', starts_at = '2026-10-14 10:00:00' WHERE id = :id",
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-15 13:00:00' WHERE id = :id",
             ['id' => $tomorrow->id->toString()],
         );
-        self::assertNull($this->refusal(StageAct::Slide, 0, slideId: $held), 'every round of the event has started');
+        self::assertNull($onDayTwo($held), 'day 2 has started');
     }
 
     public function testAStaleOrderNeverUnholdsASlideAnotherHostHeld(): void

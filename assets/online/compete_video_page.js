@@ -59,9 +59,8 @@ export class CompeteVideoPage {
      * @param {function(): void} options.requestRender
      * @param {function(object): object} [options.createVideo]   new ParticipantVideo(options) - replaced in tests
      * @param {object} [options.timers]            {set, clear}
-     * @param {string|null} [options.participantId]   whose link it is - what they left is kept by it (studio_left.js)
      */
-    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, createVideo = (options) => new ParticipantVideo(options), timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) }, participantId = null }) {
+    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, createVideo = (options) => new ParticipantVideo(options), timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) } }) {
         this.api = api;
         this.deviceId = deviceId;
         this.storage = storage;
@@ -77,7 +76,7 @@ export class CompeteVideoPage {
         this.closed = false;
         // Invitations left here that the server has not heard of yet: id → {tries, timer, asking}
         this.leftToTell = new Map();
-        this.participantId = participantId;
+        this.participantId = null;
         // What of the studio is on screen: 'on' (its controls), 'offer' (the invitation, "Go back") or null
         this.studioOnScreen = null;
         // The invitation the page has shown (its end is said only then - never in the middle of a solve)
@@ -102,11 +101,6 @@ export class CompeteVideoPage {
             onChange: () => this.requestRender(),
             onInvite: (inviteId) => this.dispatch({ type: 'learned', inviteId, source: 'data' }),
             onStudio: (event) => this.dispatch(event),
-        });
-        // Left before a reload, the server not told yet: told now, and never offered as "Go back to the studio"
-        storedLeft(storage, participantId).forEach((inviteId) => {
-            this.handled.add(inviteId);
-            this.toTellLeft(inviteId);
         });
     }
 
@@ -269,6 +263,18 @@ export class CompeteVideoPage {
         this.dispatch({ type: 'leave' });
         keepLeft(this.storage, this.participantId, studio.inviteId);
         this.toTellLeft(studio.inviteId);
+    }
+
+    /**
+     * Whose link it is: what they leave is kept by it (studio_left.js). Left before a reload and the server not told yet:
+     * told now, and never offered as "Go back to the studio" - so called before any invitation is heard of.
+     */
+    of(participantId) {
+        this.participantId = participantId;
+        storedLeft(this.storage, participantId).forEach((inviteId) => {
+            this.handled.add(inviteId);
+            this.toTellLeft(inviteId);
+        });
     }
 
     toTellLeft(inviteId) {

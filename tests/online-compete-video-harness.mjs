@@ -1648,6 +1648,10 @@ const scenarios = {
         await settle();
         assert.deepEqual(after.answers, [], 'the server has it');
 
+        // The controller says whose link it is before it hands over the invitations it heard of meanwhile
+        const controller = readFileSync(new URL('../assets/controllers/compete_controller.js', import.meta.url), 'utf8');
+        assert.match(controller, /this\.videoPage\.of\(this\.participantId\);\s+for \(const \[kind, \.\.\.args\] of this\.videoHints/);
+
         // A device that keeps nothing still leaves
         const broken = { getItem: () => { throw new Error('off'); }, setItem: () => { throw new Error('off'); }, removeItem: () => { throw new Error('off'); } };
         const bare = videoPage({ storage: broken });
@@ -1884,7 +1888,6 @@ function videoPage({ storage = memoryStorage(), participantId = PARTICIPANT, kin
         },
         deviceId: 'device',
         storage,
-        participantId,
         timers: {
             set: (task, ms) => result.waits.push({ task, ms }),
             clear: () => {},
@@ -1918,6 +1921,8 @@ function videoPage({ storage = memoryStorage(), participantId = PARTICIPANT, kin
             };
         },
     });
+    // As the controller does, before any invitation is heard of
+    result.page.of(participantId);
 
     return result;
 }

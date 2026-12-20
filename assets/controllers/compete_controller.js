@@ -3624,7 +3624,6 @@ export default class extends Controller {
                 people: this.peopleDirectory(),
                 deviceId: this.deviceId,
                 storage: this.storage,
-                participantId: this.participantId,
                 parts: this.videoParts,
                 audioContext: this.voiceContext,
                 paint: {
@@ -3638,6 +3637,8 @@ export default class extends Controller {
                 serverNow: () => this.clock.serverNow(),
                 requestRender: () => this.requestRender(),
             });
+
+            this.videoPage.of(this.participantId);
 
             for (const [kind, ...args] of this.videoHints.splice(0)) {
                 this.videoPage[kind](...args);

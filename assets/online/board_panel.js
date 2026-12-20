@@ -146,7 +146,7 @@ export function boardDiffers(own, { screen, decision, seconds = null }) {
             return own !== null;
         }
 
-        return own.state === DID_NOT_START || (own.state === OFFICIAL && (own.seconds === null || own.seconds !== seconds));
+        return own.state === DID_NOT_START || (own.state === OFFICIAL && own.seconds !== seconds);
     }
 
     if (decision.didNotStart === true) {

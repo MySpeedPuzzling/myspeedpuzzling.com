@@ -111,7 +111,8 @@ final readonly class StudioLiveUpdates
             return;
         }
 
-        if ($wasOnAir === false) {
+        // Without a media server nobody is on air - "Leave the studio" is stored all the same
+        if ($wasOnAir === false || $this->liveVideoSettings->isAvailable() === false) {
             return;
         }
 

@@ -501,6 +501,9 @@ const scenarios = {
         assert.deepEqual(await run({ shown: done, now: { ...done, board: board(row('official', 150)) } }), [], 'recorded by itself: the page asks for that on its own');
         assert.deepEqual(await run({ shown: done, now: { ...done, board: board(row('waiting', 148)) } }), [], 'nobody decided: the page says its own');
         assert.deepEqual(await run({ shown: done, now: final, streamLive: false }), [WITHOUT_STREAM_MS]);
+        const unfinished = { board: board(row('unfinished', null, 412)), decided: null, screen: 'after' };
+        assert.deepEqual(await run({ shown: unfinished, now: { ...unfinished, board: board(row('official', null, 412)) }, ended: true }), [], 'the pieces at time-up, recorded by itself: everybody\'s page at once otherwise');
+        assert.deepEqual(await run({ shown: unfinished, now: { ...final, screen: 'after' }, ended: true }), [at], 'a host entered a time');
     },
 
     'a failed read keeps the last rows and says the time is saved': async () => {

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Exceptions\OnlineRoundNotOnline;
 use SpeedPuzzling\Web\Message\SignalAdvanceRunMoved;
 use SpeedPuzzling\Web\Message\StartAdvanceRun;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceEventRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
@@ -30,6 +31,7 @@ readonly final class StartAdvanceRunHandler
         private OnlineRoundRepository $onlineRoundRepository,
         private OnlineAdvanceRunRepository $runRepository,
         private OnlineEntryMediaRepository $mediaRepository,
+        private OnlineAdvanceEventRepository $eventRepository,
         private AdvanceSolving $advanceSolving,
         private ClockInterface $clock,
         private MessageBusInterface $messageBus,
@@ -72,6 +74,11 @@ readonly final class StartAdvanceRunHandler
 
         if ($run->isCodeValid($now) === false) {
             throw new OnlineAdvanceRefused(OnlineAdvanceRefused::CODE_EXPIRED);
+        }
+
+        // Given for this very recording, not for the one before. Lost on its way, the page sends it again and then starts
+        if ($this->eventRepository->hasConsent($run->id->toString()) === false) {
+            throw new OnlineAdvanceRefused(OnlineAdvanceRefused::NO_CONSENT);
         }
 
         if ($this->mediaRepository->boxPictureOf($run) === null) {

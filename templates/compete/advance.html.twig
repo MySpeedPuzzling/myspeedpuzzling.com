@@ -66,6 +66,7 @@
             <button type="button" class="compete-banner compete-banner--wake" data-advance-show="filmHere" data-action="advance-run#openCamera" hidden>
                 <i class="bi bi-camera-video me-2" aria-hidden="true"></i>{{ 'online_advance.page.film_here'|trans }}
             </button>
+            <div class="compete-banner compete-banner--offline" data-advance-show="earlierGone" role="status" hidden>{{ 'online_advance.page.earlier_gone'|trans }}</div>
             <div class="compete-banner compete-banner--notice" data-advance-run-target="notice" role="status" aria-live="polite" hidden></div>
         </div>
 
@@ -75,6 +76,11 @@
             </div>
 
             <div class="compete-main">
+                {# A host gave another try while nothing came from here: said beside the clock, the solve is not lost by it #}
+                <div class="compete-alert compete-advance-still" data-advance-show="stillCounts" role="status" hidden>
+                    <p class="mb-0">{{ 'online_advance.page.another_try_open'|trans }}</p>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mt-2" data-advance-show="startAgain" data-action="advance-run#startAgain" hidden>{{ 'online_advance.page.start_again'|trans }}</button>
+                </div>
                 <div class="compete-screens">
                     <section class="compete-screen compete-screen--message" data-advance-step="blocked" hidden>
                         <h1 class="compete-title" tabindex="-1" data-advance-heading>{{ 'online_advance.page.title'|trans }}</h1>
@@ -84,7 +90,11 @@
 
                     <section class="compete-screen compete-screen--checklist" data-advance-step="prepare" hidden>
                         <h1 class="compete-title" tabindex="-1" data-advance-heading>{{ 'online_advance.page.prepare_title'|trans }}</h1>
-                        <p class="compete-alert" data-advance-show="anotherTry" role="status" hidden>{{ 'online_advance.page.another_try'|trans }}</p>
+                        <p class="compete-alert" data-advance-show="anotherTry" role="status" hidden>{{ 'online_advance.page.another_try'|trans }} <span data-advance-show="earlierLost" hidden>{{ 'online_advance.page.earlier_lost'|trans }}</span></p>
+                        <div data-advance-show="refusedBefore" hidden>
+                            <p class="mb-2">{{ 'online_advance.page.refused_text'|trans }}</p>
+                            <blockquote class="compete-alert mb-0" data-advance-show="reason" data-advance-field="reason" hidden></blockquote>
+                        </div>
                         <p class="mb-0">{{ 'online_advance.page.prepare_text'|trans({'%round%': round.name}) }}</p>
                         <ol class="compete-advance-rules">
                             <li>{{ 'online_advance.page.rule_one_try'|trans }}</li>
@@ -129,6 +139,11 @@
                         <img class="compete-advance-box" data-advance-run-target="boxPreview" alt="{{ 'online_advance.page.box_picture'|trans }}" hidden>
                         <p class="mb-0">{{ 'online_advance.page.ready_text'|trans }}</p>
                         {{ _self.camera_buttons() }}
+                        {# Only when the consent given before the code never reached the server #}
+                        <div class="form-check" data-advance-show="consentAgain" hidden>
+                            <input class="form-check-input" type="checkbox" id="advance-consent-again" autocomplete="off" data-advance-run-target="consentAgain" data-action="change->advance-run#consentChanged">
+                            <label class="form-check-label" for="advance-consent-again">{{ 'online_advance.page.consent'|trans({'%count%': retention_days}) }}</label>
+                        </div>
                         <button type="button" class="btn btn-success btn-lg" data-advance-button="start" data-action="advance-run#start" disabled>{{ 'online_advance.page.start'|trans }}</button>
                         <p class="small mb-0">{{ 'online_advance.page.start_hint'|trans }}</p>
                     </section>
@@ -188,6 +203,7 @@
                                 <div class="compete-advance-result" data-advance-field="result"></div>
                             {% endif %}
                             <p>{{ ('online_advance.page.' ~ step ~ '_text')|trans }}</p>
+                            {% if step == 'sent' %}<p class="compete-alert" data-advance-show="sentLate" hidden>{{ 'online_advance.page.sent_late'|trans }}</p>{% endif %}
                             {% if step == 'refused' %}
                                 <blockquote class="compete-alert" data-advance-show="reason" data-advance-field="reason" hidden></blockquote>
                             {% endif %}

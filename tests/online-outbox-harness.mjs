@@ -1452,6 +1452,22 @@ const scenarios = {
     },
     // ---- the time-lapse (timelapse.js + its lane in media_outbox.js, venue.md §5)
 
+    async 'timelapse: a bundle that cannot be put together is a gap - a page going away never stumbles over it'() {
+        const w = world();
+        const handed = [];
+        const capture = new TimelapseCapture({
+            grab: async () => ({ get blob() { throw new Error('the device took its memory back'); }, captureMs: w.clock.now }),
+            enqueue: async (item) => handed.push(item),
+            schedule: w.schedule,
+            cancel: w.cancel,
+        });
+        capture.update({ capturing: true, consent: true, roundId: ROUND, runStartedAtMs: START });
+        await settle();
+        capture.flush();
+        capture.close();
+        assert.deepEqual(handed, []);
+    },
+
     async 'timelapse: a picture every 3 s while the round runs; 20 make one chunk - frames one after another + manifest, with its run'() {
         const w = world();
         const chunks = [];

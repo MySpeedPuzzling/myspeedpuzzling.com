@@ -44,7 +44,7 @@ final readonly class AdvanceCards
             $run = $this->advanceSolving->runOf($roundId, $participant);
             // Another try is one to take only as long as the round waits
             $mayStart = $run === null || $run->status === OnlineAdvanceRunStatus::Prepared
-                || ($run->anotherTryAt !== null && RoundClock::fromRound($onlineRound->round, $this->clock->now())->isWaiting());
+                || ($run->anotherTryAt !== null && $run->mayBeFollowedByAnother() && RoundClock::fromRound($onlineRound->round, $this->clock->now())->isWaiting());
             $cards[] = [
                 'round' => $roundId,
                 'name' => $onlineRound->round->name,

@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
+use SpeedPuzzling\Web\Value\OnlineAdvanceReleaseProblem;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\RoundClock;
 
@@ -42,6 +43,7 @@ final readonly class AdvanceHosts
         private OnlineRoundRepository $onlineRoundRepository,
         private OnlineAdvanceRunRepository $runRepository,
         private AdvanceRunResult $advanceRunResult,
+        private AdvanceRunGoing $advanceRunGoing,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private AuthorizationCheckerInterface $authorizationChecker,
         private ClockInterface $clock,
@@ -67,7 +69,7 @@ final readonly class AdvanceHosts
     /**
      * Every run of the round, broken ones too - a run that was only prepared has nothing to show yet
      *
-     * @return array<string, list<array{run: OnlineAdvanceRun, name: string, result: null|string, try: int, tries: int}>> list => the newest first
+     * @return array<string, list<array{run: OnlineAdvanceRun, name: string, result: null|string, sent: null|string, try: int, tries: int}>> list => the newest first
      */
     public function lists(string $roundId): array
     {
@@ -86,6 +88,7 @@ final readonly class AdvanceHosts
                 'run' => $run,
                 'name' => $this->nameOf($run),
                 'result' => $this->advanceRunResult->of($run)['text'] ?? null,
+                'sent' => $this->advanceRunResult->beforeTheCorrection($run),
                 'try' => count($own) - (int) array_search($run, $own, true),
                 'tries' => count($own),
             ];
@@ -97,11 +100,30 @@ final readonly class AdvanceHosts
         return $lists;
     }
 
+    /**
+     * Accepted, the round over, and still not official: what stands in the way (release_problem) - for the results desk, where
+     * the host waits for them
+     *
+     * @return list<array{name: string, problem: OnlineAdvanceReleaseProblem}>
+     */
+    public function couldNotComeIn(string $roundId): array
+    {
+        $problems = [];
+
+        foreach ($this->runRepository->heldOfRound($roundId) as $run) {
+            if ($run->releaseProblem !== null) {
+                $problems[] = ['name' => $this->nameOf($run), 'problem' => $run->releaseProblem];
+            }
+        }
+
+        return $problems;
+    }
+
     public function listOf(OnlineAdvanceRun $run): string
     {
-        // Left behind on the clock and replaced: nobody solves it any more, whatever its time says
+        // Left behind on the clock and another try given: nobody solves it any more, whatever its time says - unless they came back
         if ($run->status === OnlineAdvanceRunStatus::Running && $run->anotherTryAt !== null) {
-            return self::DROPPED;
+            return $this->advanceRunGoing->isGoing($run) ? self::GOING : self::DROPPED;
         }
 
         return match ($run->status) {

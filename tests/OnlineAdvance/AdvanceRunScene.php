@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Entity\OnlineEntryMedia;
 use SpeedPuzzling\Web\Message\AllowSolvingInAdvance;
 use SpeedPuzzling\Web\Message\DecideAdvanceRun;
+use SpeedPuzzling\Web\Message\GiveAnotherAdvanceTry;
 use SpeedPuzzling\Web\Message\PrepareAdvanceRun;
 use SpeedPuzzling\Web\Message\RecordAdvanceRunEvents;
 use SpeedPuzzling\Web\Message\RegisterAdvanceMedia;
@@ -63,9 +64,23 @@ final readonly class AdvanceRunScene
         $this->bus->dispatch(new AllowSolvingInAdvance(self::COMPETITION, self::ROUND, $access, $from, $limit));
     }
 
-    public function prepare(string $participantId = self::PERSON): OnlineAdvanceRun
+    /**
+     * "Show my code" - the page tells of the consent ticked before it right after
+     */
+    public function prepare(string $participantId = self::PERSON, bool $consent = true): OnlineAdvanceRun
     {
-        return $this->handled(new PrepareAdvanceRun(Uuid::uuid7()->toString(), self::COMPETITION, self::ROUND, $participantId));
+        $run = $this->handled(new PrepareAdvanceRun(Uuid::uuid7()->toString(), self::COMPETITION, self::ROUND, $participantId));
+
+        if ($consent) {
+            $this->event($run, 'consent.given', participantId: $participantId);
+        }
+
+        return $run;
+    }
+
+    public function another(OnlineAdvanceRun $run): void
+    {
+        $this->bus->dispatch(new GiveAnotherAdvanceTry(self::COMPETITION, self::ROUND, $run->id->toString(), self::HOST, $run->status));
     }
 
     public function start(OnlineAdvanceRun $run, string $participantId = self::PERSON): OnlineAdvanceRun

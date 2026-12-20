@@ -22,6 +22,7 @@ use SpeedPuzzling\Web\MessageHandler\PruneOnlineMediaHandler;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceHosts;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunEvidence;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceRunState;
 use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
@@ -36,6 +37,7 @@ use SpeedPuzzling\Web\Value\OnlineAdvanceOutcome;
 use SpeedPuzzling\Web\Value\OnlineAdvanceReleaseProblem;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineEntryQuota;
+use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -149,6 +151,118 @@ final class AdvanceRunTest extends KernelTestCase
         self::assertSame(OnlineAdvanceRefused::CHANGED_MEANWHILE, $this->refusal(fn () => $this->dispatch(new GiveAnotherAdvanceTry(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $second->id->toString(), AdvanceRunScene::HOST, $second->status))));
         // The first one, followed by another, is never accepted
         self::assertSame(OnlineAdvanceRefused::NOT_DECIDABLE, $this->refusal(fn () => $this->scene->accept($run)));
+    }
+
+    /**
+     * A phone without a network for half an hour: the host thinks they are gone and gives another try, then the phone is back.
+     * The recording of a finished solve stays the host's to decide - whether Done or the word of the other try comes first
+     */
+    public function testASolveFinishedWithoutANetworkIsDecidedAlthoughAnotherTryWasGiven(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->running();
+        $this->scene->pass(35 * 60);
+        $this->scene->another($run);
+        self::assertTrue($this->ownRun()['anotherTry']);
+        self::assertSame([], $this->state()['goneRuns']);
+
+        // Done at 30:00 on the clock, told seven minutes late
+        $this->scene->done($run, 1800);
+        $this->scene->pass(15);
+        $run = $this->scene->send($run);
+        self::assertSame(OnlineAdvanceRunStatus::Sent, $run->status);
+        self::assertSame(1800, $run->sentSeconds());
+        // It waits for the hosts: no second recording beside it
+        self::assertSame(OnlineAdvanceRefused::ONE_TRY, $this->refusal(fn () => $this->scene->prepare()));
+        self::assertContains('late', self::getContainer()->get(AdvanceRunEvidence::class)->of($run)['looks'], 'a Done told late is looked at');
+        self::assertSame(OnlineAdvanceRefused::NEEDS_A_LOOK, $this->refusal(fn () => $this->scene->accept($run, looked: false)));
+
+        $run = $this->scene->accept($run);
+        self::assertSame(OnlineAdvanceRunStatus::Accepted, $run->status);
+        self::assertNull($run->anotherTryAt, 'accepting closes the other try');
+        self::assertSame(OnlineAdvanceRefused::ONE_TRY, $this->refusal(fn () => $this->scene->prepare()));
+    }
+
+    public function testRefusingItLeavesThemTheOtherTry(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->running();
+        $this->scene->pass(35 * 60);
+        $this->scene->another($run);
+        $this->scene->done($run, 1800);
+        $this->scene->pass(15);
+        $this->scene->refuse($this->scene->send($run));
+
+        self::assertSame('refused', $this->ownRun()['status']);
+        self::assertSame('The table was not in the picture.', $this->ownRun()['reason']);
+        $second = $this->scene->prepare();
+        self::assertNotSame($run->id->toString(), $second->id->toString());
+        self::assertSame(OnlineAdvanceRefused::NOT_DECIDABLE, $this->refusal(fn () => $this->scene->accept($run)), 'the new one was begun');
+    }
+
+    /**
+     * The other way round: the new try was begun before the phone came back. Its Done is taken (the hosts see it) but the
+     * page is told that this one counts no more
+     */
+    public function testOnceTheNewTryIsBegunTheEarlierOneSaysThatItCountsNoMore(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->running();
+        $this->scene->pass(35 * 60);
+        $this->scene->another($run);
+        $second = $this->scene->prepare();
+        self::assertSame([$run->id->toString()], $this->state()['goneRuns']);
+        $this->scene->done($run, 1800);
+        $this->scene->pass(15);
+        self::assertSame(OnlineAdvanceRefused::REPLACED, $this->refusal(fn () => $this->scene->send($run)));
+        self::assertSame($second->id->toString(), $this->ownRun()['id']);
+    }
+
+    /**
+     * Back at the table with the first solve: theirs again, no host ends it - and nothing keeps a left one alive
+     */
+    public function testWhoComesBackToTheFirstSolveIsAtItAgain(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->running();
+        $this->scene->pass(31 * 60);
+        $this->scene->another($run);
+        $hosts = self::getContainer()->get(AdvanceHosts::class);
+        self::assertSame(AdvanceHosts::DROPPED, $hosts->listOf($run));
+        $this->scene->event($run, 'page.visible');
+        self::assertSame(AdvanceHosts::GOING, $hosts->listOf($run));
+        self::assertSame(OnlineAdvanceRefused::STILL_SOLVING, $this->refusal(fn () => $this->dispatch(new DropAdvanceRun(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $run->id->toString(), AdvanceRunScene::HOST, $run->status))));
+
+        $this->scene->prepare();
+        $this->scene->event($run, 'page.visible');
+        self::assertSame(AdvanceHosts::DROPPED, $hosts->listOf($run), 'followed by another one');
+    }
+
+    /**
+     * "I agree that the pictures of my table are recorded" - said for this very recording, and the server asks, not the page
+     */
+    public function testNothingStartsWithoutTheirConsentToThisRecording(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->prepare(consent: false);
+        $this->scene->picture($run, OnlineMediaKind::Start);
+        $start = fn (OnlineAdvanceRun $run) => $this->dispatch(new StartAdvanceRun(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, AdvanceRunScene::PERSON, $run->id->toString(), AdvanceRunScene::DEVICE));
+        self::assertFalse($this->ownRun()['consent']);
+        self::assertSame(OnlineAdvanceRefused::NO_CONSENT, $this->refusal(fn () => $start($run)));
+        self::assertSame(OnlineAdvanceRunStatus::Prepared, $run->status);
+
+        // Sent again by the page (it was lost on its way): nobody is locked out
+        $this->scene->event($run, 'consent.given');
+        self::assertTrue($this->ownRun()['consent']);
+        $start($run);
+        self::assertSame(OnlineAdvanceRunStatus::Running, $run->status);
+
+        // The one before says nothing about the next one
+        $this->scene->pass(31 * 60);
+        $this->scene->another($run);
+        $second = $this->scene->prepare(consent: false);
+        $this->scene->picture($second, OnlineMediaKind::Start);
+        self::assertSame(OnlineAdvanceRefused::NO_CONSENT, $this->refusal(fn () => $start($second)));
     }
 
     /**
@@ -703,6 +817,18 @@ final class AdvanceRunTest extends KernelTestCase
     private function state(): array
     {
         return self::getContainer()->get(AdvanceRunState::class)->of($this->onlineRound(), self::getContainer()->get(CompetitionParticipantRepository::class)->get(AdvanceRunScene::PERSON));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function ownRun(): array
+    {
+        $run = $this->state()['run'];
+        self::assertIsArray($run);
+
+        /** @var array<string, mixed> $run */
+        return $run;
     }
 
     private function prune(): void

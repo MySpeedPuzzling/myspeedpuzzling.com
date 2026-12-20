@@ -84,6 +84,7 @@ final class AdvanceRunController extends AbstractController
             'is_latest' => ($tries[0] ?? null) === $run,
             'started_at' => $run->startedAtMs === null ? null : new DateTimeImmutable('@' . intdiv($run->startedAtMs, 1000)),
             'result' => $result,
+            'sent_result' => $this->advanceRunResult->beforeTheCorrection($run),
             'looks' => $evidence['looks'],
             'late' => $outcome->late,
             'arrived' => $evidence['pictures'],

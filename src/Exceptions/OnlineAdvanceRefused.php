@@ -27,6 +27,8 @@ final class OnlineAdvanceRefused extends ConflictHttpException
     public const string UNDO_OPEN = 'undo_open';
     public const string NO_DONE = 'no_done';
     public const string NO_PIECES = 'no_pieces';
+    public const string NO_CONSENT = 'no_consent';
+    public const string REPLACED = 'replaced';
     // For the hosts
     public const string CHANGED_MEANWHILE = 'changed_meanwhile';
     public const string STILL_SOLVING = 'still_solving';

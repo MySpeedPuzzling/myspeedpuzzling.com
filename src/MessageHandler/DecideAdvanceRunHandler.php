@@ -76,8 +76,8 @@ readonly final class DecideAdvanceRunHandler
             throw new OnlineAdvanceRefused(OnlineAdvanceRefused::NEEDS_A_LOOK);
         }
 
-        // Another try was given after this one: only the last recording counts, and it is not this one
-        if ($run->anotherTryAt !== null) {
+        // Another try was begun after this one: only the last recording counts. One only given is closed by accepting
+        if ($this->runRepository->latestOf($run->onlineEntry->id->toString()) !== $run) {
             throw new OnlineAdvanceRefused(OnlineAdvanceRefused::NOT_DECIDABLE);
         }
 

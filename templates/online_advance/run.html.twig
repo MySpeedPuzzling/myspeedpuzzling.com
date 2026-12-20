@@ -35,6 +35,7 @@
             </p>
         {% endif %}
         <ul class="mng-facts">
+            {% if sent_result is not null %}<li data-advance-sent-result>{{ 'online_advance.hosts.sent_result'|trans({'%result%': sent_result}) }}</li>{% endif %}
             {% if started_at is not null %}<li>{{ 'online_advance.hosts.started'|trans({'%when%': organizer_moment(started_at, zone, round.timezoneAssumed)}) }}</li>{% endif %}
             {% if tries|length > 1 %}{% for one in tries %}<li>{% if one.id == run.id %}<strong>{{ 'online_advance.hosts.try'|trans({'%try%': loop.index, '%tries%': loop.length}) }}</strong>{% else %}<a href="{{ path('online_advance_run', {roundId: round_id, runId: one.id}) }}">{{ 'online_advance.hosts.try'|trans({'%try%': loop.index, '%tries%': loop.length}) }}</a>{% endif %}</li>{% endfor %}{% endif %}
         </ul>
@@ -101,7 +102,8 @@
             {{ include('organizer/_section_head.html.twig', {title: 'online_advance.decide.title'|trans, help: 'online_advance.decide.help'|trans}, with_context: false) }}
             {% if run.status.value != 'accepted' and consent_withdrawn %}
                 {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'online_advance.decide.withdrawn'|trans, attr: 'data-advance-withdrawn'}, with_context: false) }}
-            {% elseif run.status.value != 'accepted' and run.anotherTryAt is null %}
+            {% elseif run.status.value != 'accepted' and is_latest %}
+                {% if run.wasSentAfterAnotherTry() %}<p data-advance-after-another>{{ 'online_advance.decide.after_another'|trans }}</p>{% endif %}
                 <form method="post" action="{{ decide_url }}" class="mng-card mb-3" data-advance-accept>
                     {{ _self.hidden(csrf_token(csrf_token_id), run.status.value, 'accept') }}
                     <details class="mng-more"{% if result.seconds ?? result.piecesPlaced ?? null is null %} open{% endif %}><summary>{{ 'online_advance.decide.correct'|trans }}</summary>
@@ -136,7 +138,7 @@
             {% set left_behind = run.status.value == 'running' %}
             <div class="d-flex flex-wrap gap-2">
                 {% if run.mayBeFollowedByAnother() and run.anotherTryAt is null %}
-                    <form method="post" action="{{ decide_url }}" data-mng-confirm="{{ 'online_advance.decide.another_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ (left_behind ? 'online_advance.decide.left_behind' : 'online_advance.decide.another_text')|trans }}" data-mng-confirm-yes="{{ 'online_advance.decide.another'|trans }}"{% if left_behind %} data-mng-confirm-danger{% endif %} data-advance-another>
+                    <form method="post" action="{{ decide_url }}" data-mng-confirm="{{ 'online_advance.decide.another_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ (left_behind ? 'online_advance.decide.another_left_behind' : 'online_advance.decide.another_text')|trans }}" data-mng-confirm-yes="{{ 'online_advance.decide.another'|trans }}"{% if left_behind %} data-mng-confirm-danger{% endif %} data-advance-another>
                         {{ _self.hidden(csrf_token(csrf_token_id), run.status.value, 'another') }}
                         <button type="submit" class="btn btn-outline-secondary">{{ 'online_advance.decide.another'|trans }}</button>
                     </form>

@@ -35,8 +35,10 @@ readonly final class AdvanceRunEvidence
     private const float ENOUGH_PICTURES = 0.9;
     // Two devices filming at once take a picture each: what comes sooner than this share of the pace is the same moment again
     private const float ANOTHER_MOMENT = 0.8;
-    // A solve that goes on: a picture needs this long to arrive (a chunk is 10 pictures, then its upload)
-    private const int ON_ITS_WAY_MS = 60_000;
+    // Pictures of one bundle (timelapse.js FRAMES_PER_ADVANCE_CHUNK)
+    public const int FRAMES_PER_BUNDLE = 10;
+    // A solve that goes on: a full bundle needs this long to arrive - the bundle itself fills at the run's own pace
+    private const int UPLOAD_MS = 60_000;
     // As for a live round's automatic result (OnlineFinishPictures): a picture this close before the finish
     private const int NEAR_FINISH_MS = 90_000;
     // Reported by the phone and not yet found in the store: VerifyOnlineMedia tries for about 40 minutes (the `async`
@@ -173,8 +175,16 @@ readonly final class AdvanceRunEvidence
         }
 
         return $run->status === OnlineAdvanceRunStatus::Running
-            ? max($run->startedAtMs, min($run->endsAtMs, RoundClock::milliseconds($this->clock->now()) - self::ON_ITS_WAY_MS))
+            ? max($run->startedAtMs, min($run->endsAtMs, RoundClock::milliseconds($this->clock->now()) - self::paceOf($run->startedAtMs, $run->endsAtMs) * self::FRAMES_PER_BUNDLE - self::UPLOAD_MS))
             : $run->endsAtMs;
+    }
+
+    /**
+     * A picture every so many ms: as the run's own phone was told at its start
+     */
+    private static function paceOf(int $startedAtMs, int $endsAtMs): int
+    {
+        return self::frameEveryMs(intdiv($endsAtMs - $startedAtMs, 60_000));
     }
 
     /**
@@ -190,7 +200,7 @@ readonly final class AdvanceRunEvidence
             return ['arrived' => 0, 'expected' => 0];
         }
 
-        $everyMs = self::frameEveryMs(intdiv($run->endsAtMs - $run->startedAtMs, 60_000));
+        $everyMs = self::paceOf($run->startedAtMs, $run->endsAtMs);
         $expected = intdiv(max(0, $until - $run->startedAtMs), $everyMs);
         $arrived = 0;
         $last = null;

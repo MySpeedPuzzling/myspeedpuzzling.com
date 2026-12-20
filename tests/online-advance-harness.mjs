@@ -2,7 +2,7 @@
 // - through its scenarios and prints {scenario: "ok" | error} as JSON. tests/OnlineAdvanceScriptTest.php asserts every one.
 
 import assert from 'node:assert/strict';
-import { codeRanOut, emptyProgress, filmsHere, finishOf, mayPrepare, picturesLeft, readProgress, secondsOf, stepOf, STEPS, writeProgress } from '../assets/online/advance_flow.js';
+import { codeRanOut, emptyProgress, filmsHere, finishedInVain, finishOf, mayPrepare, picturesLeft, readProgress, secondsOf, stepOf, STEPS, writeProgress } from '../assets/online/advance_flow.js';
 import * as flow from '../assets/online/advance_flow.js';
 import { frameAt, framesOf } from '../assets/online/advance_frames.js';
 import { forgetRun, forgetSentRun } from '../assets/online/advance_store.js';
@@ -181,6 +181,42 @@ const scenarios = {
         assert.equal(mayPrepare(run({ status: 'accepted', anotherTry: true })), false);
     },
 
+    async 'another try given while the phone heard nothing: an honest solve goes on and is sent - whichever comes first'() {
+        const open = (extra = {}) => run({ anotherTry: true, ...extra });
+        const at = (theRun, nowMs, taps = emptyProgress(), extra = {}) => stepOf({ state: { run: theRun, problem: null }, progress: taps, nowMs, deviceId: 'a', ...extra });
+
+        // The word of the other try comes first: still on the clock, then Done, its undo, the check
+        assert.equal(at(open(), T0 + 2_100_000), 'running');
+        const done = progress(tap('t1', T0 + 2_200_000));
+        assert.equal(at(open(), T0 + 2_201_000, done), 'undo');
+        assert.equal(at(open(), T0 + 2_300_000, done), 'check');
+        // Done comes first (kept on the phone), then the word
+        assert.equal(at(run(), T0 + 2_300_000, done), 'check');
+        assert.equal(at(open(), T0 + LIMIT + 9_000_000, done), 'check', 'also long after its time');
+        // Sent: it waits for the hosts, refused: the other try is there
+        assert.equal(at(open({ status: 'sent' }), T0 + LIMIT, done), 'sent');
+        assert.equal(at(open({ status: 'refused' }), T0 + LIMIT, done), 'prepare');
+
+        // The time ran out on this page: how many pieces are left is still asked - on a page opened anew nobody is at it
+        assert.equal(at(open(), T0 + LIMIT, emptyProgress(), { here: true }), 'pieces');
+        assert.equal(at(open(), T0 + LIMIT), 'prepare');
+        assert.equal(at(open(), T0 + LIMIT, { ...emptyProgress(), pieces: { count: 4, measure: 'left' } }), 'check');
+        // Another device never filmed it, and "Start again instead" is the person's own word
+        assert.equal(at(open(), T0 + 5000, emptyProgress(), { deviceId: 'b' }), 'prepare');
+        assert.equal(at(open(), T0 + 2_300_000, done, { again: true }), 'prepare');
+        assert.equal(stepOf({ state: { run: open(), problem: 'round_started' }, progress: done, nowMs: T0 + 2_300_000, deviceId: 'a' }), 'check', 'a round that has begun takes nothing away');
+    },
+
+    async 'a finished solve that counts no more is said - not a run nobody finished, nor the one shown'() {
+        const kept = { r1: progress(tap('t1', T0)), r2: progress(tap('t2', T0, true)), r3: { ...emptyProgress(), pieces: { count: 3, measure: 'left' } } };
+        const read = (id) => kept[id] ?? emptyProgress();
+        assert.equal(finishedInVain({ goneRuns: ['r1'], run: run({ id: 'r9' }), read }), true);
+        assert.equal(finishedInVain({ goneRuns: ['r2', 'r4'], run: run({ id: 'r9' }), read }), false, 'taken back, or nothing of it here');
+        assert.equal(finishedInVain({ goneRuns: ['r3'], run: run({ id: 'r9' }), read }), true);
+        assert.equal(finishedInVain({ goneRuns: ['r1'], run: run({ id: 'r1', status: 'dropped' }), read }), false, 'its own page says it');
+        assert.equal(finishedInVain({ goneRuns: undefined, run: null, read }), false, 'an answer of a server before this');
+    },
+
     async 'the box comes first, and its code runs out'() {
         assert.equal(step(prepared(), T0 - 1), 'box');
         assert.equal(step(prepared({ boxPicture: true }), T0 - 1), 'ready');
@@ -231,7 +267,7 @@ const scenarios = {
     async 'what the device remembers: kept per run, a broken store is nothing'() {
         const store = storage();
         writeProgress(store, 'r1', { taps: [tap('t1', 5)], pieces: { count: 3, measure: 'left' }, endPhoto: true });
-        assert.deepEqual(readProgress(store, 'r1'), { taps: [tap('t1', 5)], pieces: { count: 3, measure: 'left' }, endPhoto: true });
+        assert.deepEqual(readProgress(store, 'r1'), { taps: [tap('t1', 5)], pieces: { count: 3, measure: 'left' }, endPhoto: true, consent: false });
         assert.deepEqual(readProgress(store, 'r2'), emptyProgress());
         store.setItem('msp-advance:r3', '{"taps":[{"id":1},null],"pieces":{"count":"x"}}');
         assert.deepEqual(readProgress(store, 'r3'), emptyProgress());

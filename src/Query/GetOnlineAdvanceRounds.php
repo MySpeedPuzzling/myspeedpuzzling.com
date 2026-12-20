@@ -122,7 +122,8 @@ SQL,
     }
 
     /**
-     * Accepted and not official yet: "2 results come in after the end" (the results desk, the stage's page - hosts only)
+     * Accepted and not official yet: "2 results come in after the end" (the results desk, the stage's page - hosts only).
+     * Without those that could not come in: they wait for a host, not for the end (AdvanceHosts::couldNotComeIn())
      */
     public function held(string $roundId): int
     {
@@ -147,7 +148,7 @@ SELECT cpr.id AS row_id, cpr.team_id
 FROM online_advance_run run
 INNER JOIN online_entry oe ON oe.id = run.online_entry_id
 INNER JOIN competition_participant_round cpr ON cpr.id = oe.entry_id
-WHERE cpr.round_id = :round AND run.status = :accepted AND run.released_at IS NULL
+WHERE cpr.round_id = :round AND run.status = :accepted AND run.released_at IS NULL AND run.release_problem IS NULL
 ORDER BY run.id
 SQL,
             ['round' => strtolower($roundId), 'accepted' => OnlineAdvanceRunStatus::Accepted->value],

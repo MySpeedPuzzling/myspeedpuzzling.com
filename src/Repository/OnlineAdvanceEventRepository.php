@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Repository;
 use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceEvent;
+use SpeedPuzzling\Web\Value\OnlineEventType;
 
 /**
  * What the pages of solves recorded in advance did (docs/features/online-competitions/venue-parts.md §7) - never among the
@@ -37,6 +38,14 @@ readonly final class OnlineAdvanceEventRepository
             ['run' => strtolower($runId)],
             ['clientMs' => 'ASC', 'receivedAtMs' => 'ASC', 'id' => 'ASC'],
         );
+    }
+
+    /**
+     * "I agree that the pictures of my table are recorded" - given for this run
+     */
+    public function hasConsent(string $runId): bool
+    {
+        return $this->entityManager->getRepository(OnlineAdvanceEvent::class)->count(['run' => strtolower($runId), 'type' => OnlineEventType::ConsentGiven]) > 0;
     }
 
     public function countOfRun(string $runId): int

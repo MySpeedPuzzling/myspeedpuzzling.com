@@ -38,6 +38,22 @@ readonly final class AdvanceRunResult
             return $this->placed($run->acceptedPiecesPlaced);
         }
 
+        return $this->sent($run, $outcome);
+    }
+
+    /**
+     * What the person had sent, in words - only where a host accepted another result, for the hosts
+     */
+    public function beforeTheCorrection(OnlineAdvanceRun $run): null|string
+    {
+        return $run->acceptedCorrected ? $this->sent($run, null)['text'] ?? null : null;
+    }
+
+    /**
+     * @return null|AdvanceResult
+     */
+    private function sent(OnlineAdvanceRun $run, null|OnlineAdvanceOutcome $outcome): null|array
+    {
         $seconds = $run->sentSeconds();
 
         if ($seconds === null && $run->sentAt === null && $outcome?->finish !== null && $run->startedAtMs !== null) {

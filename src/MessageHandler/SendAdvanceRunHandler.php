@@ -51,10 +51,12 @@ readonly final class SendAdvanceRunHandler
     public function __invoke(SendAdvanceRun $message): OnlineAdvanceRun
     {
         $participant = $this->participantRepository->getActiveOfCompetition($message->competitionId, $message->participantId);
-        $run = $this->advanceSolving->runOf($message->roundId, $participant);
+        $runs = $this->advanceSolving->runsOf($message->roundId, $participant);
+        $run = array_find($runs, static fn (OnlineAdvanceRun $one): bool => $one->id->toString() === strtolower($message->runId)) ?? throw new OnlineAdvanceRunNotFound();
 
-        if ($run === null || $run->id->toString() !== strtolower($message->runId)) {
-            throw new OnlineAdvanceRunNotFound();
+        // Another try was begun after it: this one counts no more - the page says so
+        if ($run !== $runs[0]) {
+            throw new OnlineAdvanceRefused(OnlineAdvanceRefused::REPLACED);
         }
 
         // Another request of theirs may have moved it on while this one waited

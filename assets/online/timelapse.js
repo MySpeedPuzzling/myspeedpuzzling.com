@@ -240,9 +240,9 @@ export class TimelapseCapture {
      * At once, not in a task of its own: a page that is going away runs no more of them
      */
     hand(frames, more) {
-        const { blob, manifest } = buildChunk(frames);
-
         try {
+            const { blob, manifest } = buildChunk(frames);
+
             Promise.resolve(this.enqueue({
                 kind: TIMELAPSE_KIND,
                 blob,

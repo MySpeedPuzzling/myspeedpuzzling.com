@@ -22,7 +22,7 @@ export const CAMERA_STEPS = Object.freeze(['prepare', 'box', 'ready', 'countdown
  * What the device remembers of a run: its taps and the pieces it reported
  */
 export function emptyProgress() {
-    return { taps: [], pieces: null, endPhoto: false };
+    return { taps: [], pieces: null, endPhoto: false, consent: false };
 }
 
 export function readProgress(storage, runId) {
@@ -37,6 +37,7 @@ export function readProgress(storage, runId) {
             taps: stored.taps.filter((tap) => typeof tap?.id === 'string' && Number.isFinite(tap?.ms)).map((tap) => ({ id: tap.id, ms: tap.ms, undone: tap.undone === true })),
             pieces: Number.isInteger(stored.pieces?.count) ? { count: stored.pieces.count, measure: stored.pieces.measure === 'placed' ? 'placed' : 'left' } : null,
             endPhoto: stored.endPhoto === true,
+            consent: stored.consent === true,
         };
     } catch (e) {
         return emptyProgress();
@@ -93,10 +94,34 @@ export function mayPrepare(run) {
     return run === null || run === undefined || (run.anotherTry === true && ['running', 'refused', 'dropped'].includes(run.status));
 }
 
-export function stepOf({ state, progress, nowMs }) {
+/**
+ * A host gave another try while this page heard nothing (no network for half an hour) - and the solve is not lost by it: until
+ * a new one is begun it may be finished and sent, then the hosts decide. It goes on where something of it is finished already,
+ * on the device that films it while its clock runs, and on a page that has been at it (`here`) to its very end. Anywhere else
+ * nobody is at it any more: the new try is offered at once.
+ */
+export function stillCounts({ run, progress, nowMs, deviceId = null, here = false }) {
+    if (run?.status !== 'running' || run.anotherTry !== true) {
+        return false;
+    }
+
+    return finishOf(run, progress) !== null || progress.pieces !== null || (run.pieces ?? null) !== null
+        || here || (nowMs < run.endsAtMs && typeof run.deviceId === 'string' && run.deviceId === deviceId);
+}
+
+/**
+ * @param {object} input
+ * @param {object} input.state       AdvanceRunState
+ * @param {object} input.progress    readProgress()
+ * @param {number} input.nowMs       the server's clock
+ * @param {string|null} [input.deviceId]
+ * @param {boolean} [input.here]     this page has been at the clock of this very run
+ * @param {boolean} [input.again]    "Start again instead": the other try, although this one could still be finished
+ */
+export function stepOf({ state, progress, nowMs, deviceId = null, here = false, again = false }) {
     const run = state?.run ?? null;
 
-    if (mayPrepare(run)) {
+    if (mayPrepare(run) && (again || !stillCounts({ run, progress, nowMs, deviceId, here }))) {
         return state?.problem ? 'blocked' : 'prepare';
     }
 
@@ -168,6 +193,18 @@ export function resultOf(run, progress) {
     const seconds = secondsOf(run, finishOf(run, progress));
 
     return seconds !== null ? { ...none, seconds } : { ...none, piecesLeft: progress.pieces?.count ?? run?.pieces ?? null };
+}
+
+/**
+ * This device finished a run that counts no more (another one was begun, maybe on another device): it is told so, never
+ * dropped without a word. The run shown now speaks for itself.
+ */
+export function finishedInVain({ goneRuns, run, read }) {
+    return (goneRuns ?? []).filter((id) => id !== run?.id).some((id) => {
+        const progress = read(id);
+
+        return progress.pieces !== null || progress.taps.some((tap) => !tap.undone);
+    });
 }
 
 /**

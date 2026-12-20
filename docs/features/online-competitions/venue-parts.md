@@ -2000,13 +2000,35 @@ filming:
   again every 30 s.
 - **A start after the round has begun** says so (409 `round_started`, and on the page), instead of "that did not work":
   `AdvanceSolving::isKnownTo()` - whoever the hosts let solve it. No card leads there any more.
-- **The consent box** is empty before every try, also when the browser would restore it.
+- **The consent box** is empty before every try, also when the browser would restore it. The server holds it too: no clock starts
+  without `consent.given` of this very run (409 `no_consent`). The state says whether it has one (`run.consent`); one lost on its
+  way is sent again by the device that knows of it, and where no device does the box stands once more beside Start.
 - **The hosts**: the list "to check" goes by the moment of sending. A solve still going on is compared with the time that has
-  passed (a minute is left for pictures on their way), and pictures of two devices count once per moment, so "74 of about 47"
+  passed (left for pictures on their way: the time one bundle takes to fill at the run's own pace and a minute for its upload, so
+  longer in a round without a limit), and pictures of two devices count once per moment, so "74 of about 47"
   cannot happen. The control room shows "Solved in advance" or "Solving in advance" instead of "Offline", counted apart
   (`GetOnlineLiveParticipants` `ahead`). The question before publishing says "N results come in after the round has ended" and does not
   call them missing (`official_results_desk_publish.js`).
 - Not a fault: the person's page never shows the puzzle (see "The secret").
+
+**Another try while the phone was offline.** A solve that was finished honestly never vanishes without a word:
+- Another try is *begun* when its code is shown ("Show my code"), not when the host gives it. Until then the earlier run may be
+  finished and sent; the page keeps its clock and says that it can still count, and offers "Start again instead".
+- Sent that way, it waits for the host: "Sent after another try was given". Accepting closes the other try, refusing leaves it
+  open. Meanwhile no new run can be prepared, so there are never two to decide about. The host's question before giving the try
+  says the same.
+- Once the new try has begun, the earlier run counts no more. The page says so in a line that stays (`earlierGone`), also when
+  the new try was begun on another device; a late Send answers 409 `replaced`. Before the tap the page warns of it.
+- Whoever comes back to the earlier solve is "solving right now" again for the hosts (`AdvanceRunGoing`). After a reload of such a
+  page its camera waits for a tap.
+
+**For the hosts, when something is different from what was sent:** a corrected result shows "They sent: 0:30:00" beside the
+one that counts (list and check). An accepted result that could not become official is no longer announced at the results desk
+as one that "comes in after the end": a line of its own says the name, what stands in the way and where to solve it
+(`AdvanceHosts::couldNotComeIn()`).
+
+**The scripts run in the tests**: the results desk (`AdvanceDeskScriptTest`) and the person's page (`AdvancePageScriptTest`), each
+as the server renders it, in jsdom with its real controller.
 
 **Not shared caches**: everything of part J itself is read fresh. `AdvanceCards` (the card on the personal link) would be the
 place for `SharedAnswers`, if its reads ever show up.

@@ -110,7 +110,8 @@ class OnlineAdvanceRun
     #[Column(options: ['default' => false])]
     public bool $acceptedCorrected = false;
 
-    // A host gave another try after this one
+    // A host gave another try after this one. As long as nobody has begun it this one may still be finished, sent and
+    // accepted (a phone that had no network comes back) - accepting it closes the other try
     #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
     #[Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
     public null|DateTimeImmutable $anotherTryAt = null;
@@ -230,6 +231,9 @@ class OnlineAdvanceRun
         $this->acceptedSeconds = $seconds;
         $this->acceptedPiecesPlaced = $piecesPlaced;
         $this->acceptedCorrected = $corrected;
+        // One result: the other try a host gave before this recording arrived is closed
+        $this->anotherTryAt = null;
+        $this->anotherTryBy = null;
         $this->reason = null;
         $this->releaseProblem = null;
         $this->decidedBy = $by;
@@ -289,6 +293,14 @@ class OnlineAdvanceRun
         $this->expect($this->mayBeFollowedByAnother());
         $this->anotherTryAt = $now;
         $this->anotherTryBy = $by;
+    }
+
+    /**
+     * Sent, although a host had given another try before it arrived - they say whether it counts
+     */
+    public function wasSentAfterAnotherTry(): bool
+    {
+        return $this->status === OnlineAdvanceRunStatus::Sent && $this->anotherTryAt !== null;
     }
 
     public function mayBeFollowedByAnother(): bool

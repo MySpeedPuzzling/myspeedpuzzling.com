@@ -96,6 +96,8 @@ final readonly class AdvanceRunState
             'code' => $prepared ? $run->code : null,
             'codeValidUntilMs' => $prepared ? RoundClock::milliseconds($run->codeMadeAt) + OnlineAdvanceRun::CODE_VALID_SECONDS * 1000 : null,
             'codeValid' => $prepared && $run->isCodeValid($this->clock->now()),
+            // Asked again on the page when the server does not have it (StartAdvanceRunHandler)
+            'consent' => $prepared === false || $this->eventRepository->hasConsent($run->id->toString()),
             'boxPicture' => $prepared ? $this->mediaRepository->boxPictureOf($run) !== null : true,
             'startedAtMs' => $run->startedAtMs,
             'endsAtMs' => $run->endsAtMs,

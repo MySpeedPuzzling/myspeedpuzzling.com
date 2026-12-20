@@ -6,6 +6,7 @@ import {
     codeRanOut,
     emptyProgress,
     filmsHere,
+    finishedInVain,
     finishOf,
     picturesLeft,
     readProgress,
@@ -32,6 +33,17 @@ const TICK_MS = 100;
 // Another device's Done, a host's answer, the video: asked for calmly
 const POLL_MS = 15000;
 
+/** Every step, whatever the one before did - a page that goes away never keeps the camera for one that failed */
+function letGo(steps) {
+    for (const step of steps) {
+        try {
+            step();
+        } catch (e) {
+            // The next one all the same
+        }
+    }
+}
+
 /**
  * The page of a solve recorded in advance (docs/features/online-competitions/venue-parts.md §7, templates/compete/
  * advance.html.twig): Prepare → the box with the code → Start → the solve → Done → Check and send. What it shows is decided
@@ -39,7 +51,7 @@ const POLL_MS = 15000;
  * own. One document for the whole session, as the compete page: nothing here navigates.
  */
 export default class extends Controller {
-    static targets = ['initialState', 'video', 'cameraBox', 'consent', 'boxPreview', 'pieces', 'piecesError', 'note', 'notice', 'playback'];
+    static targets = ['initialState', 'video', 'cameraBox', 'consent', 'consentAgain', 'boxPreview', 'pieces', 'piecesError', 'note', 'notice', 'playback'];
     static values = { urls: Object, texts: Object };
 
     connect() {
@@ -59,6 +71,11 @@ export default class extends Controller {
         this.filmHere = false;
         this.busy = false;
         this.step = null;
+        // The run whose clock this page has been at, "Start again instead", and a finished solve that counts no more
+        this.at = null;
+        this.again = false;
+        this.beginning = false;
+        this.earlierGone = false;
         this.boxBusy = false;
         this.closed = false;
         this.gone = this.state.run?.startedAtMs !== null && this.state.run?.startedAtMs !== undefined;
@@ -98,17 +115,21 @@ export default class extends Controller {
         this.closed = true;
         window.clearInterval(this.timer);
         window.clearInterval(this.poll);
-        this.unlisten();
-        // Back inside the apps and the browser's own: the pictures not sent yet stay on the device
-        this.timelapse.flush();
-        this.timelapse.close();
-        this.camera.stop();
-        this.wakeLock.detach();
-        this.beeps.close();
-        this.events?.close();
-        this.media?.close();
-        this.clock.close();
-        this.enableTurboDrive();
+
+        // Back inside the apps and the browser's own: the pictures not sent yet stay on the device. Whatever fails, the camera
+        // and the screen are let go
+        letGo([
+            () => this.unlisten(),
+            () => this.timelapse.flush(),
+            () => this.timelapse.close(),
+            () => this.camera.stop(),
+            () => this.wakeLock.detach(),
+            () => this.beeps.close(),
+            () => this.events?.close(),
+            () => this.media?.close(),
+            () => this.clock.close(),
+            () => this.enableTurboDrive(),
+        ]);
     }
 
     // ---- what the buttons do
@@ -132,9 +153,38 @@ export default class extends Controller {
         this.awake();
 
         if (!this.hasConsentTarget || this.consentTarget.checked || this.state.run?.status === 'prepared') {
+            const consented = !this.hasConsentTarget || this.consentTarget.checked;
+            const before = this.runId;
+            this.earlierGone = false;
+            // Whoever begins the new try here was told before the tap
+            this.beginning = true;
             await this.ask(() => this.api.prepare({ deviceId: this.deviceId }));
-            this.record('consent.given', {});
+            this.beginning = false;
+
+            // A new code of the same run: agreed to before its first one
+            if (consented && this.state.run?.status === 'prepared' && (this.runId !== before || this.progress.consent !== true)) {
+                this.consent();
+            }
         }
+    }
+
+    /**
+     * "I agree that the pictures of my table are recorded" - for this very run. The device remembers it, so one lost on its way
+     * is said again instead of locking the person out (start())
+     */
+    consent() {
+        this.progress.consent = true;
+        this.keep();
+        this.record('consent.given', {});
+    }
+
+    /**
+     * Another try although the one before could still be finished
+     */
+    startAgain() {
+        this.again = true;
+        this.timelapse.flush();
+        this.paint();
     }
 
     /**
@@ -183,7 +233,26 @@ export default class extends Controller {
             return;
         }
 
+        this.earlierGone = false;
+
+        // The server holds no consent to this recording (lost on its way, another device): said again before the start
+        if (this.state.run?.consent === false) {
+            if (this.progress.consent !== true && !this.agreedAgain()) {
+                this.notice('no_consent');
+
+                return;
+            }
+
+            this.consent();
+            await this.opening;
+            await this.events?.retryNow();
+        }
+
         await this.ask(() => this.api.start({ deviceId: this.deviceId, runId: this.runId }));
+    }
+
+    agreedAgain() {
+        return this.hasConsentAgainTarget && this.consentAgainTarget.checked;
     }
 
     /**
@@ -296,7 +365,9 @@ export default class extends Controller {
                 await this.take(answer.data);
             } else if (answer.data?.state) {
                 await this.take({ ...answer.data.state });
-                this.notice(answer.data.error);
+                // "replaced" has its own lasting line
+                this.earlierGone = this.earlierGone || answer.data.error === 'replaced';
+                this.notice(answer.data.error === 'replaced' ? null : answer.data.error);
             } else {
                 this.notice(answer.kind === 'offline' || answer.kind === 'server' ? 'offline' : 'refused');
             }
@@ -342,6 +413,7 @@ export default class extends Controller {
 
         if (runId !== this.runId) {
             this.runId = runId;
+            this.again = false;
             this.hideBoxPicture();
             this.progress = runId === null ? emptyProgress() : readProgress(this.storage, runId);
             this.opening = this.openOutboxes(runId).catch(() => {});
@@ -355,6 +427,13 @@ export default class extends Controller {
      * to stay on the device - only these, the runs of others who used it are none of this page's
      */
     clearGone() {
+        const { goneRuns, run } = this.state;
+
+        // Read before it is taken off
+        if (!this.beginning && finishedInVain({ goneRuns: goneRuns?.filter((id) => !this.cleared.has(id)), run, read: (id) => (id === this.runId ? this.progress : readProgress(this.storage, id)) })) {
+            this.earlierGone = true;
+        }
+
         for (const runId of this.state.goneRuns ?? []) {
             if (this.cleared.has(runId)) {
                 continue;
@@ -515,6 +594,10 @@ export default class extends Controller {
             this.beeps.scheduleCountdown(this.state.run.startedAtMs, this.clock.serverNow());
         }
 
+        if (this.step === 'running' && this.state.run.anotherTry !== true) {
+            this.at = this.runId;
+        }
+
         if (before === 'countdown' && this.step === 'running') {
             this.beeps.goVibration();
             this.record('start.seen', {});
@@ -549,7 +632,7 @@ export default class extends Controller {
 
         if (!wanted && this.camera.status !== 'idle') {
             this.camera.stop();
-        } else if (wanted && this.camera.status === 'idle' && this.gone && ['countdown', 'running'].includes(this.step)
+        } else if (wanted && this.camera.status === 'idle' && this.gone && this.state.run?.anotherTry !== true && ['countdown', 'running'].includes(this.step)
             && filmsHere({ run: this.state.run, deviceId: this.deviceId, chosen: this.filmHere })) {
             this.gone = false;
             this.camera.open();
@@ -672,7 +755,7 @@ export default class extends Controller {
 
         const now = this.clock.serverNow() ?? Date.now();
         const run = this.state.run;
-        const step = stepOf({ state: this.state, progress: this.progress, nowMs: now });
+        const step = stepOf({ state: this.state, progress: this.progress, nowMs: now, deviceId: this.deviceId, here: this.at !== null && this.at === this.runId, again: this.again });
         const finish = finishOf(run, this.progress);
         const limitMs = run?.startedAtMs ? run.endsAtMs - run.startedAtMs : null;
 
@@ -723,16 +806,25 @@ export default class extends Controller {
         this.show('offline', globalThis.navigator?.onLine === false);
         this.show('codeRanOut', step === 'box' && codeRanOut(run, now));
         this.show('codeGood', step === 'box' && !codeRanOut(run, now));
-        this.show('reason', step === 'refused' && (run.reason ?? '') !== '');
+        this.show('reason', ['refused', 'prepare'].includes(step) && run?.status === 'refused' && (run.reason ?? '') !== '');
         this.show('sending', step === 'check' && left.waiting > 0);
         this.show('sendAll', step === 'check' && left.waiting === 0);
         this.show('lost', step === 'check' && left.lost > 0);
         this.show('uploading', ['sent', 'accepted', 'refused'].includes(step) && left.waiting > 0);
         this.show('video', run?.video?.status === 'ready' && typeof run.video.watchUrl === 'string');
         this.show('anotherTry', step === 'prepare' && run !== null);
+        this.show('refusedBefore', step === 'prepare' && run?.status === 'refused');
+        this.show('earlierLost', step === 'prepare' && run?.status === 'running');
+        this.show('stillCounts', ['running', 'undo', 'pieces', 'check'].includes(step) && run.anotherTry === true);
+        this.show('startAgain', ['running', 'pieces', 'check'].includes(step) && run.anotherTry === true && !this.state.problem);
+        this.show('sentLate', step === 'sent' && run.anotherTry === true);
+        this.show('earlierGone', this.earlierGone);
+
+        const askAgain = step === 'ready' && run.consent === false && this.progress.consent !== true;
+        this.show('consentAgain', askAgain);
         this.enable('prepare', live && consented && !this.busy);
         this.enable('photographBox', live && !this.boxBusy && !this.busy && this.media !== null);
-        this.enable('start', live && !this.busy);
+        this.enable('start', live && !this.busy && (!askAgain || this.agreedAgain()));
         this.enable('send', !this.busy);
         this.video(run?.video ?? null);
     }

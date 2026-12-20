@@ -72,7 +72,8 @@ readonly final class PrepareAdvanceRunHandler
         }
 
         // One try - also a dropped recording: its person solves the round live, unless a host gives another one
-        if ($latest !== null && $latest->anotherTryAt === null) {
+        // Nor beside a recording that waits for the hosts, although another try was given before it arrived: they decide first
+        if ($latest !== null && ($latest->anotherTryAt === null || $latest->mayBeFollowedByAnother() === false)) {
             throw new OnlineAdvanceRefused(OnlineAdvanceRefused::ONE_TRY);
         }
 

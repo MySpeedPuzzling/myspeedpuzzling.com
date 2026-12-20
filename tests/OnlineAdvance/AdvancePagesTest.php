@@ -97,7 +97,11 @@ final class AdvancePagesTest extends WebTestCase
         $runId = $state['id'];
         self::assertIsString($runId);
 
-        // No picture of the box: no clock
+        // No consent, no picture of the box: no clock
+        self::postJson($this->browser, $this->advanceApi('start'), [...$device, 'runId' => $runId]);
+        self::assertRefusedWith('no_consent', $this->browser);
+        self::postJson($this->browser, $this->advanceApi('events'), [...$device, 'runId' => $runId, 'events' => [$this->scene->body(Uuid::uuid7()->toString(), 'consent.given', $this->scene->nowMs())]]);
+        self::assertResponseIsSuccessful();
         self::postJson($this->browser, $this->advanceApi('start'), [...$device, 'runId' => $runId]);
         self::assertRefusedWith('no_box_picture', $this->browser);
 
@@ -385,15 +389,75 @@ final class AdvancePagesTest extends WebTestCase
         $page = $this->get(self::RUNS . '/' . $run->id->toString());
         self::assertCount(0, $page->filter('[data-advance-solving-now]'));
 
-        foreach (['another', 'drop'] as $act) {
-            self::assertStringContainsString('lose this solve', (string) $page->filter('[data-advance-' . $act . ']')->attr('data-mng-confirm-text'));
-        }
+        self::assertStringContainsString('lose this solve', (string) $page->filter('[data-advance-drop]')->attr('data-mng-confirm-text'));
+        self::assertStringContainsString('until they start the new try', (string) $page->filter('[data-advance-another]')->attr('data-mng-confirm-text'));
 
         // They came back while the host was reading the question
         $this->scene->event($run, 'page.visible');
         $this->browser->submit($page->filter('[data-advance-another]')->form());
         self::assertNull($this->runOf($run->id->toString())->anotherTryAt);
         self::assertStringContainsString('They are solving right now', $this->browser->followRedirect()->text());
+    }
+
+    public function testTheHostReadsThatItWasSentAfterAnotherTryAndMayAcceptIt(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->running();
+        $this->scene->pass(31 * 60);
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        $url = self::RUNS . '/' . $run->id->toString();
+        $question = (string) $this->get($url)->filter('[data-advance-another]')->attr('data-mng-confirm-text');
+        self::assertStringContainsString('Then you decide about it', $question, 'the solve is not lost yet');
+        $this->scene->another($run);
+        self::assertStringContainsString('If they still send this one, you decide.', $this->get(self::RUNS)->filter('[data-advance-list="dropped"]')->text());
+
+        $this->scene->done($run, 2000);
+        $this->scene->pass(15);
+        $this->scene->send($run);
+        self::assertStringContainsString('Sent after another try was given', $this->get(self::RUNS)->filter('[data-advance-list="to_check"]')->text());
+        $page = $this->get($url);
+        self::assertStringContainsString('Accept it and the other try is closed', $page->filter('[data-advance-after-another]')->text());
+        $this->browser->submit($page->filter('[data-advance-accept]')->form(), ['looked' => '1']);
+        self::assertResponseRedirects(self::RUNS);
+        self::assertSame(OnlineAdvanceRunStatus::Accepted, $this->runOf($run->id->toString())->status);
+        self::assertCount(0, $this->get($url)->filter('[data-advance-after-another]'));
+    }
+
+    /**
+     * What they sent stays readable beside the host's correction
+     */
+    public function testAfterACorrectionTheHostStillReadsWhatWasSent(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->accept($this->scene->sent());
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        $url = self::RUNS . '/' . $run->id->toString();
+        self::assertCount(0, $this->get($url)->filter('[data-advance-sent-result]'), 'nothing was corrected');
+
+        $this->scene->accept($run, seconds: 1750);
+        $page = $this->get($url);
+        self::assertStringContainsString('00:29:10', $page->filter('[data-advance-result]')->text());
+        self::assertStringContainsString('00:30:00', $page->filter('[data-advance-sent-result]')->text());
+        self::assertStringContainsString('00:30:00', $this->get(self::RUNS)->filter('[data-advance-list="accepted"] [data-advance-sent-result]')->text());
+    }
+
+    /**
+     * It will not come in by itself: not among the awaited ones, and said where the host waits for it
+     */
+    public function testAResultThatCouldNotComeInIsSaidAtTheDesk(): void
+    {
+        $this->scene->allow();
+        $run = $this->scene->accept($this->scene->sent());
+        $this->scene->roundRan(61);
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE online_advance_run SET release_problem = 'other_result' WHERE id = :run", ['run' => $run->id->toString()]);
+        TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
+        $desk = $this->get('/en/manage-round-results/' . AdvanceRunScene::ROUND);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $desk->filter('[data-advance-held]'));
+        $problem = $desk->filter('[data-advance-held-problem]')->text();
+        self::assertStringContainsString('Arthur Anonymous', $problem);
+        self::assertStringContainsString('There is already another result', $problem);
+        self::assertSame([], self::getContainer()->get(\SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds::class)->heldEntries(AdvanceRunScene::ROUND));
     }
 
     /**
@@ -412,7 +476,7 @@ final class AdvancePagesTest extends WebTestCase
 
         TestingLogin::asPlayer($this->browser, AdvanceRunScene::HOST);
 
-        foreach ([self::RUNS => '[data-advance-run]', self::RUNS . '/' . $run->id->toString() => '[data-advance-result]'] as $url => $where) {
+        foreach ([self::RUNS => '[data-advance-run] li:first-child', self::RUNS . '/' . $run->id->toString() => '[data-advance-result]'] as $url => $where) {
             $shown = $this->get($url)->filter($where)->text();
             self::assertStringContainsString('480 pieces placed', $shown);
             self::assertStringNotContainsString('00:30:00', $shown);

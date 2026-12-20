@@ -116,14 +116,37 @@ final class AdvanceRunEvidenceTest extends KernelTestCase
         self::assertSame([], $evidence()['looks']);
         self::assertSame([], $evidence()['gaps']);
 
-        // 90 seconds on the clock, the pictures of the first minute are here, the next ones on their way
-        $this->scene->pass(30);
+        // Two minutes on the clock, the pictures of the first one are here, the next ones on their way
+        $this->scene->pass(60);
         self::assertSame(['arrived' => 10, 'expected' => 10], $evidence()['pictures']);
         self::assertSame([], $evidence()['looks']);
 
         $this->scene->pass(600);
         self::assertSame([[58, 630]], $this->gaps($run), 'nothing came for ten minutes');
         self::assertContains('gaps', $evidence()['looks']);
+    }
+
+    /**
+     * Without a time limit a picture is taken every 10.8 s, so a bundle of ten fills in 108 s before it is even sent
+     */
+    public function testASlowBundleOnItsWayIsNoHole(): void
+    {
+        $this->scene->allow();
+        self::getContainer()->get(Connection::class)->executeStatement('UPDATE competition_round SET minutes_limit = NULL WHERE id = :id', ['id' => AdvanceRunScene::ROUND]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $run = $this->scene->start($this->scene->prepare());
+        $this->scene->pass(OnlineAdvanceRun::COUNTDOWN_SECONDS + 160);
+        self::assertSame([], $this->gaps($run));
+        self::assertSame(['arrived' => 0, 'expected' => 0], self::getContainer()->get(AdvanceRunEvidence::class)->of($this->fresh($run))['pictures']);
+
+        $this->scene->pass(60);
+        self::assertSame([[0, 52]], $this->gaps($run), 'the first bundle should be here by now');
+    }
+
+    public function testThePageAndTheServerAgreeOnABundle(): void
+    {
+        self::assertSame(1, preg_match('/export const FRAMES_PER_ADVANCE_CHUNK = (\d+);/', (string) file_get_contents(__DIR__ . '/../../assets/online/timelapse.js'), $found));
+        self::assertSame(AdvanceRunEvidence::FRAMES_PER_BUNDLE, (int) $found[1]);
     }
 
     public function testTwoDevicesMakeNoMorePicturesThanThereAreMoments(): void

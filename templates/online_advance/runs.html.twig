@@ -87,7 +87,8 @@
                                     {% if row.result is not null %}<li>{{ row.result }}</li>{% elseif list == 'to_check' %}<li>{{ 'online_advance.hosts.not_finished'|trans }}</li>{% endif %}
                                     <li>{{ organizer_moment(row.run.sentAt ?? row.run.createdAt, zone, round.timezoneAssumed) }}</li>
                                     {% if row.tries > 1 %}<li>{{ 'online_advance.hosts.try'|trans({'%try%': row.try, '%tries%': row.tries}) }}</li>{% endif %}
-                                    {% if row.run.anotherTryAt is not null %}<li>{{ 'online_advance.hosts.another_given'|trans }}</li>{% endif %}
+                                    {% if row.sent is not null %}<li data-advance-sent-result>{{ 'online_advance.hosts.sent_result'|trans({'%result%': row.sent}) }}</li>{% endif %}
+                                    {% if row.run.anotherTryAt is not null %}<li{{ row.run.status.value == 'running' and row.try == row.tries ? ' class="mng-fact-line"' }}>{{ ('online_advance.hosts.' ~ (row.run.wasSentAfterAnotherTry() ? 'sent_after_another' : (row.run.status.value == 'running' and row.try == row.tries ? 'another_given_open' : 'another_given')))|trans }}</li>{% endif %}
                                     {% if row.run.releaseProblem is not null %}<li class="mng-fact-warn mng-fact-line">{{ ('online_advance.release_problem.' ~ row.run.releaseProblem.value)|trans }}</li>{% endif %}
                                 </ul>
                             </div>

@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\OnlineAdvance;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceEventRepository;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
 use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -24,6 +25,7 @@ readonly final class AdvanceRunGoing
     public const int AFTER_LIMIT_SECONDS = 15 * 60;
 
     public function __construct(
+        private OnlineAdvanceRunRepository $runRepository,
         private OnlineAdvanceEventRepository $eventRepository,
         private OnlineEntryMediaRepository $mediaRepository,
         private ClockInterface $clock,
@@ -32,7 +34,12 @@ readonly final class AdvanceRunGoing
 
     public function isGoing(OnlineAdvanceRun $run): bool
     {
-        if ($run->status !== OnlineAdvanceRunStatus::Running || $run->anotherTryAt !== null) {
+        if ($run->status !== OnlineAdvanceRunStatus::Running) {
+            return false;
+        }
+
+        // Another try was given: nobody is at this one - unless they came back to it before they began the new one
+        if ($run->anotherTryAt !== null && $this->runRepository->latestOf($run->onlineEntry->id->toString()) !== $run) {
             return false;
         }
 

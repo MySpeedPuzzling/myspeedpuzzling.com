@@ -91,6 +91,7 @@ final class AdvanceRunPageController extends AbstractController
                 'events' => $this->generateUrl('compete_api_advance_events', $parameters),
                 'media' => $this->generateUrl('compete_api_advance_media', $parameters),
                 'send' => $this->generateUrl('compete_api_advance_send', $parameters),
+                'firstTry' => $this->generateUrl('compete_api_advance_first_try', $parameters),
             ],
             'retention_days' => PruneOnlineMediaHandler::TIMELAPSE_RETENTION_DAYS,
         ]));

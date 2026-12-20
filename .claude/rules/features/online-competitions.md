@@ -311,4 +311,4 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   the run only, everything else the event first, then the run (`OnlineAdvanceRunLock`). A new live reader asks for runs only where
   `advanceEverAllowed`. Lounge: filming one = solving, in every event; solved = not solving (`LoungeAccess`). **Their camera is
   off in the venue until that round has ended, whoever looks; others see somebody whose camera is off** - a new place that lists
-  cameras asks `AdvanceCamera`, a new way into a line-up sends `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`). Nobody is taken out of a running solve (`AdvanceRunGoing`); another try given counts from its code on: until then the earlier run may still be sent and decided.
+  cameras asks `AdvanceCamera`, a new way into a line-up sends `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`); after the end only their own tap turns it on. Nobody is taken out of a running solve (`AdvanceRunGoing`); another try counts from its code on.

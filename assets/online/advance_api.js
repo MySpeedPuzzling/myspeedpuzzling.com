@@ -17,5 +17,6 @@ export function createAdvanceApi({ urls, ...options }) {
         events: post(urls.events),
         media: post(urls.media),
         send: post(urls.send),
+        firstTry: post(urls.firstTry),
     };
 }

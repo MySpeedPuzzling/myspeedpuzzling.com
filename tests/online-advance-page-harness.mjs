@@ -66,7 +66,7 @@ function createServer(runs) {
 
         return {
             serverNowMs: clock.now(), round: { id: 'round', name: 'Round 1', minutesLimit: 120, startsAtMs: T0 + 1e9 }, problem: null, from: null,
-            frameEveryMs: 10000, run: view, goneRuns: server.runs.slice(1).map((one) => one.id),
+            frameEveryMs: 10000, asksFirstTry: server.asksFirstTry === true, run: view, goneRuns: server.runs.slice(1).map((one) => one.id),
         };
     };
     const refuse = (error) => [409, { error, state: state() }];
@@ -89,15 +89,25 @@ function createServer(runs) {
         },
         media: () => [503, { error: 'later' }],
         start() {
+            if (server.losesConsent) {
+                // What it held (or just took) is gone: a fact of its own, not of the page
+                server.losesConsent = false;
+                server.events.clear();
+            }
             if (!state().run.consent) return refuse('no_consent');
             Object.assign(server.runs[0], { status: 'running', startedAtMs: clock.now() + 10000, endsAtMs: clock.now() + 10000 + LIMIT });
 
             return [200, state()];
         },
-        send({ runId }) {
+        'first-try'({ runId, firstTry }) {
+            Object.assign(server.runs.find((one) => one.id === runId), { firstTry });
+
+            return [200, state()];
+        },
+        send({ runId, firstTry = null }) {
             if (server.runs[0].id !== runId) return refuse('replaced');
             if (server.runs[0].finish === null) return refuse('no_done');
-            server.runs[0].status = 'sent';
+            Object.assign(server.runs[0], { status: 'sent', firstTry });
 
             return [200, state()];
         },
@@ -120,21 +130,21 @@ function createServer(runs) {
 function run(extra = {}) {
     return {
         id: 'r1', status: 'running', code: 'K7MP', codeValidUntilMs: clock.now() + LIMIT, codeValid: true, boxPicture: true, consent: true, startedAtMs: null, endsAtMs: null,
-        deviceId: window.localStorage.getItem('msp-compete:device') ?? 'a', finish: null, pieces: null, measure: null, anotherTry: false, reason: null, official: false, result: null, video: null, ...extra,
+        deviceId: window.localStorage.getItem('msp-compete:device') ?? 'a', finish: null, pieces: null, measure: null, anotherTry: false, reason: null, official: false, result: null, video: null, firstTry: null, ...extra,
     };
 }
 
 const running = (extra = {}) => run({ startedAtMs: clock.now() - 10 * MINUTE, endsAtMs: clock.now() - 10 * MINUTE + LIMIT, ...extra });
 
-async function open(runs, { remembered = {} } = {}) {
+async function open(runs, { remembered = {}, asksFirstTry = false } = {}) {
     for (const [id, progress] of Object.entries(remembered)) {
         window.localStorage.setItem(`msp-advance:${id}`, JSON.stringify({ taps: [], pieces: null, ...progress }));
     }
 
-    const server = createServer(runs);
+    const server = Object.assign(createServer(runs), { asksFirstTry });
     window.document.documentElement.innerHTML = new window.DOMParser().parseFromString(html, 'text/html').documentElement.innerHTML;
     const element = window.document.querySelector('[data-controller~="advance-run"]');
-    element.dataset.advanceRunUrlsValue = JSON.stringify(Object.fromEntries(['state', 'time', 'prepare', 'start', 'events', 'media', 'send'].map((name) => [name, `https://msp.test/api/${name}`])));
+    element.dataset.advanceRunUrlsValue = JSON.stringify(Object.fromEntries(['state', 'time', 'prepare', 'start', 'events', 'media', 'send', 'first-try'].map((name) => [name === 'first-try' ? 'firstTry' : name, `https://msp.test/api/${name}`])));
     element.querySelector('[data-advance-run-target~="initialState"]').textContent = JSON.stringify(server.state());
 
     const errors = [];
@@ -196,6 +206,61 @@ const scenarios = {
         await page.tap(page.button('start'));
         assert.equal(page.server.runs[0].status, 'running');
         await page.close();
+    },
+
+    async 'a Start refused for want of the consent: the box stands there at once, with the refusal'() {
+        // The page believed the server had it - or said it again itself, and that was lost too
+        for (const remembered of [{ r1: { consent: true } }, {}]) {
+            const page = await open([run({ status: 'prepared' })], { remembered });
+            if (remembered.r1 === undefined) {
+                await page.tap('#advance-consent-again');
+            }
+            page.server.losesConsent = true;
+            await page.tap(page.button('start'));
+            assert.equal(page.server.runs[0].status, 'prepared');
+            assert.notEqual(page.notice(), null);
+            assert.equal(page.shows('consentAgain'), true, 'at the first tap');
+            assert.equal(document.querySelector('#advance-consent-again').checked, false, 'a consent is never ticked for them');
+            assert.equal(page.button('start').disabled, true);
+            await page.tap('#advance-consent-again');
+            await page.tap(page.button('start'));
+            assert.equal(page.server.runs[0].status, 'running');
+            await page.close();
+            window.localStorage.clear();
+        }
+    },
+
+    async '"Was this your first try?": asked before the sending, never answered for them, changed afterwards'() {
+        const done = () => running({ finish: { eventId: 'e', momentMs: clock.now(), lastMomentMs: clock.now() } });
+        const answers = (page) => [...page.controller.element.querySelectorAll(`[data-advance-step="${page.step()}"] [data-advance-first-try]`)];
+        const pressed = (page) => answers(page).map((button) => button.getAttribute('aria-pressed'));
+
+        for (const [asks, tapped] of [[false, false], [true, false], [true, true]]) {
+            const page = await open([done()], { remembered: { r1: { taps: [{ id: 'e', ms: clock.now() }] } }, asksFirstTry: asks });
+            await clock.advance(15_000);
+            assert.equal(page.step(), 'check');
+            assert.equal(page.shows('firstTry'), asks);
+            assert.deepEqual(pressed(page), ['false', 'false'], 'nothing is chosen for them');
+            if (tapped) {
+                await page.tap(answers(page)[1]);
+                await page.tap(answers(page)[0]);
+                assert.deepEqual(pressed(page), ['true', 'false']);
+                assert.equal(page.server.calls.includes('first-try'), false, 'it goes with the recording');
+            }
+            await page.tap(page.button('send'));
+            assert.equal(page.step(), 'sent');
+            assert.equal(page.server.runs[0].firstTry, tapped ? true : null);
+            assert.equal(page.shows('firstTry'), asks);
+
+            if (asks) {
+                await page.tap(answers(page)[1]);
+                assert.equal(page.server.runs[0].firstTry, false);
+                assert.deepEqual(pressed(page), ['false', 'true']);
+            }
+
+            await page.close();
+            window.localStorage.clear();
+        }
     },
 
     async 'where nobody knows of a consent it is asked once more - nobody is locked out, nothing starts without it'() {

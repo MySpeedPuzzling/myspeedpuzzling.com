@@ -56,9 +56,19 @@ final readonly class AdvanceRunState
             'problem' => $this->advanceSolving->problem($onlineRound, $participant),
             'from' => $onlineRound->advanceFrom?->format('Y-m-d'),
             'frameEveryMs' => AdvanceRunEvidence::frameEveryMs($round->minutesLimit),
+            'asksFirstTry' => self::asksFirstTry($participant),
             'run' => $run === null ? null : $this->run($run),
             'goneRuns' => self::gone($runs),
         ];
+    }
+
+    /**
+     * "Was this your first try?" is about the result on a profile: only of somebody proven to be an account's player, who did
+     * not turn that off (as the window after a live round - OnlineProfileWindow)
+     */
+    public static function asksFirstTry(CompetitionParticipant $participant): bool
+    {
+        return $participant->isProvenToBeThePlayers() && $participant->player?->userId !== null && $participant->onlineResultToProfile !== false;
     }
 
     /**
@@ -115,6 +125,7 @@ final readonly class AdvanceRunState
             'official' => $run->releasedAt !== null,
             // The result that counts, once it is sent - until then the device knows its own taps best (advance_flow.js)
             'result' => $result === null ? null : ['seconds' => $result['seconds'], 'piecesPlaced' => $result['piecesPlaced'], 'piecesLeft' => $result['piecesLeft']],
+            'firstTry' => $run->releasedAt === null ? $run->firstTry : $run->onlineEntry->resultFirstTry,
             'video' => $this->video($run),
         ];
     }

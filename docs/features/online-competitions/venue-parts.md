@@ -1871,7 +1871,7 @@ it the settings card, the person's page and the hosts' page say that the round c
 start on "You have solved this round already." The solve has a **page of its own** (`compete_advance`,
 `/en/compete/{token}/advance/{roundId}`; `advance_run_controller.js`, pure steps in `assets/online/advance_flow.js`): the compete
 page's controller knows one round and its clock, and an advance run has neither. Its API is
-`/api/compete/{token}/advance/{roundId}` (GET, the state) `/prepare|start|events|media|send`. The page shows "the puzzle you received", never
+`/api/compete/{token}/advance/{roundId}` (GET, the state) `/prepare|start|events|media|send|first-try`. The page shows "the puzzle you received", never
 a name or a picture.
 - The code (4 characters, 30 min, a new one on the page) comes first, then the box picture has to have **arrived** before Start
   is taken. Start only while the round's clock waits; the start moment is the server's plus the 10 s countdown. The end is the
@@ -1965,6 +1965,12 @@ person alone, never on who looks, so nobody can compare two screens. One service
 - **Others see somebody whose camera is off**, the same for every viewer: they stay on the strip's list and on the Puzzle wall, and
   the answer has no video id for them. One exception: while their voice is open in the lounge the page needs the id to play and name
   it, so it is there with `cameraConnection: null` - no connection of theirs is a camera. `LoungeCameraViewers` gives nobody.
+- **When the round is over, nothing turns their camera on by itself**: "Camera as it was" (§4) never applies to who recorded a
+  round of the lounge's day, at its end, after the release or on the next visit that day (the directory's
+  `recordedRoundStartedAt`, `LoungeAccess::recordedRoundOfToday()`; 12 h before the lounge opens still count). The page says "The
+  round you solved in advance is over. Your camera can be turned on again" (`me.cameraAgain`) until they tap the camera button.
+  For everybody else the line "Your camera stays on in the lounge as it was" is also a notice over the page, above the open
+  result window, which covers the lounge right then.
 - The hosts' evidence camera of a live round is no part of it: hosts see it as ever.
 - A host who shares the control room on screen shows who solved ahead: it says "Solved in advance" beside the name.
 
@@ -2002,14 +2008,23 @@ filming:
   `AdvanceSolving::isKnownTo()` - whoever the hosts let solve it. No card leads there any more.
 - **The consent box** is empty before every try, also when the browser would restore it. The server holds it too: no clock starts
   without `consent.given` of this very run (409 `no_consent`). The state says whether it has one (`run.consent`); one lost on its
-  way is sent again by the device that knows of it, and where no device does the box stands once more beside Start.
+  way is sent again by the device that knows of it, and where no device does the box stands once more beside Start. A Start
+  refused for want of it shows the box at once, with the refusal, whatever the device remembers.
 - **The hosts**: the list "to check" goes by the moment of sending. A solve still going on is compared with the time that has
   passed (left for pictures on their way: the time one bundle takes to fill at the run's own pace and a minute for its upload, so
   longer in a round without a limit), and pictures of two devices count once per moment, so "74 of about 47"
   cannot happen. The control room shows "Solved in advance" or "Solving in advance" instead of "Offline", counted apart
   (`GetOnlineLiveParticipants` `ahead`). The question before publishing says "N results come in after the round has ended" and does not
-  call them missing (`official_results_desk_publish.js`).
+  call them missing (`official_results_desk_publish.js`); a recording that waits for a decision is named there as "not checked yet"
+  with the way to the list, never as "no time yet". It counts as without a result for the button and for no-shows.
 - Not a fault: the person's page never shows the puzzle (see "The secret").
+
+**First try.** The window after a live Done never opens for a recorded solve, so "Was this your first try of this puzzle?" stands on
+its own page: on "Check and send" (kept on the device, it goes with Send) and from then on on the same page while the recording
+waits, is accepted and is official, where it can be changed (`AnswerAdvanceFirstTry`). Asked only of somebody whose result goes to
+a profile (`AdvanceRunState::asksFirstTry()`), never preselected, never in the way of Send. Until the release the answer is on the
+**run** (`online_advance_run.first_try`): nothing of it stands on the round's entry, and the hosts are not told. The release takes
+it to the entry (`result_first_try`) before the result goes to the profile; from then on it is the answer of a live round.
 
 **Another try while the phone was offline.** A solve that was finished honestly never vanishes without a word:
 - Another try is *begun* when its code is shown ("Show my code"), not when the host gives it. Until then the earlier run may be

@@ -34,6 +34,16 @@
     </div>
 {% endmacro %}
 
+{# Never chosen for them; it goes with the recording and can be changed here afterwards (advance_run_controller.js) #}
+{% macro first_try() %}
+    <div class="compete-profile__first-try" data-advance-show="firstTry" role="group" aria-label="{{ 'online_profile.first_try'|trans }}" hidden>
+        <span aria-hidden="true">{{ 'online_profile.first_try'|trans }}</span>
+        {% for answer, word in {'true': 'online_profile.answer_yes', 'false': 'online_profile.answer_no'} %}
+            <button type="button" class="btn btn-outline-primary" aria-pressed="false" data-advance-first-try="{{ answer }}" data-action="advance-run#answerFirstTry" data-advance-run-first-try-param="{{ answer }}">{{ word|trans }}</button>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
 {% block full_content %}
     <div class="compete compete-advance"
          data-controller="advance-run"
@@ -117,7 +127,7 @@
                                 <a href="{{ path('privacy_policy') }}#online-competitions" target="_blank" rel="noopener" data-turbo="false">{{ 'compete.page.consent_privacy'|trans }}</a></label>
                         </div>
                         <button type="button" class="btn btn-success btn-lg" data-advance-button="prepare" data-action="advance-run#prepare" disabled>{{ 'online_advance.page.show_code'|trans }}</button>
-                        <p class="mb-0"><a class="web-back" href="{{ back_url }}" data-turbo="false">{{ 'online_advance.page.back'|trans }}</a></p>
+                        <p class="mb-0"><a class="compete-advance-back web-back" href="{{ back_url }}" data-turbo="false">{{ 'online_advance.page.back'|trans }}</a></p>
                     </section>
 
                     <section class="compete-screen compete-screen--checklist" data-advance-step="box" hidden>
@@ -184,6 +194,7 @@
                     <section class="compete-screen compete-screen--after" data-advance-step="check" hidden>
                         <h1 class="compete-title" tabindex="-1" data-advance-heading>{{ 'online_advance.page.check_title'|trans }}</h1>
                         <div class="compete-advance-result" data-advance-field="result"></div>
+                        {{ _self.first_try() }}
                         <div>
                             <label class="form-label" for="advance-note">{{ 'online_advance.page.note'|trans }}</label>
                             <textarea class="form-control" id="advance-note" rows="3" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\OnlineAdvanceRun::NOTE_MAX_LENGTH') }}" data-advance-run-target="note"></textarea>
@@ -210,6 +221,7 @@
                             {% endif %}
                             <p class="compete-alert" data-advance-show="uploading" role="status" hidden>{{ 'online_advance.page.still_uploading'|trans }} <span data-advance-field="pictures"></span></p>
                             {% if step in ['sent', 'accepted', 'official'] %}
+                                {{ _self.first_try() }}
                                 <div data-advance-show="video" hidden>
                                     <h2 class="h5">{{ 'online_advance.page.video_title'|trans }}</h2>
                                     <video class="compete-advance-video" data-advance-run-target="playback" controls playsinline preload="metadata"></video>

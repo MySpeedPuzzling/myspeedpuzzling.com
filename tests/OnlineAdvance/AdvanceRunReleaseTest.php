@@ -15,7 +15,9 @@ use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
 use SpeedPuzzling\Web\EventSubscriber\OnlineAutoConfirmationsLiveUpdates;
 use SpeedPuzzling\Web\EventSubscriber\OnlineRoundPublishedLiveUpdates;
 use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRefused;
+use SpeedPuzzling\Web\Exceptions\OnlineAdvanceRunNotFound;
 use SpeedPuzzling\Web\Message\AddOnlineResultToProfile;
+use SpeedPuzzling\Web\Message\AnswerAdvanceFirstTry;
 use SpeedPuzzling\Web\Message\DeletePlayer;
 use SpeedPuzzling\Web\Message\PublishOnlineRoundWhenDone;
 use SpeedPuzzling\Web\Message\PublishRoundResults;
@@ -190,6 +192,80 @@ final class AdvanceRunReleaseTest extends KernelTestCase
         self::getContainer()->get(EntityManagerInterface::class)->clear();
         $this->dispatch($profile[0]->getMessage(), received: true);
         self::assertSame(10_854, $onProfile());
+    }
+
+    /**
+     * "Was this your first try?" answered with the recording: kept with it until the release, then it goes along to the
+     * profile - and may be changed before and after, as the answer of a live round
+     *
+     * @param list<bool> $changes
+     */
+    #[DataProvider('firstTries')]
+    public function testTheFirstTryGoesToTheProfileWithTheResult(null|bool $answer, array $changes, bool $onProfile): void
+    {
+        $this->fourHours();
+        $run = $this->scene->sent(10_854, self::OLIVIA, $answer);
+        $this->aRealPhoto($run);
+        $run = $this->scene->accept($this->fresh($run));
+
+        foreach ($changes as $change) {
+            $this->dispatch(new AnswerAdvanceFirstTry(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, self::OLIVIA, $run->id->toString(), $change));
+        }
+
+        // Nobody reads it off the entry before the release
+        self::assertNull($this->firstTryOfTheEntry());
+        $this->released($this->over());
+        self::assertSame($changes === [] ? $answer : end($changes), $this->firstTryOfTheEntry());
+        $this->toProfile();
+        self::assertSame([$onProfile], $this->onProfile('first_attempt'));
+
+        $this->dispatch(new AnswerAdvanceFirstTry(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, self::OLIVIA, $run->id->toString(), !$onProfile));
+        self::assertSame(!$onProfile, $this->firstTryOfTheEntry());
+        $this->toProfile();
+        // As after a live round: a late Yes reaches the result, a Yes already on it is taken off on the result's own page
+        self::assertSame([true], $this->onProfile('first_attempt'));
+        self::assertSame([10_854], $this->onProfile());
+    }
+
+    /**
+     * @return iterable<string, array{null|bool, list<bool>, bool}>
+     */
+    public static function firstTries(): iterable
+    {
+        yield 'yes' => [true, [], true];
+        yield 'not answered: never assumed' => [null, [], false];
+        yield 'answered later' => [null, [true], true];
+        yield 'changed' => [true, [false], false];
+    }
+
+    /**
+     * A recording that does not count has no answer - and another one's run is not theirs to answer for
+     */
+    public function testNoFirstTryOfARecordingThatDoesNotCount(): void
+    {
+        $answer = fn (OnlineAdvanceRun $run, string $participantId = self::OLIVIA): mixed => $this->dispatch(new AnswerAdvanceFirstTry(AdvanceRunScene::COMPETITION, AdvanceRunScene::ROUND, $participantId, $run->id->toString(), true));
+        $run = $this->scene->running(self::OLIVIA);
+
+        try {
+            $answer($run);
+            self::fail('Nothing is sent yet.');
+        } catch (OnlineAdvanceRefused $refused) {
+            self::assertSame(OnlineAdvanceRefused::NOT_RUNNING, $refused->reason);
+        }
+
+        $this->scene->done($run, participantId: self::OLIVIA);
+        $this->scene->pass(15);
+        $run = $this->scene->send($run, participantId: self::OLIVIA);
+
+        try {
+            $answer($run, AdvanceRunScene::PERSON);
+            self::fail('Not his recording.');
+        } catch (OnlineAdvanceRunNotFound) {
+        }
+
+        $this->scene->refuse($run);
+        $this->expectException(OnlineAdvanceRefused::class);
+        $answer($run);
     }
 
     /**
@@ -550,6 +626,11 @@ final class AdvanceRunReleaseTest extends KernelTestCase
             'SELECT ' . $column . ' FROM puzzle_solving_time WHERE player_id = :player AND competition_round_id = :round',
             ['player' => PlayerFixture::PLAYER_REGULAR, 'round' => AdvanceRunScene::ROUND],
         );
+    }
+
+    private function firstTryOfTheEntry(): mixed
+    {
+        return $this->database->fetchOne('SELECT result_first_try FROM online_entry WHERE entry_id = :entry', ['entry' => OnlineRoundsFixture::ENTRY_CONNECTED]);
     }
 
     private function unfinished(string $participantId, int $left): OnlineAdvanceRun

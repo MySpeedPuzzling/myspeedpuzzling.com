@@ -82,6 +82,8 @@ final class ApiVenueController extends AbstractController
 
         $refusal = $this->loungeAccess->refusal($access, $day);
         $cameraStaysOff = $this->loungeAccess->cameraStaysOffFor($access->participant);
+        $camera = $cameraOn ? 'on' : (in_array($self, $this->loungeVenue->stoppedOf($day), true) ? 'stopped' : 'off');
+        $recordedToday = $this->loungeAccess->recordedRoundOfToday($day, $access->participant);
 
         // Not let into the lounge: their page shows nobody's camera, so it is not told which connection one is either
         if ($refusal !== null) {
@@ -107,9 +109,11 @@ final class ApiVenueController extends AbstractController
                 // ... though the round has one: somebody who solved it in advance (the words for chat only differ)
                 'roundVideo' => $access->onlineRound?->videoEnabled === true && $this->liveVideoSettings->isAvailable(),
                 // Their camera for the lounge (F2): `on` (the lounge may see it), `stopped` (a host stopped it), `off`
-                'camera' => $cameraOn ? 'on' : (in_array($self, $this->loungeVenue->stoppedOf($day), true) ? 'stopped' : 'off'),
+                'camera' => $camera,
                 // ... not while a round they solved in advance has not ended: its name, told to them alone (AdvanceCamera)
                 'cameraStaysOff' => $cameraStaysOff,
+                // ... and once it has: their page says that the camera can be turned on again
+                'cameraAgain' => $refusal === null && $cameraStaysOff === null && $recordedToday && $camera === 'off',
                 // ... and the device it is shown from: on another one it is off (their laptop never takes over the camera of
                 // their phone by itself)
                 'cameraDevice' => $cameraOn ? $this->loungeVenue->cameraDeviceOf($day, $self) : null,
@@ -120,9 +124,11 @@ final class ApiVenueController extends AbstractController
                 // their Done or the round's end, never while they wait for it (their puzzle would be on it at GO) - and
                 // never over their own last "off" (from any of their devices) nor a host's Allow after a stop, nor once it was
                 // shown from a device of theirs (another one shows it now, or that one was gone: their own tap brings it
-                // back), nor while another round of theirs runs or starts within a minute (ShowLoungeCamera would refuse it)
+                // back), nor while another round of theirs runs or starts within a minute (ShowLoungeCamera would refuse it),
+                // nor for who recorded a round of today in advance: told that it is off, they turn it on (`cameraAgain`)
                 'cameraAsItWas' => $refusal === null
                     && $cameraStaysOff === null
+                    && $recordedToday === false
                     && $access->entry !== null
                     && in_array($access->clock?->status, [RoundClock::RUNNING, RoundClock::ENDED], true)
                     && !in_array($self, $this->loungeVenue->turnedOffOf($day), true)

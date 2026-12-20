@@ -16,7 +16,7 @@ final readonly class OnlineAdvanceSolvers
     public static function sql(string $runs): string
     {
         return <<<SQL
-SELECT run.id AS run_id, person.id AS participant_id, person.player_id, person.competition_id, held.round_id, run.status, run.code_made_at, run.started_at_ms IS NOT NULL AS started,
+SELECT run.id AS run_id, person.id AS participant_id, person.player_id, person.competition_id, held.round_id, run.status, run.code_made_at, run.started_at_ms IS NOT NULL AS started, run.released_at IS NOT NULL AS released,
     CASE WHEN run.status = 'running' THEN run.ends_at_ms END AS filming_until_ms
 FROM online_advance_run run
 INNER JOIN online_entry ON online_entry.id = run.online_entry_id

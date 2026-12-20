@@ -220,11 +220,11 @@ function directory(names, { state = 'ready' } = {}) {
 
 function venue({
     voice = false, hand = null, refused = null, handsForced = false, voices = [], heard = ['h:*'], chat = 'open', open = true, video = true,
-    cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraViewers = null, cameraAsItWas = true, changesAtMs = null, cameraDevice = null, cameraStaysOff = null, roundVideo = true,
+    cameras = [], seen = ['h:*'], camera = 'off', wall = [], cameraViewers = null, cameraAsItWas = true, cameraAgain = false, changesAtMs = null, cameraDevice = null, cameraStaysOff = null, roundVideo = true,
 } = {}) {
     return {
         lounge: { open, opensAtMs: 0, closesAtMs: 1, changesAtMs, chat, handsForced, maxVoices: 12, voices, hands: [], heard, cameras, seen },
-        me: { id: ME, refused, voice, hand, video, camera, cameraViewers, cameraAsItWas, cameraDevice, cameraStaysOff, roundVideo },
+        me: { id: ME, refused, voice, hand, video, camera, cameraViewers, cameraAsItWas, cameraAgain, cameraDevice, cameraStaysOff, roundVideo },
         wall,
     };
 }
@@ -288,7 +288,7 @@ function setUpPanel({
     const element = fakeElement(doc, 'div');
     // The page puts the token of "Block" only for the link's own signed-in player
     element.dataset = blockToken === null ? {} : { competeLoungeBlockToken: blockToken };
-    const log = { venue: [], lounge: [], voice: [], send: [], deleted: [], reported: [], blocked: [], camera: [], cameraDevices: [] };
+    const log = { notices: [], venue: [], lounge: [], voice: [], send: [], deleted: [], reported: [], blocked: [], camera: [], cameraDevices: [] };
     const cameraQueue = [...cameraAnswers];
     const reportQueue = [...reportAnswers];
     const blockQueue = [...blockAnswers];
@@ -354,6 +354,7 @@ function setUpPanel({
         participantId: ME,
         device: () => ({ id: 'device-1', look: 'both', sound: true }),
         people: () => people,
+        notify: (text, level) => log.notices.push([text, level]),
         streamLive: () => stream.live,
         camerasStream: () => ({ live: stream.live, silentAtMs: stream.silentAtMs, heardUntilMs: stream.live ? timers.now() : stream.heardUntilMs ?? null }),
         video: () => video,
@@ -1141,6 +1142,8 @@ const scenarios = {
         assert.deepEqual(first.log.camera, ['on'], 'asked once');
         await first.timers.advance(MIN_BETWEEN_READS_MS);
         assert.equal(first.element.find(byClass('compete-lounge__camera-line')).textContent, 'lounge_camera_as_it_was');
+        // ... and over the page: the result's own window covers the lounge right then
+        assert.deepEqual(first.log.notices, [['lounge_camera_as_it_was', 'info']]);
         assert.equal(first.storage.data.get(CAMERA_TOLD_KEY), '1');
         await first.timers.advance(5 * WITHOUT_STREAM_MS);
         assert.deepEqual(first.log.camera, ['on'], 'never again on this mount');
@@ -1149,6 +1152,7 @@ const scenarios = {
         await told.timers.advance(MIN_BETWEEN_READS_MS);
         assert.deepEqual(told.log.camera, ['on']);
         assert.equal(told.element.find(byClass('compete-lounge__camera-line')).textContent, '', 'said once per device');
+        assert.deepEqual(told.log.notices, []);
 
         // Their own last "off" (any device) or a host's Allow after a stop: the server says no (`me.cameraAsItWas`)
         const off = await mounted({ video: fakeVideo({ status }), storage: memoryStorage({ 'msp:compete:lounge-camera-off': '1' }), venues: [venue({ cameraAsItWas: false })] });
@@ -1166,6 +1170,28 @@ const scenarios = {
         const waiting = await mounted({ video: fakeVideo({ status }), venues: [venue({ cameraAsItWas: false })] });
         await waiting.timers.advance(5 * WITHOUT_STREAM_MS);
         assert.deepEqual(waiting.log.camera, [], 'not before their round ran');
+    },
+
+    'who solved a round in advance is told that the camera can be turned on again - never turned on for them': async () => {
+        const status = { inHall: true, unreachable: false, micOn: false, micError: null, hearing: 0, audioBlocked: false, publishing: true, canShowCamera: true };
+        const { element, log, timers, panel } = await mounted({
+            video: fakeVideo({ status }),
+            venues: [venue({ cameraStaysOff: 'Heat 1', cameraAsItWas: false }), venue({ cameraAsItWas: false, cameraAgain: true }), venue({ camera: 'on', cameraAsItWas: false }), venue({ cameraAsItWas: false, cameraAgain: true })],
+        });
+        const line = () => element.find(byClass('compete-lounge__camera-line')).textContent;
+        const button = element.find(byClass('compete-lounge__camera'));
+        assert.match(line(), /^lounge_camera_solved_ahead/);
+        panel.received({ type: 'online.venue', roundId: 'r1' });
+        await timers.advance(2 * MIN_BETWEEN_READS_MS);
+        assert.deepEqual([line(), button.hidden, log.camera], ['lounge_camera_again', false, []]);
+
+        button.click();
+        await timers.advance(2 * MIN_BETWEEN_READS_MS);
+        assert.deepEqual([line(), log.camera], ['', ['on']]);
+        // Off by their own tap: they know
+        button.click();
+        await timers.advance(2 * MIN_BETWEEN_READS_MS);
+        assert.deepEqual([line(), log.camera], ['', ['on', 'off']]);
     },
 
     'camera as it was (F2): a refused ask is not used up - asked once more when the server says it may anew, never on every read': async () => {

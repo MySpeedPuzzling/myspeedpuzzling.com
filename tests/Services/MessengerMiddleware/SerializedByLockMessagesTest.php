@@ -72,6 +72,7 @@ use SpeedPuzzling\Web\Message\AddRoundsToLeague;
 use SpeedPuzzling\Web\Message\AddTableRow;
 use SpeedPuzzling\Web\Message\AddUnfinishedPuzzleSolvingTime;
 use SpeedPuzzling\Web\Message\AnnounceRankingChange;
+use SpeedPuzzling\Web\Message\AnswerAdvanceFirstTry;
 use SpeedPuzzling\Web\Message\AnswerRankingEventPair;
 use SpeedPuzzling\Web\Message\AnswerRankingWho;
 use SpeedPuzzling\Web\Message\ApplyEventResultsTab;
@@ -510,6 +511,7 @@ final class SerializedByLockMessagesTest extends TestCase
             [
             new StartAdvanceRun($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', 'device'),
             new SendAdvanceRun($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA'),
+            new AnswerAdvanceFirstTry($competitionId, 'round', 'participant', '018D0004-0000-0000-0000-0000000000AA', true),
             new DecideAdvanceRun($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', true, OnlineAdvanceRunStatus::Sent),
             new GiveAnotherAdvanceTry($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', OnlineAdvanceRunStatus::Refused),
             new DropAdvanceRun($competitionId, 'round', '018D0004-0000-0000-0000-0000000000AA', 'host', OnlineAdvanceRunStatus::Running),

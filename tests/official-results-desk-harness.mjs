@@ -128,9 +128,9 @@ process.stdout.write(JSON.stringify(cases.map((testCase) => {
         case 'formatDeskMoment':
             return formatDeskMoment(testCase.iso, { now: new Date(testCase.now), zone: testCase.zone, locale: testCase.locale, roundStartsAt: testCase.roundStartsAt ?? null });
         case 'missingAtPublish': {
-            const { missing, held } = missingAtPublish(testCase.entries, heldRefs(testCase.held));
+            const { missing, held, unchecked } = missingAtPublish(testCase.entries, heldRefs(testCase.held), heldRefs(testCase.unchecked));
 
-            return { missing: missing.map((entry) => entry.ref), held };
+            return { missing: missing.map((entry) => entry.ref), held, unchecked: unchecked.map((entry) => entry.ref) };
         }
         case 'suite':
             return suites.get(testCase.name);

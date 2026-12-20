@@ -50,7 +50,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
     private const array ENTRIES = [
         'Query/GetOnlineAdvanceRounds.php::concerning' => self::ADVANCE,
         'Query/GetOnlineAdvanceRounds.php::hasRuns' => self::ADVANCE,
-        'Query/GetOnlineAdvanceRounds.php::heldEntries' => self::ADVANCE,
+        'Query/GetOnlineAdvanceRounds.php::entriesWith' => self::ADVANCE,
         'Query/GetOnlineAdvanceRounds.php::startedEntries' => self::ADVANCE,
         'Repository/OnlineAdvanceRunRepository.php::ofParticipants' => self::ADVANCE,
         'Repository/OnlineAdvanceRunRepository.php::ofRound' => self::ADVANCE,
@@ -110,6 +110,7 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Controller/OnlineAdvance/SolveAheadWaitController.php' => self::PERSON,
         'Controller/OnlineRounds/OnlineLinksController.php' => self::HOSTS,
         'Controller/OnlineStage/OnlineStageController.php' => self::HOSTS_LINE,
+        'MessageHandler/AnswerAdvanceFirstTryHandler.php' => self::WRITE,
         'MessageHandler/AnswerAdvanceRequestHandler.php' => self::WRITE,
         'MessageHandler/AskToSolveInAdvanceHandler.php' => self::WRITE,
         'MessageHandler/ChooseAdvanceSolversHandler.php' => self::WRITE,

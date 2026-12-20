@@ -347,7 +347,23 @@ export default class extends Controller {
         await this.ask(() => this.api.send({
             runId: this.runId,
             note: this.hasNoteTarget ? this.noteTarget.value : null,
+            firstTry: this.progress.firstTry,
         }));
+    }
+
+    /**
+     * "Was this your first try?": kept on the device until it goes with the recording, then changed on the server
+     */
+    answerFirstTry({ params }) {
+        if (this.state.run?.status === 'running') {
+            this.progress.firstTry = params.firstTry;
+            this.keep();
+            this.paint();
+
+            return;
+        }
+
+        this.ask(() => this.api.firstTry({ runId: this.runId, firstTry: params.firstTry }));
     }
 
     // ---- the state
@@ -373,6 +389,17 @@ export default class extends Controller {
                 await this.take(answer.data);
             } else if (answer.data?.state) {
                 await this.take({ ...answer.data.state });
+
+                // The server does not have it, whatever this device remembers: asked for right here, ticked by nobody but them
+                if (answer.data.error === 'no_consent') {
+                    this.progress.consent = false;
+                    this.keep();
+
+                    if (this.hasConsentAgainTarget) {
+                        this.consentAgainTarget.checked = false;
+                    }
+                }
+
                 // "replaced" has its own lasting line
                 this.earlierGone = this.earlierGone || answer.data.error === 'replaced';
                 this.notice(answer.data.error === 'replaced' ? null : answer.data.error);
@@ -835,6 +862,7 @@ export default class extends Controller {
         this.enable('photographBox', live && !this.boxBusy && !this.busy && this.media !== null);
         this.enable('start', live && !this.busy && (!askAgain || this.agreedAgain()));
         this.enable('send', !this.busy);
+        this.firstTry(this.state.asksFirstTry === true && ['check', 'sent', 'accepted', 'official'].includes(step));
         this.video(run?.video ?? null);
     }
 
@@ -848,6 +876,19 @@ export default class extends Controller {
         const key = { live: 'camera_live', opening: 'camera_opening', denied: 'camera_denied', unavailable: 'camera_unavailable', busy: 'camera_busy' }[this.camera.status];
 
         return this.t(key ?? 'camera_idle');
+    }
+
+    firstTry(asked) {
+        this.show('firstTry', asked);
+        const answer = this.state.run?.status === 'running' ? this.progress.firstTry : this.state.run?.firstTry ?? null;
+
+        for (const button of this.element.querySelectorAll('[data-advance-first-try]')) {
+            const chosen = answer !== null && String(answer) === button.dataset.advanceFirstTry;
+            button.setAttribute('aria-pressed', String(chosen));
+            button.classList.toggle('btn-primary', chosen);
+            button.classList.toggle('btn-outline-primary', !chosen);
+            button.disabled = this.busy;
+        }
     }
 
     video(video) {

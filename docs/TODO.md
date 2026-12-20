@@ -11,6 +11,7 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Two devices of one solve: no pairing code as in the live round (the second one opens the same personal link and shows the clock and Done)
 - [ ] A reminder for a recording that was never sent (today: the hosts see "Not sent", the person sees it on their page)
 - [ ] The hosts' list refreshes by reload only
+- [ ] Czech on the competition pages: the older ones say "vy" (`online_rounds`, `online_join`, `online_devices`, `online_venue`, most of `compete`), the newer ones "ty" (`online_advance`, `online_profile`, `online_timelapse`) - Jan picks one form, then one pass over all of them (German is "Sie", French "vous" everywhere there since 2026-12-20)
 - [ ] Who solved a round in advance has only the chat in the lounge while their link is about that round: no microphone (no camera anyway until the round has ended, §7 "The camera") (`LiveVideoKeys::mayBeInTheHall()` asks for an entry of the round). Letting them in means a hall key without an entry - decide with the first organiser who asks
 - [ ] `AdvanceCards` reads fresh with every state of a personal link: the shared-cache helper of #1053 belongs there if it ever shows up in the traces
 

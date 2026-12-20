@@ -152,6 +152,8 @@ final class ResultsDeskController extends AbstractController
             // Solved in advance and held until the round has ended (venue-parts.md §7), for the hosts only: how many, and that
             // the question before publishing does not call them missing
             'advance_held' => $isOnlineHost ? $this->getOnlineAdvanceRounds->heldEntries($roundId) : [],
+            // ... nor those whose recording nobody has checked yet: there is a time, no decision
+            'advance_unchecked' => $isOnlineHost ? $this->getOnlineAdvanceRounds->uncheckedEntries($roundId) : [],
             'advance_problems' => $isOnlineHost ? $this->advanceHosts->couldNotComeIn($roundId) : [],
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');

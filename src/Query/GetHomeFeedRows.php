@@ -338,7 +338,7 @@ SQL;
         $own = $viewerId !== null ? self::participantsOverlap([$viewerId]) : 'false';
         $followed = self::participantsOverlap(self::uuids($query->followedIds));
         // A puzzle hidden by hand (approved, in no round) is no competition's secret, but its name waits for its date too
-        $notSecret = PuzzleSecrecy::sqlNotSecret('p') . ' AND (p.hide_until IS NULL OR p.hide_until <= :now::timestamp)';
+        $notSecret = '(' . PuzzleSecrecy::sqlNotSecret('p') . ' AND (p.hide_until IS NULL OR p.hide_until <= :now::timestamp))';
         $competitionVisible = 'fe.competition_id IS NOT NULL AND ' . IsCompetitionPubliclyVisible::SQL_CONDITION;
         $photoShown = $this->photoShownSql($viewerId);
 

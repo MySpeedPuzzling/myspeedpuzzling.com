@@ -125,6 +125,19 @@ final class AddCataloguePuzzleControllerTest extends WebTestCase
         self::assertSelectorTextContains('form', 'This moment has already passed');
     }
 
+    public function testABrandThatIsGoneIsRefusedAndTheFormKept(): void
+    {
+        $browser = $this->signedInAdmin();
+        $fields = $this->filled($this->openedForm($browser), 'Harbour Without a Brand');
+        $fields['brand'] = '018d0002-0000-0000-0000-00000000ffff';
+
+        $browser->request('POST', self::URL, ['add_catalogue_puzzle_form' => $fields]);
+
+        self::assertResponseStatusCodeSame(Response::HTTP_UNPROCESSABLE_ENTITY);
+        self::assertSelectorTextContains('form', 'This brand no longer exists');
+        self::assertInputValueSame('add_catalogue_puzzle_form[names][name]', 'Harbour Without a Brand');
+    }
+
     public function testALikelyDuplicateIsAddedOnlyOnceItWasSaidToBeADifferentPuzzle(): void
     {
         $browser = $this->signedInAdmin();

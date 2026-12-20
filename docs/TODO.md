@@ -3769,3 +3769,10 @@ Doc: `docs/features/competitions-management/results-desk.md` "Didn't finish", `r
   desk and the live entry could come there too.
 - [ ] The desk's "counts as … in the league" is said only where the pieces missing are known exactly - a pick entry
   without its full choice and a "solve all" round of several puzzles say nothing yet.
+
+## Add puzzle (moderators)
+
+docs/features/puzzle-approvals.md "Adding a puzzle directly"
+
+- [ ] A hidden puzzle's "Hidden until" cannot be changed later (only by SQL) - add it to "Edit puzzle" when somebody needs it.
+- [ ] Walk the page in the iOS and Android apps (camera, photo, date field).

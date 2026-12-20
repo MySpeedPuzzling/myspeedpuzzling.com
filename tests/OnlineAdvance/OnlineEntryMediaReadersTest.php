@@ -61,7 +61,6 @@ final class OnlineEntryMediaReadersTest extends TestCase
         'Query/OnlineAutomaticResult.php::sql' => self::LIVE_FACTS . ' An advance run is never confirmed automatically.',
         'Services/UnofficialResults/UnofficialResultRules.php::anyTookPart' => self::LIVE_FACTS . ' An accepted advance run is an official result by then.',
         'Query/GetParticipantOnlineMedia.php::objectKeyPrefixes' => 'Where a participant\'s pictures lie in the store, to delete them all.',
-        'Query/GetVenueNameCandidates.php::ofCompetition' => 'Whether a name of the list is free to be taken at the check-in: whoever solved in advance is not. Decides, says nothing - a taken name asks a host, as any other.',
         'Services/CompetitionSelfJoin.php::hasOnlineEntry' => 'Whether a row may be given up: one with a recording may not.',
         'Repository/OnlineEntryRepository.php::get' => 'One entry by its id.',
         'Repository/OnlineEntryRepository.php::ofEntry' => 'One entry of one round entry.',

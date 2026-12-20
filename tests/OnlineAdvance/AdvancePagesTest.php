@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Tests\OnlineAdvance;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
 use SpeedPuzzling\Web\Repository\OnlineAdvanceRunRepository;
@@ -134,6 +135,35 @@ final class AdvancePagesTest extends WebTestCase
         self::assertNotNull($run->startedAtMs);
     }
 
+    /**
+     * Back from the recording: the page asks how its cards are now - and whoever has none is told what an unknown round is
+     */
+    public function testTheCardsAreReadAgain(): void
+    {
+        $cardsUrl = '/api/compete/' . AdvanceRunScene::TOKEN . '/advance';
+        $this->get('/api/compete/' . AdvanceRunScene::TOKEN . '/advance/' . Uuid::uuid7()->toString());
+        $unknown = $this->body();
+        $this->get($cardsUrl);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame($unknown, $this->body());
+
+        $this->scene->allow();
+        self::forgetCachedAccess($this->browser);
+        $mount = $this->get($this->competePage())->filter('[data-compete-advance-cards]');
+        self::assertSame($cardsUrl, $mount->attr('data-compete-advance-cards-url'));
+        $this->get($cardsUrl);
+        self::assertResponseIsSuccessful();
+        self::assertPrivateNoStore($this->browser);
+        self::assertSame(json_decode((string) $mount->attr('data-compete-advance-cards'), true), self::json($this->browser)['cards']);
+
+        $this->scene->sent();
+        $this->get($cardsUrl);
+        $cards = self::json($this->browser)['cards'];
+        self::assertIsArray($cards);
+        self::assertIsArray($cards[0]);
+        self::assertSame('sent', $cards[0]['status']);
+    }
+
     public function testTheApiTakesNothingThatIsNotOnes(): void
     {
         $this->scene->allow();
@@ -146,7 +176,7 @@ final class AdvancePagesTest extends WebTestCase
             self::assertStringNotContainsString($run->code, $this->body());
         }
 
-        $this->browser->request('GET', '/api/compete/' . AdvanceRunScene::TOKEN . '/advance/' . Uuid::uuid7()->toString() . '/state');
+        $this->browser->request('GET', '/api/compete/' . AdvanceRunScene::TOKEN . '/advance/' . Uuid::uuid7()->toString());
         self::assertResponseStatusCodeSame(404);
         $this->browser->request('GET', '/api/compete/2222222222222222222222/advance/' . AdvanceRunScene::ROUND . '/state');
         self::assertResponseStatusCodeSame(404);
@@ -319,6 +349,52 @@ final class AdvancePagesTest extends WebTestCase
         $this->scene->roundRan(1);
         $this->get($url);
         self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * The address of each of these pages opens it: never sent to the analytics nor carried by the feedback link
+     */
+    public function testTheirAddressesLeaveNoTraceOutside(): void
+    {
+        $this->scene->allow(OnlineAdvanceAccess::Link);
+        $this->browser->disableReboot();
+        // Empty in the test environment - set, so "no analytics" cannot pass by itself
+        self::getContainer()->get(\Twig\Environment::class)->addGlobal('ga_tracking', 'G-TESTING');
+        $this->get('/en/contact');
+        self::assertStringContainsString('G-TESTING', $this->body(), 'control');
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $ask = '/en/solve-ahead/' . $this->address();
+        $page = $this->get($ask);
+        $pages = [$ask, '/en/solve-ahead/ThisAddressWasNever123'];
+        $this->browser->request('POST', $ask, ['_token' => $page->filter('[name="_token"]')->attr('value'), 'name' => 'Arthur Anonymous', 'cf-turnstile-response' => TurnstileHttpMock::PASSING_ADVANCE_TOKEN]);
+        $pages[] = (string) $this->browser->getResponse()->headers->get('Location');
+        $this->scene->allow();
+        $pages[] = $this->advancePage();
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        foreach ($pages as $url) {
+            $page = $this->get($url);
+            self::assertStringNotContainsString('G-TESTING', $this->body(), $url);
+
+            foreach ($page->filter('a[href*="feedback"]')->each(static fn (Crawler $link): string => (string) $link->attr('href')) as $href) {
+                self::assertStringNotContainsString('url=', $href, $url);
+            }
+        }
+    }
+
+    /**
+     * Whoever solved it in advance is at the check-in like everybody whose phone never came: "ask a host" for their name
+     * alone would tell
+     */
+    public function testTheCheckInKnowsNothingOfARecording(): void
+    {
+        $candidates = fn (): array => self::getContainer()->get(\SpeedPuzzling\Web\Query\GetVenueNameCandidates::class)->ofCompetition(AdvanceRunScene::COMPETITION);
+        $before = $candidates();
+        self::assertNotEmpty(array_filter($before, static fn (array $one): bool => $one['id'] === AdvanceRunScene::PERSON && $one['used'] === false));
+        $this->scene->allow();
+        $this->scene->accept($this->scene->sent());
+
+        self::assertSame($before, $candidates());
     }
 
     public function testASignedInPersonOfTheRoundGoesStraightToTheirOwnPage(): void

@@ -3,6 +3,8 @@
 {# Waiting for a host's yes after the private address, or their no - the same words for every name (SolveAheadWaitController) #}
 
 {% set hide_comparison_launcher = true %}
+{# The address is the key to the page: never sent to the analytics, never in the feedback link #}
+{% set no_analytics = true %}
 {% block title %}{{ 'online_advance.ask.title'|trans }}{% endblock %}
 {% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}

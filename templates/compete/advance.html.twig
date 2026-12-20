@@ -9,6 +9,8 @@
 #}
 
 {% set hide_comparison_launcher = true %}
+{# The address is the key to the page: never sent to the analytics, never in the feedback link #}
+{% set no_analytics = true %}
 {% set back_url = path('compete_page', {token: participant.onlineToken}) %}
 
 {% block title %}{{ 'online_advance.page.title'|trans }} - {{ competition.name }}{% endblock %}

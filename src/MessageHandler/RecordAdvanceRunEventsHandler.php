@@ -172,6 +172,11 @@ readonly final class RecordAdvanceRunEventsHandler
             return $run->status->isDecided() ? self::CLOSED : null;
         }
 
+        // "I agree that I am filmed" - before the box is shown
+        if ($input->type === OnlineEventType::ConsentGiven) {
+            return $run->status === OnlineAdvanceRunStatus::Prepared ? null : self::CLOSED;
+        }
+
         if (in_array($input->type, self::TAKEN_WHILE_RUNNING, true) === false) {
             return OnlineEventInput::UNKNOWN_TYPE;
         }

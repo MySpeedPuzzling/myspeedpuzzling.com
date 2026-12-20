@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\OnlineAdvance;
+
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\OnlineAdvanceRun;
+use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Query\GetOnlineTimelapseVideos;
+use SpeedPuzzling\Web\Repository\OnlineAdvanceEventRepository;
+use SpeedPuzzling\Web\Repository\OnlineEntryMediaRepository;
+use SpeedPuzzling\Web\Repository\OnlineTimelapseVideoRepository;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseViewer;
+use SpeedPuzzling\Web\Value\OnlineAdvanceOutcome;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+use SpeedPuzzling\Web\Value\RoundClock;
+
+/**
+ * What the page of a solve recorded in advance knows (docs/features/online-competitions/venue-parts.md §7,
+ * assets/online/advance_flow.js) - read fresh at every request, never cached. Nothing here names the puzzle (the person
+ * holds its box) nor the host who decided.
+ */
+final readonly class AdvanceRunState
+{
+    public function __construct(
+        private AdvanceSolving $advanceSolving,
+        private OnlineAdvanceEventRepository $eventRepository,
+        private OnlineEntryMediaRepository $mediaRepository,
+        private OnlineTimelapseVideoRepository $videoRepository,
+        private GetOnlineTimelapseVideos $getOnlineTimelapseVideos,
+        private OnlineTimelapseViewer $onlineTimelapseViewer,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function of(OnlineRound $onlineRound, CompetitionParticipant $participant): array
+    {
+        $round = $onlineRound->round;
+        $run = $this->advanceSolving->runOf($round->id->toString(), $participant);
+
+        return [
+            'round' => [
+                'id' => $round->id->toString(),
+                'name' => $round->name,
+                'minutesLimit' => $round->minutesLimit,
+                'startsAtMs' => RoundClock::milliseconds($round->startsAt),
+            ],
+            // What stands in the way of a new start - of no meaning for a run that has started
+            'problem' => $this->advanceSolving->problem($onlineRound, $participant),
+            'from' => $onlineRound->advanceFrom?->format('Y-m-d'),
+            'frameEveryMs' => AdvanceRunEvidence::frameEveryMs($round->minutesLimit),
+            'run' => $run === null ? null : $this->run($run),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function run(OnlineAdvanceRun $run): array
+    {
+        $outcome = OnlineAdvanceOutcome::of($run, $run->startedAtMs === null ? [] : $this->eventRepository->ofRun($run->id->toString()));
+        $prepared = $run->status === OnlineAdvanceRunStatus::Prepared;
+
+        return [
+            'id' => $run->id->toString(),
+            'status' => $run->status->value,
+            'code' => $prepared ? $run->code : null,
+            'codeValidUntilMs' => $prepared ? RoundClock::milliseconds($run->codeMadeAt) + OnlineAdvanceRun::CODE_VALID_SECONDS * 1000 : null,
+            'codeValid' => $prepared && $run->isCodeValid($this->clock->now()),
+            'boxPicture' => $prepared ? $this->mediaRepository->boxPictureOf($run) !== null : true,
+            'startedAtMs' => $run->startedAtMs,
+            'endsAtMs' => $run->endsAtMs,
+            'deviceId' => $run->deviceId,
+            'finish' => $outcome->finish === null ? null : [
+                'eventId' => $outcome->finish->eventId,
+                'momentMs' => $outcome->finish->momentMs,
+                'lastMomentMs' => $outcome->finish->lastMomentMs,
+            ],
+            'pieces' => $run->reportedPieces ?? $outcome->pieces,
+            'measure' => ($run->reportedMeasure ?? $outcome->measure)?->value,
+            'anotherTry' => $run->anotherTryAt !== null,
+            // Their own, said to them only
+            'reason' => $run->status === OnlineAdvanceRunStatus::Refused ? $run->reason : null,
+            'result' => $run->status !== OnlineAdvanceRunStatus::Accepted ? null : [
+                'seconds' => $run->acceptedSeconds,
+                'pieces' => $run->acceptedPiecesPlaced,
+                'official' => $run->releasedAt !== null,
+            ],
+            'video' => $this->video($run),
+        ];
+    }
+
+    /**
+     * The person's own video, as soon as it is made (§11) - nobody else's page shows it before the result is official
+     *
+     * @return null|array{status: string, watchUrl: null|string, downloadUrl: null|string}
+     */
+    private function video(OnlineAdvanceRun $run): null|array
+    {
+        $video = $run->startedAtMs === null ? null : $this->videoRepository->ofRun($run->onlineEntry->id->toString(), $run->startedAtMs);
+        $view = $video === null ? null : $this->getOnlineTimelapseVideos->get($video->id->toString());
+
+        return $view === null ? null : [
+            'status' => $view->status->value,
+            'watchUrl' => $this->onlineTimelapseViewer->watchUrl($view),
+            'downloadUrl' => $this->onlineTimelapseViewer->downloadUrl($view),
+        ];
+    }
+}

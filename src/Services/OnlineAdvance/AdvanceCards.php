@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\OnlineAdvance;
+
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
+
+/**
+ * The cards "Solve in advance, until the round starts" of a personal link (docs/features/online-competitions/venue-parts.md
+ * §7) - empty for everybody who may not: the compete page then carries no word of it.
+ */
+final readonly class AdvanceCards
+{
+    public function __construct(
+        private GetOnlineAdvanceRounds $getOnlineAdvanceRounds,
+        private OnlineRoundRepository $onlineRoundRepository,
+        private AdvanceSolving $advanceSolving,
+    ) {
+    }
+
+    /**
+     * @return list<array{roundId: string, name: string, status: string}> status: open / going / sent / accepted / official / refused / dropped
+     */
+    public function of(CompetitionParticipant $participant): array
+    {
+        $cards = [];
+
+        foreach ($this->getOnlineAdvanceRounds->concerning($participant->id->toString()) as $roundId) {
+            $onlineRound = $this->onlineRoundRepository->ofRound($roundId);
+
+            if ($onlineRound === null || $this->advanceSolving->isOpenFor($onlineRound, $participant) === false) {
+                continue;
+            }
+
+            $run = $this->advanceSolving->runOf($roundId, $participant);
+            $cards[] = [
+                'roundId' => $roundId,
+                'name' => $onlineRound->round->name,
+                'status' => match (true) {
+                    $run === null, $run->anotherTryAt !== null, $run->status === OnlineAdvanceRunStatus::Prepared => 'open',
+                    $run->status === OnlineAdvanceRunStatus::Running => 'going',
+                    $run->releasedAt !== null => 'official',
+                    default => $run->status->value,
+                },
+            ];
+        }
+
+        return $cards;
+    }
+}

@@ -3029,3 +3029,72 @@ html:has(.compete) body {
 
 // The stage (part E, venue-parts.md §3)
 @import 'compete-stage';
+
+// ---- a solve recorded in advance (venue-parts.md §7): its own page, and the card on the personal link
+
+.compete-advance-rules {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding-inline-start: 1.25rem;
+}
+
+// Copied by hand onto a paper: as big as the phone allows
+.compete-advance-code {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    background: var(--compete-surface);
+    box-shadow: 0 0.125rem 0.75rem rgba(43, 52, 69, 0.12);
+    font-size: clamp(3rem, 18vw, 6rem);
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    line-height: 1.1;
+    text-align: center;
+}
+
+.compete-advance-box,
+.compete-advance-video {
+    display: block;
+    width: 100%;
+    max-height: 40vh;
+    border-radius: 0.75rem;
+    background: #000;
+    object-fit: contain;
+}
+
+.compete-advance-box[hidden] {
+    display: none;
+}
+
+.compete-advance [data-advance-heading]:focus {
+    outline: none;
+}
+
+// The solve itself: nothing but the picture, the clock and Done
+.compete-advance[data-screen='running'] .compete-camera {
+    max-height: 45vh;
+}
+
+.compete-advance-card {
+    margin-bottom: 0.75rem;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: var(--compete-surface);
+    box-shadow: 0 0.125rem 0.75rem rgba(43, 52, 69, 0.12);
+
+    h2 {
+        margin: 0 0 0.25rem;
+        font-size: 1.125rem;
+        font-weight: 700;
+    }
+
+    p {
+        margin: 0 0 0.75rem;
+    }
+}
+
+// Solved in advance: the panel's own words stand where "You are not entered" would (advance_panel.js)
+.compete[data-solved-in-advance='1'] [data-compete-screen='not_entered'] {
+    display: none;
+}

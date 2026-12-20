@@ -1042,7 +1042,7 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   (phones), a simple-timer round, load average 9-14. Ask while solving: refused (`still_solving`). Finished → the Ask
   went through 4.6 s later (inside the 10 s undo window - the lounge's rule counts a Done at once; an undo hides the
   guest again by the read rule). Ask → prompt on the guest's phone: 1.0 s and 2.0 s. A puzzler still solving: no stage,
-  **no subscribe and 0 bytes** for the whole time the guest stood there; Finished → the stage 0.2 s, the host's
+  **no subscribe and 0 bytes** for the whole time the guest stood there (voice only); Finished → the stage 0.2 s, the host's
   picture + both voices (host, guest) 0.6 s - a finished puzzler hears the guest without touching the lounge. Thank you
   (guest's page closed) → gone: host's desktop 0.2 s, the other puzzler 0.2 s, the phone host 1.4 s; the lounge camera
   the stage had turned on went off on the server and the reopened page said "Show my camera" (since then it ends as

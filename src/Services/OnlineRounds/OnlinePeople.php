@@ -372,12 +372,13 @@ final class OnlinePeople implements ResetInterface
         }
 
         // The people at the viewer's lounge table (F3): the table's room plays and shows them by their video id - without it
-        // the page knows nobody there and hears nobody (walk of 2026-12-20: 0 bytes at a table of two). Whom of them the page
+        // the page knows nobody there and hears nobody (walks of 2026-12-20: 0 bytes at a table of two). Whom of them the page
         // hears or sees is still the venue's `me.table` (voices / cameras: blocks either way left out); a block of the
         // viewer's is missing here as everywhere (forViewer())
         foreach ($tableMates as $id) {
             $met[$id] = true;
-            // Heard at the table: one whose camera stays off (AdvanceCamera) keeps the id that plays them, without a camera
+            // Kept playable at the table: one whose camera stays off (AdvanceCamera) keeps the id, without a camera. Whether
+            // they are in the table's room at all is the key's rule (the hall's: ApiTableVideoTokenController)
             $heard[$id] = true;
         }
 

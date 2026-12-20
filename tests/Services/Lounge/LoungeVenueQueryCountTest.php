@@ -109,14 +109,22 @@ final class LoungeVenueQueryCountTest extends WebTestCase
     public function testTablesCostTheVenueTwoStatementsAndTheTablesChatAFew(): void
     {
         $this->connection->executeStatement("UPDATE competition_round SET starts_at = '2026-10-01 10:00:00' WHERE competition_id = :competition AND id <> :id", ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'id' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
-        $statementsWithout = $this->statementsOfReads(['venue']);
+        $statementsWithout = $this->statementsOfReads(['venue', 'people']);
         $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
         $scope = LiveVideoScope::hall($round)->value;
         $bus = self::getContainer()->get(\Symfony\Component\Messenger\MessageBusInterface::class);
         $tableId = Uuid::uuid7()->toString();
         $bus->dispatch(new \SpeedPuzzling\Web\Message\OpenOnlineTable($tableId, OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'Tea', false));
         $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $scope, OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $tableId));
-        $statements = $this->statementsOfReads(['venue', 'lounge?table=' . $tableId, 'lounge']);
+        $statements = $this->statementsOfReads(['venue', 'lounge?table=' . $tableId, 'lounge', 'people']);
+        // `people` of a seated viewer names the others at their table (OnlinePeople::loungeMetBy()) from the shared answer the
+        // cameras of the lounge already read: a warm read costs nothing more, a cold one only the shared answer's tables read
+        self::assertSame(
+            ['people cold' => count($statementsWithout['people cold']) + 1, 'people warm' => count($statementsWithout['people warm'])],
+            ['people cold' => count($statements['people cold']), 'people warm' => count($statements['people warm'])],
+            (string) json_encode([$statementsWithout['people cold'], $statements['people cold']], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
+        );
+        unset($statements['people cold'], $statements['people warm']);
         $counts = array_map(count(...), $statements);
         // Exactly: the venue +1 cold (the seats of the open tables), +0 warm (the viewer's table comes from the shared answer);
         // the table's chat = the hall's chat + 2 (the day's tables and their seats, for "does this person sit there")

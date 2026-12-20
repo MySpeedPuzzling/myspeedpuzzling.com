@@ -318,7 +318,7 @@ final class ApiLoungeControllerTest extends WebTestCase
 
     /**
      * The people at the viewer's lounge table (F3) are met: the table's room plays them by their video id - without it the
-     * page knows nobody there and hears nobody (walk of 2026-12-20: 0 bytes at a table of two). Only while both sit there.
+     * page knows nobody there and hears nobody (walks of 2026-12-20: 0 bytes at a table of two). Only while both sit there.
      */
     public function testPeopleNameTheOthersAtTheViewersTable(): void
     {
@@ -342,7 +342,8 @@ final class ApiLoungeControllerTest extends WebTestCase
         self::assertNull($this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'left the table: not met any more');
 
         // Their round runs: the viewer solved it in advance (in the lounge), the table mate solves it now - not met by the
-        // table; once they too solved it in advance, met again - heard, but their camera stays off (AdvanceCamera)
+        // table; once they too solved it in advance, met again - kept playable, their camera off (AdvanceCamera); whether they
+        // get into the table's room at all is the key's rule (ApiTableVideoTokenControllerTest: never more than the hall)
         $bus->dispatch(new \SpeedPuzzling\Web\Message\JoinOnlineTable(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope(), OnlineRoundsFixture::ROUND_ONLINE_SOLO, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, $tableId));
         self::assertSame(self::VIDEO_ANONYMOUS, $this->videoOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS), 'back at the table: met');
         $this->connection->executeStatement(
@@ -362,7 +363,7 @@ final class ApiLoungeControllerTest extends WebTestCase
 
         $this->connection->executeStatement($advance, ['participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO]);
         $mate = $this->personOf(OnlineRoundsFixture::PARTICIPANT_ANONYMOUS);
-        self::assertSame(self::VIDEO_ANONYMOUS, $mate['video'] ?? null, 'solved in advance too: met at the table, heard');
+        self::assertSame(self::VIDEO_ANONYMOUS, $mate['video'] ?? null, 'solved in advance too: met at the table, kept playable');
         self::assertArrayHasKey('cameraConnection', $mate, 'their camera stays off until the round ends');
         self::assertNull($mate['cameraConnection']);
     }

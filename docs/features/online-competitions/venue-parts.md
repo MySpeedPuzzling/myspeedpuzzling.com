@@ -1668,7 +1668,8 @@ microphone; closing the page sends `leave_table` by `sendBeacon`.
 
 **Cost** (statements per request, `LoungeVenueQueryCountTest`): a cold venue build +1 without tables, +2 with one (tables,
 seats); a warm venue read unchanged (a seated viewer adds 0); `…/lounge?table=` = the hall chat + 2 (warm 12 vs 10);
-`people` unchanged (the table mates come from the cached venue it already reads); the moderation page + the tables read for the visit and one chat statement while visiting. No new
+`people` of a seated viewer +0 warm, +1 cold (the shared tables read; the table mates come from the cached venue it
+already reads - pinned); the moderation page + the tables read for the visit and one chat statement while visiting. No new
 polling: the tables ride on the venue's paced reads and signals; the table chat reads only on its own signal (and the
 20 s pace without a stream).
 
@@ -1692,7 +1693,9 @@ after their tap; a lounge camera turned on at the table reaches the table's othe
 the press (before GO), their seat leaves the list within 2.5-4.6 s, and they send nothing afterwards.
 Fixed after the walk: own acts read at once, a close says nothing by itself, "closing" only during the countdown;
 **`people` gives the others at the viewer's own table their video id** (`OnlinePeople::loungeMetBy()` - without it the
-table's room played nobody: 0 bytes at a table of two); the page says "Moving to …" while the table's room joins, never
+table's room played nobody: two re-walks measured 0 bytes at a table of two; the first audio run heard 13.8 kbit/s, its
+cause not confirmed - the two may have been met another way; a mate who solved the round in advance keeps the id without
+a camera, and the table's key refuses whom the hall keeps out of its video, `ApiTableVideoTokenControllerTest`); the page says "Moving to …" while the table's room joins, never
 "No video now" (`loungeStatus().videoRole`); a table's end (closed) reads the venue by the spread signal (every seated
 page at once), a refused key at once.
 
@@ -1702,7 +1705,8 @@ on a day without live video (the visit card stands under `canListen`), the phone
 - Tests: `LoungeTablesTest` (caps under the lock until the commit, knock, close rules, tidy, solving again), the
   Blocklist / PrivateProfile / HtmlEscaping canaries (a table's seats, knocks, chat, the moderation list), 
   `LoungeVenueQueryCountTest`, `SerializedByLockMessagesTest`, `OnlineModerationControllerTest` ("closing"),
-  `ApiLoungeControllerTest::testPeopleNameTheOthersAtTheViewersTable`,
+  `ApiLoungeControllerTest::testPeopleNameTheOthersAtTheViewersTable`, `ApiTableVideoTokenControllerTest` (only who sits
+  there; never more open than the hall),
   `tests/online-lounge-panel-harness.mjs` (9 F3 scenarios), `tests/online-compete-video-harness.mjs` (a table is a room
   of its own; the round's camera wins), `CompeteTextsTest` (the panel's own `lounge_*.js` parts).
 

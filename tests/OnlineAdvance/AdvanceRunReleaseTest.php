@@ -24,6 +24,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineTimelapse\OnlineTimelapseScene;
 use SpeedPuzzling\Web\Tests\OverridesFeatureFlagEnv;
+use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Value\OnlineAdvanceReleaseProblem;
 use SpeedPuzzling\Web\Value\RoundClock;
@@ -220,7 +221,7 @@ final class AdvanceRunReleaseTest extends KernelTestCase
     {
         $this->pair();
         $run = $this->scene->accept($this->pairsRun(), seconds: 1750);
-        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = NOW() WHERE id IN (:a, :b)', ['a' => self::OLIVIA, 'b' => AdvanceRunScene::PERSON]);
+        $this->database->executeStatement('UPDATE competition_participant SET deleted_at = ' . TestClock::SQL_NOW . ' WHERE id IN (:a, :b)', ['a' => self::OLIVIA, 'b' => AdvanceRunScene::PERSON]);
         $this->scene->roundRan(61);
 
         self::assertSame([], $this->released());
@@ -236,7 +237,7 @@ final class AdvanceRunReleaseTest extends KernelTestCase
         $this->scene->roundRan(61);
         $held = $this->fresh($run);
         self::assertTrue($held->isHeld());
-        $this->database->executeStatement('UPDATE online_advance_run SET released_at = NOW() WHERE id = :run', ['run' => $run->id->toString()]);
+        $this->database->executeStatement('UPDATE online_advance_run SET released_at = ' . TestClock::SQL_NOW . ' WHERE id = :run', ['run' => $run->id->toString()]);
 
         self::assertSame([], $this->released());
         self::assertNull($this->officialSeconds(OnlineRoundsFixture::ENTRY_ANONYMOUS), 'what the other one recorded is not recorded over');

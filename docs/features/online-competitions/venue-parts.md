@@ -1551,9 +1551,10 @@ not hear the answer, and muted people they could not hear. `assets/online/lounge
   phones have for cameras). Older than that nobody is heard and the line says that our server does not answer - a mute
   that cannot reach the page must not leave the voice on. A new session, a connection that broke and switching off forget the
   list; a new one is asked for at once, and only an answer asked for after that counts (`reading()`). The other hosts do not
-  hang on it. Counted by `performance.now()`, a clock nobody sets. **The phones have the same** since: an answer too old for
-  its cameras (`camerasTrustedUntilMs()`: 8 s after a read was wanted and none came, 9 s without a live stream) lets nobody
-  but the hosts be heard either (`lounge_panel.js` `syncVideo()`), and the next one brings the voices back.
+  hang on it. Counted by `performance.now()`, a clock nobody sets. **The phones have the same** since
+  (`lounge_panel.js` `syncVideo()`): 15 s after the last answer without a live stream, 14 s after a read was wanted and none came
+  - the age of its cameras + 6 s (`VOICES_TRUSTED_LONGER_MS`), so that one slow read is no gap in the talk - only the hosts
+  are heard, and the next answer brings the voices back.
 - **Whoever solves is heard by nobody, and no microphone comes back by itself** - one rule where the list is read
   (`LoungeAccess::countingAmong()`), for `voices`, `heard`, `me.voice`, the places, "Hands only" and the camera alike: not of
   somebody solving (`stillSolvingAmong()`), and none opened before the start of a round its person is entered in, from a minute

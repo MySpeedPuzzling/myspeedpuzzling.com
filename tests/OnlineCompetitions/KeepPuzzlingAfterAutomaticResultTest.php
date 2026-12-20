@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Events\OfficialRoundResultsPublished;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineFinish;
 use SpeedPuzzling\Web\Message\AutoConfirmOnlineRound;
 use SpeedPuzzling\Web\Message\ConfirmOnlineResult;
@@ -15,6 +16,7 @@ use SpeedPuzzling\Web\Message\CreateOnlinePairingCode;
 use SpeedPuzzling\Web\Message\RecordOnlineEntryEvents;
 use SpeedPuzzling\Web\Message\RecordRoundResults;
 use SpeedPuzzling\Web\Message\RedeemOnlinePairingCode;
+use SpeedPuzzling\Web\Message\ResetRoundStopwatch;
 use SpeedPuzzling\Web\Query\GetParticipantsSheetState;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineReviewEntry;
@@ -27,16 +29,19 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineMediaKind;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
+use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundEntryRef;
 use SpeedPuzzling\Web\Value\RoundEntryResult;
 use SpeedPuzzling\Web\Value\RoundResultChange;
 use SpeedPuzzling\Web\Value\RoundResultField;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
 use Symfony\Component\Messenger\Stamp\HandledStamp;
@@ -334,6 +339,309 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
     }
 
     /**
+     * The walk of 2026-12-20: the automatic confirmation came while a host's result stood and did nothing; once the host took
+     * it back nobody asked again, and their own Done stayed "being verified" until the round ended. Now it is asked again as
+     * after a Done - also when the own time had been recorded before the host typed another one
+     */
+    #[DataProvider('provideWhenTheOwnTimeWasConfirmed')]
+    public function testAHostsResultTakenBackLetsTheOwnDoneBeRecordedAgain(bool $recordedBefore): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $own = $recordedBefore ? RoundEntryResult::finished(20) : RoundEntryResult::none();
+
+        if ($recordedBefore) {
+            $this->recordedByItself();
+        } else {
+            $this->tap(self::PHONE, $this->startMs + 20_000);
+        }
+
+        $this->atTheDesk(RoundResultField::Result, $own, RoundEntryResult::finished(160));
+        $this->confirm();
+        self::assertSame(160, $this->officialSeconds(), 'a person\'s result wins');
+
+        $this->transport()->reset();
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(160), RoundEntryResult::none());
+        self::assertNull($this->officialSeconds());
+        self::assertNotSame('confirmed', $this->state()['review'] ?? null, 'nothing is recorded now');
+        self::assertSame([OnlineAutoConfirmTiming::DELAY_MS], $this->queued(), 'as after a Done: never sooner than the undo allows');
+
+        $this->confirm();
+        self::assertSame(20, $this->officialSeconds());
+        self::assertSame('confirmed', $this->state()['review'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function provideWhenTheOwnTimeWasConfirmed(): iterable
+    {
+        yield 'asked while the host\'s result stood' => [false];
+        yield 'recorded before the host typed another' => [true];
+    }
+
+    /**
+     * Published results are final (venue.md §4): a result a host removes from them does not come back by itself - whether
+     * they were published before the removal or in the half minute between it and the queued confirmation
+     */
+    #[DataProvider('provideWhenTheResultsWerePublished')]
+    public function testAResultAHostRemovedNeverComesBackToPublishedResults(bool $recordedBefore, bool $publishedFirst): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $own = $recordedBefore ? RoundEntryResult::finished(20) : RoundEntryResult::none();
+        $recordedBefore ? $this->recordedByItself() : $this->tap(self::PHONE, $this->startMs + 20_000);
+        $this->atTheDesk(RoundResultField::Result, $own, RoundEntryResult::finished(160));
+
+        if ($publishedFirst) {
+            $this->publish();
+        }
+
+        $this->transport()->reset();
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(160), RoundEntryResult::none());
+        self::assertSame($publishedFirst ? [] : [OnlineAutoConfirmTiming::DELAY_MS], $this->queued());
+
+        if ($publishedFirst === false) {
+            $this->publish();
+        }
+
+        $this->transport()->reset();
+        $this->confirm();
+        $this->confirmRound();
+        self::assertNull($this->officialSeconds());
+        self::assertSame([], array_filter($this->transport()->getSent(), static fn (Envelope $envelope): bool => $envelope->getMessage() instanceof OfficialRoundResultsPublished), 'nobody is told again');
+    }
+
+    /**
+     * @return iterable<string, array{bool, bool}>
+     */
+    public static function provideWhenTheResultsWerePublished(): iterable
+    {
+        yield 'a Done not recorded yet, published before' => [false, true];
+        yield 'a Done not recorded yet, published meanwhile' => [false, false];
+        yield 'recorded before, published before' => [true, true];
+        yield 'recorded before, published meanwhile' => [true, false];
+    }
+
+    /**
+     * Round's end, the host publishes at once: a Done tapped just before is still recorded by its own confirmation - also
+     * when the host had typed something into the wrong row and taken it back while the puzzler was still solving
+     */
+    #[DataProvider('provideTypedWhileSolving')]
+    public function testADoneJustBeforeTheResultsWerePublishedIsStillRecorded(bool $typedWhileSolving): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+
+        if ($typedWhileSolving) {
+            $this->atTheDesk(RoundResultField::Result, RoundEntryResult::none(), RoundEntryResult::finished(160));
+            $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(160), RoundEntryResult::none());
+            $this->connection->executeStatement(
+                'UPDATE competition_participant_round SET result_entered_at = to_timestamp(:at) AT TIME ZONE \'UTC\' WHERE id = :id',
+                ['at' => intdiv($this->startMs, 1000) + 10, 'id' => OnlineRoundsFixture::ENTRY_CONNECTED],
+            );
+        }
+
+        $this->tap(self::PHONE, $this->startMs + 20_000);
+        $this->publish();
+        $this->confirm();
+        self::assertSame(20, $this->officialSeconds());
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function provideTypedWhileSolving(): iterable
+    {
+        yield 'never touched by a host' => [false];
+        yield 'typed and taken back while solving' => [true];
+    }
+
+    /**
+     * A host removed the recorded time: their word about it lasts, whatever they type over the empty entry later
+     *
+     * @param list<RoundEntryResult> $typed each typed in turn, the last one is removed
+     */
+    #[DataProvider('provideWhatAHostTyped')]
+    public function testARecordedTimeAHostRemovedStaysRemoved(bool $removedFirst, array $typed): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        // Official times are whole seconds, the Done is not
+        $this->recordedByItself(20_700);
+        $this->transport()->reset();
+        $now = RoundEntryResult::finished(20);
+
+        foreach ([...($removedFirst ? [RoundEntryResult::none()] : []), ...$typed, RoundEntryResult::none()] as $next) {
+            $this->atTheDesk(RoundResultField::Result, $now, $next);
+            $now = $next;
+        }
+
+        self::assertSame([], $this->queued());
+        $this->confirm();
+        $this->confirmRound();
+        self::assertNull($this->officialSeconds());
+    }
+
+    /**
+     * @return iterable<string, array{bool, list<RoundEntryResult>}>
+     */
+    public static function provideWhatAHostTyped(): iterable
+    {
+        yield 'another time' => [true, [RoundEntryResult::finished(160)]];
+        yield 'did not start' => [true, [RoundEntryResult::didNotStart()]];
+        yield 'the same time over the recorded one' => [false, [RoundEntryResult::finished(20)]];
+        yield 'another one, then the same again' => [false, [RoundEntryResult::finished(160), RoundEntryResult::finished(20)]];
+    }
+
+    /**
+     * The pieces reported at the time-up follow the same rules: the own ones a host removed stay removed, another number
+     * typed over them and taken back lets them count again - never on results published meanwhile
+     */
+    #[DataProvider('provideThePiecesAfterATakeBack')]
+    public function testThePiecesAtTimeUpFollowTheSameRules(int $typed, bool $published, null|int $pieces): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->endOnlineRound();
+        $this->record(self::PHONE, [self::event('timeup.pieces', RoundClock::milliseconds(TestClock::now()), ['pieces' => 412, 'measure' => 'placed'])]);
+        $this->confirm();
+        self::assertSame(412, $this->officialPieces());
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::unfinished(412), RoundEntryResult::unfinished($typed));
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::unfinished($typed), RoundEntryResult::none());
+
+        if ($published) {
+            $this->publish();
+        }
+
+        $this->confirm();
+        self::assertSame($pieces, $this->officialPieces());
+    }
+
+    /**
+     * @return iterable<string, array{int, bool, null|int}>
+     */
+    public static function provideThePiecesAfterATakeBack(): iterable
+    {
+        yield 'another number' => [430, false, 412];
+        yield 'another number, published meanwhile' => [430, true, null];
+        yield 'the own number' => [412, false, null];
+    }
+
+    public function testRecordedPiecesAHostRemovedStayRemovedAfterALaterReportToo(): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->endOnlineRound();
+        $nowMs = RoundClock::milliseconds(TestClock::now());
+        $this->record(self::PHONE, [self::event('timeup.pieces', $nowMs, ['pieces' => 412, 'measure' => 'placed'])]);
+        $this->confirm();
+        $this->record(self::PHONE, [self::event('timeup.pieces', $nowMs + 1000, ['pieces' => 430, 'measure' => 'placed'])]);
+        self::assertSame(412, $this->officialPieces());
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::unfinished(412), RoundEntryResult::none());
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::none(), RoundEntryResult::finished(160));
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(160), RoundEntryResult::none());
+        $this->confirm();
+
+        self::assertNull($this->officialPieces());
+    }
+
+    public function testARemovalInTheSameSetAsTheNextResultLastsToo(): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->recordedByItself();
+        [$own, $none, $typed] = [RoundEntryResult::finished(20), RoundEntryResult::none(), RoundEntryResult::finished(160)];
+        $this->atTheDeskAtOnce([[$own, $none], [$none, $typed]]);
+        $this->transport()->reset();
+        $this->atTheDesk(RoundResultField::Result, $typed, $none);
+
+        self::assertSame([], $this->queued());
+        $this->confirmRound();
+        self::assertNull($this->officialSeconds());
+    }
+
+    public function testWhatAHostConfirmedInTheReviewStaysTheirsAfterATypedResultIsTakenBack(): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->tap(self::PHONE, $this->startMs + 20_000);
+        $this->confirmAsAHost($this->startMs + 20_000);
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::finished(160));
+        $this->transport()->reset();
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(160), RoundEntryResult::none());
+
+        self::assertSame([], $this->queued());
+        $this->confirm();
+        $this->confirmRound();
+        self::assertNull($this->officialSeconds());
+    }
+
+    /**
+     * Published by mistake and opened again: from then on a take-back works as before the publishing
+     */
+    public function testOnceTheResultsAreUnpublishedATakeBackAsksAgain(): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->tap(self::PHONE, $this->startMs + 20_000);
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::none(), RoundEntryResult::finished(160));
+        $this->publish();
+        $this->publish(false);
+        $this->transport()->reset();
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(160), RoundEntryResult::none());
+
+        self::assertSame([OnlineAutoConfirmTiming::DELAY_MS], $this->queued());
+        $this->confirm();
+        self::assertSame(20, $this->officialSeconds());
+    }
+
+    /**
+     * Reset and started again between the take-back and its confirmation: the Done is the earlier run's, never recorded in
+     * the new one - and a host's word about the earlier run's time does not hold the new one's
+     */
+    #[DataProvider('provideWhenTheOwnTimeWasConfirmed')]
+    public function testARoundStartedAgainForgetsTheRunThatWas(bool $recordedBefore): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+
+        if ($recordedBefore) {
+            $this->recordedByItself();
+            $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::none());
+        } else {
+            $this->tap(self::PHONE, $this->startMs + 20_000);
+            $this->atTheDesk(RoundResultField::Result, RoundEntryResult::none(), RoundEntryResult::finished(160));
+            $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(160), RoundEntryResult::none());
+        }
+
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new ResetRoundStopwatch(self::ROUND, self::COMPETITION));
+        $this->entityManager()->clear();
+        $earlierStartMs = $this->startMs;
+        $round = $this->entityManager()->find(CompetitionRound::class, self::ROUND);
+        self::assertNotNull($round);
+        $round->startStopwatch(TestClock::now()->modify('-100 seconds'));
+        $this->entityManager()->flush();
+        assert($round->stopwatchStartedAt !== null);
+        $this->startMs = RoundClock::milliseconds($round->stopwatchStartedAt);
+        self::assertGreaterThan($earlierStartMs + 20_000, $this->startMs);
+
+        $this->confirm();
+        self::assertNull($this->officialSeconds());
+
+        $this->tap(self::PHONE, $this->startMs + 35_000);
+        $this->confirm();
+        self::assertSame(35, $this->officialSeconds());
+    }
+
+    public function testNothingIsAskedAgainInAReviewRoundOrWhenAHostRemovedTheAutomaticResultItself(): void
+    {
+        // Removed by a person: their word, it does not come back by itself
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->recordedByItself();
+        $this->transport()->reset();
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::none());
+        self::assertSame([], $this->queued());
+        $this->confirm();
+        self::assertNull($this->officialSeconds());
+
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Review, start: false);
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::none(), RoundEntryResult::finished(160));
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(160), RoundEntryResult::none());
+        self::assertSame([], $this->queued(), 'the organiser confirms this round');
+    }
+
+    /**
      * @return null|string|array{string, null|int, null|int}
      */
     private function onTheBoard(): null|string|array
@@ -387,9 +695,9 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
     /**
      * Finished after 20 s, recorded by itself
      */
-    private function recordedByItself(): string
+    private function recordedByItself(int $afterMs = 20_000): string
     {
-        $momentMs = $this->startMs + 20_000;
+        $momentMs = $this->startMs + $afterMs;
         $tap = $this->tap(self::PHONE, $momentMs);
         $this->evidence($this->onlineEntryOf(OnlineRoundsFixture::ENTRY_CONNECTED), OnlineMediaKind::Button, $momentMs, $tap, verified: true);
         $this->confirm();
@@ -491,12 +799,34 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
         self::assertSame(['piecesPlaced' => 412], $this->state()['decidedByPerson'] ?? null);
     }
 
-    private function publish(): void
+    private function publish(bool $published = true): void
     {
         $round = $this->entityManager()->find(CompetitionRound::class, self::ROUND);
         self::assertNotNull($round);
-        $round->publishResults(TestClock::now());
+        $published ? $round->publishResults(TestClock::now()) : $round->unpublishResults();
         $this->entityManager()->flush();
+        $this->entityManager()->clear();
+    }
+
+    /**
+     * Several results of the entry in one change set
+     *
+     * @param list<array{RoundEntryResult, RoundEntryResult}> $changes from, to
+     */
+    private function atTheDeskAtOnce(array $changes): void
+    {
+        self::getContainer()->get(MessageBusInterface::class)->dispatch(new RecordRoundResults(
+            competitionId: self::COMPETITION,
+            roundId: self::ROUND,
+            actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE,
+            changes: array_map(static fn (array $change): RoundResultChange => RoundResultChange::forEntry(
+                clientChangeId: Uuid::uuid7()->toString(),
+                entry: RoundEntryRef::participantRound(OnlineRoundsFixture::ENTRY_CONNECTED),
+                field: RoundResultField::Result,
+                from: $change[0],
+                to: $change[1],
+            ), $changes),
+        ));
         $this->entityManager()->clear();
     }
 
@@ -565,6 +895,11 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
     private function officialSeconds(): mixed
     {
         return $this->connection->fetchOne('SELECT result_seconds FROM competition_participant_round WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
+    }
+
+    private function officialPieces(): mixed
+    {
+        return $this->connection->fetchOne('SELECT result_pieces_placed FROM competition_participant_round WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_CONNECTED]);
     }
 
     private function transport(): InMemoryTransport

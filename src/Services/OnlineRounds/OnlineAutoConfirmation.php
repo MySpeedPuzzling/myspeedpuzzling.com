@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\OnlineRounds;
 use Doctrine\DBAL\Exception as DbalException;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\OnlineResultRefused;
@@ -18,6 +19,7 @@ use SpeedPuzzling\Web\Results\OnlineReviewSuggestion;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
 use SpeedPuzzling\Web\Value\OnlineReviewAssessment;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundClock;
 
 /**
@@ -30,6 +32,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *   took back is withdrawn all the same);
  * - the round entry holds no result at all - an organiser's result always wins, whatever it is (did not start too) -
  *   and the online entry is not confirmed (idempotent: a second delivery finds the first one's confirmation);
+ * - the round's results are not published since a person removed a result from this entry (isRemovedFromPublished());
  * - what is confirmed is what the review would suggest (OnlineReviewAssessment - the round's gap marks and detection
  *   included): the last Finished tap that counts - not undone, inside the round - once its undo window is over
  *   (UNDO_WINDOW_MS after the tap, compete_flow.js UNDO_WINDOW_MS: a tap that may still be taken back is never
@@ -133,6 +136,12 @@ readonly final class OnlineAutoConfirmation
             $roundEntry = $this->participantRoundRepository->get($entry->entryId);
             $onlineEntry = $this->onlineEntryRepository->get($entry->onlineEntryId);
 
+            // A host took back what they had typed over this finish and the results were published since (the confirmation
+            // was queued before): they are final without it
+            if ($takenBack === false && $this->isRemovedFromPublished($roundEntry, $ask[0], $nowMs)) {
+                continue;
+            }
+
             try {
                 // Their next finish replaces it at once - without one that may be recorded by itself, nothing is official
                 $changedRefs = $ask === null
@@ -197,6 +206,27 @@ readonly final class OnlineAutoConfirmation
 
         // A person's (published too - a "Keep puzzling" from a phone offline till then) is never reopened
         return !OnlineReviewAssessment::decidedByPerson(OnlineResultConfirmation::entryOf($this->participantRoundRepository->get($entry->entryId)), recordedAutomatically: true);
+    }
+
+    /**
+     * Published results without a result a person removed after the finish happened - final (venue.md §4). A finish made
+     * after the removal (a host typed into the wrong row while they still solved) and one no person touched are recorded
+     * as ever: the host may publish within the seconds between a Done and its confirmation.
+     */
+    private function isRemovedFromPublished(CompetitionParticipantRound $roundEntry, null|int $momentMs, int $nowMs): bool
+    {
+        $round = $roundEntry->round;
+        $officialEntry = $round->category === RoundCategory::Solo ? $roundEntry : $roundEntry->team;
+
+        if ($round->areResultsPublished() === false || $officialEntry?->resultEnteredBy === null || $officialEntry->resultEnteredAt === null) {
+            return false;
+        }
+
+        // The pieces are reported at the round's end
+        $finishedMs = $momentMs ?? RoundClock::fromRound($round, $this->clock->now())->endsAtMs ?? $nowMs;
+
+        // Stored in whole seconds
+        return RoundClock::milliseconds($officialEntry->resultEnteredAt) + 1000 > $finishedMs;
     }
 
     /**

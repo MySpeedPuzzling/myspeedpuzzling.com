@@ -134,13 +134,19 @@ export function ownResult(answer, self) {
 /**
  * Whether the board says another thing of the own result than the page shows - then the page's state is out of date:
  * - the page solves, the board has a result of theirs (a host entered it);
+ * - the page shows its own Done (`seconds`, the time on the screen - context.result()), the board an official result that is
+ *   not that time, or "did not start" (a host entered it). The own time recorded by itself is no news, and one that still
+ *   waits is the page's own word;
  * - the page shows a person's decision (`decision`, compete_flow.js personDecision()), the board another one or none
  *   (taken back, corrected).
- * A Done of their own with nobody's decision is the page's own word - never compared.
  */
-export function boardDiffers(own, { screen, decision }) {
+export function boardDiffers(own, { screen, decision, seconds = null }) {
     if (decision === null) {
-        return screen === 'running' && own !== null;
+        if (screen === 'running' || own === null) {
+            return own !== null;
+        }
+
+        return own.state === DID_NOT_START || (own.state === OFFICIAL && own.seconds !== seconds);
     }
 
     if (decision.didNotStart === true) {
@@ -322,7 +328,7 @@ export function createBoardPanel({ storage = deviceStorage(), readerOptions = {}
     const difference = () => {
         const own = ownResult(answer, context?.participantId);
 
-        return boardDiffers(own, { screen, decision }) ? JSON.stringify([own, decision]) : null;
+        return boardDiffers(own, { screen, decision, seconds: context?.result?.()?.seconds ?? null }) ? JSON.stringify([own, decision]) : null;
     };
 
     // A host entered, corrected or took back this person's result: the state says it all. Read once per difference; one

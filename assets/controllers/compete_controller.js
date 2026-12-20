@@ -126,6 +126,7 @@ import {
 } from '../online/compete_flow.js';
 import { DEFAULT_SECONDS as BUFFER_SECONDS } from '../online/frame_buffer.js';
 import { LOAD_RETRY_MS as VIDEO_RETRY_MS, loadSecondScreen, saveSecondScreen, videoOn } from '../online/compete_video_basics.js';
+import { LeftStudios } from '../online/studio_left.js';
 import {
     detectionLoadWanted,
     detectionMode,
@@ -378,7 +379,7 @@ export default class extends Controller {
                 videoToken: this.videoConfig?.urls?.token ?? null,
                 // Names for live video and the live board (people.js) - the page has the address with or without video
                 people: this.videoConfig?.urls?.people ?? this.urlsValue?.people ?? null,
-                studioAnswer: this.videoConfig?.urls?.studioAnswer ?? null,
+                studioAnswer: this.urlsValue?.studioAnswer ?? null,
             },
             // The light requests only (Redis, a few reads): events and photos write to the database and come in bursts -
             // their slow answers would push the precise samples out of the clock's window (only the newest WINDOW_SIZE count)
@@ -390,6 +391,8 @@ export default class extends Controller {
             onAnswer: (name, answer) => this.noteAnswer(name, answer),
         });
         this.clock.sync();
+        // "Leave the studio" a page before this one could not tell: now - with or without live video
+        this.leftStudios = new LeftStudios({ api: this.api, storage: this.storage, participantId: this.participantId });
 
         this.frameBuffer = createFrameBuffer({ now: () => this.clock.toServerMs(performance.now()) });
         // The panels' mount elements (templates/compete/_panels.html.twig) - mounted from the first render on
@@ -452,6 +455,7 @@ export default class extends Controller {
         this.unlisten();
         this.stream?.close();
         window.clearTimeout(this.videoLoadTimer);
+        this.leftStudios?.close();
         this.videoPage?.close().catch(() => {});
         this.videoPage = null;
         window.clearTimeout(this.detectionLoadTimer);
@@ -1770,8 +1774,12 @@ export default class extends Controller {
         const report = resultReport(this.shownFinish(), this.progress);
         const decided = personDecision(this.state) !== null;
 
-        return confirmationPollMs({ state: this.state, report, settled: this.isSettled(), serverNowMs, decided })
-            ?? deskPollMs({ decided, report, view: this.view, serverNowMs, boardRead: settingOn(this.storage, 'liveResults') });
+        const asks = [
+            confirmationPollMs({ state: this.state, report, settled: this.isSettled(), serverNowMs, decided }),
+            deskPollMs({ decided, report, view: this.view, serverNowMs, boardRead: settingOn(this.storage, 'liveResults') }),
+        ].filter((ms) => ms !== null);
+
+        return asks.length === 0 ? null : Math.min(...asks);
     }
 
     /**
@@ -2528,6 +2536,7 @@ export default class extends Controller {
         this.reachableSince = performance.now();
         this.eventsOutbox?.online();
         this.mediaOutbox?.online();
+        this.leftStudios.networkIsBack();
         this.videoPage?.networkIsBack();
         this.clock.sync();
         this.refreshState();
@@ -3630,6 +3639,8 @@ export default class extends Controller {
                 serverNow: () => this.clock.serverNow(),
                 requestRender: () => this.requestRender(),
             });
+
+            this.videoPage.of(this.leftStudios);
 
             for (const [kind, ...args] of this.videoHints.splice(0)) {
                 this.videoPage[kind](...args);

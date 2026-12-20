@@ -893,10 +893,15 @@ and pages show the slide or the logo with the video-down line.
     -> their page alone reads the state at once, once more 1.5 s later if it still solves (`tellOwnResult()`).
   - **...and so does every other change of it** (corrected, pieces, did not start, taken back; every member's page of a
     pair or team): `boardDiffers()` compares the board's word on the own entry (`ownResult()`, `didNotStart`) with the
-    decision the page shows (`entry.decidedByPerson`), on `finished` and `after` too. Taken back = solving again with the
+    decision the page shows (`entry.decidedByPerson`), on `finished` and `after` too - and over the player's own Done (the
+    board's official time is not the one on the page, or "did not start"; the own time recorded by itself is no news). Taken back = solving again with the
     right clock, or what the server says once the round ended. Nobody's Done is touched: it stays in the page's progress
     and outbox and stands again, by its own moment, when the decision goes. Under the board a slow check of the state
-    (`deskPollMs()`): while a decision stands in a running round every 60 s, every 20 s with "Live results" off.
+    (`deskPollMs()`): while a decision stands in a running round every 60 s; with "Live results" off every 20 s, over the
+    own Done too.
+  - **A desk result taken back lets the own Done be recorded again** (`OnlineHostResultTakenBack`, from
+    `RecordRoundResultsHandler`): `AutoConfirmOnlineFinish` is queued once more, as after a Done (30 s, every rule read again;
+    venue.md §4) - also when the own time had been recorded before the host typed another.
   - **Nobody goes on air without a tap.** "Leave the studio" is stored (`LeaveStudio`, told again until the server has it),
     so the hosts see the guest among the earlier ones ("Was on air" - with RealtimeKit told by `onAirTo`, as there is no
     webhook for `onAirFrom`) and may invite again. A page opened again while on air (a reload, the
@@ -904,6 +909,14 @@ and pages show the slide or the logo with the video-down line.
     is sent before it, the microphone then starts as it was (`msp-compete-studio-muted`, per invitation). A dropped
     connection without a reload still comes back by itself. The result window closes when the studio comes and "My result"
     is not offered on air (`context.studio()`).
+    **A Leave the server did not get** is kept on the device per link (`studio_left.js`, only invitation ids) and told when a
+    page opens again, also one without live video (`LeftStudios`, made by the controller; the address is in the page's own
+    `urls`); that invitation is not offered as "Go back" any more, a newer one is untouched. Leaving works without
+    a media server and with the round's video turned off.
+  - **"On air", Mute and Leave are a bar of their own** (`_video_studio_bar.html.twig`): above the camera, the studio and the
+    panels on every size, sticky while the page scrolls. It is there only while the studio has taken the place of the
+    round's screens, so it never covers a solver's clock or Finished. The microphone's trouble is said in the studio under
+    it, so the bar stays one row on a phone held sideways. The panels stand after the studio.
   - **A mute is told to the room before our clone of the track stops** (`letGo()`): the SDK's `audioEnabled` /
     `videoEnabled` are "the given track is live and enabled", so its disable does nothing once the clone is dead - the
     others kept "Talking to the participants" for a muted host. A microphone started silent is published muted and the

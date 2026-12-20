@@ -31,6 +31,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * a join), `invite_not_found` 404 (unknown, or another participant's), `invite_not_open` / `invite_expired` 409,
  * `invalid_fields` 422. Once committed, the heartbeat's signal of the invitation goes (StudioLiveUpdates::answered()).
  * `"leave"` = "Leave the studio" (LeaveStudio): `ended` - then the guest is taken out of the studio on every device.
+ * Always possible: without a media server it is stored all the same.
  */
 final class ApiStudioAnswerController extends AbstractController
 {
@@ -54,10 +55,6 @@ final class ApiStudioAnswerController extends AbstractController
             return $refusal;
         }
 
-        if ($this->liveVideoSettings->isAvailable() === false) {
-            return $this->api->error('video_unavailable', JsonResponse::HTTP_CONFLICT);
-        }
-
         $access = $this->api->access($token);
 
         if ($access instanceof JsonResponse) {
@@ -76,6 +73,11 @@ final class ApiStudioAnswerController extends AbstractController
 
         if ($answer === null && $leaves === false) {
             return $this->api->error('invalid_fields', JsonResponse::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        // Leaving never depends on the video: nobody stays "on air" for the hosts because the server has no keys now
+        if ($leaves === false && $this->liveVideoSettings->isAvailable() === false) {
+            return $this->api->error('video_unavailable', JsonResponse::HTTP_CONFLICT);
         }
 
         if (CanonicalUuid::isValid($inviteId) === false) {

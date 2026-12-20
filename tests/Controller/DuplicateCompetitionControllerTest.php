@@ -10,6 +10,7 @@ use Doctrine\DBAL\Connection;
 use IntlDateFormatter;
 use SpeedPuzzling\Web\Tests\DataFixtures\EventsPageFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\TestingLogin;
@@ -152,6 +153,20 @@ final class DuplicateCompetitionControllerTest extends WebTestCase
         /** @var Session $session */
         $session = $browser->getRequest()->getSession();
         self::assertStringContainsString($this->trans('event_duplicate.flash_marks'), self::text($session->getFlashBag()->peek('success')[0] ?? null));
+    }
+
+    public function testOnlineTimingIsSaidToComeAlongOnlyWhereThereIsAny(): void
+    {
+        $browser = self::createClient();
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', '/en/duplicate-event/' . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('[data-duplicate-online]', $this->trans('event_duplicate.online.comes'));
+        self::assertSelectorTextSame('[data-duplicate-online-again]', $this->trans('event_duplicate.online.again'));
+
+        $browser->request('GET', self::PATH);
+        self::assertSelectorNotExists('[data-duplicate-online], [data-duplicate-online-again]');
     }
 
     public function testTheNextEditionOfASeriesIsProposedWithTheNextNumberAndTheSameGap(): void

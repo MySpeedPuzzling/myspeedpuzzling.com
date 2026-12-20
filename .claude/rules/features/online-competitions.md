@@ -172,9 +172,9 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   (`online_rounds.start_timer`) on the event page's round row (`_organiser_round_links.html.twig`, `online` events,
   `online_round_tools()`), on the Online timing page per round, and on the compete page's waiting screen for a viewer
   with `COMPETITION_EDIT` (join-link.md "As built: Start timer where organisers look").
-- **Wizard** (§3.6): the Extras step's "Online timing" row for an online event (off by default; Simple timer / Camera;
-  join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem` + `OnlineTestRunTip` (the only test
-  run - `StopwatchTestRunTip` yields) + `StartTimerTip`; no judges tip, name tags or stopwatch display for an online event.
+- **Wizard** (§3.6): the Extras step's "Online timing" row (off by default; Simple timer / Camera;
+  join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem`, `OnlineTestRunTip`, `StartTimerTip`.
+- **A season** (venue-parts.md §10): `series_online_timing`, `OnlineRoundSetUp`, `OnlineRound::copyTo()`; a venue's wizard proposes the camera.
 - Control room `online_control_room`, accuracy report `online_accuracy`. **Live video is Cloudflare RealtimeKit, the venue's
   files go to Cloudflare R2** (plan: `docs/features/online-competitions/venue.md`, read it before any work on the venue;
   servers: `live-video-operations.md`). One provider: `src/Services/LiveVideo/`, on when all three

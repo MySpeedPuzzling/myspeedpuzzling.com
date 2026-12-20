@@ -92,7 +92,8 @@ final class OnlineRoundSettingsFormType extends AbstractType
         $builder->add('unofficialDays', IntegerType::class, [
             'required' => true,
             'label' => 'online_rounds.settings.unofficial_days.label',
-            'help' => 'online_rounds.settings.unofficial_days.help',
+            // Times are sent in on the page of the organisation's online venue
+            'help' => $options['has_venue'] === true ? 'online_rounds.settings.unofficial_days.help' : 'online_rounds.settings.unofficial_days.help_no_venue',
             'attr' => ['min' => 0, 'max' => OnlineRound::MAX_UNOFFICIAL_DAYS, 'inputmode' => 'numeric'],
         ]);
 
@@ -119,9 +120,11 @@ final class OnlineRoundSettingsFormType extends AbstractType
             'data_class' => OnlineRoundSettingsFormData::class,
             'video_available' => false,
             'detection_locked' => false,
+            'has_venue' => false,
         ]);
 
         $resolver->setAllowedTypes('video_available', 'bool');
         $resolver->setAllowedTypes('detection_locked', 'bool');
+        $resolver->setAllowedTypes('has_venue', 'bool');
     }
 }

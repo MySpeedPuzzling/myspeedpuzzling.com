@@ -22,7 +22,11 @@ use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
 use SpeedPuzzling\Web\Exceptions\OfficialResultsProtected;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
+use SpeedPuzzling\Web\Repository\CompetitionTeamRepository;
+use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\RoundUnofficialResultRepository;
 use SpeedPuzzling\Web\Query\GetRoundPuzzlePiecesCounts;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\PickRoundRecords;
 use SpeedPuzzling\Web\Services\OfficialResultsGuard;
@@ -45,6 +49,10 @@ readonly final class EditCompetitionRoundHandler
         private UnfinishedResultsFollowRoundLimit $unfinishedResultsFollowRoundLimit,
         private OnlineRoundEndSafetyNet $onlineRoundEndSafetyNet,
         private MessageBusInterface $messageBus,
+        private CompetitionParticipantRoundRepository $participantRoundRepository,
+        private CompetitionTeamRepository $teamRepository,
+        private RoundUnofficialResultRepository $unofficialResultRepository,
+        private OnlineCheckInRequestRepository $checkInRequestRepository,
     ) {
     }
 
@@ -55,7 +63,7 @@ readonly final class EditCompetitionRoundHandler
      * @throws CompetitionRoundNotFound a round of another event
      * @throws SecretPuzzlesWouldBeRevealed
      * @throws OfficialResultsProtected
-     * @throws OnlineTimingInUse a round using online timing changed to another category
+     * @throws OnlineTimingInUse a round using online timing with somebody in it changed to another category
      * @throws RoundPuzzleFormatRefused `pick` with K outside 1..N, on a round using online timing, or breaking an
      *                                  entry's per-puzzle record
      */
@@ -93,8 +101,13 @@ readonly final class EditCompetitionRoundHandler
         }
 
         // A round using online timing keeps its category (docs/features/online-competitions/join-link.md §3.3): its online
-        // entries hang on its kind of entries - a person's row in a solo round, a team's captain's row in a pair/team round
-        if ($category !== $round->category && $this->onlineRoundRepository->ofRound($round->id->toString()) !== null) {
+        // entries hang on its kind of entries - a person's row in a solo round, a team's captain's row in a pair/team round.
+        // With nobody in it yet (a duplicated date, a season set up ahead) there is nothing to hang on.
+        if (
+            $category !== $round->category
+            && $this->onlineRoundRepository->ofRound($round->id->toString()) !== null
+            && $this->isSomebodyIn($round)
+        ) {
             throw new OnlineTimingInUse(OnlineTimingInUse::ROUND_CATEGORY, [$round->name]);
         }
 
@@ -217,5 +230,18 @@ readonly final class EditCompetitionRoundHandler
         foreach ($round->roundPuzzles as $roundPuzzle) {
             $this->secretPuzzleHides->resync($roundPuzzle->puzzle);
         }
+    }
+
+    /**
+     * An entry, a team, a time sent in for it afterwards (typed for its kind of entries), or somebody waiting at the
+     * event's venue: a host's yes enters them in its solo rounds (AnswerVenueCheckInRequestHandler) - their request names
+     * the event, never a round
+     */
+    private function isSomebodyIn(CompetitionRound $round): bool
+    {
+        return $this->participantRoundRepository->findByRound($round) !== []
+            || $this->teamRepository->findByRound($round) !== []
+            || $this->unofficialResultRepository->ofRound($round->id->toString()) !== []
+            || ($round->category === RoundCategory::Solo && $this->checkInRequestRepository->isAnybodyWaiting($round->competition->id->toString()));
     }
 }

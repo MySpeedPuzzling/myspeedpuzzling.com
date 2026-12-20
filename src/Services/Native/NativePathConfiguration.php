@@ -293,6 +293,7 @@ final readonly class NativePathConfiguration
         'move_competition_round',
         'move_edition',
         'add_events_to_series',
+        'series_online_timing',
         'create_organization_from_series',
         'add_organization',
         'edit_organization',

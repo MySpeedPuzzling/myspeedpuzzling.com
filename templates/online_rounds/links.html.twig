@@ -55,6 +55,15 @@
         {% endif %}
     </section>
 
+    {# A date of a series: the same for all of them at once #}
+    {% if event_is_online and competition.series is not null and not competition.series.isRejected and is_granted('COMPETITION_SERIES_EDIT', competition.series.id.toString) %}
+        <div class="mng-section mng-card mng-card--list">
+            <ul class="mng-list">
+                {{ include('event_manage/_link_row.html.twig', {icon: 'bi-stopwatch', label: 'online_rounds.season.title', value: 'online_rounds.season.row'|trans, unset: true, url: path('series_online_timing', {seriesId: competition.series.id}), attr: 'data-series-online-timing-link'}, with_context: false) }}
+            </ul>
+        </div>
+    {% endif %}
+
     {% if venue is not null %}
         <div class="mng-section mng-card mng-card--list" data-online-venue-link>
             <div class="mng-row">

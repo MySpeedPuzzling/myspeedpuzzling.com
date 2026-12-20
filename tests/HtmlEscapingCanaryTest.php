@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Message\CreateGallery;
 use SpeedPuzzling\Web\Message\StartConversation;
+use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PuzzleFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\CollectionFixture;
 use SpeedPuzzling\Web\Message\AskToBorrowPuzzles;
@@ -1088,5 +1089,27 @@ final class HtmlEscapingCanaryTest extends WebTestCase
         $browser->request('GET', OnlineGiveawaysScene::HOSTS_PAGE);
         self::assertResponseIsSuccessful();
         $this->assertEscaped((string) $browser->getResponse()->getContent(), 'the hosts\' giveaways page');
+    }
+
+    /**
+     * "Online timing for all dates" (venue-parts.md "As built: season"): the names of a series, its date and its rounds,
+     * also inside the labels of the ticks
+     */
+    public function testOnlineTimingForAllDatesOfASeries(): void
+    {
+        $browser = self::createClient();
+        $database = self::getContainer()->get(Connection::class);
+        $database->executeStatement('UPDATE competition_series SET name = :name WHERE id = :id', ['name' => 'Series ' . self::PAYLOAD, 'id' => CompetitionSeriesFixture::SERIES_EJJ]);
+        $database->executeStatement('UPDATE competition SET name = :name WHERE id = :id', ['name' => 'Date ' . self::PAYLOAD, 'id' => CompetitionSeriesFixture::EDITION_EJJ_69]);
+        $database->executeStatement('UPDATE competition_round SET name = :name WHERE id = :id', ['name' => 'Round ' . self::PAYLOAD, 'id' => CompetitionSeriesFixture::ROUND_EJJ_69]);
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_ADMIN);
+
+        $browser->request('GET', '/en/online-series/' . CompetitionSeriesFixture::SERIES_EJJ . '/timing');
+
+        self::assertResponseIsSuccessful();
+        $html = (string) $browser->getResponse()->getContent();
+        $this->assertEscaped($html, 'online timing for all dates');
+        self::assertStringContainsString('Date ' . self::ESCAPED, $html);
+        self::assertStringContainsString('Round ' . self::ESCAPED, $html);
     }
 }

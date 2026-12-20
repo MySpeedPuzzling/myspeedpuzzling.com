@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Tests\MessageHandler;
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingInUse;
 use SpeedPuzzling\Web\Message\EditCompetition;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
@@ -14,6 +15,7 @@ use SpeedPuzzling\Web\Message\EditCompetitionSeries;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Message\MoveEventToSeries;
 use SpeedPuzzling\Web\Message\MoveRoundToCompetition;
+use SpeedPuzzling\Web\Message\SetUpOnlineVenue;
 use SpeedPuzzling\Web\Query\EventIsOnline;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
@@ -21,6 +23,7 @@ use SpeedPuzzling\Web\Repository\CompetitionSeriesRepository;
 use SpeedPuzzling\Web\Tests\DataFixtures\CompetitionSeriesFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\OrganizationFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
 use SpeedPuzzling\Web\Value\RoundCategory;
@@ -49,7 +52,7 @@ final class OnlineTimingGuardsTest extends KernelTestCase
         $this->database = self::getContainer()->get(Connection::class);
     }
 
-    public function testARoundUsingOnlineTimingStaysSolo(): void
+    public function testARoundWithPeopleUsingOnlineTimingStaysSolo(): void
     {
         try {
             $this->editRound(self::ROUND, RoundCategory::Duo);
@@ -62,10 +65,43 @@ final class OnlineTimingGuardsTest extends KernelTestCase
 
         self::assertSame('solo', $this->database->fetchOne('SELECT category FROM competition_round WHERE id = :id', ['id' => self::ROUND]));
 
+        // With nobody in it there is nothing to keep - a duplicated date, a season set up ahead
+        $this->database->executeStatement('DELETE FROM competition_participant_round WHERE round_id = :id', ['id' => self::ROUND]);
+
+        // A time sent in for it, or somebody waiting at the venue's door to be let into the solo rounds, is somebody
+        $this->database->executeStatement(
+            "INSERT INTO round_unofficial_result (id, competition_id, round_id, names, seconds, source, status, on_the_list, created_at, updated_at) VALUES (:id, :competition, :round, '[\"Puzzler\"]', 3600, 'sent', 'waiting', false, " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'competition' => self::COMPETITION, 'round' => self::ROUND],
+        );
+        $this->assertStaysSolo();
+        $this->database->executeStatement('DELETE FROM round_unofficial_result WHERE round_id = :id', ['id' => self::ROUND]);
+        $this->messageBus->dispatch(new SetUpOnlineVenue(Uuid::uuid7()->toString(), OrganizationFixture::ORGANIZATION_RIVERBEND));
+        $this->database->executeStatement(
+            "INSERT INTO online_check_in_request (id, venue_id, competition_id, typed_name, status, created_at) VALUES (:id, (SELECT id FROM online_venue WHERE organization_id = :organization), :competition, 'Puzzler', 'pending', " . TestClock::SQL_NOW . ')',
+            ['id' => Uuid::uuid7()->toString(), 'organization' => OrganizationFixture::ORGANIZATION_RIVERBEND, 'competition' => self::COMPETITION],
+        );
+        $this->assertStaysSolo();
+        $this->database->executeStatement("UPDATE online_check_in_request SET status = 'declined' WHERE competition_id = :id", ['id' => self::COMPETITION]);
+        $this->clear();
+        $this->editRound(self::ROUND, RoundCategory::Duo);
+        self::assertSame('duo', $this->database->fetchOne('SELECT category FROM competition_round WHERE id = :id', ['id' => self::ROUND]));
+
         // Without online timing a round changes its category as ever
         $this->addRound(self::SECOND_ROUND);
         $this->editRound(self::SECOND_ROUND, RoundCategory::Team);
         self::assertSame('team', $this->database->fetchOne('SELECT category FROM competition_round WHERE id = :id', ['id' => self::SECOND_ROUND]));
+    }
+
+    private function assertStaysSolo(): void
+    {
+        $this->clear();
+
+        try {
+            $this->editRound(self::ROUND, RoundCategory::Duo);
+            self::fail('A round with somebody in it became a pair round');
+        } catch (OnlineTimingInUse $refused) {
+            self::assertSame(OnlineTimingInUse::ROUND_CATEGORY, $refused->reason);
+        }
     }
 
     public function testAnEventUsingOnlineTimingStaysOnline(): void

@@ -5,26 +5,21 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
-use Ramsey\Uuid\Uuid;
-use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
 use SpeedPuzzling\Web\Message\EnableOnlineRound;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
-use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePersonalLinks;
-use SpeedPuzzling\Web\Value\OnlineCameraMode;
-use SpeedPuzzling\Web\Value\OnlineConfirmation;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundSetUp;
 use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 
 /**
  * Turns online timing on for a round (docs/features/online-competitions/README.md): its OnlineRound with the defaults
- * (the simple timer with automatic confirmation - join-link.md D3, D4 -, detection off, no video, pieces left, complete
- * puzzle required; publishing its results by itself when the event's organisation has a venue - venue-parts.md §2), and a
- * personal link for every participant of the event who is going and has none. Again on a round that has it = only the missing links.
+ * (OnlineRoundSetUp::turnOn()), and a personal link for every participant of the event who is going and has none. Again on
+ * a round that has it = only the missing links. A season of rounds at once: SetUpOnlineTimingForRounds.
  */
 #[AsMessageHandler]
 readonly final class EnableOnlineRoundHandler
@@ -35,7 +30,7 @@ readonly final class EnableOnlineRoundHandler
         private PlayerRepository $playerRepository,
         private OnlinePersonalLinks $onlinePersonalLinks,
         private ClockInterface $clock,
-        private OnlineVenueRepository $onlineVenueRepository,
+        private OnlineRoundSetUp $onlineRoundSetUp,
     ) {
     }
 
@@ -56,34 +51,17 @@ readonly final class EnableOnlineRoundHandler
             throw new CompetitionRoundNotFound();
         }
 
-        $availability = OnlineTimingAvailability::ofRound($round);
-
-        if ($availability->isAvailable() === false) {
-            throw new OnlineTimingNotAvailable($availability);
-        }
-
         $now = $this->clock->now();
 
         if ($this->onlineRoundRepository->ofRound($round->id->toString()) === null) {
-            $onlineRound = new OnlineRound(
-                id: Uuid::uuid7(),
+            $this->onlineRoundSetUp->turnOn(
                 round: $round,
-                enabledAt: $now,
-                enabledBy: $this->playerRepository->get($message->actingPlayerId),
+                hasVenue: $this->onlineRoundSetUp->hasVenue($competition->organization ?? $competition->series?->organization),
+                by: $this->playerRepository->get($message->actingPlayerId),
+                now: $now,
             );
-            // join-link.md D3, D4: a round turned on from now on is the simple timer, its times recorded automatically -
-            // the camera stays one switch away (the database default `required` / `review` keeps the older rounds)
-            $onlineRound->changeTimingMode(OnlineCameraMode::None, OnlineConfirmation::Automatic);
-            // venue-parts.md §2 "Publishing", §5: a round of an organisation with a venue publishes its results by
-            // itself and takes unofficial results for VENUE_UNOFFICIAL_DAYS after its end
-            $organization = $competition->organization ?? $competition->series?->organization;
-
-            if ($organization !== null && $this->onlineVenueRepository->findOfOrganization($organization->id->toString()) !== null) {
-                $onlineRound->changePublishing(true);
-                $onlineRound->changeUnofficialDays(OnlineRound::VENUE_UNOFFICIAL_DAYS);
-            }
-
-            $this->onlineRoundRepository->save($onlineRound);
+        } elseif (($availability = OnlineTimingAvailability::ofRound($round))->isAvailable() === false) {
+            throw new OnlineTimingNotAvailable($availability);
         }
 
         return $this->onlinePersonalLinks->giveMissing($competitionId, $now);

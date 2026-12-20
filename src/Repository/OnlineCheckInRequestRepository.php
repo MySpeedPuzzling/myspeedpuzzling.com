@@ -70,6 +70,17 @@ readonly final class OnlineCheckInRequestRepository
     }
 
     /**
+     * Somebody waits for a host's answer at the event
+     */
+    public function isAnybodyWaiting(string $competitionId): bool
+    {
+        return Uuid::isValid($competitionId) && $this->entityManager->getRepository(OnlineCheckInRequest::class)->findOneBy([
+            'competition' => strtolower($competitionId),
+            'status' => VenueCheckInStatus::Pending,
+        ]) !== null;
+    }
+
+    /**
      * The participant's check-ins that let somebody in (admitted or accepted), newest first - what a take-back undoes
      *
      * @return list<OnlineCheckInRequest>

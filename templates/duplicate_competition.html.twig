@@ -34,12 +34,14 @@
                     <li class="is-ok" data-what-moves>{{ 'event_duplicate.form.what_moves'|trans }}</li>
                     {#- What each round keeps (spws-wizard.md package D) - only for an event with rounds -#}
                     {% if has_rounds|default(false) %}<li class="is-ok" data-duplicate-kept>{{ 'event_duplicate.kept'|trans }}</li>{% endif %}
+                    {% if online_rounds|default([]) is not empty %}<li class="is-ok" data-duplicate-online>{{ 'event_duplicate.online.comes'|trans }}</li>{% endif %}
                     {% if source.registrationLink or source.entryFeeText or source.paymentInstructions %}<li class="is-warn" data-duplicate-check>{{ 'event_duplicate.check_again'|trans }}</li>{% endif %}
                 </ul>
                 <h3 class="mng-card-title mt-4">{{ 'event_duplicate.add_again'|trans }}</h3>
                 <ul class="mng-sum-lines mt-2" data-duplicate-again>
                     <li>{{ 'event_duplicate.again_people'|trans }}</li>
                     <li>{{ 'event_duplicate.again_rest'|trans }}</li>
+                    {% if online_rounds|default([]) is not empty %}<li data-duplicate-online-again>{{ 'event_duplicate.online.again'|trans }}</li>{% endif %}
                     {#- Rounds are copied without puzzles: a `pick` round's copy is "One result for the round" (competition
                         toolkit G3) - said here, and again in the message after the copy -#}
                     {% if pick_rounds|default([]) is not empty %}

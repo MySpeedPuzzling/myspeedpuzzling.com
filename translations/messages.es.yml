@@ -11797,6 +11797,41 @@ online_rounds:
             no_time: "Este mensaje no tiene un tiempo que usar - abre mejor la mesa de resultados."
             replied: "Enviado solo a esta persona."
     start_timer: "Iniciar cronómetro"
+    # Online timing for all dates of a series (docs/features/online-competitions/venue-parts.md "As built: season")
+    season:
+        title: "Cronometraje en línea para todas las fechas"
+        row: "Los mismos ajustes para muchas rondas a la vez"
+        intro: "Elige los ajustes una sola vez y configura juntas las rondas de las próximas fechas."
+        in_person: "El cronometraje en línea es para eventos en línea: las fechas de esta serie son presenciales."
+        nothing_title: "Ahora no hay rondas que configurar"
+        nothing: "Cuando una próxima fecha tenga una ronda con límite de tiempo y sin cronometraje en línea, aparecerá aquí."
+        settings_title: "Ajustes de estas rondas"
+        settings_help: "Puedes cambiarlos más tarde en cada ronda."
+        same_as: "Igual que %round%, %date%"
+        needs_pictures: "Con la cámara, un resultado se registra automáticamente solo si hay una imagen de alrededor del final. Si no, decides tú en la revisión."
+        more: "Más ajustes"
+        dates_title: "Qué rondas"
+        dates_help: "Solo las rondas marcadas reciben el cronometraje en línea. Todos los que ya van reciben al instante un enlace personal."
+        tick_all: "Marcar todas"
+        untick_all: "Desmarcar todas"
+        later: "{1}1 fecha más aparecerá aquí cuando configures estas.|[0,Inf[%count% fechas más aparecerán aquí cuando configures estas."
+        submit: "{0}Configurar las rondas|{1}Configurar 1 ronda|]1,Inf[Configurar %count% rondas"
+        settled: "{1}1 fecha sin nada que configurar|[0,Inf[%count% fechas sin nada que configurar"
+        edit_round: "Editar la ronda"
+        state:
+            in_use: "ya tiene cronometraje en línea"
+            started: "ya ha empezado"
+            in_person_event: "presencial"
+            pick_format: "los participantes eligen entre varios puzzles: el cronometraje en línea necesita un solo resultado para toda la ronda"
+            no_time_limit: "sin límite de tiempo"
+        error:
+            none_ticked: "Marca al menos una ronda."
+            changed: "Algunas rondas han cambiado mientras tanto, así que no se ha configurado nada. Revisa la lista e inténtalo de nuevo."
+            too_many: "{1}Configura como máximo 1 fecha a la vez.|[0,Inf[Configura como máximo %count% fechas a la vez."
+        flash:
+            set_up: "{0}No se ha cambiado nada.|{1}El cronometraje en línea está activado en 1 ronda.|]1,Inf[El cronometraje en línea está activado en %count% rondas."
+            left_alone: "{1}1 ronda se ha quedado como estaba: %rounds%.|[0,Inf[%count% rondas se han quedado como estaban: %rounds%."
+            links: "{1}Se ha creado 1 enlace personal.|[0,Inf[Se han creado %count% enlaces personales."
     join_link:
         title: "Enlace de inscripción"
         intro: "Un enlace para todo el evento: quien lo tenga se inscribe por su cuenta en una ronda abierta y recibe su enlace personal al instante. Compártelo en tu grupo, tu boletín o tu directo."
@@ -11902,6 +11937,7 @@ online_rounds:
             is_on: "{0}Desactivado|{1}Durante 1 día después de la ronda|]1,Inf[Durante %count% días después de la ronda"
             label: "Días para enviar un tiempo después de la ronda"
             help: "Quien no pudo estar en la ronda en directo envía su tiempo en la página de tu sede con la contraseña. Los aceptas en la mesa de resultados; se muestran aparte de los resultados oficiales, nunca clasificados. 0 = desactivado."
+            help_no_venue: "Para organizaciones con una sala en línea: quien no pudo estar en la ronda en directo envía allí su tiempo. 0 = desactivado."
         live_note: "Los móviles de los participantes que estén abiertos recogen el cambio en unos segundos."
         save: "Guardar ajustes"
         reference:
@@ -11934,7 +11970,7 @@ online_rounds:
             enter: "Inscríbelos en la hoja de participantes"
             later_links: "Quienes se apunten más tarde por su cuenta reciben su enlace al instante. Quienes añadas también tienen uno: se lo envías tú."
         in_use:
-            round_category: "El cronometraje en línea está activado en %rounds%: solo funciona en rondas individuales, así que la ronda sigue siendo individual."
+            round_category: "El cronometraje en línea está activado en %rounds% y ya hay alguien dentro o esperando entrar, así que la ronda conserva su categoría."
             event_in_person: "El cronometraje en línea está activado en %rounds%: solo funciona en un evento en línea, así que el evento sigue siendo en línea."
             series_in_person: "Hay fechas de esta serie que usan cronometraje en línea (%rounds%): solo funciona en eventos en línea, así que la serie sigue siendo en línea."
             round_move: "El cronometraje en línea está activado en %rounds%: solo funciona en un evento en línea, así que la ronda solo se puede mover a un evento en línea."
@@ -11962,7 +11998,7 @@ online_rounds:
                 running: "En curso"
                 finished: "Terminada"
             in_person_event: "Presencial"
-            pick_format: "Solo un resultado por ronda"
+            pick_format: "Necesita un solo resultado para toda la ronda"
             set_up: "Configurar"
             settings: "Ajustes"
             no_time_limit: "Sin límite de tiempo"
@@ -12673,6 +12709,9 @@ event_duplicate:
     add_again: "Lo añades de nuevo"
     again_people: "Los participantes, los puzzles y los resultados."
     again_rest: "Los árbitros, las fotos y el enlace a resultados en otra web."
+    online:
+        comes: "El cronometraje en línea, con los ajustes que tiene ahora cada ronda."
+        again: "Del cronometraje en línea: los enlaces personales, el enlace de inscripción, las personas que pueden hacer la ronda por adelantado, la emisión de YouTube, la imagen de referencia, los sorteos y los mensajes."
     flash_formats: "Después elige de nuevo cómo se resuelve."
     flash_marks: "También hay que volver a poner las etiquetas de los puzzles y los puzzles sin caja."
 puzzle_tags:

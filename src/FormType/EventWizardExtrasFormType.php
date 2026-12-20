@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Results\EventWizardExtrasState;
 use SpeedPuzzling\Web\Value\DisplayKind;
 use SpeedPuzzling\Web\Value\DisplayPreset;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\QrTagMode;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\CallbackTransformer;
@@ -129,6 +130,16 @@ final class EventWizardExtrasFormType extends AbstractType
                 'choices' => [OnlineCameraMode::None, OnlineCameraMode::Required],
                 'choice_label' => static fn (OnlineCameraMode $mode): string => 'online_rounds.settings.camera_mode.' . $mode->value,
             ]);
+            if ($state->hasVenue) {
+                $builder->add('onlineConfirmation', EnumType::class, [
+                    'class' => OnlineConfirmation::class,
+                    'expanded' => true,
+                    'label' => 'online_rounds.settings.confirmation.label',
+                    'choices' => [OnlineConfirmation::Automatic, OnlineConfirmation::Review],
+                    'choice_label' => static fn (OnlineConfirmation $confirmation): string => 'online_rounds.settings.confirmation.' . $confirmation->value,
+                ]);
+            }
+
             $builder->add('onlineJoin', CheckboxType::class, [
                 'label' => 'online_rounds.join_link.switch',
                 'help' => 'event_wizard.extras.online_join_help',

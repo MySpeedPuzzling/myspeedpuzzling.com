@@ -205,13 +205,13 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
         $this->connection->executeStatement("UPDATE online_stage SET scene = 'presentation', slide_id = :slide WHERE competition_id = :id", ['slide' => $slide, 'id' => self::EVENT]);
         $this->write('board');
         $stage = self::getContainer()->get(OnlineStageView::class);
-        self::assertNotNull($stage->of($this->day())['slide'] ?? null, 'the round runs - no test otherwise');
+        $running = $stage->of($this->day());
 
         $this->connection->executeStatement('UPDATE competition_round SET stopwatch_status = NULL, stopwatch_started_at = NULL WHERE id = :id', ['id' => self::ROUND]);
-        $answer = $stage->of($this->day());
+        $reset = $stage->of($this->day());
 
-        self::assertNotNull($answer);
-        self::assertNull($answer['slide']);
+        self::assertSame([$slide, null], [$running['slide']['id'] ?? null, $reset['slide']['id'] ?? null]);
+        self::assertNotNull($reset);
     }
 
     /**

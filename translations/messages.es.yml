@@ -12013,7 +12013,7 @@ online_rounds:
             ready: "Listos: %count% de %of%"
             finished: "Terminados: %count% de %of%"
             offline: "Sin conexión: %count%"
-            ahead: "Hechos por adelantado: %count%"
+            ahead: "Por adelantado: %count%"
         row:
             late: "Llegó tarde"
             no_pictures: "Sin fotos"

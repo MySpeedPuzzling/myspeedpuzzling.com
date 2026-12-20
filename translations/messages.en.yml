@@ -12259,7 +12259,7 @@ online_rounds:
             ready: "Ready: %count% of %of%"
             finished: "Finished: %count% of %of%"
             offline: "Offline: %count%"
-            ahead: "Solved in advance: %count%"
+            ahead: "In advance: %count%"
         row:
             late: "Came late"
             no_pictures: "No pictures"

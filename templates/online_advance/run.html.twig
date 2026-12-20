@@ -28,9 +28,12 @@
 
     <section class="mng-section">
         {{ include('organizer/_section_head.html.twig', {title: name, help: ('online_advance.lists.' ~ list)|trans}, with_context: false) }}
-        <p class="online-advance-result" data-advance-result>
-            {{- result.text ?? 'online_advance.hosts.not_finished'|trans -}}
-        </p>
+        {#- Still solving: there is nothing to say of a result yet, and "not finished" would read as one -#}
+        {% if result is not null or list != 'going' %}
+            <p class="online-advance-result" data-advance-result>
+                {{- result.text ?? 'online_advance.hosts.not_finished'|trans -}}
+            </p>
+        {% endif %}
         <ul class="mng-facts">
             {% if started_at is not null %}<li>{{ 'online_advance.hosts.started'|trans({'%when%': organizer_moment(started_at, zone, round.timezoneAssumed)}) }}</li>{% endif %}
             {% if tries|length > 1 %}{% for one in tries %}<li>{% if one.id == run.id %}<strong>{{ 'online_advance.hosts.try'|trans({'%try%': loop.index, '%tries%': loop.length}) }}</strong>{% else %}<a href="{{ path('online_advance_run', {roundId: round_id, runId: one.id}) }}">{{ 'online_advance.hosts.try'|trans({'%try%': loop.index, '%tries%': loop.length}) }}</a>{% endif %}</li>{% endfor %}{% endif %}

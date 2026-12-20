@@ -12013,7 +12013,7 @@ online_rounds:
             ready: "Bereit: %count% von %of%"
             finished: "Fertig: %count% von %of%"
             offline: "Offline: %count%"
-            ahead: "Im Voraus gepuzzelt: %count%"
+            ahead: "Im Voraus: %count%"
         row:
             late: "Kam zu spät"
             no_pictures: "Keine Bilder"

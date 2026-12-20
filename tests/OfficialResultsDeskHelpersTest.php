@@ -509,6 +509,19 @@ final class OfficialResultsDeskHelpersTest extends TestCase
         );
     }
 
+    /**
+     * The controller itself runs in no test: the line once stood in another method, where `held` does not exist, and the desk
+     * never started
+     */
+    public function testTheQuestionBeforePublishingSaysHowManyComeInLater(): void
+    {
+        $controller = (string) file_get_contents(__DIR__ . '/../assets/controllers/results_desk_controller.js');
+        self::assertSame(1, preg_match('/\n    openPublish\(event\) \{\n(.*?)\n    \}\n/s', $controller, $method));
+        self::assertStringContainsString('const { missing, held } = missingAtPublish(', $method[1]);
+        self::assertStringContainsString('data-publish-held', $method[1]);
+        self::assertSame(1, substr_count($controller, 'data-publish-held'));
+    }
+
     public function testDeskMomentsCarryTheDateUnlessOnTheRoundsDayToday(): void
     {
         $round = '2027-01-16T18:00:00+01:00';

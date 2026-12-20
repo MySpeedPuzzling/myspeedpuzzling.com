@@ -12004,7 +12004,7 @@ online_rounds:
             ready: "準備完了：%of%人中%count%人"
             finished: "完成：%of%人中%count%人"
             offline: "オフライン：%count%人"
-            ahead: "事前に完了：%count%人"
+            ahead: "事前の参加：%count%人"
         row:
             late: "遅れて届いた"
             no_pictures: "写真なし"

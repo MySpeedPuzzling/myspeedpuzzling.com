@@ -1146,10 +1146,6 @@ export default class extends Controller {
         const qualified = ranked.filter((entry) => entry.qualified === true).length;
 
         if (this.hasCountsTarget) {
-            if (held > 0) {
-                lines.push(`<p class="mb-2" data-publish-held><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>${escapeHtml(this.tc('publish_held', held))}</p>`);
-            }
-
             const withoutPuzzle = ranked.filter((entry) => this.lacksPuzzle(entry)).length;
             const withoutDivision = this.usesDivisions() ? ranked.filter((entry) => !entry.division).length : 0;
 
@@ -2944,6 +2940,10 @@ export default class extends Controller {
             // Who is missing comes first: the one thing that may still be done before everybody sees it
             if (withoutResult > 0) {
                 lines.push(`<div class="results-desk-missing" data-publish-missing><strong>${escapeHtml(this.tc('publish_missing', withoutResult, { total: ranked.length, names: this.namesOf(missing) }))}</strong> ${escapeHtml(this.t('publish_missing_later'))}</div>`);
+            }
+
+            if (held > 0) {
+                lines.push(`<p class="mb-2" data-publish-held><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>${escapeHtml(this.tc('publish_held', held))}</p>`);
             }
 
             const withoutPuzzle = ranked.filter((entry) => this.lacksPuzzle(entry));

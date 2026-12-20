@@ -12008,7 +12008,7 @@ online_rounds:
             ready: "Prêts : %count% sur %of%"
             finished: "Ont terminé : %count% sur %of%"
             offline: "Hors ligne : %count%"
-            ahead: "Faits à l'avance : %count%"
+            ahead: "À l'avance : %count%"
         row:
             late: "Arrivé en retard"
             no_pictures: "Sans photos"

@@ -12012,7 +12012,7 @@ online_rounds:
             ready: "Připraveno: %count% z %of%"
             finished: "Dokončilo: %count% z %of%"
             offline: "Offline: %count%"
-            ahead: "Složeno předem: %count%"
+            ahead: "Předem: %count%"
         row:
             late: "Přišlo pozdě"
             no_pictures: "Bez fotek"

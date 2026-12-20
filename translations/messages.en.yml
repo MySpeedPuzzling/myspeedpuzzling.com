@@ -12405,6 +12405,7 @@ online_rounds:
         staying:
             line: "%count% person is still looking at their result of %round%.|%count% people are still looking at their results of %round%."
             help: "Nobody is missing: their pages come here by themselves 20 minutes before the planned start, or with your countdown at the latest."
+            help_no_start: "Nobody is missing: their pages come here with your countdown at the latest."
             button: "Bring everyone to this round"
             called: "Everyone is on their way to this round."
             failed: "That did not work. Try again in a moment."

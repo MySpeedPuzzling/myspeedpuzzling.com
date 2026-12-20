@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\CompetitionParticipantRound;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Query\GetOnlineTimelapseVideos;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
@@ -127,6 +128,21 @@ readonly final class OnlineEarlierRounds
         $rowId = $row->id->toString();
 
         return $onlineRound->advanceEverAllowed && $this->advanceSolving->keepsOutOfTheLiveRound($rowId) ? null : $rowId;
+    }
+
+    /**
+     * Their own row in a round of their event that is over, for a page that still shows it while the link is at the next one
+     * (the window's answers go to the round they were asked about) - null: the round the link is about, or none of these
+     */
+    public function ownEntryIn(OnlineAccessContext $access, string $roundId): null|CompetitionParticipantRound
+    {
+        if ($roundId === '' || strtolower($roundId) === $access->round?->id->toString() || $this->entryIdIn($access, $roundId) === null) {
+            return null;
+        }
+
+        $row = $this->competitionParticipantRoundRepository->findOfParticipantInRound($access->participant->id->toString(), $roundId);
+
+        return $row !== null && RoundClock::fromRound($row->round, $this->clock->now())->hasEnded() ? $row : null;
     }
 
     /**

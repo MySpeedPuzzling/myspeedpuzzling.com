@@ -256,6 +256,15 @@ const scenarios = {
         assert.deepEqual(log.notices, []);
     },
 
+    'the page was held by an open window and the link is at the next round already: the tap goes on all the same': async () => {
+        const { panel, log, button } = nextRound({ answer: { kind: 'ok', data: { goesOn: false } } });
+        panel.update(over({ nextRound: NEXT }));
+        button().fire('click');
+        await flush();
+        assert.equal(log.wentOn, 1);
+        assert.deepEqual(log.notices, []);
+    },
+
     'a tap that did not reach the server says so and can be tapped again': async () => {
         const { panel, log, button } = nextRound({ answer: { kind: 'offline' } });
         panel.update(over({ nextRound: NEXT }));

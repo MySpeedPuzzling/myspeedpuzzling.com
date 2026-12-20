@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Controller\Compete;
 use SpeedPuzzling\Web\Exceptions\OnlineParticipantNotEntered;
 use SpeedPuzzling\Web\Message\AnswerOnlineResultWindow;
 use SpeedPuzzling\Web\Message\ChangeOnlineResultToProfile;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEarlierRounds;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineProfileWindow;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -30,6 +31,7 @@ final class ApiProfileController extends AbstractController
         private readonly OnlineParticipantApi $api,
         private readonly MessageBusInterface $messageBus,
         private readonly OnlineProfileWindow $window,
+        private readonly OnlineEarlierRounds $onlineEarlierRounds,
     ) {
     }
 
@@ -48,8 +50,10 @@ final class ApiProfileController extends AbstractController
             return $access;
         }
 
+        $earlier = $this->onlineEarlierRounds->ownEntryIn($access, $request->query->getString('round'));
+
         if ($request->isMethod('GET')) {
-            return $this->api->json($this->window->of($access));
+            return $this->api->json($this->window->of($access, $earlier));
         }
 
         $body = $this->api->body($request);
@@ -92,7 +96,7 @@ final class ApiProfileController extends AbstractController
             try {
                 $this->messageBus->dispatch(new AnswerOnlineResultWindow(
                     competitionId: $competitionId,
-                    roundId: $access->round->id->toString(),
+                    roundId: ($earlier->round ?? $access->round)->id->toString(),
                     participantId: $participantId,
                     firstTry: $answers['firstTry'],
                     keepPhoto: $answers['keepPhoto'],
@@ -105,6 +109,6 @@ final class ApiProfileController extends AbstractController
 
         $fresh = $this->api->access($token);
 
-        return $this->api->json($this->window->of($fresh instanceof JsonResponse ? $access : $fresh));
+        return $this->api->json($this->window->of($fresh instanceof JsonResponse ? $access : $fresh, $earlier));
     }
 }

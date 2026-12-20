@@ -12159,6 +12159,7 @@ online_rounds:
         staying:
             line: "%count% persona sigue mirando su resultado de %round%.|%count% personas siguen mirando sus resultados de %round%."
             help: "No falta nadie: sus páginas vienen aquí solas 20 minutos antes del inicio previsto o, como muy tarde, con tu cuenta atrás."
+            help_no_start: "No falta nadie: sus páginas vienen aquí, como muy tarde, con tu cuenta atrás."
             button: "Traer a todos a esta ronda"
             called: "Todos vienen de camino a esta ronda."
             failed: "No ha funcionado. Inténtalo de nuevo en un momento."

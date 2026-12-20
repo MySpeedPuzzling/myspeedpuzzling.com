@@ -181,7 +181,7 @@
                 </details>
                 {# Who still looks at the result of an earlier round (README §5.4 "After a round"): a hint too #}{% if online_timing %}
 
-                    <div data-stopwatch-when="idle" {{ phase != 'idle' ? 'hidden' }}>{{ include('online_rounds/_staying_people.html.twig', {round_id: round.id, csrf_token: csrf}, with_context: false) }}</div>
+                    <div data-stopwatch-when="idle" {{ phase != 'idle' ? 'hidden' }}>{{ include('online_rounds/_staying_people.html.twig', {round_id: round.id, csrf_token: csrf, start_known: round.startKnown}, with_context: false) }}</div>
                 {% endif %}
         </section>
 {# Spotlight on displays (competition toolkit v2 L2) - only for an event with displays (CompetitionDisplaysPresence, cached);

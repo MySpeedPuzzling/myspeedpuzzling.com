@@ -268,6 +268,40 @@ final class ApiAfterARoundTest extends WebTestCase
         self::assertStringContainsString('Your time-lapse is ready', (string) $crawler->filter('[data-compete-panel="earlier_rounds"]')->attr('data-compete-panel-texts'));
     }
 
+    /**
+     * A page may show the round that is over while the link is at the next one already (its window is open): what it names is
+     * what it gets and what its answers are about
+     */
+    public function testAPageThatStillShowsTheRoundWritesToThatRound(): void
+    {
+        OnlineTimelapseScene::seed(self::getContainer(), shared: false);
+        $this->database()->executeStatement('UPDATE competition_participant SET connected_at = COALESCE(connected_at, ' . TestClock::SQL_NOW . '), online_link_confirmed_at = ' . TestClock::SQL_NOW . ' WHERE id = :id', ['id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED]);
+        $round = '?round=' . self::SOLO;
+        $firstTry = fn (): mixed => $this->database()->fetchOne('SELECT result_first_try FROM online_entry WHERE id = :id', ['id' => OnlineRoundsFixture::ONLINE_ENTRY_CONNECTED]);
+
+        // Staying, and after it: the same answers
+        foreach ([false, true] as $wentOn) {
+            if ($wentOn) {
+                $this->goOn(self::OLIVIA);
+            }
+
+            self::assertSame('ready', self::at($this->get(self::OLIVIA, 'timelapse/video' . $round), 'video', 'status'));
+            self::postJson($this->browser, self::api(self::OLIVIA, 'timelapse/video' . $round), ['shared' => $wentOn]);
+            self::assertSame($wentOn, self::at(self::json($this->browser), 'video', 'shared'));
+
+            self::postJson($this->browser, self::api(self::OLIVIA, 'profile' . $round), ['firstTry' => $wentOn]);
+            self::assertResponseIsSuccessful();
+            self::assertSame($wentOn, self::json($this->browser)['firstTry'] ?? null);
+            self::assertSame($wentOn, $firstTry());
+            self::assertSame($wentOn, $this->get(self::OLIVIA, 'profile' . $round)['firstTry'] ?? null);
+        }
+
+        // Without a round, or with one that is not over or none of theirs: the link's own, at the next round nothing yet
+        foreach (['', '?round=' . $this->pairs, '?round=' . Uuid::uuid7()->toString(), '?round=nonsense'] as $named) {
+            self::assertNull($this->get(self::OLIVIA, 'profile' . $named)['firstTry'] ?? null, $named);
+        }
+    }
+
     private function seed(): string
     {
         $entityManager = $this->browser->getContainer()->get(EntityManagerInterface::class);

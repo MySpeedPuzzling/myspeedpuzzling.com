@@ -138,7 +138,7 @@
                 </div>
             </div>
 
-            <div class="alert mt-3 mb-0 py-2" role="status" aria-live="polite" data-online-control-target="notice" hidden></div>{{ state.partnersToConfirm is defined ? include('online_rounds/_pairs_to_confirm.html.twig', {competition_id: competition_id, count: state.partnersToConfirm}, with_context: false) }}{{ include('online_rounds/_staying_people.html.twig', {round_id: round_id, csrf_token: csrf_token(csrf_token_id)}, with_context: false) }}
+            <div class="alert mt-3 mb-0 py-2" role="status" aria-live="polite" data-online-control-target="notice" hidden></div>{{ state.partnersToConfirm is defined ? include('online_rounds/_pairs_to_confirm.html.twig', {competition_id: competition_id, count: state.partnersToConfirm}, with_context: false) }}{{ include('online_rounds/_staying_people.html.twig', {round_id: round_id, csrf_token: csrf_token(csrf_token_id), start_known: round.startKnown}, with_context: false) }}
 
             {# What a host reaches for while the round runs: the big clock for a screen, somebody's lost link, the hall's message #}
             <ul class="online-control-ways">{{ check_ins_waiting is not null ? include('online_rounds/_control_check_ins.html.twig', {competition_id: competition_id, count: check_ins_waiting}, with_context: false) }}

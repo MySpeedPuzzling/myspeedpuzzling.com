@@ -266,12 +266,15 @@ export function createCompeteApi({
          * The result to the profile (venue-parts.md §1, profile_panel.js): GET → `{offered, on, result, firstTry, photo}`;
          * with a body `{on?, firstTry?, keepPhoto?, photoPublic?}` the person's answers (POST), answered the same way
          */
-        profile(body = null) {
+        profile(body = null, { roundId = null } = {}) {
+            // Between two rounds: of the round on the page, the link may be at the next one already
+            const url = roundId === null || !urls.profile ? urls.profile ?? null : `${urls.profile}?round=${encodeURIComponent(roundId)}`;
+
             if (body !== null) {
-                return json('profile', urls.profile ?? null, body);
+                return json('profile', url, body);
             }
 
-            return call('profile', urls.profile ?? null, {
+            return call('profile', url, {
                 method: 'GET',
                 headers: { Accept: 'application/json' },
                 credentials: 'omit',

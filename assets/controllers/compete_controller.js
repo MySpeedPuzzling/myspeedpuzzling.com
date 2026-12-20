@@ -2934,7 +2934,7 @@ export default class extends Controller {
             this.setData('go', view.startedAtMs !== null && digit === 0 ? '1' : '0');
         }
 
-        this.paintNames();
+        this.paintNames(view);
         this.paintPuzzle(view);
         this.paintFinish(screen, view, serverNow);
         this.paintBanners(screen, view);
@@ -2976,7 +2976,7 @@ export default class extends Controller {
         }
     }
 
-    paintNames() {
+    paintNames(view) {
         const { round, person, team } = pageNames(this.state);
 
         this.setField('roundName', round);
@@ -2987,7 +2987,11 @@ export default class extends Controller {
         this.setShown('notEntered', awaits === null);
         this.setShown('notEnteredClock', awaits === null && round !== '');
         this.setShown('checkedIn', awaits !== null);
-        this.setShown('awaitsHost', awaits === 'to_confirm');
+        // Their round runs without them until a host says who they play with: what is going on, and the round's clock
+        const late = awaits === 'to_confirm' && view.screen === 'running';
+        this.setShown('roundTimes', awaits !== null && !late);
+        this.setShown('awaitsHost', awaits === 'to_confirm' && !late);
+        this.setShown('awaitsHostLate', late);
         this.setShown('awaitsPartner', awaits === 'nobody');
         this.setShown('team', team !== null);
         this.setShown('alone', team === null);

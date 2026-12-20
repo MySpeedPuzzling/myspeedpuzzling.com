@@ -33,7 +33,9 @@ final class OnlineReadyScriptTest extends TestCase
             'nobodyEntered' => ['text' => 'Nobody', 'missing' => false, 'asked' => 6],
             'somebodyEntered' => ['text' => '0 of 2 ready', 'missing' => true, 'asked' => 7],
             'started' => ['text' => '0 of 2 ready', 'missing' => true, 'asked' => 7],
-            'refused' => ['text' => 'Can\'t see', 'missing' => false, 'asked' => 8],
+            // The pairs to confirm: an answer without the number (a solo round) and no answer change nothing
+            'pairs' => ['three' => '3 pairs to confirm', 'offline' => '3 pairs to confirm', 'one' => '1 pair to confirm', 'none' => null, 'soloRound' => null],
+            'refused' => ['text' => 'Can\'t see', 'missing' => false, 'asked' => 13],
             'stillAsking' => false,
         ], json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR));
     }

@@ -446,6 +446,24 @@
     }
 }
 
+// Pairs to confirm of a round that runs already: the first thing on the hosts' page
+.online-venue-urgent {
+    padding: 0.75rem;
+    border: 2px solid $danger;
+    border-radius: 0.875rem;
+    background: tint-color($danger, 94%);
+    scroll-margin-top: 5rem;
+}
+
+.online-venue-urgent-mark {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin: 0 0 0.25rem;
+    color: shade-color($danger, 30%);
+    font-weight: 700;
+}
+
 .online-venue-partners {
     padding-top: 0.5rem;
     border-top: 1px solid var(--#{$prefix}border-color);

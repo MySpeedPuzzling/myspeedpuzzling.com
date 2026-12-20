@@ -28,7 +28,9 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * - **Yes**: the pairs/teams are made as the host chose them (VenueTeamPlanner::byHost(), VenueTeamWriter) and become part
  *   of the check-in - a take-back undoes them like those it made itself. A round where the host chose nobody, and a **no**,
  *   leave the person in it without a partner ("Without a partner" in the attendance view).
- * - A round that began meanwhile stays as it is; the question is closed and the host told.
+ * - While the round runs the pair is made too and starts on the round's clock; one that is over stays as it is, the
+ *   question is closed and the host told.
+ * - The rounds the host was not asked about (ConfirmVenuePartners::$roundIds) wait on.
  * Refused while there is nothing to confirm (any more): answered by another host, taken back, the person removed. The
  * event's open pages read again whom they play with after the commit - a no, too, changes the person's own page.
  */
@@ -56,7 +58,8 @@ readonly final class ConfirmVenuePartnersHandler
         // As it is now: another host may have answered before the lock was ours
         $this->requestRepository->refresh($request);
         $participant = $request->participant;
-        $teams = $request->teamsToConfirm();
+        $open = $request->teamsToConfirm();
+        $teams = $message->roundIds === null ? $open : array_values(array_filter($open, static fn (VenueTeam $team): bool => in_array($team->roundId, $message->roundIds, true)));
 
         if ($participant === null || $teams === []) {
             throw new VenueAnswerRefused(VenueAnswerRefusal::NotPending);
@@ -73,9 +76,10 @@ readonly final class ConfirmVenuePartnersHandler
             : ['plans' => [], 'unchanged' => [], 'alone' => array_map(static fn (VenueTeam $team): string => $team->roundId, $teams)];
 
         $made = $this->teamWriter->write($answered['plans'], $participant, $request->player, $request->competition->registrationManaged ? RegistrationStatus::Reserved : null);
-        $request->partnersAnswered($made->notMade, $answered['alone'], $made->cameWith);
+        $waitOn = array_map(static fn (VenueTeam $team): string => $team->roundId, array_filter($open, static fn (VenueTeam $team): bool => in_array($team, $teams, true) === false));
+        $request->partnersAnswered([...$made->notMade, ...$waitOn], $answered['alone'], $made->cameWith);
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($request->competition->id->toString()), [new DispatchAfterCurrentBusStamp()]);
 
-        return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: array_values(array_unique([...$made->changedTokens, ...($participant->onlineToken !== null ? [$participant->onlineToken] : [])])), partners: $made->partners, startedRounds: $answered['unchanged']);
+        return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: array_values(array_unique([...$made->changedTokens, ...($participant->onlineToken !== null ? [$participant->onlineToken] : [])])), partners: $made->partners, endedRounds: $answered['unchanged']);
     }
 }

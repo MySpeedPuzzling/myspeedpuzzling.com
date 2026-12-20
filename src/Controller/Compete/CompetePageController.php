@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Controller\Compete;
 
-use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
-use SpeedPuzzling\Web\Query\GetPartnersAtEvent;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
@@ -15,6 +13,7 @@ use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineDetectorAssets;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineTimelapseSettings;
+use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Services\RetrieveLoggedUserProfile;
 use SpeedPuzzling\Web\Value\InAppBrowser;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
@@ -84,8 +83,7 @@ final class CompetePageController extends AbstractController
         private readonly LiveVideoSettings $liveVideoSettings,
         private readonly OnlineDetectorAssets $onlineDetectorAssets,
         private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
-        private readonly GetPartnersAtEvent $getPartnersAtEvent,
-        private readonly ClockInterface $clock,
+        private readonly PartnersOfEvent $partnersOfEvent,
     ) {
     }
 
@@ -151,7 +149,7 @@ final class CompetePageController extends AbstractController
             // "You are in with Ben" for the event's later pair and team rounds (venue-parts.md §9) - partners_panel.js draws
             // them at once and keeps them up to date; null: no such round, no panel
             'team_rounds_to_come' => $context->teamRoundsToCome,
-            'partners' => $context->hasTeamRounds ? $this->getPartnersAtEvent->ofParticipant($context->participant->id->toString(), $this->clock->now()) : null,
+            'partners' => $context->hasTeamRounds ? $this->partnersOfEvent->linesOf($context->competition->id->toString(), $context->participant->id->toString()) : null,
         ]));
     }
 

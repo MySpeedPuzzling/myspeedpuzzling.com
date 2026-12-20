@@ -160,7 +160,7 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
     /**
      * The person is in and has nobody: the page and the host's list say so, whatever came of the question
      */
-    public function testANoOrARoundThatBeganClosesTheQuestionAndChangesNobody(): void
+    public function testANoOrARoundThatIsOverClosesTheQuestionAndChangesNobody(): void
     {
         $pairs = $this->pairRound();
         $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
@@ -172,18 +172,18 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
 
         $no = $this->confirm($arthur->checkInId, accept: false);
 
-        self::assertSame([[], []], [$no->partners, $no->startedRounds]);
+        self::assertSame([[], []], [$no->partners, $no->endedRounds]);
         self::assertSame([OnlineRoundsFixture::TOKEN_ANONYMOUS], $no->changedTokens, 'Their page stops saying "will confirm"');
         self::assertContains('online.people', $this->signals());
         self::assertSame($before, $this->snapshot());
         self::assertSame([[], [$pairs]], [$this->toConfirm($arthur->checkInId), $this->withNobodyYet($arthur->checkInId)]);
         self::assertSame(['Olivia Online'], $this->storedNames($arthur->checkInId), 'What they typed stays: the same form again is the same check-in');
 
-        // A yes after the round began: nothing changes, and the host is told
+        // A yes after the round's end: nothing changes, and the host is told
         $nora = $this->checkIn('Nora Notoken', [$pairs => ['Olivia Online']]);
-        OnlineVenueScene::start($this->database, $pairs);
+        OnlineVenueScene::start($this->database, $pairs, '61 minutes');
         $before = $this->snapshot();
-        self::assertSame(['Pairs'], $this->confirm($nora->checkInId, [$pairs => [self::OLIVIA]])->startedRounds);
+        self::assertSame(['Pairs'], $this->confirm($nora->checkInId, [$pairs => [self::OLIVIA]])->endedRounds);
         self::assertSame([], $this->toConfirm($nora->checkInId));
         self::assertSame($before, $this->snapshot());
 
@@ -193,6 +193,42 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         self::assertSame([$teams], $this->toConfirm($again->checkInId));
         $this->takeBack($rosa);
         self::assertSame(VenueAnswerRefusal::NotPending, $this->confirmRefusal($again->checkInId, [$teams => [self::OLIVIA]]));
+    }
+
+    /**
+     * Nobody confirmed the pair before GO: the host's word still makes it while the round runs - only theirs: no name, not even
+     * of somebody who is free, gets anybody into a running round. The other rounds of the same check-in wait on
+     */
+    public function testAHostConfirmsAPairOfARunningRoundAndTheLaterOneWaitsOn(): void
+    {
+        $pairs = $this->pairRound();
+        $teams = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'Teams', 4, 300);
+        $arthur = $this->checkIn('Arthur Anonymous', [$pairs => ['Olivia Online'], $teams => ['Olivia Online']]);
+        OnlineVenueScene::start($this->database, $pairs, '10 minutes');
+        self::assertSame([$pairs], $this->toConfirm($this->checkIn('Nora Notoken', [$pairs => ['Wren Newcomer']])->checkInId), 'A name opens nothing after GO');
+
+        $answer = $this->confirm($arthur->checkInId, [$pairs => [self::OLIVIA]], rounds: [$pairs]);
+
+        self::assertSame([['round' => 'Pairs', 'names' => ['Olivia Online']]], $answer->partners);
+        self::assertSame([], $answer->endedRounds);
+        self::assertSame([self::OLIVIA, self::ARTHUR], $this->membersOf($this->teamOf(self::ARTHUR, $pairs)));
+        self::assertSame([$teams], $this->toConfirm($arthur->checkInId), 'Nobody was asked about that one');
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $teams]));
+
+        // A round the question of which is closed already, or that they never named
+        self::assertSame(VenueAnswerRefusal::NotPending, $this->confirmRefusal($arthur->checkInId, [$pairs => [self::NORA]], rounds: [$pairs]));
+
+        // Every guard stays: a partner who plays in the round already is no second entry, a pair with a result takes nobody
+        $nora = $this->requestOf('Nora Notoken');
+        $ivo = OnlineVenueScene::addParticipant($this->database, 'Ivo Quarry');
+        OnlineVenueScene::enter($this->database, $pairs, [$ivo]);
+        $this->onlineEntry($ivo, $pairs);
+        self::assertSame(VenueAnswerRefusal::PartnerIsPlaying, $this->confirmRefusal($nora, [$pairs => [$ivo]], rounds: [$pairs]));
+        $gus = OnlineVenueScene::addParticipant($this->database, 'Gus Harbour');
+        $team = OnlineVenueScene::enter($this->database, $pairs, [$gus], together: true);
+        $this->database->executeStatement('UPDATE competition_team SET result_seconds = 1800 WHERE id = :id', ['id' => $team]);
+        self::assertSame(VenueAnswerRefusal::PartnerInATeam, $this->confirmRefusal($nora, [$pairs => [$gus]], rounds: [$pairs]));
+        self::assertSame([$pairs], $this->toConfirm($nora));
     }
 
     public function testATeamThatCameTogetherInPartStillGetsTheRestFromTheHost(): void
@@ -415,7 +451,7 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
 
         $answer = $this->answer($outcome->checkInId, self::ARTHUR, withoutPartners: true);
 
-        self::assertSame([[], []], [$answer->partners, $answer->startedRounds]);
+        self::assertSame([[], []], [$answer->partners, $answer->endedRounds]);
         self::assertNotNull($this->participant(self::ARTHUR)['checked_in_at']);
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
     }
@@ -451,15 +487,22 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         self::assertSame(['Arthur Anonymous', 'Nora Notoken', 'Wren Newcomer'], $this->namesOf($this->teamOf(self::ARTHUR, $teams)));
     }
 
-    public function testARoundThatBeganWhileTheHostWasDecidingStaysAsItIs(): void
+    public function testARunningRoundTakesThoseTheHostLetsInAndOneThatIsOverDoesNot(): void
     {
         $pairs = $this->pairRound();
+        $later = OnlineVenueScene::addTeamRound($this->database, $this->messageBus, 'More pairs', startsInMinutes: 400);
+        $late = $this->checkIn('Olivia', [$later => ['Wren Newcomer']]);
         $outcome = $this->checkIn('Arthur', [$pairs => ['Nora']]);
-        OnlineVenueScene::start($this->database, $pairs);
+        OnlineVenueScene::start($this->database, $later);
+        OnlineVenueScene::start($this->database, $pairs, '61 minutes');
+
+        // At the door while the round ran: in, and playing
+        $own = OnlineVenueScene::addParticipant($this->database, 'Ivo Quarry');
+        self::assertSame([['round' => 'More pairs', 'names' => ['Wren Newcomer']]], $this->answer($late->checkInId, $own, partners: [$later => [VenueTeamPlanner::NEW_PERSON]])->partners);
 
         $answer = $this->answer($outcome->checkInId, self::ARTHUR, partners: [$pairs => [self::NORA]]);
 
-        self::assertSame(['Pairs'], $answer->startedRounds);
+        self::assertSame(['Pairs'], $answer->endedRounds);
         self::assertNotNull($this->participant(self::ARTHUR)['checked_in_at']);
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
     }
@@ -844,10 +887,11 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
 
     /**
      * @param array<string, list<string>> $partners
+     * @param null|list<string> $rounds
      */
-    private function confirm(string $requestId, array $partners = [], bool $accept = true): VenueCheckInAnswer
+    private function confirm(string $requestId, array $partners = [], bool $accept = true, null|array $rounds = null): VenueCheckInAnswer
     {
-        $answer = $this->messageBus->dispatch(new ConfirmVenuePartners(OnlineVenueScene::COMPETITION, $requestId, $accept, $partners))->last(HandledStamp::class)?->getResult();
+        $answer = $this->messageBus->dispatch(new ConfirmVenuePartners(OnlineVenueScene::COMPETITION, $requestId, $accept, $partners, roundIds: $rounds))->last(HandledStamp::class)?->getResult();
         self::assertInstanceOf(VenueCheckInAnswer::class, $answer);
 
         return $answer;
@@ -855,11 +899,12 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
 
     /**
      * @param array<string, list<string>> $partners
+     * @param null|list<string> $rounds
      */
-    private function confirmRefusal(string $requestId, array $partners = []): null|VenueAnswerRefusal
+    private function confirmRefusal(string $requestId, array $partners = [], null|array $rounds = null): null|VenueAnswerRefusal
     {
         try {
-            $this->confirm($requestId, $partners);
+            $this->confirm($requestId, $partners, rounds: $rounds);
         } catch (HandlerFailedException $failed) {
             $previous = $failed->getPrevious();
 
@@ -867,6 +912,14 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         }
 
         return null;
+    }
+
+    private function requestOf(string $typedName): string
+    {
+        $id = $this->database->fetchOne('SELECT id FROM online_check_in_request WHERE typed_name = :name', ['name' => $typedName]);
+        self::assertIsString($id);
+
+        return $id;
     }
 
     private function toConfirm(string $checkInId): mixed

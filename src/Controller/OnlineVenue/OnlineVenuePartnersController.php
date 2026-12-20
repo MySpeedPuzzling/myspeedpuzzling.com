@@ -69,6 +69,7 @@ final class OnlineVenuePartnersController extends AbstractController
         }
 
         $accept = $request->request->getString('decision') === 'yes';
+        $roundIds = array_values(array_map(strtolower(...), array_filter($request->request->all('rounds'), is_string(...))));
 
         try {
             $answer = $this->messageBus->dispatch(new ConfirmVenuePartners(
@@ -77,6 +78,8 @@ final class OnlineVenuePartnersController extends AbstractController
                 accept: $accept,
                 partners: $accept ? self::perPartner($request, 'partners') : [],
                 partnerNames: $accept ? self::perPartner($request, 'partner_names') : [],
+                // None named: a page from before it said which - all that waits
+                roundIds: $roundIds === [] ? null : $roundIds,
             ))->last(HandledStamp::class)?->getResult();
             assert($answer instanceof VenueCheckInAnswer);
         } catch (CompetitionParticipantNotFound) {
@@ -107,12 +110,12 @@ final class OnlineVenuePartnersController extends AbstractController
 
         if ($partners !== []) {
             $said[] = $this->translator->trans('online_venue.attendance.flash.partners_confirmed', ['%name%' => $answer->name, '%partners%' => implode(', ', $partners)]);
-        } elseif ($answer->startedRounds === []) {
+        } elseif ($answer->endedRounds === []) {
             $said[] = $this->translator->trans('online_venue.attendance.flash.no_partner', ['%name%' => $answer->name]);
         }
 
-        if ($answer->startedRounds !== []) {
-            $said[] = $this->translator->trans('online_venue.attendance.flash.round_began', ['%rounds%' => implode(', ', $answer->startedRounds)]);
+        if ($answer->endedRounds !== []) {
+            $said[] = $this->translator->trans('online_venue.attendance.flash.round_over', ['%rounds%' => implode(', ', $answer->endedRounds)]);
         }
 
         $message = implode(' ', $said);

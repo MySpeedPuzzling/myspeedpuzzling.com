@@ -14,7 +14,7 @@ readonly final class VenueWaitingCheckIn
     /**
      * @param list<VenueNameCandidate> $candidates who the typed name may be (exact first) - or, for "instead of", who
      *                                             they may replace
-     * @param list<VenueWaitingTeam> $teams the partners they named, per pair/team round - one that began is only told
+     * @param list<VenueWaitingTeam> $teams the partners they named, per pair/team round - one that is over is only told
      */
     public function __construct(
         public string $id,
@@ -72,8 +72,16 @@ readonly final class VenueWaitingCheckIn
      *
      * @return list<VenueWaitingTeam>
      */
-    public function teamsToCome(): array
+    public function teamsToAnswer(): array
     {
-        return array_values(array_filter($this->teams, static fn (VenueWaitingTeam $team): bool => $team->begun === false));
+        return array_values(array_filter($this->teams, static fn (VenueWaitingTeam $team): bool => $team->ended === false));
+    }
+
+    /**
+     * The round they wait for at the door has started without them
+     */
+    public function runningRound(): null|string
+    {
+        return array_find($this->teams, static fn (VenueWaitingTeam $team): bool => $team->running)?->roundName;
     }
 }

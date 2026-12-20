@@ -11,8 +11,10 @@
  *   "no partner yet" never are.
  * - Another answer than the one held = the person's pair or round changed: the page's state is asked for too (context.refresh()),
  *   so "checked in, the organiser will confirm" becomes their round without a reload.
- * - A round that has begun changes no more, so its line goes at the start itself - known from the state (the page's round)
- *   or from the clock's push (any round of the event), no read for it. A reset asks again.
+ * - A round that has begun takes "in with" and "no partner yet" away at the start itself; "will confirm" stays while it
+ *   runs - a host's yes still lets them in - and goes when it is over. Known from the state (the page's round) or from the
+ *   clock's push (any round of the event), no read for it; a round that is over asks for the state once, so the page goes
+ *   on. A reset asks again.
  * - Only between rounds: never near the clock or Finished. The element exists only for an event with such rounds.
  * - Names only ever as textContent. No DOM at import; the reading's timers are injected (tests/online-partners-panel-harness.mjs).
  */
@@ -52,35 +54,43 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
     let lines = null;
     let roundId = null;
     let drawn = null;
-    // Round id => its start, only for rounds whose start is known
-    const starts = new Map();
-    let startTimer = null;
+    // The round that ended unanswered and whose page asked for its state already
+    let askedForNext = null;
+    // Round id => its start and end ({ startedAtMs, endsAtMs }), only for rounds whose start is known
+    const clocks = new Map();
+    let momentTimer = null;
     // The page was away: a reset may have been missed, so the next answer decides (it leaves a begun round out by itself) -
     // not before it, or the line of a begun round would stand there again for a moment
-    let startsMayBeOld = false;
+    let clocksMayBeOld = false;
     const timers = readerOptions.timers ?? { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) };
     const now = () => context?.clock?.serverNow?.() ?? (readerOptions.now ?? Date.now)();
 
-    /** @returns {boolean} whether a known start was taken back */
-    function keepStart(id, startedAtMs) {
+    /** @returns {boolean} whether a known start was taken back (a reset) */
+    function keepClock(id, read) {
         const key = id.toLowerCase();
+        const startedAtMs = read?.startedAtMs ?? null;
 
         if (startedAtMs === null) {
-            return starts.delete(key);
+            return clocks.delete(key);
         }
 
-        starts.set(key, startedAtMs);
+        // A stop ends the round, its time limit at the latest
+        clocks.set(key, { startedAtMs, endsAtMs: Math.min(read.stoppedAtMs ?? Infinity, read.endsAtMs ?? Infinity) });
 
         return false;
     }
 
-    function drawAtNextStart() {
-        timers.clear(startTimer);
-        const coming = [...starts.values()].filter((at) => at > now());
-        startTimer = coming.length === 0 ? null : timers.set(draw, Math.min(Math.min(...coming) - now(), LONGEST_TIMER_MS));
+    function drawAtNextMoment() {
+        timers.clear(momentTimer);
+        const coming = [...clocks.values()].flatMap(({ startedAtMs, endsAtMs }) => [startedAtMs, endsAtMs]).filter((at) => at > now() && at !== Infinity);
+        momentTimer = coming.length === 0 ? null : timers.set(draw, Math.min(Math.min(...coming) - now(), LONGEST_TIMER_MS));
     }
 
-    const hasBegun = (id) => (starts.get(id.toLowerCase()) ?? Infinity) <= now();
+    const stands = (line) => {
+        const known = clocks.get(line.roundId.toLowerCase());
+
+        return known === undefined || now() < (line.state === 'to_confirm' ? known.endsAtMs : known.startedAtMs);
+    };
 
     const text = (line) => {
         const params = { round: line.round, names: line.names };
@@ -97,8 +107,19 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
             return;
         }
 
-        drawAtNextStart();
-        const shown = (lines ?? []).filter((line) => !hasBegun(line.roundId) && (line.state !== 'with' || line.roundId !== roundId));
+        drawAtNextMoment();
+
+        // Nobody confirmed them and the round is over: what the page is about now is the server's to say, once
+        if ((lines ?? []).some((line) => line.state === 'to_confirm' && line.roundId === roundId && !stands(line))) {
+            if (askedForNext !== roundId) {
+                askedForNext = roundId;
+                context.refresh?.();
+            }
+        } else {
+            askedForNext = null;
+        }
+
+        const shown = (lines ?? []).filter((line) => stands(line) && (line.state !== 'with' || line.roundId !== roundId));
         const key = JSON.stringify(shown);
 
         if (key === drawn) {
@@ -142,9 +163,9 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
                         const before = JSON.stringify(lines);
                         lines = partnersOf(data.partners);
 
-                        if (startsMayBeOld) {
-                            starts.clear();
-                            startsMayBeOld = false;
+                        if (clocksMayBeOld) {
+                            clocks.clear();
+                            clocksMayBeOld = false;
                         }
 
                         draw();
@@ -163,7 +184,7 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
         update(state) {
             roundId = state?.round?.id ?? null;
 
-            if (roundId !== null && keepStart(roundId, readClock(state)?.startedAtMs ?? null)) {
+            if (roundId !== null && keepClock(roundId, readClock(state))) {
                 reader?.signal();
             }
 
@@ -175,7 +196,7 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
                 reader?.signal();
             } else if (typeof data?.type !== 'string' && typeof data?.roundId === 'string') {
                 // A round's clock: started, scheduled, called off, reset
-                if (keepStart(data.roundId, readClock(data)?.startedAtMs ?? null)) {
+                if (keepClock(data.roundId, readClock(data))) {
                     reader?.signal();
                 }
 
@@ -184,21 +205,22 @@ export function createPartnersPanel({ readerOptions = {} } = {}) {
         },
 
         resumed() {
-            startsMayBeOld = true;
+            clocksMayBeOld = true;
             reader?.resume();
         },
 
         unmount() {
             reader?.stop();
             reader = null;
-            timers.clear(startTimer);
-            startTimer = null;
-            starts.clear();
-            startsMayBeOld = false;
+            timers.clear(momentTimer);
+            momentTimer = null;
+            clocks.clear();
+            clocksMayBeOld = false;
             element?.replaceChildren();
             element = null;
             context = null;
             drawn = null;
+            askedForNext = null;
         },
     };
 }

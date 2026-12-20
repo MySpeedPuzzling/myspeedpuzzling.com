@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Services;
 
+use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use Psr\Log\LoggerInterface;
@@ -11,6 +12,8 @@ use SpeedPuzzling\Web\Query\GetRoundStopwatchState;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\RoundStopwatchState;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
+use SpeedPuzzling\Web\Value\RoundCategory;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 
@@ -39,6 +42,7 @@ final readonly class RoundStopwatchLiveUpdates
         private OnlineAccessLight $onlineAccessLight,
         private LoungeDays $loungeDays,
         private LoungeSignal $loungeSignal,
+        private OnlineVenueLiveUpdates $onlineVenueLiveUpdates,
     ) {
     }
 
@@ -74,6 +78,18 @@ final readonly class RoundStopwatchLiveUpdates
         }
     }
 
+    /**
+     * The hosts' attendance page: the pairs and teams nobody confirmed of a round that starts are urgent now, those of one
+     * that ended go (venue-parts.md §9). The start itself comes seconds after a scheduling, the time limit without any write -
+     * the page asks again every 20 s. Only called for an event with online timing
+     */
+    private function attendanceChanged(CompetitionRound $round): void
+    {
+        if ($round->category !== RoundCategory::Solo) {
+            $this->onlineVenueLiveUpdates->attendanceChanged($round->competition->id->toString());
+        }
+    }
+
     private function tellHeartbeats(string $roundId): void
     {
         try {
@@ -83,6 +99,7 @@ final readonly class RoundStopwatchLiveUpdates
 
             if ($day !== null) {
                 $this->loungeSignal->clockChanged($day);
+                $this->attendanceChanged($round);
             }
         } catch (\Throwable $exception) {
             // Never fails the write nor the push - the cached clock turns over by itself (ROUND_HASH_TTL_SECONDS)

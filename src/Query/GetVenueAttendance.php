@@ -23,6 +23,7 @@ use SpeedPuzzling\Web\Value\CountryCode;
 use SpeedPuzzling\Web\Value\ParticipantLinkMethod;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\RoundStopwatchStatus;
 use SpeedPuzzling\Web\Value\VenueCheckInStatus;
 use SpeedPuzzling\Web\Value\VenueTeam;
@@ -149,8 +150,8 @@ SQL,
 
                 if (
                     $round !== null
-                    // A round that began unanswered: nothing is left to decide, the question goes by itself
-                    && $round['begun'] === false
+                    // Open until the round is over: only then nothing is left to decide and the question goes by itself
+                    && $round['ended'] === false
                     && in_array($team->roundId, $open, true)
                     && isset($names[$row['participant_id']])
                     && VenuePartnerQuestion::isOpen($team, $mates[$row['participant_id']][$team->roundId] ?? [], $round['category'], $round['teamSize'])
@@ -230,16 +231,24 @@ SQL,
             );
         }
 
+        // Whose round runs already comes first at the door too
+        usort($waiting, static fn (VenueWaitingCheckIn $a, VenueWaitingCheckIn $b): int => ($b->runningRound() !== null) <=> ($a->runningRound() !== null));
         $toConfirm = [];
 
         foreach ($asking as $row) {
             if (isset($questions[$row['id']])) {
                 $participantId = (string) $row['participant_id'];
-                $toConfirm[] = new VenuePartnersToConfirm(
-                    requestId: strtolower($row['id']),
-                    name: $names[$participantId],
-                    teams: self::teamsOf($questions[$row['id']], $rounds, $candidates, $participantId, $mates[$participantId] ?? []),
-                );
+                $teams = self::teamsOf($questions[$row['id']], $rounds, $candidates, $participantId, $mates[$participantId] ?? []);
+
+                // The round that runs is a question of its own: one tap, whatever else they named partners for
+                $running = array_filter($teams, static fn (VenueWaitingTeam $team): bool => $team->running);
+                $toCome = array_values(array_filter($teams, static fn (VenueWaitingTeam $team): bool => $team->running === false));
+
+                foreach ([...array_map(static fn (VenueWaitingTeam $team): array => [$team], array_values($running)), $toCome] as $asked) {
+                    if ($asked !== []) {
+                        $toConfirm[] = new VenuePartnersToConfirm(requestId: strtolower($row['id']), name: $names[$participantId], teams: $asked);
+                    }
+                }
             }
         }
 
@@ -314,15 +323,14 @@ SQL,
     }
 
     /**
-     * @return array<string, array{name: string, category: RoundCategory, teamSize: null|int, begun: bool}> round id => the
+     * @return array<string, array{name: string, category: RoundCategory, teamSize: null|int, running: bool, ended: bool}> round id => the
      *     event's pair and team rounds with online timing
      */
     private function teamRounds(string $competitionId): array
     {
-        /** @var list<array{id: string, name: string, category: string, team_size: null|int, begun: bool}> $rows */
+        /** @var list<array{id: string, name: string, category: string, team_size: null|int, stopwatch_status: null|string, stopwatch_started_at: null|string, stopwatch_stopped_at: null|string, minutes_limit: null|int}> $rows */
         $rows = $this->database->fetchAllAssociative(
-            "SELECT round.id, round.name, round.category, round.team_size,
-                (COALESCE(round.stopwatch_started_at <= CAST(:now AS timestamp), false) OR COALESCE(round.stopwatch_status = :stopped, false)) AS begun
+            "SELECT round.id, round.name, round.category, round.team_size, round.stopwatch_status, round.stopwatch_started_at, round.stopwatch_stopped_at, round.minutes_limit
              FROM competition_round round
              INNER JOIN online_round online ON online.round_id = round.id
              WHERE round.competition_id = :competitionId
@@ -330,14 +338,15 @@ SQL,
             [
                 'competitionId' => $competitionId,
                 'solo' => RoundCategory::Solo->value,
-                'stopped' => RoundStopwatchStatus::STOPPED,
-                'now' => $this->clock->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
             ],
         );
         $rounds = [];
+        $now = $this->clock->now();
+        $moment = static fn (null|string $utc): null|DateTimeImmutable => $utc === null ? null : new DateTimeImmutable($utc, new \DateTimeZone('UTC'));
 
         foreach ($rows as $row) {
-            $rounds[strtolower($row['id'])] = ['name' => $row['name'], 'category' => RoundCategory::from($row['category']), 'teamSize' => $row['team_size'], 'begun' => $row['begun']];
+            $clock = RoundClock::fromStopwatch($row['stopwatch_status'], $moment($row['stopwatch_started_at']), $moment($row['stopwatch_stopped_at']), $row['minutes_limit'] ?? 0, $now);
+            $rounds[strtolower($row['id'])] = ['name' => $row['name'], 'category' => RoundCategory::from($row['category']), 'teamSize' => $row['team_size'], 'running' => $clock->status === RoundClock::RUNNING, 'ended' => $clock->hasEnded()];
         }
 
         return $rounds;
@@ -345,7 +354,7 @@ SQL,
 
     /**
      * @param list<VenueTeam> $typed
-     * @param array<string, array{name: string, category: RoundCategory, teamSize: null|int, begun: bool}> $rounds
+     * @param array<string, array{name: string, category: RoundCategory, teamSize: null|int, running: bool, ended: bool}> $rounds
      * @param list<VenuePerson> $candidates
      * @param null|string $own who typed them, where that is known: never their own partner
      * @param array<string, list<string>> $mates round id => whom they play with already - nothing to ask about those
@@ -380,7 +389,7 @@ SQL,
             }
 
             if ($partners !== []) {
-                $teams[] = new VenueWaitingTeam($team->roundId, $rounds[$team->roundId]['name'], $team->teamName, $partners, $rounds[$team->roundId]['begun']);
+                $teams[] = new VenueWaitingTeam($team->roundId, $rounds[$team->roundId]['name'], $team->teamName, $partners, $rounds[$team->roundId]['running'], $rounds[$team->roundId]['ended']);
             }
         }
 

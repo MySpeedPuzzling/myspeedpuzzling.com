@@ -60,7 +60,9 @@ use SpeedPuzzling\Web\Value\VenueTeam;
  *
  * byHost() - the same places, with who is who decided by the host: an account holder or somebody who came too, but only when
  * they chose them; never somebody out of another pair, never somebody whose phone has an online entry of its own in the
- * round (a pair/team has one). A round that began, or is gone, is left out and told.
+ * round (a pair/team has one). **While the round runs too** (hostMayChange()): with a hall at the door not every pair is
+ * confirmed at GO, and a late one starts on the round's clock like everybody who comes late. A round that is over, or is
+ * gone, is left out and told.
  *
  * @phpstan-import-type VenuePerson from GetVenueNameCandidates
  */
@@ -167,7 +169,7 @@ readonly final class VenueTeamPlanner
      * @param array<string, array<int, string>> $names   round id => per named partner: what a new one is called
      *
      * @return array{plans: list<VenueTeamPlan>, unchanged: list<string>, alone: list<string>} unchanged = the names of the
-     *     rounds that began, alone = the ids of those where the host chose none of the partners
+     *     rounds that are over, alone = the ids of those where the host chose none of the partners
      *
      * @throws CompetitionParticipantNotFound
      * @throws VenueAnswerRefused
@@ -215,13 +217,13 @@ readonly final class VenueTeamPlanner
             $mateNames = array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->name, $mates);
 
             // In it already: only the free places are left to talk about
-            if ($ownTeam !== null && (count($inIt) > OnlineJoinPartnerSlots::of($round)->count || self::mayChange($round, $now) === false)) {
+            if ($ownTeam !== null && (count($inIt) > OnlineJoinPartnerSlots::of($round)->count || self::hostMayChange($round, $now) === false)) {
                 $plans[] = new VenueTeamPlan($round, $ownRow, $ownTeam, alreadyIn: true);
 
                 continue;
             }
 
-            if (self::mayChange($round, $now) === false) {
+            if (self::hostMayChange($round, $now) === false) {
                 $unchanged[] = $round->name;
 
                 continue;
@@ -268,13 +270,22 @@ readonly final class VenueTeamPlanner
     }
 
     /**
-     * A pair/team of this round may still be made or changed: its clock has not started
+     * A pair/team of this round may still be made or changed by a name typed at the door, or taken back: its clock has not
+     * started. A host's own word counts longer (hostMayChange())
      */
     public static function mayChange(CompetitionRound $round, DateTimeImmutable $now): bool
     {
         $clock = RoundClock::fromRound($round, $now);
 
         return $clock->status === RoundClock::WAITING || $clock->status === RoundClock::SCHEDULED;
+    }
+
+    /**
+     * A host may still bring people into this round - until it is over, as on the participants sheet
+     */
+    public static function hostMayChange(CompetitionRound $round, DateTimeImmutable $now): bool
+    {
+        return RoundClock::fromRound($round, $now)->hasEnded() === false;
     }
 
     /**

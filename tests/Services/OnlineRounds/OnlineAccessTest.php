@@ -16,7 +16,7 @@ use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\CompetitionTeam;
 use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
-use SpeedPuzzling\Web\Query\GetPartnersAtEvent;
+use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineEntryEventRepository;
@@ -339,7 +339,7 @@ final class OnlineAccessTest extends KernelTestCase
             $container->get(OnlineRoundRepository::class),
             $container->get(OnlineEntryRepository::class),
             $container->get(OnlineEntryEventRepository::class),
-            $container->get(GetPartnersAtEvent::class),
+            $container->get(PartnersOfEvent::class),
             new MockClock($now ?? TestClock::now()),
         );
     }

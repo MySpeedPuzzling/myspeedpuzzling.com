@@ -4,7 +4,8 @@
  *
  * **To the hosts**: a quiet "Message the hosts" link under the board opens a sheet: "I'm done - my time is <the round's
  * time at the tap>" (only while the round's clock runs), "I have a problem", or a text of at most MAX_TEXT characters.
- * The moment is the tap of the link, on the synchronised clock (`claimedMs`); the server keeps its own arrival beside it.
+ * Also there: somebody who checked in, whose round runs and whose partner no host has confirmed yet ("I have a problem" or a
+ * text). The moment is the tap of the link, on the synchronised clock (`claimedMs`); the server keeps its own arrival beside it.
  * It works from any device that opened the personal link - no video, no entry, also after a takeover. Sent through an
  * outbox in localStorage (per participant, the id made at the tap): a lost connection keeps it, a resend is one message
  * (the server is idempotent per id). It never makes a result - a host decides in the control room.
@@ -32,7 +33,7 @@
  * after.
  */
 import { register } from './panels.js';
-import { deriveView, formatClock } from './round_state.js';
+import { deriveView, formatClock, readClock } from './round_state.js';
 import { DEVICE_KEY, devicePlan, loadDeviceMode } from './compete_flow.js';
 import { PacedReader } from './paced_reader.js';
 import { deviceStorage } from './round_settings.js';
@@ -56,6 +57,11 @@ export const RETRY_MS = 15_000;
 export const LAST_SCREEN = 'waiting';
 // The link to the hosts: while the round is on or just over, and on a device that lost Done (taken over, second screen)
 export const LINK_SCREENS = Object.freeze(['running', 'finished', 'timeup', 'after', 'taken_over', 'second_screen']);
+// ... and the one of somebody who checked in and whose partner no host has confirmed, once their round runs without them
+// (`round.awaits`, venue-parts.md §9) - without "I'm done": they have not started
+const AWAITING_SCREEN = 'not_entered';
+// A timer set further ahead than about 24 days fires at once
+const LONGEST_TIMER_MS = 3_600_000;
 // A host's message reaches every screen with a link that still works
 export const SCREENS = Object.freeze([
     'welcome',
@@ -242,6 +248,8 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
     let outbox = [];
     let sending = false;
     let retryTimer = null;
+    // The link comes at the round's start by itself (AWAITING_SCREEN) - the state does not change then
+    let startTimer = null;
     let sheet = null;
     // The text typed into a sheet Back closed - the next sheet starts with it
     let draft = '';
@@ -385,9 +393,27 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
 
     // ---- sending to the hosts
 
+    const serverNow = () => context.clock?.serverNow?.() ?? Date.now();
+
+    const hasLink = () => LINK_SCREENS.includes(screen)
+        || (screen === AWAITING_SCREEN && state?.round?.awaits === 'to_confirm' && timeAtTap(state, serverNow()) !== null);
+
+    const drawAtTheStart = () => {
+        clock.clear(startTimer);
+        startTimer = null;
+        const waitsMs = screen === AWAITING_SCREEN && state?.round?.awaits === 'to_confirm' ? (readClock(state)?.startedAtMs ?? 0) - serverNow() : 0;
+
+        if (waitsMs > 0) {
+            startTimer = clock.set(() => {
+                drawAtTheStart();
+                draw();
+            }, Math.min(waitsMs, LONGEST_TIMER_MS));
+        }
+    };
+
     const openSheet = () => {
-        const claimedMs = Math.round(context.clock?.serverNow?.() ?? Date.now());
-        sheet = { claimedMs, elapsedMs: timeAtTap(state, claimedMs), roundId, text: draft };
+        const claimedMs = Math.round(serverNow());
+        sheet = { claimedMs, elapsedMs: screen === AWAITING_SCREEN ? null : timeAtTap(state, claimedMs), roundId, text: draft };
         note = '';
         draw();
     };
@@ -518,7 +544,7 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
     const drawBar = () => {
         const nodes = [];
 
-        if (LINK_SCREENS.includes(screen) && context.preview !== true && sheet === null) {
+        if (hasLink() && context.preview !== true && sheet === null) {
             nodes.push(button('btn btn-link btn-sm compete-messages__link', context.t('messages_link'), openSheet));
         }
 
@@ -742,11 +768,12 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
             if (shown !== screen) {
                 screen = shown;
 
-                if (!LINK_SCREENS.includes(screen)) {
+                if (!hasLink()) {
                     sheet = null;
                 }
             }
 
+            drawAtTheStart();
             draw();
         },
 
@@ -768,6 +795,8 @@ export function createMessagesPanel({ storage = deviceStorage(), readerOptions =
             reader = null;
             clock.clear(retryTimer);
             retryTimer = null;
+            clock.clear(startTimer);
+            startTimer = null;
             element?.ownerDocument?.removeEventListener?.('pointerdown', unlockListener, { capture: true });
             unlockListener = null;
             element?.replaceChildren();

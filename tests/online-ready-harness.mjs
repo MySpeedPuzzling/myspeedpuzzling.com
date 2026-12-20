@@ -16,7 +16,7 @@ registerHooks({
 });
 
 const { window } = new JSDOM(`<!doctype html><html><body><div id="place"><p id="line" data-controller="online-ready" data-online-ready-url-value="/live.json" data-online-ready-text-value="%ready% of %entered% ready" data-online-ready-lost-value="Can't see">
-    <span data-online-ready-target="count">Checking</span><a data-online-ready-target="missing" hidden>Who is missing?</a><b data-online-ready-target="nobody" hidden>Nobody</b></p></div></body></html>`, { url: 'https://msp.test/', pretendToBeVisual: true });
+    <span data-online-ready-target="count">Checking</span><a data-online-ready-target="missing" hidden>Who is missing?</a><b data-online-ready-target="nobody" hidden>Nobody</b></p></div><p id="pairs" data-online-pairs-to-confirm='{"message":"{1}1 pair to confirm|[0,Inf[%count% pairs to confirm","locale":"en"}' hidden><a href="/venue">0</a></p></body></html>`, { url: 'https://msp.test/', pretendToBeVisual: true });
 for (const name of ['window', 'document', 'MutationObserver', 'Element', 'HTMLElement', 'Node', 'Event', 'CustomEvent']) {
     globalThis[name] = name === 'window' ? window : window[name];
 }
@@ -35,7 +35,7 @@ globalThis.fetch = async () => {
 
     const participants = Array.from({ length: answer.entered ?? 150 }, (_, i) => ({ readyAtMs: i < answer.ready ? 1000 : null }));
 
-    return { ok: answer.status === 200, status: answer.status, json: async () => ({ serverNowMs: 2000, participants }) };
+    return { ok: answer.status === 200, status: answer.status, json: async () => ({ serverNowMs: 2000, participants, ...(answer.pairs === undefined ? {} : { partnersToConfirm: answer.pairs }) }) };
 };
 
 const { Application } = await import('@hotwired/stimulus');
@@ -69,6 +69,14 @@ await step('somebodyEntered', { status: 200, ready: 0, entered: 2 });
 window.document.getElementById('place').hidden = true;
 await step('started', { status: 200, ready: 148 });
 window.document.getElementById('place').hidden = false;
+// Pairs nobody confirmed: below the buttons, outside this element
+const pairs = window.document.getElementById('pairs');
+result.pairs = {};
+for (const [name, next] of Object.entries({ three: { status: 200, ready: 1, pairs: 3 }, offline: 'offline', one: { status: 200, ready: 1, pairs: 1 }, none: { status: 200, ready: 1, pairs: 0 }, soloRound: { status: 200, ready: 1 } })) {
+    await step(`pairs ${name}`, next);
+    delete result[`pairs ${name}`];
+    result.pairs[name] = pairs.hidden ? null : pairs.textContent;
+}
 await step('refused', { status: 403 });
 result.stillAsking = tick !== null;
 

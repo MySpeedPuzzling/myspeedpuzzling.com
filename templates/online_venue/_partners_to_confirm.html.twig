@@ -1,18 +1,26 @@
 {#
     Who is in already and whose pair or team waits for a host's word (docs/features/online-competitions/venue-parts.md §9),
-    below the people waiting at the door. One name in one round = a button for each person it may be, one tap; more than
-    that = the questions of _request_partners with "Confirm". "No partner for now" closes it: they then stand under
-    "Without a partner". A round that began goes by itself. Variables: competition, to_confirm (list<VenuePartnersToConfirm>),
-    facts, csrf_token_id.
+    below the people waiting at the door - or, for a round that runs already, at the very top with the round in the title:
+    a yes still lets them start. One name in one round = a button for each person it may be, one tap; more than that = the
+    questions of _request_partners with "Confirm". "No partner for now" closes it: before the start they then stand under
+    "Without a partner". A round that is over goes by itself. Variables: competition, to_confirm (list<VenuePartnersToConfirm>),
+    running (null|{id, name} - the round that runs), facts, csrf_token_id.
 #}
+{% set running = running|default(null) %}
+{% if running is null %}
 <section class="mng-form-section" id="venue-partners" data-venue-to-confirm tabindex="-1">
     {{ include('organizer/_section_head.html.twig', {title: 'online_venue.attendance.teams.to_confirm'|trans({'%count%': to_confirm|length}), help: 'online_venue.attendance.teams.to_confirm_help'|trans}, with_context: false) }}
+{% else %}
+<section class="mng-form-section online-venue-urgent" id="venue-partners-{{ running.id }}" data-venue-to-confirm data-venue-urgent="{{ running.id }}" tabindex="-1">
+    <p class="online-venue-urgent-mark"><i class="bi bi-alarm" aria-hidden="true"></i>{{ 'online_venue.attendance.teams.started'|trans({'%round%': running.name}) }}</p>
+    {{ include('organizer/_section_head.html.twig', {title: 'online_venue.attendance.teams.to_confirm'|trans({'%count%': to_confirm|length}), help: 'online_venue.attendance.teams.to_confirm_now_help'|trans}, with_context: false) }}
+{% endif %}
     <ul class="mng-list">
         {% for check_in in to_confirm %}
             {% set url = path('online_venue_partners', {competitionId: competition.id, requestId: check_in.requestId}) %}
-            {% set no_form = 'venue-no-partner-' ~ check_in.requestId %}
+            {% set no_form = 'venue-no-partner-' ~ check_in.key %}
             {% set single = check_in.singleQuestion %}
-            <li class="mng-card mb-2" data-venue-confirm="{{ check_in.requestId }}">
+            <li class="mng-card mb-2" data-venue-confirm="{{ check_in.key }}">
                 <p class="fw-semibold mb-1">{{ check_in.name }}</p>
                 {% for name, count in check_in.alike(facts) %}
                     <p class="small mb-2" data-venue-alike>{{ 'online_venue.attendance.alike'|trans({'%name%': name, '%count%': count}) }}</p>
@@ -26,24 +34,27 @@
                         {% for candidate in partner.candidates %}
                             <form method="post" action="{{ url }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                {{ _self.rounds(check_in.roundIds) }}
                                 <input type="hidden" name="decision" value="yes">
-                                <button type="submit" class="btn btn-sm btn-outline-primary" name="{{ field }}" value="{{ candidate.participantId }}" aria-describedby="venue-pair-{{ check_in.requestId }}-{{ loop.index }}" data-venue-confirm-as="{{ candidate.participantId }}">{{ candidate.name }}</button>
-                                <p class="small text-muted mt-1 mb-0" id="venue-pair-{{ check_in.requestId }}-{{ loop.index }}">{{ include('online_venue/_candidate_facts.html.twig', {candidate: candidate, facts: facts[candidate.participantId] ?? null}, with_context: false) }}</p>
+                                <button type="submit" class="btn btn-sm btn-outline-primary" name="{{ field }}" value="{{ candidate.participantId }}" aria-describedby="venue-pair-{{ check_in.key }}-{{ loop.index }}" data-venue-confirm-as="{{ candidate.participantId }}">{{ candidate.name }}</button>
+                                <p class="small text-muted mt-1 mb-0" id="venue-pair-{{ check_in.key }}-{{ loop.index }}">{{ include('online_venue/_candidate_facts.html.twig', {candidate: candidate, facts: facts[candidate.participantId] ?? null}, with_context: false) }}</p>
                             </form>
                         {% endfor %}
                         {% if partner.nameTaken %}
-                            <details class="online-venue-new" id="venue-pair-new-{{ check_in.requestId }}">
+                            <details class="online-venue-new" id="venue-pair-new-{{ check_in.key }}">
                                 <summary class="btn btn-sm btn-outline-primary" data-venue-confirm-new-open>{{ 'online_venue.attendance.teams.new_person'|trans }}</summary>
                                 <form method="post" action="{{ url }}" class="mt-2">
                                     <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                    {{ _self.rounds(check_in.roundIds) }}
                                     <input type="hidden" name="decision" value="yes">
-                                    {{ include('online_venue/_new_person_name.html.twig', {name: partner.name, field: 'partner_names[' ~ single.roundId ~ '][' ~ index ~ ']', field_id: 'venue-pair-name-' ~ check_in.requestId}, with_context: false) }}
+                                    {{ include('online_venue/_new_person_name.html.twig', {name: partner.name, field: 'partner_names[' ~ single.roundId ~ '][' ~ index ~ ']', field_id: 'venue-pair-name-' ~ check_in.key}, with_context: false) }}
                                     <button type="submit" class="btn btn-sm btn-primary" name="{{ field }}" value="new" data-venue-confirm-as="new">{{ 'online_venue.attendance.teams.confirm'|trans }}</button>
                                 </form>
                             </details>
                         {% else %}
                             <form method="post" action="{{ url }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                {{ _self.rounds(check_in.roundIds) }}
                                 <input type="hidden" name="decision" value="yes">
                                 <button type="submit" class="btn btn-sm btn-outline-primary" name="{{ field }}" value="new" data-venue-confirm-as="new">{{ 'online_venue.attendance.teams.new_person'|trans }}</button>
                             </form>
@@ -53,8 +64,9 @@
                 {% else %}
                     <form method="post" action="{{ url }}">
                         <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                        {{ _self.rounds(check_in.roundIds) }}
                         <input type="hidden" name="decision" value="yes">
-                        {{ include('online_venue/_request_partners.html.twig', {teams: check_in.teams, facts: facts, id: check_in.requestId}, with_context: false) }}
+                        {{ include('online_venue/_request_partners.html.twig', {teams: check_in.teams, facts: facts, id: check_in.key}, with_context: false) }}
                         <div class="online-venue-buttons">
                             <button type="submit" class="btn btn-sm btn-primary" data-venue-confirm-all>{{ 'online_venue.attendance.teams.confirm'|trans }}</button>
                             <button type="submit" form="{{ no_form }}" class="btn btn-sm btn-outline-secondary" data-venue-no-partner>{{ 'online_venue.attendance.teams.no_partner'|trans }}</button>
@@ -63,9 +75,12 @@
                 {% endif %}
                 <form method="post" action="{{ url }}" id="{{ no_form }}">
                     <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                    {{ _self.rounds(check_in.roundIds) }}
                     <input type="hidden" name="decision" value="no">
                 </form>
             </li>
         {% endfor %}
     </ul>
 </section>
+{#- What the answer is about: a round of the same check-in that the host was not asked about here waits on -#}
+{% macro rounds(ids) %}{% for id in ids %}<input type="hidden" name="rounds[]" value="{{ id }}">{% endfor %}{% endmacro %}

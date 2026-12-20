@@ -11,7 +11,7 @@ namespace SpeedPuzzling\Web\Results;
 readonly final class VenuePartnersToConfirm
 {
     /**
-     * @param list<VenueWaitingTeam> $teams the rounds to confirm - none that began: its question goes by itself
+     * @param list<VenueWaitingTeam> $teams the rounds to confirm - none that is over: its question goes by itself
      */
     public function __construct(
         // Their check-in (ConfirmVenuePartners)
@@ -20,6 +20,30 @@ readonly final class VenuePartnersToConfirm
         public string $name,
         public array $teams,
     ) {
+    }
+
+    /**
+     * A round that runs now - each is a question of its own (GetVenueAttendance)
+     */
+    public function isUrgent(): bool
+    {
+        return array_any($this->teams, static fn (VenueWaitingTeam $team): bool => $team->running);
+    }
+
+    /**
+     * Their row in the list: one check-in may stand there more than once, for a round that runs and for those to come
+     */
+    public function key(): string
+    {
+        return $this->isUrgent() ? $this->requestId . '-' . $this->teams[0]->roundId : $this->requestId;
+    }
+
+    /**
+     * @return list<string> what an answer to this question is about (ConfirmVenuePartners::$roundIds)
+     */
+    public function roundIds(): array
+    {
+        return array_map(static fn (VenueWaitingTeam $team): string => $team->roundId, $this->teams);
     }
 
     /**

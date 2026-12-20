@@ -109,8 +109,8 @@ final class OnlineVenueAnswerController extends AbstractController
                 default => 'online_venue.attendance.flash.let_in',
             }, ['%name%' => $answer->name, '%partners%' => implode(', ', $partners)]);
 
-            if ($answer->startedRounds !== []) {
-                $message .= ' ' . $this->translator->trans('online_venue.attendance.flash.round_began', ['%rounds%' => implode(', ', $answer->startedRounds)]);
+            if ($answer->endedRounds !== []) {
+                $message .= ' ' . $this->translator->trans('online_venue.attendance.flash.round_over', ['%rounds%' => implode(', ', $answer->endedRounds)]);
             }
 
             return $this->answerTheHost($request, $back, 'success', $message, $this->answeredCard($accept ? 'in' : 'not_in', $message, $competitionId, $answer->participantId, $answer->name));

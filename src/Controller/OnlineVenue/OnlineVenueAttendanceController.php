@@ -11,6 +11,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
 use SpeedPuzzling\Web\Results\VenueAttendanceRow;
+use SpeedPuzzling\Web\Results\VenuePartnersToConfirm;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueSubstitution;
@@ -76,7 +77,8 @@ final class OnlineVenueAttendanceController extends AbstractController
             'competition' => $competition,
             'venue' => $venue,
             'waiting' => $attendance['waiting'],
-            'to_confirm' => $attendance['toConfirm'],
+            'to_confirm' => array_values(array_filter($attendance['toConfirm'], static fn (VenuePartnersToConfirm $one): bool => $one->isUrgent() === false)),
+            'urgent' => self::ofRunningRounds($attendance['toConfirm']),
             'round_choices' => $this->venueSubstitution->roundChoices($competition, $attendance['waiting'], $this->clock->now()),
             'arrived' => $arrived,
             'newcomers' => $newcomers,
@@ -93,6 +95,28 @@ final class OnlineVenueAttendanceController extends AbstractController
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
 
         return $response;
+    }
+
+    /**
+     * The pairs and teams of rounds that run already, a group per round
+     *
+     * @param list<VenuePartnersToConfirm> $toConfirm
+     *
+     * @return list<array{id: string, name: string, waiting: list<VenuePartnersToConfirm>}>
+     */
+    private static function ofRunningRounds(array $toConfirm): array
+    {
+        $rounds = [];
+
+        foreach ($toConfirm as $one) {
+            if ($one->isUrgent()) {
+                $team = $one->teams[0];
+                $rounds[$team->roundId] ??= ['id' => $team->roundId, 'name' => $team->roundName, 'waiting' => []];
+                $rounds[$team->roundId]['waiting'][] = $one;
+            }
+        }
+
+        return array_values($rounds);
     }
 
     /**

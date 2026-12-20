@@ -5,6 +5,7 @@ import { createClock, fetchServerTime } from '../online/clock_sync.js';
 import { adoptRoundClock, adoptState, deriveView, formatClock } from '../online/round_state.js';
 import { formatDelay } from '../online/review_logic.js';
 import { agoParts, countsOf, matchesFilter, participantView, photoChanged, startReach } from '../online/review_control.js';
+import { paintPairsToConfirm } from '../online/pairs_to_confirm.js';
 import { GROUP_DONE, freshness, offlineToCome, rowOrder, rowState, summaryOf, waitingForReview } from '../online/control_rows.js';
 import { OfficialResultsEvents } from '../official_results_events.js';
 import { officialResultsRequest } from '../official_results_api.js';
@@ -626,6 +627,7 @@ export default class extends Controller {
         this.renderCounts(counts);
         this.renderSummary(counts, round.screen, views, fresh.stale);
         this.renderStartReach(round, views);
+        paintPairsToConfirm(this.element, this.state);
 
         // "Offline" lists exactly the people the number beside the clock counts (still to come and gone)
         const shown = views.filter((item) => (this.filter === 'offline' ? offlineToCome(item.view, round.screen) : matchesFilter(item.view, this.filter)));

@@ -69,7 +69,7 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *   the name they replace matched nobody).
  * - **The partners they named** (venue-parts.md §9) come in with any of these yeses, unless the host lets in this person
  *   alone: who each one is the host says (VenueTeamPlanner::byHost(), before the first write), the pairs/teams are made with
- *   the yes (VenueTeamWriter). Nobody is taken out of another pair/team, and a round that began stays as it is.
+ *   the yes (VenueTeamWriter). Nobody is taken out of another pair/team, one that runs may still get theirs, one that is over stays as it is.
  * A yes hands over the personal link (given when missing), sets `checkedInAt` and records who decided. Returns the
  * links it replaced: the caller forgets their cached heartbeat lookups once committed.
  */
@@ -133,7 +133,7 @@ readonly final class AnswerVenueCheckInRequestHandler
             $this->enterOpenSoloRounds($request->competition, $participant, $now);
             $made = $this->letIn($request, $participant, $host, $now, $teams, created: $own === null);
 
-            return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, startedRounds: $teams['unchanged']);
+            return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, endedRounds: $teams['unchanged']);
         }
 
         $participant = $this->participantRepository->getActiveOfCompetition($message->competitionId, $message->participantId);
@@ -166,7 +166,7 @@ readonly final class AnswerVenueCheckInRequestHandler
 
         $made = $this->letIn($request, $participant, $host, $now, $teams, created: false, linkedAccount: $linkedAccount);
 
-        return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, startedRounds: $teams['unchanged']);
+        return new VenueCheckInAnswer($participant->id->toString(), $participant->name, changedTokens: $made->changedTokens, partners: $made->partners, endedRounds: $teams['unchanged']);
     }
 
     /**
@@ -264,7 +264,7 @@ readonly final class AnswerVenueCheckInRequestHandler
 
         $made = $this->letIn($request, $substitute, $host, $now, $teams, created: $own === null, replaced: $original);
 
-        return new VenueCheckInAnswer($substitute->id->toString(), $substitute->name, $replaced, someRoundsStayed: count($entries) < count($roundIds), changedTokens: [...$changed, ...$made->changedTokens], partners: $made->partners, startedRounds: $teams['unchanged']);
+        return new VenueCheckInAnswer($substitute->id->toString(), $substitute->name, $replaced, someRoundsStayed: count($entries) < count($roundIds), changedTokens: [...$changed, ...$made->changedTokens], partners: $made->partners, endedRounds: $teams['unchanged']);
     }
 
     /**

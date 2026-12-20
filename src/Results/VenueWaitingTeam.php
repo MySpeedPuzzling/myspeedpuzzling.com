@@ -18,8 +18,10 @@ readonly final class VenueWaitingTeam
         public string $roundName,
         public null|string $teamName,
         public array $partners,
-        // The round runs or is over: nothing changes there any more
-        public bool $begun = false,
+        // The round runs: the host's word still makes the pair, and it is urgent
+        public bool $running = false,
+        // It is over: nothing changes there any more
+        public bool $ended = false,
     ) {
     }
 

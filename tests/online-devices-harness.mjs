@@ -193,7 +193,7 @@ function mediaDevices({ devices = null, fail = null, focus = {}, hold = false } 
  *   is refused (`busy: 'refuse'`, NotReadableError) or answered with the camera that is open (`busy: 'same'`); labels
  *   and ids are empty until the camera was allowed; every track says its facingMode.
  * - Assumed (reported for several iOS releases, not reproduced here): `sticky` - facingMode `ideal` answered with the
- *   camera the page had last, `exact` still honoured; `exact: false` - an older Safari refusing `exact` facingMode.
+ *   camera the page had last, `exact` still honoured; `exact: false` - `exact` facingMode refused as well.
  */
 function iosMediaDevices({ sticky = false, exact = true, busy = 'refuse', devices = null } = {}) {
     const list = devices ?? [
@@ -687,14 +687,13 @@ const scenarios = {
             }
         }
 
-        // A Safari without `exact`: another camera by its id - the names are there once the camera was allowed
+        // A Safari refusing `exact` as well: the camera it gives stays, and the page says which one it is
         const old = iosMediaDevices({ sticky: true, exact: false });
         const camera = new Camera({ mediaDevices: old, storage: storage(), userAgent: IPHONE });
         await camera.open();
         assert.equal(await camera.switchFacing(), 'live');
-        assert.equal(camera.settings().facingMode, 'environment');
-        assert.equal(camera.pick, 'by device');
-        assert.equal(old.calls.at(-1).video.deviceId.exact, 'ios-back');
+        assert.equal(camera.settings().facingMode, 'user');
+        assert.equal(camera.facing, FACING_FRONT, 'never "back" over a front camera');
         assert.equal(old.mostCameras, 1);
 
         // The back camera remembered: the next page opens it at once

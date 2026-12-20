@@ -9,7 +9,11 @@ use Psr\Clock\ClockInterface;
 use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Results\BrandSuggestion;
 use SpeedPuzzling\Web\Results\PendingPuzzleApproval;
+use SpeedPuzzling\Web\Value\EanList;
 use SpeedPuzzling\Web\Value\PuzzleArtists;
+use SpeedPuzzling\Web\Value\PuzzleName;
+use SpeedPuzzling\Web\Value\PuzzleNames;
+use SpeedPuzzling\Web\Value\PuzzleSearchKeys;
 use SpeedPuzzling\Web\Results\PuzzleDuplicateCandidate;
 use SpeedPuzzling\Web\Value\PuzzleSecrecy;
 
@@ -96,10 +100,8 @@ SQL,
      */
     public function possibleDuplicates(string $puzzleId, array $suggestedBrandIds = [], int $limit = 6): array
     {
-        $notSecret = PuzzleSecrecy::sqlNotSecret('p');
-        $rows = $this->database->fetchAllAssociative(
+        return $this->duplicatesOf(
             <<<SQL
-WITH src AS MATERIALIZED (
     SELECT
         id,
         pieces_count,
@@ -108,6 +110,62 @@ WITH src AS MATERIALIZED (
         ARRAY(SELECT line FROM unnest(string_to_array(search_codes, chr(10))) AS line WHERE line LIKE 'e:%') AS barcodes
     FROM puzzle
     WHERE id = :puzzleId
+SQL,
+            ['puzzleId' => $puzzleId],
+            $suggestedBrandIds,
+            $limit,
+        );
+    }
+
+    /**
+     * possibleDuplicates() of a puzzle that is not saved yet - the moderators' "Add puzzle" form, as it was filled in.
+     *
+     * @param null|string $manufacturerId null = a new brand
+     *
+     * @return list<PuzzleDuplicateCandidate>
+     */
+    public function possibleDuplicatesOfNew(string $name, PuzzleNames $alternativeNames, int $piecesCount, EanList $eans, null|string $manufacturerId, int $limit = 6): array
+    {
+        $names = [$name, ...array_map(static fn (PuzzleName $other): string => $other->name, $alternativeNames->all())];
+        $barcodes = array_values(array_filter(
+            explode("\n", PuzzleSearchKeys::codes($eans->toStored(), null) ?? ''),
+            static fn (string $line): bool => str_starts_with($line, 'e:'),
+        ));
+
+        return $this->duplicatesOf(
+            <<<SQL
+    SELECT
+        NULL::uuid AS id,
+        :piecesCount::int AS pieces_count,
+        :manufacturerId::uuid AS manufacturer_id,
+        ARRAY(SELECT jsonb_array_elements_text(:names::jsonb)) AS names,
+        ARRAY(SELECT jsonb_array_elements_text(:barcodes::jsonb)) AS barcodes
+SQL,
+            [
+                'piecesCount' => $piecesCount,
+                'manufacturerId' => $manufacturerId,
+                'names' => json_encode($names, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+                'barcodes' => json_encode($barcodes, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE),
+            ],
+            [],
+            $limit,
+        );
+    }
+
+    /**
+     * @param string $source SELECT of the one row compared: id, pieces_count, manufacturer_id, names, barcodes
+     * @param array<string, null|string|int> $parameters of $source
+     * @param list<string> $suggestedBrandIds
+     *
+     * @return list<PuzzleDuplicateCandidate>
+     */
+    private function duplicatesOf(string $source, array $parameters, array $suggestedBrandIds, int $limit): array
+    {
+        $notSecret = PuzzleSecrecy::sqlNotSecret('p');
+        $rows = $this->database->fetchAllAssociative(
+            <<<SQL
+WITH src AS MATERIALIZED (
+{$source}
 ),
 candidate AS (
     SELECT p.id
@@ -158,7 +216,7 @@ INNER JOIN puzzle p ON p.id = candidate.id
 CROSS JOIN src
 LEFT JOIN manufacturer m ON m.id = p.manufacturer_id
 LEFT JOIN puzzle_statistics ps ON ps.puzzle_id = p.id
-WHERE p.id <> src.id
+WHERE p.id IS DISTINCT FROM src.id
     AND {$notSecret}
 ORDER BY
     same_ean DESC,
@@ -167,8 +225,7 @@ ORDER BY
     p.approved DESC
 LIMIT :limit
 SQL,
-            [
-                'puzzleId' => $puzzleId,
+            $parameters + [
                 'limit' => $limit,
                 'suggestedBrandIds' => '{' . implode(',', array_filter($suggestedBrandIds, Uuid::isValid(...))) . '}',
                 'now' => $this->now(),

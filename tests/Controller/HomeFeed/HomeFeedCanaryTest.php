@@ -306,6 +306,38 @@ final class HomeFeedCanaryTest extends WebTestCase
         }
     }
 
+    public function testAPuzzleHiddenByHandIsNotNamedBeforeItsMoment(): void
+    {
+        // Approved and in no round (the moderators' "Add puzzle", "Hidden until") - no competition's secret, hidden all the same
+        $browser = self::createClient();
+        self::seedHomeFeed(self::getContainer(), [self::BLOCKED]);
+        TestingLogin::asPlayer($browser, self::BYSTANDER);
+        $surfaces = ['/en/hub/feed?chip=all', self::groupRowsOfTheWholeLog()];
+
+        foreach ($surfaces as $url) {
+            $browser->request('GET', $url);
+            self::assertStringContainsString(self::BLOCKED_NAME, self::contentWithFrames($browser), 'The surface shows no finish of hers - it is no canary.');
+        }
+
+        self::getContainer()->get(Connection::class)->executeStatement(
+            'UPDATE puzzle SET approved = true, hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '1 day' WHERE id IN (SELECT puzzle_id FROM puzzle_solving_time WHERE player_id = :player)"
+            . ' AND id NOT IN (SELECT puzzle_id FROM competition_round_puzzle)',
+            ['player' => self::BLOCKED],
+        );
+        /** @var list<string> $hidden */
+        $hidden = self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT id FROM puzzle WHERE approved = true AND hide_until = ' . TestClock::SQL_NOW . " + INTERVAL '1 day'");
+        self::assertNotEmpty($hidden);
+
+        foreach ($surfaces as $url) {
+            $browser->request('GET', $url);
+            $content = self::contentWithFrames($browser);
+
+            foreach ($hidden as $puzzleId) {
+                self::assertStringNotContainsString($puzzleId, $content, "{$url}: a puzzle hidden by hand is shown.");
+            }
+        }
+    }
+
     public function testHiddenPlayersListLeavesOutABlockAndMasksAPrivatePlayer(): void
     {
         $browser = self::createClient();

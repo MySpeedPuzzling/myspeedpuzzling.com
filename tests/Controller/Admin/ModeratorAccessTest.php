@@ -40,6 +40,7 @@ final class ModeratorAccessTest extends WebTestCase
         yield 'puzzle approvals' => ['/admin/puzzle-approvals'];
         yield 'puzzle approval detail' => ['/admin/puzzle-approvals/' . PuzzleFixture::PUZZLE_UNAPPROVED];
         yield 'puzzle merge request detail' => ['/admin/puzzle-merge-requests/' . PuzzleReportFixture::MERGE_REQUEST_PENDING];
+        yield 'add puzzle' => ['/admin/puzzles/add'];
         yield 'puzzle edit' => ['/admin/puzzles/' . PuzzleFixture::PUZZLE_500_01 . '/edit'];
         yield 'puzzle history' => ['/admin/puzzles/' . PuzzleFixture::PUZZLE_500_01 . '/history'];
         yield 'time verification' => ['/admin/time-verification'];

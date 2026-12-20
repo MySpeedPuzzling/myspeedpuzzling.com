@@ -70,7 +70,7 @@ apps' Moderation sheet - one list, `_admin_menu_items.html.twig`). English, like
 - **Still unknown**: codes no puzzle carries, most players first, then the latest; scans, players, brand guessed from
   the prefix (the longest `manufacturer.ean_prefix` entry the code starts with, ≥ 5 digits, approved brands), screens and
   platforms, last/first seen, "Proposal waiting" when a pending change request proposes the code, and "Add puzzle"
-  (the add form prefilled with the code, `puzzle_add?ean=`).
+  (the moderators' "Add puzzle" page with the code filled in, `admin_add_puzzle?ean=`, back here after the save).
 - **Resolved (last 30 days)**: codes missed in the last 30 days that a puzzle carries now, with how and a link.
 - Stats line: misses in the last 7 / 30 days, distinct codes of the last 30 days and the share on a puzzle by now.
 

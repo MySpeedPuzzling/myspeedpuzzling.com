@@ -40,7 +40,7 @@ final class HomeFeedRankingTest extends WebTestCase
         $container = self::getContainer();
         $database = $container->get(Connection::class);
         /** @var list<string> $puzzles */
-        $puzzles = $database->fetchFirstColumn('SELECT id FROM puzzle ORDER BY id LIMIT 40');
+        $puzzles = $database->fetchFirstColumn('SELECT id FROM puzzle WHERE hide_until IS NULL ORDER BY id LIMIT 40');
 
         // The viewer's own 30 finishes 47 minutes apart (each its own card - no session) and others' between them
         for ($i = 0; $i < 30; $i++) {
@@ -111,7 +111,7 @@ final class HomeFeedRankingTest extends WebTestCase
         $container = self::getContainer();
         $database = $container->get(Connection::class);
         /** @var list<string> $puzzles */
-        $puzzles = $database->fetchFirstColumn('SELECT id FROM puzzle ORDER BY id LIMIT 40');
+        $puzzles = $database->fetchFirstColumn('SELECT id FROM puzzle WHERE hide_until IS NULL ORDER BY id LIMIT 40');
         $players = [PlayerFixture::PLAYER_ADMIN, PlayerFixture::PLAYER_WITH_STRIPE, PlayerFixture::PLAYER_WITH_FAVORITES];
         $inserted = [];
 

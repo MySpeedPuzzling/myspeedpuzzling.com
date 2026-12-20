@@ -68,7 +68,7 @@
                                         {% if group.proposalPending %}
                                             <span class="badge bg-warning text-dark me-1">Proposal waiting</span>
                                         {% endif %}
-                                        <a class="text-nowrap" href="{{ path('puzzle_add', {ean: group.ean}) }}">Add puzzle</a>
+                                        <a class="text-nowrap" href="{{ path('admin_add_puzzle', {ean: group.ean, return: path('admin_unknown_barcodes'), return_title: 'Unknown barcodes'}) }}">Add puzzle</a>
                                     {% endif %}
                                 </td>
                             </tr>

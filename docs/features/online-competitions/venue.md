@@ -777,6 +777,11 @@ Today one device holds the entry (`OnlineEntry::$activeDeviceId`) and the second
   teach to each page: the review, its counters and filter, the control room, the puzzler's page, the results desk, displays
   and public results all see an entry without a decision, and a second finish that is late or has no pictures waits like any
   first one. A second finish (or the pieces) that may be recorded by itself replaces the old one in one step.
+  - **A host's own result taken back is another case** (`OnlineHostResultTakenBack`, 2026-12-20): a person typed a result over
+    the puzzler's Done (or over their recorded time) and removed it again. The Done counts as before: the online entry is
+    pending and the confirmation is asked for 30 s later under the same rules, as after a Done (before, it stayed "being
+    verified" until the round ended). Not after a host removed the *automatic* result itself, nor when they confirmed it
+    in the review: that is their word on the own time.
   - Queued at once with the event (no 30 s), again by the round's end. Also when the round was switched to the review.
   - **Never over a person:** confirmed (the same moment too), typed at the desk (typed back too), pieces missing / solved
     puzzles added, marked qualified, or the round's results published (a "Keep puzzling" from a phone offline till then)

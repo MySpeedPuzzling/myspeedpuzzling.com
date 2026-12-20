@@ -1,5 +1,7 @@
 {
     "devDependencies": {
+        "@babel/parser": "^7.24.5",
+        "@babel/traverse": "^7.24.5",
         "@symfony/ux-autocomplete": "file:vendor/symfony/ux-autocomplete/assets",
         "@symfony/ux-chartjs": "file:vendor/symfony/ux-chartjs/assets",
         "@symfony/ux-live-component": "file:vendor/symfony/ux-live-component/assets",

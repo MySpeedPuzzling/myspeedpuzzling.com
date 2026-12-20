@@ -1133,10 +1133,11 @@ export function confirmationPollMs({ state, report, settled, serverNowMs, decide
 }
 
 /**
- * In how long the page asks whether a host changed a result its person did not enter - null: nothing to ask. The live
+ * In how long the page asks whether a host entered or changed its person's result - null: nothing to ask. The live
  * board tells it at once (board_panel.js tellOwnResult()); this is the net under it, and all there is with "Live results"
  * off:
  * - a person decided while the clock runs: it may be taken back - the page then solves on, with its Finished button;
+ * - the page shows its own Done while the clock runs and reads no board: a host may enter another result over it;
  * - the round is over and this page has nothing of its own to show: a host may still enter it.
  *
  * @param {object} input
@@ -1148,7 +1149,11 @@ export function confirmationPollMs({ state, report, settled, serverNowMs, decide
  */
 export function deskPollMs({ decided, report, view, serverNowMs, boardRead }) {
     if (view?.screen === 'running') {
-        return decided ? (boardRead ? DECISION_POLL_MS : DESK_POLL_MS) : null;
+        if (!boardRead) {
+            return decided || report !== null ? DESK_POLL_MS : null;
+        }
+
+        return decided ? DECISION_POLL_MS : null;
     }
 
     const watched = view?.screen === 'ended' && Number.isFinite(view.endedAtMs) && serverNowMs - view.endedAtMs < DECISION_WATCH_MS;

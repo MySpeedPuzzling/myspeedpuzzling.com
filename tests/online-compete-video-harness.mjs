@@ -1604,6 +1604,60 @@ const scenarios = {
         assert.equal(left.page.page.studioOnScreen, null);
     },
 
+    async 'the page: a Leave the server never heard of is told after a reload, by its own link - the invitation is never offered again'() {
+        const storage = memoryStorage();
+        const finished = { ...pageInput(), screen: 'finished' };
+        const step = ({ page }) => {
+            page.plan(finished);
+            page.tick();
+        };
+        const before = videoPage({ storage, kinds: ['offline', 'offline', 'offline'] });
+        before.page.stateStudio({ inviteId: INVITE, status: 'joined' });
+        step(before);
+        before.page.back();
+        step(before);
+        before.page.leave();
+        await settle();
+        assert.equal(before.answers.length, 1);
+        before.page.close();
+
+        // Another person's link on the same device has nothing to tell
+        const other = videoPage({ storage, participantId: 'somebody-else' });
+        await settle();
+        assert.deepEqual(other.answers, []);
+
+        // Still offline: kept for the next page, and the state that does not know yet offers nothing
+        const offline = videoPage({ storage, kinds: ['server'] });
+        offline.page.stateStudio({ inviteId: INVITE, status: 'joined' });
+        step(offline);
+        assert.equal(offline.page.studioOnScreen, null);
+        await settle();
+        assert.deepEqual(offline.answers, [{ inviteId: INVITE, answer: 'leave' }]);
+        offline.page.close();
+
+        // A newer invitation is its own: offered, and nothing is said of it
+        const next = '018d0050-0000-7000-8000-0000000000bb';
+        const told = videoPage({ storage });
+        told.page.stateStudio({ inviteId: next, status: 'joined' });
+        step(told);
+        assert.equal(told.page.studioOnScreen, 'offer');
+        await settle();
+        assert.deepEqual(told.answers, [{ inviteId: INVITE, answer: 'leave' }]);
+
+        const after = videoPage({ storage });
+        await settle();
+        assert.deepEqual(after.answers, [], 'the server has it');
+
+        // A device that keeps nothing still leaves
+        const broken = { getItem: () => { throw new Error('off'); }, setItem: () => { throw new Error('off'); }, removeItem: () => { throw new Error('off'); } };
+        const bare = videoPage({ storage: broken });
+        bare.page.stateStudio({ inviteId: INVITE, status: 'joined' });
+        step(bare);
+        bare.page.leave();
+        await settle();
+        assert.equal(bare.answers.length, 1);
+    },
+
     async 'the runtime: a studio joined again starts with the microphone as it was'() {
         for (const muted of [true, false]) {
             const { video, livekit } = runtime();
@@ -1790,12 +1844,12 @@ const scenarios = {
 /**
  * compete_video_page.js with a fake runtime and painters that remember the last value
  */
-function videoPage({ storage = memoryStorage() } = {}) {
+function videoPage({ storage = memoryStorage(), participantId = PARTICIPANT, kinds = [] } = {}) {
     const result = {
         applied: [],
         answers: [],
         // Kinds of the next answers, then 'ok'
-        kinds: [],
+        kinds: [...kinds],
         waits: [],
         startsMuted: [],
         notices: [],
@@ -1830,6 +1884,7 @@ function videoPage({ storage = memoryStorage() } = {}) {
         },
         deviceId: 'device',
         storage,
+        participantId,
         timers: {
             set: (task, ms) => result.waits.push({ task, ms }),
             clear: () => {},

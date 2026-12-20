@@ -34,6 +34,7 @@ import {
     voiceVolume,
 } from './compete_video.js';
 import { ParticipantVideo } from './compete_video_runtime.js';
+import { forgetLeft, keepLeft, storedLeft } from './studio_left.js';
 import { clockText, countdownText } from './compete_flow.js';
 import { PEOPLE_MESSAGE, PeopleDirectory } from './people.js';
 
@@ -58,8 +59,9 @@ export class CompeteVideoPage {
      * @param {function(): void} options.requestRender
      * @param {function(object): object} [options.createVideo]   new ParticipantVideo(options) - replaced in tests
      * @param {object} [options.timers]            {set, clear}
+     * @param {string|null} [options.participantId]   whose link it is - what they left is kept by it (studio_left.js)
      */
-    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, createVideo = (options) => new ParticipantVideo(options), timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) } }) {
+    constructor({ api, people = null, deviceId, storage, parts, audioContext = null, paint, serverNow, requestRender, createVideo = (options) => new ParticipantVideo(options), timers = { set: (task, ms) => setTimeout(task, ms), clear: (timer) => clearTimeout(timer) }, participantId = null }) {
         this.api = api;
         this.deviceId = deviceId;
         this.storage = storage;
@@ -75,6 +77,7 @@ export class CompeteVideoPage {
         this.closed = false;
         // Invitations left here that the server has not heard of yet: id → {tries, timer, asking}
         this.leftToTell = new Map();
+        this.participantId = participantId;
         // What of the studio is on screen: 'on' (its controls), 'offer' (the invitation, "Go back") or null
         this.studioOnScreen = null;
         // The invitation the page has shown (its end is said only then - never in the middle of a solve)
@@ -99,6 +102,11 @@ export class CompeteVideoPage {
             onChange: () => this.requestRender(),
             onInvite: (inviteId) => this.dispatch({ type: 'learned', inviteId, source: 'data' }),
             onStudio: (event) => this.dispatch(event),
+        });
+        // Left before a reload, the server not told yet: told now, and never offered as "Go back to the studio"
+        storedLeft(storage, participantId).forEach((inviteId) => {
+            this.handled.add(inviteId);
+            this.toTellLeft(inviteId);
         });
     }
 
@@ -259,8 +267,13 @@ export class CompeteVideoPage {
         }
 
         this.dispatch({ type: 'leave' });
-        this.leftToTell.set(studio.inviteId, { tries: 0, timer: null, asking: false });
-        this.tellLeft(studio.inviteId);
+        keepLeft(this.storage, this.participantId, studio.inviteId);
+        this.toTellLeft(studio.inviteId);
+    }
+
+    toTellLeft(inviteId) {
+        this.leftToTell.set(inviteId, { tries: 0, timer: null, asking: false });
+        this.tellLeft(inviteId);
     }
 
     async tellLeft(inviteId) {
@@ -279,6 +292,7 @@ export class CompeteVideoPage {
         // Refused = over already
         if (['ok', 'client', 'forbidden'].includes(reply?.kind)) {
             this.leftToTell.delete(inviteId);
+            forgetLeft(this.storage, this.participantId, inviteId);
 
             return;
         }

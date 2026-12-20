@@ -91,8 +91,8 @@ final class CompetePageVideoTest extends WebTestCase
         }
 
         // Everything starts hidden - the page shows what the round's state and the room say. The host speaking: a pill on
-        // the camera preview, a line on the second screen
-        foreach (['videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 2, 'videoStudio' => 1, 'videoStudioBack' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
+        // the camera preview, a line on the second screen; the studio: its bar and its stage
+        foreach (['videoInvite' => 1, 'videoInviteElsewhere' => 1, 'videoAudioTap' => 1, 'videoSpeaking' => 2, 'videoStudio' => 2, 'videoStudioBack' => 1, 'videoStrip' => 1, 'videoWatchLink' => 1] as $part => $count) {
             $elements = $crawler->filter(sprintf('[data-compete-show="%s"]', $part));
             self::assertCount($count, $elements, $part);
             $elements->each(static function (Crawler $element) use ($part): void {
@@ -101,6 +101,12 @@ final class CompetePageVideoTest extends WebTestCase
         }
 
         self::assertCount(1, $crawler->filter('.compete-camera [data-compete-show="videoSpeaking"]'), 'on the camera preview - nothing moves');
+
+        // "On air", Mute and Leave stand above the camera, the screens and every panel - on a phone nobody scrolls for them
+        self::assertCount(1, $crawler->filter('.compete-studio-bar [data-compete-field="videoStudioTitle"]'));
+        self::assertCount(1, $crawler->filter('.compete-studio-bar [data-action="compete#studioMute"]'));
+        self::assertCount(1, $crawler->filter('.compete-studio-bar [data-action="compete#studioLeave"]'));
+        self::assertCount(1, $crawler->filter('.compete > .compete-studio-bar ~ .compete-stage .compete-studio'));
 
         // "Use as a second screen" on the checklist and after a takeover
         self::assertCount(2, $crawler->filter('[data-compete-show="videoSecondOffer"][hidden] [data-action="compete#useAsSecondScreen"]'));
@@ -143,7 +149,7 @@ final class CompetePageVideoTest extends WebTestCase
             '/<p class="compete-voice[^"]*".*?<\/p>/s',
             '/<div class="compete-second-offer".*?<\/div>/s',
             '/<section class="compete-screen compete-screen--second".*?<\/section>/s',
-            '/<section class="compete-studio".*?<\/section>/s',
+            '/<section class="compete-studio(-bar)?".*?<\/section>/s',
             '/<aside class="compete-strip".*?<\/aside>/s',
             '/<div class="compete-audio"[^>]*><\/div>/',
         ], '', $with);

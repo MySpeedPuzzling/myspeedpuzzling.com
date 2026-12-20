@@ -150,12 +150,13 @@ class OnlineEntry
 
     /**
      * The puzzler took back the finish the automatic confirmation recorded ("Keep puzzling", or an undo that arrived
-     * late): nothing is decided any more (OnlineAutoConfirmation - the official result is cleared in the same step).
+     * late): nothing is decided any more (OnlineAutoConfirmation - the official result is cleared in the same step). Or a
+     * host took back the result they had entered over it (OnlineHostResultTakenBack).
      */
     public function withdrawAutomaticConfirmation(): void
     {
         if ($this->autoConfirmedAt === null) {
-            throw new \LogicException('Only a confirmation made by itself is taken back with its tap.');
+            throw new \LogicException('Only a confirmation made by itself is taken back.');
         }
 
         $this->confirmedMomentMs = null;

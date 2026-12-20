@@ -126,6 +126,7 @@ import {
 } from '../online/compete_flow.js';
 import { DEFAULT_SECONDS as BUFFER_SECONDS } from '../online/frame_buffer.js';
 import { LOAD_RETRY_MS as VIDEO_RETRY_MS, loadSecondScreen, saveSecondScreen, videoOn } from '../online/compete_video_basics.js';
+import { storedLeft } from '../online/studio_left.js';
 import {
     detectionLoadWanted,
     detectionMode,
@@ -1770,8 +1771,12 @@ export default class extends Controller {
         const report = resultReport(this.shownFinish(), this.progress);
         const decided = personDecision(this.state) !== null;
 
-        return confirmationPollMs({ state: this.state, report, settled: this.isSettled(), serverNowMs, decided })
-            ?? deskPollMs({ decided, report, view: this.view, serverNowMs, boardRead: settingOn(this.storage, 'liveResults') });
+        const asks = [
+            confirmationPollMs({ state: this.state, report, settled: this.isSettled(), serverNowMs, decided }),
+            deskPollMs({ decided, report, view: this.view, serverNowMs, boardRead: settingOn(this.storage, 'liveResults') }),
+        ].filter((ms) => ms !== null);
+
+        return asks.length === 0 ? null : Math.min(...asks);
     }
 
     /**
@@ -3492,6 +3497,8 @@ export default class extends Controller {
         this.videoLoadRetryAt = 0;
         this.videoLoadTimer = null;
         this.videoHolds = false;
+        // "Leave the studio" that a page before this one could not tell: told also when the round has no video any more
+        this.leftToTell = storedLeft(this.storage, this.participantId).length > 0;
         // Hints of an invitation that came before the chunk (replayed when it is there)
         this.videoHints = [];
         this.voiceContext = null;
@@ -3569,7 +3576,7 @@ export default class extends Controller {
         };
 
         if (this.videoPage === null) {
-            if (videoOn(this.state)) {
+            if (videoOn(this.state) || this.leftToTell) {
                 this.loadVideo();
             }
 
@@ -3617,6 +3624,7 @@ export default class extends Controller {
                 people: this.peopleDirectory(),
                 deviceId: this.deviceId,
                 storage: this.storage,
+                participantId: this.participantId,
                 parts: this.videoParts,
                 audioContext: this.voiceContext,
                 paint: {

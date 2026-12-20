@@ -27,6 +27,7 @@ use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
 use SpeedPuzzling\Web\Tests\OnlineReviewSeeding;
 use SpeedPuzzling\Web\Tests\TestClock;
+use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineConfirmedSource;
@@ -331,6 +332,64 @@ final class KeepPuzzlingAfterAutomaticResultTest extends KernelTestCase
         self::assertArrayNotHasKey('decidedByPerson', $state);
         self::assertSame(1, $state['taps']);
         self::assertSame(40, $this->onTheBoard()[1] ?? null, 'their own Done, by its own moment');
+    }
+
+    /**
+     * The walk of 2026-12-20: the automatic confirmation came while a host's result stood and did nothing; once the host took
+     * it back nobody asked again, and their own Done stayed "being verified" until the round ended. Now it is asked again as
+     * after a Done - also when the own time had been recorded before the host typed another one
+     */
+    #[DataProvider('provideWhenTheOwnTimeWasConfirmed')]
+    public function testAHostsResultTakenBackLetsTheOwnDoneBeRecordedAgain(bool $recordedBefore): void
+    {
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $own = $recordedBefore ? RoundEntryResult::finished(20) : RoundEntryResult::none();
+
+        if ($recordedBefore) {
+            $this->recordedByItself();
+        } else {
+            $this->tap(self::PHONE, $this->startMs + 20_000);
+        }
+
+        $this->atTheDesk(RoundResultField::Result, $own, RoundEntryResult::finished(160));
+        $this->confirm();
+        self::assertSame(160, $this->officialSeconds(), 'a person\'s result wins');
+
+        $this->transport()->reset();
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(160), RoundEntryResult::none());
+        self::assertNull($this->officialSeconds());
+        self::assertNotSame('confirmed', $this->state()['review'] ?? null, 'nothing is recorded now');
+        self::assertSame([OnlineAutoConfirmTiming::DELAY_MS], $this->queued(), 'as after a Done: never sooner than the undo allows');
+
+        $this->confirm();
+        self::assertSame(20, $this->officialSeconds());
+        self::assertSame('confirmed', $this->state()['review'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function provideWhenTheOwnTimeWasConfirmed(): iterable
+    {
+        yield 'asked while the host\'s result stood' => [false];
+        yield 'recorded before the host typed another' => [true];
+    }
+
+    public function testNothingIsAskedAgainInAReviewRoundOrWhenAHostRemovedTheAutomaticResultItself(): void
+    {
+        // Removed by a person: their word, it does not come back by itself
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+        $this->recordedByItself();
+        $this->transport()->reset();
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(20), RoundEntryResult::none());
+        self::assertSame([], $this->queued());
+        $this->confirm();
+        self::assertNull($this->officialSeconds());
+
+        $this->round(OnlineCameraMode::None, OnlineConfirmation::Review, start: false);
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::none(), RoundEntryResult::finished(160));
+        $this->atTheDesk(RoundResultField::Result, RoundEntryResult::finished(160), RoundEntryResult::none());
+        self::assertSame([], $this->queued(), 'the organiser confirms this round');
     }
 
     /**

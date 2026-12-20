@@ -29,6 +29,7 @@ use SpeedPuzzling\Web\Value\NewRoundEntry;
 use SpeedPuzzling\Web\Value\ParticipantSource;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\PickRoundRecords;
 use SpeedPuzzling\Web\Services\CompetitionToolkit\TimeProposalResolver;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineHostResultTakenBack;
 use SpeedPuzzling\Web\Value\PlayerDisplayName;
 use SpeedPuzzling\Web\Value\RoundCategory;
 use SpeedPuzzling\Web\Value\RoundEntryLineUp;
@@ -77,6 +78,9 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * (`line_up_not_team`) with a result somebody played at that point of the set (`line_up_no_result`). A `result` change
  * to none or did not start drops it (CompetitionTeam::lineUpKept()); it groups with `result` like `missing_pieces`.
  *
+ * Online rounds that confirm by themselves: a host's result taken back lets the puzzler's own Done be recorded again
+ * (OnlineHostResultTakenBack).
+ *
  * @phpstan-type EntryState array{result: RoundEntryResult, table_number: null|int, qualified: bool, puzzles: null|RoundEntryPuzzles, missing_pieces: null|int, line_up: null|RoundEntryLineUp, enteredAt: null|DateTimeImmutable, enteredById: null|string, enteredByName: null|string}
  * @phpstan-type Plan array{outcomes: list<RoundResultChangeOutcome>, applied: list<int>, tableChanges: array<string, list<int>>, newEntries: array<string, NewRoundEntry>, state: array<string, EntryState>}
  * @phpstan-type Format null|array{toSolve: int, pieces: array<string, int>}
@@ -104,6 +108,7 @@ readonly final class RecordRoundResultsHandler
         private MessageBusInterface $messageBus,
         private PickRoundRecords $pickRoundRecords,
         private TimeProposalResolver $timeProposalResolver,
+        private OnlineHostResultTakenBack $onlineHostResultTakenBack,
     ) {
     }
 
@@ -162,6 +167,8 @@ readonly final class RecordRoundResultsHandler
         }
 
         $finishedResultRecorded = false;
+        /** @var array<string, CompetitionParticipantRound|CompetitionTeam> $takenBack */
+        $takenBack = [];
 
         foreach ($plan['applied'] as $index) {
             $change = $message->changes[$index];
@@ -171,6 +178,15 @@ readonly final class RecordRoundResultsHandler
 
             if ($change->field === RoundResultField::Result && self::result($change->to)->isFinished()) {
                 $finishedResultRecorded = true;
+            }
+
+            // A person takes back what a person entered (never the online automatic confirmation's own result or withdrawal)
+            if ($change->field === RoundResultField::Result && $message->enteredAutomatically === false) {
+                if (self::result($change->to)->isNone() === false) {
+                    unset($takenBack[$ref]);
+                } elseif ($entry->resultEnteredBy !== null && $entry->officialResult()->isNone() === false) {
+                    $takenBack[$ref] = $entry;
+                }
             }
 
             match ($change->field) {
@@ -193,6 +209,8 @@ readonly final class RecordRoundResultsHandler
         if ($finishedResultRecorded && $round->areResultsPublished()) {
             $this->messageBus->dispatch(new OfficialRoundResultsPublished($round->id), [new DispatchAfterCurrentBusStamp()]);
         }
+
+        $this->onlineHostResultTakenBack->confirmOwnFinishesAgain($round, array_values($takenBack));
 
         // The ids of everything that went through or was there already - sent again, they change nothing any more
         foreach ($plan['outcomes'] as $outcome) {

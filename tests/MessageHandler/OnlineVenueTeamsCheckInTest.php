@@ -26,6 +26,7 @@ use SpeedPuzzling\Web\Results\VenueWaitingCheckIn;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Results\VenueCheckInAnswer;
 use SpeedPuzzling\Web\Results\VenueCheckInOutcome;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineEntryResolver;
 use SpeedPuzzling\Web\Services\OnlineVenue\VenueTeamPlanner;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
@@ -797,6 +798,84 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
         self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
     }
 
+    /**
+     * A solve recorded in advance is the hosts' secret (venue-parts.md §7): whoever has one is clear, in and taken exactly as
+     * without it - for the partner who names them, for themselves at the door and in what a host may choose. The pair has
+     * the round behind it then: one recording is the whole pair's
+     */
+    #[DataProvider('withAndWithoutARecording')]
+    public function testASolveRecordedInAdvanceChangesNoAnswer(bool $recorded): void
+    {
+        $pairs = $this->pairRound();
+        $alone = (string) OnlineVenueScene::enter($this->database, $pairs, [self::NORA], together: true);
+        $ben = OnlineVenueScene::addParticipant($this->database, 'Ben Harbor');
+        $bens = (string) OnlineVenueScene::enter($this->database, $pairs, [$ben], together: true);
+        $ida = OnlineVenueScene::addParticipant($this->database, 'Ida Undecided');
+        $idas = (string) OnlineVenueScene::enter($this->database, $pairs, [$ida], together: true);
+
+        if ($recorded) {
+            $this->solvedInAdvance(self::NORA, $alone);
+            $this->solvedInAdvance($ben, $bens);
+            $this->solvedInAdvance($ida, $idas);
+        }
+
+        // His page is about the pair's round
+        $this->database->executeStatement('DELETE FROM competition_participant_round WHERE participant_id = :id', ['id' => self::ARTHUR]);
+        $used = array_column(array_filter(
+            self::getContainer()->get(GetVenueNameCandidates::class)->ofCompetition(OnlineVenueScene::COMPETITION),
+            static fn (array $person): bool => $person['used'],
+        ), 'name');
+        self::assertSame([], array_intersect(['Nora Notoken', 'Ben Harbor', 'Ida Undecided'], $used));
+
+        // A partner names her, and joins the pair
+        $outcome = $this->checkIn('Arthur Anonymous', [$pairs => ['Nora Notoken']]);
+        self::assertTrue($outcome->isIn());
+        self::assertSame([], $this->toConfirm($outcome->checkInId));
+        self::assertSame([self::ARTHUR, self::NORA], $this->membersOf($alone));
+        $context = self::getContainer()->get(OnlineAccess::class)->forToken(OnlineRoundsFixture::TOKEN_ANONYMOUS);
+        self::assertSame($pairs, $context->round?->id->toString());
+        self::assertSame($recorded, $context->solvedInAdvance);
+        self::assertSame($recorded ? null : $alone, $context->team?->id->toString());
+
+        // They come themselves
+        self::assertTrue($this->checkIn('Ben Harbor')->isIn());
+
+        // A host chooses one, though the round runs
+        $unclear = $this->checkIn('Walter New', [$pairs => ['Ida']]);
+        self::assertSame([$pairs], $this->toConfirm($unclear->checkInId));
+        OnlineVenueScene::start($this->database, $pairs);
+        $this->confirm($unclear->checkInId, [$pairs => [$ida]]);
+        self::assertSame($idas, $this->teamOf($this->idOf('Walter New'), $pairs));
+    }
+
+    /**
+     * @return iterable<string, array{bool}>
+     */
+    public static function withAndWithoutARecording(): iterable
+    {
+        yield 'with a recording' => [true];
+        yield 'without one' => [false];
+    }
+
+    /**
+     * Entered by a partner's check-in and solved it in advance since: the check-in is taken back, the recording stays
+     */
+    public function testATakeBackKeepsASolveRecordedInAdvance(): void
+    {
+        $pairs = $this->pairRound();
+        $this->checkIn('Arthur Anonymous', [$pairs => ['Nora Notoken']]);
+        $this->solvedInAdvance(self::NORA, $this->teamOf(self::NORA, $pairs));
+        $this->resetHub();
+
+        $this->takeBack(self::ARTHUR);
+
+        self::assertSame(1, $this->number('SELECT COUNT(*) FROM online_advance_run'));
+        self::assertSame(1, $this->number('SELECT COUNT(*) FROM competition_participant_round WHERE participant_id = :id AND round_id = :round AND team_id IS NULL', ['id' => self::NORA, 'round' => $pairs]));
+        self::assertSame(0, $this->number('SELECT COUNT(*) FROM competition_team WHERE round_id = :round', ['round' => $pairs]));
+        // ... and whose camera may be seen is asked again (AdvanceCameraOff)
+        self::assertContains('online.people', $this->signals());
+    }
+
     public function testWhoJoinsATeamIsNotItsCaptainAndTheTeamStillGetsOne(): void
     {
         $pairs = $this->pairRound();
@@ -1019,6 +1098,24 @@ final class OnlineVenueTeamsCheckInTest extends KernelTestCase
             'INSERT INTO online_entry (id, entry_id, first_seen_at, review_status) SELECT :id, id, ' . TestClock::SQL_NOW . ", 'pending' FROM competition_participant_round WHERE participant_id = :participant AND round_id = :round",
             ['id' => Uuid::uuid7()->toString(), 'participant' => $participantId, 'round' => $roundId],
         );
+    }
+
+    /**
+     * The host accepted what their phone recorded before the event; the pair plays on their row
+     */
+    private function solvedInAdvance(string $participantId, string $teamId): void
+    {
+        $roundId = $this->database->fetchOne('SELECT round_id FROM competition_team WHERE id = :id', ['id' => $teamId]);
+        self::assertIsString($roundId);
+        $this->onlineEntry($participantId, $roundId);
+        $this->database->executeStatement('UPDATE competition_team SET online_captain_round_id = (SELECT id FROM competition_participant_round WHERE team_id = :id AND participant_id = :participant) WHERE id = :id', ['id' => $teamId, 'participant' => $participantId]);
+        $this->database->executeStatement('UPDATE online_round SET advance_ever_allowed = true WHERE round_id = (SELECT round_id FROM competition_team WHERE id = :id)', ['id' => $teamId]);
+        $this->database->executeStatement(
+            "INSERT INTO online_advance_run (id, online_entry_id, status, code, code_made_at, created_at, started_at_ms)
+             SELECT gen_uuid_v7(), entry.id, 'accepted', 'AB12', " . TestClock::SQL_NOW . ', ' . TestClock::SQL_NOW . ', 1000 FROM online_entry entry INNER JOIN competition_participant_round place ON place.id = entry.entry_id WHERE place.team_id = :id AND place.participant_id = :participant',
+            ['id' => $teamId, 'participant' => $participantId],
+        );
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
     }
 
     private function playerOf(string $participantId): string

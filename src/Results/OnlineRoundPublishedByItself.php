@@ -15,6 +15,8 @@ readonly final class OnlineRoundPublishedByItself
         public string $roundId,
         // The first publish of an unboxed round let its pictures out - the reveal push follows
         public bool $picturesCameOut,
+        /** @var list<string> the entries solved in advance whose results came in with the publishing (venue-parts.md §7) */
+        public array $releasedEntryRefs = [],
     ) {
     }
 }

@@ -172,6 +172,7 @@ readonly final class GetOnlineTimelapseRun
              WHERE cpr.round_id = :round
                  AND m.kind = :chunk
                  AND m.run_started_at_ms = :run
+                 AND m.advance_run_id IS NULL
                  AND m.verified_bytes IS NOT NULL
                  AND NOT EXISTS (
                      SELECT 1 FROM online_timelapse_video v

@@ -738,6 +738,7 @@ export default class extends Controller {
             ...(this.cameraValue ? [this.t('count_camera_off', { count: counts.cameraOff })] : []),
             this.t('count_finished', { count: counts.finished }),
             this.t('count_reported', { count: counts.reported }),
+            ...(counts.ahead > 0 ? [this.t('summary_ahead', { count: counts.ahead })] : []),
         ];
         const key = items.join('|');
 
@@ -771,6 +772,10 @@ export default class extends Controller {
                 }
             } else if (summary.offline > 0) {
                 items.push(['offline', this.t('summary_offline', { count: summary.offline })]);
+            }
+
+            if (summary.ahead > 0) {
+                items.push(['ahead', this.t('summary_ahead', { count: summary.ahead })]);
             }
 
             const key = JSON.stringify(items);
@@ -1006,6 +1011,11 @@ export default class extends Controller {
      */
     facts(participant, view) {
         const chips = [];
+
+        if (view.ahead !== null) {
+            return { chips: [['muted', this.t(`row_${view.ahead}_ahead`)]], finish: '', finishKind: null };
+        }
+
         chips.push([{ ready: 'ok', waiting: 'warn', not_seen: 'bad' }[view.readiness], this.t(`tile_${view.readiness}`)]);
 
         if (view.online === true) {

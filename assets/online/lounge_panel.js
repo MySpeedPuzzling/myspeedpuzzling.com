@@ -186,11 +186,17 @@ export function voiceView(answer) {
 
 /**
  * The person's own camera for the lounge, by the venue answer: `none` (not for them now - outside, chat only),
- * `on` (the lounge sees it), `stopped` (a host stopped it), `off`. Shown from another device of theirs (`me.cameraDevice`):
+ * `on` (the lounge sees it), `stopped` (a host stopped it), `solved_ahead` (a round they solved in advance has not ended:
+ * `me.cameraStaysOff`, its name), `off`. Shown from another device of theirs (`me.cameraDevice`):
  * off here - this one never goes on with it by itself, only with their own "Camera"
  */
 export function cameraView(answer, deviceId = null) {
     const view = voiceView(answer);
+
+    // Also without video of their own: the true reason
+    if (view.state !== 'none' && view.state !== 'off' && answer?.lounge?.open === true && typeof answer.me.cameraStaysOff === 'string') {
+        return 'solved_ahead';
+    }
 
     if (view.state === 'none' || view.state === 'off' || view.state === 'chat_only' || answer?.lounge?.open !== true) {
         return 'none';
@@ -409,6 +415,7 @@ export function createLoungePanel({
             case 'no_lounge': return context.t('lounge_refused_no_lounge');
             case 'too_many': return context.t('lounge_refused_too_many');
             case 'guest': return context.t('lounge_refused_guest');
+            case 'solved_ahead': return context.t('lounge_refused_solved_ahead');
             case 'camera_stopped': return context.t('lounge_refused_camera_stopped');
             case 'hands_only': return context.t('lounge_refused_hands_only');
             case 'not_camera_device': return context.t('lounge_refused_not_camera_device');
@@ -421,6 +428,14 @@ export function createLoungePanel({
             case 'report': return context.t('lounge_report');
             case 'block': return context.t('lounge_block');
             default: return context.t('lounge_hide');
+        }
+    };
+    const cameraNoteText = (camera) => {
+        switch (camera) {
+            case 'solved_ahead': return context.t('lounge_camera_solved_ahead', { round: answer.me.cameraStaysOff });
+            case 'stopped': return context.t('lounge_camera_stopped');
+            case 'on': return cameraLine;
+            default: return '';
         }
     };
     const videoText = (state) => {
@@ -492,7 +507,7 @@ export function createLoungePanel({
         camera.addEventListener('click', () => cameraPressed());
         const cameraNote = make('p', 'small mb-0 compete-lounge__camera-line');
         cameraNote.setAttribute('role', 'status');
-        voice.append(mic, hand, camera, hearSwitch, videoLine, retry, cameraNote);
+        voice.append(mic, hand, camera, hearSwitch, videoLine, retry);
 
         // F2: the cameras - views, one page of tiles, the pager
         const cameras = make('div', 'compete-lounge__cameras');
@@ -577,7 +592,7 @@ export function createLoungePanel({
         form.append(outside, label, text, counter, send, close, refusal);
         box.append(boxTitle, list, form);
 
-        card.append(title, line, voice, cameras, openChat, box);
+        card.append(title, line, voice, cameraNote, cameras, openChat, box);
         element.replaceChildren(card);
 
         return {
@@ -1092,7 +1107,7 @@ export function createLoungePanel({
         } else if (view.state === 'off') {
             line = refusalText(view.reason);
         } else if (view.state === 'chat_only') {
-            line = context.t('lounge_chat_only');
+            line = answer.me.roundVideo === true ? context.t('lounge_chat_only_here') : context.t('lounge_chat_only');
         } else if (view.state === 'speaking') {
             line = context.t('lounge_speaking');
         } else if (view.state === 'in_line') {
@@ -1160,11 +1175,11 @@ export function createLoungePanel({
         // Only the device that holds the camera in the hall has the control (a phone that only has the clock, not
         // entered: no button, on or off - the server refuses it: `not_camera_device`)
         const holdsCamera = context.video?.()?.loungeStatus?.()?.canShowCamera === true;
-        parts.camera.hidden = camera === 'none' || camera === 'stopped' || !holdsCamera;
+        parts.camera.hidden = !['on', 'off'].includes(camera) || !holdsCamera;
         parts.camera.textContent = camera === 'on' ? context.t('lounge_camera_off') : context.t('lounge_camera_on');
         parts.camera.setAttribute('aria-pressed', camera === 'on' ? 'true' : 'false');
         parts.camera.disabled = busy || down;
-        parts.cameraNote.textContent = camera === 'stopped' ? context.t('lounge_camera_stopped') : (camera === 'on' ? cameraLine : '');
+        parts.cameraNote.textContent = cameraNoteText(camera);
         confirmCameras();
         drawTiles(inside && !down);
 

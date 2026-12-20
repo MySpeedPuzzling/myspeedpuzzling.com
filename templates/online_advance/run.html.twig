@@ -1,0 +1,157 @@
+{% extends 'online_advance/_layout.html.twig' %}
+
+{#
+    The host's check of one recording (AdvanceRunController, venue-parts.md §7): the box with its code, the pictures with the
+    clock beside them (advance_check_controller.js over the stored chunks - no video needed), the finish, the gaps, what needs
+    a look, then the decision. Variables: see the controller.
+#}
+
+{% set competition_id = competition.id.toString %}
+{% set round_id = round.id.toString %}
+{% set runs_url = path('online_advance_runs', {roundId: round_id}) %}
+{% set crumbs = [
+    {label: 'online_rounds.links.title'|trans, url: path('online_links', {competitionId: competition_id})},
+    {label: 'online_advance.hosts.title'|trans, url: runs_url},
+] %}
+{% set page_title = name %}
+{% set decide_url = path('online_advance_decide', {roundId: round_id, runId: run.id}) %}
+{% macro clock(ms) %}{{ (ms / 1000)|round(0, 'floor')|puzzlingTime }}{% endmacro %}
+{% macro hidden(token, status, decision) %}
+    <input type="hidden" name="_token" value="{{ token }}">
+    <input type="hidden" name="seen" value="{{ status }}">
+    <input type="hidden" name="decision" value="{{ decision }}">
+{% endmacro %}
+
+{% block event_content %}
+<div data-advance-check="{{ run.id }}">
+    {{ include('event_manage/_round_head.html.twig', {competition: {id: competition_id, isOnline: true}, round_id: round_id, current: 'online'}, with_context: false) }}
+
+    <section class="mng-section">
+        {{ include('organizer/_section_head.html.twig', {title: name, help: ('online_advance.lists.' ~ list)|trans}, with_context: false) }}
+        {#- Still solving: there is nothing to say of a result yet, and "not finished" would read as one -#}
+        {% if result is not null or list != 'going' %}
+            <p class="online-advance-result" data-advance-result>
+                {{- result.text ?? 'online_advance.hosts.not_finished'|trans -}}
+            </p>
+        {% endif %}
+        <ul class="mng-facts">
+            {% if sent_result is not null %}<li data-advance-sent-result>{{ 'online_advance.hosts.sent_result'|trans({'%result%': sent_result}) }}</li>{% endif %}
+            {% if started_at is not null %}<li>{{ 'online_advance.hosts.started'|trans({'%when%': organizer_moment(started_at, zone, round.timezoneAssumed)}) }}</li>{% endif %}
+            {% if tries|length > 1 %}{% for one in tries %}<li>{% if one.id == run.id %}<strong>{{ 'online_advance.hosts.try'|trans({'%try%': loop.index, '%tries%': loop.length}) }}</strong>{% else %}<a href="{{ path('online_advance_run', {roundId: round_id, runId: one.id}) }}">{{ 'online_advance.hosts.try'|trans({'%try%': loop.index, '%tries%': loop.length}) }}</a>{% endif %}</li>{% endfor %}{% endif %}
+        </ul>
+        {% if run.note %}<blockquote class="online-advance-note text-break" data-advance-note>{{ run.note|nl2br }}</blockquote>{% endif %}
+        {% if run.reason and run.status.value == 'refused' %}<p class="text-break" data-advance-reason>{{ 'online_advance.hosts.reason_said'|trans }} {{ run.reason }}</p>{% endif %}
+    </section>
+
+    {% if looks is not empty %}
+        <section class="mng-section" data-advance-looks>
+            {% embed 'organizer/_notice.html.twig' with {tone: 'attention', title: 'online_advance.looks.title'|trans} %}
+                {% block body %}<ul class="mb-0">{% for look in looks %}<li data-advance-look="{{ look }}">{{ ('online_advance.looks.' ~ look)|trans({'%arrived%': arrived.arrived, '%expected%': arrived.expected}) }}</li>{% endfor %}</ul>{% endblock %}
+            {% endembed %}
+        </section>
+    {% endif %}
+
+    <section class="mng-section" aria-labelledby="advance-pictures-title">
+        {{ include('organizer/_section_head.html.twig', {title: 'online_advance.check.pictures'|trans, id: 'advance-pictures-title'}, with_context: false) }}
+        <div class="online-advance-evidence">
+            <figure class="mng-card">
+                <figcaption>{{ 'online_advance.check.box'|trans({'%code%': run.code}) }}</figcaption>
+                {% if box_url %}<img src="{{ box_url }}" alt="{{ 'online_advance.check.box_alt'|trans }}" data-advance-box>{% else %}<p>{{ 'online_advance.check.no_picture'|trans }}</p>{% endif %}
+            </figure>
+            <figure class="mng-card">
+                <figcaption>{{ 'online_advance.check.finish'|trans }}</figcaption>
+                {% if finish_url %}<img src="{{ finish_url }}" alt="{{ 'online_advance.check.finish'|trans }}" data-advance-finish>{% else %}<p>{{ 'online_advance.check.no_picture'|trans }}</p>{% endif %}
+            </figure>
+        </div>
+        {% if pictures.chunks is not empty %}
+            <div class="mng-card online-advance-player" data-controller="advance-check" data-advance-check-failed-value="{{ 'online_advance.check.not_loaded'|trans }}">
+                <script type="application/json" data-advance-check-target="data">{{ pictures|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
+                <div class="online-advance-frame"><img data-advance-check-target="frame" alt="{{ 'online_advance.check.frame'|trans }}"></div>
+                <div class="online-advance-clock" data-advance-check-target="clock" role="timer">00:00:00</div>
+                <label class="visually-hidden" for="advance-slider">{{ 'online_advance.check.slider'|trans }}</label>
+                <input type="range" class="form-range" id="advance-slider" min="0" max="0" step="1" value="0" data-advance-check-target="slider" data-action="input->advance-check#seek">
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-primary" data-action="advance-check#toggle" data-advance-check-target="play" aria-pressed="false"><i class="bi bi-play-fill me-1" aria-hidden="true"></i>{{ 'online_advance.check.play'|trans }}</button>
+                    <button type="button" class="btn btn-outline-secondary" data-action="advance-check#step" data-advance-check-by-param="-1">{{ 'online_advance.check.previous'|trans }}</button>
+                    <button type="button" class="btn btn-outline-secondary" data-action="advance-check#step" data-advance-check-by-param="1">{{ 'online_advance.check.next'|trans }}</button>
+                    {% if pictures.finishMs is not null %}<button type="button" class="btn btn-outline-secondary" data-action="advance-check#to" data-advance-check-at-param="{{ pictures.finishMs }}">{{ 'online_advance.check.to_finish'|trans }}</button>{% endif %}
+                </div>
+                {# The first minute of a solve going on: nothing can be missing yet, nothing to count #}
+                {% if arrived.expected > 0 %}<p class="small mb-0 mt-2" data-advance-arrived>{{ 'online_advance.check.arrived'|trans({'%arrived%': arrived.arrived, '%expected%': arrived.expected}) }}</p>{% endif %}
+                <p class="small mb-0 mt-2" role="status" data-advance-check-target="status"></p>
+                {% if gaps is not empty %}
+                    <h3 class="h6 mt-3">{{ 'online_advance.check.gaps'|trans }}</h3>
+                    <ul class="mb-0" data-advance-gaps>{% for gap in gaps %}<li><button type="button" class="mng-quiet" data-action="advance-check#to" data-advance-check-at-param="{{ gap.fromMs }}">{{ _self.clock(gap.fromMs - run.startedAtMs) }} – {{ _self.clock(gap.toMs - run.startedAtMs) }}</button></li>{% endfor %}</ul>
+                {% endif %}
+            </div>
+        {% else %}
+            {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'online_advance.check.no_pictures'|trans, attr: 'data-advance-no-pictures'}, with_context: false) }}
+        {% endif %}
+        {% if video_url %}
+            <details class="mng-more mt-3"><summary>{{ 'online_advance.check.video'|trans }}</summary><video class="online-advance-video" src="{{ video_url }}" controls playsinline preload="none"></video></details>
+        {% endif %}
+        {% if troubles is not empty %}
+            <details class="mng-more mt-3" data-advance-troubles><summary>{{ 'online_advance.check.troubles'|trans({'%count%': troubles|length}) }}</summary>
+                <ul class="mb-0">{% for trouble in troubles %}<li>{{ _self.clock(trouble.atMs) }} · {{ ('online_advance.troubles.' ~ trouble.type)|trans }}</li>{% endfor %}</ul>
+            </details>
+        {% endif %}
+    </section>
+
+    <section class="mng-section" id="advance-decision" data-advance-decision>
+        {% if run.mayBeDecided() %}
+            {{ include('organizer/_section_head.html.twig', {title: 'online_advance.decide.title'|trans, help: 'online_advance.decide.help'|trans}, with_context: false) }}
+            {% if run.status.value != 'accepted' and consent_withdrawn %}
+                {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'online_advance.decide.withdrawn'|trans, attr: 'data-advance-withdrawn'}, with_context: false) }}
+            {% elseif run.status.value != 'accepted' and is_latest %}
+                {% if run.wasSentAfterAnotherTry() %}<p data-advance-after-another>{{ 'online_advance.decide.after_another'|trans }}</p>{% endif %}
+                <form method="post" action="{{ decide_url }}" class="mng-card mb-3" data-advance-accept>
+                    {{ _self.hidden(csrf_token(csrf_token_id), run.status.value, 'accept') }}
+                    <details class="mng-more"{% if result.seconds ?? result.piecesPlaced ?? null is null %} open{% endif %}><summary>{{ 'online_advance.decide.correct'|trans }}</summary>
+                        <div class="row g-2 mt-1">
+                            <div class="col-sm-6"><label class="form-label" for="advance-time">{{ 'online_advance.decide.time'|trans }}</label><input type="text" class="form-control" id="advance-time" name="time" placeholder="1:23:45" inputmode="numeric" autocomplete="off" maxlength="9"></div>
+                            <div class="col-sm-6"><label class="form-label" for="advance-pieces">{{ 'online_advance.decide.pieces'|trans }}</label><input type="text" class="form-control" id="advance-pieces" name="pieces" inputmode="numeric" autocomplete="off" maxlength="5"></div>
+                        </div>
+                    </details>
+                    {% if looks is not empty %}
+                        <input type="hidden" name="looks" value="{{ looks|join(',') }}">
+                        <div class="form-check my-3"><input class="form-check-input" type="checkbox" name="looked" value="1" id="advance-looked" required><label class="form-check-label" for="advance-looked">{{ 'online_advance.decide.looked'|trans }}</label></div>
+                    {% endif %}
+                    <button type="submit" class="btn btn-primary mt-2">{{ 'online_advance.decide.accept'|trans }}</button>
+                </form>
+            {% elseif run.status.value == 'accepted' %}
+                <p>{{ (has_ended ? 'online_advance.decide.accepted_ended' : 'online_advance.decide.accepted')|trans }}</p>
+            {% endif %}
+            {% if run.status.value != 'refused' %}
+                <form method="post" action="{{ decide_url }}" class="mng-card mb-3" data-advance-refuse>
+                    {{ _self.hidden(csrf_token(csrf_token_id), run.status.value, 'refuse') }}
+                    {% if has_started %}<p data-advance-refuse-warning>{{ 'online_advance.decide.refuse_after_start'|trans({'%name%': name}) }}</p>{% endif %}
+                    <label class="form-label" for="advance-reason">{{ 'online_advance.decide.reason'|trans }}</label>
+                    <textarea class="form-control" id="advance-reason" name="reason" rows="2" maxlength="{{ constant('SpeedPuzzling\\Web\\Entity\\OnlineAdvanceRun::REASON_MAX_LENGTH') }}" required></textarea>
+                    <button type="submit" class="btn btn-outline-danger mt-2">{{ 'online_advance.decide.refuse'|trans }}</button>
+                </form>
+            {% endif %}
+        {% endif %}
+        {% if is_latest and solving_now %}
+            <p data-advance-solving-now>{{ 'online_advance.decide.solving_now'|trans }}</p>
+        {% elseif is_latest %}
+            {# Their clock still runs, yet nothing has come from them for long (AdvanceRunGoing): what is lost is said #}
+            {% set left_behind = run.status.value == 'running' %}
+            <div class="d-flex flex-wrap gap-2">
+                {% if run.mayBeFollowedByAnother() and run.anotherTryAt is null %}
+                    <form method="post" action="{{ decide_url }}" data-mng-confirm="{{ 'online_advance.decide.another_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ (left_behind ? 'online_advance.decide.another_left_behind' : 'online_advance.decide.another_text')|trans }}" data-mng-confirm-yes="{{ 'online_advance.decide.another'|trans }}" data-advance-another>
+                        {{ _self.hidden(csrf_token(csrf_token_id), run.status.value, 'another') }}
+                        <button type="submit" class="btn btn-outline-secondary">{{ 'online_advance.decide.another'|trans }}</button>
+                    </form>
+                {% endif %}
+                {% if may_drop %}
+                    <form method="post" action="{{ decide_url }}" data-mng-confirm="{{ 'online_advance.decide.drop_question'|trans({'%name%': name}) }}" data-mng-confirm-text="{{ (left_behind ? 'online_advance.decide.left_behind' : 'online_advance.decide.drop_text')|trans }}" data-mng-confirm-yes="{{ 'online_advance.decide.drop'|trans }}" data-mng-confirm-danger data-advance-drop>
+                        {{ _self.hidden(csrf_token(csrf_token_id), run.status.value, 'drop') }}
+                        <button type="submit" class="btn btn-outline-danger">{{ 'online_advance.decide.drop'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+    </section>
+    <p><a href="{{ runs_url }}" class="web-back">{{ 'online_advance.hosts.back'|trans }}</a></p>
+</div>
+{% endblock %}

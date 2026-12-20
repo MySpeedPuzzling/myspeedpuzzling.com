@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services;
 
 use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Query\GetEventsOfAdvanceRun;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use Psr\Log\LoggerInterface;
 use SpeedPuzzling\Web\Query\GetRoundStopwatchState;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Results\RoundStopwatchState;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCameraOff;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueLiveUpdates;
 use SpeedPuzzling\Web\Value\RoundCategory;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Mercure\Update;
 
@@ -43,6 +46,9 @@ final readonly class RoundStopwatchLiveUpdates
         private LoungeDays $loungeDays,
         private LoungeSignal $loungeSignal,
         private OnlineVenueLiveUpdates $onlineVenueLiveUpdates,
+        private GetEventsOfAdvanceRun $getEventsOfAdvanceRun,
+        private OnlinePeopleDirectory $onlinePeopleDirectory,
+        private AdvanceCameraOff $advanceCameraOff,
     ) {
     }
 
@@ -95,6 +101,15 @@ final readonly class RoundStopwatchLiveUpdates
         try {
             $round = $this->competitionRoundRepository->get($roundId);
             $this->onlineAccessLight->roundClockChanged($round->id->toString(), $round->competition->id->toString());
+            // Whose camera stays off until this round has ended (AdvanceCamera), also in other events of theirs - before anybody
+            // is told
+            foreach ($this->getEventsOfAdvanceRun->ofRound($round->id->toString()) as $competitionId) {
+                $this->onlinePeopleDirectory->forget($competitionId);
+            }
+
+            // A round that had ended runs or waits again: a camera turned on since the end goes off for good
+            $this->advanceCameraOff->inEvent($round->competition->id->toString());
+
             $day = $this->loungeDays->ofRound($round);
 
             if ($day !== null) {

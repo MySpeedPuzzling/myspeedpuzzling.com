@@ -303,3 +303,12 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   A guest goes on air only by a tap (a reload = "Go back to the studio", `LeaveStudio` stored, told after a reload too, without live
   video as well: `LeftStudios`); a host's change of the own
   result reaches the page through the board (`boardDiffers()`), never touching the player's own Done.
+- **Solved in advance** (venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,
+  rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it
+  before the round's end**: every reader of an entry, its media or videos decides about runs (`OnlineEntryMediaReadersTest`), every
+  page stays the same with and without one (`AdvanceRunSecrecyTest`). Official only through `AdvanceRunRelease`; retention counts
+  from the round's end. What a host must look at is the server's list (`AdvanceRunEvidence`), never the phone's. Phone writes lock
+  the run only, everything else the event first, then the run (`OnlineAdvanceRunLock`). A new live reader asks for runs only where
+  `advanceEverAllowed`. Lounge: filming one = solving, in every event; solved = not solving (`LoungeAccess`). **Their camera is
+  off in the venue until that round has ended, whoever looks; others see somebody whose camera is off** - a new place that lists
+  cameras asks `AdvanceCamera`, a new way into a line-up sends `SignalOnlineEventPeopleChanged` (`AdvanceCameraOff`). Nobody is taken out of a running solve (`AdvanceRunGoing`); another try given counts from its code on: until then the earlier run may still be sent and decided.

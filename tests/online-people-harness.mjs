@@ -115,6 +115,21 @@ const scenarios = {
         assert.equal(world.people.host('h:1'), null);
     },
 
+    async 'somebody without a video id is known by name alone - solved ahead or not there yet, the page cannot tell'() {
+        const world = directory({ answer: { people: [{ ...ANN, strip: true }, { ...BOB, strip: true, video: null }], hosts: [] } });
+        world.listen();
+        await world.pass(0);
+        const bob = world.people.personById('bbbb-2');
+        assert.equal(bob.name, 'Bob');
+        assert.equal(world.people.onStrip(bob), world.people.onStrip(world.people.personById('aaaa-1')));
+        assert.equal(world.people.cameraConnectionOf('p:bbbb'), undefined);
+        // Talking in the lounge: the id is there for the voice, and no connection of theirs is a camera
+        world.answer = { people: [ANN, { ...BOB, strip: true, video: 'p:bbbb', cameraConnection: null }], hosts: [] };
+        await world.pass(NET_MS);
+        assert.equal(world.people.person('p:bbbb').name, 'Bob');
+        assert.equal(world.people.cameraConnectionOf('p:bbbb'), null);
+    },
+
     async 'somebody unknown is looked up, at most once per 3 s, and given up after a few reads - left to the slow net'() {
         const world = directory();
         world.listen();

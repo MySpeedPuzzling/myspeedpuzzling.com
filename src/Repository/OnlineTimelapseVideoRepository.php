@@ -69,6 +69,16 @@ readonly final class OnlineTimelapseVideoRepository
     }
 
     /**
+     * The run's video as it is - null when there is none yet
+     */
+    public function ofRun(string $onlineEntryId, int $runStartedAtMs): null|OnlineTimelapseVideo
+    {
+        return Uuid::isValid($onlineEntryId)
+            ? $this->entityManager->getRepository(OnlineTimelapseVideo::class)->findOneBy(['onlineEntry' => strtolower($onlineEntryId), 'runStartedAtMs' => $runStartedAtMs])
+            : null;
+    }
+
+    /**
      * Rows still `rendering` with a claim older than `claimedBefore` (OnlineTimelapseVideo::isStuck()), the oldest first
      *
      * @return list<OnlineTimelapseVideo>

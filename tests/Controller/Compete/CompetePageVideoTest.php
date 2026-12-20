@@ -157,6 +157,7 @@ final class CompetePageVideoTest extends WebTestCase
             '/<section class="compete-screen compete-screen--second".*?<\/section>/s',
             '/<section class="compete-studio(-bar)?".*?<\/section>/s',
             '/<aside class="compete-strip".*?<\/aside>/s',
+            '/<p class="compete-strip-empty" data-compete-show="videoHostsOnly".*?<\/p>/s',
             '/<div class="compete-audio"[^>]*><\/div>/',
         ], '', $with);
 

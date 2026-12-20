@@ -17,6 +17,7 @@ use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
 use SpeedPuzzling\Web\Results\OnlineRoundOfParticipant;
 use SpeedPuzzling\Web\Results\PartnersAtEvent;
 use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceSolving;
 use SpeedPuzzling\Web\Value\OnlineAccessContext;
 use SpeedPuzzling\Web\Value\OnlineEntryHolder;
 use SpeedPuzzling\Web\Value\OnlineFinishRule;
@@ -61,6 +62,7 @@ readonly final class OnlineAccess
         private OnlineEntryEventRepository $onlineEntryEventRepository,
         private PartnersOfEvent $partnersOfEvent,
         private ClockInterface $clock,
+        private AdvanceSolving $advanceSolving,
     ) {
     }
 
@@ -140,6 +142,17 @@ readonly final class OnlineAccess
             default => OnlineEntryHolder::rowOf($memberRound),
         };
 
+        // Solved in advance (venue-parts.md §7): no entry of the live round - the page says so instead, and everything that asks
+        // for the entry (the clock's buttons, the camera, the hall's "still solving") has its answer. Asked only in a round
+        // whose hosts allowed it once
+        $solvedInAdvance = $entry !== null && $onlineRound->advanceEverAllowed && $this->advanceSolving->keepsOutOfTheLiveRound($entry->id->toString());
+
+        if ($solvedInAdvance) {
+            $entry = null;
+            $team = null;
+            $awaitsCaptain = false;
+        }
+
         return new OnlineAccessContext(
             participant: $participant,
             competition: $competition,
@@ -158,10 +171,12 @@ readonly final class OnlineAccess
                 static fn (CompetitionRound $one): bool => $one->category !== RoundCategory::Solo && RoundClock::fromRound($one, $now)->isWaiting(),
             )),
             awaits: match (true) {
-                $entry !== null || $awaited === null || $awaited->roundId !== $round?->id->toString() => null,
+                // Solved in advance: that is what the page says, nobody is awaited for a round that is done
+                $entry !== null || $solvedInAdvance || $awaited === null || $awaited->roundId !== $round?->id->toString() => null,
                 $awaited->state === PartnersAtEvent::TO_CONFIRM => PartnersAtEvent::TO_CONFIRM,
                 default => PartnersAtEvent::NOBODY,
             },
+            solvedInAdvance: $solvedInAdvance,
         );
     }
 

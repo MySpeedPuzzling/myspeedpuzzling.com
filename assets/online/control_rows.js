@@ -17,6 +17,7 @@ const BEFORE_START = ['waiting', 'scheduled', 'countdown'];
 /**
  * One word of a person's state, its colour and its group - the first that applies:
  *
+ * - solved (or still solving) the round in advance (venue-parts.md §7): fine, whatever their page does;
  * - finished: again after a host removed the result, or waits for a host's decision because it came late, or waits for
  *   pictures (a problem), else confirmed /
  *   finished (done);
@@ -66,6 +67,7 @@ export function urgencyOf(word) {
  */
 export function offlineToCome(view, screen) {
     return screen !== 'ended'
+        && (view.ahead ?? null) === null
         && view.finished !== true
         && (view.reported === null || view.reported === undefined)
         && view.readiness !== 'not_seen'
@@ -74,6 +76,10 @@ export function offlineToCome(view, screen) {
 
 function stateOf(view, participant, { screen, camera }) {
     const reported = view.reported !== null && view.reported !== undefined;
+
+    if ((view.ahead ?? null) !== null) {
+        return { word: view.ahead === 'solving' ? 'solving_ahead' : 'solved_ahead', kind: 'info', group: GROUP_FINE };
+    }
 
     // A host removed the official result of their finish (or pieces): decided, and not "Confirmed"
     if (participant?.resultRemoved === true && (view.finished || reported)) {
@@ -175,12 +181,13 @@ export function waitingForReview(views) {
 /**
  * The one number beside the clock: before the start who is ready, from the start who has finished - of everybody
  * entered; and who is offline among those still to come (rowState()'s "offline": a phone that never opened the page
- * was never there, whoever finished or sent their pieces may close it, after the end nobody is chased).
+ * was never there, whoever finished or sent their pieces may close it, after the end nobody is chased). Whoever solved the
+ * round in advance is in neither number, but in one of their own.
  *
  * @param {ReturnType<import('./review_control.js').countsOf>} counts
  * @param {string} screen  deriveView()'s screen
  * @param {Array<ReturnType<import('./review_control.js').participantView>>} views
- * @returns {{key: 'ready'|'finished', count: number, of: number, offline: number}}
+ * @returns {{key: 'ready'|'finished', count: number, of: number, offline: number, ahead: number}}
  */
 export function summaryOf(counts, screen, views = [], { stale = false } = {}) {
     const before = BEFORE_START.includes(screen);
@@ -188,7 +195,8 @@ export function summaryOf(counts, screen, views = [], { stale = false } = {}) {
     return {
         key: before ? 'ready' : 'finished',
         count: before ? counts.ready : counts.finished,
-        of: counts.entered,
+        of: counts.entered - (counts.ahead ?? 0),
+        ahead: counts.ahead ?? 0,
         // Not known while the page itself has no fresh answer - "Offline: ?" in grey, never a red alarm
         offline: stale ? null : (Array.isArray(views) ? views : []).filter((view) => offlineToCome(view, screen)).length,
     };

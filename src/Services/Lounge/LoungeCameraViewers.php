@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Services\Lounge;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Query\GetOnlinePeople;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCamera;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
@@ -28,6 +29,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * - have no block with the camera's person either way (with everybody in a pair or team with a blocked one -
  *   OnlinePeople::hiddenParticipants());
  * - would not see on this table a puzzle they have still to solve today (LoungeVenue::cameraHidesASecret()).
+ * Nobody at all while the camera stays off for a round its person solved in advance (AdvanceCamera).
  * Each as `p:{id}` and `p:{id}:screen` (a second screen shows the lounge too). Refreshed with every venue read.
  */
 final readonly class LoungeCameraViewers
@@ -37,6 +39,7 @@ final readonly class LoungeCameraViewers
         private OnlineBoard $onlineBoard,
         private LoungeVenue $loungeVenue,
         private GetOnlinePeople $getOnlinePeople,
+        private AdvanceCamera $advanceCamera,
         private ClockInterface $clock,
     ) {
     }
@@ -79,6 +82,10 @@ final readonly class LoungeCameraViewers
 
         foreach ($people as $row) {
             if ($row['id'] === $self) {
+                if ($this->advanceCamera->staysOffFor($row) !== null) {
+                    return [];
+                }
+
                 $ownRounds = $ofTheDay($row['rounds']);
             }
         }

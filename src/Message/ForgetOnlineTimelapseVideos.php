@@ -14,6 +14,8 @@ readonly final class ForgetOnlineTimelapseVideos
 {
     public function __construct(
         public string $participantId,
+        // The video of a solve recorded in advance stays (venue-parts.md §7): only the "Make my time-lapse" switch went off
+        public bool $keepAdvance = false,
     ) {
     }
 }

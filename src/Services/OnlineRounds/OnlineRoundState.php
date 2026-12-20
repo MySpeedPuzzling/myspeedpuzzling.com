@@ -118,6 +118,7 @@ use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
  *     decidedByPerson?: null|array{seconds: int}|array{piecesPlaced: int}|array{didNotStart: true},
  * }
  * @phpstan-type OnlineState array{
+ *     solvedInAdvance?: true,
  *     serverNowMs: int,
  *     asOfMs: int,
  *     participant: array{id: string, name: string, connectedPlayer: null|array{id: string, name: null|string, code: string}, timelapse: bool, timelapseOffered: bool},
@@ -162,6 +163,8 @@ readonly final class OnlineRoundState
             : $this->officialResultsSubscription->forOnlineParticipantOfEvent($context->round->id->toString(), $context->onlineRoundIds, $pairedEntryId);
 
         return [
+            // Only then (venue-parts.md §7): their page of the round says so, the panel of the card has the words
+            ...($context->solvedInAdvance ? ['solvedInAdvance' => true] : []),
             // Taken once everything is read - every answer is also a clock sample for the phone
             'serverNowMs' => RoundClock::milliseconds($this->clock->now()),
             'asOfMs' => $context->asOfMs,

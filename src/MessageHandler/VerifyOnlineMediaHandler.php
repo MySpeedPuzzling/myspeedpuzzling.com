@@ -89,6 +89,12 @@ readonly final class VerifyOnlineMediaHandler
             $newlyVerified = $media->verifiedBytes === null;
             $media->markVerified($object->bytes);
 
+            // A solve recorded in advance (venue-parts.md §7): a host looks at it, its video is asked for when it is sent -
+            // nothing of it may wake up what belongs to the live round
+            if ($media->advanceRun !== null) {
+                return;
+            }
+
             if ($newlyVerified && $media->kind->isFinishPhoto() && $this->onlineCvSettings->isOn()) {
                 $this->messageBus->dispatch(new CheckOnlineFinishPhoto($media->id->toString()), [new DispatchAfterCurrentBusStamp()]);
             }

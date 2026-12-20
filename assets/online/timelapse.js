@@ -12,11 +12,16 @@
  * Never in the way of anything: a picture is taken only while the one before is done (a slow phone skips a beat instead
  * of piling up work), every failure is swallowed, and the outbox puts chunks behind all evidence (media_outbox.js).
  *
+ * With `growing` (the page of a solve in advance, where the pictures are the evidence) the unfinished chunk is kept on the
+ * device after every picture, so a reload, Back or a closed page costs the moment without a camera and no more.
+ *
  * Everything that touches the page is injected (grab, enqueue, timers), so the harness runs it on a fake clock.
  */
 
 export const TIMELAPSE_EVERY_MS = 3000;
 export const FRAMES_PER_CHUNK = 20;
+// A solve in advance (advance_run_controller.js): smaller chunks - what never comes back to this device is lost for good
+export const FRAMES_PER_ADVANCE_CHUNK = 10;
 export const TIMELAPSE_KIND = 'timelapse_chunk';
 export const TIMELAPSE_CONTENT_TYPE = 'application/octet-stream';
 
@@ -65,6 +70,8 @@ export class TimelapseCapture {
      * @param {function(unknown): void} [options.cancel]
      * @param {number} [options.everyMs]
      * @param {number} [options.framesPerChunk]
+     * @param {function(): string} [options.growing]   a new chunk's id: the chunk is handed over after every picture too
+     *        (`growing: true`, the same id), never sent as long as it grows (media_outbox.js)
      */
     constructor({
         grab,
@@ -73,6 +80,7 @@ export class TimelapseCapture {
         cancel = (timer) => clearTimeout(timer),
         everyMs = TIMELAPSE_EVERY_MS,
         framesPerChunk = FRAMES_PER_CHUNK,
+        growing = null,
     }) {
         this.grab = grab;
         this.enqueue = enqueue;
@@ -80,6 +88,8 @@ export class TimelapseCapture {
         this.cancel = cancel;
         this.everyMs = everyMs;
         this.framesPerChunk = framesPerChunk;
+        this.growing = growing;
+        this.chunkId = null;
         this.timer = null;
         this.busy = false;
         this.closed = false;
@@ -108,11 +118,11 @@ export class TimelapseCapture {
 
         if (consent !== true) {
             // Switched off (or the media consent withdrawn): nothing more is taken, nothing waiting here is sent
-            this.frames = [];
+            this.forget();
             this.stop();
         } else if (run !== this.runStartedAtMs || roundId !== this.roundId) {
             // A Reset, another round: the frames of the run before are no part of this one
-            this.frames = [];
+            this.forget();
         }
 
         this.roundId = roundId;
@@ -131,13 +141,25 @@ export class TimelapseCapture {
         }
     }
 
+    /**
+     * The page goes away or behind another one: what was taken goes now, as a shorter chunk
+     */
+    flush() {
+        this.send();
+    }
+
     close() {
         this.closed = true;
         this.stop();
-        this.frames = [];
+        this.forget();
     }
 
     // ---- internals
+
+    forget() {
+        this.frames = [];
+        this.chunkId = null;
+    }
 
     start() {
         if (this.capturing) {
@@ -188,6 +210,9 @@ export class TimelapseCapture {
 
                 if (this.frames.length >= this.framesPerChunk) {
                     this.send();
+                } else if (this.growing !== null) {
+                    this.chunkId ??= this.growing();
+                    this.hand(this.frames, { id: this.chunkId, growing: true });
                 }
             }
         } catch (e) {
@@ -199,17 +224,26 @@ export class TimelapseCapture {
 
     send() {
         if (this.frames.length === 0 || this.runStartedAtMs === null) {
-            this.frames = [];
+            this.forget();
 
             return;
         }
 
         const frames = this.frames;
+        const id = this.chunkId;
         this.frames = [];
-        const { blob, manifest } = buildChunk(frames);
+        this.chunkId = null;
+        this.hand(frames, id === null ? {} : { id });
+    }
 
-        Promise.resolve()
-            .then(() => this.enqueue({
+    /**
+     * At once, not in a task of its own: a page that is going away runs no more of them
+     */
+    hand(frames, more) {
+        try {
+            const { blob, manifest } = buildChunk(frames);
+
+            Promise.resolve(this.enqueue({
                 kind: TIMELAPSE_KIND,
                 blob,
                 takenMs: frames[0].captureMs,
@@ -217,9 +251,12 @@ export class TimelapseCapture {
                 contentType: TIMELAPSE_CONTENT_TYPE,
                 roundId: this.roundId,
                 runStartedAtMs: this.runStartedAtMs,
-            }))
-            .catch(() => {
+                ...more,
+            })).catch(() => {
                 // The outbox gave it up - a time-lapse with a gap, never a broken page
             });
+        } catch (e) {
+            // As above
+        }
     }
 }

@@ -52,6 +52,10 @@ final class OnlineTokenRedactorTest extends TestCase
         yield 'the join page' => ['/en/join/' . self::TOKEN . '?joined=x', '/en/join/[redacted]?joined=x'];
         yield 'the Czech join page' => ['/pripojit/' . self::TOKEN, '/pripojit/[redacted]'];
         yield 'the join page URL-encoded' => ['/login?return=%2Fde%2Fjoin%2F' . self::TOKEN, '/login?return=%2Fde%2Fjoin%2F[redacted]'];
+        yield 'the private address for solving in advance' => ['/en/solve-ahead/' . self::TOKEN, '/en/solve-ahead/[redacted]'];
+        yield 'its wait page' => ['/de/solve-ahead/wait/' . self::TOKEN . '?x', '/de/solve-ahead/wait/[redacted]?x'];
+        yield 'the same in Czech' => ['/resit-predem/' . self::TOKEN, '/resit-predem/[redacted]'];
+        yield 'its Czech wait page, URL-encoded' => ['/login?return=%2Fresit-predem%2Fcekani%2F' . self::TOKEN, '/login?return=%2Fresit-predem%2Fcekani%2F[redacted]'];
         yield 'another join path' => ['/en/join-us/' . self::TOKEN, '/en/join-us/' . self::TOKEN];
     }
 

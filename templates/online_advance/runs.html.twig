@@ -1,0 +1,106 @@
+{% extends 'online_advance/_layout.html.twig' %}
+
+{#
+    The hosts' page of a round's solves in advance (AdvanceRunsController, venue-parts.md §7). Nobody else may learn of any
+    of it before the round has ended. Variables: competition, round, online_round, recording_possible, lists (AdvanceHosts::
+    lists()), requests (who typed a name at the private address), has_ended, may_release_by_hand, address (null: none),
+    csrf_token_id.
+#}
+
+{% set competition_id = competition.id.toString %}
+{% set round_id = round.id.toString %}
+{% set crumbs = [
+    {label: 'event_manage.tabs.more'|trans, url: path('manage_competition_more', {competitionId: competition_id})},
+    {label: 'online_rounds.links.title'|trans, url: path('online_links', {competitionId: competition_id})},
+] %}
+{% set page_title = 'online_advance.hosts.title'|trans %}
+
+{% block event_content %}
+<div data-advance-hosts>
+    {{ include('event_manage/_round_head.html.twig', {competition: {id: competition_id, isOnline: true}, round_id: round_id, current: 'online'}, with_context: false) }}
+
+    <section class="mng-section">
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'online_advance.hosts.intro'|trans}, with_context: false) }}
+        {% if not recording_possible %}
+            {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'online_advance.settings.no_recording'|trans, attr: 'data-advance-no-recording'}, with_context: false) }}
+        {% endif %}
+        {% if may_release_by_hand and (lists.to_check is not empty or lists.accepted is not empty) %}
+            {{ include('organizer/_notice.html.twig', {tone: 'attention', title: 'online_advance.hosts.not_run_title'|trans, text: 'online_advance.hosts.not_run'|trans({'%date%': deleted_from|events_date('yMMMMd')}), attr: 'data-advance-not-run'}, with_context: false) }}
+        {% endif %}
+        <p class="online-ways"><a href="{{ path('online_round_settings', {roundId: round_id}) }}#online-advance" class="mng-quiet" data-advance-settings>{{ 'online_advance.hosts.who_may'|trans({'%who%': ('online_advance.access.' ~ online_round.advanceAccess.value)|trans}) }}</a></p>
+        {% if address is not null %}
+            <p class="mng-section-help text-break" data-advance-address>{{ 'online_advance.settings.address'|trans }}: {{ address }}</p>
+        {% endif %}
+    </section>
+
+    {% if requests is not empty %}
+        <section class="mng-section" id="advance-requests" data-advance-requests>
+            {{ include('organizer/_section_head.html.twig', {title: 'online_advance.requests.title'|trans, help: 'online_advance.requests.help'|trans}, with_context: false) }}
+            <div class="mng-card mng-card--list"><ul class="mng-list">
+                {% for item in requests %}
+                    <li class="mng-row" data-advance-request="{{ item.request.id }}">
+                        <div class="mng-row-main">
+                            <div class="mng-row-title"><span class="text-break">{{ item.request.typedName }}</span></div>
+                            <span class="mng-row-sub">{{ organizer_moment(item.request.createdAt, zone, round.timezoneAssumed) }}{% if item.request.player is not null %} · {{ 'online_advance.requests.signed_in'|trans({'%name%': player_display_name(item.request.player.name, item.request.player.code)}) }}{% endif %}</span>
+                        </div>
+                        <form method="post" action="{{ path('online_advance_answer', {roundId: round_id, requestId: item.request.id}) }}" class="d-flex flex-wrap gap-2 align-items-end">
+                            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                            <div>
+                                <label class="form-label small mb-1" for="advance-person-{{ item.request.id }}">{{ 'online_advance.requests.who'|trans }}</label>
+                                <select class="form-select" name="person" id="advance-person-{{ item.request.id }}">
+                                    <option value="">{{ 'online_advance.requests.choose'|trans }}</option>
+                                    {% for person in item.people %}<option value="{{ person.id }}">{{ person.name }}{{ person.linked ? ' (' ~ 'online_advance.requests.has_account'|trans ~ ')' }}</option>{% endfor %}
+                                    {% if item.isNew %}<option value="new">{{ 'online_advance.requests.somebody_new'|trans }}</option>{% endif %}
+                                </select>
+                            </div>
+                            <button type="submit" name="answer" value="yes" class="btn btn-primary">{{ 'online_advance.requests.yes'|trans }}</button>
+                            <button type="submit" name="answer" value="no" class="btn btn-outline-secondary">{{ 'online_advance.requests.no'|trans }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul></div>
+        </section>
+    {% endif %}
+
+    {% set any = false %}
+    {% for list, rows in lists %}
+        {% if rows is not empty %}
+            {% set any = true %}
+            <section class="mng-section" data-advance-list="{{ list }}">
+                {% set help = 'online_advance.lists.' ~ list ~ '_help' %}
+                {% embed 'organizer/_section_head.html.twig' with {title: ('online_advance.lists.' ~ list)|trans, help: list in ['to_check', 'accepted', 'going', 'not_sent'] ? help|trans : null} %}
+                    {% block actions %}
+                        {% if list == 'accepted' and (may_release_by_hand or (has_ended and rows|filter(row => row.run.releaseProblem is not null) is not empty)) %}
+                            <form method="post" action="{{ path('online_advance_release', {roundId: round_id}) }}" data-mng-confirm="{{ (has_ended ? 'online_advance.release.again_question' : 'online_advance.release.question')|trans }}" data-mng-confirm-text="{{ 'online_advance.release.text'|trans }}" data-mng-confirm-yes="{{ (has_ended ? 'online_advance.release.again' : 'online_advance.release.button')|trans }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                <button type="submit" class="btn btn-outline-primary" data-advance-release>{{ (has_ended ? 'online_advance.release.again' : 'online_advance.release.button')|trans }}</button>
+                            </form>
+                        {% endif %}
+                    {% endblock %}
+                {% endembed %}
+                <div class="mng-card mng-card--list"><ul class="mng-list">
+                    {% for row in rows %}
+                        <li class="mng-row" id="advance-run-{{ row.run.id }}" data-advance-run="{{ row.run.id }}">
+                            <div class="mng-row-main">
+                                <div class="mng-row-title"><span>{{ row.name }}</span></div>
+                                <ul class="mng-facts mng-facts--small">
+                                    {% if row.result is not null %}<li>{{ row.result }}</li>{% elseif list == 'to_check' %}<li>{{ 'online_advance.hosts.not_finished'|trans }}</li>{% endif %}
+                                    <li>{{ organizer_moment(row.run.sentAt ?? row.run.createdAt, zone, round.timezoneAssumed) }}</li>
+                                    {% if row.tries > 1 %}<li>{{ 'online_advance.hosts.try'|trans({'%try%': row.try, '%tries%': row.tries}) }}</li>{% endif %}
+                                    {% if row.sent is not null %}<li data-advance-sent-result>{{ 'online_advance.hosts.sent_result'|trans({'%result%': row.sent}) }}</li>{% endif %}
+                                    {% if row.run.anotherTryAt is not null %}<li{{ row.run.status.value == 'running' and row.try == row.tries ? ' class="mng-fact-line"' }}>{{ ('online_advance.hosts.' ~ (row.run.wasSentAfterAnotherTry() ? 'sent_after_another' : (row.run.status.value == 'running' and row.try == row.tries ? 'another_given_open' : 'another_given')))|trans }}</li>{% endif %}
+                                    {% if row.run.releaseProblem is not null %}<li class="mng-fact-warn mng-fact-line">{{ ('online_advance.release_problem.' ~ row.run.releaseProblem.value)|trans }}</li>{% endif %}
+                                </ul>
+                            </div>
+                            <a href="{{ path('online_advance_run', {roundId: round_id, runId: row.run.id}) }}" class="{{ list == 'to_check' ? 'btn btn-primary' : 'btn btn-outline-secondary' }}" aria-label="{{ 'online_advance.hosts.open'|trans }}: {{ row.name }}">{{ (list == 'to_check' ? 'online_advance.hosts.check' : 'online_advance.hosts.open')|trans }}</a>
+                        </li>
+                    {% endfor %}
+                </ul></div>
+            </section>
+        {% endif %}
+    {% endfor %}
+    {% if not any %}
+        {{ include('organizer/_empty.html.twig', {icon: 'bi-camera-reels', title: 'online_advance.hosts.empty_title'|trans, text: 'online_advance.hosts.empty'|trans}, with_context: false) }}
+    {% endif %}
+</div>
+{% endblock %}

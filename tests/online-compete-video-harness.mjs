@@ -813,6 +813,17 @@ const scenarios = {
         assert.deepEqual(met.allCameras.map((entry) => entry.identity).sort(), ['7731', `p:${OTHER}`, 'p:018d0050-0000-0000-0000-000000000204'].sort());
     },
 
+    'the strip: somebody who solved ahead (no video id in the answer, so nobody the page knows) is drawn exactly as somebody whose camera is off'() {
+        const off = { identity: `p:${PARTICIPANT}`, name: 'Bob', kind: 'participant', id: PARTICIPANT, strip: true, camera: null, microphone: null };
+        const ahead = { identity: '7731', name: '', kind: 'participant', id: null, listed: false, camera: remotePublication('cam-7731'), microphone: null, screen: null };
+        const talking = { ...off, camera: null, microphone: remotePublication('mic', { muted: false }) };
+        const strip = (entry) => hallPeople([participantCamera(OTHER, 'Zoe'), ...(entry === null ? [] : [entry])]).cameras.map(({ name }) => name);
+        assert.deepEqual(strip(off), ['Zoe']);
+        assert.deepEqual(strip(ahead), strip(off));
+        assert.deepEqual(strip(null), strip(off));
+        assert.deepEqual(strip(talking), strip(off), 'heard in the lounge: a voice, no picture');
+    },
+
     async 'no names yet or the read fails with none known: "Names are loading", never "0 other participants"'() {
         const { video } = runtime();
         let state = 'loading';
@@ -2328,6 +2339,23 @@ const scenarios = {
         assert.equal(page.shown.get('videoAudioTap'), false, 'its tap lets the voice go too');
         page.page.tick({ wakeTapShown: false });
         assert.equal(page.shown.get('videoAudioTap'), true);
+    },
+
+    'a round solved in advance has not ended: only the hosts may watch, and the page says so to its person': async () => {
+        const page = videoPage();
+        const input = { ...pageInput(), state: state({ startedAtMs: START, seeEachOther: true }) };
+        page.page.plan(input);
+        page.page.tick();
+        assert.equal(page.applied.at(-1).subscribers, 'all');
+        assert.equal(page.shown.get('videoHostsOnly'), false);
+
+        page.page.people.take({ people: [], hosts: [], self: 'a', cameraHostsOnly: 'Heat 1' });
+        page.page.plan(input);
+        page.page.tick();
+        assert.equal(page.applied.at(-1).subscribers, 'moderators');
+        assert.equal(page.applied.at(-1).publish, true, 'the hosts\' picture stays');
+        assert.equal(page.shown.get('videoHostsOnly'), true);
+        assert.equal(page.fields.get('videoHostsOnly'), 'video_hosts_only round=Heat 1');
     },
 };
 

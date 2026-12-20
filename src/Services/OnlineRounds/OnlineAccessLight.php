@@ -33,6 +33,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  *   learns it was taken over on its next beat. A round of the event that started, was scheduled, stopped or reset
  *   makes every link of the event read again (roundClockChanged(), the event's generation below): the page
  *   may be about that round now, and a phone must hear of its start from its next beat even when the push got lost.
+ *   Somebody who came into a round or left one likewise (eventPeopleChanged()).
  *   A state read with another round forgets it as well (roundIs(), ApiStateController) - the next beat counts for that
  *   round. Anything else (a round that becomes the current one by itself, a removed participant) shows within TTL_SECONDS - for a page held on a round's open end (OnlineAccess::roundWithOpenEnd())
  *   within HELD_FOR_END_TTL_SECONDS: the countdown of their next round must reach it in time.
@@ -72,7 +73,7 @@ final readonly class OnlineAccessLight
     // The link's generation, after a forget() (SharedAnswers)
     public const string GENERATION_KEY_PREFIX = 'online_access_light_generation.';
 
-    // The event's generation after a clock of one of its rounds changed (roundClockChanged())
+    // The event's generation after a clock of one of its rounds (roundClockChanged()) or its people changed (eventPeopleChanged())
     public const string EVENT_GENERATION_KEY_PREFIX = 'online_access_light_event.';
 
     public function __construct(
@@ -188,6 +189,16 @@ final readonly class OnlineAccessLight
     public function roundClockChanged(string $roundId, string $competitionId): void
     {
         $this->forgetRound($roundId);
+        $this->sharedAnswers->changed(self::EVENT_GENERATION_KEY_PREFIX . strtolower($competitionId));
+    }
+
+    /**
+     * Somebody came into a round of the event or left one - called once it is committed (SignalOnlinePeopleChangedHandler):
+     * their next heartbeat names the round their page is about now, not the one kept for TTL_SECONDS. Every link of the
+     * event is looked up once more, each with its own next beat (spread over the 15 s between two) - as after a changed clock.
+     */
+    public function eventPeopleChanged(string $competitionId): void
+    {
         $this->sharedAnswers->changed(self::EVENT_GENERATION_KEY_PREFIX . strtolower($competitionId));
     }
 

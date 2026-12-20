@@ -15,11 +15,13 @@ use Doctrine\ORM\Mapping\OneToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
 use SpeedPuzzling\Web\Value\OnlineDetectionMode;
 use SpeedPuzzling\Web\Value\OnlineJoinCloses;
 use SpeedPuzzling\Web\Value\OnlineMissingPieceRule;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\OnlineUnfinishedMeasure;
 use SpeedPuzzling\Web\Value\RoundClock;
 
@@ -82,6 +84,35 @@ class OnlineRound
     #[Column(type: Types::SMALLINT, options: ['default' => 0])]
     public int $unofficialDays = 0;
 
+    /**
+     * "Can be solved in advance" (docs/features/online-competitions/venue-parts.md §7): who may solve the round before the
+     * event, from which day (the event's day, in its time zone; null = from now on), the private address and how many may
+     * start (null = no limit) - off for every round until its hosts turn it on
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 16, enumType: OnlineAdvanceAccess::class, options: ['default' => 'off'])]
+    public OnlineAdvanceAccess $advanceAccess = OnlineAdvanceAccess::Off;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    public null|DateTimeImmutable $advanceFrom = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(length: 32, unique: true, nullable: true)]
+    public null|string $advanceToken = null;
+
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(type: Types::SMALLINT, nullable: true)]
+    public null|int $advanceLimit = null;
+
+    /**
+     * The hosts allowed it once - never taken back: whoever recorded a run meanwhile stays out of the live round although
+     * the choice is off again. A round that never used it is asked nothing about runs, with no statement of its live pages.
+     */
+    #[Immutable(Immutable::PRIVATE_WRITE_SCOPE)]
+    #[Column(options: ['default' => false])]
+    public bool $advanceEverAllowed = false;
+
     public function __construct(
         #[Id]
         #[Immutable]
@@ -134,6 +165,30 @@ class OnlineRound
         #[Column(length: 255, nullable: true)]
         public null|string $referenceImage = null,
     ) {
+    }
+
+    /**
+     * Who may solve the round in advance (venue-parts.md §7) - a run that has started goes on whatever this becomes. The
+     * private address is made the first time it is asked for, and stays while the choice moves there and back.
+     */
+    public function changeAdvanceSolving(OnlineAdvanceAccess $access, null|DateTimeImmutable $from, null|int $limit): void
+    {
+        $this->advanceAccess = $access;
+        $this->advanceEverAllowed = $this->advanceEverAllowed || $access !== OnlineAdvanceAccess::Off;
+        $this->advanceFrom = $from;
+        $this->advanceLimit = $access->mayBeLimited() ? $limit : null;
+
+        if ($access === OnlineAdvanceAccess::Link) {
+            $this->advanceToken ??= OnlineToken::generate();
+        }
+    }
+
+    /**
+     * A new private address - the one before opens nothing any more
+     */
+    public function renewAdvanceAddress(): void
+    {
+        $this->advanceToken = OnlineToken::generate();
     }
 
     /**

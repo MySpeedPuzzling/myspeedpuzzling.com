@@ -842,6 +842,20 @@ html:has(.compete) body {
     color: var(--compete-go);
 }
 
+// A solve in advance: the result is a time (the clock's size, advance_run_controller.js) or words ("150 pieces left") in
+// the size of words
+.compete-advance-result:not(.compete-clock) {
+    max-width: 100%;
+    font-size: 1.5rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+// Not a success: the green is for a result that goes on
+[data-advance-step='refused'] .compete-clock--result {
+    color: var(--compete-text);
+}
+
 .compete-clock--small,
 .compete[data-clock='short'] .compete-clock--small {
     font-size: min(12vw, 10vh);
@@ -3277,3 +3291,107 @@ html:has(.compete) body {
 
 // The stage (part E, venue-parts.md §3)
 @import 'compete-stage';
+
+// ---- a solve recorded in advance (venue-parts.md §7): its own page, and the card on the personal link
+
+// Another try given while this page was silent: beside the clock, not edge to edge
+.compete-advance-still {
+    margin: 0.75rem 1rem 0;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+.compete-advance-rules {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding-inline-start: 1.25rem;
+}
+
+// Copied by hand onto a paper: as big as the phone allows
+.compete-advance-code {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    background: var(--compete-surface);
+    box-shadow: 0 0.125rem 0.75rem rgba(43, 52, 69, 0.12);
+    font-size: clamp(3rem, 18vw, 6rem);
+    font-weight: 800;
+    letter-spacing: 0.15em;
+    line-height: 1.1;
+    text-align: center;
+}
+
+.compete-advance-box,
+.compete-advance-video {
+    display: block;
+    width: 100%;
+    max-height: 40vh;
+    border-radius: 0.75rem;
+    background: #000;
+    object-fit: contain;
+}
+
+.compete-advance-box[hidden] {
+    display: none;
+}
+
+.compete-advance [data-advance-heading]:focus {
+    outline: none;
+}
+
+// White on the brand's green is 1.8:1
+.compete-advance .btn-success {
+    --cz-btn-color: #10151d;
+    --cz-btn-hover-color: #10151d;
+    --cz-btn-active-color: #10151d;
+    --cz-btn-disabled-color: #10151d;
+    font-weight: 600;
+
+    // Not possible yet: no green at all, in both schemes - a paler green still looked like a button to tap
+    &:disabled {
+        --cz-btn-disabled-color: var(--compete-muted);
+        --cz-btn-disabled-bg: var(--compete-surface);
+        --cz-btn-disabled-border-color: var(--compete-muted);
+        --cz-btn-disabled-opacity: 1;
+        border-style: dashed;
+        box-shadow: none;
+    }
+}
+
+// The solve itself: nothing but the picture, the clock and Done
+.compete-advance[data-screen='running'] .compete-camera {
+    max-height: 45vh;
+}
+
+// Before the page's own screen: whoever may solve in advance came for this
+[data-compete-panel='advance'] {
+    order: -1;
+}
+
+.compete-advance-card {
+    width: calc(100% - 2rem);
+    max-width: 38rem;
+    margin: 1rem auto;
+    padding: 1rem;
+    border-radius: 0.75rem;
+    background: var(--compete-surface);
+    box-shadow: 0 0.125rem 0.75rem rgba(43, 52, 69, 0.12);
+
+    h2 {
+        margin: 0 0 0.25rem;
+        font-size: 1.125rem;
+        font-weight: 700;
+    }
+
+    p {
+        margin: 0 0 0.75rem;
+    }
+}
+
+// Solved in advance: the panel's own words stand where "You are not entered" would (advance_panel.js)
+.compete[data-solved-in-advance='1'] [data-compete-screen='not_entered'] {
+    display: none;
+}

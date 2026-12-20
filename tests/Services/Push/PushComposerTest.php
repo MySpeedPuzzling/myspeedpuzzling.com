@@ -36,8 +36,8 @@ final class PushComposerTest extends KernelTestCase
     public static function typesAndLocales(): iterable
     {
         foreach (NotificationType::cases() as $type) {
-            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful) {
-                // In-app only (testEventCommunityPhotosAreNeverPushed, testAHelpfulMarkIsNeverPushed)
+            if ($type === NotificationType::EventCommunityPhotosAdded || $type === NotificationType::PuzzleAnswerHelpful || $type === NotificationType::AdvanceRecordingSent || $type === NotificationType::AdvanceSolveAsked) {
+                // In-app only (testARecordingToCheckIsNeverPushed, testEventCommunityPhotosAreNeverPushed, testAHelpfulMarkIsNeverPushed)
                 continue;
             }
 
@@ -184,6 +184,17 @@ final class PushComposerTest extends KernelTestCase
         foreach (PushComposer::LOCALES as $locale) {
             self::assertNull($composer->forNotification(self::notification(NotificationType::EventCommunityPhotosAdded), self::ID, $locale));
         }
+    }
+
+    /**
+     * venue-parts.md §7: that somebody solved a round in advance is the hosts' secret - not for a lock screen
+     */
+    public function testARecordingToCheckIsNeverPushed(): void
+    {
+        self::bootKernel();
+
+        self::assertNull(self::getContainer()->get(PushComposer::class)->forNotification(self::notification(NotificationType::AdvanceRecordingSent), self::ID, 'en'));
+        self::assertNull(self::getContainer()->get(PushComposer::class)->forNotification(self::notification(NotificationType::AdvanceSolveAsked), self::ID, 'en'));
     }
 
     /**

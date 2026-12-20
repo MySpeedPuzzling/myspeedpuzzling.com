@@ -1,0 +1,68 @@
+{#
+    "Can be solved in advance" on a round's Online timing settings (venue-parts.md §7): off, or who may, from which day and
+    how many. Variables: round, online_round, csrf, address (null: no private address).
+#}
+{% set key = 'online_advance.settings.' %}
+{% set access = online_round.advanceAccess.value %}
+{% set url = path('online_advance_settings', {roundId: round.id}) %}
+<section class="mng-section" id="online-advance" data-online-advance-settings>
+    {{ include('organizer/_section_head.html.twig', {title: (key ~ 'title')|trans, help: (key ~ 'intro')|trans}, with_context: false) }}
+    {% if not recording_possible %}
+        {{ include('organizer/_notice.html.twig', {tone: 'attention', title: (key ~ 'no_recording')|trans, attr: 'data-advance-no-recording'}, with_context: false) }}
+    {% endif %}
+    <div class="mng-card mng-card--list">
+        <form method="post" action="{{ url }}" data-controller="organizer-edit-form" data-organizer-edit-form-leave-value="{{ 'organizer.leave_unsaved'|trans }}" data-organizer-edit-form-other-value="{{ 'organizer.lose_other'|trans({'%name%': (key ~ 'title')|trans}) }}">
+            <input type="hidden" name="_token" value="{{ csrf }}">
+            <ul class="mng-list">
+                {% set from = online_round.advanceFrom %}
+                {% set line = from is not null and access != 'off' ? (key ~ 'from_line')|trans({'%date%': from|events_date('yMMMMd')}) : null %}
+                {% embed 'organizer/_edit_row.html.twig' with {id: 'setting-advance', title: (key ~ 'who')|trans, value: ('online_advance.access.' ~ access)|trans, text: line} %}
+                    {% block panel %}
+                        <fieldset class="mb-3">
+                            <legend class="form-label fs-base">{{ (key ~ 'who')|trans }}</legend>
+                            {% for one in ['off', 'chosen', 'link', 'everybody'] %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="access" value="{{ one }}" id="advance-access-{{ one }}"{% if one == access %} checked{% endif %}>
+                                    <label class="form-check-label" for="advance-access-{{ one }}">{{ ('online_advance.access.' ~ one)|trans }}<span class="d-block small text-body-secondary">{{ ('online_advance.access_help.' ~ one)|trans }}</span></label>
+                                </div>
+                            {% endfor %}
+                        </fieldset>
+                        <div class="mb-3">
+                            <label class="form-label" for="advance-from">{{ (key ~ 'from')|trans }}</label>
+                            <input type="text" class="form-control date-picker" id="advance-from" name="from" value="{{ from is not null ? from|date('Y-m-d', false) }}" autocomplete="off" data-datepicker-options="{{ {dateFormat: 'Y-m-d', altInput: true, altInputClass: 'form-control'}|json_encode }}">
+                            <div class="form-text">{{ (key ~ 'from_help')|trans }}</div>
+                        </div>
+                        <div>
+                            <label class="form-label" for="advance-limit">{{ (key ~ 'limit')|trans }}</label>
+                            <input type="text" class="form-control" id="advance-limit" name="limit" inputmode="numeric" maxlength="4" value="{{ online_round.advanceLimit }}" autocomplete="off">
+                            <div class="form-text">{{ (key ~ 'limit_help')|trans }}</div>
+                        </div>
+                    {% endblock %}
+                {% endembed %}
+            </ul>
+        </form>
+        {% if access != 'off' %}
+            <ul class="mng-list">
+                {% if address is not null %}
+                    <li class="mng-row online-join-link" data-advance-address data-controller="online-join-copy" data-online-join-copy-url-value="{{ address }}" data-online-join-copy-title-value="{{ round.name }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+                        <div class="mng-row-main mng-setting">
+                            <div class="mng-setting-name">{{ (key ~ 'address')|trans }}</div>
+                            <div class="mng-setting-value"><span class="text-break">{{ address }}</span><span class="mng-row-sub">{{ (key ~ 'address_help')|trans }}</span></div>
+                        </div>
+                        <div class="mng-row-aside">
+                            <button type="button" class="btn btn-outline-secondary mng-needs-script" data-action="online-join-copy#copy" data-online-join-copy-target="label">{{ 'online_join.copy'|trans }}</button>
+                            <form method="post" action="{{ url }}" data-mng-confirm="{{ (key ~ 'renew_question')|trans }}" data-mng-confirm-text="{{ (key ~ 'renew_text')|trans }}" data-mng-confirm-yes="{{ (key ~ 'renew')|trans }}">
+                                <input type="hidden" name="_token" value="{{ csrf }}">
+                                <button type="submit" name="renew" value="1" class="mng-quiet">{{ (key ~ 'renew')|trans }}</button>
+                            </form>
+                        </div>
+                    </li>
+                {% endif %}
+                {% if access == 'chosen' %}
+                    <li class="mng-row"><div class="mng-row-main mng-setting"><div class="mng-setting-name">{{ (key ~ 'people')|trans }}</div></div><a href="{{ path('online_links', {competitionId: round.competition.id}) }}#advance-people-{{ round.id }}" class="mng-quiet">{{ 'organizer.edit'|trans }}</a></li>
+                {% endif %}
+                <li class="mng-row"><div class="mng-row-main mng-setting"><div class="mng-setting-name">{{ 'online_advance.hosts.title'|trans }}</div></div><a href="{{ path('online_advance_runs', {roundId: round.id}) }}" class="mng-quiet" data-advance-runs>{{ (key ~ 'open_runs')|trans }}</a></li>
+            </ul>
+        {% endif %}
+    </div>
+</section>

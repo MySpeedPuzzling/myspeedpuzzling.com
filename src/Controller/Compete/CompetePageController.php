@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Query\GetCompetitionParticipants;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\NameTagQrCode;
+use SpeedPuzzling\Web\Services\OnlineAdvance\AdvanceCards;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineDetectorAssets;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundState;
@@ -84,6 +85,7 @@ final class CompetePageController extends AbstractController
         private readonly OnlineDetectorAssets $onlineDetectorAssets,
         private readonly OnlineTimelapseSettings $onlineTimelapseSettings,
         private readonly PartnersOfEvent $partnersOfEvent,
+        private readonly AdvanceCards $advanceCards,
     ) {
     }
 
@@ -150,6 +152,8 @@ final class CompetePageController extends AbstractController
             // them at once and keeps them up to date; null: no such round, no panel
             'team_rounds_to_come' => $context->teamRoundsToCome,
             'partners' => $context->hasTeamRounds ? $this->partnersOfEvent->linesOf($context->competition->id->toString(), $context->participant->id->toString()) : null,
+            // Solving in advance (venue-parts.md §7): nothing for whoever may not
+            'advance_cards' => $this->advanceCards->of($context->participant, $token),
         ]));
     }
 

@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
 use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
+use SpeedPuzzling\Web\Value\OnlineAdvanceRunStatus;
 use SpeedPuzzling\Web\Value\OnlineAutoConfirmTiming;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineDevicePairs;
@@ -150,6 +151,7 @@ readonly final class OnlineLiveState
                     && self::waitsForPictures($row, RoundClock::milliseconds($asOf)),
                 resultRemoved: $removed && $afterRemoval === false,
                 waitsAfterRemoval: $afterRemoval,
+                ahead: $row['ahead'] === null ? null : ($row['ahead'] === OnlineAdvanceRunStatus::Running->value ? 'solving' : 'solved'),
             );
         }
 

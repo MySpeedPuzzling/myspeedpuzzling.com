@@ -11,6 +11,16 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] "Without a partner" names people only; pairing two of them is done on the participants sheet - a button here if hosts ask
 - [ ] The check-in button and links have the brand coral's 2.82:1 - part of the decision in "Hosts' page contrast" below
 
+## Online venue - a solve in advance (`docs/features/online-competitions/venue-parts.md` §7 "As built", 2026-12-20)
+- [ ] Walk one full solve (hours, not minutes) in a browser and in both apps: screen stays on, the charger row, a page closed and opened again, network lost at Done
+- [x] The sandbox's own bucket (R2) has no lifecycle rule that deletes by age, only the default one for unfinished uploads (checked 2026-12-20)
+- [ ] **Before the first recording on production**: its own bucket does not exist yet - it must get no rule that deletes by age either: these pictures are kept from the end of the round, which can be months later
+- [ ] Two devices of one solve: no pairing code as in the live round (the second one opens the same personal link and shows the clock and Done)
+- [ ] A reminder for a recording that was never sent (today: the hosts see "Not sent", the person sees it on their page)
+- [ ] The hosts' list refreshes by reload only
+- [ ] Who solved a round in advance has only the chat in the lounge while their link is about that round: no microphone (no camera anyway until the round has ended, §7 "The camera") (`LiveVideoKeys::mayBeInTheHall()` asks for an entry of the round). Letting them in means a hall key without an entry - decide with the first organiser who asks
+- [ ] `AdvanceCards` reads fresh with every state of a personal link: the shared-cache helper of #1053 belongs there if it ever shows up in the traces
+
 ## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)
 - [ ] lily cron: `myspeedpuzzling:prune-online-slides` daily, production and sandbox
 - [ ] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts

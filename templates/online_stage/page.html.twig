@@ -81,6 +81,7 @@
                                 <button type="button" class="btn btn-outline-primary" data-online-stage-scene="{{ scene }}" data-action="online-stage#scene" aria-pressed="false">{{ ('online_stage.scenes.' ~ scene)|trans }}</button>
                             {% endfor %}
                         </div>
+                        {% if advance_held > 0 %}<p class="small mb-2" data-advance-held="{{ advance_held }}"><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>{{ 'online_advance.held'|trans({'%count%': advance_held}) }}</p>{% endif %}
 
                         <div class="online-stage-controls" role="group" aria-label="{{ 'online_stage.controls.label'|trans }}">
                             <button type="button" class="btn btn-primary" data-online-stage-target="goLive" data-action="online-stage#goLive">{{ 'online_stage.controls.go_live'|trans }}</button>

@@ -193,7 +193,8 @@ readonly final class VenueTeamWriter
                         continue;
                     }
 
-                    if ($entered[$id] && $cameThemselves === false && $row->hasOfficialData() === false && $this->onlineEntryRepository->hasOnlineEntry($row->id->toString()) === false) {
+                    // Any online entry keeps the row, also one of a solve recorded in advance: it would go with it
+                    if ($entered[$id] && $cameThemselves === false && $row->hasOfficialData() === false && $this->onlineEntryRepository->ofEntry($row->id->toString()) === null) {
                         $this->participantRoundRepository->delete($row);
                         $deleted[] = $row->id->toString();
                     } else {

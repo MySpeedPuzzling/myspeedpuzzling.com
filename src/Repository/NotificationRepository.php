@@ -155,6 +155,28 @@ readonly final class NotificationRepository
     }
 
     /**
+     * The organiser has an unread line of this type about the round already (AdvanceRecordingSent, AdvanceSolveAsked) - one
+     * line per round
+     */
+    public function hasUnreadOfRound(string $playerId, string $roundId, NotificationType $type): bool
+    {
+        $count = $this->entityManager->createQueryBuilder()
+            ->select('COUNT(n.id)')
+            ->from(Notification::class, 'n')
+            ->where('n.player = :player')
+            ->andWhere('n.type = :type')
+            ->andWhere('n.readAt IS NULL')
+            ->andWhere('n.targetCompetitionRound = :round')
+            ->setParameter('player', $playerId)
+            ->setParameter('type', $type)
+            ->setParameter('round', $roundId)
+            ->getQuery()
+            ->getSingleScalarResult();
+
+        return (int) $count > 0;
+    }
+
+    /**
      * The organiser has an unread "new community photos at …" of this event already (docs/features/galleries.md §4.8):
      * one while unread per organiser and event, however many photos players add. custom_notification_unread finds the
      * organiser's unread ones.

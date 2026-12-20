@@ -1,0 +1,14 @@
+{% extends 'base.html.twig' %}
+
+{# A private address that is renewed, closed or never was - all the same #}
+
+{% set hide_comparison_launcher = true %}
+{# The address is the key to the page: never sent to the analytics, never in the feedback link #}
+{% set no_analytics = true %}
+{% block title %}{{ 'online_advance.gone.title'|trans }}{% endblock %}
+{% block robots %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_join') }}{% endblock %}
+
+{% block content %}
+    <div class="online-join"><section class="online-join-card text-center"><h1 class="h4">{{ 'online_advance.gone.title'|trans }}</h1><p class="mb-0">{{ 'online_advance.gone.text'|trans }}</p></section></div>
+{% endblock %}

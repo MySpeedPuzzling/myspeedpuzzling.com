@@ -19,6 +19,7 @@ import {
 import { chooseTranslation } from '../translation_choice.js';
 import { deskEntryFromQuery, deskRecordChips, deskTimeFromQuery, editorOutcome, editorRows, ownTimesLine, pickFormat, puzzleOptions, recordChips, recordText } from '../official_results_desk_puzzles.js';
 import { plannedPuzzle, recordOrPlanned } from '../planned_puzzles.js';
+import { heldRefs, missingAtPublish } from '../official_results_desk_publish.js';
 import { convertTyped, MISSING, PLACED, piecesMode, typedPieces } from '../official_results_missing.js';
 import { entryPieces, leagueTimes, looksMissing, shownCount } from '../official_results_desk_unfinished.js';
 import { FIELD as MISSING_PIECES, missingOf, missingPiecesChange, parseMissingPieces, withMissing } from '../official_results_finished_missing.js';
@@ -2930,14 +2931,19 @@ export default class extends Controller {
     openPublish(event) {
         this.publishAction = event.currentTarget.dataset.publishAction === 'unpublish' ? 'unpublish' : 'publish';
         const ranked = this.rankedEntries();
-        const withoutResult = ranked.filter((entry) => entry.result === null).length;
+        const { missing, held } = missingAtPublish(ranked, heldRefs(this.element.querySelector('[data-advance-held-entries]')?.dataset.advanceHeldEntries));
+        const withoutResult = missing.length;
         const unsaved = this.pending.counts().total;
         const lines = [];
 
         if (this.publishAction === 'publish') {
             // Who is missing comes first: the one thing that may still be done before everybody sees it
             if (withoutResult > 0) {
-                lines.push(`<div class="results-desk-missing" data-publish-missing><strong>${escapeHtml(this.tc('publish_missing', withoutResult, { total: ranked.length, names: this.namesOf(ranked.filter((entry) => entry.result === null)) }))}</strong> ${escapeHtml(this.t('publish_missing_later'))}</div>`);
+                lines.push(`<div class="results-desk-missing" data-publish-missing><strong>${escapeHtml(this.tc('publish_missing', withoutResult, { total: ranked.length, names: this.namesOf(missing) }))}</strong> ${escapeHtml(this.t('publish_missing_later'))}</div>`);
+            }
+
+            if (held > 0) {
+                lines.push(`<p class="mb-2" data-publish-held><i class="bi bi-hourglass-split me-1" aria-hidden="true"></i>${escapeHtml(this.tc('publish_held', held))}</p>`);
             }
 
             const withoutPuzzle = ranked.filter((entry) => this.lacksPuzzle(entry));
@@ -2973,7 +2979,7 @@ export default class extends Controller {
         const missingSome = this.publishAction === 'publish' && withoutResult > 0;
         this.publishModalTitleTarget.textContent = this.t(this.publishAction === 'publish' ? 'publish_title' : 'unpublish_title', { round: this.round.name ?? '' });
         this.publishModalBodyTarget.innerHTML = lines.join('');
-        this.publishConfirmTarget.textContent = this.t(this.publishAction === 'unpublish' ? 'unpublish_confirm' : (missingSome ? 'publish_confirm_missing' : 'publish_confirm'), { done: ranked.length - withoutResult, total: ranked.length });
+        this.publishConfirmTarget.textContent = this.t(this.publishAction === 'unpublish' ? 'unpublish_confirm' : (missingSome ? 'publish_confirm_missing' : 'publish_confirm'), { done: ranked.length - withoutResult - held, total: ranked.length });
         this.publishConfirmTarget.className = `btn ${this.publishAction === 'unpublish' ? 'btn-outline-danger' : (missingSome ? 'btn-outline-primary' : 'btn-primary')}`;
 
         if (this.hasPublishEnterTarget) {

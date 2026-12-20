@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Controller\OnlineStage;
 
 use SpeedPuzzling\Web\Controller\FirstTry\FirstTryConflictsController;
+use SpeedPuzzling\Web\Query\GetOnlineAdvanceRounds;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
 use SpeedPuzzling\Web\Security\OnlineRoundsVoter;
@@ -34,6 +35,7 @@ final class OnlineStageController extends AbstractController
         private readonly CompetitionRepository $competitionRepository,
         private readonly StageDays $stageDays,
         private readonly LiveVideoSettings $liveVideoSettings,
+        private readonly GetOnlineAdvanceRounds $getOnlineAdvanceRounds,
     ) {
     }
 
@@ -77,6 +79,8 @@ final class OnlineStageController extends AbstractController
             'day' => $day,
             'days' => $this->stageDays->allOf($competitionId),
             'video' => $video,
+            // Solved in advance and held until a round of the day has ended (venue-parts.md §7) - said beside the scenes
+            'advance_held' => $day === null ? 0 : array_sum(array_map($this->getOnlineAdvanceRounds->held(...), $day->roundIds())),
             'topic' => StageSignal::hostsTopic($competitionId),
         ]);
         $response->headers->set('Cache-Control', 'private, no-store');

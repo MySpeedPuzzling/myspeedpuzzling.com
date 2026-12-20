@@ -31,6 +31,7 @@ CASE WHEN {$tap} THEN EXISTS (
         WHERE picture.online_entry_id = {$event}.online_entry_id
             AND picture.kind IN ({$own})
             AND picture.related_event_id = {$event}.id
+            AND picture.advance_run_id IS NULL
             AND picture.verified_bytes IS NOT NULL
     ) END AS own_picture,
     CASE WHEN {$tap} THEN (
@@ -39,6 +40,7 @@ CASE WHEN {$tap} THEN EXISTS (
         WHERE picture.online_entry_id = {$event}.online_entry_id
             AND picture.kind = '{$periodic}'
             AND picture.taken_ms <= {$event}.client_ms
+            AND picture.advance_run_id IS NULL
             AND picture.verified_bytes IS NOT NULL
     ) END AS last_periodic_ms
 SQL;

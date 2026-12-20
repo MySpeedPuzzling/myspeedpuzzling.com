@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\MessageHandler;
 
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Message\EditCompetitionRound;
+use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundEndSafetyNet;
 use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantRules;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
@@ -15,6 +16,8 @@ use SpeedPuzzling\Web\Value\RoundPuzzleFormat;
 use SpeedPuzzling\Web\Value\RoundPuzzleReveal;
 use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 use SpeedPuzzling\Web\Exceptions\CompetitionRoundNotFound;
 use SpeedPuzzling\Web\Exceptions\SecretPuzzlesWouldBeRevealed;
 use SpeedPuzzling\Web\Exceptions\OfficialResultsProtected;
@@ -41,6 +44,7 @@ readonly final class EditCompetitionRoundHandler
         private GetRoundPuzzlePiecesCounts $getRoundPuzzlePiecesCounts,
         private UnfinishedResultsFollowRoundLimit $unfinishedResultsFollowRoundLimit,
         private OnlineRoundEndSafetyNet $onlineRoundEndSafetyNet,
+        private MessageBusInterface $messageBus,
     ) {
     }
 
@@ -158,6 +162,7 @@ readonly final class EditCompetitionRoundHandler
         }
 
         $minutesLimitBefore = $round->minutesLimit;
+        $startsAtBefore = $round->startsAt->getTimestamp();
 
         $round->edit(
             name: $keep('name') ? $round->name : $message->name,
@@ -192,6 +197,11 @@ readonly final class EditCompetitionRoundHandler
             if ($onlineRound !== null) {
                 $this->onlineRoundEndSafetyNet->plan($onlineRound, $now);
             }
+        }
+
+        // An ended round may run or wait again: a camera its solvers in advance turned on since goes off (AdvanceCameraOff)
+        if ($round->minutesLimit !== $minutesLimitBefore || $round->startsAt->getTimestamp() !== $startsAtBefore) {
+            $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($round->competition->id->toString()), [new DispatchAfterCurrentBusStamp()]);
         }
 
         // Null for a solo or pair round (a pair always has 2)

@@ -97,6 +97,12 @@ return App::config([
                 'limit' => 400,
                 'interval' => '10 minutes',
             ],
+            // The private address for solving in advance (venue-parts.md §7): a name a host reads. Per address, as the join link
+            'online_advance_ip' => [
+                'policy' => 'sliding_window',
+                'limit' => 20,
+                'interval' => '10 minutes',
+            ],
             // Brute force on a single account (keyed email + client IP)
             'login_email_ip' => [
                 'policy' => 'sliding_window',

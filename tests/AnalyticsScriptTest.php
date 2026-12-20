@@ -51,6 +51,10 @@ final class AnalyticsScriptTest extends TestCase
                 $hit('page_view', '/en/events', 'Events'),
                 $hit('scroll', '/en/events', 'Events'),
             ],
+            // The page view comes from the document the browser loads
+            'Back, until the browser has loaded the page again' => [
+                $hit('scroll', '/en/puzzle', 'Puzzles'),
+            ],
             'a page with a token in its query' => [
                 $hit('page_view', '/register/social', 'Finish'),
             ],

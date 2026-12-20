@@ -106,8 +106,9 @@ async function show(title, analytics) {
     await settled();
 }
 
-async function visit(address, title, analytics = true) {
+async function visit(address, title, analytics = true, action = 'advance') {
     window.history.pushState({}, '', address);
+    document.dispatchEvent(new window.CustomEvent('turbo:visit', { detail: { url: address, action } }));
     await show(title, analytics);
     document.dispatchEvent(new window.Event('turbo:load'));
 }
@@ -155,6 +156,10 @@ scroll();
 
 step = 'an error page';
 await failedVisit(`${SITE}/en/claim/S3cret.`, 'Not found');
+scroll();
+
+step = 'Back, until the browser has loaded the page again';
+await visit(`${SITE}/en/puzzle`, 'Puzzles', true, 'restore');
 scroll();
 
 step = 'a page with a token in its query';

@@ -101,6 +101,9 @@ export default class extends Controller {
         script.onload = () => keepAddressesOut(dataLayer, window.location.origin);
         document.head.appendChild(script);
 
+        // On the web Back loads the page (app.js), yet Turbo often shows its copy in this document first
+        document.addEventListener('turbo:visit', ({ detail }) => { window.gaGoingBack = detail.action === 'restore'; });
+
         // Initialize gtag
         window.gtag = function () { window.dataLayer.push(arguments); };
         // Before `config`: Google's site search event (an address with ?q=) is sent while that one is read
@@ -124,7 +127,7 @@ export default class extends Controller {
 
         window.gaToldAddress = address;
         window.gtag('set', page);
-        window.gtag('event', 'page_view', page);
+        window.gaGoingBack || window.gtag('event', 'page_view', page);
     }
 
     page() {

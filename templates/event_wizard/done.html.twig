@@ -1,7 +1,8 @@
 {#
     "All set": the end of both wizards (creation-wizard.md "All set") - what exists now and who sees it, then the one or two
     things still missing, the first of them as the page's main button.
-    Variables: name, is_public, status_key, things (list<WizardNextThing>), manage_url, manage_key, page_url (null = none)
+    Variables: name, is_public, status_key, things (list<WizardNextThing>), manage_url, manage_key, page_url (null = none),
+    online_timing_url (an online series' "Online timing for all dates", else not given)
 #}
 {% extends 'event_wizard/_page.html.twig' %}
 
@@ -45,6 +46,7 @@
 
     <div class="wz-actions">
         <a class="btn {{ things is empty ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ manage_url }}" data-wizard-done-manage>{{ manage_key|trans }}</a>
+        {% if online_timing_url|default %}<a class="btn btn-outline-secondary" href="{{ online_timing_url }}" data-wizard-done-online-timing>{{ 'online_rounds.season.title'|trans }}</a>{% endif %}
         {% if page_url is not null %}<a class="btn btn-outline-secondary" href="{{ page_url }}" data-wizard-done-open>{{ 'event_wizard.done.open_page'|trans }}</a>{% endif %}
     </div>
 {% endblock %}

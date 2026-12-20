@@ -11787,6 +11787,41 @@ online_rounds:
             no_time: "Diese Nachricht hat keine Zeit zum Verwenden - öffnen Sie stattdessen das Ergebnisbüro."
             replied: "Nur an diese Person gesendet."
     start_timer: "Timer starten"
+    # Online timing for all dates of a series (docs/features/online-competitions/venue-parts.md "As built: season")
+    season:
+        title: "Online-Zeitmessung für alle Termine"
+        row: "Dieselben Einstellungen für viele Runden auf einmal"
+        intro: "Wählen Sie die Einstellungen einmal und richten Sie die Runden der kommenden Termine gemeinsam ein."
+        in_person: "Die Online-Zeitmessung ist für Online-Veranstaltungen – die Termine dieser Serie finden vor Ort statt."
+        nothing_title: "Zurzeit ist keine Runde einzurichten"
+        nothing: "Sobald ein kommender Termin eine Runde mit Zeitlimit und ohne Online-Zeitmessung hat, erscheint er hier."
+        settings_title: "Einstellungen für diese Runden"
+        settings_help: "Sie können sie später für jede Runde ändern."
+        same_as: "Wie bei %round%, %date%"
+        needs_pictures: "Mit der Kamera wird ein Ergebnis nur dann automatisch erfasst, wenn es ein Bild aus der Zeit um das Ende gibt. Sonst entscheiden Sie in der Prüfung."
+        more: "Weitere Einstellungen"
+        dates_title: "Welche Runden"
+        dates_help: "Nur die angekreuzten Runden bekommen die Online-Zeitmessung. Alle, die schon dabei sind, bekommen sofort einen persönlichen Link."
+        tick_all: "Alle ankreuzen"
+        untick_all: "Auswahl aufheben"
+        later: "{1}1 weiterer Termin erscheint hier, sobald diese eingerichtet sind.|[0,Inf[%count% weitere Termine erscheinen hier, sobald diese eingerichtet sind."
+        submit: "{0}Runden einrichten|{1}1 Runde einrichten|]1,Inf[%count% Runden einrichten"
+        settled: "{1}1 Termin ohne Runde zum Einrichten|[0,Inf[%count% Termine ohne Runde zum Einrichten"
+        edit_round: "Runde bearbeiten"
+        state:
+            in_use: "hat die Online-Zeitmessung schon"
+            started: "hat schon begonnen"
+            in_person_event: "vor Ort"
+            pick_format: "die Teilnehmer wählen aus mehreren Puzzles – die Online-Zeitmessung braucht ein Ergebnis für die ganze Runde"
+            no_time_limit: "kein Zeitlimit"
+        error:
+            none_ticked: "Kreuzen Sie mindestens eine Runde an."
+            changed: "Einige Runden haben sich inzwischen geändert, deshalb wurde nichts eingerichtet. Prüfen Sie die Liste und versuchen Sie es noch einmal."
+            too_many: "{1}Richten Sie höchstens 1 Termin auf einmal ein.|[0,Inf[Richten Sie höchstens %count% Termine auf einmal ein."
+        flash:
+            set_up: "{0}Es wurde nichts geändert.|{1}Die Online-Zeitmessung ist für 1 Runde eingeschaltet.|]1,Inf[Die Online-Zeitmessung ist für %count% Runden eingeschaltet."
+            left_alone: "{1}1 Runde blieb, wie sie war: %rounds%.|[0,Inf[%count% Runden blieben, wie sie waren: %rounds%."
+            links: "{1}1 persönlicher Link wurde erstellt.|[0,Inf[%count% persönliche Links wurden erstellt."
     join_link:
         title: "Anmeldelink"
         intro: "Ein Link für die ganze Veranstaltung: Wer ihn hat, meldet sich selbst für eine offene Runde an und bekommt sofort den persönlichen Link. Teilen Sie ihn in Ihrer Gruppe, Ihrem Newsletter oder Stream."
@@ -11892,6 +11927,7 @@ online_rounds:
             is_on: "{0}Aus|{1}1 Tag nach der Runde|]1,Inf[%count% Tage nach der Runde"
             label: "Tage zum Einsenden einer Zeit nach der Runde"
             help: "Wer bei der Live-Runde nicht dabei sein konnte, sendet die Zeit auf der Seite Ihres Ortes mit dem Passwort ein. Sie nehmen sie am Ergebnistisch an; sie stehen getrennt von den offiziellen Ergebnissen, nie in der Wertung. 0 = aus."
+            help_no_venue: "Für Organisationen mit einem Online-Treffpunkt: Wer bei der Live-Runde nicht dabei sein konnte, sendet die Zeit dort ein. 0 = aus."
         live_note: "Geöffnete Handys der Teilnehmer übernehmen eine Änderung innerhalb weniger Sekunden."
         save: "Einstellungen speichern"
         reference:
@@ -11924,7 +11960,7 @@ online_rounds:
             enter: "In der Teilnehmertabelle eintragen"
             later_links: "Wer sich später selbst anmeldet, bekommt den Link sofort. Wen Sie hinzufügen, hat auch einen – den schicken Sie."
         in_use:
-            round_category: "Die Online-Zeitmessung ist für %rounds% eingeschaltet – sie funktioniert nur bei Solo-Runden, daher bleibt die Runde solo."
+            round_category: "Die Online-Zeitmessung ist für %rounds% eingeschaltet, und jemand ist schon dabei oder wartet auf Einlass – daher behält die Runde ihre Kategorie."
             event_in_person: "Die Online-Zeitmessung ist für %rounds% eingeschaltet – sie funktioniert nur bei einer Online-Veranstaltung, daher bleibt die Veranstaltung online."
             series_in_person: "Termine dieser Serie nutzen die Online-Zeitmessung (%rounds%) – sie funktioniert nur bei Online-Veranstaltungen, daher bleibt die Serie online."
             round_move: "Die Online-Zeitmessung ist für %rounds% eingeschaltet – sie funktioniert nur bei einer Online-Veranstaltung, daher kann die Runde nur in eine Online-Veranstaltung verschoben werden."
@@ -11952,7 +11988,7 @@ online_rounds:
                 running: "Läuft"
                 finished: "Beendet"
             in_person_event: "Vor Ort"
-            pick_format: "Nur ein Ergebnis pro Runde"
+            pick_format: "Braucht ein Ergebnis für die ganze Runde"
             set_up: "Einrichten"
             settings: "Einstellungen"
             no_time_limit: "Kein Zeitlimit"
@@ -12662,6 +12698,9 @@ event_duplicate:
     add_again: "Das fügst du neu hinzu"
     again_people: "Teilnehmer, Puzzles und Ergebnisse."
     again_rest: "Schiedsrichter, Fotos und der Link zu Ergebnissen auf einer anderen Website."
+    online:
+        comes: "Die Online-Zeitmessung, so eingestellt wie jetzt in jeder Runde."
+        again: "Von der Online-Zeitmessung: persönliche Links, Anmeldelink, die Leute, die im Voraus puzzeln dürfen, YouTube-Stream, Referenzbild, Verlosungen und Nachrichten."
     flash_formats: "Wähle danach neu, wie sie gelöst wird."
     flash_marks: "Auch Puzzle-Bezeichnungen und einzelne Puzzles „ohne Schachtel“ musst du neu festlegen."
 puzzle_tags:

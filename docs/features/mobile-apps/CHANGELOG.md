@@ -17,8 +17,8 @@ request moves its item from here to the version's lines below when it merges; a 
   Canadian online event's tests, 24 Feb), App Store keywords checked ("puzzle tracker" first)
 - **The next version after 1.3.0 (its builds are sent):** the bundled path configuration knows the pages of a solve recorded
   in advance - no pull to refresh while the camera films, on the typed name and on the host's check; never a kept copy of
-  the recording page. The server's rules bring it to every installed version already *(both)* -
-  [venue-parts.md](../online-competitions/venue-parts.md) §7
+  the recording page. No pull to refresh on "Online timing for all dates" either (§10). The server's rules bring both to
+  every installed version already *(both)* - [venue-parts.md](../online-competitions/venue-parts.md) §7
 - **Later:** a dark theme following the phone's setting (web + both apps, design first), a scanner that reads several codes in
   a row inside the apps
 

@@ -1,0 +1,129 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\OnlineRounds;
+
+use DateTimeImmutable;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\CompetitionRound;
+use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Entity\Organization;
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Exceptions\OnlineCameraModeLocked;
+use SpeedPuzzling\Web\Exceptions\OnlineDetectionModeLocked;
+use SpeedPuzzling\Web\Exceptions\OnlineTimingNotAvailable;
+use SpeedPuzzling\Web\Message\UpdateOnlineRoundSettings;
+use SpeedPuzzling\Web\Repository\OnlineRoundRepository;
+use SpeedPuzzling\Web\Repository\OnlineVenueRepository;
+use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
+use SpeedPuzzling\Web\Value\OnlineTimingAvailability;
+
+/**
+ * The rules of turning online timing on for a round and of changing its settings (docs/features/online-competitions/) -
+ * one copy for one round (EnableOnlineRoundHandler, UpdateOnlineRoundSettingsHandler) and for a season of them
+ * (SetUpOnlineTimingForRoundsHandler). It reads nothing per round, so 144 rounds cost their inserts only; the caller holds
+ * the event's participants lock and gives the personal links.
+ */
+readonly final class OnlineRoundSetUp
+{
+    public function __construct(
+        private OnlineRoundRepository $onlineRoundRepository,
+        private OnlineVenueRepository $onlineVenueRepository,
+        private OnlineRoundEndSafetyNet $onlineRoundEndSafetyNet,
+    ) {
+    }
+
+    /**
+     * Whether the organisation of an event (an edition's: its series') has an online venue, open or not - it is opened on
+     * the day, the rounds are set up weeks before
+     */
+    public function hasVenue(null|Organization $organization): bool
+    {
+        return $organization !== null && $this->onlineVenueRepository->findOfOrganization($organization->id->toString()) !== null;
+    }
+
+    /**
+     * For a round that has none yet: the simple timer with automatic confirmation (join-link.md D3, D4 - the camera stays
+     * one switch away; the database default `required` / `review` keeps the older rounds); a round of an organisation with
+     * a venue publishes its results by itself and takes unofficial results for VENUE_UNOFFICIAL_DAYS after its end
+     * (venue-parts.md §2 "Publishing", §5)
+     *
+     * @throws OnlineTimingNotAvailable
+     */
+    public function turnOn(CompetitionRound $round, bool $hasVenue, Player $by, DateTimeImmutable $now): OnlineRound
+    {
+        $availability = OnlineTimingAvailability::ofRound($round);
+
+        if ($availability->isAvailable() === false) {
+            throw new OnlineTimingNotAvailable($availability);
+        }
+
+        $onlineRound = new OnlineRound(id: Uuid::uuid7(), round: $round, enabledAt: $now, enabledBy: $by);
+        $onlineRound->changeTimingMode(OnlineCameraMode::None, OnlineConfirmation::Automatic);
+
+        if ($hasVenue) {
+            $onlineRound->changePublishing(true);
+            $onlineRound->changeUnofficialDays(OnlineRound::VENUE_UNOFFICIAL_DAYS);
+        }
+
+        $this->onlineRoundRepository->save($onlineRound);
+
+        return $onlineRound;
+    }
+
+    /**
+     * @return bool whom a participant may meet changed (venue.md §2.7) - the caller tells the event's open pages
+     *              (SignalOnlineEventPeopleChanged), once however many of its rounds changed
+     *
+     * @throws OnlineDetectionModeLocked
+     * @throws OnlineCameraModeLocked
+     */
+    public function changeSettings(OnlineRound $onlineRound, UpdateOnlineRoundSettings $settings, DateTimeImmutable $now): bool
+    {
+        // Checked before anything changes - a refused change leaves the entity as it was
+        if ($settings->cameraMode !== null && $settings->cameraMode !== $onlineRound->cameraMode && $onlineRound->cameraModeLockedAt($now)) {
+            throw new OnlineCameraModeLocked();
+        }
+
+        // The simple timer has no detection - its forced `off` is no change asked for
+        if ($onlineRound->usesCamera() && $settings->detectionMode !== $onlineRound->detectionMode && $onlineRound->detectionModeLockedAt($now)) {
+            throw new OnlineDetectionModeLocked();
+        }
+
+        $switchedToAutomatic = $settings->confirmation === OnlineConfirmation::Automatic && $onlineRound->confirmsAutomatically() === false;
+        $publishedItselfBefore = $onlineRound->publishesItselfNow();
+        $whoMeetsWhom = [$onlineRound->videoEnabled, $onlineRound->participantsSeeEachOther, $onlineRound->studioEnabled];
+
+        $onlineRound->changeSettings(
+            detectionMode: $settings->detectionMode,
+            videoEnabled: $settings->videoEnabled,
+            participantsSeeEachOther: $settings->participantsSeeEachOther,
+            studioEnabled: $settings->studioEnabled,
+            recordingEnabled: $settings->recordingEnabled,
+            unfinishedMeasure: $settings->unfinishedMeasure,
+            missingPieceRule: $settings->missingPieceRule,
+            cameraMode: $settings->cameraMode,
+            confirmation: $settings->confirmation,
+        );
+
+        if ($settings->publishesItself !== null) {
+            $onlineRound->changePublishing($settings->publishesItself);
+        }
+
+        if ($settings->unofficialDays !== null) {
+            $onlineRound->changeUnofficialDays($settings->unofficialDays);
+        }
+
+        if ($switchedToAutomatic) {
+            // Its publishing by itself too, when that is on
+            $this->onlineRoundEndSafetyNet->plan($onlineRound, $now);
+        } elseif ($publishedItselfBefore === false && $onlineRound->publishesItselfNow()) {
+            // Turned on after the round's clock was set (after its end too): the first ask (venue-parts.md §2)
+            $this->onlineRoundEndSafetyNet->planPublishing($onlineRound, $now);
+        }
+
+        return $whoMeetsWhom !== [$onlineRound->videoEnabled, $onlineRound->participantsSeeEachOther, $onlineRound->studioEnabled];
+    }
+}

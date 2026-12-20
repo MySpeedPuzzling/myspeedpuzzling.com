@@ -58,6 +58,37 @@ readonly final class CompetitionRoundRepository
     }
 
     /**
+     * The given rounds with their events and the events' series, by start - one statement, the missing ones left out
+     *
+     * @param list<string> $roundIds
+     *
+     * @return list<CompetitionRound>
+     */
+    public function withEvents(array $roundIds): array
+    {
+        $roundIds = array_values(array_filter($roundIds, Uuid::isValid(...)));
+
+        if ($roundIds === []) {
+            return [];
+        }
+
+        /** @var list<CompetitionRound> $rounds */
+        $rounds = $this->entityManager->createQueryBuilder()
+            ->select('r', 'c', 's')
+            ->from(CompetitionRound::class, 'r')
+            ->innerJoin('r.competition', 'c')
+            ->leftJoin('c.series', 's')
+            ->where('r.id IN (:ids)')
+            ->setParameter('ids', $roundIds)
+            ->orderBy('r.startsAt', 'ASC')
+            ->addOrderBy('r.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $rounds;
+    }
+
+    /**
      * The competition's rounds, by start
      *
      * @return list<CompetitionRound>

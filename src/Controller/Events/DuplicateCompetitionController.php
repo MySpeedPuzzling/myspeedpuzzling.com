@@ -14,6 +14,7 @@ use SpeedPuzzling\Web\FormType\DuplicateCompetitionFormType;
 use SpeedPuzzling\Web\Message\DuplicateCompetition;
 use SpeedPuzzling\Web\Query\GetCompetitionRoundsForManagement;
 use SpeedPuzzling\Web\Query\GetPreviousEditionDay;
+use SpeedPuzzling\Web\Query\GetRoundsUsingOnlineTiming;
 use SpeedPuzzling\Web\Results\CompetitionRoundForManagement;
 use SpeedPuzzling\Web\Repository\CompetitionRepository;
 use SpeedPuzzling\Web\Security\CompetitionEditVoter;
@@ -61,6 +62,7 @@ final class DuplicateCompetitionController extends AbstractController
         readonly private GetPreviousEditionDay $getPreviousEditionDay,
         readonly private FormFactoryInterface $formFactory,
         readonly private GetCompetitionRoundsForManagement $getCompetitionRoundsForManagement,
+        readonly private GetRoundsUsingOnlineTiming $getRoundsUsingOnlineTiming,
     ) {
     }
 
@@ -183,6 +185,8 @@ final class DuplicateCompetitionController extends AbstractController
             'source_day' => $sourceDay,
             'pick_rounds' => $pickRounds,
             'has_rounds' => $rounds !== [],
+            // Their settings come along, what belongs to the one event does not (venue-parts.md "As built: season")
+            'online_rounds' => $rounds !== [] ? $this->getRoundsUsingOnlineTiming->ofCompetition($competitionId) : [],
             'marked_rounds' => array_map(
                 fn (CompetitionRoundForManagement $round): array => ['id' => $round->id, 'line' => $this->puzzleMarksLine($round)],
                 $markedRounds,

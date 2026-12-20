@@ -140,6 +140,12 @@ final class EventWizardSeriesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[data-wizard-done-status]', 'once an admin approves it');
         self::assertSame(['puzzles'], $crawler->filter('[data-wizard-done-thing]')->extract(['data-wizard-done-thing']));
+        self::assertCount(0, $crawler->filter('[data-wizard-done-online-timing]'), 'Its dates take place in person');
+        // An online series: its rounds may get online timing at once
+        $this->database()->executeStatement('UPDATE competition_series SET is_online = true WHERE id = :id', ['id' => $seriesId]);
+        $link = $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/done')->filter('[data-wizard-done-online-timing]');
+        self::assertSame([['/en/online-series/' . $seriesId . '/timing', 'Online timing for all dates']], $link->extract(['href', '_text']));
+        $this->database()->executeStatement('UPDATE competition_series SET is_online = false WHERE id = :id', ['id' => $seriesId]);
 
         // Published: the wizard's steps lead to the series page
         $this->browser->request('GET', '/en/new-event/series/' . $seriesId . '/review');

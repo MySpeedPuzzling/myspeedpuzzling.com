@@ -943,6 +943,32 @@ final class DraftCanaryTest extends WebTestCase
     }
 
     /**
+     * "Online timing for all dates" (venue-parts.md "As built: season") lists a series' drafts - to whoever may edit it only
+     */
+    public function testOnlineTimingForAllDatesOfASeriesIsOnlyItsTeams(): void
+    {
+        $browser = self::createClient();
+        $page = '/en/online-series/' . OrganizationFixture::SERIES_RIVERBEND_VIRTUAL . '/timing';
+        $this->setDraft(self::COMPETITION, OrganizationFixture::EDITION_VIRTUAL_NEXT, true);
+        // Made up here: the debug error page quotes this test's own lines, so a name written in them would be found there
+        $name = 'Draft ' . bin2hex(random_bytes(6));
+        self::getContainer()->get(Connection::class)->update('competition', ['name' => $name], ['id' => OrganizationFixture::EDITION_VIRTUAL_NEXT]);
+
+        $browser->request('GET', $page);
+        self::assertResponseRedirects();
+        self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_REGULAR);
+        $browser->request('GET', $page);
+        self::assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        self::assertStringNotContainsString($name, (string) $browser->getResponse()->getContent());
+
+        TestingLogin::asPlayer($browser, PlayerFixture::PLAYER_WITH_STRIPE);
+        $browser->request('GET', $page);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString($name, (string) $browser->getResponse()->getContent());
+    }
+
+    /**
      * An event's Photos page, its event page's `hasPhotos` and its preview card (docs/features/galleries.md §9, §10.3 E1):
      * a catalogue puzzle a round of the event keeps secret (a manual reveal not made yet) is on none of them - for a guest
      * nor for the event's team - though the site-wide hide (`puzzle.hide_until`) is not set (`hides_everywhere` off). Once

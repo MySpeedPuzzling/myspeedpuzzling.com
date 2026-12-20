@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Message;
 use SpeedPuzzling\Web\Services\MessengerMiddleware\SerializedByLocks;
 use SpeedPuzzling\Web\Value\CompetitionParticipantsLock;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
+use SpeedPuzzling\Web\Value\OnlineConfirmation;
 
 /**
  * The event creation wizard's "Extras" (W-creation-wizard-research.md §3.8) in one transaction - all or nothing: a row
@@ -19,8 +20,8 @@ use SpeedPuzzling\Web\Value\OnlineCameraMode;
  * 4. $competitorPages - ChangeCompetitorPageSettings (QR tags, competitor pages, time proposals);
  * 5. $enableOnlineRounds - "Online timing" (docs/features/online-competitions/join-link.md §3.6): EnableOnlineRound per
  *    round that can use it (the simple timer, recorded automatically - D3, D4), then with $onlineCameraMode `required`
- *    UpdateOnlineRoundSettings per round (the camera, confirmed in the review - the round's other settings as they
- *    are), then $enableOnlineJoin ("Anyone with the link can join" - EnableOnlineJoin opens the rounds itself);
+ *    UpdateOnlineRoundSettings per round (the camera, confirmed in the review or as $onlineConfirmation says - the round's
+ *    other settings as they are), then $enableOnlineJoin ("Anyone with the link can join" - EnableOnlineJoin opens the rounds itself);
  * 6. $displays - AddCompetitionDisplay per row (`timerScreen`, `overlay`), refused over the event's limit;
  * 7. $standings - CreateCompetitionStanding per category ("overall standings");
  * 8. $tableLabels - SetRoundTableLabels per category ("Name the tables like your hall plan", spws-wizard.md package D).
@@ -53,11 +54,13 @@ readonly final class SaveEventWizardExtras implements SerializedByLocks
         // null = the default of a newly enabled round (the simple timer); `required` = the camera, confirmed in the review
         public null|OnlineCameraMode $onlineCameraMode = null,
         public null|EnableOnlineJoin $enableOnlineJoin = null,
+        // null = it follows the camera mode as above; chosen only in an organisation with an online venue
+        public null|OnlineConfirmation $onlineConfirmation = null,
     ) {
         $competitionId = strtolower($competitionId);
         $nested = [$registration, $links, ...$removeReferees, ...$addReferees, $competitorPages, ...array_values($displays), ...$standings, ...$tableLabels, ...$enableOnlineRounds, $enableOnlineJoin];
 
-        if ($enableOnlineRounds === [] && ($onlineCameraMode !== null || $enableOnlineJoin !== null)) {
+        if ($enableOnlineRounds === [] && ($onlineCameraMode !== null || $onlineConfirmation !== null || $enableOnlineJoin !== null)) {
             throw new \InvalidArgumentException('The camera mode and the join link come with the rounds turned on.');
         }
 

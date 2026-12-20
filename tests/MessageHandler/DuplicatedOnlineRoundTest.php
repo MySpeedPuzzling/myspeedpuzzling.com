@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\MessageHandler;
+
+use DateTimeImmutable;
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\OnlineRound;
+use SpeedPuzzling\Web\Message\DuplicateCompetition;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * What a duplicated event does with every column of `online_round` (OnlineRound::copyTo(), docs/features/
+ * online-competitions/venue-parts.md "As built: season"): the settings come along, whatever belongs to the one event does
+ * not. A new column fails here until somebody has decided - in copyTo(), in this list and in the doc's table.
+ */
+final class DuplicatedOnlineRoundTest extends KernelTestCase
+{
+    /** The same in the copy */
+    private const array COPIED = [
+        'camera_mode', 'confirmation', 'publishes_itself', 'unofficial_days', 'join_closes', 'detection_mode',
+        'video_enabled', 'participants_see_each_other', 'studio_enabled', 'recording_enabled', 'unfinished_measure',
+        'missing_piece_rule', 'advance_access', 'advance_limit',
+    ];
+
+    /** Follows from what is copied: true when the copy allows it, whatever the first event once did */
+    private const array WORKED_OUT = ['advance_ever_allowed'];
+
+    /** The copy has its own */
+    private const array ITS_OWN = ['id', 'round_id', 'enabled_at', 'enabled_by_id', 'advance_token', 'advance_from'];
+
+    /** It belongs to the one event: back to nothing */
+    private const array LEFT_BEHIND = ['join_open' => false, 'youtube_url' => null, 'reference_image' => null];
+
+    private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+
+    private MessageBusInterface $messageBus;
+    private Connection $database;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
+        $this->database = self::getContainer()->get(Connection::class);
+    }
+
+    public function testEveryColumnIsDecidedAndWrittenDown(): void
+    {
+        $metadata = self::getContainer()->get(EntityManagerInterface::class)->getClassMetadata(OnlineRound::class);
+        $columns = $metadata->getColumnNames();
+
+        foreach ($metadata->getAssociationNames() as $association) {
+            $columns[] = $metadata->getSingleAssociationJoinColumnName($association);
+        }
+
+        $decided = [...self::COPIED, ...self::WORKED_OUT, ...self::ITS_OWN, ...array_keys(self::LEFT_BEHIND)];
+        sort($columns);
+        sort($decided);
+
+        self::assertSame($columns, $decided, 'Does a duplicated event take this column along? Decide in OnlineRound::copyTo(), here and in venue-parts.md "As built: season".');
+
+        $doc = (string) file_get_contents(__DIR__ . '/../../docs/features/online-competitions/venue-parts.md');
+
+        foreach ($columns as $column) {
+            self::assertStringContainsString('`' . $column . '`', $doc, 'The table of venue-parts.md "As built: season"');
+        }
+    }
+
+    public function testTheSettingsComeAlongAndNothingOfTheOneEvent(): void
+    {
+        // Every column away from its default, so a forgotten one shows
+        $this->database->executeStatement(
+            "UPDATE online_round SET camera_mode = 'required', confirmation = 'automatic', publishes_itself = true, unofficial_days = 21,
+                join_open = true, join_closes = 'round_end', detection_mode = 'shadow', video_enabled = true, participants_see_each_other = true,
+                studio_enabled = true, recording_enabled = true, unfinished_measure = 'placed', missing_piece_rule = 'penalty_5s',
+                advance_access = 'link', advance_limit = 12, advance_ever_allowed = true, advance_token = 'TheAddressOfTheFirst', advance_from = '2031-04-28',
+                youtube_url = 'https://www.youtube.com/watch?v=first', reference_image = 'private/reference/first.jpg'
+             WHERE id = :id",
+            ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO],
+        );
+        $this->database->executeStatement("UPDATE competition SET date_from = '2031-05-01', date_to = '2031-05-01', online_join_token = 'TheJoinLinkOfTheFirst' WHERE id = :id", ['id' => self::COMPETITION]);
+        $source = $this->onlineRounds(self::COMPETITION)[0];
+
+        $copyId = $this->duplicate(new DateTimeImmutable('2031-06-05'));
+
+        $copies = $this->onlineRounds($copyId);
+        self::assertCount(1, $copies);
+        $copy = $copies[0];
+
+        foreach (self::COPIED as $column) {
+            self::assertSame($source[$column], $copy[$column], $column);
+        }
+
+        foreach (self::LEFT_BEHIND as $column => $value) {
+            self::assertSame($value, $copy[$column], $column);
+        }
+
+        foreach (self::ITS_OWN as $column) {
+            self::assertNotSame($source[$column] ?? null, $copy[$column], $column);
+        }
+
+        // A private address of its own, and the first day for it as far ahead as before
+        self::assertIsString($copy['advance_token']);
+        self::assertSame('2031-06-02', $copy['advance_from']);
+        self::assertSame(PlayerFixture::PLAYER_WITH_STRIPE, $copy['enabled_by_id']);
+        self::assertTrue($copy['advance_ever_allowed']);
+
+        // Nobody and nothing of the people: no join link, no participant, so no personal link and no entry
+        self::assertNull($this->database->fetchOne('SELECT online_join_token FROM competition WHERE id = :id', ['id' => $copyId]));
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM competition_participant WHERE competition_id = :id', ['id' => $copyId]));
+        self::assertSame(0, $this->database->fetchOne('SELECT COUNT(*) FROM online_advance_permission p JOIN competition_round r ON r.id = p.round_id WHERE r.competition_id = :id', ['id' => $copyId]));
+        // The first keeps everything
+        self::assertSame($source, $this->onlineRounds(self::COMPETITION)[0]);
+    }
+
+    public function testASimpleTimerRoundStaysOneAndARoundWithoutOnlineTimingStaysWithout(): void
+    {
+        // Solving in advance was allowed once and is off again: nobody could have used it in the copy
+        $this->database->executeStatement("UPDATE online_round SET camera_mode = 'none', confirmation = 'automatic', advance_access = 'off', advance_ever_allowed = true WHERE id = :id", ['id' => OnlineRoundsFixture::ONLINE_ROUND_SOLO]);
+        $this->database->executeStatement(
+            "INSERT INTO competition_round (id, competition_id, name, minutes_limit, starts_at, slug, category) VALUES (:id, :competition, 'Plain round', 45, '2031-05-02 18:00:00', 'plain-round', 'solo')",
+            ['id' => Uuid::uuid7()->toString(), 'competition' => self::COMPETITION],
+        );
+
+        $copies = $this->onlineRounds($this->duplicate(new DateTimeImmutable('2031-06-05')));
+
+        self::assertCount(1, $copies);
+        self::assertSame('none', $copies[0]['camera_mode']);
+        self::assertSame('automatic', $copies[0]['confirmation']);
+        self::assertFalse($copies[0]['advance_ever_allowed']);
+    }
+
+    private function duplicate(DateTimeImmutable $dateFrom): string
+    {
+        $this->database->executeStatement(
+            'INSERT INTO competition_maintainer (competition_id, player_id) VALUES (:competition, :player)',
+            ['competition' => self::COMPETITION, 'player' => PlayerFixture::PLAYER_WITH_STRIPE],
+        );
+        $copyId = Uuid::uuid7();
+        $this->messageBus->dispatch(new DuplicateCompetition(
+            newCompetitionId: $copyId,
+            sourceCompetitionId: self::COMPETITION,
+            actingPlayerId: PlayerFixture::PLAYER_WITH_STRIPE,
+            dateFrom: $dateFrom,
+        ));
+
+        return $copyId->toString();
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function onlineRounds(string $competitionId): array
+    {
+        return $this->database->fetchAllAssociative(
+            'SELECT online_round.* FROM online_round JOIN competition_round r ON r.id = online_round.round_id WHERE r.competition_id = :id ORDER BY r.starts_at',
+            ['id' => $competitionId],
+        );
+    }
+}

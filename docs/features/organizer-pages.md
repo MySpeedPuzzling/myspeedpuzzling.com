@@ -321,6 +321,9 @@ crumbs lead up to the event's Online timing, "Back to …" shows only with `?ret
   included, so the next save stores nothing nobody chose. The join link is the event's: on or off, the link, its QR code, and whether
   this round is offered on it (a form of its own); once joining has closed the line says so. A round that is over asks for
   nobody. A save lands on the line it changed.
+- **Online timing for all dates** (`season.html.twig`, in the **series'** frame, its tab Dates): the settings once and the
+  coming dates with a tick per round; reached from the series' ⋯ menu, the end of its Dates page and the Online timing page
+  of each of its events (venue-parts.md "As built: season").
 - **Timing accuracy** (`accuracy.html.twig`): the typical correction and the spread in one sentence, how to read it folded,
   then everybody (`mng-table online-accuracy-table`: below 992 px a row per person, each value under its name, the
   official result first).

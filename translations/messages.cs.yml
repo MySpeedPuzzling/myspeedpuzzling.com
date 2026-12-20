@@ -24904,6 +24904,7 @@ online_stage:
         title: "Zvuk salonku"
         tap: "Klepni a uslyšíš"
         off: "Vypnuto - salonek neslyšíš."
+        blocked: "Zapnuto - prohlížeč zvuk pustí, až klepneš."
         elsewhere: "Salonek hraje v jiném tvém okně."
         closed: "Salonek je teď zavřený."
         quiet: "Zapnuto - nikdo teď nemá zapnutý mikrofon."

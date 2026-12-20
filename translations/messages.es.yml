@@ -24907,6 +24907,7 @@ online_stage:
         title: "Sonido de la sala"
         tap: "Toca para oír"
         off: "Apagado: no oyes la sala."
+        blocked: "Encendido: el navegador no reproduce el sonido hasta que toques."
         elsewhere: "La sala suena en otra ventana tuya."
         closed: "La sala está cerrada ahora."
         quiet: "Encendido: ahora nadie tiene el micrófono encendido."

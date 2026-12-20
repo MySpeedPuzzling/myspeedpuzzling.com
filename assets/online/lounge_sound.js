@@ -58,7 +58,7 @@ export function soundWanted({ stored, joined }) {
 }
 
 /** The text beside the switch: what is heard, or why nothing is. `connection`: the link's state, where the page has one */
-export function loungeLine({ on, open, elsewhere, playing, connection = 'connected' }) {
+export function loungeLine({ on, open, elsewhere, playing, blocked = false, connection = 'connected' }) {
     if (!on) {
         return 'lounge_off';
     }
@@ -75,7 +75,11 @@ export function loungeLine({ on, open, elsewhere, playing, connection = 'connect
         return 'connecting';
     }
 
-    return open ? (playing > 0 ? 'lounge_hearing' : 'lounge_quiet') : 'lounge_closed';
+    if (open && playing > 0) {
+        return blocked ? 'lounge_blocked' : 'lounge_hearing';
+    }
+
+    return open ? 'lounge_quiet' : 'lounge_closed';
 }
 
 /** The switch, its line, "Tap to hear" and who speaks (templates/online_stage/_lounge_sound.html.twig) */

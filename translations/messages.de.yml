@@ -24904,6 +24904,7 @@ online_stage:
         title: "Ton der Lounge"
         tap: "Zum Hören tippen"
         off: "Aus - Sie hören die Lounge nicht."
+        blocked: "An - Ihr Browser spielt den Ton erst ab, wenn Sie tippen."
         elsewhere: "Die Lounge ist in einem anderen Ihrer Fenster zu hören."
         closed: "Die Lounge ist gerade geschlossen."
         quiet: "An - gerade hat niemand das Mikrofon an."

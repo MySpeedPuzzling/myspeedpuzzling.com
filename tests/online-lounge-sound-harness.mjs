@@ -496,6 +496,9 @@ const scenarios = {
         assert.equal(loungeLine({ ...status, open: false }), 'lounge_closed');
         assert.equal(loungeLine({ ...status, playing: 0 }), 'lounge_quiet');
         assert.equal(loungeLine(status), 'lounge_hearing');
+        // "Tap to hear" stands beside it: the line does not say that somebody is heard
+        assert.equal(loungeLine({ ...status, blocked: true }), 'lounge_blocked');
+        assert.equal(loungeLine({ ...status, blocked: true, playing: 0 }), 'lounge_quiet');
         assert.equal(loungeLine({ ...status, open: null }), 'connecting');
         assert.equal(loungeLine({ ...status, connection: 'unreachable' }), 'unreachable');
         assert.equal(loungeLine({ ...status, connection: 'connected' }), 'lounge_hearing');

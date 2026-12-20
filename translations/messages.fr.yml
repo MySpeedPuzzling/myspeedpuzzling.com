@@ -24900,6 +24900,7 @@ online_stage:
         title: "Son du salon"
         tap: "Touchez pour entendre"
         off: "Désactivé : vous n'entendez pas le salon."
+        blocked: "Activé : votre navigateur ne lance le son qu'après un appui."
         elsewhere: "Le salon s'entend dans une autre de vos fenêtres."
         closed: "Le salon est fermé pour l'instant."
         quiet: "Activé : personne n'a son micro ouvert pour l'instant."

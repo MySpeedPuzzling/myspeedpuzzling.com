@@ -25165,6 +25165,7 @@ online_stage:
         title: "Lounge sound"
         tap: "Tap to hear"
         off: "Off - you don't hear the lounge."
+        blocked: "On - your browser keeps it silent until you tap."
         elsewhere: "The lounge plays in another window of yours."
         closed: "The lounge is closed now."
         quiet: "On - nobody has a microphone on now."

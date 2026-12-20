@@ -53,6 +53,34 @@ readonly final class OnlineRoundRepository
     }
 
     /**
+     * Those of the given rounds that use online timing - one statement
+     *
+     * @param list<string> $roundIds
+     *
+     * @return list<OnlineRound>
+     */
+    public function ofRounds(array $roundIds): array
+    {
+        $roundIds = array_values(array_filter($roundIds, Uuid::isValid(...)));
+
+        if ($roundIds === []) {
+            return [];
+        }
+
+        /** @var list<OnlineRound> $onlineRounds */
+        $onlineRounds = $this->entityManager->createQueryBuilder()
+            ->select('online_round', 'round')
+            ->from(OnlineRound::class, 'online_round')
+            ->innerJoin('online_round.round', 'round')
+            ->where('round.id IN (:ids)')
+            ->setParameter('ids', $roundIds)
+            ->getQuery()
+            ->getResult();
+
+        return $onlineRounds;
+    }
+
+    /**
      * The round behind a private address for solving in advance (venue-parts.md §7) - null for a renewed one
      */
     public function ofAdvanceToken(string $token): null|OnlineRound

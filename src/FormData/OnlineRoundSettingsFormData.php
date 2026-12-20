@@ -48,6 +48,24 @@ final class OnlineRoundSettingsFormData
     #[Assert\Range(min: 0, max: OnlineRound::MAX_UNOFFICIAL_DAYS)]
     public null|int $unofficialDays = 0;
 
+    /**
+     * What is proposed for rounds without online timing yet: as EnableOnlineRound sets a new round up, only that an
+     * organisation with an online venue gets the camera with automatic results (venue-parts.md "As built: season")
+     */
+    public static function proposed(bool $hasVenue): self
+    {
+        $data = new self();
+        $data->cameraMode = $hasVenue ? OnlineCameraMode::Required : OnlineCameraMode::None;
+        $data->confirmation = OnlineConfirmation::Automatic;
+        $data->detectionMode = OnlineDetectionMode::Off;
+        $data->unfinishedMeasure = OnlineUnfinishedMeasure::PiecesLeft;
+        $data->missingPieceRule = OnlineMissingPieceRule::CompleteRequired;
+        $data->publishesItself = $hasVenue;
+        $data->unofficialDays = $hasVenue ? OnlineRound::VENUE_UNOFFICIAL_DAYS : 0;
+
+        return $data;
+    }
+
     public static function fromOnlineRound(OnlineRound $onlineRound): self
     {
         $data = new self();

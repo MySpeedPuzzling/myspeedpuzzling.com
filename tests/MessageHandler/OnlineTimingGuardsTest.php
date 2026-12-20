@@ -49,7 +49,7 @@ final class OnlineTimingGuardsTest extends KernelTestCase
         $this->database = self::getContainer()->get(Connection::class);
     }
 
-    public function testARoundUsingOnlineTimingStaysSolo(): void
+    public function testARoundWithPeopleUsingOnlineTimingStaysSolo(): void
     {
         try {
             $this->editRound(self::ROUND, RoundCategory::Duo);
@@ -61,6 +61,12 @@ final class OnlineTimingGuardsTest extends KernelTestCase
         }
 
         self::assertSame('solo', $this->database->fetchOne('SELECT category FROM competition_round WHERE id = :id', ['id' => self::ROUND]));
+
+        // With nobody in it there is nothing to keep - a duplicated date, a season set up ahead
+        $this->database->executeStatement('DELETE FROM competition_participant_round WHERE round_id = :id', ['id' => self::ROUND]);
+        $this->clear();
+        $this->editRound(self::ROUND, RoundCategory::Duo);
+        self::assertSame('duo', $this->database->fetchOne('SELECT category FROM competition_round WHERE id = :id', ['id' => self::ROUND]));
 
         // Without online timing a round changes its category as ever
         $this->addRound(self::SECOND_ROUND);

@@ -11782,6 +11782,40 @@ online_rounds:
             no_time: "Ce message n'a pas de temps à utiliser - ouvrez plutôt le bureau des résultats."
             replied: "Envoyé à cette personne uniquement."
     start_timer: "Lancer le chrono"
+    # Online timing for all dates of a series (docs/features/online-competitions/venue-parts.md "As built: season")
+    season:
+        title: "Chronométrage en ligne pour toutes les dates"
+        row: "Les mêmes réglages pour plusieurs manches à la fois"
+        intro: "Choisissez les réglages une seule fois et configurez ensemble les manches des prochaines dates."
+        in_person: "Le chronométrage en ligne est réservé aux événements en ligne - les dates de cette série ont lieu sur place."
+        nothing_title: "Aucune manche à configurer pour le moment"
+        nothing: "Dès qu'une prochaine date aura une manche avec une limite de temps et sans chronométrage en ligne, elle apparaîtra ici."
+        settings_title: "Réglages de ces manches"
+        settings_help: "Vous pourrez les modifier plus tard pour chaque manche."
+        needs_pictures: "Avec la caméra, un résultat n'est enregistré automatiquement que s'il existe une image prise autour de la fin. Sinon, vous décidez lors de la vérification."
+        more: "Autres réglages"
+        dates_title: "Quelles manches"
+        dates_help: "Seules les manches cochées reçoivent le chronométrage en ligne. Tous ceux qui participent déjà reçoivent aussitôt un lien personnel."
+        tick_all: "Tout cocher"
+        untick_all: "Tout décocher"
+        later: "{1}1 autre date apparaîtra ici une fois celles-ci configurées.|[0,Inf[%count% autres dates apparaîtront ici une fois celles-ci configurées."
+        submit: "{0}Configurer les manches|{1}Configurer 1 manche|]1,Inf[Configurer %count% manches"
+        settled: "{0,1}%count% date sans rien à configurer|]1,Inf[%count% dates sans rien à configurer"
+        edit_round: "Modifier la manche"
+        state:
+            in_use: "a déjà le chronométrage en ligne"
+            started: "a déjà commencé"
+            in_person_event: "sur place"
+            pick_format: "un seul résultat par manche uniquement"
+            no_time_limit: "sans limite de temps"
+        error:
+            none_ticked: "Cochez au moins une manche."
+            changed: "Certaines manches ont changé entre-temps, rien n'a donc été configuré. Vérifiez la liste et réessayez."
+            too_many: "{0,1}Configurez au maximum %count% date à la fois.|]1,Inf[Configurez au maximum %count% dates à la fois."
+        flash:
+            set_up: "{0}Rien n'a été modifié.|{1}Le chronométrage en ligne est activé pour 1 manche.|]1,Inf[Le chronométrage en ligne est activé pour %count% manches."
+            left_alone: "{0,1}%count% manche est restée telle quelle.|]1,Inf[%count% manches sont restées telles quelles."
+            links: "{0,1}%count% lien personnel a été créé.|]1,Inf[%count% liens personnels ont été créés."
     join_link:
         title: "Lien d'inscription"
         intro: "Un seul lien pour tout l'événement : qui l'a s'inscrit lui-même à une manche ouverte et reçoit aussitôt son lien personnel. Partagez-le dans votre groupe, votre newsletter ou votre stream."
@@ -12657,6 +12691,9 @@ event_duplicate:
     add_again: "À ajouter de nouveau"
     again_people: "Les participants, les puzzles et les résultats."
     again_rest: "Les arbitres, les photos et le lien vers des résultats sur un autre site."
+    online:
+        comes: "Le chronométrage en ligne, réglé comme il l'est maintenant pour chaque manche."
+        again: "Pour le chronométrage en ligne : les liens personnels, le lien d'inscription, les personnes autorisées à faire la manche à l'avance, le direct YouTube, l'image de référence, les tirages au sort et les messages."
     flash_formats: "Choisissez ensuite de nouveau comment elle se résout."
     flash_marks: "Les libellés des puzzles et les puzzles « sans boîte » sont aussi à définir de nouveau."
 puzzle_tags:

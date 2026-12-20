@@ -11787,6 +11787,40 @@ online_rounds:
             no_time: "Diese Nachricht hat keine Zeit zum Verwenden - öffnen Sie stattdessen das Ergebnisbüro."
             replied: "Nur an diese Person gesendet."
     start_timer: "Timer starten"
+    # Online timing for all dates of a series (docs/features/online-competitions/venue-parts.md "As built: season")
+    season:
+        title: "Online-Zeitmessung für alle Termine"
+        row: "Dieselben Einstellungen für viele Runden auf einmal"
+        intro: "Wählen Sie die Einstellungen einmal und richten Sie die Runden der kommenden Termine gemeinsam ein."
+        in_person: "Die Online-Zeitmessung ist für Online-Veranstaltungen – die Termine dieser Serie finden vor Ort statt."
+        nothing_title: "Zurzeit ist keine Runde einzurichten"
+        nothing: "Sobald ein kommender Termin eine Runde mit Zeitlimit und ohne Online-Zeitmessung hat, erscheint er hier."
+        settings_title: "Einstellungen für diese Runden"
+        settings_help: "Sie können sie später für jede Runde ändern."
+        needs_pictures: "Mit der Kamera wird ein Ergebnis nur dann automatisch erfasst, wenn es ein Bild aus der Zeit um das Ende gibt. Sonst entscheiden Sie in der Prüfung."
+        more: "Weitere Einstellungen"
+        dates_title: "Welche Runden"
+        dates_help: "Nur die angekreuzten Runden bekommen die Online-Zeitmessung. Alle, die schon dabei sind, bekommen sofort einen persönlichen Link."
+        tick_all: "Alle ankreuzen"
+        untick_all: "Auswahl aufheben"
+        later: "{1}1 weiterer Termin erscheint hier, sobald diese eingerichtet sind.|[0,Inf[%count% weitere Termine erscheinen hier, sobald diese eingerichtet sind."
+        submit: "{0}Runden einrichten|{1}1 Runde einrichten|]1,Inf[%count% Runden einrichten"
+        settled: "{1}1 Termin ohne Runde zum Einrichten|[0,Inf[%count% Termine ohne Runde zum Einrichten"
+        edit_round: "Runde bearbeiten"
+        state:
+            in_use: "hat die Online-Zeitmessung schon"
+            started: "hat schon begonnen"
+            in_person_event: "vor Ort"
+            pick_format: "nur ein Ergebnis pro Runde"
+            no_time_limit: "kein Zeitlimit"
+        error:
+            none_ticked: "Kreuzen Sie mindestens eine Runde an."
+            changed: "Einige Runden haben sich inzwischen geändert, deshalb wurde nichts eingerichtet. Prüfen Sie die Liste und versuchen Sie es noch einmal."
+            too_many: "{1}Richten Sie höchstens 1 Termin auf einmal ein.|[0,Inf[Richten Sie höchstens %count% Termine auf einmal ein."
+        flash:
+            set_up: "{0}Es wurde nichts geändert.|{1}Die Online-Zeitmessung ist für 1 Runde eingeschaltet.|]1,Inf[Die Online-Zeitmessung ist für %count% Runden eingeschaltet."
+            left_alone: "{1}1 Runde blieb, wie sie war.|[0,Inf[%count% Runden blieben, wie sie waren."
+            links: "{1}1 persönlicher Link wurde erstellt.|[0,Inf[%count% persönliche Links wurden erstellt."
     join_link:
         title: "Anmeldelink"
         intro: "Ein Link für die ganze Veranstaltung: Wer ihn hat, meldet sich selbst für eine offene Runde an und bekommt sofort den persönlichen Link. Teilen Sie ihn in Ihrer Gruppe, Ihrem Newsletter oder Stream."
@@ -12662,6 +12696,9 @@ event_duplicate:
     add_again: "Das fügst du neu hinzu"
     again_people: "Teilnehmer, Puzzles und Ergebnisse."
     again_rest: "Schiedsrichter, Fotos und der Link zu Ergebnissen auf einer anderen Website."
+    online:
+        comes: "Die Online-Zeitmessung, so eingestellt wie jetzt in jeder Runde."
+        again: "Von der Online-Zeitmessung: persönliche Links, Anmeldelink, die Leute, die im Voraus puzzeln dürfen, YouTube-Stream, Referenzbild, Verlosungen und Nachrichten."
     flash_formats: "Wähle danach neu, wie sie gelöst wird."
     flash_marks: "Auch Puzzle-Bezeichnungen und einzelne Puzzles „ohne Schachtel“ musst du neu festlegen."
 puzzle_tags:

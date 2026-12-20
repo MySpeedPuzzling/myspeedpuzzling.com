@@ -12033,6 +12033,40 @@ online_rounds:
             no_time: "This message has no time to use - open the results desk instead."
             replied: "Sent to this person only."
     start_timer: "Start timer"
+    # Online timing for all dates of a series (docs/features/online-competitions/venue-parts.md "As built: season")
+    season:
+        title: "Online timing for all dates"
+        row: "The same settings for many rounds at once"
+        intro: "Choose the settings once and set up the rounds of your coming dates together."
+        in_person: "Online timing is for online events - the dates of this series take place in person."
+        nothing_title: "No round to set up now"
+        nothing: "Once a coming date has a round with a time limit and without online timing, it appears here."
+        settings_title: "Settings for these rounds"
+        settings_help: "You can change them for each round later."
+        needs_pictures: "With the camera, a result is recorded automatically only when there is a picture from around the finish. Otherwise you decide in the review."
+        more: "More settings"
+        dates_title: "Which rounds"
+        dates_help: "Only the ticked rounds get online timing. Everybody already going gets a personal link at once."
+        tick_all: "Tick all"
+        untick_all: "Untick all"
+        later: "{1}1 more date comes here once these are set up.|[0,Inf[%count% more dates come here once these are set up."
+        submit: "{0}Set up the rounds|{1}Set up 1 round|]1,Inf[Set up %count% rounds"
+        settled: "{1}1 date with nothing to set up|[0,Inf[%count% dates with nothing to set up"
+        edit_round: "Edit the round"
+        state:
+            in_use: "has online timing already"
+            started: "has started already"
+            in_person_event: "in person"
+            pick_format: "one result per round only"
+            no_time_limit: "no time limit"
+        error:
+            none_ticked: "Tick at least one round."
+            changed: "Some of the rounds changed in the meantime, so nothing was set up. Check the list and try again."
+            too_many: "{1}Set up at most 1 date at once.|[0,Inf[Set up at most %count% dates at once."
+        flash:
+            set_up: "{0}Nothing was changed.|{1}Online timing is on for 1 round.|]1,Inf[Online timing is on for %count% rounds."
+            left_alone: "{1}1 round was left as it was.|[0,Inf[%count% rounds were left as they were."
+            links: "{1}1 personal link was created.|[0,Inf[%count% personal links were created."
     join_link:
         title: "Join link"
         intro: "One link for the whole event: whoever has it joins an open round by themselves and gets their personal link at once. Share it in your group, newsletter or stream."
@@ -12909,6 +12943,9 @@ event_duplicate:
     add_again: "You add again"
     again_people: "The people, the puzzles and the results."
     again_rest: "The referees, the photos and the link to results on another website."
+    online:
+        comes: "Online timing, set the way each round has it now."
+        again: "From online timing: the personal links, the join link, the people you let solve in advance, the YouTube stream, the reference image, the giveaways and the messages."
     flash_formats: "Then choose again how it is solved."
     flash_marks: "Puzzle labels and puzzles unboxed on their own have to be set again too."
 puzzle_tags:

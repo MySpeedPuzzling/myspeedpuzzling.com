@@ -14,6 +14,12 @@ that would otherwise be forgotten. Newest section on top.
       P7, C3, C9) - Jan to look at them again before RealtimeKit is on in production: the sound
       and picture pass Cloudflare now, and Cloudflare keeps call statistics for 6 months (venue.md §2.7, §2.8)
 
+## Online venue - a whole season (`docs/features/online-competitions/venue-parts.md` §10 "As built: season", 2026-12-20)
+
+- [ ] "All set" of an online series in the wizard could lead to "Online timing for all dates" (its rounds exist by then)
+- [ ] Change the settings of rounds that already use online timing for all dates at once (today: round by round)
+- [ ] Walk the page in both apps on a phone (checked in a browser at 390 px only)
+
 ## Online venue - a solve in advance (`docs/features/online-competitions/venue-parts.md` §7 "As built", 2026-12-20)
 - [ ] Walk one full solve (hours, not minutes) in a browser and in both apps: screen stays on, the charger row, a page closed and opened again, network lost at Done
 - [x] The sandbox's own bucket (R2) has no lifecycle rule that deletes by age, only the default one for unfinished uploads (checked 2026-12-20)

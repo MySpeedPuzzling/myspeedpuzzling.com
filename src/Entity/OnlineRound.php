@@ -15,6 +15,7 @@ use Doctrine\ORM\Mapping\OneToOne;
 use JetBrains\PhpStorm\Immutable;
 use Ramsey\Uuid\Doctrine\UuidType;
 use Ramsey\Uuid\UuidInterface;
+use SpeedPuzzling\Web\Value\DuplicateDateShift;
 use SpeedPuzzling\Web\Value\OnlineAdvanceAccess;
 use SpeedPuzzling\Web\Value\OnlineCameraMode;
 use SpeedPuzzling\Web\Value\OnlineConfirmation;
@@ -30,6 +31,8 @@ use SpeedPuzzling\Web\Value\RoundClock;
  * their phones through personal links, the round's stopwatch is the one clock (RoundClock). One row per such round, its
  * settings; a round without a row is untouched by everything online. Changed only through changeSettings(),
  * changeTimingMode(), changeJoining(), changePublishing(), changeUnofficialDays(), changeYoutubeUrl() and changeReferenceImage().
+ *
+ * A new column decides what a duplicated event does with it: copyTo() and the list in DuplicatedOnlineRoundTest.
  */
 #[Entity]
 class OnlineRound
@@ -165,6 +168,37 @@ class OnlineRound
         #[Column(length: 255, nullable: true)]
         public null|string $referenceImage = null,
     ) {
+    }
+
+    /**
+     * The same settings for the round of a duplicated event (DuplicateCompetition; every column's decision:
+     * docs/features/online-competitions/venue-parts.md "As built: season"). Nothing that belongs to the one event comes
+     * along: the rounds offered by its join link, its private address (a new one is made), its YouTube stream, the picture
+     * of its puzzle's motif. The first day of solving in advance moves with the event.
+     */
+    public function copyTo(UuidInterface $id, CompetitionRound $round, DateTimeImmutable $now, null|Player $by, DuplicateDateShift $shift): self
+    {
+        $copy = new self(
+            id: $id,
+            round: $round,
+            enabledAt: $now,
+            enabledBy: $by,
+            detectionMode: $this->detectionMode,
+            videoEnabled: $this->videoEnabled,
+            participantsSeeEachOther: $this->participantsSeeEachOther,
+            studioEnabled: $this->studioEnabled,
+            recordingEnabled: $this->recordingEnabled,
+            unfinishedMeasure: $this->unfinishedMeasure,
+            missingPieceRule: $this->missingPieceRule,
+        );
+        $copy->changeTimingMode($this->cameraMode, $this->confirmation);
+        // Offered once the copy has a join link of its own (EnableOnlineJoin)
+        $copy->changeJoining(false, $this->joinCloses);
+        $copy->changePublishing($this->publishesItself);
+        $copy->changeUnofficialDays($this->unofficialDays);
+        $copy->changeAdvanceSolving($this->advanceAccess, $shift->apply($this->advanceFrom), $this->advanceLimit);
+
+        return $copy;
     }
 
     /**

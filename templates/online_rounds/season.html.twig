@@ -1,0 +1,118 @@
+{% extends 'series_manage/_layout.html.twig' %}
+
+{#
+    "Online timing for all dates" of a series (SeriesOnlineTimingController, docs/features/online-competitions/
+    venue-parts.md "As built: season"): the settings once, then the coming dates with their rounds ticked; what is left
+    alone says why. Variables: form (OnlineRoundSettingsFormType), series, dates + settled_dates
+    (list<SeriesOnlineTimingDate> - with a round to set up, without one), later_dates (how many more wait for the next
+    turn), ticked (round ids), error (a sentence, null).
+#}
+
+{% set series_id = series.id ~ '' %}
+{% set active = 'dates' %}
+{% set sub_page = true %}
+{% set page_title = 'online_rounds.season.title'|trans %}
+
+{% block page_stylesheets %}{{ encore_entry_link_tags('online_rounds') }}{% endblock %}
+
+{% block event_content %}
+<div class="mng-narrow" data-series-online-timing>
+    {% set key = 'online_rounds.settings.' %}
+    {% set options = 'online_rounds/_setting_options.html.twig' %}
+    {% set set_up = 'online_rounds.season.submit' %}
+    {% set without_camera = form.vars.data.cameraMode.value|default == 'none' %}
+    {% set camera_only = 'data-online-round-settings-target="cameraOnly"' ~ (without_camera ? ' hidden') %}
+
+    {% if not head.isOnline %}
+        {{ include('organizer/_notice.html.twig', {title: 'online_rounds.season.in_person'|trans, attr: 'data-season-in-person'}, with_context: false) }}
+        {% do form.setRendered %}
+    {% elseif dates is empty %}
+        {{ include('organizer/_section_head.html.twig', {title: page_title}, with_context: false) }}
+        {% if error %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: error}, with_context: false) }}{% endif %}
+        {% embed 'organizer/_empty.html.twig' with {icon: 'bi-stopwatch', title: 'online_rounds.season.nothing_title'|trans, text: 'online_rounds.season.nothing'|trans, attr: 'data-season-nothing'} %}
+            {% block actions %}<a href="{{ path('event_wizard_series_next_dates', {seriesId: series_id}) }}" class="btn btn-primary">{{ 'event_wizard_series.next_dates.button'|trans }}</a>{% endblock %}
+        {% endembed %}
+        {% do form.setRendered %}
+    {% else %}
+        {{ include('organizer/_section_head.html.twig', {title: page_title, help: 'online_rounds.season.intro'|trans}, with_context: false) }}
+        {% if error %}{{ include('organizer/_notice.html.twig', {tone: 'error', title: error}, with_context: false) }}{% endif %}
+
+        {{ form_start(form, {attr: {
+            'data-controller': 'online-round-settings checked-count',
+            'data-action': 'change->online-round-settings#draw change->checked-count#update',
+            'data-checked-count-boxes-value': 'input[name="rounds[]"]',
+            'data-checked-count-message-value': browser_translation(set_up)|json_encode,
+        }}) }}
+            {{ form_errors(form) }}
+            <section class="mng-section" aria-labelledby="season-settings-title">
+                {{ include('organizer/_section_head.html.twig', {title: 'online_rounds.season.settings_title'|trans, help: 'online_rounds.season.settings_help'|trans, level: 3, id: 'season-settings-title'}, with_context: false) }}
+                <div class="mng-card mng-form-card">
+                    <div>
+                        <h4 class="mng-line-fact fw-semibold mb-2">{{ form.cameraMode.vars.label|trans }}</h4>
+                        {{ include(options, {field: form.cameraMode, key: key ~ 'camera_mode', lines: ['none', 'required'], beta: 'required', input_attr: 'data-action="online-round-settings#cameraModeChanged" data-online-round-settings-target="cameraMode"'}, with_context: false) }}
+                    </div>
+                    <div>
+                        <h4 class="mng-line-fact fw-semibold mb-2">{{ form.confirmation.vars.label|trans }}</h4>
+                        {{ include(options, {field: form.confirmation, key: key ~ 'confirmation', lines: ['automatic', 'review'], fieldset_attr: 'data-online-round-settings-target="confirmation"'}, with_context: false) }}
+                        <p class="mng-section-help mt-2" {{ camera_only|raw }}>{{ 'online_rounds.season.needs_pictures'|trans }}</p>
+                    </div>
+                    {# Only while a video service is configured - and only with the camera #}
+                    {% if form.videoEnabled is defined %}
+                        <fieldset {{ camera_only|raw }} data-season-video>
+                            <legend class="mng-line-fact fw-semibold mb-2 fs-6">{{ (key ~ 'video.title')|trans }}</legend>
+                            {{ form_row(form.videoEnabled) }}
+                            {{ form_row(form.participantsSeeEachOther) }}
+                        </fieldset>
+                    {% endif %}
+                    {% set more_refused = not form.unofficialDays.vars.valid or not form.detectionMode.vars.valid or not form.unfinishedMeasure.vars.valid or not form.missingPieceRule.vars.valid %}
+                    <details class="mng-more" data-season-more{{ more_refused ? ' open' }}>
+                        <summary>{{ 'online_rounds.season.more'|trans }}</summary>
+                        <div class="mng-form-card pt-2">
+                            {{ form_row(form.publishesItself) }}
+                            {{ form_row(form.unofficialDays) }}
+                            <div>
+                                <h4 class="mng-line-fact fw-semibold mb-2">{{ form.unfinishedMeasure.vars.label|trans }}</h4>
+                                {{ include(options, {field: form.unfinishedMeasure, key: key ~ 'unfinished', help: (key ~ 'unfinished.help')|trans}, with_context: false) }}
+                            </div>
+                            <div>
+                                <h4 class="mng-line-fact fw-semibold mb-2">{{ form.missingPieceRule.vars.label|trans }}</h4>
+                                {{ include(options, {field: form.missingPieceRule, key: key ~ 'missing_pieces', help: (key ~ 'missing_pieces.help')|trans}, with_context: false) }}
+                            </div>
+                            <div {{ camera_only|raw }}>
+                                <h4 class="mng-line-fact fw-semibold mb-2">{{ form.detectionMode.vars.label|trans }}</h4>
+                                {{ include(options, {field: form.detectionMode, key: key ~ 'detection', lines: ['off', 'shadow', 'on'], help: (key ~ 'detection.how')|trans}, with_context: false) }}
+                            </div>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <section class="mng-section" aria-labelledby="season-dates-title">
+                {% embed 'organizer/_section_head.html.twig' with {title: 'online_rounds.season.dates_title'|trans, help: 'online_rounds.season.dates_help'|trans, level: 3, id: 'season-dates-title'} %}
+                    {% block actions %}<button type="button" class="btn btn-outline-secondary" hidden data-checked-count-target="all" data-action="checked-count#toggleAll" data-tick="{{ 'online_rounds.season.tick_all'|trans }}" data-untick="{{ 'online_rounds.season.untick_all'|trans }}"></button>{% endblock %}
+                {% endembed %}
+                <div class="mng-card mng-card--list">
+                    <ul class="mng-list">
+                        {% for date in dates %}{{ include('online_rounds/_season_date.html.twig', {date: date, ticked: ticked, back: {return: path('series_online_timing', {seriesId: series_id}), return_title: page_title}}, with_context: false) }}{% endfor %}
+                    </ul>
+                </div>
+                {% if later_dates > 0 %}<p class="mng-section-help" data-season-later>{{ 'online_rounds.season.later'|trans({'%count%': later_dates}) }}</p>{% endif %}
+            </section>
+
+            <div class="mng-form-end">
+                <button type="submit" class="btn btn-primary" data-checked-count-target="label">{{ set_up|trans({'%count%': ticked|length}) }}</button>
+                <a href="{{ series_home }}" class="mng-quiet">{{ 'organizer.cancel'|trans }}</a>
+            </div>
+        {{ form_end(form) }}
+    {% endif %}
+
+    {% if head.isOnline and settled_dates is not empty %}
+        <details class="mng-card mng-card--list mng-fold-card mt-4" data-season-settled{{ dates is empty ? ' open' }}>
+            <summary>{{ 'online_rounds.season.settled'|trans({'%count%': settled_dates|length}) }}</summary>
+            <ul class="mng-list">
+                {% for date in settled_dates %}{{ include('online_rounds/_season_date.html.twig', {date: date, ticked: [], back: {return: path('series_online_timing', {seriesId: series_id}), return_title: page_title}}, with_context: false) }}{% endfor %}
+            </ul>
+        </details>
+    {% endif %}
+</div>
+{% endblock %}

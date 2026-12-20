@@ -23,7 +23,7 @@ final readonly class OnlineVenueSentryScrubber
     private const string VENUE_PATH = '~^/(?:[a-z]{2}/)?(?:'
         . '(?:play|hrat)/'
         . '|(?:organization-online-venue|online-misto-organizace)/'
-        . '|(?:online-competitions|online-souteze)/[^/]+/(?:attendance|prichody)(?:/|$)'
+        . '|(?:online-competitions|online-souteze)/[^/]+/(?:attendance|prichody|waiting-at-check-in|cekaji-u-prichodu)(?:/|$)'
         . ')~i';
 
     public function scrub(Event $event): Event

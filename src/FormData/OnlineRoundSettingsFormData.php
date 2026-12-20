@@ -50,7 +50,9 @@ final class OnlineRoundSettingsFormData
 
     /**
      * What is proposed for rounds without online timing yet: as EnableOnlineRound sets a new round up, only that an
-     * organisation with an online venue gets the camera with automatic results (venue-parts.md "As built: season")
+     * organisation with an online venue gets the camera with automatic results and live video (venue-parts.md "As built:
+     * season"). That the participants see each other is asked, never proposed. Live video counts only where the server has
+     * it - who writes the proposal asks LiveVideoSettings
      */
     public static function proposed(bool $hasVenue): self
     {
@@ -60,6 +62,7 @@ final class OnlineRoundSettingsFormData
         $data->detectionMode = OnlineDetectionMode::Off;
         $data->unfinishedMeasure = OnlineUnfinishedMeasure::PiecesLeft;
         $data->missingPieceRule = OnlineMissingPieceRule::CompleteRequired;
+        $data->videoEnabled = $hasVenue;
         $data->publishesItself = $hasVenue;
         $data->unofficialDays = $hasVenue ? OnlineRound::VENUE_UNOFFICIAL_DAYS : 0;
 

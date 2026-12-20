@@ -11,9 +11,12 @@
  *   result (on the profile + its link / shown at the reveal / why not / on its way), the switch, "Was this your first
  *   try?" with Yes and No - **nothing preselected**, never assumed - and the finish photo that goes with it (the
  *   sharpest still after Done, chosen on the server) with "Remove" and "Show to others". A pair's or team's result on a
- *   teammate's profile: one sentence, nothing to change.
+ *   teammate's profile: one sentence, nothing to change - no switch either, it decides nothing about this result (there
+ *   again on Get ready of their next round).
  * - **What it reads**: `GET /api/compete/{token}/profile` (compete_api.js profile()) at mount and every POLL_MS while
  *   the result is on its way, for at most POLL_FOR_MS; answers = `POST` of the same URL, its answer drawn at once.
+ * - **Another round**: whose profile the last result went to, its first try and its photo are forgotten at once, before the
+ *   next read and also when that fails; the switch is the person's, it stays. A read of the round before is dropped.
  * - A burst's frame is a slice of one object: fetched once and cut by offset/length (sliceUrl, injectable).
  * - No DOM at import; the timers are injected (tests/online-profile-panel-harness.mjs).
  */
@@ -36,13 +39,18 @@ export function switchShowsOn(answer) {
  * What the status line says: 'added' | 'hidden' | 'refused' | 'teammates' | 'off' | 'on_its_way'
  */
 export function statusOf(answer) {
+    const status = answer?.result?.status ?? null;
+
+    // Whatever their own switch says: the result is on somebody else's profile
+    if (status === 'teammates') {
+        return 'teammates';
+    }
+
     if (answer?.on === false) {
         return 'off';
     }
 
-    const status = answer?.result?.status ?? null;
-
-    if (status === 'added' || status === 'hidden' || status === 'refused' || status === 'teammates') {
+    if (status === 'added' || status === 'hidden' || status === 'refused') {
         return status;
     }
 
@@ -80,6 +88,10 @@ export function createProfilePanel({
         photoSrc: null,
         // A host removed the official result (the state's `entry.noResult`): what went to the profile is taken off it
         noResult: false,
+        // undefined: no state yet (the first one is no change)
+        roundId: undefined,
+        // How many rounds the page went through: an answer asked for before the last change is not about this one
+        rounds: 0,
 
         mount(element, context) {
             this.element = element;
@@ -102,7 +114,17 @@ export function createProfilePanel({
 
             const changed = screen !== this.screen;
             this.screen = screen ?? this.screen;
+            const isAnotherRound = this.changeRound(state?.round?.id ?? null);
             const noResult = state?.entry?.noResult === true;
+
+            if (isAnotherRound) {
+                this.noResult = noResult;
+                this.since = now();
+                this.draw();
+                this.read();
+
+                return;
+            }
 
             if (noResult !== this.noResult) {
                 this.noResult = noResult;
@@ -137,13 +159,36 @@ export function createProfilePanel({
             this.answer = null;
             this.screen = null;
             this.noResult = false;
+            this.roundId = undefined;
+            this.rounds += 1;
             this.photoKey = null;
             this.photoSrc = null;
         },
 
         // ---- internals
 
+        /** @returns {boolean} whether the page went on to another round */
+        changeRound(id) {
+            const before = this.roundId;
+            this.roundId = id;
+
+            if (before === undefined || before === id) {
+                return false;
+            }
+
+            this.rounds += 1;
+            this.photoKey = null;
+            this.photoSrc = null;
+
+            if (this.answer !== null) {
+                this.answer = { ...this.answer, result: null, firstTry: null, photo: null };
+            }
+
+            return true;
+        },
+
         async read() {
+            const asked = this.rounds;
             this.busy = true;
             let answer = null;
 
@@ -151,6 +196,10 @@ export function createProfilePanel({
                 answer = await this.context.api.profile();
             } catch (e) {
                 answer = null;
+            }
+
+            if (asked !== this.rounds) {
+                return;
             }
 
             this.busy = false;
@@ -191,6 +240,7 @@ export function createProfilePanel({
         },
 
         async send(body) {
+            const asked = this.rounds;
             let answer = null;
 
             try {
@@ -201,6 +251,12 @@ export function createProfilePanel({
 
             if (this.element === null) {
                 return false;
+            }
+
+            if (asked !== this.rounds) {
+                this.read();
+
+                return true;
             }
 
             if (answer?.kind === 'ok' && answer.data !== null && typeof answer.data === 'object') {
@@ -243,10 +299,14 @@ export function createProfilePanel({
                 box.append(this.status());
             }
 
-            box.append(this.switchRow());
+            const isTeammates = afterDone && !this.noResult && statusOf(this.answer) === 'teammates';
+
+            if (!isTeammates) {
+                box.append(this.switchRow());
+            }
 
             // No result: nothing to say of a first try or a photo of it; on a teammate's profile: theirs to say
-            if (afterDone && this.answer.on !== false && !this.noResult && statusOf(this.answer) !== 'teammates') {
+            if (afterDone && this.answer.on !== false && !this.noResult && !isTeammates) {
                 box.append(this.firstTry());
                 const photo = this.photo();
 

@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Message\ConfirmVenuePartners;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\ParticipantLinkRequestRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
+use SpeedPuzzling\Web\Services\OnlineVenue\PartnersOfEvent;
 use SpeedPuzzling\Web\Services\OnlineVenue\OnlineVenueCookie;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
 use SpeedPuzzling\Web\Tests\Controller\Compete\CompeteApiRequests;
@@ -54,6 +55,8 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $this->database = self::getContainer()->get(Connection::class);
         $this->messageBus = self::getContainer()->get(MessageBusInterface::class);
         OnlineVenueScene::build($this->database, $this->messageBus);
+        // The answer is kept for seconds, also from one test to the next - the scenes' people are written by SQL, which tells nobody
+        self::getContainer()->get(PartnersOfEvent::class)->forget(OnlineVenueScene::COMPETITION);
     }
 
     public function testEachPairAndTeamRoundIsAFoldedQuestionAndThePairIsOnTheCompetitionPage(): void
@@ -916,6 +919,28 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
 
         $this->browser->request('POST', self::ATTENDANCE . '/' . $ivos, ['_token' => 'csrf-token', 'decision' => 'yes', 'participant' => $ivo, 'with' => 'all', 'partners' => [$pairs => ['none']]], server: ['HTTP_ACCEPT' => 'application/json']);
         self::assertSame('Ivo Quarry is in, together with Hilda Brook. Their page opens by itself.', self::json($this->browser)['message']);
+    }
+
+    /**
+     * The first name typed for a pair is its name: who typed another one reads which it has - nobody else does, nor who typed the
+     * same one
+     */
+    public function testWhoTypedAnotherTeamNameReadsWhichOneTheTeamHas(): void
+    {
+        $pairs = OnlineVenueScene::addTeamRound($this->database, $this->messageBus);
+        $line = static fn (string $partner, string ...$name): array => [['roundId' => $pairs, 'round' => 'Pairs', 'state' => 'with', 'names' => $partner, ...$name]];
+
+        foreach ([['Bo Lin', 'Ada Poe', 'The Corner Pieces'], ['Ada Poe', 'Bo Lin', 'Second Thoughts'], ['Uma Larch', 'Wim Aspen', ''], ['Wim Aspen', 'Uma Larch', 'Late Namers'], ['Cy Moss', 'Leo Marsh', 'Tea and Edges'], ['Leo Marsh', 'Cy Moss', 'tea and  edges']] as [$name, $partner, $teamName]) {
+            $this->browser->getCookieJar()->clear();
+            $this->checkIn($name, [$pairs => ['members' => [['name' => $partner]], 'name' => $teamName]]);
+            self::assertResponseStatusCodeSame(303);
+        }
+
+        self::assertSame($line('Bo Lin', teamName: 'The Corner Pieces'), $this->linesOf('Ada Poe'));
+        self::assertSame($line('Ada Poe'), $this->linesOf('Bo Lin'));
+        self::assertSame($line('Uma Larch'), $this->linesOf('Wim Aspen'), 'It is the name they typed');
+        self::assertSame($line('Wim Aspen'), $this->linesOf('Uma Larch'));
+        self::assertSame($line('Cy Moss'), $this->linesOf('Leo Marsh'));
     }
 
     /**

@@ -548,10 +548,21 @@ final class AdvancePagesTest extends WebTestCase
         $form = $links->filter('[data-advance-people] form');
         self::assertCount(1, $form);
         self::assertStringNotContainsString('Nora Notoken', $form->text(), 'not entered in the round');
-        $this->browser->request('POST', (string) $form->attr('action'), ['_token' => $form->filter('[name="_token"]')->attr('value'), 'shown' => [AdvanceRunScene::PERSON], 'chosen' => [AdvanceRunScene::PERSON]]);
-        self::assertResponseRedirects();
-        $links = $this->get('/en/online-competitions/' . AdvanceRunScene::COMPETITION . '/links');
-        self::assertSame([AdvanceRunScene::PERSON], $links->filter('[data-advance-people] [name="chosen[]"][checked]')->extract(['value']));
+        $tick = ['_token' => $form->filter('[name="_token"]')->attr('value'), 'shown' => [AdvanceRunScene::PERSON], 'chosen' => [AdvanceRunScene::PERSON]];
+
+        // Nobody is allowed what nothing records, and the host reads why
+        foreach (['none' => [], 'required' => [AdvanceRunScene::PERSON]] as $camera => $allowed) {
+            self::getContainer()->get(Connection::class)->executeStatement('UPDATE online_round SET camera_mode = :camera WHERE round_id = :round', ['camera' => $camera, 'round' => AdvanceRunScene::ROUND]);
+            self::getContainer()->get(EntityManagerInterface::class)->clear();
+            $this->browser->request('POST', (string) $form->attr('action'), $tick);
+            self::assertResponseRedirects();
+            $links = $this->get('/en/online-competitions/' . AdvanceRunScene::COMPETITION . '/links');
+            self::assertSame($allowed, $links->filter('[data-advance-people] [name="chosen[]"][checked]')->extract(['value']));
+            self::assertSame($camera === 'none', str_contains($this->body(), 'This round cannot be solved in advance.'));
+        }
+
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE online_round SET camera_mode = 'none' WHERE round_id = :round", ['round' => AdvanceRunScene::ROUND]);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
 
         foreach (['someday', '2026-13-40'] as $day) {
             $this->browser->submit($this->get(self::SETTINGS)->filter('#online-advance form')->form(), ['access' => 'everybody', 'from' => $day]);

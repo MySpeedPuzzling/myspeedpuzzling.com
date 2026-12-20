@@ -60,11 +60,14 @@
                                             {% else %}
                                                 <fieldset class="mb-2" data-venue-rounds>
                                                     <legend class="small mb-1">{{ 'online_venue.attendance.takes_over'|trans }}</legend>
+                                                    {# Only the next one is ticked: how many there are, and whom the original leaves without a partner, is said here #}
+                                                    <p class="small fw-semibold mb-1" data-venue-rounds-count>{{ 'online_venue.attendance.takes_over_count'|trans({'%count%': rounds|length}) }}</p>
                                                     {% for round in rounds %}
+                                                        {% set partners = facts[candidate.participantId] is defined ? facts[candidate.participantId].partnersIn(round.id) : null %}
                                                         {% set field_id = 'venue-round-' ~ check_in.id ~ '-' ~ candidate.participantId ~ '-' ~ round.id %}
                                                         <div class="form-check">
                                                             <input class="form-check-input" type="checkbox" name="rounds[]" value="{{ round.id }}" id="{{ field_id }}"{% if loop.first %} checked{% endif %}>
-                                                            <label class="form-check-label small" for="{{ field_id }}">{{ round.name }} <span class="text-muted">{{ organizer_moment(round.startsAt, event_timezone) }}</span></label>
+                                                            <label class="form-check-label small" for="{{ field_id }}">{{ partners is null ? round.name : 'online_venue.attendance.round_with'|trans({'%round%': round.name, '%names%': partners}) }} <span class="text-muted">{{ organizer_moment(round.startsAt, event_timezone) }}</span></label>
                                                         </div>
                                                     {% endfor %}
                                                     <p class="small text-muted mb-0">{{ 'online_venue.attendance.takes_over_help'|trans({'%name%': candidate.name}) }}</p>

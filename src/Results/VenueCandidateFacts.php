@@ -13,7 +13,7 @@ use SpeedPuzzling\Web\Value\CountryCode;
 readonly final class VenueCandidateFacts
 {
     /**
-     * @param list<array{name: string, table: null|int, with: null|string, by: null|string}> $rounds by start; by = whose
+     * @param list<array{id: string, name: string, table: null|int, with: null|string, by: null|string}> $rounds by start; by = whose
      *     check-in form put them into the pair/team, null: the organiser
      */
     public function __construct(
@@ -23,5 +23,13 @@ readonly final class VenueCandidateFacts
         // They gave every round to this person (VenueAttendanceRow::isReplaced())
         public null|string $replacedBy = null,
     ) {
+    }
+
+    /**
+     * Whom they play with in the round - null: nobody
+     */
+    public function partnersIn(string $roundId): null|string
+    {
+        return array_find($this->rounds, static fn (array $round): bool => $round['id'] === strtolower($roundId))['with'] ?? null;
     }
 }

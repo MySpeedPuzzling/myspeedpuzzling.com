@@ -287,6 +287,17 @@ class DataImportSheet
     }
 
     /**
+     * A re-read was asked for and the sheet never got a mapping: its proposal gets all its attempts again, also after
+     * it was given up.
+     */
+    public function proposalStartsOver(): void
+    {
+        if ($this->mappingVersion === 0) {
+            $this->startsOver();
+        }
+    }
+
+    /**
      * The sheet's set-up ends here, visibly - nothing queues it again until the player changes its mapping.
      */
     public function setUpFailed(string $failure): void

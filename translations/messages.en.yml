@@ -18018,6 +18018,7 @@ event_wizard:
         online_timing_refused: "Online timing could not be turned on - a round changed meanwhile (its clock started, or it became a pick round). Nothing was saved. Try again, or turn it on on the round's Online timing settings page."
         online_timing_added: "{1}Online timing on 1 round|[0,Inf[Online timing on %count% rounds"
         online_join_on: "join link on"
+        online_video_on: "live video"
     structure:
         title: "How is it played?"
         how_played: "Do competitors qualify for later rounds?"
@@ -18198,6 +18199,11 @@ event_wizard:
         stopwatch_test: "Test run: start the stopwatch with \"Reveal\" unticked"
         participant_links: "Help people link their profiles"
         participant_links_note: "{1}1 person on your list has no MySpeedPuzzling profile linked yet - hand out claim links or review the suggestions.|[0,Inf[%count% people on your list have no MySpeedPuzzling profile linked yet - hand out claim links or review the suggestions."
+        venue: "Online venue - share the check-in address"
+        venue_open: "People can check in from %hours% hours before the first online round."
+        venue_open_draft: "Once the event is published, people can check in from %hours% hours before its first online round."
+        venue_unapproved: "Nobody can check in yet: an admin has to approve this event first. Then people can check in from %hours% hours before its first online round."
+        venue_closed: "Check-in is still closed, so no passcode lets anybody in. Open it: then people can check in from %hours% hours before the first online round of a published event."
         join_link: "Join link - share it"
         online_test_run: "Do a test run"
         online_test_run_note: "Join through your own link on a phone, start the round \"in 10 s\" and tap Finished. Your tap becomes a real result, so clean up in this order: on the Results desk set your test result to \"No result\", then Reset the stopwatch (a round with results can't be reset) and remove your test entry in the participants sheet."
@@ -24242,6 +24248,8 @@ online_venue:
     partners_by_organiser: "%round%: the organiser put you together with %names%"
     partners_nobody: "%round%: no partner yet. Tell the organiser once you know."
     partners_not_confirmed: "%round%: with %names% - was not confirmed"
+    partners_asked: "%round%: you asked to play with %names%. Your team stays as it is until the organiser answers."
+    partners_team_name: "Your team is called %name% - it already had that name."
     not_found:
         title: "This address leads nowhere"
         line: "Check the address with the organiser."
@@ -24374,6 +24382,7 @@ online_venue:
     attendance:
         title: "Check-ins"
         what: "Who arrived, who is missing and who waits for you"
+        waiting_now: "{0}Nobody is waiting at check-in|{1}1 person is waiting at check-in|]1,Inf[%count% people are waiting at check-in"
         not_sent: "That may not have arrived. Check the list and try again."
         no_venue: "This competition's organiser has no online venue. Check-ins from the participants sheet show here too."
         waiting: "Waiting for your answer (%count%)"
@@ -24405,6 +24414,7 @@ online_venue:
         instead_of: "Playing instead of: %name%"
         instead_unknown: "Nobody on the list has that name. You can let them in as a new person, or not let them in."
         takes_over: "Which rounds do they take over?"
+        takes_over_count: "Rounds to take over: %count%. Tick every one this person will play."
         takes_over_help: "%name% keeps the rounds you don't tick."
         takes_over_one: "Takes over: %round%"
         no_rounds_left: "Nobody can take over: no round is left to hand over."
@@ -25639,6 +25649,7 @@ online_advance:
         request_yes: "They can start now."
         request_no: "They see that you did not confirm them."
         refused:
+            no_recording: "Solving in advance needs the camera on the puzzle and time-lapse recordings. This round cannot be solved in advance."
             not_allowed: "That is not possible any more."
             changed_meanwhile: "Something changed meanwhile. Look at it again."
             still_solving: "They are solving right now, so nothing was changed."

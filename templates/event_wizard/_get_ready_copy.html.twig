@@ -1,0 +1,23 @@
+{#
+    A link to hand out (the join link, the online venue's check-in address): the address, Copy, and Share on phones -
+    online-join-copy - and the passcode that goes with it, for who may read it. Variable: row (GetReadyRow with a copyRoute)
+#}
+{%- set copy_url = url(row.copyRoute, row.copyRouteParameters) -%}
+<div class="mng-copy" data-get-ready-copy data-controller="online-join-copy" data-online-join-copy-url-value="{{ copy_url }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+    <code class="text-break user-select-all" data-get-ready-copy-url>{{ copy_url }}</code>
+    <button type="button" class="mng-quiet" data-action="online-join-copy#copy" data-online-join-copy-target="label">
+        <i class="bi bi-clipboard" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}
+    </button>
+    <button type="button" class="mng-quiet d-md-none" data-action="online-join-copy#share">
+        <i class="bi bi-box-arrow-up" aria-hidden="true"></i>{{ 'online_rounds.join_link.share'|trans }}
+    </button>
+</div>
+{% if row.passcode is not null %}
+    <div class="mng-copy" data-get-ready-passcode data-controller="online-join-copy" data-online-join-copy-url-value="{{ row.passcode }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
+        <span>{{ 'online_venue.settings.passcode_now'|trans }}</span>
+        <code class="text-break user-select-all">{{ row.passcode }}</code>
+        <button type="button" class="mng-quiet" data-action="online-join-copy#copy" data-online-join-copy-target="label">{# no aria-label: it would hide "Copied" from a screen reader #}
+            <i class="bi bi-clipboard" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}<span class="visually-hidden">: {{ 'online_venue.settings.passcode'|trans }}</span>
+        </button>
+    </div>
+{% endif %}

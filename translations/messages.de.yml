@@ -17772,6 +17772,7 @@ event_wizard:
         online_timing_refused: "Die Online-Zeitmessung konnte nicht eingeschaltet werden – eine Runde hat sich inzwischen geändert (ihre Uhr ist gestartet, oder in ihr wählt man jetzt Puzzles aus). Nichts wurde gespeichert. Versuche es erneut, oder schalte sie auf der Seite „Einstellungen der Online-Zeitmessung“ der Runde ein."
         online_timing_added: "{1}Online-Zeitmessung in 1 Runde|[0,Inf[Online-Zeitmessung in %count% Runden"
         online_join_on: "Anmeldelink an"
+        online_video_on: "Live-Video"
     structure:
         title: "Wie wird gespielt?"
         how_played: "Qualifizieren sich die Teilnehmer für spätere Runden?"
@@ -17952,6 +17953,11 @@ event_wizard:
         stopwatch_test: "Testlauf: Stoppuhr ohne angehaktes „Enthüllen“ starten"
         participant_links: "Hilf den Leuten, ihre Profile zu verknüpfen"
         participant_links_note: "{1}1 Person auf deiner Liste hat noch kein MySpeedPuzzling-Profil verknüpft – verteile Verknüpfungslinks oder prüfe die Vorschläge.|[0,Inf[%count% Personen auf deiner Liste haben noch kein MySpeedPuzzling-Profil verknüpft – verteile Verknüpfungslinks oder prüfe die Vorschläge."
+        venue: "Online-Treffpunkt – Adresse zum Einchecken teilen"
+        venue_open: "Die Leute können ab %hours% Stunden vor der ersten Online-Runde einchecken."
+        venue_open_draft: "Sobald die Veranstaltung veröffentlicht ist, können die Leute ab %hours% Stunden vor der ersten Online-Runde einchecken."
+        venue_unapproved: "Noch kann niemand einchecken: Ein Administrator muss die Veranstaltung erst genehmigen. Danach können die Leute ab %hours% Stunden vor der ersten Online-Runde einchecken."
+        venue_closed: "Das Einchecken ist noch geschlossen, kein Passwort lässt jemanden hinein. Nach dem Öffnen können die Leute ab %hours% Stunden vor der ersten Online-Runde einer veröffentlichten Veranstaltung einchecken."
         join_link: "Anmeldelink – teile ihn"
         online_test_run: "Mach einen Probelauf"
         online_test_run_note: "Melde dich auf einem Handy über deinen eigenen Link an, starte die Runde „in 10 s“ und tippe auf „Fertig“. Dein Tipp wird zu einem echten Ergebnis – räume daher in dieser Reihenfolge auf: im Ergebnisbüro dein Testergebnis auf „Kein Ergebnis“ setzen, dann die Stoppuhr zurücksetzen (eine Runde mit Ergebnissen lässt sich nicht zurücksetzen) und deinen Testeintrag in der Teilnehmertabelle entfernen."
@@ -23981,6 +23987,8 @@ online_venue:
     partners_by_organiser: "%round%: Der Veranstalter hat Sie mit %names% zusammengebracht"
     partners_nobody: "%round%: noch niemand, mit dem Sie spielen. Sagen Sie dem Veranstalter Bescheid, sobald Sie es wissen."
     partners_not_confirmed: "%round%: mit %names% - wurde nicht bestätigt"
+    partners_asked: "%round%: Sie möchten mit %names% spielen. Bis der Veranstalter antwortet, bleibt Ihr Team, wie es ist."
+    partners_team_name: "Ihr Team heißt %name% - diesen Namen hatte es schon."
     not_found:
         title: "Diese Adresse führt nirgendwohin"
         line: "Bitte prüfen Sie die Adresse beim Veranstalter."
@@ -24113,6 +24121,7 @@ online_venue:
     attendance:
         title: "Check-ins"
         what: "Wer da ist, wer fehlt und wer auf Sie wartet"
+        waiting_now: "{0}Niemand wartet beim Einchecken|{1}1 Person wartet beim Einchecken|]1,Inf[%count% Personen warten beim Einchecken"
         not_sent: "Das ist vielleicht nicht angekommen. Sehen Sie in der Liste nach und versuchen Sie es noch einmal."
         no_venue: "Der Veranstalter dieses Wettbewerbs hat keinen Online-Treffpunkt. Check-ins aus der Teilnehmertabelle erscheinen hier auch."
         waiting: "Warten auf Ihre Antwort (%count%)"
@@ -24144,6 +24153,7 @@ online_venue:
         instead_of: "Spielt anstelle von: %name%"
         instead_unknown: "Niemand auf der Liste hat diesen Namen. Sie können die Person als neue Person hineinlassen oder nicht hineinlassen."
         takes_over: "Welche Runden übernimmt die Person?"
+        takes_over_count: "Runden zum Übernehmen: %count%. Kreuzen Sie jede an, die diese Person spielt."
         takes_over_help: "%name% behält die Runden, die Sie nicht ankreuzen."
         takes_over_one: "Übernimmt: %round%"
         no_rounds_left: "Es gibt keine Runde mehr, die man übernehmen kann."
@@ -25378,6 +25388,7 @@ online_advance:
         request_yes: "Die Person kann jetzt starten."
         request_no: "Die Person sieht, dass Sie sie nicht bestätigt haben."
         refused:
+            no_recording: "Im Voraus puzzeln braucht die Kamera über dem Puzzle und Zeitraffer-Aufnahmen. Diese Runde kann nicht im Voraus gepuzzelt werden."
             not_allowed: "Das geht nicht mehr."
             changed_meanwhile: "Inzwischen hat sich etwas geändert. Sehen Sie es sich noch einmal an."
             still_solving: "Die Person puzzelt gerade, deshalb wurde nichts geändert."

@@ -25,6 +25,7 @@ use SpeedPuzzling\Web\Services\ParticipantImport\Plan\ParticipantNameKey;
 use SpeedPuzzling\Web\Value\OnlineJoinMember;
 use SpeedPuzzling\Web\Value\RegistrationStatus;
 use SpeedPuzzling\Web\Value\RoundClock;
+use SpeedPuzzling\Web\Value\VenueTeam;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 
@@ -68,6 +69,7 @@ readonly final class VenueTeamWriter
         $tokens = [];
         $partners = [];
         $leftAlone = [];
+        $isNamed = false;
         // One new person, however many rounds they were named for
         $created = [];
 
@@ -80,6 +82,9 @@ readonly final class VenueTeamWriter
 
             if ($plan->alreadyIn && $plan->team !== null) {
                 $partners[] = ['round' => $round->name, 'names' => $this->othersIn($plan->team, $own)];
+                $named = $this->nameTheTeam($plan, $plan->team, $own, $typedAt);
+                $tokens = [...$tokens, ...self::tokensOf($named)];
+                $isNamed = $isNamed || $named !== [];
 
                 continue;
             }
@@ -148,7 +153,7 @@ readonly final class VenueTeamWriter
             $partners[] = ['round' => $round->name, 'names' => self::namesOf($together)];
         }
 
-        if ($cameWith !== []) {
+        if ($cameWith !== [] || $isNamed) {
             $this->tellThePages($own);
         }
 
@@ -316,32 +321,65 @@ readonly final class VenueTeamWriter
     }
 
     /**
-     * What a pair/team without a name is called: the first name one of them typed for this round, whoever's form completes it
+     * They are in the pair/team already and typed a name for it, which nobody had done: no member changes, only what it is called
+     *
+     * @return list<CompetitionParticipant> everybody whose page shows it - none: it stays as it is
+     */
+    private function nameTheTeam(VenueTeamPlan $plan, CompetitionTeam $team, CompetitionParticipant $own, DateTimeImmutable $typedAt): array
+    {
+        if ($plan->teamName === null || $team->name !== null || $team->hasOfficialData()) {
+            return [];
+        }
+
+        $rows = $this->participantRoundRepository->findByTeam($team);
+        $team->rename($this->nameFor($plan, $rows, $own, $typedAt));
+
+        return array_map(static fn (CompetitionParticipantRound $row): CompetitionParticipant => $row->participant, $rows);
+    }
+
+    /**
+     * What a pair/team without a name is called: the first name one of them typed for this round, whoever's form completes it.
+     * Only a name typed for these people: whoever named nobody of them meant another pair/team
      *
      * @param array<CompetitionParticipantRound> $inIt
      */
     private function nameFor(VenueTeamPlan $plan, array $inIt, CompetitionParticipant $own, DateTimeImmutable $typedAt): null|string
     {
         $typed = [];
-        $others = array_filter([
-            ...array_map(static fn (CompetitionParticipantRound $row): string => $row->participant->id->toString(), $inIt),
-            ...array_map(static fn (OnlineJoinMember $member): null|string => $member->participantId, $plan->members),
-        ], static fn (null|string $id): bool => $id !== null && $id !== $own->id->toString());
+        $people = [$own->id->toString() => new OnlineJoinMember($own->name, $own->player?->id->toString())];
 
-        foreach (array_unique($others) as $participantId) {
+        foreach ($inIt as $row) {
+            $people[$row->participant->id->toString()] = new OnlineJoinMember($row->participant->name, $row->participant->player?->id->toString());
+        }
+
+        $joining = $this->participantRepository->findByIds(array_values(array_filter(array_map(static fn (OnlineJoinMember $member): null|string => $member->participantId, $plan->members))));
+
+        foreach ($joining as $participant) {
+            $people[$participant->id->toString()] = new OnlineJoinMember($participant->name, $participant->player?->id->toString());
+        }
+
+        $newPeople = array_values(array_filter($plan->members, static fn (OnlineJoinMember $member): bool => $member->participantId === null));
+
+        foreach (array_keys($people) as $participantId) {
+            if ($participantId === $own->id->toString()) {
+                continue;
+            }
+
             $theirs = null;
 
             // Their last word about the round
             foreach ($this->requestRepository->inOfParticipant($participantId) as $record) {
                 foreach ($record->teams() as $team) {
                     if ($team->roundId === $plan->round->id->toString() && ($theirs === null || $record->createdAt >= $theirs[0])) {
-                        $theirs = [$record->createdAt, $team->teamName];
+                        $theirs = [$record->createdAt, $team];
                     }
                 }
             }
 
-            if ($theirs !== null && $theirs[1] !== null) {
-                $typed[] = $theirs;
+            $mates = [...array_values(array_diff_key($people, [$participantId => true])), ...$newPeople];
+
+            if ($theirs !== null && $theirs[1]->teamName !== null && self::namesOneOf($theirs[1], $mates)) {
+                $typed[] = [$theirs[0], $theirs[1]->teamName];
             }
         }
 
@@ -352,6 +390,18 @@ readonly final class VenueTeamWriter
         usort($typed, static fn (array $one, array $other): int => $one[0] <=> $other[0]);
 
         return $typed[0][1] ?? null;
+    }
+
+    /**
+     * @param list<OnlineJoinMember> $people
+     */
+    private static function namesOneOf(VenueTeam $team, array $people): bool
+    {
+        return array_any($team->members, static fn (OnlineJoinMember $named): bool => array_any(
+            $people,
+            static fn (OnlineJoinMember $person): bool => ($named->pickedPlayerId !== null && $named->pickedPlayerId === $person->pickedPlayerId)
+                || ($named->name !== '' && (VenueNameMatcher::areSame($named->name, $person->name) || VenueNameMatcher::areSimilar($named->name, $person->name))),
+        ));
     }
 
     /**
@@ -369,10 +419,19 @@ readonly final class VenueTeamWriter
 
     /**
      * Whether somebody who would join the pair/team holds an online entry of their own in the round - the maker of a new one
-     * may: they are its captain, the entry is the pair's/team's
+     * may: they are its captain, the entry is the pair's/team's. And nobody leaves a pair/team in which somebody recorded
+     * something since the plan (VenueTeamPlanner::leaves() asks the same of everybody in it: it hangs on one row, whoever goes)
      */
     private function wouldHoldTwoEntries(VenueTeamPlan $plan): bool
     {
+        foreach ($plan->leaving as $leaving) {
+            $inIt = $leaving->team === null ? [$leaving] : $this->participantRoundRepository->findByTeam($leaving->team);
+
+            if (array_any($inIt, fn (CompetitionParticipantRound $row): bool => $this->onlineEntryRepository->hasRecorded($row->id->toString()))) {
+                return true;
+            }
+        }
+
         $rows = $plan->team !== null && $plan->ownRow !== null && $plan->ownRow->team !== $plan->team ? [$plan->ownRow] : [];
 
         foreach ($plan->members as $member) {

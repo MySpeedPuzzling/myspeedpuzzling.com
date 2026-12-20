@@ -80,6 +80,19 @@ readonly final class RereadImportHandler
         );
 
         if ($good !== null) {
+            $neverSetUp = $this->betterNow->neverSetUp($good);
+
+            // Copied, but its set-up failed or is still on its way: it goes on, no second copy is made
+            if ($neverSetUp !== []) {
+                foreach ($neverSetUp as $sheet) {
+                    $sheet->proposalStartsOver();
+                }
+
+                $this->messageBus->dispatch(new ProposeImportMappings($good->id->toString()));
+
+                return RereadImportOutcome::AsNewImport;
+            }
+
             return RereadImportOutcome::NothingBetter;
         }
 

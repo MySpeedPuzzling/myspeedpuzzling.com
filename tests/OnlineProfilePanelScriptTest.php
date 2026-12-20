@@ -19,7 +19,7 @@ final class OnlineProfilePanelScriptTest extends TestCase
 {
     public function testEveryScenarioOfTheHarnessPasses(): void
     {
-        self::assertEveryScenarioPasses('online-profile-panel-harness.mjs', 9);
+        self::assertEveryScenarioPasses('online-profile-panel-harness.mjs', 11);
     }
 
     /**

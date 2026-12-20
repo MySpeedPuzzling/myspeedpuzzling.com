@@ -168,13 +168,13 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
 - **The puzzle at GO** (§3.5): `round.puzzle` / `round.puzzleReveal` in the state via `OnlineRoundPuzzle` over
   `RoundPuzzlesVisibleNow` - nothing of a held-back puzzle reaches a phone; the state hash folds in what is held back
   and a fingerprint of the shown puzzle (so a swap refetches), `online.puzzle` push on the stopwatch topic.
-- **Starting the round** = the round stopwatch page `manage_round_stopwatch`; organisers reach it by **"Start timer"**
-  (`online_rounds.start_timer`) on the event page's round row (`_organiser_round_links.html.twig`, `online` events,
-  `online_round_tools()`), on the Online timing page per round, and on the compete page's waiting screen for a viewer
-  with `COMPETITION_EDIT` (join-link.md "As built: Start timer where organisers look").
+- **Starting the round** = `manage_round_stopwatch`, reached by **"Start timer"** (`online_round_tools()`: the event page,
+  Online timing, the compete page's waiting screen - join-link.md "As built: Start timer where…").
 - **Wizard** (§3.6): the Extras step's "Online timing" row (off by default; Simple timer / Camera;
   join link on) inside `SaveEventWizardExtras`; "Get ready" rows `JoinLinkItem`, `OnlineTestRunTip`, `StartTimerTip`.
-- **A season** (venue-parts.md §10): `series_online_timing`, `OnlineRoundSetUp`, `OnlineRound::copyTo()`; a venue's wizard proposes the camera.
+- **Set-up with a venue** (venue.md §3): wizard = season page = `OnlineRoundSettingsFormData::proposed()` (camera, live video); `VenueAddressItem`
+  (passcode only with `ORGANIZATION_EDIT`); waiting count `GetVenueCheckInsWaiting`, live by `online_venue_waiting`, no poll.
+- **A season** (venue-parts.md §10): `series_online_timing`, `OnlineRoundSetUp`, `OnlineRound::copyTo()`.
 - Control room `online_control_room`, accuracy report `online_accuracy`. **Live video is Cloudflare RealtimeKit, the venue's
   files go to Cloudflare R2** (plan: `docs/features/online-competitions/venue.md`, read it before any work on the venue;
   servers: `live-video-operations.md`). One provider: `src/Services/LiveVideo/`, on when all three

@@ -100,6 +100,13 @@
                                     {{ include('event_wizard/_choices.html.twig', {field: form.onlineConfirmation, labelledby: form.onlineConfirmation.vars.id ~ '_label', texts: texts}, with_context = false) }}
                                     <p class="form-text mt-2 mb-0" data-event-wizard-online-results data-organizer-form-target="part" data-show-field="onlineCameraMode" data-show-values="required"{{ form.onlineCameraMode.vars.value == 'required' ? '' : ' hidden' }}>{{ 'online_rounds.season.needs_pictures'|trans }}</p>
                                 </div>
+                                {#- Live video goes with the camera, and seeing each other with live video -#}
+                                {% if form.onlineVideo is defined %}
+                                    <div class="mb-3" data-event-wizard-online-video data-organizer-form-target="part" data-show-field="onlineCameraMode" data-show-values="required"{{ form.onlineCameraMode.vars.value == 'required' ? '' : ' hidden' }}>
+                                        <div class="form-switch wz-switch">{{ form_row(form.onlineVideo, {row_attr: {class: 'mb-0'}}) }}</div>
+                                        <div class="form-switch wz-switch mt-3" data-organizer-form-target="part" data-show-field="onlineVideo" data-show-values="1"{{ form.onlineVideo.vars.checked ? '' : ' hidden' }}>{{ form_row(form.onlineSeeEachOther, {row_attr: {class: 'mb-0'}}) }}</div>
+                                    </div>
+                                {% endif %}
                             {% else %}
                                 <p class="form-text mt-2 mb-3" data-event-wizard-online-results>{{ 'event_wizard.extras.online_results'|trans }}</p>
                             {% endif %}

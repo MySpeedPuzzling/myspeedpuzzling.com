@@ -36,17 +36,7 @@
                         <div class="mng-row-title">{{ row.labelKey|trans(row.labelParameters) }}</div>
                         {% if row.noteKey is not null %}<span class="mng-row-sub">{{ row.noteKey|trans(row.noteParameters) }}</span>{% endif %}
                         {% if row.copyRoute is not null %}
-                            {#- A link to hand out (the join link): the address, Copy, and Share on phones - online-join-copy -#}
-                            {%- set copy_url = url(row.copyRoute, row.copyRouteParameters) -%}
-                            <div class="mng-copy" data-get-ready-copy data-controller="online-join-copy" data-online-join-copy-url-value="{{ copy_url }}" data-online-join-copy-copied-value="{{ 'online_join.copied'|trans }}">
-                                <code class="text-break user-select-all" data-get-ready-copy-url>{{ copy_url }}</code>
-                                <button type="button" class="mng-quiet" data-action="online-join-copy#copy" data-online-join-copy-target="label">
-                                    <i class="bi bi-clipboard" aria-hidden="true"></i>{{ 'online_join.copy'|trans }}
-                                </button>
-                                <button type="button" class="mng-quiet d-md-none" data-action="online-join-copy#share">
-                                    <i class="bi bi-box-arrow-up" aria-hidden="true"></i>{{ 'online_rounds.join_link.share'|trans }}
-                                </button>
-                            </div>
+                            {{ include('event_wizard/_get_ready_copy.html.twig', {row: row}, with_context: false) }}
                         {% endif %}
                     </div>
                     {% if row.route is not null and row.linkKey is not null %}

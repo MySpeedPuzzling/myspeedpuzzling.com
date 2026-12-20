@@ -56,13 +56,18 @@ that would otherwise be forgotten. Newest section on top.
 - [ ] Somebody entered into a round that already runs with a microphone open: it is on again by itself after their Done (`LoungeAccess::openedBeforeTheirRound()` knows only the round's start, not the entry's)
 - [ ] Try it in Safari and in the apps (Web Locks, "Tap to hear"), and loudspeaker + microphone without headphones
 
-## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E", 2026-12-19)
+## Online venue - stage and studio (`docs/features/online-competitions/venue-parts.md` §3 "As built: E" + "As built: E2", 2026-12-19/20)
 - [ ] Slides of an event without rounds and dates are never deleted: `GetExpiredOnlineSlides` finds no end for it, the privacy policy says 30 days after the event
 - [ ] When `ONLINE_TIMELAPSE` or the own bucket (`ONLINE_MEDIA_PRIMARY_*`) is switched on at production: move
   `PrivacyPolicyController::UPDATED_ON` in the same change, the privacy policy says more from then on (venue.md §7)
 - [ ] Before one of them is ever switched **off** again: its passage of the privacy policy must stay until its data is gone -
   `LegalTextTwigExtension` cannot do that yet (venue.md §7 "A part stays visible until its data is gone")
-- [ ] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts
+- [x] "Ask to the stage": spotlight writes + `StudioInvite` with `place = stage`, at most 4 beside the hosts (As built: E2, PR #1114 - not released before 24 Dec)
+- [ ] People on the stage: the guest's phone shows no countdown of the 2-minute invitation; a guest is heard on a phone only where the lounge's `voices` are read (lounge panel running) - As built: E2 "Known limits"
+- [ ] People on the stage: a held slide of day 1 waits for the last day's start (the deck is the event's) - ask Jan whether a slide tied to a day or round is wanted
+- [ ] The studio's own "Remove from video" and "Let speak" buttons (part of the brief of E2, not built)
+- [ ] A studio guest left alone when the host's page is gone: propose the smaller safe answer (not built in E2)
+- [ ] "Use only this device" ends the old device's studio key (not built in E2)
 - [ ] Built last by §3: side by side, winner, the "Next" preview, the puzzle wall, PDF → pictures (pdf.js)
 - [ ] Counts (ready, solving, finished) and the hosts' message form on the Stage tab
 - [ ] "Duplicate" copies the slide deck

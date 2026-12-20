@@ -295,12 +295,12 @@ the living progress record**, `contracts/phase-*.md`, `join-link.md` = the join 
   deleted, host rows unlinked. In the Blocklist / PrivateProfile / Draft / HtmlEscaping canaries (`UnofficialResultsScene`).
 - **Giveaways** (venue-parts.md §6 "As built: I"): `OnlineGiveawayPoolRule` = who may win, draw/choice/replace under the
   participants lock, each winner row stores its pool + pick; in the four canaries (`OnlineGiveawaysScene`).
-- **Stage and studio** (venue-parts.md §3 "As built: E" - read it first): `online_stage` per event day (typed source
-  refs), `stage_layout.js` pure, participant read `/api/compete/{token}/stage`, hosts' `online_stage` tab, RealtimeKit only. A host's microphone
+- **Stage and studio** (venue-parts.md §3 "As built: E", "E2" - read first): `online_stage` per event day (typed
+  refs), `stage_layout.js` pure, phones read `/api/compete/{token}/stage`, hosts' `online_stage` tab, RealtimeKit; guests: `studio_invite.place`. A host's microphone
   is the stage's or a call (`h:…call`, always heard): `host_voices.js` alone decides. Never style `.compete-stage` (the
   compete page's layout) - the card is `.compete-live-stage`; a RealtimeKit page back under a new peer id must rejoin.
-  A guest goes on air only by a tap (a reload = "Go back to the studio", `LeaveStudio` stored, told after a reload too, without live
-  video as well: `LeftStudios`); a host's change of the own
+  A guest goes on air only by a tap (a reload = "Go back to the studio", `LeaveStudio` stored, told after a reload and without
+  live video: `LeftStudios`); a host's change of the own
   result reaches the page through the board (`boardDiffers()`), never touching the player's own Done.
 - **Solved in advance** (venue-parts.md §7 "As built" - read it first): own page `compete_advance`, hosts' `online_advance_runs`,
   rows `online_advance_run` / `_event`, pictures = `online_entry_media.advance_run_id`. **Nobody but the hosts may notice it

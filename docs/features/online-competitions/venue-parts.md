@@ -974,9 +974,71 @@ host video (`OnlineStageView::hostVideo()`) and pages show the slide or the logo
   the lounge ends its chat, voices and cameras only** - the stage runs on until a host takes it off air or the day
   ends (winners, the goodbye). A ban tells the stage at once (`online.stage`), and the venue's door
   (`online_venue.is_open`) is about checking in - it never gates the stage (coordinator, 2026-12-19).
-- **Not built (docs/TODO.md)**: "Ask to the stage" (spotlight writes, `StudioInvite` with a place), side by side,
-  winner, the "Next" preview, the puzzle wall, PDF conversion, counts on the hosts' page, "Duplicate" copying slides,
-  the R2 store for slides (today the site's bucket, private).
+- **Not built (docs/TODO.md)**: side by side, winner, the "Next" preview, the puzzle wall, PDF conversion, counts on the
+  hosts' page, "Duplicate" copying slides, the R2 store for slides (today the site's bucket, private). "Ask to the
+  stage": As built: E2.
+
+### As built: E2 - people on the stage (2026-12-20, draft PR #1114, not released before 24 Dec)
+
+- **One invitation, two places**: `studio_invite.place` (`StudioPlace`: `studio` default, `stage`). Every reader and
+  writer of the studio filters `place = studio` (`latestOf`, `isJoinedNow`, `joinedOfForUpdate`, `getInStudioForUpdate`,
+  `GetStudioInvites`, `GetOnlinePeople::guestsOfStudio()`), so a stage invitation never opens the studio or gives a
+  studio key. The stage's own messages are `AskToStage`, `AnswerStageInvite` (`join` / `decline` / `leave`) and
+  `EndStageGuest` (Thank you / withdraw). Each takes `StageLock` first, then `LoungeLock` (`SerializedByLocks`), so the
+  nested voice messages run under the lounge lock already held.
+- **Who may stand** (`StageGuestRules::assertMayStand()`, asked on Ask and again on Join): the lounge's own refusal
+  (`closed`, `taken_out`, `still_solving` with the board read fresh), still solving another round of the day,
+  solved in advance (`solved_ahead`), no video number in the hall (`not_in_room`). At most `StageGuests::MAX` = 4
+  people asked or standing beside the hosts (`stage_full`). One open invitation per person (`already_invited`). The
+  invitation runs out after 2 minutes, as the studio's does.
+- **Join** = the invitation `joined`, their voice let in as the asking host's Let speak (`AllowLiveVideoVoice`, logged),
+  a participant ref in `online_stage.spotlight` (`StageSpotlight::add`). Their page turns on their own lounge camera
+  (`stage_panel.js`). The invitation remembers whether that camera was on before (`lounge_camera_before`). **Leave /
+  Thank you** (`StageGuestLeaves`) ends the invitation, takes the ref off the spotlight, takes the voice back
+  (`StopLiveVideoVoice`, not logged as a mute) and hides the lounge camera only when the stage turned it on
+  (`HideLoungeCamera`, not as their choice). This happens on the server, so it works with their page closed too.
+- **One read rule, nothing written when it changes**: `StageGuests::shownAmong()` shows a guest only while the voice their
+  Join opened still counts in the lounge (`LiveVideoVoices::open` + `LoungeAccess::countingAmong`) and the lounge is
+  open. Starting to solve, a host's mute, taken out or a closed lounge all hide them at once. Solving does not end the
+  invitation; a guest whose voice no longer counts frees the place (`AskToStageHandler` ends such a joined invitation
+  on the next Ask). `OnlineStageView` adds `guests` (participant ids) and, on air, participant refs in `spotlight`
+  with their hall video id. The player ids stay on the server (`_guestPlayers`, `_player`, stripped in
+  `withoutPlayers()`).
+- **Blocks**: a guest the viewer blocked, or who blocked the viewer, is not on that viewer's stage at all (no picture,
+  no id) - as the lounge hides a camera from its blockers. The blockers are read only while somebody stands on the
+  stage. Hosts keep the one-way rule above. A private guest is a participant id + a random video number; the name
+  comes from `people`, masked as everywhere. Canaries: `BlocklistCanaryTest` (both ways), `PrivateProfileCanaryTest`
+  (`OnlineStageScene::standGuest()`).
+- **The invitation reaches the phone** through the stage's read: `me.invite` from Redis (`StageInviteSignal`, key
+  `stage:{scope}`, the invitation's lifetime). No new poll; the page reads the stage at its signal (`online.stage`).
+  `POST /api/compete/{token}/stage/answer` `{inviteId, answer}` (`compete_api_stage_answer`). Leave with an empty
+  `inviteId` finds the open stage invitation itself (a reloaded page). Refusals answer 409 with the reason.
+- **Phones** (`stage_panel.js`, `compete_video_runtime.js`, `stage_layout.js`): the prompt "A host asks you to the stage"
+  with Join / Not now (Not now hides that invitation on this page only), then "You are on the stage" + Leave the stage.
+  A guest's camera is received only while the stage lists it, at `SPOTLIGHT_LAYER`, in the stage's own box (≤ 4
+  guest tiles after the hosts' tiles, `guest: true`). A page with no stage - solving - receives none of it. Their
+  voice is heard with the stage on air when the lounge lists it (`voices`).
+- **Hosts**: "Ask to the stage" in the moderation lists (raised hands, voices, people, only where `view.canListen`;
+  own route `online_stage_guest_form`, so the moderation controller is untouched), the Stage tab's "People on the
+  stage" (asked / on the stage, Withdraw / Thank you, `ask_guest` / `thank_guest` acts of `online_stage_act`). The
+  preview draws the guest tiles like a host's.
+- **Statements**: a phone's `/stage` read is 7 statements, 8 while somebody stands on the stage (the viewer's blockers).
+  The shared answer it reads (TTL 1 s, one build for those who ask at once - `SharedAnswers`) costs 10 to build, 15
+  with a guest; it is built at most about once a second per day while phones read. Pinned by
+  `ApiStageControllerTest::testAStageReadCostsFewStatements`.
+- **Review of the stage and studio (2026-12-20)**: a stale or second "Thank you" in the studio deletes the studio
+  participant only when that end took them off air (`wasOnAir`), never the person back on air with a newer
+  invitation. "Invite to the studio" refuses `still_solving` and `taken_out` (the ban for the rest of the event; "Only
+  take out" lets them come back). Stage presence is one field per host **and page** (`{player}|{device}`, the page's
+  id in `sessionStorage`), folded into one presence per host, so a host on two devices no longer flaps the speaker.
+  Held slides wait for every online round of the event (above).
+- **Known limits**: guests are hidden while the lounge is closed (the read rule is the lounge's). A guest's voice is
+  heard on a phone only where the lounge's `voices` list is read (the lounge panel runs). The guest's countdown of the
+  invitation is not shown. The intro text names the 4.
+- **Not built** (docs/TODO.md): counts and the messages form on the Stage tab, the studio's own "Remove from video" /
+  "Let speak", a guest alone in the studio when the host's page is gone, "Use only this device" ending the old
+  device's studio key, "Duplicate" copying the slide deck and an end for slides of an event without rounds - and side
+  by side, winner, the "Next" preview, the puzzle wall, PDF conversion, moving slides to R2.
 
 ## 4. Part F - lounge, chat, tables, moderation
 

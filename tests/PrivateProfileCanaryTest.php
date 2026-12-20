@@ -3955,4 +3955,28 @@ final class PrivateProfileCanaryTest extends WebTestCase
             }
         }
     }
+
+    /**
+     * A private player on the stage as a guest (venue-parts.md §3 "People on the stage"): by their participant row and
+     * random video number only - never their player id, name or code
+     */
+    public function testTheStageCarriesNothingOfAPrivateGuest(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::standGuest(self::getContainer(), PlayerFixture::PLAYER_ADMIN, self::OWNER);
+
+        // READ's player blocked the private player (UserBlockFixture): nothing of the guest there at all
+        foreach ([OnlineStageScene::READ_GUEST => true, OnlineStageScene::READ => false] as $read => $shown) {
+            $browser->request('GET', $read);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertSame($shown, str_contains($content, OnlineStageScene::GUEST_VIDEO), "{$read}: " . ($shown ? 'nobody on the stage - it is no canary.' : 'the blocker sees the guest'));
+
+            foreach ([self::OWNER, self::OWNER_NAME, 'player2', '_player', '_guestPlayers'] as $needle) {
+                self::assertStringNotContainsStringIgnoringCase($needle, $content, "{$read}: {$needle}");
+            }
+        }
+    }
 }

@@ -3576,4 +3576,44 @@ final class BlocklistCanaryTest extends WebTestCase
         self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $content);
         self::assertStringNotContainsString(self::BLOCKED_NAME, $content);
     }
+
+    /**
+     * A person on the stage (venue-parts.md §3 "People on the stage") is not on the stage of somebody who blocked them,
+     * nor of somebody they blocked (as the lounge hides a camera from its blockers): no picture, no id
+     */
+    public function testAStageGuestIsNotOnTheStageEitherWayOfABlock(): void
+    {
+        $browser = self::createClient();
+        $browser->disableReboot();
+        OnlineStageScene::seed(self::getContainer(), PlayerFixture::PLAYER_ADMIN);
+        OnlineStageScene::standGuest(self::getContainer(), PlayerFixture::PLAYER_ADMIN, self::BLOCKED);
+        $connection = self::getContainer()->get(Connection::class);
+
+        foreach ([OnlineStageScene::READ, OnlineStageScene::READ_GUEST] as $read) {
+            $browser->request('GET', $read);
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString(OnlineStageScene::GUEST_VIDEO, $content, "{$read}: nobody on the stage - it is no canary.");
+            self::assertStringContainsString(OnlineStageScene::GUEST, $content, $read);
+        }
+
+        foreach ([[PlayerFixture::PLAYER_REGULAR, self::BLOCKED], [self::BLOCKED, PlayerFixture::PLAYER_REGULAR]] as [$blocker, $blocked]) {
+            $connection->executeStatement('DELETE FROM user_block WHERE blocker_id IN (:a, :b)', ['a' => PlayerFixture::PLAYER_REGULAR, 'b' => self::BLOCKED]);
+            $connection->executeStatement(
+                "INSERT INTO user_block (id, blocker_id, blocked_id, blocked_at, source) VALUES (:id, :blocker, :blocked, " . TestClock::SQL_NOW . ", 'self')",
+                ['id' => Uuid::uuid7()->toString(), 'blocker' => $blocker, 'blocked' => $blocked],
+            );
+
+            $browser->request('GET', OnlineStageScene::READ);
+            self::assertResponseIsSuccessful();
+            $content = (string) $browser->getResponse()->getContent();
+            self::assertStringContainsString('"speaker":{"kind":"host"', $content, 'the stage itself stays');
+            self::assertStringNotContainsString(OnlineStageScene::GUEST_VIDEO, $content, "{$blocker} blocked {$blocked}");
+            self::assertStringNotContainsString(OnlineStageScene::GUEST, $content, "{$blocker} blocked {$blocked}");
+            self::assertStringNotContainsStringIgnoringCase(self::BLOCKED, $content);
+
+            // Somebody outside the block still sees the guest
+            $browser->request('GET', OnlineStageScene::READ_GUEST);
+            self::assertStringContainsString(OnlineStageScene::GUEST_VIDEO, (string) $browser->getResponse()->getContent());
+        }
+    }
 }

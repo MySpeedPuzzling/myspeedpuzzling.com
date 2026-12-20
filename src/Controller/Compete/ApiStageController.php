@@ -79,7 +79,13 @@ final class ApiStageController extends AbstractController
         $invite = $this->stageInviteSignal->open($day, $access->participant->id->toString());
 
         return $this->api->json([
-            'stage' => $this->onlineStageView->forViewer($day, $access->competition, $blocked),
+            // A guest who blocked this person is not on their stage, as in the lounge - asked only while somebody stands there
+            'stage' => $this->onlineStageView->forViewer(
+                $day,
+                $access->competition,
+                $blocked,
+                $player === null ? null : fn (): array => $this->getOnlinePeople->blockersOf($player),
+            ),
             'me' => ['invite' => $invite],
         ]);
     }

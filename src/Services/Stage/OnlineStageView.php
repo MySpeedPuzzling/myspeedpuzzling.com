@@ -95,9 +95,11 @@ final readonly class OnlineStageView
      * The answer one personal link gets: nothing of a draft event; a host the link's player blocked without picture
      *
      * @param list<string> $blocked player ids the viewer blocked
+     * @param null|\Closure(): list<string> $blockersOfViewer the players who blocked the viewer - asked only while
+     *        somebody stands on the stage (one statement then, none otherwise)
      * @return null|StageAnswer
      */
-    public function forViewer(LoungeDay $day, Competition $competition, array $blocked): null|array
+    public function forViewer(LoungeDay $day, Competition $competition, array $blocked, null|\Closure $blockersOfViewer = null): null|array
     {
         if ($competition->isHiddenAsDraft()) {
             return null;
@@ -105,7 +107,13 @@ final readonly class OnlineStageView
 
         $stage = $this->of($day);
 
-        return $stage === null ? null : self::withoutPlayers($stage, array_map(strtolower(...), $blocked));
+        if ($stage === null) {
+            return null;
+        }
+
+        $blockedBy = $blockersOfViewer !== null && ($stage['_guestPlayers'] ?? []) !== [] ? $blockersOfViewer() : [];
+
+        return self::withoutPlayers($stage, array_map(strtolower(...), $blocked), array_map(strtolower(...), $blockedBy));
     }
 
     /**
@@ -270,9 +278,10 @@ final readonly class OnlineStageView
      *
      * @param StageAnswer $stage
      * @param list<string> $blocked
+     * @param list<string> $blockedBy players who blocked the viewer - their guests leave too (hosts stay)
      * @return StageAnswer
      */
-    private static function withoutPlayers(array $stage, array $blocked): array
+    private static function withoutPlayers(array $stage, array $blocked, array $blockedBy = []): array
     {
         if ($stage['speaker'] !== null) {
             $stage['speaker'] = self::strip($stage['speaker'], $blocked);
@@ -284,12 +293,14 @@ final readonly class OnlineStageView
 
         $stage['cameras'] = array_map(static fn (array $ref): array => self::strip($ref, $blocked), $stage['cameras']);
 
-        // A guest the viewer blocked is not on their stage at all - no picture, no id (a host keeps the voice: it speaks for
-        // the event). Their voice in the lounge is the lounge's (LoungeVenue::forViewer() leaves it out)
+        // A guest the viewer blocked, or who blocked the viewer (as the lounge hides a camera from its blockers), is not on
+        // their stage at all - no picture, no id (a host keeps the voice: it speaks for the event). Their voice in the
+        // lounge is the lounge's (LoungeVenue::forViewer() leaves it out)
+        $notGuests = [...$blocked, ...$blockedBy];
         $spotlight = [];
 
         foreach ($stage['spotlight'] as $ref) {
-            if ($ref['kind'] === StageSourceKind::Participant->value && isset($ref['_player']) && in_array($ref['_player'], $blocked, true)) {
+            if ($ref['kind'] === StageSourceKind::Participant->value && isset($ref['_player']) && in_array($ref['_player'], $notGuests, true)) {
                 continue;
             }
 
@@ -301,7 +312,7 @@ final readonly class OnlineStageView
         unset($stage['_guestPlayers']);
         $stage['guests'] = array_values(array_filter(
             $stage['guests'],
-            static fn (string $guest): bool => !isset($players[$guest]) || !in_array($players[$guest], $blocked, true),
+            static fn (string $guest): bool => !isset($players[$guest]) || !in_array($players[$guest], $notGuests, true),
         ));
 
         return $stage;

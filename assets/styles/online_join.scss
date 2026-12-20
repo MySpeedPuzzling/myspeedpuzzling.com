@@ -385,6 +385,25 @@
     }
 }
 
+// Who somebody is: side by side where there is room, the new person's name field below all of them
+@media (min-width: 768px) {
+    .online-venue-who {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        column-gap: 1.75rem;
+
+        legend,
+        .online-venue-new-name {
+            flex: 0 0 100%;
+        }
+
+        .online-venue-new-name {
+            order: 1;
+        }
+    }
+}
+
 // Every answer of a check-in in one row where there is room, one under the other on a phone
 .online-venue-buttons,
 .online-venue-choices {

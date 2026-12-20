@@ -2023,18 +2023,22 @@ is through.
 
 ### What happens
 
-The own name is decided first, by the rules of part A. Waiting for a host = the whole request waits, with all names. Then
-per round, under the event's lock:
+The own name is decided first, by the rules of part A. Only an unclear **own** name (or nobody of that name at an event
+that has no place without a partner) keeps a person at the door, with all names. Whoever is in by their own name is in at
+once; an unclear **partner** is a question to the host meanwhile (review of #1100, 2026-12-20). Then per round, under the
+event's lock:
 
 | Case | Result |
 |---|---|
 | I am in a pair or team of this round already (the organiser's list) | in with it; typed partners are ignored, the answer says "You are in with Ben" |
-| My partner, exactly one match, is in one with a free place and no other name there | I join it |
-| My partner is on the list, one exact match, no pair yet, no account | the pair is made of the two entries |
-| The same, but with an account | a request to the host; a partner **picked** from my co-puzzlers gets the existing question (`CompetitionJoinInvite`) and plays meanwhile as a name |
-| Nobody of that name, the round takes people by link | a new person, as the join link does |
-| Similar name, several, already in another pair, round full, joining closed | one request to the host with all names |
-| "I don't know yet" / empty | I am in; the attendance view lists me under "Without a partner" |
+| My partner, exactly one match, has not come yet and is in one with a free place where nobody has come yet | I join it |
+| My partner is on the list, one exact match, not come yet, no pair yet, no account | the pair is made of the two entries |
+| My partner **has come** (checked in, opened their link, an online entry, not let in before) or has an account | a host confirms - unless they named me for this round themselves: then we both said it, and the pair is made |
+| Picked from my co-puzzlers | the existing question (`CompetitionJoinInvite`); they play meanwhile as a name |
+| Nobody of that name, the round takes people by link | a new person, as the join link does (at most 10 by one form) |
+| Similar name, several, already in another pair, round full, joining closed | I am in, a host confirms the pair |
+| "I don't know yet" | I am in; the attendance view lists me under "Without a partner" |
+| Nothing typed | I am in as before; under "Without a partner" only when the list enters me in that round |
 
 - **The partner may come on their own device.** The check-in of one does **not** mark the other as used, or the partner's
   own check-in would become a request. The attendance view says "came with Anna" until they come themselves. Then the
@@ -2069,55 +2073,88 @@ before the event, which works today.
 
 **The form.** `online_venue/_teams_question.html.twig`: one folded `<details>` for each pair and team round that has not
 started ("Who is your partner?" + the round's name), open after an error. The fields are the join page's own, taken out of
-it into `online_join/_partners.html.twig` and `_team_name.html.twig`. An event with pair and team rounds only opens them and
-wants an answer: a name or "I don't know yet" (422 otherwise, before anybody is looked up). The questions are the same for
-everybody. They come with the events' one statement (`GetVenueEvents` → `VenueEvent::$teamRounds`), so an event with
-individual rounds only has neither a field nor a query more. Several events open: only the chosen one's questions show
-(`online_venue_form_controller.js`). Posted as `teams[<round>][members][i][name|pick]`, `[name]`, `[later]`.
+it into `online_join/_partners.html.twig` and `_team_name.html.twig`. "I don't know yet" is in every question; it goes while
+a name stands there (a name typed beside the tick wins). An event with pair and team rounds only opens the questions and
+wants an answer (422 otherwise, before anybody is looked up). **"Same partner as in Round 2"** stands under a later question
+of the same size once an earlier one has a name and this one none; a tap fills it, nothing is filled by itself
+(`online_venue_form_controller.js`; without the script there is no button). The questions are the same for everybody and
+come with the events' one statement (`GetVenueEvents` -> `VenueEvent::$teamRounds`), so an event with individual rounds only
+has no field, no query and no cookie more. Posted as `teams[<round>][members][i][name|pick]`, `[name]`, `[later]`.
 
-**The decision** (`CheckInToVenueHandler`, under the event's lock): the own name first, then `VenueTeamPlanner::forGuest()` for
-every round - reads only, each round's row locked and read again - and only then the writes (`VenueTeamWriter`). One doubt in
-one round = nothing is written and the host gets one request with all names. `OnlineTeamSetUp` makes the pair or team for
-the join link and the venue alike.
+**The decision** (`CheckInToVenueHandler`, under the event's lock): the own name first, then `VenueTeamPlanner::forGuest()`
+for every round - reads only, each round's row locked and read again - and only then the writes (`VenueTeamWriter`). Each
+round stands for itself: a clear one becomes a plan, an unclear one goes to `online_check_in_request.partners_to_confirm`.
+The writer reads the online entries once more and makes no team with two of them: that round goes to the host as well.
 
 | Case | Test (`OnlineVenueTeamsCheckInTest`) |
 |---|---|
 | in a pair or team already | `testWhoIsInAPairAlreadyIsInWithItWhateverTheyType` |
-| the partner's pair or team has a free place | `testAPartnerWithAFreePlaceIsJoined` |
+| the partner's pair or team has a free place | `testAPartnerWithAFreePlaceIsJoined`, `testATeamOfFourStartsWithTwoNamesAndTheFourthTakesTheFreePlace` |
+| somebody of that team has come already | `testATeamSomebodyPlaysInAlreadyIsNotJoinedByNamingAnotherMember` |
 | two people of the list; the partner later on their own device | `testTwoPeopleOfTheListBecomeAPairAndThePartnerComesOnTheirOwnDevice` |
-| the partner has an account | `testAPartnerWithAnAccountNeedsAHost` |
+| the partner has come: each reason | `testAPartnerWhoHasComeIsNeverTakenByAName` |
+| both have come and name each other | `testTwoWhoHaveComeAndNameEachOtherAreAPairWithoutAHost` |
+| the partner's phone plays in the round | `testAPartnerWhosePhonePlaysInTheRoundAlreadyIsRefusedToTheHostToo` |
+| the partner has an account | `testAPartnerWithAnAccountNeedsAHost`, `testAHostTakesAnAccountHolderOnlyWhenTheySaySo` |
 | picked from the co-puzzlers | `testAPartnerPickedFromTheCoPuzzlersIsAskedAndPlaysMeanwhileAsAName` |
-| nobody of that name | `testNobodyOfThatNameIsANewPersonForEveryRoundTheyAreNamedFor`, `testAnEventOfPairsOnlyTakesANewPersonTogetherWithAPartner` |
-| similar, several, waitlisted, taken back, replaced, in another pair, a team with an account in it, full, begun, closed | `testEveryDoubtIsOneRequestToTheHostWithAllNames` |
+| nobody of that name | `testNobodyOfThatNameIsANewPersonForEveryRoundTheyAreNamedFor`, `testAnEventOfPairsOnlyTakesANewPersonTogetherWithAPartner`, `testOneFormMakesOnlySoManyNewPeople` |
+| similar, several, waitlisted, taken back, replaced, in another pair, a team with an account in it, full, begun, closed | `testEveryDoubtIsOneQuestionToTheHostWithAllNames`, `testAPartnersUnclearNameDoesNotKeepThePersonAtTheDoor` |
 | "I don't know yet" / empty | `testWithoutAPartnerTheyAreInAsBefore` |
+| who joins a team is not its captain | `testWhoJoinsATeamIsNotItsCaptainAndTheTeamStillGetsOne` |
 
-- **What the door gives away.** In at once or waiting is all there is, as in part A; every reason to wait has the same
-  answer, the same cookies and the same page, which repeats only what was typed
-  (`OnlineVenueTeamsPagesTest::testEveryReasonToWaitLooksTheSame`). Errors are about the typed text alone (own name, a name
-  twice, too long). A pick that is no longer offered (a block) is treated as a typed name, not as an error. A solve recorded
-  in advance is never looked at.
+- **Never by a name alone.** Somebody who came is in a pair only by their own word, by a host's or by their own invitation.
+  "Their own word" = their own check-in, or their own signed-in one, named this person for this round and no host closed it
+  since. An account holder counts the same way: they signed in and said it themselves.
+- **The captain.** Joining never takes the captain's seat. `ClaimOnlineTeamCaptain` gives it to whoever's phone starts first.
+- **What the door gives away.** An unclear own name waits, a clear one is in: as in part A. With a partner there is one
+  difference more, and it is accepted: "you are in with Ben" at once or "with Ben - the organiser will confirm". It tells
+  that the list has one free Ben (or none) or that something about the name needs a host. It never tells what: every reason
+  has the same redirect, the same cookies and the same words, which repeat only what was typed
+  (`OnlineVenueTeamsPagesTest::testEveryReasonToConfirmLooksTheSame`). What stands against trying names: the passcode, the
+  robot check, a host who sees every check-in, and **limits** for check-ins that name partners: 10 in 10 minutes for a
+  device (cookie `msp_venue_device`, set only by a form with such a question; an account; without both the address), 200 for an
+  address, so a hall on one network has room (`online_venue_partners`, `online_venue_partners_ip`). A repeat of the same form
+  and a check-in without a name never count. Errors are about the typed text alone. A pick that is no longer offered (a
+  block) is treated as a typed name, not as an error. A solve recorded in advance is never looked at.
+- **The puzzler's page** says it above the screen, a line for each pair or team round to come: "Round 2: you are in with Ben",
+  "Round 2: with Sam Double - the organiser will confirm", "Round 2: no partner yet". Panel `partners` (§0's seam,
+  `partners_panel.js`): drawn from the page at once, read again from `GET /api/compete/{token}/partners` on `online.people` and
+  every 20 s without a stream, so a host's answer changes it by itself. The round the page is about has its own team box and
+  is left out of "in with". No element for an event without such rounds.
 - **Who may enter a round by a name.** Somebody without an entry in the round needs it to take people by link
   (`OnlineJoinWindow`, not with managed registration), the partner of the list as much as a new person. Two people the
   organiser entered need nothing.
 - **One person per name**: "Wren" named for two rounds is one new participant.
-- **The host's one answer** (`_request_partners.html.twig`): who the person is and who each partner is - somebody of the list
-  with what tells them apart (rounds, table, "with Ben"), a new person, or left out; the one clear answer is chosen already.
-  "Let in all", "Let in only …", "Don't let in". A host may put an account holder into the pair, never move somebody out of
-  another one (`partner_in_a_team`). A round that began meanwhile is left as it is and said. A request without partners
-  looks as before.
-- **Attendance**: who was brought along stands under Arrived or Not on your list with "Came with …" and no Take back until
-  they check in themselves; "Without a partner" lists who is here and has nobody, per round, all rounds that have not started.
+
+**The hosts' page** (`online_venue_attendance`):
+
+- **At the door** first: who can not get in without an answer. Who the person is and who each partner is
+  (`_who_question.html.twig`): where it is clear (one free person of that name, or nobody of it) one line says what happens, with
+  "Change"; only the rest is open. "Let in all", "Let in only ...", "Don't let in" in one row.
+- **Pairs and teams to confirm** below (`_partners_to_confirm.html.twig`, `ConfirmVenuePartners`, POST `online_venue_partners`):
+  these people are in. One name in one round = one tap on the right person; several = the same questions and "Confirm".
+  "No partner for now" closes it and the round counts as "no partner yet". A round that began in between: nothing changes,
+  the row says so. A question closes by itself when the pair comes about another way (`VenuePartnerQuestion::isOpen()`).
+- **Nothing is taken by default but what is clear**: an answer without a choice for an account holder, somebody who came or
+  one of several is refused (`partner_not_chosen`). A host never moves somebody out of another pair (`partner_in_a_team`) and
+  never pairs a phone that has its own online entry in the round (`partner_is_playing`; rare, as a person without teammates has no
+  online entry in a pair round - `OnlineEntryHolder::rowOf()`).
+- **"Already checked in" means checked in.** Somebody who only opened their personal link stands under "Missing" and is said to
+  have "opened their link already"; somebody refused before "not let in before".
+- **"Without a partner"** lists who is here and is entered in that round without a partner, or said "I don't know yet" for it
+  (or got a host's "no partner for now"). Nobody else.
+- **Attendance**: who was brought along stands under Arrived or Not on your list with "Came with ..." and no Take back until
+  they check in themselves.
 - **Take back** undoes exactly what `came_with` says: the pair it made goes, entries it made go (not one whose person came
   since or whose phone joined the round), new people who never came go. A pair somebody else joined since stays without this
-  person. A running round and one with results never change.
-- **The puzzler** reads "Pairs: you are in with Ben" on their competition page for every later pair or team round
-  (`GetPartnersAtEvent`, one statement a page); the round the page is about has its own team box.
+  person. A running round and one with results never change. An open question goes with it.
 - **Boards, people, lounge** learn of it by `SignalOnlineEventPeopleChanged`, cached lookups of the links touched go after
   the commit (`VenueCheckInOutcome::$changedTokens`).
-- **Data**: `online_check_in_request.teams` and `came_with` (jsonb, default `[]`, so an old container's rows and messages
-  stay readable). An old container that answers such a request during the deploy lets in the person alone. Account deletion
-  empties names picked from the account. Names never reach Sentry (`GenericObjectSerializer`).
-- **Canaries**: Blocklist (co-puzzlers at the door), PrivateProfile, Draft, HtmlEscaping.
+- **Data**: `online_check_in_request.teams`, `came_with` and `partners_to_confirm` (jsonb, default `[]`, so an old container's rows
+  and messages stay readable). An old container that answers such a request during the deploy lets in the person alone.
+  Account deletion empties names picked from the account. Names never reach Sentry (`GenericObjectSerializer`).
+- **Canaries**: Blocklist (co-puzzlers at the door), PrivateProfile (the line, its read and the pairs to confirm), Draft,
+  HtmlEscaping.
 
 ## 10. Files and order
 

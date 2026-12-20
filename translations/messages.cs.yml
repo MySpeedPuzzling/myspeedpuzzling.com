@@ -23996,6 +23996,8 @@ online_venue:
         no_venue: "Pořadatel této soutěže nemá online místo. Příchody z tabulky účastníků se tu ukazují také."
         waiting: "Čekají na odpověď (%count%)"
         waiting_help: "Jméno, které potřebuje vás: propojené s účtem, už použité, na seznamu víckrát, jen podobné, nebo chybí na seznamu a soutěž už nové lidi nebere."
+        at_the_door: "U dveří (%count%)"
+        at_the_door_help: "Bez vaší odpovědi se dovnitř nedostanou."
         waiting_none: "Nikdo nečeká."
         arrived: "Přišli (%count%)"
         newcomers: "Nejsou na vašem seznamu (%count%)"

@@ -12,7 +12,7 @@
 #}
 <div data-venue-attendance-list>
     <section class="mng-form-section" id="venue-waiting" tabindex="-1">
-        {{ include('organizer/_section_head.html.twig', {title: 'online_venue.attendance.waiting'|trans({'%count%': waiting|length}), help: 'online_venue.attendance.waiting_help'|trans}, with_context: false) }}
+        {{ include('organizer/_section_head.html.twig', {title: ('online_venue.attendance.' ~ (to_confirm is empty ? 'waiting' : 'at_the_door'))|trans({'%count%': waiting|length}), help: ('online_venue.attendance.' ~ (to_confirm is empty ? 'waiting_help' : 'at_the_door_help'))|trans}, with_context: false) }}
         {% if waiting is empty %}
             <div class="mng-card"><p class="mng-section-help mt-0 mb-0">{{ 'online_venue.attendance.waiting_none'|trans }}</p></div>
         {% else %}

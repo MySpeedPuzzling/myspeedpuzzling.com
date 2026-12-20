@@ -902,6 +902,7 @@
                 "^/api/compete/[^/?]+/giveaways(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/lounge(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/messages(?:\\?.*)?$",
+                "^/api/compete/[^/?]+/partners(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/people(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/people/[^/?]+/card(?:\\?.*)?$",
                 "^/api/compete/[^/?]+/profile(?:\\?.*)?$",

@@ -23999,6 +23999,8 @@ online_venue:
         no_venue: "El organizador de esta competición no tiene sala en línea. Las entradas de la hoja de participantes también aparecen aquí."
         waiting: "Esperando respuesta (%count%)"
         waiting_help: "Un nombre que te necesita: vinculado a una cuenta, ya usado, varias veces en la lista, solo parecido, o que no está en la lista cuando la competición no admite a nadie nuevo."
+        at_the_door: "En la puerta (%count%)"
+        at_the_door_help: "No pueden entrar hasta que respondas."
         waiting_none: "Nadie espera."
         arrived: "Han llegado (%count%)"
         newcomers: "No están en tu lista (%count%)"

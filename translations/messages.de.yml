@@ -23996,6 +23996,8 @@ online_venue:
         no_venue: "Der Veranstalter dieses Wettbewerbs hat keinen Online-Treffpunkt. Check-ins aus der Teilnehmertabelle erscheinen hier auch."
         waiting: "Warten auf eine Antwort (%count%)"
         waiting_help: "Ein Name, der Sie braucht: mit einem Konto verbunden, schon verwendet, mehrmals auf der Liste, nur ähnlich, oder nicht auf der Liste, während der Wettbewerb niemand Neues aufnimmt."
+        at_the_door: "An der Tür (%count%)"
+        at_the_door_help: "Sie kommen erst hinein, wenn Sie antworten."
         waiting_none: "Niemand wartet."
         arrived: "Da (%count%)"
         newcomers: "Nicht auf Ihrer Liste (%count%)"

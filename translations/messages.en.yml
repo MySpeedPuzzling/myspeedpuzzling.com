@@ -24257,6 +24257,8 @@ online_venue:
         no_venue: "This competition's organiser has no online venue. Check-ins from the participants sheet show here too."
         waiting: "Waiting for an answer (%count%)"
         waiting_help: "A name that needs you: linked to an account, already used, on the list more than once, only similar, or not on your list while the event takes nobody new."
+        at_the_door: "At the door (%count%)"
+        at_the_door_help: "They can't get in until you answer."
         waiting_none: "Nobody is waiting."
         arrived: "Arrived (%count%)"
         newcomers: "Not on your list (%count%)"

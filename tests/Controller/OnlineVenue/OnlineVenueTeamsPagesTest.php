@@ -287,6 +287,7 @@ final class OnlineVenueTeamsPagesTest extends WebTestCase
         $crawler = $this->browser->request('GET', self::ATTENDANCE);
         self::assertSame(['venue-waiting', 'venue-partners'], $crawler->filter('[data-venue-attendance-list] > section[id]')->extract(['id']));
         self::assertCount(1, $crawler->filter('#venue-waiting [data-venue-waiting]'));
+        self::assertStringContainsString('At the door (1)', $crawler->filter('#venue-waiting')->text());
         $one = $crawler->filter('[data-venue-confirm="' . $arthur . '"]');
         self::assertSame([...$doubles, 'new'], $one->filter('[data-venue-confirm-as]')->extract(['data-venue-confirm-as']));
         self::assertStringContainsString('2 people called Sam Double', $one->filter('[data-venue-alike]')->text());

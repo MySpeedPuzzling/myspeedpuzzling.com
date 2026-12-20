@@ -200,7 +200,7 @@ readonly final class AnswerVenueCheckInRequestHandler
             $byRound[$entry->round->id->toString()] = $entry;
         }
 
-        return $this->teamPlanner->byHost($request->competition, $own, $ownName, $byRound, $replaced, $request->player, $request->teams(), $message->partners, $message->partnerNames, $now);
+        return $this->teamPlanner->byHost($request->competition, $own, $ownName, $byRound, $replaced, $request->player, $request->teams(), $message->partners, $message->partnerNames, $now, $message->together);
     }
 
     /**
@@ -389,7 +389,7 @@ readonly final class AnswerVenueCheckInRequestHandler
         }
 
         $request->accept($participant, $host, $now, $created, $replaced, $linkedAccount);
-        $made = $this->teamWriter->write($teams['plans'], $participant, $request->player, $request->competition->registrationManaged ? RegistrationStatus::Reserved : null);
+        $made = $this->teamWriter->write($teams['plans'], $participant, $request->player, byHost: true, registration: $request->competition->registrationManaged ? RegistrationStatus::Reserved : null);
         $request->partnersAnswered($made->notMade, $teams['alone'], $made->cameWith);
 
         return $made;

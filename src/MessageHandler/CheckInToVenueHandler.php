@@ -329,7 +329,7 @@ readonly final class CheckInToVenueHandler
             $earlier->answeredAgain(array_map(static fn (VenueTeam $team): string => $team->roundId, $teams));
         }
 
-        $made = $this->teamWriter->write($theirTeams->plans, $participant, $player);
+        $made = $this->teamWriter->write($theirTeams->plans, $participant, $player, byHost: false);
         $record->broughtAlong($made->cameWith);
         $record->leavePartnersToConfirm([...$theirTeams->toConfirm, ...$made->notMade]);
         $this->requestRepository->save($record);

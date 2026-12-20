@@ -21,6 +21,7 @@ readonly final class ConfirmVenuePartners implements SerializedByLock
      * @param array<string, array<int, string>> $partners
      * @param array<string, array<int, string>> $partnerNames
      * @param null|list<string> $roundIds
+     * @param list<string> $together
      */
     public function __construct(
         // The event the caller was authorised on (ONLINE_ROUNDS_MANAGE)
@@ -30,6 +31,8 @@ readonly final class ConfirmVenuePartners implements SerializedByLock
         public array $partners = [],
         public array $partnerNames = [],
         public null|array $roundIds = null,
+        // What the host confirmed about pairs/teams that play already (VenueTogetherQuestion::$key)
+        public array $together = [],
     ) {
     }
 

@@ -15,6 +15,7 @@ use SpeedPuzzling\Web\Query\GetRefusedParticipantLinks;
 use SpeedPuzzling\Web\Query\GetUserBlocks;
 use SpeedPuzzling\Web\Repository\CompetitionJoinInviteRepository;
 use SpeedPuzzling\Web\Repository\OnlineCheckInRequestRepository;
+use SpeedPuzzling\Web\Repository\ParticipantLinkRequestRepository;
 use SpeedPuzzling\Web\Repository\PlayerRepository;
 use SpeedPuzzling\Web\Services\CompetitionSelfJoin;
 use SpeedPuzzling\Web\Services\ParticipantLinking\ParticipantLinks;
@@ -33,7 +34,8 @@ use Symfony\Component\Messenger\Attribute\AsMessageHandler;
  *
  * **Somebody else has come to the place** (a host let a guest in as it at the online venue, venue-parts.md §9): a yes would make
  * one participant of two people and the guest's result the account's. It links nobody then: it becomes a claim the organiser
- * decides on the participants sheet, the invite stays open - approved = linked there, declined = not available from then on.
+ * decides on the participants sheet, the invite stays open - approved = linked there, declined = the page says so from then on.
+ * A no after such a yes takes the claim back.
  */
 #[AsMessageHandler]
 readonly final class AnswerCompetitionJoinInviteHandler
@@ -46,6 +48,7 @@ readonly final class AnswerCompetitionJoinInviteHandler
         private ParticipantLinks $participantLinks,
         private OnlineCheckInRequestRepository $checkInRequestRepository,
         private GetRefusedParticipantLinks $getRefusedParticipantLinks,
+        private ParticipantLinkRequestRepository $linkRequestRepository,
         private MessageBusInterface $messageBus,
         private ClockInterface $clock,
     ) {
@@ -76,6 +79,13 @@ readonly final class AnswerCompetitionJoinInviteHandler
 
         if ($message->accept === false) {
             $invite->answer(JoinInviteAnswer::Declined, $now);
+
+            // Their yes of before waits for the organiser: nobody may approve it any more
+            foreach ($this->linkRequestRepository->pendingOfParticipant($member) as $request) {
+                if ($request->player->id->toString() === $message->playerId) {
+                    $this->participantLinks->withdraw($request, $now);
+                }
+            }
 
             return true;
         }

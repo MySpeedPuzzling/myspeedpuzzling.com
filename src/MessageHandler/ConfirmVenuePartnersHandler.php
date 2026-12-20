@@ -8,6 +8,7 @@ use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\OnlineCheckInRequestNotFound;
 use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
+use SpeedPuzzling\Web\Exceptions\VenueTogetherNotConfirmed;
 use SpeedPuzzling\Web\Message\ConfirmVenuePartners;
 use SpeedPuzzling\Web\Message\SignalOnlineEventPeopleChanged;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
@@ -28,7 +29,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
  * - **Yes**: the pairs/teams are made as the host chose them (VenueTeamPlanner::byHost(), VenueTeamWriter) and become part
  *   of the check-in - a take-back undoes them like those it made itself. A round where the host chose nobody, and a **no**,
  *   leave the person in it without a partner ("Without a partner" in the attendance view).
- * - While the round runs the pair is made too and starts on the round's clock; one that is over stays as it is, the
+ * - While the round runs the pair is made too and starts on the round's clock (one that plays already only once the host
+ *   confirmed what they read, VenueTogetherNotConfirmed); one that is over stays as it is, the
  *   question is closed and the host told.
  * - The rounds the host was not asked about (ConfirmVenuePartners::$roundIds) wait on.
  * Refused while there is nothing to confirm (any more): answered by another host, taken back, the person removed. The
@@ -51,6 +53,7 @@ readonly final class ConfirmVenuePartnersHandler
      * @throws OnlineCheckInRequestNotFound
      * @throws CompetitionParticipantNotFound
      * @throws VenueAnswerRefused
+     * @throws VenueTogetherNotConfirmed
      */
     public function __invoke(ConfirmVenuePartners $message): VenueCheckInAnswer
     {
@@ -72,10 +75,10 @@ readonly final class ConfirmVenuePartnersHandler
         }
 
         $answered = $message->accept
-            ? $this->teamPlanner->byHost($request->competition, $participant, $participant->name, [], null, $request->player, $teams, $message->partners, $message->partnerNames, $this->clock->now())
+            ? $this->teamPlanner->byHost($request->competition, $participant, $participant->name, [], null, $request->player, $teams, $message->partners, $message->partnerNames, $this->clock->now(), $message->together)
             : ['plans' => [], 'unchanged' => [], 'alone' => array_map(static fn (VenueTeam $team): string => $team->roundId, $teams)];
 
-        $made = $this->teamWriter->write($answered['plans'], $participant, $request->player, $request->competition->registrationManaged ? RegistrationStatus::Reserved : null);
+        $made = $this->teamWriter->write($answered['plans'], $participant, $request->player, byHost: true, registration: $request->competition->registrationManaged ? RegistrationStatus::Reserved : null);
         $waitOn = array_map(static fn (VenueTeam $team): string => $team->roundId, array_filter($open, static fn (VenueTeam $team): bool => in_array($team, $teams, true) === false));
         $request->partnersAnswered([...$made->notMade, ...$waitOn], $answered['alone'], $made->cameWith);
         $this->messageBus->dispatch(new SignalOnlineEventPeopleChanged($request->competition->id->toString()), [new DispatchAfterCurrentBusStamp()]);

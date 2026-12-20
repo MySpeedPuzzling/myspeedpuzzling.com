@@ -29,8 +29,8 @@ use Symfony\Component\Messenger\Stamp\DispatchAfterCurrentBusStamp;
 /**
  * Does what VenueTeamPlanner decided (docs/features/online-competitions/venue-parts.md §9), and undoes it when a host takes
  * the check-in back. Inside a handler under the event's participants lock. The one thing looked at again here are the online
- * entries, which the phones write without that lock: a pair/team that would hold two is not made, its round is a host's
- * question (VenueTeamsMade::$notMade). Whatever it changes is told to the event's open pages after the commit
+ * entries, which the phones write without that lock: a pair/team that would hold two, or - without a host's word - share a
+ * solve recorded in advance, is not made, its round is a host's question (VenueTeamsMade::$notMade). Whatever it changes is told to the event's open pages after the commit
  * (SignalOnlineEventPeopleChanged, the live boards too); the caller forgets the cached heartbeat lookups of the links it
  * returns (OnlineAccessLight::forget()).
  *
@@ -45,18 +45,21 @@ readonly final class VenueTeamWriter
         private CompetitionParticipantRepository $participantRepository,
         private CompetitionParticipantRoundRepository $participantRoundRepository,
         private OnlineEntryRepository $onlineEntryRepository,
+        private VenueTeamRecordings $teamRecordings,
         private MessageBusInterface $messageBus,
     ) {
     }
 
     /**
      * @param list<VenueTeamPlan> $plans
+     * @param bool $byHost a host said who plays with whom, and read of a solve recorded in advance
      * @param null|RegistrationStatus $registration of the new people, where the event manages registration
      */
-    public function write(array $plans, CompetitionParticipant $own, null|Player $player, null|RegistrationStatus $registration = null): VenueTeamsMade
+    public function write(array $plans, CompetitionParticipant $own, null|Player $player, bool $byHost, null|RegistrationStatus $registration = null): VenueTeamsMade
     {
-        // Before the first write: a phone may have made an entry of its own since the plan (the phones' writes take another lock)
-        $notMade = array_values(array_filter($plans, $this->wouldHoldTwoEntries(...)));
+        // Before the first write: a phone may have made an entry, or recorded a solve in advance, since the plan (the phones'
+        // writes take another lock)
+        $notMade = array_values(array_filter($plans, fn (VenueTeamPlan $plan): bool => $this->wouldHoldTwoEntries($plan) || ($byHost === false && $this->teamRecordings->needAHost($plan))));
         $cameWith = [];
         $tokens = [];
         $partners = [];

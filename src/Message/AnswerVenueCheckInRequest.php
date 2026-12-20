@@ -24,6 +24,7 @@ readonly final class AnswerVenueCheckInRequest implements SerializedByLock
      * @param list<string> $roundIds
      * @param array<string, array<int, string>> $partners
      * @param array<string, array<int, string>> $partnerNames
+     * @param list<string> $together
      */
     public function __construct(
         // The event the caller was authorised on (ONLINE_ROUNDS_MANAGE)
@@ -39,6 +40,8 @@ readonly final class AnswerVenueCheckInRequest implements SerializedByLock
         public bool $withoutPartners = false,
         public array $partners = [],
         public array $partnerNames = [],
+        // What the host confirmed about pairs/teams that play already (VenueTogetherQuestion::$key)
+        public array $together = [],
     ) {
     }
 

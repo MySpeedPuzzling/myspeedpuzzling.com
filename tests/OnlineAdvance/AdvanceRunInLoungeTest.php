@@ -583,7 +583,6 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     {
         yield 'a host puts them into the pair in the participants sheet' => ['sheet'];
         yield 'a host types the pair in at the results desk' => ['desk'];
-        yield 'they name the partner at the venue\'s check-in' => ['check-in'];
         yield 'a host confirms the partner they named' => ['confirm'];
         yield 'a host confirms them while the round runs' => ['late'];
     }
@@ -596,7 +595,7 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
     {
         $team = null;
         $venueId = '';
-        $atTheDoor = in_array($way, ['check-in', 'confirm', 'late'], true);
+        $atTheDoor = in_array($way, ['confirm', 'late'], true);
 
         if ($way === 'sheet' || $atTheDoor) {
             $this->roundOfPairs();
@@ -621,17 +620,15 @@ final class AdvanceRunInLoungeTest extends KernelTestCase
         self::assertSame([self::NORA, self::OLIVIA], $this->cameras());
 
         if ($atTheDoor) {
-            $bus->dispatch(new CheckInToVenue($checkIn, $venueId, self::EVENT, OnlineVenueScene::PASSCODE, null, 'Nora Notoken', null, 'the-form', teams: [new VenueTeam(self::LATER, [new OnlineJoinMember($way === 'check-in' ? 'Arthur Anonymous' : 'Arthur')])]));
-            self::assertSame($way === 'check-in', $this->isSwitchedOff(self::NORA));
+            $bus->dispatch(new CheckInToVenue($checkIn, $venueId, self::EVENT, OnlineVenueScene::PASSCODE, null, 'Nora Notoken', null, 'the-form', teams: [new VenueTeam(self::LATER, [new OnlineJoinMember('Arthur Anonymous')])]));
+            self::assertFalse($this->isSwitchedOff(self::NORA), 'Her word alone gets her into no pair with a recording');
 
             if ($way === 'late') {
                 $this->scene->roundRan(1);
                 self::getContainer()->get(EntityManagerInterface::class)->clear();
             }
 
-            if ($way !== 'check-in') {
-                $bus->dispatch(new ConfirmVenuePartners(self::EVENT, $checkIn, true, partners: [self::LATER => [self::ARTHUR]]));
-            }
+            $bus->dispatch(new ConfirmVenuePartners(self::EVENT, $checkIn, true, partners: [self::LATER => [self::ARTHUR]]));
         } elseif ($team !== null) {
             $applied = $this->applySheetChanges([self::sheetGroup(self::placeChange(self::NORA, self::LATER, 'out', 'team:' . $team))], competitionId: self::EVENT);
             self::assertSame(['applied'], self::groupStatuses($applied));

@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Entity\OnlineRound;
 use SpeedPuzzling\Web\Entity\Player;
 use SpeedPuzzling\Web\Exceptions\CompetitionParticipantNotFound;
 use SpeedPuzzling\Web\Exceptions\VenueAnswerRefused;
+use SpeedPuzzling\Web\Exceptions\VenueTogetherNotConfirmed;
 use SpeedPuzzling\Web\Query\GetVenueNameCandidates;
 use SpeedPuzzling\Web\Query\GetVenueReplacement;
 use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
@@ -53,6 +54,7 @@ use SpeedPuzzling\Web\Value\VenueTeam;
  * - a partner nobody is called like: a new person - where the round takes people by link, as the join link does, and
  *   never more than MAX_NEW_PEOPLE of one form, nor than its address has room for (OnlineVenueAttempts);
  * - a partner picked from their co-puzzlers: a name and a question to that player (CompetitionJoinInvite);
+ * - a solve recorded in advance comes with it (VenueTeamRecordings): a host's word, whoever named whom;
  * - anything else (somebody who came, an account, a similar name, several, another pair, no free place, joining closed, the
  *   round begun): a host says who it is (VenueGuestTeams::$toConfirm). Never why: every round is worked out, whatever the
  *   first one said.
@@ -61,7 +63,8 @@ use SpeedPuzzling\Web\Value\VenueTeam;
  * byHost() - the same places, with who is who decided by the host: an account holder or somebody who came too, but only when
  * they chose them; never somebody out of another pair, never somebody whose phone has an online entry of its own in the
  * round (a pair/team has one). **While the round runs too** (hostMayChange()): with a hall at the door not every pair is
- * confirmed at GO, and a late one starts on the round's clock like everybody who comes late. A round that is over, or is
+ * confirmed at GO, and a late one starts on the round's clock like everybody who comes late - into a pair/team that plays or
+ * has finished already only once the host read what that means (VenueTeamsInPlay). A round that is over, or is
  * gone, is left out and told.
  *
  * @phpstan-import-type VenuePerson from GetVenueNameCandidates
@@ -85,6 +88,8 @@ readonly final class VenueTeamPlanner
         private OnlineEntryRepository $onlineEntryRepository,
         private OnlineJoinCoPuzzlers $coPuzzlers,
         private CompetitionSelfJoin $competitionSelfJoin,
+        private VenueTeamRecordings $teamRecordings,
+        private VenueTeamsInPlay $teamsInPlay,
     ) {
     }
 
@@ -151,6 +156,7 @@ readonly final class VenueTeamPlanner
                 && count($known) === count($members)
                 && count($brought) <= max(count($newPeople), min(self::MAX_NEW_PEOPLE, $newPeopleLeft))
                 && $this->nobodyIsSurprised($plan, $people, $mayBeTaken)
+                && $this->teamRecordings->needAHost($plan) === false
             ) {
                 $plans[] = $plan;
                 $newPeople = $brought;
@@ -169,12 +175,14 @@ readonly final class VenueTeamPlanner
      * @param list<VenueTeam> $teams
      * @param array<string, array<int, string>> $choices round id => per named partner: a participant's id, 'new' or 'none'
      * @param array<string, array<int, string>> $names   round id => per named partner: what a new one is called
+     * @param list<string> $together what the host read and confirmed about pairs/teams that play already (VenueTogetherQuestion::$key)
      *
      * @return array{plans: list<VenueTeamPlan>, unchanged: list<string>, alone: list<string>} unchanged = the names of the
      *     rounds that are over, alone = the ids of those where the host chose none of the partners
      *
      * @throws CompetitionParticipantNotFound
      * @throws VenueAnswerRefused
+     * @throws VenueTogetherNotConfirmed
      */
     public function byHost(
         Competition $competition,
@@ -187,6 +195,7 @@ readonly final class VenueTeamPlanner
         array $choices,
         array $names,
         DateTimeImmutable $now,
+        array $together = [],
     ): array {
         $teams = self::named($teams);
 
@@ -266,6 +275,20 @@ readonly final class VenueTeamPlanner
 
             $plan = $this->place($round, $ownRow, $members, $team->teamName, takesPeople: true);
             $plans[] = $plan instanceof VenueTeamPlan ? $plan : throw new VenueAnswerRefused($plan);
+        }
+
+        $questions = [];
+
+        foreach ($plans as $plan) {
+            $question = $this->teamsInPlay->questionOf($plan, $own !== null ? $own->name : $ownName, $now);
+
+            if ($question !== null && in_array($question->key, $together, true) === false) {
+                $questions[] = $question;
+            }
+        }
+
+        if ($questions !== []) {
+            throw new VenueTogetherNotConfirmed($questions);
         }
 
         return ['plans' => $plans, 'unchanged' => $unchanged, 'alone' => $alone];

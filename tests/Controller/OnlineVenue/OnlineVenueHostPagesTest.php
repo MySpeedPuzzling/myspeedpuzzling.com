@@ -309,7 +309,7 @@ final class OnlineVenueHostPagesTest extends WebTestCase
                 self::assertResponseIsSuccessful();
                 self::assertStringContainsString($said, $crawler->filter($line)->text(), $page);
                 self::assertSame([(string) $count], $crawler->filter('[data-online-venue-waiting-target="text"] [data-venue-waiting-now]')->extract(['data-venue-waiting-now']));
-                self::assertSame($count > 0 ? 1 : 0, $crawler->filter('[data-venue-waiting-now].is-waiting')->count());
+                self::assertCount($count > 0 ? 1 : 0, $crawler->filter('[data-venue-waiting-now].is-waiting'));
                 self::assertSame([[$waiting, $topic]], $crawler->filter('[data-controller~="online-venue-waiting"]')->extract(['data-online-venue-waiting-url-value', 'data-online-venue-waiting-topic-value']));
                 self::assertSame($attendance, $crawler->filter($page === $control ? $line : '[data-venue-today] a')->attr('href'));
             }

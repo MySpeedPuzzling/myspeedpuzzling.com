@@ -57,7 +57,8 @@ readonly final class ChooseAdvanceSolversHandler
         $shown = array_unique(array_map(strtolower(...), $message->shownParticipantIds));
 
         // Nobody new gets a permission for what no phone could record; taking one away always works. Before any write
-        if ($this->advanceSolving->isRecordingPossible($onlineRound) === false
+        if (
+            $this->advanceSolving->isRecordingPossible($onlineRound) === false
             && array_any($shown, static fn (string $id): bool => isset($chosen[$id]) && isset($given[$id]) === false)
         ) {
             throw new OnlineAdvanceRefused(OnlineAdvanceRefused::NO_RECORDING);

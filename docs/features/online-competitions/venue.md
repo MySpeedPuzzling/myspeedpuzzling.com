@@ -261,7 +261,9 @@ pinned, Apache-2.0 with MIT / BSD dependencies; about 930 kB unminified ESM, 168
   `StudioGuestPresence`, by the heartbeats of their link: no device of the person beat for `OnlinePresence::GONE_AFTER_MS`
   (62 s) - now, or at any time since they joined (`lastSeenOfPeople()` keeps the last such gap, so "gone and back before
   anybody looked" counts too). Anything shorter changes nothing; a second device is enough; another round's page counts;
-  pagehide alone says nothing (a reload looks the same). Presence that is down or was restarted ends nobody. No cron and
+  pagehide alone says nothing (a reload looks the same). Presence that can not be read, or was restarted, ends nobody (a guest
+  really gone then stays until "Thank you", at most 6 h); **our own silence counts as theirs** - heartbeats we could not
+  receive or store for more than 62 s end the guests on air, as they end the lounge's cameras. No cron and
   nothing in the heartbeat: whoever comes across them ends them (`LostStudioGuests` → `EndLostStudioGuests`, looked at again
   under the row lock) - the hosts' read of the invitations (every 3 s while a guest is on air), the next invitation (so a
   host invites again at once), the guest's own key to the studio (409 `studio_connection_lost`: nobody is put on air again

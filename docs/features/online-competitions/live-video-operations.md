@@ -95,7 +95,8 @@ and whom a page may show (`OnlinePeople`, the lounge's camera list), and our pag
 with a changed page could. What that means for an event with a secret puzzle in a later round of the same day, and what to
 look into: `docs/TODO.md` "Provider-level camera permissions on RealtimeKit".
 
-Old and new containers answer side by side for minutes, and the order of release and settings is free:
+Old and new containers answer side by side for minutes, and the order of release and settings is free (the migration goes
+before the new containers, as always: they read its column with every invitation to the studio):
 
 | Server has | The new release | The old release (during the change, after a rollback) |
 |---|---|---|

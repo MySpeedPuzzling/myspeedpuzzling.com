@@ -102,6 +102,8 @@ An invite unanswered for 2 minutes is `expired` (checked on read). The participa
 | `online_watch` | GET `/en/online-rounds/{roundId}/watch` (public unless the event is a draft) | VS |
 | `online_watch_token` | POST `/en/online-rounds/{roundId}/watch/token` (rate-limited per IP) | VS |
 
+Since 2026-12-20: `compete_api_video_token` for the studio answers 409 `studio_connection_lost` to a guest who was gone for too long; the state's `studio` (then only) and `online_studio`'s invitations (always) carry `connectionLostAtMs`.
+
 All errors are JSON `{"error": code}`. `video_unavailable` 409 applies when the env is empty or the round's `videoEnabled` is off.
 
 ---

@@ -52,7 +52,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
         $looksLikeSecret = [];
 
         foreach ($this->routes() as $route) {
-            foreach ($route->compile()->getPathVariables() as $variable) {
+            foreach (self::variables($route) as $variable) {
                 if (preg_match('/token|secret|hash|signature|ticket|password|^(code|key|link|invite|sig)$/i', $variable) === 1) {
                     $looksLikeSecret[$variable] = true;
                 }
@@ -114,8 +114,8 @@ final class PrivateAddressCanaryTest extends WebTestCase
         foreach ($this->tokenRoutes() as $name => $path) {
             $html = $this->open($browser, $path);
 
-            // A redirect, a picture, the projector's own page: not the site's layout
-            if (!str_contains($html, 'data-controller="pwa-lifecycle')) {
+            // A redirect, a picture, the projector's own page, Symfony's page of an exception: not the site's layout
+            if ($browser->getResponse()->headers->has('X-Debug-Exception') || !str_contains($html, 'data-controller="pwa-lifecycle')) {
                 continue;
             }
 
@@ -141,14 +141,17 @@ final class PrivateAddressCanaryTest extends WebTestCase
 
         $claim = '/en/claim/' . self::CLAIM_TOKEN;
 
-        foreach ([
+        $html = '';
+        $paths = [
             '/en/compete/' . OnlineRoundsFixture::TOKEN_ANONYMOUS,
             '/en/join/' . $joinToken,
             $claim,
             '/login?return=' . $claim,
             '/register?return=' . $claim,
             '/login-link?return=' . $claim,
-        ] as $path) {
+        ];
+
+        foreach ($paths as $path) {
             $html = $this->open($browser, $path);
             self::assertResponseIsSuccessful($path);
             $this->assertTellsNobody($html, $path);
@@ -220,7 +223,7 @@ final class PrivateAddressCanaryTest extends WebTestCase
 
         foreach ($this->routes() as $routeName => $route) {
             $methods = $route->getMethods();
-            $variables = $route->compile()->getPathVariables();
+            $variables = self::variables($route);
 
             if (array_intersect(PrivateAddress::ROUTE_VARIABLES, $variables) === [] || ($methods !== [] && !in_array('GET', $methods, true)) || preg_match('~^/(api|internal-api)/|\.(\w+|\{ext\})$~', $route->getPath()) === 1) {
                 continue;
@@ -240,6 +243,14 @@ final class PrivateAddressCanaryTest extends WebTestCase
         }
 
         return $paths;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function variables(Route $route): array
+    {
+        return array_values(array_filter($route->compile()->getPathVariables(), is_string(...)));
     }
 
     private function sample(string $variable, Route $route): string

@@ -40,6 +40,8 @@ final class ImportPuzzleTierRules
 {
     public const int MAX_CANDIDATES = 5;
     /** Trigram similarity of the names from which a catalogue puzzle is offered (README: to be checked on 200 labelled rows) */
+    /** From here on two names are the same one, a letter or an accent apart */
+    private const float SAME_NAME_THRESHOLD = 0.9;
     public const float SIMILAR_NAME_THRESHOLD = 0.6;
 
     /** A folded name shorter than this is never paired by its name for the player */
@@ -130,15 +132,24 @@ final class ImportPuzzleTierRules
     }
 
     /**
-     * After the similar-name search: similar names are always "choose" - whatever their score, whatever their piece
-     * count - and nothing similar is "none".
+     * After the similar-name search: similar names are always "choose", whatever their score, and nothing similar is
+     * "none".
+     *
+     * $otherPiecesBySameNameOnly (the import's piles): with another piece count only (nearly) the very name is
+     * offered - the same picture in another size, or a typo in the count. A name that is merely similar is another
+     * puzzle then, and would make a question of a puzzle we do not have (players took 8 of 39 such, 2026-12, against
+     * a third of the same names and nine in ten with the right count).
      *
      * @param list<array{puzzleId: string, pieces: int, score: float}> $similar the best first
      *
      * @return array{tier: ImportPuzzleTier, candidates: list<array{puzzleId: string, how: string, score: null|float, piecesDiffer: bool}>}
      */
-    public static function similar(null|int $pieces, array $similar): array
+    public static function similar(null|int $pieces, array $similar, bool $otherPiecesBySameNameOnly = false): array
     {
+        if ($otherPiecesBySameNameOnly && $pieces !== null) {
+            $similar = array_values(array_filter($similar, static fn (array $found): bool => $found['score'] >= self::SAME_NAME_THRESHOLD || abs($found['pieces'] - $pieces) <= 1));
+        }
+
         $candidates = [];
 
         foreach (array_slice($similar, 0, self::MAX_CANDIDATES) as $found) {

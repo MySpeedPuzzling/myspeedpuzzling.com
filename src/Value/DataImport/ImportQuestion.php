@@ -16,6 +16,9 @@ final readonly class ImportQuestion
     /** The answer "as the cells store it" of the year question */
     public const string YEAR_AS_STORED = 'stored';
 
+    /** The answer "only into my collection" of the question about solves without a day */
+    public const string COLLECTION_ONLY = 'collection_only';
+
     /**
      * @param list<string> $choices what the player may answer (a DurationReadingRule, a DateOrder, a
      *        ShortDateMeaning, "yes" / "no", a year or YEAR_AS_STORED); the year question also takes any year
@@ -48,8 +51,13 @@ final readonly class ImportQuestion
             return true;
         }
 
-        return $this->type === ImportQuestionType::Year
+        return $this->takesAnyYear()
             && preg_match('/^(19[5-9]\d|20\d\d|2100)$/', $answer) === 1;
+    }
+
+    public function takesAnyYear(): bool
+    {
+        return in_array($this->type, [ImportQuestionType::Year, ImportQuestionType::UndatedSolves], true);
     }
 
     /**

@@ -1046,7 +1046,7 @@ urgent first). Blocks, each with its count:
 4. **Reports**: Delete, Keep, Remove the person.
 5. Switches: Mute everyone, Hands only, Slow chat, Close chat, Call tables back, Close the lounge.
 6. **People**: where, microphone, camera; Mute, Ask to the stage, **Remove** → "Only take out" (may come back) /
-   "Take out for the rest of the event" (`LiveVideoBan`). A ban is by person: all rows and devices of the same player,
+   "Take out for the rest of the event" (`LiveVideoBan` without an end: the whole event, all its days; no cron deletes it, venue.md §7). A ban is by person: all rows and devices of the same player,
    and chat and tables with it. It never touches the round: their clock, Done and result go on.
 7. Tables with Visit. 8. **What happened**: who did what when.
 
@@ -1168,7 +1168,7 @@ out.
   20 s poll of `online-messages-host`): hands + voices, tapped Done and waiting (→ review), reports (Delete / Keep /
   Remove = for the rest of the event), switches, chat (host line, delete), people (Only take out / For the rest of the
   event - by person: `TakePersonOutOfVenue` takes every row of the same player out of every voice and hand, a ban is a
-  `LiveVideoBan` of the row and player until the event ends; the round is never touched), the log
+  `LiveVideoBan` of the row and player for the whole event, without an end; the round is never touched), the log
   (`online_moderation_action`, 30 days). Actions `POST …/moderation/act` → messages, JSON `{level, message}` to fetch,
   else flash + 303. **Reply** to one person: `online_round_message_reply` → `SendOnlineReply` (`to_one` with a
   recipient; the participant's messages read shows it with `reply: true`).

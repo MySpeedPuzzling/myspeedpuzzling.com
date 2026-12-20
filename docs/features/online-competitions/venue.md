@@ -1219,21 +1219,89 @@ CSP). Upload times from Canada are not measured yet - part of the test in §2.5.
 
 ## 7. Privacy
 
-**Blocks everything else: no real player uses the new video or R2 before these texts are live in 6 locales.** The policy and
-the consent screen say today that photos and live video stay on our own servers, go to no other company and that video is
-not recorded (`messages.en.yml`, the privacy policy's online part and the compete page's consent).
+**The policy says what is live, no more.** With `LEGAL_TEXTS_V2=1` (production and the sandbox) a merged text is published at
+once. Texts: privacy policy `content_v2` sections 13, 14, 15, 16, 19, 22 and 23, `data_deletion.content`, the compete page's
+consent card (`compete.page.consent_*`, `templates/compete/_consent_text.html.twig`), the note
+`compete.checklist.camera_seen` and the help of the time-lapse's switch (`online_timelapse.switch.help`).
 
-- Say: live video runs through Cloudflare and is not recorded; photos and time-lapses are stored at Cloudflare; who sees
-  the camera; how long files stay.
-- Retention, one table for code and text: time-lapse pictures 7 days, time-lapse videos 30 days, chat 30 days, evidence as
-  today (30 days periodic, 12 months finish). `PruneOnlineMediaHandler` keeps every kind it does not know for 12 months, so
-  the new kinds get their own rule in the same change that adds them.
-- Every surface with names keeps the rules of `.claude/rules/queries.md`; cards, chat, live results and the lounge join
+### Rules the code keeps
+
+- Retention, one table for code and text: time-lapse pictures 7 days and videos 30 days (of a solve in advance both counted
+  from the end of the **round**), messages + the moderation log + the lounge's camera record 30 days, small photos 30 days,
+  finish photos 12 months (of a solve in advance from the end of the round), slides 30 days after the event, unofficial
+  results 90 days after the time for sending them in. Change the number in the code and in six languages together.
+- Every surface with names keeps the rules of `.claude/rules/queries.md`; cards, chat, live results and the lounge are in
   `BlocklistCanaryTest` and `PrivateProfileCanaryTest`.
-- The room itself sends only a random number to every device; names, flags and pictures come from our `people` read, decided
-  for the person who looks (§2.7).
-- Withdrawal deletes ([media-consent-withdrawal.md](media-consent-withdrawal.md)) and covers time-lapses.
+- Cloudflare gets a random number for a person, never a name (§2.7); names, flags and pictures come from our `people` read.
 - Chat and reports live in our database, not at the provider.
+- Deleting an account deletes the player's messages, their reports, the unofficial results they sent and the time-lapses at
+  once (`DeletePlayerHandler`); evidence photos keep their periods.
+- Withdrawal of a media consent: [media-consent-withdrawal.md](media-consent-withdrawal.md).
+- Check-in rows keep the typed names (one's own, a partner's, whom somebody replaces) as long as the event; deleting the
+  account blanks them. The texts say so.
+
+### Passages that follow a switch
+
+Parts of the two legal texts are true only where something is on. They stand between markers in the translation, which may
+lie inside each other, and the Twig filter `legal_text_parts` (`LegalTextTwigExtension`, `LegalTextParts`) keeps or removes
+them:
+
+| Marker | Shown when | Says |
+|---|---|---|
+| `[[timelapse]]…[[/timelapse]]` | `OnlineTimelapseSettings::isOn()` (`ONLINE_TIMELAPSE` and the own bucket) | time-lapses, solving in advance (`AdvanceSolving::isRecordingPossible()`), their periods and consent |
+| `[[cloudflare_storage]]…[[/cloudflare_storage]]` | `OnlineMediaStores::isDedicatedInCloudflareEu()` (`ONLINE_MEDIA_PRIMARY_*`, the endpoint's host ends in `.eu.r2.cloudflarestorage.com`) | photos of online rounds are stored at Cloudflare (R2), in the EU |
+
+**Switching one of them on changes the policy**: move `PrivacyPolicyController::UPDATED_ON` (the only place of the "Last
+updated" day) in the same change. `LegalTextPartsTest` compares the markers of every language with English and checks that
+nothing of it is said while it is off. The own bucket must have the `eu` jurisdiction (§6): the policy names no other storage
+than the hosting provider's and this one. Slides are
+in the site's own bucket, not at Cloudflare.
+
+**A part stays visible until its data is gone.** The switches say what may be collected from now on; the marked passages also
+promise what happens to what was collected. Turning one off therefore must not take its passage away while anything of it is
+left: time-lapse pictures and videos (up to 30 days after the round), pictures of a solve in advance (12 months after the
+round), names typed at the private address and notes (12 months; until the account is deleted), photos in the Cloudflare
+bucket (12 months). So before anybody turns `ONLINE_TIMELAPSE` off or empties `ONLINE_MEDIA_PRIMARY_*` on a server that has
+used it:
+
+1. count what is left: `online_entry_media` of the kinds `timelapse_chunk` / `timelapse_video`, with an `advance_run_id`, or
+   with `store = 'dedicated'`; `online_timelapse_video`; `online_advance_request`; `online_advance_run`;
+2. anything left = the passage stays: first make `LegalTextTwigExtension` count the part as on although the switch is off
+   (nothing does that today), release it, then turn the switch off. The bucket's variables stay set until it is empty anyway
+   (the prunes need them);
+3. nothing left = turn it off, and move `UPDATED_ON`.
+
+While nothing can be recorded, nothing new of it is collected: the private address for solving in advance answers 404, no host
+is shown it, and `AskToSolveInAdvanceHandler` refuses (`AdvanceSolving::isRecordingPossible()`, `addressTokenOf()`).
+
+**What the texts say about people taken out of an event:** a `LiveVideoBan` "for the rest of the event" has no end (`until`
+null) and **no cron deletes it**. It goes with the event, with the account of the person (foreign key), or with their row in
+the event; a guest's stays as long as the event.
+
+### Go-live list of the texts
+
+State of 2026-12-20, the day the texts go live; the server's part is the orchestrator's.
+
+- [x] "Last updated" = 20 December 2026 (`UPDATED_ON`).
+- [x] RealtimeKit is the only live video (LiveKit removed, #1099); no text names a video server of ours.
+- [x] No name and no personal link goes to Cloudflare: the numbers (#1014), a real call's requests, headers and WebSocket
+      records read in the walk of #1099. Names of devices: `OnlineRealtimeKitSdkScriptTest` (code, no walk looked for them).
+- [x] Nothing records in the code: `record_on_start: false` (`RealtimeKitApi::createMeeting()`), no recording right in
+      `LiveVideoRoles`. Production's RealtimeKit app exists: no recordings, no webhooks.
+- [x] Deleting an account deletes the player's messages, the photos of entries they added themselves without official
+      results, and everything of a solve in advance but an official result (`DeletePlayerHandler`).
+- [x] Live and in the texts: check-in page (#1002), result and photo on the profile, messages, microphone test, live
+      results, lounge (#1053), studio and slides (#1069), giveaways and unofficial results, no Google Analytics on private
+      addresses (#1098).
+- [x] Not built, not in the texts: tables in the lounge, "Ask to the stage".
+- [x] Cloudflare's data processing agreement: part of its Self-Serve Subscription Agreement (section 6.1, "incorporated by
+      reference").
+- [x] Crons run daily on production and the sandbox: `prune-live-video-people`, `prune-online-messages`,
+      `prune-unofficial-results`, `prune-online-media` and, since 2026-12-20, `prune-online-slides`.
+- [ ] Production: `REALTIMEKIT_*` for the web, the cron and the messenger containers, `myspeedpuzzling:live-video:roles` run once
+      ([live-video-operations.md](live-video-operations.md)), right after the merge.
+- [ ] Later, with the time-lapse on production: the own bucket with the `eu` jurisdiction, then `ONLINE_TIMELAPSE=1`, and
+      `UPDATED_ON` moved.
 
 ## 8. Results and links
 

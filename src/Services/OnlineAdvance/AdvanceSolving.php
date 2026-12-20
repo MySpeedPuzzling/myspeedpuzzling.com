@@ -49,6 +49,17 @@ readonly final class AdvanceSolving
     }
 
     /**
+     * The private address the hosts may hand out - null without one, and while it answers 404 anyway
+     * (SolveAheadController)
+     */
+    public function addressTokenOf(OnlineRound $onlineRound): null|string
+    {
+        return $onlineRound->advanceAccess === OnlineAdvanceAccess::Link && $this->isRecordingPossible($onlineRound)
+            ? $onlineRound->advanceToken
+            : null;
+    }
+
+    /**
      * The hosts let this participant solve the round in advance - not yet a word about whether it is possible now
      */
     public function isAllowed(OnlineRound $onlineRound, CompetitionParticipant $participant): bool

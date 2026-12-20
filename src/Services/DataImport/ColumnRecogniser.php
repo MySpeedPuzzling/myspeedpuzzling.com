@@ -228,6 +228,74 @@ final readonly class ColumnRecogniser
         );
     }
 
+    /** A column says what its rows are when at least this share of its cells are words of a status */
+    private const float STATUS_SHARE = 0.8;
+    private const int STATUS_CELLS = 5;
+
+    /**
+     * **The status, from the values** (columns.md "The status by its values"): a column nothing was made of - or one
+     * whose header says "Folder" or "List", which reads as a collection - is the status when its cells are the words
+     * of one ("Completed", "Wish list") and they say at least two different things. An app names that column as it
+     * likes; read as a collection, every solve of the sheet would be lost. `probable`, `reason: values`.
+     *
+     * @param list<MappedColumn> $columns
+     * @param iterable<array<int, array<string, mixed>>> $rows a sample of the table's rows
+     *
+     * @return list<MappedColumn>
+     */
+    public static function withStatusByValues(array $columns, iterable $rows): array
+    {
+        $cells = [];
+        $known = [];
+        $meanings = [];
+
+        foreach ($columns as $column) {
+            if ($column->field === ImportField::Status) {
+                return $columns;
+            }
+
+            if ($column->role === null && ($column->field === null || $column->field === ImportField::Collection)) {
+                $cells[$column->column] = 0;
+                $known[$column->column] = 0;
+                $meanings[$column->column] = [];
+            }
+        }
+
+        if ($cells === []) {
+            return $columns;
+        }
+
+        foreach ($rows as $row) {
+            foreach (array_keys($cells) as $number) {
+                $cell = $row[$number] ?? null;
+
+                if ($cell === null || StoredCells::isBlank($cell) || $cells[$number] >= self::SAMPLE) {
+                    continue;
+                }
+
+                $cells[$number]++;
+                $meaning = StoredCells::kind($cell) === 'text' ? ImportRowParser::statusMeaning(StoredCells::shown($cell)) : null;
+
+                if ($meaning !== null) {
+                    $known[$number]++;
+                    $meanings[$number][$meaning->value] = true;
+                }
+            }
+        }
+
+        foreach ($columns as $index => $column) {
+            $number = $column->column;
+
+            if (isset($cells[$number]) && $known[$number] >= self::STATUS_CELLS && $known[$number] / $cells[$number] >= self::STATUS_SHARE && count($meanings[$number]) >= 2) {
+                $columns[$index] = new MappedColumn($number, $column->header, ImportField::Status, ColumnCertainty::Probable, MappedColumn::BY_VALUES);
+
+                return $columns;
+            }
+        }
+
+        return $columns;
+    }
+
     /** A names column is filled in on nearly every row of the sheet - comments and notes are sparse */
     private const float NAME_FILLED = 0.8;
 

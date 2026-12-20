@@ -123,14 +123,19 @@ alone it makes the puzzle "choose".
 | Tier | Exact rule | Decided for the player |
 |---|---|---|
 | **found** | exactly one strong puzzle, no lookup cut | yes - `catalogue`, `automatic`, changeable - unless the player took exactly this pairing back before ("not this puzzle"): then it stays undecided with its candidates |
-| **choose** | several strong puzzles; or one strong puzzle of a cut lookup; or no strong one and several weak ones; or only candidates with another piece count; or (after the search) names with trigram similarity ≥ 0.6 | never |
+| **choose** | several strong puzzles; or one strong puzzle of a cut lookup; or no strong one and several weak ones; or only candidates with another piece count; or (after the search) names with trigram similarity ≥ 0.6 (≥ 0.9 when the piece count differs) | never |
 | **probably** | no strong puzzle, exactly one weak one | never |
 | **none** | nothing exact, and no similar name | never |
 
 - Among candidates of one strength, a puzzle the player solved or owns comes first.
 - A similar name is **always "choose"** - even a name that is the very same text on a puzzle of another piece count.
+  With another piece count only (nearly) the same name is offered (≥ 0.9, `SAME_NAME_THRESHOLD`): players took a third
+  of those, and 8 of 39 merely similar ones (production, 2026-12).
   Similar names are looked for only when nothing exact was found; the same piece count first, then the same brand,
   then the most similar, 5 at most; under three folded characters nothing is compared.
+- A brand is found by its name, by letters and digits, and last **without the words names end in** ("Buffalo" = "Buffalo
+  Games", "New York Puzzle Co.", "Pintoo" = "3D-JP / Pintoo"; `ImportBrandText::core()`) - approved brands only, and
+  only when exactly one is left. Never part of a puzzle's key.
 - The threshold is `ImportPuzzleTierRules::SIMILAR_NAME_THRESHOLD` = 0.6 - **not yet checked** on 200 labelled rows
   (implementation plan, "Threshold check").
 

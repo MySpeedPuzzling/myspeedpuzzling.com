@@ -441,6 +441,20 @@ class DataImport
         return $this->status === DataImportStatus::Reading && $this->readAttempt === $readAttempt;
     }
 
+    /**
+     * A file of the player's that was read before, as a new import of its own (RereadImportHandler): its rows are
+     * copied from that import, so the file is not needed - and there is none.
+     */
+    public function readFromRowsOf(self $other, DateTimeImmutable $now): void
+    {
+        $this->uploadConfirmed($now);
+        $this->readingStarted($now);
+        $this->fileSha256 = $other->fileSha256;
+        $this->readSoFar($other->sheetsTotal, $other->sheetsRead, $other->rowsRead, $now);
+        $this->readingFinished($now);
+        $this->fileRemoved($now);
+    }
+
     public function fileHashed(string $sha256): void
     {
         $this->fileSha256 = $sha256;

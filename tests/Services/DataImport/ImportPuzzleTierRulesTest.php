@@ -109,4 +109,19 @@ final class ImportPuzzleTierRulesTest extends TestCase
             ['puzzleId' => self::B, 'how' => 'similar_name', 'score' => 0.8, 'piecesDiffer' => true],
         ], $said['candidates']);
     }
+
+    public function testAMerelySimilarNameWithAnotherPieceCountIsNotOfferedForAnImport(): void
+    {
+        $said = ImportPuzzleTierRules::similar(500, [
+            ['puzzleId' => self::A, 'pieces' => 1000, 'score' => 1.0],
+            ['puzzleId' => self::B, 'pieces' => 1000, 'score' => 0.8],
+        ], otherPiecesBySameNameOnly: true);
+        self::assertSame([self::A], array_column($said['candidates'], 'puzzleId'));
+
+        $other = [['puzzleId' => self::B, 'pieces' => 1000, 'score' => 0.8]];
+        self::assertSame(ImportPuzzleTier::None, ImportPuzzleTierRules::similar(500, $other, otherPiecesBySameNameOnly: true)['tier']);
+        // One apart is the same count - and a row that says no count is offered everything
+        self::assertSame(ImportPuzzleTier::Choose, ImportPuzzleTierRules::similar(1001, $other, otherPiecesBySameNameOnly: true)['tier']);
+        self::assertSame(ImportPuzzleTier::Choose, ImportPuzzleTierRules::similar(null, $other, otherPiecesBySameNameOnly: true)['tier']);
+    }
 }

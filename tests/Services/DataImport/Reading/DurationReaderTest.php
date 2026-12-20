@@ -151,6 +151,11 @@ final class DurationReaderTest extends TestCase
         yield 'cs: sek' => ['12 min 5 sek', 12 * self::M + 5];
         yield 'cs: a decimal comma' => ['1,5 hod', 5400];
 
+        // Hungarian, as Puzzle Tracker writes it
+        yield 'hu: óra' => ['3ó', 3 * self::H];
+        yield 'hu: óra perc' => ['2ó 30p', 2 * self::H + 30 * self::M];
+        yield 'hu: perc' => ['6p', 6 * self::M];
+
         // German
         yield 'de: Minuten' => ['25 Minuten', 25 * self::M];
         yield 'de: Min.' => ['25 Min.', 25 * self::M];

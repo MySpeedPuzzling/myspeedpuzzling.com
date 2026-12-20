@@ -361,6 +361,8 @@ return static function (ContainerConfigurator $configurator): void {
             __DIR__ . '/../src/Services/Email/DnsLookupFailed.php',
             // value object built by PuzzleResponseFactory::insightsFor(), not a service
             __DIR__ . '/../src/Services/Api/PuzzleInsightsBatch.php',
+            // the count of one sheet's rows, made by ImportColumnDecisions - not a service
+            __DIR__ . '/../src/Services/DataImport/UndatedSolvesCount.php',
             // SQL fragment of one typed search, built by the queries - not a service
             __DIR__ . '/../src/Services/PuzzleTextSearch.php',
             // SQL of one filter by own fields, built by the pages for their queries - not a service

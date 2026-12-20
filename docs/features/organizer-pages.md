@@ -109,6 +109,9 @@ The page is wrapped in `<div class="mng" data-controller="organizer-confirm orga
   ("Week 4, Week 5": `data-organizer-edit-form-title` of the item, `-name` of a panel outside one) - and the panels keep
   only their Cancel. `move` reorders `[data-organizer-edit-form-item]` (off at the ends, "Now Week 2" told, the pressed
   button stays in place), Undo puts everything back, Escape closes a panel nothing was changed in.
+- **A field the browser refuses** (a wrong number in a closed panel or under "More options") opens the parts it stands in, and
+  the browser says what is wrong beside it (`assets/invalid_field_opener.js`). A field hidden with CSS cannot be opened: it
+  must have no rule the browser checks (`required`, `min`, `max`, `type="number"`).
 - **A refused save** (422) sets `refused-value="true"`, renders what was typed, the panel it is about `open` with the error in
   it, and `landing` = that panel's id. What is not in the league yet wears "Not saved" and offers nothing to do. Cancel and
   Undo then load the saved page: the typed values came with it as its own.

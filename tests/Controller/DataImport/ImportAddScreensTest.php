@@ -529,10 +529,10 @@ final class ImportAddScreensTest extends WebTestCase
 
         foreach (['guests', 'solo'] as $index => $answer) {
             $importId = $this->importedWorkbook($player, [
-                ['Zq People Puzzle', 500, '2023-0' . ($index + 4) . '-01', 3001],
-                ['Zq People Puzzle', 500, '2023-0' . ($index + 4) . '-02', 3101],
-                ['Zq People Puzzle', 500, '2023-0' . ($index + 4) . '-03', 3201],
-                ['Zq People Puzzle', 500, '2023-0' . ($index + 4) . '-04', 3301],
+                ['Zq People Puzzle', 500, '2023-0' . ($index + 4) . '-01', 3001 + $index],
+                ['Zq People Puzzle', 500, '2023-0' . ($index + 4) . '-02', 3101 + $index],
+                ['Zq People Puzzle', 500, '2023-0' . ($index + 4) . '-03', 3201 + $index],
+                ['Zq People Puzzle', 500, '2023-0' . ($index + 4) . '-04', 3301 + $index],
             ]);
             $this->pair($importId);
             $this->database->update('data_import_puzzle', ['choice' => 'catalogue', 'puzzle_id' => $puzzle], ['import_id' => $importId]);

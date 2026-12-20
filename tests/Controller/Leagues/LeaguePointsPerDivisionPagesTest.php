@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Tests\OAuth2TestHelper;
 use SpeedPuzzling\Web\Tests\TestingLogin;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\FormField;
 
 /**
@@ -92,9 +93,27 @@ final class LeaguePointsPerDivisionPagesTest extends WebTestCase
         // A rising table of one division: refused on that division's field, nothing saved
         $form = $page->filter('[data-league-settings-save]')->form();
         $form[$field(sprintf('[divisions][%s][points_table][table]', self::RELAXED))] = '10, 20';
+        // A field of a strategy not chosen, half typed, and one that can be read
+        $form[$field('[params][points_table][table]')] = '30, x';
+        $form[$name . '[rules][missedWeek][params][fixed_penalty][seconds]'] = '1800';
         $this->browser->submit($form);
         self::assertResponseStatusCodeSame(422);
         $refused = $this->browser->getCrawler();
+        // The page after a refusal: nothing in the hidden fields of the strategies not chosen can hold the next save back -
+        // every choice has its answer, no field has a rule the browser checks itself
+        self::assertSame([], $refused->filter('[data-rule-params], [data-rule-item-params]')->filter('[required], [min], [max], [pattern], [type="number"]')->each(static fn (Crawler $hidden): string => (string) $hidden->attr('name')));
+        $ticked = [];
+
+        foreach ($refused->filter('[data-rule-params] input[type="radio"]')->each(static fn (Crawler $radio): array => [(string) $radio->attr('name'), $radio->attr('checked') !== null]) as [$group, $checked]) {
+            $ticked[$group] = ($ticked[$group] ?? 0) + ($checked ? 1 : 0);
+        }
+
+        // afterTable (the league's, two divisions'), dropTiming, substituteNights, the overall table's position
+        self::assertCount(6, $ticked);
+        self::assertSame([1], array_values(array_unique($ticked)), 'one answer each');
+        $values = $refused->filter('[data-league-settings-save]')->form()->getValues();
+        self::assertSame('1800', $values[$name . '[rules][missedWeek][params][fixed_penalty][seconds]'] ?? null, 'as typed');
+        self::assertSame('25, 18, 15, 12, 10, 8, 6, 4, 2, 1', $values[$field('[params][points_table][table]')] ?? null);
         self::assertCount(1, $refused->filter(sprintf('[data-points-division="%s"] [data-rule-param="table"] .invalid-feedback', self::RELAXED)));
         self::assertCount(0, $refused->filter(sprintf('[data-points-division="%s"] [data-rule-param="table"] .invalid-feedback', self::COMPETITIVE)));
         self::assertSame([29, 27, 25], self::at($this->rules(), 'divisionScoring.' . self::RELAXED . '.table'));

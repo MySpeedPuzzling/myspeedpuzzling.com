@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SpeedPuzzling\Web\Tests\Services\ParticipantImport;
 
+use SpeedPuzzling\Web\Services\DataImport\ImportFileStorage;
+use SpeedPuzzling\Web\Value\DataImportFileKind;
 use SpeedPuzzling\Web\Tests\TestClock;
 use League\Flysystem\Filesystem;
 use Monolog\Handler\TestHandler;
@@ -212,6 +214,16 @@ final class ParticipantImportStashTest extends TestCase
 
         self::assertSame(3, $this->stash->prune());
         self::assertSame([], $this->paths());
+    }
+
+    public function testAPlayersOwnSpreadsheetInTheSameFolderIsNotPruned(): void
+    {
+        $key = ImportFileStorage::objectKey(self::PLAYER, self::EVENT, DataImportFileKind::Csv);
+        $this->filesystem->write($key, 'Puzzle;Time');
+        $this->clock->modify('+2 days');
+
+        self::assertSame(0, $this->stash->prune());
+        self::assertTrue($this->filesystem->fileExists($key));
     }
 
     public function testAFailedUploadNeverCostsAnOlderOne(): void

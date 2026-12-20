@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace SpeedPuzzling\Web\Services\OnlineRounds;
 
 use Closure;
+use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -109,9 +110,11 @@ final readonly class SharedAnswers
     {
         $generation = $this->pool->getItem($generationKey)->set(Uuid::uuid7()->toString())->expiresAfter(self::GENERATION_SECONDS);
 
-        // Once more: a dropped connection is open again by then
-        if ($this->pool->save($generation) || $this->pool->save($generation)) {
-            return;
+        // Twice: a dropped connection is open again by then
+        for ($try = 0; $try < 2; $try++) {
+            if ($this->pool->save($generation)) {
+                return;
+            }
         }
 
         // A full cache stores nothing but still deletes. Without the generation nobody finds what was kept under it - the
@@ -143,8 +146,10 @@ final readonly class SharedAnswers
     private function keyNow(string $key, array $generationKeys): string
     {
         $generations = [];
+        /** @var iterable<CacheItemInterface> $items */
+        $items = $this->pool->getItems($generationKeys);
 
-        foreach ($this->pool->getItems($generationKeys) as $item) {
+        foreach ($items as $item) {
             /** @var mixed $generation */
             $generation = $item->get();
 

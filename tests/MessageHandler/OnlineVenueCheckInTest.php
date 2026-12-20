@@ -443,6 +443,7 @@ final class OnlineVenueCheckInTest extends KernelTestCase
         self::assertSame('Sam Stand-in', $row['name']);
         // Somebody new in the round: its live board is told after the commit (venue-parts.md §2)
         self::assertContains(['type' => 'online.board', 'roundId' => OnlineVenueScene::SOLO], $this->liveSignals('online.board'));
+        self::assertSame([['type' => 'online.venue', 'roundId' => OnlineVenueScene::SOLO]], $this->liveSignals('online.venue'));
         self::assertSame('manual', $row['source']);
         self::assertSame([], $answer->replacedTokens);
         self::assertNull($this->database->fetchOne('SELECT replaces_id FROM online_check_in_request WHERE id = :id', ['id' => $outcome->checkInId]));

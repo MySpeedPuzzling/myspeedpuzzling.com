@@ -245,7 +245,7 @@ final class SharedAnswersTest extends TestCase
         self::assertSame(0, $this->answers->get('answer', self::SECONDS, $keys, $build));
         $this->answers->changed('people');
         $this->answers->changed('board-2');
-        $this->cache->multiReads = [];
+        $this->cache->multiReads();
         $looks = [];
         $this->cache->at = static function (string $moment, string $key) use (&$looks, $keys): void {
             if ($moment === 'read' && in_array($key, $keys, true)) {
@@ -255,7 +255,7 @@ final class SharedAnswersTest extends TestCase
 
         $this->database = 1;
         self::assertSame(1, $this->answers->get('answer', self::SECONDS, $keys, $build));
-        self::assertSame([[$keys], []], [$this->cache->multiReads, $looks]);
+        self::assertSame([[$keys], []], [$this->cache->multiReads(), $looks]);
 
         $this->database = 2;
         self::assertSame(1, $this->answers->get('answer', self::SECONDS, array_reverse($keys), $build), 'the same answer, whatever order they are named in');
@@ -272,7 +272,7 @@ final class SharedAnswersTest extends TestCase
         $this->cache->refusedSaves = 1;
         $this->answers($logger)->changed(self::GENERATION);
 
-        self::assertSame([1, []], [$this->ask(), $logger->cleanLogs()]);
+        self::assertSame([1, []], [$this->ask(), self::logged($logger)]);
         self::assertNotNull($this->answers->generation(self::GENERATION));
     }
 
@@ -289,9 +289,7 @@ final class SharedAnswersTest extends TestCase
         $this->answers($logger)->changed(self::GENERATION);
 
         self::assertSame(1, $this->ask());
-        $logs = $logger->cleanLogs();
-        self::assertCount(1, $logs);
-        self::assertSame(['warning', ['generation_key' => self::GENERATION, 'old_generation_deleted' => true]], [$logs[0][0], $logs[0][2]]);
+        self::assertSame([['warning', ['generation_key' => self::GENERATION, 'old_generation_deleted' => true]]], self::logged($logger));
     }
 
     /**
@@ -305,8 +303,7 @@ final class SharedAnswersTest extends TestCase
         $this->cache->refusedSaves = PHP_INT_MAX;
         $this->cache->deletes = false;
         $this->answers($logger)->changed(self::GENERATION);
-        $logs = $logger->cleanLogs();
-        self::assertSame([['warning'], false], [array_column($logs, 0), $logs[0][2]['old_generation_deleted'] ?? null]);
+        self::assertSame([['warning', ['generation_key' => self::GENERATION, 'old_generation_deleted' => false]]], self::logged($logger));
 
         self::assertSame(0, $this->ask(), 'the age limit is all that is left');
         $this->clock->sleep(self::SECONDS + 0.1);
@@ -328,11 +325,6 @@ final class SharedAnswersTest extends TestCase
     /**
      * @param null|Closure(): mixed $afterReading another request may come in after the database was read
      */
-    private function answers(LoggerInterface $logger): SharedAnswers
-    {
-        return new SharedAnswers($this->cache, $this->cache, $this->clock, $logger);
-    }
-
     private function ask(null|Closure $afterReading = null): int
     {
         return $this->answers->get('answer', self::SECONDS, [self::GENERATION], function () use ($afterReading): int {
@@ -395,5 +387,21 @@ final class SharedAnswersTest extends TestCase
         }
 
         return array_map(static fn (Fiber $fiber): mixed => $fiber->getReturn(), $fibers);
+    }
+
+    private function answers(LoggerInterface $logger): SharedAnswers
+    {
+        return new SharedAnswers($this->cache, $this->cache, $this->clock, $logger);
+    }
+
+    /**
+     * @return list<array{string, array<string, mixed>}> level and context
+     */
+    private static function logged(BufferingLogger $logger): array
+    {
+        /** @var list<array{string, string, array<string, mixed>}> $logs */
+        $logs = $logger->cleanLogs();
+
+        return array_map(static fn (array $log): array => [$log[0], $log[2]], $logs);
     }
 }

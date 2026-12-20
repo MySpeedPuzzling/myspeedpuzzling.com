@@ -37,8 +37,8 @@ final class ConcurrentRequestsCache implements AdapterInterface, CacheInterface,
     /** False: a lost cache - it does not delete either */
     public bool $deletes = true;
 
-    /** @var list<list<string>> the keys of every getItems() */
-    public array $multiReads = [];
+    /** @var list<list<string>> */
+    private array $multiReads = [];
 
     private readonly ArrayAdapter $pool;
 
@@ -106,6 +106,17 @@ final class ConcurrentRequestsCache implements AdapterInterface, CacheInterface,
                 return $item->get();
             }
         }
+    }
+
+    /**
+     * @return list<list<string>> the keys of every getItems() since this was asked last
+     */
+    public function multiReads(): array
+    {
+        $reads = $this->multiReads;
+        $this->multiReads = [];
+
+        return $reads;
     }
 
     public function isBuilding(): bool

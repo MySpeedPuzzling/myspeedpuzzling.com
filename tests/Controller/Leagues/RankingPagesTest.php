@@ -516,6 +516,74 @@ final class RankingPagesTest extends WebTestCase
         self::assertStringNotContainsString('How many events', $text);
     }
 
+    /**
+     * Only the fields of the strategy chosen are seen: nothing in the others may hold the form back without a word - not
+     * in the browser (no rule of its own on any strategy's field, so it needs no script) and not on the server.
+     */
+    public function testAHiddenStrategysFieldsNeverHoldTheSettingsBack(): void
+    {
+        $ranking = $this->data->ranking();
+        $this->organiser();
+        $settings = '/en/manage-ranking/' . $ranking . '/settings';
+        $stored = $this->data->league($ranking)->rankingRules()->scoring->params;
+        self::assertArrayNotHasKey('afterTable', $stored);
+
+        $crawler = $this->get($settings);
+        self::assertSame([], self::fieldsTheBrowserMayRefuse($crawler));
+        $form = $crawler->filter('[data-ranking-settings]')->form();
+        $name = $form->getName();
+        // Never chosen = the default, shown as chosen - and saved as before: not written down
+        self::assertSame('zero', $form->getValues()[$name . '[scoringParams][points_table][afterTable]'] ?? null);
+        $this->browser->submit($form);
+        self::assertResponseStatusCodeSame(303, $this->text());
+        self::assertSame($stored, $this->data->league($ranking)->rankingRules()->scoring->params);
+
+        // Another strategy with a half-typed table and months left in the hidden ones: the table it would give is shown,
+        // what can be read is still there and the rest is back as it was
+        $other = [
+            $name . '[scoring]' => 'points_field_size',
+            $name . '[scoringParams][points_table][table]' => '30, 20, x',
+            $name . '[scoringParams][points_table][afterTable]' => 'last',
+            $name . '[scoringParams][points_table][participationPoints]' => '7',
+            $name . '[period]' => 'everything',
+            $name . '[periodParams][last_months][months]' => '1.5',
+        ];
+        $crawler = $this->browser->submit($this->get($settings)->filter('[data-ranking-see-table]')->form(), $other);
+        self::assertCount(1, $crawler->filter('[data-ranking-settings-preview]'), $this->text());
+        self::assertSame([], self::fieldsTheBrowserMayRefuse($crawler));
+        $values = $crawler->filter('[data-ranking-settings]')->form()->getValues();
+        self::assertSame('25, 18, 15, 12, 10, 8, 6, 4, 2, 1', $values[$name . '[scoringParams][points_table][table]'] ?? null);
+        self::assertSame('last', $values[$name . '[scoringParams][points_table][afterTable]'] ?? null);
+        self::assertSame('7', $values[$name . '[scoringParams][points_table][participationPoints]'] ?? null);
+        self::assertSame('24', $values[$name . '[periodParams][last_months][months]'] ?? null);
+
+        $this->browser->submit($this->get($settings)->filter('[data-ranking-settings]')->form(), $other);
+        self::assertResponseStatusCodeSame(303, $this->text());
+        self::assertSame('points_field_size', $this->data->league($ranking)->rankingRules()->scoring->key);
+
+        // In the chosen one the same is refused at its field
+        $form = $this->get($settings)->filter('[data-ranking-settings]')->form();
+        $this->browser->submit($form, [$name . '[period]' => 'last_months', $name . '[periodParams][last_months][months]' => '1.5']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('[data-ranking-params] .is-invalid[name$="[last_months][months]"]');
+
+        // The table's last number for later places is written down, and shown as chosen
+        $this->browser->submit($this->get($settings)->filter('[data-ranking-settings]')->form(), [$name . '[scoring]' => 'points_table', $name . '[scoringParams][points_table][afterTable]' => 'last']);
+        self::assertResponseStatusCodeSame(303, $this->text());
+        self::assertSame('last', $this->data->league($ranking)->rankingRules()->scoring->params['afterTable'] ?? null);
+        self::assertSame('last', $this->get($settings)->filter('[data-ranking-settings]')->form()->getValues()[$name . '[scoringParams][points_table][afterTable]'] ?? null);
+    }
+
+    /**
+     * @return list<string> the strategies' fields with a rule the browser checks itself
+     */
+    private static function fieldsTheBrowserMayRefuse(Crawler $page): array
+    {
+        self::assertGreaterThan(3, $page->filter('[data-ranking-params] input')->count());
+
+        return $page->filter('[data-ranking-params]')->filter('[required], [min], [max], [pattern], [type="number"]')->each(static fn (Crawler $field): string => (string) $field->attr('name'));
+    }
+
     public function testTheOrganisersPreviewSpeaksOfARankingAndOfTheNamesItLeavesOut(): void
     {
         $ranking = $this->data->ranking();

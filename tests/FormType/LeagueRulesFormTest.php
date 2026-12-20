@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\FormType;
 
 use SpeedPuzzling\Web\FormData\LeagueRulesFormData;
 use SpeedPuzzling\Web\FormType\LeagueRulesFormType;
+use SpeedPuzzling\Web\FormType\WholeNumberTextType;
 use SpeedPuzzling\Web\Services\Leagues\LeagueRuleFamilies;
 use SpeedPuzzling\Web\Services\Leagues\LeagueWords;
 use SpeedPuzzling\Web\Services\Leagues\Rules\LeagueAwards;
@@ -22,7 +23,6 @@ use SpeedPuzzling\Web\Value\League\LeagueSeasonWord;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
-use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\Extension\Validator\ValidatorExtension;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -53,7 +53,7 @@ final class LeagueRulesFormTest extends KernelTestCase
         self::assertContains(MadeUpCountPolicy::KEY, $choices);
 
         $params = $form->get('count')->get('params')->get(MadeUpCountPolicy::KEY);
-        self::assertInstanceOf(IntegerType::class, $params->get('laps')->getConfig()->getType()->getInnerType());
+        self::assertInstanceOf(WholeNumberTextType::class, $params->get('laps')->getConfig()->getType()->getInnerType());
         self::assertSame('league.rules.count.made_up.params.laps', $params->get('laps')->getConfig()->getOption('label'));
         self::assertInstanceOf(CheckboxType::class, $params->get('loud')->getConfig()->getType()->getInnerType());
         self::assertInstanceOf(ChoiceType::class, $params->get('pace')->getConfig()->getType()->getInnerType());

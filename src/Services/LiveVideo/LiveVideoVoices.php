@@ -41,9 +41,15 @@ final readonly class LiveVideoVoices
      */
     public function of(LiveVideoScope $scope): array
     {
-        // A studio, and a table of the lounge (F3): everybody there is heard - who is there is decided by its key
-        if ($scope->kind === LiveVideoScope::STUDIO || $scope->kind === LiveVideoScope::TABLE) {
+        // A studio: everybody there is heard - who is there is decided by its key
+        if ($scope->kind === LiveVideoScope::STUDIO) {
             return [self::EVERYBODY];
+        }
+
+        // A table of the lounge (F3): the hosts until the page's first read after its join tells whom of the table this
+        // viewer hears (LoungeVenue::tableOf() `voices` - never somebody they blocked, not even for a moment)
+        if ($scope->kind === LiveVideoScope::TABLE) {
+            return [self::EVERY_HOST];
         }
 
         return self::listOf($this->open($scope->value));

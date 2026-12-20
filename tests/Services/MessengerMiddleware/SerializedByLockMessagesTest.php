@@ -11,7 +11,14 @@ use SpeedPuzzling\Web\Message\BackfillFeedEvents;
 use SpeedPuzzling\Web\Message\AllowLiveVideoVoice;
 use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
 use SpeedPuzzling\Web\Message\AllowLoungeCamera;
+use SpeedPuzzling\Web\Message\AnswerTableKnock;
 use SpeedPuzzling\Web\Message\AskToSpeak;
+use SpeedPuzzling\Web\Message\CallTablesBack;
+use SpeedPuzzling\Web\Message\JoinOnlineTable;
+use SpeedPuzzling\Web\Message\LeaveOnlineTable;
+use SpeedPuzzling\Web\Message\OpenOnlineTable;
+use SpeedPuzzling\Web\Message\TidyOnlineTables;
+use SpeedPuzzling\Web\Message\VisitOnlineTable;
 use SpeedPuzzling\Web\Message\LowerRaisedHand;
 use SpeedPuzzling\Web\Message\ChangeOnlineLounge;
 use SpeedPuzzling\Web\Message\SendLoungeMessage;
@@ -802,6 +809,13 @@ final class SerializedByLockMessagesTest extends TestCase
         ShowLoungeCamera::class => 'the lounge\'s "Camera" (venue-parts.md §4 "As built: F2"): reads the participant and the round only to check they may be in, writes one online_lounge_camera under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         StopLoungeCamera::class => 'a host stops a camera in the lounge (F2): reads the participant only to find their camera, writes online_lounge_camera and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         AllowLoungeCamera::class => 'a host allows a stopped camera again (F2): reads the participant only to log it, deletes one online_lounge_camera under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        OpenOnlineTable::class => '"Open a table" in the lounge (F3, venue-parts.md §4 "Tables"): reads the participant and the round only to check they may be in, writes online_table / online_table_seat under the lounge\'s LoungeLock (the caps of 25 tables and 8 seats) - never a participant, entry, team or official result',
+        JoinOnlineTable::class => 'sitting down or knocking at a lounge table (F3): reads the participant and the round only to check they may be in, writes online_table_seat under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        AnswerTableKnock::class => '"Let in" / "Not now" at a lounge table (F3): reads the participant and the round only to check they may be in, writes one online_table_seat under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        LeaveOnlineTable::class => 'leaving a lounge table (F3): deletes the person\'s online_table_seat rows under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        VisitOnlineTable::class => 'a host visits or leaves a lounge table (F3): writes online_table_seat and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        CallTablesBack::class => 'a host\'s "Call tables back" (F3): writes online_table.called_back_at and the log under the lounge\'s LoungeLock - never a participant, entry, team or official result',
+        TidyOnlineTables::class => 'the tidy of a lounge\'s tables (F3): closes tables and deletes seats the read rule no longer counts, under the lounge\'s LoungeLock - never a participant, entry, team or official result',
         TakePersonOutOfVenue::class => 'a host takes a person out of the lounge: reads the person\'s participant rows to find them in every room, deletes their voices and hands and may write a live_video_ban, under the lounge\'s LoungeLock - never a participant, entry, team or official result (their round is never touched)',
         DeleteOnlineMessage::class => 'deletes one lounge chat line (soft, online_message.deleted_at): reads the writer\'s participant only to check it is their own - never a participant, entry, team or official result; deleting twice changes nothing',
         ReportOnlineMessage::class => 'a report of a lounge chat line: reads the reporter\'s participant only to check it is somebody else\'s line, writes one online_message_report (unique per message and reporter) - never a participant, entry, team or official result',

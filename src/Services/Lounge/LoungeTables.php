@@ -61,6 +61,8 @@ final readonly class LoungeTables
 
     /**
      * Does this person's seat at this table count now (sitting, not a knock)? - what a table's video key asks
+     *
+     * @phpstan-impure read again after a key is made
      */
     public function sitsAt(LoungeDay $day, string $tableId, string $participantId): bool
     {
@@ -81,6 +83,8 @@ final readonly class LoungeTables
 
     /**
      * Does this host visit this open table now? - what a host's key of a table asks
+     *
+     * @phpstan-impure read again after a key is made
      */
     public function isVisitedBy(LoungeDay $day, string $tableId, string $playerId): bool
     {

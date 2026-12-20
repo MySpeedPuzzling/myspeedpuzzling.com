@@ -16,6 +16,7 @@ use SpeedPuzzling\Web\Value\LiveVideoRoomKind;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Lounge\LoungeRemoval;
 use SpeedPuzzling\Web\Services\Lounge\LoungeTables;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -40,6 +41,7 @@ final class OnlineVideoTokenController extends AbstractController
         private readonly LiveVideoKeys $liveVideoKeys,
         private readonly LoungeDays $loungeDays,
         private readonly LoungeTables $loungeTables,
+        private readonly LoungeRemoval $loungeRemoval,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -118,6 +120,18 @@ final class OnlineVideoTokenController extends AbstractController
             ]);
 
             return OfficialResultsApi::error('video_unreachable', JsonResponse::HTTP_SERVICE_UNAVAILABLE);
+        }
+
+        // Asked again now that the key is made: a Leave of the same moment takes them out of the room and hands out nothing
+        // (no host listens at a table that no longer says "A moderator is here")
+        if (!$this->loungeTables->isVisitedBy($day, $tableId, $playerId)) {
+            $identity = $this->liveVideoKeys->hostIdentityOf($round->competition->id->toString(), $playerId);
+
+            if ($identity !== null) {
+                $this->loungeRemoval->fromTables($round->competition->id->toString(), [], [], [strtolower($tableId) => [$identity]]);
+            }
+
+            return OfficialResultsApi::error('not_at_table', JsonResponse::HTTP_CONFLICT);
         }
 
         return OfficialResultsApi::json($key->toArray());

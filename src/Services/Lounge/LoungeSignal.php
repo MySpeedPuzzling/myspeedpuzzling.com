@@ -35,6 +35,8 @@ final readonly class LoungeSignal
 {
     public const string VENUE_TYPE = 'online.venue';
     public const string CHAT_TYPE = 'online.lounge';
+    // A table's chat (F3): a type of its own - a page not at that table (and every page of an older release) ignores it
+    public const string TABLE_CHAT_TYPE = 'online.table';
 
     public function __construct(
         private HubInterface $hub,
@@ -85,7 +87,13 @@ final readonly class LoungeSignal
      */
     public function chatChanged(LoungeDay $day, null|string $tableId = null): void
     {
-        $this->publish($day, self::CHAT_TYPE, $tableId === null ? [] : ['table' => strtolower($tableId)]);
+        if ($tableId === null) {
+            $this->publish($day, self::CHAT_TYPE);
+
+            return;
+        }
+
+        $this->publish($day, self::TABLE_CHAT_TYPE, ['table' => strtolower($tableId)]);
     }
 
     /**

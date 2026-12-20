@@ -95,7 +95,7 @@ final class ApiVenueController extends AbstractController
             $lounge['tablesOpenable'] = false;
         }
 
-        $table = $refusal === null ? $this->loungeVenue->tableOf($day, $self, $blocked, $access->round, $player) : null;
+        $table = $refusal === null ? $this->loungeVenue->tableOf($day, $self, $blocked, $access->round, $player, $lounge['cameras']) : null;
 
         // How long ago the shared answer was built: the page counts it as of then, not as of its read
         $ageMs = max(0, $this->api->nowMs() - $lounge['builtAtMs']);

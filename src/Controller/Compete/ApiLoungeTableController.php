@@ -91,12 +91,16 @@ final class ApiLoungeTableController extends AbstractController
             return $answer;
         }
 
-        $this->signal->venueChanged($day);
         $left = match (true) {
             $answer instanceof JoinedOnlineTable => $answer->left,
             is_array($answer) => array_values(array_filter($answer, is_string(...))),
             default => [],
         };
+
+        // A Leave of somebody at no table changed nothing: 150 pages are not asked to read for it
+        if ($action !== 'leave' || $left !== []) {
+            $this->signal->venueChanged($day);
+        }
 
         if ($left !== []) {
             $this->loungeRemoval->fromTables($competitionId, array_fill_keys($left, [$participantId]));

@@ -130,7 +130,9 @@ SQL,
     }
 
     /**
-     * Who wrote in the lounge - the people answer names them for the chat (OnlinePeople)
+     * Who wrote in the lounge - the people answer names them for the chat (OnlinePeople) - and, the same statement, who
+     * wrote in one of the day's tables' chats or took a seat at one of its tables (F3: also somebody of the event entered
+     * in none of the day's rounds - the table lists them by id only, `people` names them)
      *
      * @return list<string> participant ids
      */
@@ -138,7 +140,13 @@ SQL,
     {
         /** @var list<string> $ids */
         $ids = $this->database->fetchFirstColumn(
-            "SELECT DISTINCT participant_id FROM online_message WHERE scope = :scope AND channel = 'lounge' AND participant_id IS NOT NULL",
+            "SELECT participant_id FROM online_message
+             WHERE channel = 'lounge' AND participant_id IS NOT NULL
+               AND (scope = :scope OR scope IN (SELECT 'table:' || t.id::text FROM online_table t WHERE t.scope = :scope))
+             UNION
+             SELECT seat.participant_id FROM online_table_seat seat
+             JOIN online_table t ON t.id = seat.table_id
+             WHERE t.scope = :scope AND seat.participant_id IS NOT NULL",
             ['scope' => strtolower($scope)],
         );
 

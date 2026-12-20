@@ -67,7 +67,7 @@ use SpeedPuzzling\Web\Value\RoundClock;
  *
  * @phpstan-type LoungeCameraRef array{kind: string, id: string, round: null|string, video: null|string, connection: null|string}
  * @phpstan-import-type OnlinePersonRow from GetOnlinePeople
- * @phpstan-type LoungeTableRef array{id: string, number: int, name: string, knock: bool, seats: list<string>, knocks: list<string>, hosts: int, closesAtMs: int, countdownFromMs: null|int}
+ * @phpstan-type LoungeTableRef array{id: string, number: int, name: null|string, knock: bool, seats: list<string>, knocks: list<string>, hosts: int, closesAtMs: int, countdownFromMs: null|int}
  * @phpstan-type LoungeVenueAnswer array{open: bool, opensAtMs: int, closesAtMs: int, changesAtMs: null|int, chat: string, handsForced: bool, maxVoices: int, voices: list<string>, hands: list<string>, heard: list<string>, cameras: list<LoungeCameraRef>, seen: list<string>, tables: list<LoungeTableRef>, tablesOpenable: bool, maxTables: int, maxSeats: int, builtAtMs: int}
  * @phpstan-type LoungeRoundFacts array<string, array{started: bool, puzzles: list<string>}>
  * @phpstan-type LoungeTableVideos array<string, string>
@@ -115,15 +115,16 @@ final readonly class LoungeVenue
      * The viewer's own table (F3), told to them alone - null when no seat or knock of theirs counts:
      * `{id, status: sitting|knocking, knocks, voices, cameras, seats, moderator}`. Only for who sits there: the knocks
      * waiting for an answer, `voices` (for the session's setVoices(): every host - a visiting one is heard - and the video
-     * ids of the others sitting there, less whom the viewer blocked), `cameras` (setCameras(): the same, less who blocked the
-     * viewer and any camera that might show a puzzle the viewer still has to solve today - the hall's rules), `seats`
+     * ids of the others sitting there, less whom the viewer blocked), `cameras` (setCameras(): of those only a camera the
+     * hall shows this viewer now - `$hallCameras`, forViewer()'s own list, so every rule of the hall's cameras holds), `seats`
      * (participant id => video id or null: their name comes from `people`; null = no video for them, a chat at the table),
      * `moderator` = a host visits. A knocker learns only that they knock.
      *
      * @param list<string> $blocked player ids the viewer blocked
+     * @param list<LoungeCameraRef> $hallCameras the hall's cameras as forViewer() gives them to this viewer
      * @return null|LoungeOwnTable
      */
-    public function tableOf(LoungeDay $day, string $viewerParticipantId, array $blocked, null|CompetitionRound $viewerRound, null|string $viewerPlayerId): null|array
+    public function tableOf(LoungeDay $day, string $viewerParticipantId, array $blocked, null|CompetitionRound $viewerRound, null|string $viewerPlayerId, array $hallCameras = []): null|array
     {
         $cached = $this->cached($day);
         $viewerParticipantId = strtolower($viewerParticipantId);
@@ -139,21 +140,20 @@ final readonly class LoungeVenue
                 continue;
             }
 
-            $people = $this->onlinePeopleDirectory->of($day->competitionId)['people'];
             $blocked = array_map(strtolower(...), $blocked);
-            $hiddenByViewer = $this->hiddenAtTables($cached, $people, $viewerRound, $viewerPlayerId === null ? null : strtolower($viewerPlayerId), $blocked);
+            $hiddenByViewer = $blocked === []
+                ? []
+                : $this->hiddenAtTables($cached, $this->onlinePeopleDirectory->of($day->competitionId)['people'], $viewerRound, $viewerPlayerId === null ? null : strtolower($viewerPlayerId), $blocked);
             $others = array_values(array_filter($table['seats'], static fn (string $id): bool => $id !== $viewerParticipantId && !isset($hiddenByViewer[$id])));
-            $hiddenCameras = [];
+            // A camera at the table is one the hall would show this viewer - the hall's own list for them (forViewer(): a
+            // host's stop, the person's Off, the connection, blocks both ways, a puzzle still to solve, AdvanceCamera),
+            // never a rule of its own
+            $shownInHall = [];
 
-            if ($others !== [] && $viewerPlayerId !== null) {
-                $blockers = $this->getOnlinePeople->blockersOf(strtolower($viewerPlayerId));
-                $hiddenCameras = $this->hiddenAtTables($cached, $people, $viewerRound, strtolower($viewerPlayerId), $blockers);
-            }
-
-            $roundsOf = [];
-
-            foreach ($people as $row) {
-                $roundsOf[$row['id']] = array_values(array_filter($row['rounds'], static fn (string $roundId): bool => isset($cached['rounds'][$roundId])));
+            foreach ($hallCameras as $camera) {
+                if ($camera['kind'] === 'participant' && $camera['video'] !== null) {
+                    $shownInHall[strtolower($camera['id'])] = $camera['video'];
+                }
             }
 
             $voices = [LiveVideoVoices::EVERY_HOST];
@@ -170,8 +170,7 @@ final readonly class LoungeVenue
 
                 $voices[] = $video;
 
-                // Fails closed: somebody the directory does not know might show anything
-                if (!isset($hiddenCameras[$id]) && isset($roundsOf[$id]) && !self::cameraHidesASecret($roundsOf[$id], $roundsOf[$viewerParticipantId] ?? [], $cached['rounds'])) {
+                if (($shownInHall[$id] ?? null) === $video) {
                     $cameras[] = $video;
                 }
             }
@@ -312,6 +311,11 @@ final readonly class LoungeVenue
             );
 
             foreach ($venue['tables'] as $index => $table) {
+                // A table opened by somebody they blocked: no name (the page says "Table 3"), as no line of theirs
+                if (isset($hidden['t:' . $table['id']])) {
+                    $venue['tables'][$index]['name'] = null;
+                }
+
                 $venue['tables'][$index]['seats'] = array_values(array_filter($table['seats'], static fn (string $id): bool => !isset($hidden[$id])));
                 $venue['tables'][$index]['knocks'] = array_values(array_filter($table['knocks'], static fn (string $id): bool => !isset($hidden[$id])));
             }
@@ -792,8 +796,15 @@ final readonly class LoungeVenue
                 $player = $seat->participant?->player?->id->toString();
 
                 if ($player !== null) {
-                    $players[strtolower((string) $seat->participant?->id->toString())] = strtolower($player);
+                    $players[strtolower($seat->participant->id->toString())] = strtolower($player);
                 }
+            }
+
+            // The table's name is its opener's text: hidden from whoever blocked them, like their chat lines (key `t:{table}`)
+            $opener = $open['table']->openedBy?->player?->id->toString();
+
+            if ($opener !== null) {
+                $players['t:' . $open['table']->id->toString()] = strtolower($opener);
             }
 
             foreach ($open['stale'] as $seat) {

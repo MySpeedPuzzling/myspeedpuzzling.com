@@ -90,7 +90,7 @@ final class LoungeTablesTest extends KernelTestCase
 
         $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(self::ROUND);
         $this->scope = LiveVideoScope::hall($round)->value;
-        self::assertNotNull($this->day(), 'the fixture round makes a lounge day');
+        $this->day(); // the fixture round makes a lounge day (fails otherwise)
     }
 
     public function testOpenSitKnockAnswerAndLeave(): void
@@ -188,6 +188,29 @@ final class LoungeTablesTest extends KernelTestCase
         self::assertSame([self::NORA], $this->venueTables()[0]['seats'], 'a seat from before her round does not count');
         self::assertSame(OnlineTableSeatStatus::Sitting, $this->join(self::OLIVIA, $table)->status, 'her own tap seats her again');
         self::assertEqualsCanonicalizing([self::NORA, self::OLIVIA], $this->venueTables()[0]['seats']);
+    }
+
+    /**
+     * The read rule takes a solver off the table at once; the answer then says there is something to tidy, and the tidy
+     * names them for the table's video room (LoungeRemoval) - an old key is no silent way back
+     */
+    public function testAStartGivesTheTidyTheSolverToTakeOutOfTheTablesRoom(): void
+    {
+        $table = $this->open(self::NORA, 'Waiting room');
+        $this->join(self::OLIVIA, $table);
+        $this->venueService()->forget($this->scope);
+        self::assertNull($this->venueService()->tableTidyOf($this->day()), 'nothing to tidy');
+
+        $this->advance('+10 seconds');
+        $this->setClock('running', '2026-10-14 12:00:05');
+        self::assertNotNull($this->venueService()->tableTidyOf($this->day()));
+
+        $tidied = $this->dispatch(new TidyOnlineTables(self::COMPETITION, $this->scope));
+        self::assertInstanceOf(TidiedOnlineTables::class, $tidied);
+        self::assertSame([$table => [self::OLIVIA]], $tidied->leaving);
+        self::assertSame([], $tidied->closed);
+        $this->venueService()->forget($this->scope);
+        self::assertNull($this->venueService()->tableTidyOf($this->day()), 'tidied');
     }
 
     public function testATableClosesTwoMinutesAfterItEmptiedAndTheTidyClosesIt(): void
@@ -293,6 +316,16 @@ final class LoungeTablesTest extends KernelTestCase
         self::assertNotNull($own);
         self::assertArrayNotHasKey($blocked, $own['seats']);
         self::assertArrayHasKey(self::ARTHUR, $own['seats']);
+
+        // A table the blocked person opened: its name (their text) is not shown to the blocker - "Table 2" only
+        $theirs = $this->open($blocked, 'Their words');
+        $this->venueService()->forget($this->scope);
+        $venue = $this->venueService()->forViewer($day, [PlayerFixture::PLAYER_WITH_FAVORITES], null, null);
+        self::assertSame([$theirs, null, []], [$venue['tables'][1]['id'], $venue['tables'][1]['name'], $venue['tables'][1]['seats']]);
+        self::assertSame('Their words', $this->venueService()->forViewer($day, [], null, null)['tables'][1]['name'], 'anybody else reads it');
+
+        // `people` can name whoever sits at a table, also somebody entered in none of the day's rounds
+        self::assertContains($blocked, self::getContainer()->get(GetLoungeMessages::class)->writersOf($this->scope));
     }
 
     public function testTablesArePrunedWithTheChat(): void
@@ -337,7 +370,7 @@ final class LoungeTablesTest extends KernelTestCase
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{tables: list<array<string, mixed>>, tablesOpenable: bool, ...}
      */
     private function venue(): array
     {

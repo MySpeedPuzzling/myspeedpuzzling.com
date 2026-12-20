@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Message\RemoveOnlineSlide;
 use SpeedPuzzling\Web\Message\SetOnlineStage;
 use SpeedPuzzling\Web\Services\OfficialResultsApi;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
+use SpeedPuzzling\Web\Services\Stage\StageGuestActs;
 use SpeedPuzzling\Web\Services\Stage\StageHostApi;
 use SpeedPuzzling\Web\Services\Stage\StageHostView;
 use SpeedPuzzling\Web\Services\Stage\StagePresence;
@@ -53,6 +54,7 @@ final class OnlineStageActController extends AbstractController
         private readonly MessageBusInterface $messageBus,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
+        private readonly StageGuestActs $stageGuestActs,
     ) {
     }
 
@@ -103,6 +105,21 @@ final class OnlineStageActController extends AbstractController
             $this->signal->beat($day);
 
             return OfficialResultsApi::json(['ok' => true]);
+        }
+
+        // People on the stage (§3): "Ask to the stage" + `participantId`, "Thank you" + `inviteId` (StageGuestActs)
+        if ($act === 'ask_guest' || $act === 'thank_guest') {
+            $refusal = $act === 'ask_guest'
+                ? $this->stageGuestActs->ask($day, strtolower(is_string($body['participantId'] ?? null) ? $body['participantId'] : ''), $playerId)
+                : $this->stageGuestActs->thank($day, is_string($body['inviteId'] ?? null) ? $body['inviteId'] : '', $playerId);
+
+            $state = $this->stageHostView->of($day, $this->stageDays->allOf($competitionId), $playerId);
+
+            return $refusal === null ? OfficialResultsApi::json($state) : OfficialResultsApi::json([
+                ...$state,
+                'error' => $refusal,
+                'message' => $this->translator->trans('online_stage.guests.refused.' . (in_array($refusal, StageGuestActs::REFUSALS, true) ? $refusal : 'other')),
+            ], JsonResponse::HTTP_CONFLICT);
         }
 
         try {

@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { MAX_TILES, stageLayout } from '../assets/online/stage_layout.js';
-import { CHANGE_READ_AFTER_MS, createStagePanel, POLL_MS, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
+import { CHANGE_READ_AFTER_MS, createStagePanel, guestPlace, POLL_MS, SCREENS, STAGE_MESSAGE, URL_ATTRIBUTE } from '../assets/online/stage_panel.js';
 import { drawStageResults, RESULTS_ROWS, stageResults } from '../assets/online/stage_results.js';
 import { registeredPanels } from '../assets/online/panels.js';
 import { MIN_BETWEEN_READS_MS, SPREAD_MS } from '../assets/online/paced_reader.js';
@@ -319,6 +319,26 @@ const scenarios = {
         assert.ok(!layout.tiles.some((tile) => tile.video === 'h:anna'), 'the speaker not twice');
         assert.deepEqual(layout.videos, { cameras: ['h:anna', 'h:0', 'h:1', 'h:2', 'h:3'], screen: null }, 'the speaker first');
         assert.equal(layout.line, null);
+    },
+
+    'the layout: people on the stage stand beside the hosts, at most four, never on a break': () => {
+        const guests = Array.from({ length: 6 }, (_, i) => ({ kind: 'participant', id: `id-${i}`, video: `p:${i}` }));
+        const layout = stageLayout({ stage: deepFreeze(stage({ cameras: [HOST, CO_HOST], spotlight: [{ kind: 'participant', id: 'x', video: null }, ...guests] })), video: IN_HALL });
+        assert.deepEqual(layout.tiles, [
+            { key: 'host:h:ben', video: 'h:ben' },
+            ...[0, 1, 2, 3].map((i) => ({ key: `participant:p:${i}`, video: `p:${i}`, guest: true })),
+        ], 'hosts first, a guest without a camera left out, four guests');
+        assert.deepEqual(layout.videos.cameras, ['h:anna', 'h:ben', 'p:0', 'p:1', 'p:2', 'p:3']);
+        const pause = stageLayout({ stage: stage({ scene: 'break', spotlight: guests }), video: IN_HALL });
+        assert.deepEqual(pause.tiles, []);
+    },
+
+    'a guest\'s own place: asked until answered or said "Not now", on the stage by the server\'s list': () => {
+        assert.equal(guestPlace(null, 'abc'), null);
+        assert.deepEqual(guestPlace({ stage: { guests: [] }, me: { invite: 'inv-1' } }, 'abc'), { kind: 'asked', inviteId: 'inv-1' });
+        assert.equal(guestPlace({ stage: { guests: [] }, me: { invite: 'inv-1' } }, 'abc', new Set(['inv-1'])), null, 'Not now: not asked again by the same invitation');
+        assert.deepEqual(guestPlace({ stage: { guests: ['abc'] }, me: { invite: null } }, 'ABC'), { kind: 'on' });
+        assert.equal(guestPlace({ stage: null, refused: 'still_solving' }, 'abc'), null, 'solving: nothing of the stage');
     },
 
     'the layout: a host the viewer blocked has no picture and no tile': () => {

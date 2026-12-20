@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Services\Lounge\LoungeAccess;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineParticipantApi;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Services\Stage\StageAccess;
+use SpeedPuzzling\Web\Services\Stage\StageInviteSignal;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,6 +34,7 @@ final class ApiStageController extends AbstractController
         private readonly StageAccess $stageAccess,
         private readonly OnlineStageView $onlineStageView,
         private readonly GetOnlinePeople $getOnlinePeople,
+        private readonly StageInviteSignal $stageInviteSignal,
     ) {
     }
 
@@ -72,6 +74,13 @@ final class ApiStageController extends AbstractController
         $player = $access->participant->player?->id->toString();
         $blocked = $player === null ? [] : $this->getOnlinePeople->relationsOf($player)['blocked'];
 
-        return $this->api->json(['stage' => $this->onlineStageView->forViewer($day, $access->competition, $blocked)]);
+        // A host asked this person to the stage (§3 "People on the stage"): the invitation's id from the cache (one read,
+        // no statement; the row decides on the answer - ApiStageAnswerController)
+        $invite = $this->stageInviteSignal->open($day, $access->participant->id->toString());
+
+        return $this->api->json([
+            'stage' => $this->onlineStageView->forViewer($day, $access->competition, $blocked),
+            'me' => ['invite' => $invite],
+        ]);
     }
 }

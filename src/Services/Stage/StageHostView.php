@@ -9,6 +9,7 @@ use SpeedPuzzling\Web\Entity\OnlineSlide;
 use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
 use SpeedPuzzling\Web\Repository\OnlineSlideRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
+use SpeedPuzzling\Web\Repository\StudioInviteRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoSettings;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
@@ -17,6 +18,7 @@ use SpeedPuzzling\Web\Value\LoungeDay;
 use SpeedPuzzling\Web\Value\RoundClock;
 use SpeedPuzzling\Web\Value\StageScene;
 use SpeedPuzzling\Web\Value\StageSource;
+use SpeedPuzzling\Web\Value\StudioInviteStatus;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -41,6 +43,7 @@ final readonly class StageHostView
         private OnlineBoard $onlineBoard,
         private UrlGeneratorInterface $urlGenerator,
         private ClockInterface $clock,
+        private StudioInviteRepository $studioInviteRepository,
     ) {
     }
 
@@ -91,8 +94,44 @@ final readonly class StageHostView
             // how long ago it was built - the page plays nobody by one too old
             'lounge' => ['open' => $venue['open'], 'heard' => $venue['heard'], 'ageMs' => max(0, RoundClock::milliseconds($this->clock->now()) - $venue['builtAtMs'])],
             'results' => ($preview['scene'] ?? null) === StageScene::Results->value ? $this->results($day) : null,
+            'guests' => $this->guests($day, $preview['guests'] ?? []),
+            'maxGuests' => StageGuests::MAX,
             'tokenUrl' => $this->urlGenerator->generate('online_video_token', ['roundId' => $day->firstRound()->id->toString()]),
         ];
+    }
+
+    /**
+     * The people asked to the stage and those on it (§3 "People on the stage"): asked = waiting for their answer (with
+     * when the two minutes end), on the stage = shown now (StageGuests, the preview's list). A joined one no longer
+     * shown is left out - the next ask or answer ends it. Names are the organiser's, as on the moderation page.
+     *
+     * @param list<string> $shown
+     * @return list<array{inviteId: string, participantId: string, name: string, onStage: bool, expiresAtMs: null|int}>
+     */
+    private function guests(LoungeDay $day, array $shown): array
+    {
+        $now = $this->clock->now();
+        $guests = [];
+
+        foreach ($this->studioInviteRepository->openOnStage($day->roundIds()) as $invite) {
+            $participantId = $invite->participant->id->toString();
+            $status = $invite->statusAt($now);
+            $onStage = $status === StudioInviteStatus::Joined && in_array($participantId, $shown, true);
+
+            if ($status !== StudioInviteStatus::Invited && $onStage === false) {
+                continue;
+            }
+
+            $guests[] = [
+                'inviteId' => $invite->id->toString(),
+                'participantId' => $participantId,
+                'name' => $invite->participant->name,
+                'onStage' => $onStage,
+                'expiresAtMs' => $onStage ? null : RoundClock::milliseconds($invite->expiresAt()),
+            ];
+        }
+
+        return $guests;
     }
 
     /**

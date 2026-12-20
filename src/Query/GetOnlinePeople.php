@@ -321,7 +321,7 @@ SQL,
     {
         /** @var list<string> $ids */
         $ids = $this->database->fetchFirstColumn(
-            'SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId',
+            "SELECT DISTINCT participant_id FROM studio_invite WHERE round_id = :roundId AND place = 'studio'",
             ['roundId' => $roundId],
         );
 

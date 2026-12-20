@@ -7,6 +7,7 @@ namespace SpeedPuzzling\Web\Services\Stage;
 use Psr\Clock\ClockInterface;
 use SpeedPuzzling\Web\Entity\Competition;
 use SpeedPuzzling\Web\Entity\OnlineStage;
+use SpeedPuzzling\Web\Repository\CompetitionParticipantRepository;
 use SpeedPuzzling\Web\Repository\LiveVideoHostRepository;
 use SpeedPuzzling\Web\Repository\OnlineStageRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoKeys;
@@ -48,7 +49,7 @@ use SpeedPuzzling\Web\Value\StageSourceKind;
  * Without live video (LiveVideoSettings) a host has no `video` here, so pages show slides and results only.
  *
  * @phpstan-type StageRef array{kind: string, id?: string, video: null|string, hidden?: bool, _player?: string}
- * @phpstan-type StageAnswer array{id: string, version: int, label: null|string, scene: null|string, chosen: string, live: bool, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, logo: null|string, changedAtMs: int, changesAtMs: null|int}
+ * @phpstan-type StageAnswer array{id: string, version: int, label: null|string, scene: null|string, chosen: string, live: bool, fallback: bool, slide: null|array{id: string, url: string, width: int, height: int}, speaker: null|StageRef, cameras: list<StageRef>, screen: null|StageRef, quiet: list<string>, spotlight: list<StageRef>, guests: list<string>, _guestPlayers?: array<string, string>, logo: null|string, changedAtMs: int, changesAtMs: null|int}
  */
 final readonly class OnlineStageView
 {
@@ -68,6 +69,8 @@ final readonly class OnlineStageView
         private AdvanceCamera $advanceCamera,
         private ImageThumbnailTwigExtension $thumbnails,
         private ClockInterface $clock,
+        private StageGuests $stageGuests,
+        private CompetitionParticipantRepository $participantRepository,
     ) {
     }
 
@@ -157,6 +160,20 @@ final readonly class OnlineStageView
         $onAir = StageOnAir::of($stage->scene, $stage->live, $slide !== null, $stage->onAir(), $stage->screen(), $present);
         $shownSlide = $onAir->scene === StageScene::Presentation && $onAir->screen === null && $slide !== null ? $slide : null;
         $logo = EventLogo::ofCompetition($stage->competition)?->path;
+        // The people asked to the stage who stand on it now - the lounge's rule, read here (StageGuests: nobody solving,
+        // never back by themselves after a round, not muted, taken out or gone). No statement while nobody was asked
+        $guests = $this->stageGuests->shownAmong($day, StageSpotlight::participantsOf($stage->spotlight()));
+        $spotlight = array_values(array_filter(
+            $stage->spotlight(),
+            static fn (StageSource $source): bool => $source->kind !== StageSourceKind::Participant || in_array($source->id, $guests, true),
+        ));
+        $players = [];
+
+        foreach ($guests === [] ? [] : $this->participantRepository->findByIds($guests) as $id => $participant) {
+            if ($participant->player !== null) {
+                $players[strtolower($id)] = strtolower($participant->player->id->toString());
+            }
+        }
 
         return [
             'id' => $stage->id->toString(),
@@ -177,7 +194,11 @@ final readonly class OnlineStageView
             'screen' => $onAir->screen === null ? null : $this->ref($stage, $day, $onAir->screen),
             // Off air: the stage's hosts are not heard on any page (their hall ids - a random `h:*`, never a name)
             'quiet' => $this->quietOf($stage),
-            'spotlight' => $stage->live ? array_map(fn (StageSource $source): array => $this->ref($stage, $day, $source), $stage->spotlight()) : [],
+            'spotlight' => $stage->live ? array_map(fn (StageSource $source): array => $this->ref($stage, $day, $source, $players), $spotlight) : [],
+            // Who stands on the stage, also while it is off air - a page knows by it that its own person does (ids only)
+            'guests' => $guests,
+            // Their players, for the viewer's blocks - never leaves the server (withoutPlayers())
+            '_guestPlayers' => $players,
             'logo' => $logo === null ? null : $this->thumbnails->thumbnailUrl($logo, 'puzzle_small'),
             'changedAtMs' => RoundClock::milliseconds($stage->changedAt),
             'changesAtMs' => $stage->live && $present !== [] ? max(array_column($present, 'seenMs')) + StagePresence::GONE_AFTER_MS : null,
@@ -210,9 +231,10 @@ final readonly class OnlineStageView
     }
 
     /**
+     * @param array<string, string> $players a guest's participant id → their player id (lower case)
      * @return StageRef
      */
-    private function ref(OnlineStage $stage, LoungeDay $day, StageSource $source): array
+    private function ref(OnlineStage $stage, LoungeDay $day, StageSource $source, array $players = []): array
     {
         return match ($source->kind) {
             StageSourceKind::Host => ['kind' => $source->kind->value, 'video' => $this->hostVideo($stage, $source->id), '_player' => $source->id],
@@ -220,6 +242,8 @@ final readonly class OnlineStageView
                 'kind' => $source->kind->value,
                 'id' => $source->id,
                 'video' => $this->advanceCamera->staysOffNowFor($source->id) === null ? $this->liveVideoKeys->identityOf($day->firstRound(), $source->id) : null,
+                // Whose player it is - a guest the viewer blocked leaves the answer entirely (withoutPlayers())
+                ...(isset($players[$source->id]) ? ['_player' => $players[$source->id]] : []),
             ],
             // Reserved (§3 "Keep the door open"): a venue camera - no room id yet
             StageSourceKind::Camera => ['kind' => $source->kind->value, 'id' => $source->id, 'video' => null],
@@ -259,7 +283,26 @@ final readonly class OnlineStageView
         }
 
         $stage['cameras'] = array_map(static fn (array $ref): array => self::strip($ref, $blocked), $stage['cameras']);
-        $stage['spotlight'] = array_map(static fn (array $ref): array => self::strip($ref, $blocked), $stage['spotlight']);
+
+        // A guest the viewer blocked is not on their stage at all - no picture, no id (a host keeps the voice: it speaks for
+        // the event). Their voice in the lounge is the lounge's (LoungeVenue::forViewer() leaves it out)
+        $spotlight = [];
+
+        foreach ($stage['spotlight'] as $ref) {
+            if ($ref['kind'] === StageSourceKind::Participant->value && isset($ref['_player']) && in_array($ref['_player'], $blocked, true)) {
+                continue;
+            }
+
+            $spotlight[] = self::strip($ref, $blocked);
+        }
+
+        $stage['spotlight'] = $spotlight;
+        $players = $stage['_guestPlayers'] ?? [];
+        unset($stage['_guestPlayers']);
+        $stage['guests'] = array_values(array_filter(
+            $stage['guests'],
+            static fn (string $guest): bool => !isset($players[$guest]) || !in_array($players[$guest], $blocked, true),
+        ));
 
         return $stage;
     }

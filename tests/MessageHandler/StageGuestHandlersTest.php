@@ -1,0 +1,367 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Tests\MessageHandler;
+
+use Doctrine\DBAL\Connection;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+use Ramsey\Uuid\Uuid;
+use SpeedPuzzling\Web\Entity\Competition;
+use SpeedPuzzling\Web\Entity\CompetitionParticipant;
+use SpeedPuzzling\Web\Entity\StudioInvite;
+use SpeedPuzzling\Web\Exceptions\StudioInviteNotFound;
+use SpeedPuzzling\Web\Exceptions\StudioInviteRefused;
+use SpeedPuzzling\Web\Message\AnswerStageInvite;
+use SpeedPuzzling\Web\Message\AskToStage;
+use SpeedPuzzling\Web\Message\EndStageGuest;
+use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
+use SpeedPuzzling\Web\Query\GetStudioInvites;
+use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
+use SpeedPuzzling\Web\Repository\StudioInviteRepository;
+use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
+use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
+use SpeedPuzzling\Web\Services\Stage\StageGuests;
+use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
+use SpeedPuzzling\Web\Tests\DataFixtures\PlayerFixture;
+use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Value\ParticipantSource;
+use SpeedPuzzling\Web\Value\StageGuestAnswer;
+use SpeedPuzzling\Web\Value\StudioInviteStatus;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
+
+/**
+ * "Ask to the stage" (docs/features/online-competitions/venue-parts.md §3 "People on the stage", "As built: E2"): a host
+ * asks, the guest joins - their voice is let in and they stand in the spotlight -, "Leave the stage" or "Thank you" takes
+ * both back. Nobody still solving is asked or shown, at most StageGuests::MAX stand there, and a stage invitation is
+ * never the studio's (no studio key, no studio row on the host's list).
+ *
+ * The fixture's round is moved to "started half an hour ago" (TestClock: 2026-10-14 12:00 UTC), its clock not running -
+ * so the lounge is open and nobody is still solving, unless a test starts it.
+ */
+final class StageGuestHandlersTest extends KernelTestCase
+{
+    private const string COMPETITION = OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP;
+    private const string ROUND = OnlineRoundsFixture::ROUND_ONLINE_SOLO;
+    private const string OLIVIA = OnlineRoundsFixture::PARTICIPANT_CONNECTED;
+    private const string ARTHUR = OnlineRoundsFixture::PARTICIPANT_ANONYMOUS;
+    private const string HOST = PlayerFixture::PLAYER_ADMIN;
+
+    private MessageBusInterface $bus;
+    private Connection $connection;
+    private EntityManagerInterface $entityManager;
+    private ClockInterface $clock;
+    private LoungeDay $day;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        $this->bus = self::getContainer()->get(MessageBusInterface::class);
+        $this->connection = self::getContainer()->get(Connection::class);
+        $this->entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $this->clock = self::getContainer()->get(ClockInterface::class);
+
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET starts_at = '2026-10-14 11:30:00', stopwatch_status = NULL, stopwatch_started_at = NULL, stopwatch_stopped_at = NULL WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+        $this->entityManager->clear();
+
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(self::ROUND);
+        $day = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, LiveVideoScope::hall($round)->value);
+        self::assertNotNull($day, 'the fixture round makes a lounge day');
+        $this->day = $day;
+    }
+
+    public function testAGuestJoinsIsHeardAndShownThenLeavesAndBothGo(): void
+    {
+        $invite = $this->ask(self::OLIVIA);
+        self::assertSame(StudioInviteStatus::Invited, $invite->statusAt($this->clock->now()));
+        self::assertSame([], $this->shown(), 'asked is not on the stage yet');
+
+        $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
+
+        self::assertSame([self::OLIVIA], $this->shown(), 'joined: on the stage');
+        self::assertSame(1, $this->voicesOf(self::OLIVIA), 'their voice is let in');
+        self::assertSame(['let_speak'], $this->logged(), 'logged as the asking host\'s Let speak');
+        $stage = self::getContainer()->get(OnlineStageView::class)->compute($this->day);
+        self::assertNotNull($stage);
+        self::assertSame([self::OLIVIA], $stage['guests']);
+        self::assertArrayNotHasKey('_player', $stage['spotlight'][0] ?? [], 'off air: nothing in the spotlight');
+
+        // A double tap answers the same
+        $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
+        self::assertSame(1, $this->voicesOf(self::OLIVIA));
+
+        $this->answer($invite, self::OLIVIA, StageGuestAnswer::Leave);
+
+        self::assertSame([], $this->shown(), 'left: off the stage');
+        self::assertSame(0, $this->voicesOf(self::OLIVIA), 'their voice taken back');
+        self::assertSame(['let_speak'], $this->logged(), 'not a host\'s mute');
+        self::assertSame([], $this->spotlightIds(), 'the stored spotlight is empty again');
+    }
+
+    public function testAHostsThankYouTakesTheGuestOff(): void
+    {
+        $invite = $this->ask(self::OLIVIA);
+        $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
+
+        $this->dispatch(new EndStageGuest(self::COMPETITION, $this->day->scope, $invite->id->toString(), self::HOST));
+
+        self::assertSame([], $this->shown());
+        self::assertSame(0, $this->voicesOf(self::OLIVIA));
+        self::assertSame(StudioInviteStatus::Ended, $this->invite($invite)->statusAt($this->clock->now()));
+
+        // A stale second "Thank you" changes nothing
+        $this->dispatch(new EndStageGuest(self::COMPETITION, $this->day->scope, $invite->id->toString(), self::HOST));
+        self::assertSame(StudioInviteStatus::Ended, $this->invite($invite)->statusAt($this->clock->now()));
+    }
+
+    public function testSomebodyStillSolvingIsNeitherAskedNorShown(): void
+    {
+        $invite = $this->ask(self::OLIVIA);
+        $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
+        self::assertSame([self::OLIVIA], $this->shown());
+
+        // The round's clock runs: Olivia solves again - off the stage at once, nothing written
+        $this->startTheClock();
+        self::assertSame([], $this->shown(), 'solving = not shown');
+        $stage = self::getContainer()->get(OnlineStageView::class)->compute($this->day);
+        self::assertNotNull($stage);
+        self::assertSame([], $stage['guests']);
+
+        $this->assertRefused('still_solving', fn () => $this->ask(self::ARTHUR), 'the server refuses to ask somebody solving');
+    }
+
+    public function testAJoinIsRefusedWhenTheGuestSolvesMeanwhile(): void
+    {
+        $invite = $this->ask(self::OLIVIA);
+        $this->startTheClock();
+
+        $this->assertRefused('still_solving', fn () => $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join));
+        self::assertSame(0, $this->voicesOf(self::OLIVIA));
+    }
+
+    public function testAtMostFourStandOnTheStageOrAreAsked(): void
+    {
+        $people = [];
+
+        for ($i = 1; $i <= StageGuests::MAX + 1; $i++) {
+            $people[] = $this->participant('Stage Guest ' . $i);
+        }
+
+        $first = $this->ask($people[0]);
+        $this->answer($first, $people[0], StageGuestAnswer::Join);
+
+        for ($i = 1; $i < StageGuests::MAX; $i++) {
+            $this->ask($people[$i]);
+        }
+
+        $this->assertRefused(StudioInviteRefused::STAGE_FULL, fn () => $this->ask($people[StageGuests::MAX]), '1 on the stage + 3 asked = full');
+
+        // The first leaves: a place is free again
+        $this->answer($first, $people[0], StageGuestAnswer::Leave);
+        $this->ask($people[StageGuests::MAX]);
+
+        // A place of a guest gone off the stage by a host's mute frees too
+        self::assertCount(StageGuests::MAX, $this->openInvites());
+    }
+
+    public function testAGuestMutedByAHostFreesThePlace(): void
+    {
+        $invite = $this->ask(self::OLIVIA);
+        $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
+
+        $this->dispatch(new StopLiveVideoVoice($this->day->scope, 'p:' . self::OLIVIA, self::COMPETITION, self::HOST, self::OLIVIA));
+        self::assertSame([], $this->shown(), 'muted = not on the stage');
+
+        // Asked again: the old joined invitation is over, not "already invited"
+        $again = $this->ask(self::OLIVIA);
+        self::assertSame(StudioInviteStatus::Ended, $this->invite($invite)->statusAt($this->clock->now()));
+        self::assertSame(StudioInviteStatus::Invited, $again->statusAt($this->clock->now()));
+    }
+
+    public function testOneOpenInvitationPerPersonAndAnExpiredOneCannotBeAnswered(): void
+    {
+        $invite = $this->ask(self::OLIVIA);
+        $this->assertRefused(StudioInviteRefused::ALREADY_INVITED, fn () => $this->ask(self::OLIVIA));
+
+        $this->advance('+' . (StudioInvite::EXPIRES_AFTER_SECONDS + 1) . ' seconds');
+        $this->assertRefused(StudioInviteRefused::EXPIRED, fn () => $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join));
+
+        // Somebody else's invitation is not found for this link
+        $other = $this->ask(self::OLIVIA);
+
+        try {
+            $this->answer($other, self::ARTHUR, StageGuestAnswer::Join);
+            self::fail('another participant cannot answer it');
+        } catch (StudioInviteNotFound) {
+            $this->entityManager->clear();
+        }
+    }
+
+    public function testNobodyOutsideTheHallIsAsked(): void
+    {
+        $this->assertRefused('not_in_room', fn () => $this->ask(self::OLIVIA, identity: null));
+    }
+
+    /**
+     * A stage invitation lives in the studio's table: none of the studio's readers may take it for theirs - no studio
+     * key (latestOf), no "joined the studio" (isJoinedNow), no row on the host's studio list
+     */
+    public function testAStageInvitationIsNeverTheStudios(): void
+    {
+        $invite = $this->ask(self::OLIVIA);
+        $this->answer($invite, self::OLIVIA, StageGuestAnswer::Join);
+
+        $repository = self::getContainer()->get(StudioInviteRepository::class);
+        self::assertNull($repository->latestOf(self::ROUND, self::OLIVIA), 'no studio key for a stage guest');
+        self::assertFalse($repository->isJoinedNow(self::ROUND, self::OLIVIA));
+        self::assertSame([], self::getContainer()->get(GetStudioInvites::class)->latestOfRound(self::ROUND, $this->clock->now()));
+    }
+
+    private function ask(string $participantId, null|string $identity = 'default'): StudioInvite
+    {
+        $invite = $this->dispatch(new AskToStage(
+            inviteId: Uuid::uuid7()->toString(),
+            competitionId: self::COMPETITION,
+            scope: $this->day->scope,
+            roundId: self::ROUND,
+            participantId: $participantId,
+            identity: $identity === 'default' ? 'p:' . $participantId : $identity,
+            hostPlayerId: self::HOST,
+        ));
+        self::assertInstanceOf(StudioInvite::class, $invite);
+
+        return $invite;
+    }
+
+    private function answer(StudioInvite $invite, string $participantId, StageGuestAnswer $answer): void
+    {
+        $this->dispatch(new AnswerStageInvite(
+            competitionId: self::COMPETITION,
+            scope: $this->day->scope,
+            inviteId: $invite->id->toString(),
+            participantId: $participantId,
+            answer: $answer,
+            identity: 'p:' . $participantId,
+            presenceRoundId: self::ROUND,
+            presenceKey: $participantId,
+        ));
+    }
+
+    private function invite(StudioInvite $invite): StudioInvite
+    {
+        return self::getContainer()->get(StudioInviteRepository::class)->get($invite->id->toString());
+    }
+
+    /**
+     * @return list<StudioInvite>
+     */
+    private function openInvites(): array
+    {
+        return array_values(array_filter(
+            self::getContainer()->get(StudioInviteRepository::class)->openOnStage($this->day->roundIds()),
+            fn (StudioInvite $invite): bool => $invite->isOpenAt($this->clock->now()),
+        ));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function shown(): array
+    {
+        return self::getContainer()->get(StageGuests::class)->shownAmong($this->day, [self::OLIVIA, self::ARTHUR]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function spotlightIds(): array
+    {
+        $spotlight = $this->connection->fetchOne('SELECT spotlight FROM online_stage WHERE competition_id = :id', ['id' => self::COMPETITION]);
+        $decoded = is_string($spotlight) ? json_decode($spotlight, true) : [];
+        self::assertIsArray($decoded);
+
+        return array_values(array_map(static fn (mixed $ref): string => is_array($ref) && is_string($ref['id'] ?? null) ? $ref['id'] : '', $decoded));
+    }
+
+    private function voicesOf(string $participantId): int
+    {
+        $count = $this->connection->fetchOne('SELECT COUNT(*) FROM live_video_voice WHERE participant_id = :id', ['id' => $participantId]);
+
+        return is_numeric($count) ? (int) $count : -1;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function logged(): array
+    {
+        /** @var list<string> $actions */
+        $actions = $this->connection->fetchFirstColumn('SELECT action FROM online_moderation_action ORDER BY happened_at, id');
+
+        return $actions;
+    }
+
+    private function startTheClock(): void
+    {
+        $this->connection->executeStatement(
+            "UPDATE competition_round SET stopwatch_status = 'running', stopwatch_started_at = '2026-10-14 11:59:00' WHERE id = :id",
+            ['id' => self::ROUND],
+        );
+        $this->entityManager->clear();
+        // The day holds its rounds as read: read it again, as the next request would
+        $day = self::getContainer()->get(LoungeDays::class)->ofScope(self::COMPETITION, $this->day->scope);
+        self::assertNotNull($day);
+        $this->day = $day;
+    }
+
+    private function advance(string $modifier): void
+    {
+        self::assertInstanceOf(MockClock::class, $this->clock);
+        $this->clock->modify($modifier);
+    }
+
+    private function dispatch(object $message): mixed
+    {
+        $envelope = $this->bus->dispatch($message);
+        $this->entityManager->clear();
+
+        return $envelope->last(HandledStamp::class)?->getResult();
+    }
+
+    private function assertRefused(string $reason, callable $action, string $why = ''): void
+    {
+        try {
+            $action();
+            self::fail('Expected the refusal ' . $reason . ($why === '' ? '' : ' - ' . $why));
+        } catch (StudioInviteRefused $refusal) {
+            self::assertSame($reason, $refusal->reason, $why);
+        } finally {
+            $this->entityManager->clear();
+        }
+    }
+
+    private function participant(string $name): string
+    {
+        $participant = new CompetitionParticipant(
+            id: Uuid::uuid7(),
+            name: $name,
+            country: 'cz',
+            competition: $this->entityManager->find(Competition::class, self::COMPETITION) ?? self::fail('no competition'),
+            source: ParticipantSource::Imported,
+        );
+
+        $this->entityManager->persist($participant);
+        $this->entityManager->flush();
+        $this->entityManager->clear();
+
+        return $participant->id->toString();
+    }
+}

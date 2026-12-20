@@ -11732,6 +11732,12 @@ compete:
         break: "We'll be right back"
         on_air: "The hosts are speaking."
         video_down: "Video can't be reached. Slides and messages still work."
+        invited: "The hosts ask you to the stage - everybody will see and hear you."
+        join: "Join"
+        not_now: "Not now"
+        on_stage: "You're on the stage - everybody sees and hears you."
+        leave: "Leave the stage"
+        answer_failed: "That did not work - the invitation may have run out."
     settings:
         title: "While I puzzle"
         intro: "You can change this any time."
@@ -25381,6 +25387,26 @@ online_stage:
         slide_too_many_pixels: "That picture has too many pixels. The limit is %limit% megapixels - make it smaller (1920 × 1080 is enough) and add it again."
         slide_not_added: "That picture was not added. Upload it again."
         unknown_day: "This day has no online round any more."
+    guests:
+        title: "People on the stage"
+        intro: "Ask somebody from the lounge: they join with camera and microphone, beside you. At most %max% at a time."
+        empty: "Nobody else is on the stage. Ask somebody from the lounge's lists."
+        ask: "Ask to the stage"
+        asked: "Asked to the stage. They have two minutes to join."
+        waiting: "Asked - waiting for their answer"
+        on_stage: "On the stage"
+        thank: "Thank you"
+        withdraw: "Take back"
+        refused:
+            not_found: "That person is not in this event any more."
+            not_in_room: "They are not in the venue's video now - nobody could see or hear them."
+            still_solving: "They are still solving. Ask them after their Done."
+            closed: "The lounge is closed."
+            taken_out: "They were taken out of the lounge."
+            solved_ahead: "Their camera stays off until the round they solved in advance has ended."
+            stage_full: "The stage is full - thank somebody first."
+            already_invited: "They are already asked or on the stage."
+            other: "That did not work. Try again."
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

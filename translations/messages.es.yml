@@ -11486,6 +11486,12 @@ compete:
         break: "Volvemos enseguida"
         on_air: "Los anfitriones están hablando."
         video_down: "No se puede conectar con el vídeo. Las diapositivas y los mensajes siguen funcionando."
+        invited: "Los anfitriones te invitan al escenario - todos te verán y te oirán."
+        join: "Unirme"
+        not_now: "Ahora no"
+        on_stage: "Estás en el escenario - todos te ven y te oyen."
+        leave: "Salir del escenario"
+        answer_failed: "No ha funcionado - puede que la invitación haya caducado."
     settings:
         title: "Mientras monto"
         intro: "Puedes cambiarlo cuando quieras."
@@ -25123,6 +25129,26 @@ online_stage:
         slide_too_many_pixels: "La imagen tiene demasiados píxeles. El límite es de %limit% megapíxeles: redúcela (basta con 1920 × 1080) y añádela otra vez."
         slide_not_added: "Esa imagen no se añadió. Súbela de nuevo."
         unknown_day: "Este día ya no tiene ninguna ronda en línea."
+    guests:
+        title: "Personas en el escenario"
+        intro: "Invita a alguien de la sala: se une con cámara y micrófono, a tu lado. Como mucho %max% a la vez."
+        empty: "No hay nadie más en el escenario. Invita a alguien desde las listas de la sala."
+        ask: "Invitar al escenario"
+        asked: "Invitación enviada. Tiene dos minutos para unirse."
+        waiting: "Invitado - esperando su respuesta"
+        on_stage: "En el escenario"
+        thank: "Gracias"
+        withdraw: "Retirar"
+        refused:
+            not_found: "Esa persona ya no está en este evento."
+            not_in_room: "Ahora no está en el vídeo del evento - nadie podría verla ni oírla."
+            still_solving: "Todavía está resolviendo. Invítala después de su Terminado."
+            closed: "La sala está cerrada."
+            taken_out: "Esa persona fue retirada de la sala."
+            solved_ahead: "Su cámara sigue apagada hasta que termine la ronda que resolvió por adelantado."
+            stage_full: "El escenario está lleno - primero da las gracias a alguien."
+            already_invited: "Ya está invitada o en el escenario."
+            other: "No ha funcionado. Inténtalo de nuevo."
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

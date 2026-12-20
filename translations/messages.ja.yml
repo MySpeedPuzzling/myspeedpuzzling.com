@@ -11477,6 +11477,12 @@ compete:
         break: "すぐに戻ります"
         on_air: "主催者が話しています。"
         video_down: "ビデオに接続できません。スライドとメッセージはそのまま使えます。"
+        invited: "ホストがあなたをステージに招待しています - 全員があなたを見て、聞くことができます。"
+        join: "参加する"
+        not_now: "今はしない"
+        on_stage: "ステージにいます - 全員があなたを見て、聞いています。"
+        leave: "ステージを離れる"
+        answer_failed: "うまくいきませんでした - 招待の期限が切れたかもしれません。"
     settings:
         title: "パズル中の設定"
         intro: "いつでも変更できます。"
@@ -25084,6 +25090,26 @@ online_stage:
         slide_too_many_pixels: "画像のピクセル数が多すぎます。上限は%limit%メガピクセルです。小さくして（1920 × 1080で十分です）もう一度追加してください。"
         slide_not_added: "その画像は追加されませんでした。もう一度アップロードしてください。"
         unknown_day: "この日にはもうオンラインラウンドがありません。"
+    guests:
+        title: "ステージの参加者"
+        intro: "ラウンジから誰かを招待できます。カメラとマイクであなたの隣に並びます。同時に最大%max%人まで。"
+        empty: "ほかには誰もステージにいません。ラウンジのリストから招待してください。"
+        ask: "ステージに招待"
+        asked: "ステージに招待しました。参加まで2分あります。"
+        waiting: "招待済み - 返事を待っています"
+        on_stage: "ステージ上"
+        thank: "ありがとう"
+        withdraw: "取り消す"
+        refused:
+            not_found: "この人はもうこのイベントにいません。"
+            not_in_room: "今はイベントのビデオにいません - 誰にも見えず聞こえません。"
+            still_solving: "まだパズル中です。完了のあとで招待してください。"
+            closed: "ラウンジは閉まっています。"
+            taken_out: "この人はラウンジから外されました。"
+            solved_ahead: "事前に解いたラウンドが終わるまで、カメラはオフのままです。"
+            stage_full: "ステージは満員です - 先に誰かにお礼を言ってください。"
+            already_invited: "すでに招待済みか、ステージにいます。"
+            other: "うまくいきませんでした。もう一度お試しください。"
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

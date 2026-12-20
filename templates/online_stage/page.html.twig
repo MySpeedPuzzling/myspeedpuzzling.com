@@ -113,6 +113,14 @@
                                 {{ include('online_stage/_lounge_sound.html.twig', {controller: 'online-stage', label: 'online_stage.lounge.title'}, with_context: false) }}
                                 <div class="online-stage-room" data-online-stage-target="room" hidden></div>
                             </section>
+                            {#- People on the stage (venue-parts.md §3): who is asked and who stands there, "Thank you" -
+                                asked from the lounge's lists on the moderation page -#}
+                            <section class="online-stage-guests mt-3" aria-labelledby="online-stage-guests-title">
+                                <h2 class="h6" id="online-stage-guests-title">{{ 'online_stage.guests.title'|trans }}</h2>
+                                <p class="small mb-2">{{ 'online_stage.guests.intro'|trans({'%max%': 4}) }}</p>
+                                <ul class="list-unstyled mb-1" data-online-stage-target="guests"></ul>
+                                <p class="small text-body-secondary mb-0" data-online-stage-target="guestsEmpty">{{ 'online_stage.guests.empty'|trans }}</p>
+                            </section>
                         {% endif %}
                         <p class="small text-danger mb-0 mt-1" role="alert" data-online-stage-target="error" hidden></p>
                     </section>

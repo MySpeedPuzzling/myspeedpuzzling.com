@@ -11485,6 +11485,12 @@ compete:
         break: "Hned jsme zpátky"
         on_air: "Mluví pořadatelé."
         video_down: "Video se nedaří připojit. Snímky a zprávy fungují dál."
+        invited: "Pořadatelé tě zvou na scénu - všichni tě uvidí a uslyší."
+        join: "Připojit se"
+        not_now: "Teď ne"
+        on_stage: "Jsi na scéně - všichni tě vidí a slyší."
+        leave: "Odejít ze scény"
+        answer_failed: "To se nepovedlo - pozvání možná vypršelo."
     settings:
         title: "Během skládání"
         intro: "Můžete to kdykoli změnit."
@@ -25120,6 +25126,26 @@ online_stage:
         slide_too_many_pixels: "Obrázek má příliš mnoho pixelů. Limit je %limit% megapixelů - zmenši ho (stačí 1920 × 1080) a přidej ho znovu."
         slide_not_added: "Ten obrázek se nepřidal. Nahraj ho znovu."
         unknown_day: "Tenhle den už nemá žádné online kolo."
+    guests:
+        title: "Lidé na scéně"
+        intro: "Pozvi někoho ze salonku: přidá se s kamerou a mikrofonem vedle tebe. Nejvýš %max% najednou."
+        empty: "Nikdo další na scéně není. Pozvi někoho ze seznamů salonku."
+        ask: "Pozvat na scénu"
+        asked: "Pozváno na scénu. Na připojení má dvě minuty."
+        waiting: "Pozváno - čeká se na odpověď"
+        on_stage: "Na scéně"
+        thank: "Děkujeme"
+        withdraw: "Zrušit pozvání"
+        refused:
+            not_found: "Tenhle člověk už v soutěži není."
+            not_in_room: "Teď není ve videu místa - nikdo by ho neviděl ani neslyšel."
+            still_solving: "Ještě skládá. Pozvi ho až po jeho Hotovo."
+            closed: "Salonek je zavřený."
+            taken_out: "Byl ze salonku vyveden."
+            solved_ahead: "Jeho kamera zůstává vypnutá, dokud neskončí kolo, které skládal předem."
+            stage_full: "Scéna je plná - nejdřív někomu poděkuj."
+            already_invited: "Už je pozvaný nebo na scéně."
+            other: "To se nepovedlo. Zkus to znovu."
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

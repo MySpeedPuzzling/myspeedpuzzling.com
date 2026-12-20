@@ -11486,6 +11486,12 @@ compete:
         break: "Wir sind gleich zurück"
         on_air: "Die Gastgeber sprechen."
         video_down: "Das Video ist nicht erreichbar. Folien und Nachrichten funktionieren weiter."
+        invited: "Die Gastgeber bitten dich auf die Bühne - alle werden dich sehen und hören."
+        join: "Beitreten"
+        not_now: "Jetzt nicht"
+        on_stage: "Du bist auf der Bühne - alle sehen und hören dich."
+        leave: "Bühne verlassen"
+        answer_failed: "Das hat nicht geklappt - die Einladung ist vielleicht abgelaufen."
     settings:
         title: "Während ich puzzle"
         intro: "Sie können das jederzeit ändern."
@@ -25120,6 +25126,26 @@ online_stage:
         slide_too_many_pixels: "Das Bild hat zu viele Pixel. Das Limit sind %limit% Megapixel - verkleinern Sie es (1920 × 1080 reicht) und fügen Sie es noch einmal hinzu."
         slide_not_added: "Dieses Bild wurde nicht hinzugefügt. Laden Sie es noch einmal hoch."
         unknown_day: "Dieser Tag hat keine Online-Runde mehr."
+    guests:
+        title: "Leute auf der Bühne"
+        intro: "Bitte jemanden aus der Lounge dazu: mit Kamera und Mikrofon, neben dir. Höchstens %max% gleichzeitig."
+        empty: "Sonst ist niemand auf der Bühne. Bitte jemanden aus den Listen der Lounge dazu."
+        ask: "Auf die Bühne bitten"
+        asked: "Auf die Bühne gebeten. Zwei Minuten bleiben zum Beitreten."
+        waiting: "Gebeten - wartet auf die Antwort"
+        on_stage: "Auf der Bühne"
+        thank: "Danke"
+        withdraw: "Zurücknehmen"
+        refused:
+            not_found: "Diese Person ist nicht mehr bei dieser Veranstaltung."
+            not_in_room: "Diese Person ist gerade nicht im Video der Veranstaltung - niemand könnte sie sehen oder hören."
+            still_solving: "Diese Person puzzelt noch. Bitte sie nach ihrem Fertig dazu."
+            closed: "Die Lounge ist geschlossen."
+            taken_out: "Diese Person wurde aus der Lounge genommen."
+            solved_ahead: "Ihre Kamera bleibt aus, bis die vorab gelöste Runde vorbei ist."
+            stage_full: "Die Bühne ist voll - bedanke dich zuerst bei jemandem."
+            already_invited: "Diese Person ist schon gebeten oder auf der Bühne."
+            other: "Das hat nicht geklappt. Versuche es noch einmal."
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

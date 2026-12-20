@@ -13,6 +13,7 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard;
 use SpeedPuzzling\Web\Services\Stage\OnlineStageView;
 use SpeedPuzzling\Web\Services\Stage\StageDays;
+use SpeedPuzzling\Web\Services\Stage\StageGuestActs;
 use SpeedPuzzling\Web\Services\Stage\StagePresence;
 use SpeedPuzzling\Web\Services\Stage\StageSignal;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -226,6 +227,57 @@ final class ApiStageControllerTest extends WebTestCase
     /**
      * Why the read gave no stage - its `stage` present and null
      */
+    /**
+     * People on the stage (venue-parts.md §3): the invitation reaches the person's page with the stage's read (no
+     * statement - the cache), "Join" stands them on it - in the spotlight while on air, their id in `guests` - and a
+     * viewer who blocked them gets neither their picture nor their id. "Leave the stage" from a page that knows no
+     * invitation (a reload) takes them off.
+     */
+    public function testAGuestIsAskedJoinsFromTheirPageAndIsHiddenFromWhoBlockedThem(): void
+    {
+        $this->publish();
+        // The lounge opens with the day: the round began half an hour ago, its clock not running - nobody solves
+        $this->round("starts_at = '2026-10-14 11:30:00'");
+        self::resetLiveVideoDoubles();
+        self::turnRoundVideoOn($this->connection);
+        $round = self::getContainer()->get(CompetitionRoundRepository::class)->get(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
+        self::giveVideoNumber($this->connection, $round, OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'p:stageguest01');
+        $this->hostOnAir();
+
+        $day = self::getContainer()->get(StageDays::class)->ofScope(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, $this->scope);
+        self::assertNotNull($day);
+        self::assertNull(self::getContainer()->get(StageGuestActs::class)->ask($day, OnlineRoundsFixture::PARTICIPANT_CONNECTED, self::HOST));
+        self::getContainer()->get(OnlineStageView::class)->forget($this->scope);
+
+        $answer = $this->read();
+        $invite = $answer['me']['invite'] ?? null;
+        self::assertIsString($invite, 'the invitation reaches the page with the stage');
+        self::assertSame([], $answer['stage']['guests'] ?? null, 'asked is not on the stage yet');
+
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => $invite, 'answer' => 'join']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('"joined"', (string) $this->browser->getResponse()->getContent());
+        self::assertTrue($this->signalledTheStage(), 'every page reads the stage again');
+
+        $answer = $this->read();
+        self::assertNull($answer['me']['invite'] ?? null, 'answered: the invitation is gone');
+        self::assertSame([OnlineRoundsFixture::PARTICIPANT_CONNECTED], $answer['stage']['guests'] ?? null);
+        self::assertSame([['kind' => 'participant', 'id' => OnlineRoundsFixture::PARTICIPANT_CONNECTED, 'video' => 'p:stageguest01']], $answer['stage']['spotlight'] ?? null, 'on air: in the spotlight, no player id');
+        self::assertStringNotContainsString(PlayerFixture::PLAYER_REGULAR, (string) $this->browser->getResponse()->getContent());
+
+        // Whoever blocked the guest (here: the guest's own player, the only link at hand) sees nothing of them
+        $competition = self::getContainer()->get(\SpeedPuzzling\Web\Repository\CompetitionRepository::class)->get(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
+        $forBlocker = self::getContainer()->get(OnlineStageView::class)->forViewer($day, $competition, [PlayerFixture::PLAYER_REGULAR]);
+        self::assertNotNull($forBlocker);
+        self::assertSame([], $forBlocker['spotlight']);
+        self::assertSame([], $forBlocker['guests']);
+        self::assertStringNotContainsString(OnlineRoundsFixture::PARTICIPANT_CONNECTED, json_encode($forBlocker, JSON_THROW_ON_ERROR));
+
+        $this->postAsThePage('/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/stage/answer', ['inviteId' => '', 'answer' => 'leave']);
+        self::assertResponseIsSuccessful();
+        self::assertSame([], $this->read()['stage']['guests'] ?? null);
+    }
+
     private function refused(): null|string
     {
         $answer = $this->read();

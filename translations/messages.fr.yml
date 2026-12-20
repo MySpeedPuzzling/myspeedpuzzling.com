@@ -11481,6 +11481,12 @@ compete:
         break: "On revient tout de suite"
         on_air: "Les animateurs parlent."
         video_down: "La vidéo est injoignable. Les diapositives et les messages fonctionnent toujours."
+        invited: "Les hôtes vous invitent sur la scène - tout le monde vous verra et vous entendra."
+        join: "Rejoindre"
+        not_now: "Pas maintenant"
+        on_stage: "Vous êtes sur la scène - tout le monde vous voit et vous entend."
+        leave: "Quitter la scène"
+        answer_failed: "Cela n'a pas marché - l'invitation a peut-être expiré."
     settings:
         title: "Pendant que j'assemble"
         intro: "Vous pouvez le changer à tout moment."
@@ -25116,6 +25122,26 @@ online_stage:
         slide_too_many_pixels: "L'image a trop de pixels. La limite est de %limit% mégapixels : réduisez-la (1920 × 1080 suffit) et ajoutez-la à nouveau."
         slide_not_added: "Cette image n'a pas été ajoutée. Téléversez-la de nouveau."
         unknown_day: "Ce jour n'a plus de manche en ligne."
+    guests:
+        title: "Personnes sur la scène"
+        intro: "Invitez quelqu'un du salon : il vous rejoint avec caméra et micro. Au plus %max% à la fois."
+        empty: "Personne d'autre n'est sur la scène. Invitez quelqu'un depuis les listes du salon."
+        ask: "Inviter sur la scène"
+        asked: "Invitation envoyée. Deux minutes pour rejoindre."
+        waiting: "Invité - en attente de réponse"
+        on_stage: "Sur la scène"
+        thank: "Merci"
+        withdraw: "Annuler"
+        refused:
+            not_found: "Cette personne ne fait plus partie de l'événement."
+            not_in_room: "Cette personne n'est pas dans la vidéo de l'événement - personne ne pourrait la voir ni l'entendre."
+            still_solving: "Cette personne puzzle encore. Invitez-la après son Terminé."
+            closed: "Le salon est fermé."
+            taken_out: "Cette personne a été retirée du salon."
+            solved_ahead: "Sa caméra reste éteinte jusqu'à la fin de la manche résolue à l'avance."
+            stage_full: "La scène est pleine - remerciez d'abord quelqu'un."
+            already_invited: "Cette personne est déjà invitée ou sur la scène."
+            other: "Cela n'a pas marché. Réessayez."
 
 # Solving a round in advance (docs/features/online-competitions/venue-parts.md §7)
 online_advance:

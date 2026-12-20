@@ -1,0 +1,64 @@
+<?php
+
+declare(strict_types=1);
+
+namespace SpeedPuzzling\Web\Services\Stage;
+
+use Psr\Clock\ClockInterface;
+use SpeedPuzzling\Web\Entity\Player;
+use SpeedPuzzling\Web\Entity\StudioInvite;
+use SpeedPuzzling\Web\Message\StopLiveVideoVoice;
+use SpeedPuzzling\Web\Value\LoungeDay;
+use SpeedPuzzling\Web\Value\StudioInviteStatus;
+use Symfony\Component\Messenger\MessageBusInterface;
+
+/**
+ * A guest leaves the stage (venue-parts.md §3 "People on the stage": "Thank you or Leave the stage takes both back"),
+ * for the guest's own "Leave the stage" (AnswerStageInvite) and a host's "Thank you" or withdrawal (EndStageGuest), under
+ * the stage's and the lounge's locks: the invitation ends (one that ran out is written as expired), they go off the
+ * spotlight and their voice is taken back (StopLiveVideoVoice, not logged as a host's mute). Their camera is their own
+ * page's: it turns off the lounge camera the stage turned on (stage_panel.js). They stay in the hall.
+ */
+final readonly class StageGuestLeaves
+{
+    public function __construct(
+        private StageSpotlight $stageSpotlight,
+        private MessageBusInterface $messageBus,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * @return bool whether the guest stood on the stage (or was asked) until now - false for an invitation over already
+     */
+    public function leave(LoungeDay $day, StudioInvite $invite, null|Player $host): bool
+    {
+        $now = $this->clock->now();
+        $status = $invite->statusAt($now);
+
+        if ($status === StudioInviteStatus::Expired) {
+            $invite->expire();
+
+            return false;
+        }
+
+        if ($status !== StudioInviteStatus::Invited && $status !== StudioInviteStatus::Joined) {
+            return false;
+        }
+
+        $invite->end($now);
+
+        if ($status === StudioInviteStatus::Joined) {
+            $participantId = $invite->participant->id->toString();
+            $this->stageSpotlight->remove($this->stageSpotlight->stageOf($day), $participantId, $host);
+            $this->messageBus->dispatch(new StopLiveVideoVoice(
+                scope: $day->scope,
+                customParticipantId: '',
+                competitionId: $day->competitionId,
+                participantId: $participantId,
+            ));
+        }
+
+        return true;
+    }
+}

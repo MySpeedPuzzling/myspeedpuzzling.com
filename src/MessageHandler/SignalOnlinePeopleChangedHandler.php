@@ -12,6 +12,7 @@ use SpeedPuzzling\Web\Query\GetOnlinePeople;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeSignal;
 use SpeedPuzzling\Web\Services\OfficialResultsSubscription;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoardSignal;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
 use SpeedPuzzling\Web\Value\LoungeDay;
@@ -39,6 +40,7 @@ readonly final class SignalOnlinePeopleChangedHandler
         private LoggerInterface $logger,
         private LoungeDays $loungeDays,
         private LoungeSignal $loungeSignal,
+        private OnlineAccessLight $onlineAccessLight,
     ) {
     }
 
@@ -81,9 +83,11 @@ readonly final class SignalOnlinePeopleChangedHandler
 
         try {
             $roundIds = $this->getOnlinePeople->roundsNowOfEvent($message->competitionId, $this->clock->now());
-            $this->tell($roundIds);
 
             if ($roundIds !== []) {
+                // The phones of whoever came in or left: before they are told, their next beat knows their round
+                $this->onlineAccessLight->eventPeopleChanged($message->competitionId);
+                $this->tell($roundIds);
                 $day = array_find(
                     $this->loungeDays->allOf($message->competitionId),
                     static fn (LoungeDay $day): bool => array_intersect($day->roundIds(), array_map(strtolower(...), $roundIds)) !== [],

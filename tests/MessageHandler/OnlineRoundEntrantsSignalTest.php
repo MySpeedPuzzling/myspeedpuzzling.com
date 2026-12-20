@@ -20,6 +20,7 @@ use SpeedPuzzling\Web\Message\TakeEntryOutOfRound;
 use SpeedPuzzling\Web\Results\AdvancementPlan;
 use SpeedPuzzling\Web\Services\Lounge\LoungeDays;
 use SpeedPuzzling\Web\Services\Lounge\LoungeVenue;
+use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePresence;
 use SpeedPuzzling\Web\Services\ParticipantImport\ParticipantImportPlanner;
 use SpeedPuzzling\Web\Services\RoundResultChangesParser;
@@ -31,8 +32,10 @@ use SpeedPuzzling\Web\Tests\TestClock;
 use SpeedPuzzling\Web\Tests\TestDouble\NullMercureHub;
 use SpeedPuzzling\Web\Value\AdvanceDistribution;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
+use SpeedPuzzling\Web\Value\OnlineAccessLightContext;
 use SpeedPuzzling\Web\Value\ParticipantImportMode;
 use SpeedPuzzling\Web\Value\ParticipantImportRowData;
+use SpeedPuzzling\Web\Value\OnlineToken;
 use SpeedPuzzling\Web\Value\ParticipantImportRows;
 use SpeedPuzzling\Web\Value\RoundResultField;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -116,6 +119,39 @@ final class OnlineRoundEntrantsSignalTest extends KernelTestCase
         self::assertCount(1, $this->signals('online.people'));
         self::assertSame([], $this->cameras());
         self::assertTrue($this->isEntered());
+    }
+
+    /**
+     * Their own phone: the next beat names the round that runs, not the lookup kept for a minute - once, then it is kept again
+     */
+    #[DataProvider('waysIn')]
+    public function testTheirOwnPageHearsOfTheRoundWithItsNextBeat(string $way): void
+    {
+        $token = OnlineToken::generate();
+        $this->database->executeStatement('UPDATE competition_participant SET online_token = :token WHERE id = :id', ['token' => $token, 'id' => self::NORA]);
+        $this->prepare($way);
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        if (in_array($way, ['promote', 'paid', 'again'], true)) {
+            // Not going yet: there was no page
+            $this->comeIn($way);
+            self::assertNotNull($this->beat($token)->entryId);
+
+            return;
+        }
+
+        self::assertNull($this->beat($token)->entryId);
+        $this->comeIn($way);
+
+        // With 150 open pages each looks its link up once more, with its own next beat - so this stays a handful
+        $statements = self::getContainer()->get('doctrine.debug_data_holder');
+        $statements->reset();
+        self::assertNotNull($this->beat($token)->entryId);
+        self::assertLessThanOrEqual(4, count($statements->getData()['default'] ?? []));
+
+        $statements->reset();
+        self::assertNotNull($this->beat($token)->entryId);
+        self::assertSame([], $statements->getData()['default'] ?? []);
     }
 
     /**
@@ -283,6 +319,11 @@ final class OnlineRoundEntrantsSignalTest extends KernelTestCase
         self::assertNotNull($day);
 
         return array_column(self::getContainer()->get(LoungeVenue::class)->of($day)['cameras'], 'id');
+    }
+
+    private function beat(string $token): OnlineAccessLightContext
+    {
+        return self::getContainer()->get(OnlineAccessLight::class)->forToken($token);
     }
 
     private function dispatch(object $message): mixed

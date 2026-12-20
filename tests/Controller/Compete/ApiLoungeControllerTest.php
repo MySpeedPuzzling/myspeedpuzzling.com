@@ -20,7 +20,6 @@ use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Mercure\Update;
-use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * The lounge's chat read (`GET /api/compete/{token}/lounge`, venue-parts.md §4 "Who gets in"): only for whom may be in
@@ -358,7 +357,7 @@ final class ApiLoungeControllerTest extends WebTestCase
     {
         self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
         self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($this->scope());
-        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
         $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people');
         self::assertResponseIsSuccessful();
@@ -749,7 +748,7 @@ final class ApiLoungeControllerTest extends WebTestCase
      */
     private function camerasSeenBy(string $token): string
     {
-        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey($token));
+        self::getContainer()->get(OnlineAccessLight::class)->forget($token);
         self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
         $this->browser->request('GET', '/api/compete/' . $token . '/venue');
         self::assertResponseIsSuccessful();
@@ -791,7 +790,7 @@ final class ApiLoungeControllerTest extends WebTestCase
      */
     private function venue(): array
     {
-        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
         $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/venue');
         self::assertResponseIsSuccessful();
@@ -806,7 +805,7 @@ final class ApiLoungeControllerTest extends WebTestCase
      */
     private function camera(string $action, null|string $deviceId = OnlineRoundsFixture::DEVICE_CONNECTED): array
     {
-        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
         $this->browser->request('POST', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge/camera', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode(['action' => $action, 'deviceId' => $deviceId], JSON_THROW_ON_ERROR));
         self::assertResponseIsSuccessful();
@@ -835,7 +834,7 @@ final class ApiLoungeControllerTest extends WebTestCase
      */
     private function venueMe(): array
     {
-        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
         $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/venue');
         self::assertResponseIsSuccessful();
@@ -851,7 +850,7 @@ final class ApiLoungeControllerTest extends WebTestCase
      */
     private function voice(string $action): array
     {
-        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
         $this->browser->request('POST', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge/voice', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: json_encode(['action' => $action], JSON_THROW_ON_ERROR));
         self::assertResponseIsSuccessful();
@@ -866,7 +865,7 @@ final class ApiLoungeControllerTest extends WebTestCase
      */
     private function read(): array
     {
-        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
         $this->browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/lounge');
         self::assertResponseIsSuccessful();

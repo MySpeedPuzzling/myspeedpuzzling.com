@@ -23,7 +23,6 @@ use SpeedPuzzling\Web\Value\OnlineVideoConnection;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * A viewer's venue read costs the same whatever the number of lounge cameras (venue-parts.md §4 "As built: F2", 150
@@ -282,7 +281,7 @@ final class LoungeVenueQueryCountTest extends WebTestCase
 
         // The directory and the light access are computed again either way
         self::getContainer()->get(OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
-        self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         self::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class)->clear();
         $holder = self::getContainer()->get('doctrine.debug_data_holder');
         $holder->reset();

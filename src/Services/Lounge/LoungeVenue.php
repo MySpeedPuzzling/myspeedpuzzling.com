@@ -6,7 +6,6 @@ namespace SpeedPuzzling\Web\Services\Lounge;
 
 use SpeedPuzzling\Web\Value\LoungeDay;
 use Psr\Clock\ClockInterface;
-use Ramsey\Uuid\Uuid;
 use SpeedPuzzling\Web\Entity\CompetitionParticipant;
 use SpeedPuzzling\Web\Entity\CompetitionRound;
 use SpeedPuzzling\Web\Entity\OnlineLoungeCamera;
@@ -15,19 +14,18 @@ use SpeedPuzzling\Web\Repository\CompetitionRoundPuzzleRepository;
 use SpeedPuzzling\Web\Repository\OnlineLoungeCameraRepository;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeople;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory;
+use SpeedPuzzling\Web\Services\OnlineRounds\SharedAnswers;
 use SpeedPuzzling\Web\Entity\OnlineRaisedHand;
 use SpeedPuzzling\Web\Repository\OnlineRaisedHandRepository;
 use SpeedPuzzling\Web\Services\LiveVideo\LiveVideoVoices;
 use SpeedPuzzling\Web\Value\LiveVideoScope;
 use SpeedPuzzling\Web\Value\RoundClock;
-use Symfony\Contracts\Cache\CacheInterface;
-use Symfony\Contracts\Cache\ItemInterface;
 
 /**
  * The lounge of an event day as every page sees it (docs/features/online-competitions/venue-parts.md §0 "New reads",
  * §4) - `GET /api/compete/{token}/venue`, **the same answer for everybody of the day**, kept TTL_SECONDS in the shared
- * cache with a generation (forget() after every write - LoungeSignal - so an answer computed before a commit is not
- * believed after it):
+ * cache (SharedAnswers; forget() after every write - LoungeSignal: no answer worked out before a commit is given after
+ * it):
  *
  * `{open, opensAtMs, closesAtMs, changesAtMs, chat, handsForced, maxVoices, voices, hands, heard, cameras, seen}` (and
  * `builtAtMs`, sent as the answer's `ageMs`: a page must not take it for what is true at its read -
@@ -57,7 +55,7 @@ use Symfony\Contracts\Cache\ItemInterface;
  * @phpstan-type LoungeCameraRef array{kind: string, id: string, round: null|string, video: null|string, connection: null|string}
  * @phpstan-type LoungeVenueAnswer array{open: bool, opensAtMs: int, closesAtMs: int, changesAtMs: null|int, chat: string, handsForced: bool, maxVoices: int, voices: list<string>, hands: list<string>, heard: list<string>, cameras: list<LoungeCameraRef>, seen: list<string>, builtAtMs: int}
  * @phpstan-type LoungeRoundFacts array<string, array{started: bool, puzzles: list<string>}>
- * @phpstan-type LoungeCached array{generation: null|string, venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>, lapsed: list<string>}
+ * @phpstan-type LoungeCached array{venue: LoungeVenueAnswer, rounds: LoungeRoundFacts, stopped: list<string>, turnedOff: list<string>, identities: array<string, string>, devices: array<string, string>, lapsed: list<string>}
  *
  * **One read of a viewer costs the same whatever the number of cameras** (LoungeVenueQueryCountTest): the shared part
  * reads the day's camera rows once (and the presence of their people: LiveVideoVoices::pagesAreGone(), LoungeCameraDevices::connectionsOf()), and
@@ -66,14 +64,13 @@ use Symfony\Contracts\Cache\ItemInterface;
  */
 final readonly class LoungeVenue
 {
-    // v7: cameras (F2) with their video ids and connections, the lapsed ones, when it was built - never read an answer of a release before
-    public const string KEY_PREFIX = 'online_lounge.v7.';
+    // v8: cameras (F2), kept as SharedAnswers does - never read an answer of a release before
+    public const string KEY_PREFIX = 'online_lounge.v8.';
     public const string GENERATION_KEY_PREFIX = 'online_lounge_generation.';
     public const int TTL_SECONDS = 1;
-    public const int GENERATION_TTL_SECONDS = 60;
 
     public function __construct(
-        private CacheInterface $cache,
+        private SharedAnswers $sharedAnswers,
         private LiveVideoVoices $liveVideoVoices,
         private OnlineRaisedHandRepository $onlineRaisedHandRepository,
         private OnlineLoungeCameraRepository $onlineLoungeCameraRepository,
@@ -153,28 +150,14 @@ final readonly class LoungeVenue
      */
     private function cached(LoungeDay $day): array
     {
-        $key = self::KEY_PREFIX . self::cacheKey($day->scope);
-        $generation = $this->generation($day->scope);
-        $compute = function (ItemInterface $item) use ($day, $generation): array {
-            $item->expiresAfter(self::TTL_SECONDS);
-
-            return ['generation' => $generation, ...$this->build($day), 'rounds' => $this->roundFacts($day)];
-        };
-
-        /** @var LoungeCached $cached */
-        $cached = $this->cache->get($key, $compute);
-
-        // ... or kept longer than it says: the cache rounds a lifetime of a second up to two
-        if (
-            $cached['generation'] !== $generation
-            || RoundClock::milliseconds($this->clock->now()) - $cached['venue']['builtAtMs'] > self::TTL_SECONDS * 1000
-        ) {
-            $this->cache->delete($key);
-            /** @var LoungeCached $cached */
-            $cached = $this->cache->get($key, $compute);
-        }
-
-        return $cached;
+        // The day (its rounds, their clocks, the lounge's switches) was read before the generation, so it is part of the key: who
+        // read it before a start shares what it makes of it only with who read the same
+        return $this->sharedAnswers->get(
+            self::KEY_PREFIX . self::cacheKey($day->scope) . '.' . $day->stateHash(),
+            self::TTL_SECONDS,
+            [self::GENERATION_KEY_PREFIX . self::cacheKey($day->scope)],
+            fn (): array => [...$this->build($day), 'rounds' => $this->roundFacts($day)],
+        );
     }
 
     /**
@@ -597,31 +580,7 @@ final readonly class LoungeVenue
 
     public function forget(string $scope): void
     {
-        $generationKey = self::GENERATION_KEY_PREFIX . self::cacheKey($scope);
-        $generation = Uuid::uuid7()->toString();
-
-        $this->cache->delete($generationKey);
-        $this->cache->get($generationKey, static function (ItemInterface $item) use ($generation): string {
-            $item->expiresAfter(self::GENERATION_TTL_SECONDS);
-
-            return $generation;
-        });
-        $this->cache->delete(self::KEY_PREFIX . self::cacheKey($scope));
-    }
-
-    private function generation(string $scope): null|string
-    {
-        /** @var mixed $generation */
-        $generation = $this->cache->get(
-            self::GENERATION_KEY_PREFIX . self::cacheKey($scope),
-            static function (ItemInterface $item, bool &$save): null {
-                $save = false;
-
-                return null;
-            },
-        );
-
-        return is_string($generation) ? $generation : null;
+        $this->sharedAnswers->changed(self::GENERATION_KEY_PREFIX . self::cacheKey($scope));
     }
 
     /**

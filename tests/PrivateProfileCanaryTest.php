@@ -101,7 +101,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
                     (gen_uuid_v7(), :competition, :round, 'to_all', 'text', NULL, :owner, 'Restart in 2 minutes', " . TestClock::SQL_NOW . ', 1)',
             ['competition' => OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP, 'round' => OnlineRoundsFixture::ROUND_ONLINE_SOLO, 'participant' => OnlineRoundsFixture::PARTICIPANT_ANONYMOUS, 'owner' => self::OWNER],
         );
-        self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
         self::assertIsString($code);
 
@@ -156,7 +156,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         );
         self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($scope);
         self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
-        self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
         self::assertIsString($code);
 
@@ -214,7 +214,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
             self::getContainer()->get(\SpeedPuzzling\Web\Services\Lounge\LoungeVenue::class)->forget($scope);
             self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
             self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
-            self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+            self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
             $browser->request('GET', '/api/compete/' . OnlineRoundsFixture::TOKEN_CONNECTED . '/people');
             self::assertResponseIsSuccessful();
             $content = (string) $browser->getResponse()->getContent();
@@ -287,7 +287,7 @@ final class PrivateProfileCanaryTest extends WebTestCase
         $database->executeStatement('UPDATE competition_participant_round SET result_seconds = 900 WHERE id = :id', ['id' => OnlineRoundsFixture::ENTRY_ANONYMOUS]);
         self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlinePeopleDirectory::class)->forget(OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
         self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineBoard::class)->forget(OnlineRoundsFixture::ROUND_ONLINE_SOLO);
-        self::getContainer()->get(\Symfony\Contracts\Cache\CacheInterface::class)->delete(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        self::getContainer()->get(\SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight::class)->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
         $code = $database->fetchOne('SELECT code FROM player WHERE id = :id', ['id' => self::OWNER]);
         self::assertIsString($code);
 

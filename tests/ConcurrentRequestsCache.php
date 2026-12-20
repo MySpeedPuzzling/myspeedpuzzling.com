@@ -95,6 +95,11 @@ final class ConcurrentRequestsCache implements AdapterInterface, CacheInterface,
         }
     }
 
+    public function isBuilding(): bool
+    {
+        return $this->building !== [];
+    }
+
     public function delete(string $key): bool
     {
         return $this->deleteItem($key);

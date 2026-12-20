@@ -15,7 +15,6 @@ use SpeedPuzzling\Web\Results\RecordedOnlineEntryEvents;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineRoundPuzzle;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
-use SpeedPuzzling\Web\Value\OnlineAccessLightContext;
 use SpeedPuzzling\Web\Value\OnlineParticipantSettings;
 use SpeedPuzzling\Web\Value\RoundClock;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -27,9 +26,8 @@ use Symfony\Contracts\Cache\ItemInterface;
 /**
  * The heartbeat's cached view of a personal link (OnlineAccessLight) after another device claims the entry
  * (`device.ready`, README §5.4 "Several devices on one link"): once the claim is committed and the link forgotten
- * (ApiEventsController after the dispatch), the next lookup sees the new device - also when a lookup that read the link
- * before the claim committed is written to the cache only after the forget (docs/TODO.md: the newly claiming device
- * wrongly gave way for up to a minute). And the round's hashes the heartbeat answers with (stream SP): the clock's and
+ * (ApiEventsController after the dispatch), the next lookup sees the new device (the race with a lookup that read the link
+ * before the claim: SharedAnswersOfAnEventTest). And the round's hashes the heartbeat answers with (stream SP): the clock's and
  * the phone settings', shared by the round's phones, read again once a saved settings change forgot them.
  */
 final class OnlineAccessLightTest extends KernelTestCase
@@ -48,16 +46,14 @@ final class OnlineAccessLightTest extends KernelTestCase
         $this->cache = $container->get(CacheInterface::class);
 
         // The shared cache lives across tests (on disk) - every test starts from what the database says
-        $this->cache->delete(OnlineAccessLight::cacheKey(self::TOKEN));
-        $this->cache->delete(OnlineAccessLight::generationKey(self::TOKEN));
+        $this->light->forget(self::TOKEN);
         $this->cache->delete(OnlineAccessLight::unknownKey(self::TOKEN));
         $this->cache->delete(OnlineAccessLight::EVENT_GENERATION_KEY_PREFIX . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
     }
 
     protected function tearDown(): void
     {
-        $this->cache->delete(OnlineAccessLight::cacheKey(self::TOKEN));
-        $this->cache->delete(OnlineAccessLight::generationKey(self::TOKEN));
+        $this->light->forget(self::TOKEN);
         $this->cache->delete(OnlineAccessLight::EVENT_GENERATION_KEY_PREFIX . OnlineRoundsFixture::COMPETITION_ONLINE_TEST_CUP);
         $this->cache->delete(OnlineAccessLight::roundHashKey(self::ROUND));
 
@@ -94,53 +90,7 @@ final class OnlineAccessLightTest extends KernelTestCase
     }
 
     /**
-     * The race: a heartbeat read the link (the old device) before the claim committed, and its answer reaches the cache
-     * only after the forget - it is read again, never used
-     */
-    public function testALookupReadBeforeTheClaimIsNeverUsedAfterIt(): void
-    {
-        $stale = $this->light->forToken(self::TOKEN);
-        self::assertSame(OnlineRoundsFixture::DEVICE_CONNECTED, $stale->activeDeviceId);
-
-        $this->claim('phone-b');
-        $this->light->forget(self::TOKEN);
-
-        // The late write of the heartbeat that read the link before the claim
-        $this->cache->get(OnlineAccessLight::cacheKey(self::TOKEN), static function (ItemInterface $item) use ($stale): array {
-            $item->expiresAfter(OnlineAccessLight::TTL_SECONDS);
-
-            return $stale->toArray();
-        });
-
-        $fresh = $this->light->forToken(self::TOKEN);
-        self::assertSame('phone-b', $fresh->activeDeviceId);
-        self::assertNotNull($fresh->generation);
-
-        // Kept from now on - with the generation it was read under
-        $cached = OnlineAccessLightContext::fromArray($this->cache->get(OnlineAccessLight::cacheKey(self::TOKEN), static fn (): array => []));
-        self::assertNotNull($cached);
-        self::assertSame('phone-b', $cached->activeDeviceId);
-        self::assertSame($fresh->generation, $cached->generation);
-    }
-
-    /**
-     * Every forget starts a generation of its own - a lookup of an earlier one is read again
-     */
-    public function testEveryForgetStartsANewGeneration(): void
-    {
-        $this->light->forget(self::TOKEN);
-        $first = $this->light->forToken(self::TOKEN);
-
-        $this->light->forget(self::TOKEN);
-        $second = $this->light->forToken(self::TOKEN);
-
-        self::assertNotNull($first->generation);
-        self::assertNotNull($second->generation);
-        self::assertNotSame($first->generation, $second->generation);
-    }
-
-    /**
-     * A link never forgotten keeps its lookup as before - one read a minute
+     * A link nobody forgot since keeps its lookup - one read a minute
      */
     public function testWithoutAForgetTheLookupIsKept(): void
     {
@@ -154,7 +104,7 @@ final class OnlineAccessLightTest extends KernelTestCase
 
         $second = $this->light->forToken(self::TOKEN);
 
-        self::assertNull($first->generation);
+        self::assertSame(OnlineRoundsFixture::DEVICE_CONNECTED, $first->activeDeviceId);
         self::assertSame(OnlineRoundsFixture::DEVICE_CONNECTED, $second->activeDeviceId);
     }
 

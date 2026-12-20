@@ -144,7 +144,12 @@ final class SharedAnswersOfAnEventTest extends KernelTestCase
 
         $this->write($answer);
         $inTheMiddle = null;
-        $this->cache->at = function () use (&$inTheMiddle, $answer): void {
+        $this->cache->at = function (string $moment, string $key) use (&$inTheMiddle, $answer): void {
+            // From its first change of the generation on (a look changes nothing, the round's hashes are no generation)
+            if ($moment === 'read' || str_starts_with($key, OnlineAccessLight::ROUND_HASH_KEY_PREFIX)) {
+                return;
+            }
+
             $this->cache->at = null;
             $inTheMiddle = $this->read($answer);
         };

@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Tests\Controller\OnlineRounds;
 
 use SpeedPuzzling\Web\Tests\TestClock;
 use Doctrine\DBAL\Connection;
+use SpeedPuzzling\Web\Exceptions\OnlineLinkNotFound;
 use SpeedPuzzling\Web\Services\OnlineRounds\OnlineAccessLight;
 use SpeedPuzzling\Web\Tests\DataFixtures\OfficialResultsFixture;
 use SpeedPuzzling\Web\Tests\DataFixtures\OnlineRoundsFixture;
@@ -15,7 +16,7 @@ use SpeedPuzzling\Web\Value\OnlineToken;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
-use Symfony\Contracts\Cache\ItemInterface;
+use Symfony\Contracts\Cache\CacheInterface;
 
 /**
  * The personal links of the Online Test Cup (docs/features/online-competitions/README.md §5.4, stream C1): the links
@@ -373,8 +374,9 @@ final class OnlineLinksControllerTest extends WebTestCase
         $crawler = $browser->request('GET', self::LINKS);
 
         // The participant API's cached heartbeat lookup of the old link (OnlineAccessLight, contract §6)
-        $cache = self::getContainer()->get('cache.app');
-        $cache->get(OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED), static fn (ItemInterface $item): string => 'cached lookup');
+        $light = self::getContainer()->get(OnlineAccessLight::class);
+        $light->forget(OnlineRoundsFixture::TOKEN_CONNECTED);
+        self::assertSame(OnlineRoundsFixture::PARTICIPANT_CONNECTED, $light->forToken(OnlineRoundsFixture::TOKEN_CONNECTED)->participantId);
 
         $browser->submit($this->row($crawler, OnlineRoundsFixture::PARTICIPANT_CONNECTED)->filter('form')->form());
 
@@ -386,11 +388,14 @@ final class OnlineLinksControllerTest extends WebTestCase
         // Nobody else's link changed
         self::assertSame(OnlineRoundsFixture::TOKEN_ANONYMOUS, $this->token($browser, OnlineRoundsFixture::PARTICIPANT_ANONYMOUS));
 
-        // Dropped once the new link was committed - the next heartbeat on the old link reads it again
-        self::assertSame('read again', self::getContainer()->get('cache.app')->get(
-            OnlineAccessLight::cacheKey(OnlineRoundsFixture::TOKEN_CONNECTED),
-            static fn (ItemInterface $item): string => 'read again',
-        ));
+        // Forgotten once the new link was committed - the next heartbeat on the old link reads it again
+        try {
+            self::getContainer()->get(OnlineAccessLight::class)->forToken(OnlineRoundsFixture::TOKEN_CONNECTED);
+            self::fail('the old link still counts');
+        } catch (OnlineLinkNotFound) {
+            // That it is unknown is kept on disk, for the next test too
+            self::getContainer()->get(CacheInterface::class)->delete(OnlineAccessLight::unknownKey(OnlineRoundsFixture::TOKEN_CONNECTED));
+        }
 
         $crawler = $browser->followRedirect();
         self::assertStringContainsString('Olivia Online has a new personal link. The old one no longer works.', $crawler->filter('.alert-success')->text());

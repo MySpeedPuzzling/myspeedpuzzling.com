@@ -6,6 +6,7 @@ namespace SpeedPuzzling\Web\Repository;
 
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Query;
 use SpeedPuzzling\Web\Entity\OnlineLoungeCamera;
 
 readonly final class OnlineLoungeCameraRepository
@@ -24,7 +25,9 @@ readonly final class OnlineLoungeCameraRepository
     }
 
     /**
-     * Every camera row of a lounge (shown and stopped), the first shown first
+     * Every camera row of a lounge (shown and stopped), the first shown first - **as the database has them now**: the rows
+     * this request holds from an earlier read are read over (LoungeVenue asks twice in one request, and its answer is
+     * everybody's - SharedAnswers). So never for a row with a change that is not saved yet
      *
      * @return list<OnlineLoungeCamera>
      */
@@ -39,6 +42,7 @@ readonly final class OnlineLoungeCameraRepository
             ->addOrderBy('camera.id')
             ->setParameter('scope', strtolower($scope))
             ->getQuery()
+            ->setHint(Query::HINT_REFRESH, true)
             ->getResult();
 
         return $cameras;

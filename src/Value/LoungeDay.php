@@ -71,6 +71,27 @@ final readonly class LoungeDay
         ]));
     }
 
+    /**
+     * What the answers of the day are worked out from, of the stored values only (the moment does not change it): its and the
+     * event's rounds with their clocks, the lounge's switches. Part of their key (SharedAnswers) - two requests that read the
+     * day differently never share an answer
+     */
+    public function stateHash(): string
+    {
+        $now = new DateTimeImmutable('@0');
+        $stateOf = static fn (CompetitionRound $round): string => implode(' ', [
+            strtolower($round->id->toString()),
+            (string) RoundClock::milliseconds($round->startsAt),
+            RoundClock::fromRound($round, $now)->stateHash(),
+        ]);
+
+        return substr(sha1(json_encode([
+            array_map($stateOf, $this->rounds),
+            array_map($stateOf, $this->eventRounds),
+            $this->lounge === null ? null : [$this->lounge->chat->value, $this->lounge->handsForced, $this->lounge->closedAt !== null, $this->lounge->keptOpen],
+        ], JSON_THROW_ON_ERROR)), 0, 16);
+    }
+
     public function closesAt(): DateTimeImmutable
     {
         return $this->lastEndsAt->modify($this->lounge?->keptOpen === true ? self::KEPT_OPEN_UNTIL : self::CLOSES_AFTER);
